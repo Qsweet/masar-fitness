@@ -22,11 +22,12 @@ ALTER TABLE "content_draft_entries"
   -- تجاوز نصي كما كان؛ أو كائن إعداد حتى 256 كيلوبايت (أطول إعداد: صفحة قانونية بثلاثين قسمًا)؛ أو NULL
   ADD CONSTRAINT "content_draft_entries_value_shape"
     CHECK ("value" IS NULL
-      OR ("entry_key" LIKE 'text:%'
+      -- COALESCE: مفتاح غائب يجعل الشرط NULL، وCHECK يقبل NULL؛ الغائب مرفوض صراحةً
+      OR COALESCE("entry_key" LIKE 'text:%'
         AND jsonb_typeof("value") = 'object'
         AND jsonb_typeof("value"->'value') = 'string'
         AND char_length("value"->>'value') BETWEEN 1 AND 700
-        AND ("value"->>'baseHash') ~ '^[0-9a-f]{64}$')
+        AND ("value"->>'baseHash') ~ '^[0-9a-f]{64}$', false)
       OR ("entry_key" LIKE 'setting:%'
         AND jsonb_typeof("value") = 'object'
         AND octet_length("value"::text) <= 262144));

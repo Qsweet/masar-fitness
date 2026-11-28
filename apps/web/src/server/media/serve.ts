@@ -1,5 +1,5 @@
 import "server-only";
-import { findAssetByHash, listWindowedShowcaseOffers } from "@masar/db";
+import { findAssetByHash, isShowcaseImage } from "@masar/db";
 import { hasPermission, liveSlides, type SliderState } from "@masar/domain";
 import { MEDIA_FILE_SHAPE, MEDIA_HASH_SHAPE, type MediaFormat } from "@/config/media-library";
 import { getDb } from "../db";
@@ -48,33 +48,39 @@ export function liveImageHashes(slider: SliderState, now: Date): ReadonlySet<str
   );
 }
 
-/** صورة عرض واجهة ظاهر في نافذته الآن (القرار 117)؛ المخفي والمجدول والمنتهي لا تُرى صورته. */
-async function isShowcaseImage(clubId: string, hash: string, now: Date): Promise<boolean> {
-  const offers = await listWindowedShowcaseOffers(getDb(), clubId, now);
-  return offers.some((offer) => offer.image?.hash === hash);
-}
-
 /** من يرى مكتبة ناديه في اللوحة: محرر المحتوى، ومن يدير العروض (معاينة عرض الواجهة بصورته). */
 function seesLibrary(role: Parameters<typeof hasPermission>[0]): boolean {
   return hasPermission(role, "content.read") || hasPermission(role, "promotions.read");
 }
 
-/** نادي الصورة وسياسة تخزينها لمن طلبها، أو null (لا تُخدَّم له). العامة أولًا: بلا قراءة جلسة. */
-async function access(hash: string, now: Date): Promise<{ clubId: string; cache: string } | null> {
-  // استعلام صغير واحد (آخر إصدار)، واللقطة المحلَّلة من ذاكرة القارئ بمعرّف الإصدار
-  const site = await publishedSlider();
-  if (site.clubId !== null && liveImageHashes(site.slider, now).has(hash)) {
-    return { clubId: site.clubId, cache: PUBLIC_CACHE };
-  }
-  if (site.clubId !== null && (await isShowcaseImage(site.clubId, hash, now))) {
-    return { clubId: site.clubId, cache: PUBLIC_CACHE };
-  }
+/** صورة من مكتبة نادي الموظف لمن يرى المكتبة؛ بلا كوكي جلسة لا قراءة للقاعدة. */
+async function staffAccess(hash: string): Promise<{ clubId: string; cache: string } | null> {
   const current = isAdminEnabled() ? await currentStaffSession() : null;
   if (current?.stage !== "full" || !seesLibrary(current.staff.role)) {
     return null;
   }
   const own = await findAssetByHash(getDb(), current.staff.clubId, hash);
   return own === null ? null : { clubId: current.staff.clubId, cache: PRIVATE_CACHE };
+}
+
+/**
+ * نادي الصورة وسياسة تخزينها لمن طلبها، أو null. الشرائح أولًا من الذاكرة، ثم الموظف (مصغّرات المكتبة لا
+ * تدفع استعلام العروض)، ثم صورة عرض واجهة ظاهر في نافذته باستعلام صغير واحد (القرار 119).
+ */
+async function access(hash: string, now: Date): Promise<{ clubId: string; cache: string } | null> {
+  // استعلام صغير واحد (آخر إصدار)، واللقطة المحلَّلة من ذاكرة القارئ بمعرّف الإصدار
+  const site = await publishedSlider();
+  if (site.clubId !== null && liveImageHashes(site.slider, now).has(hash)) {
+    return { clubId: site.clubId, cache: PUBLIC_CACHE };
+  }
+  const staff = await staffAccess(hash);
+  if (staff !== null) {
+    return staff;
+  }
+  if (site.clubId !== null && (await isShowcaseImage(getDb(), site.clubId, hash, now))) {
+    return { clubId: site.clubId, cache: PUBLIC_CACHE };
+  }
+  return null;
 }
 
 function notFoundResponse(): Response {

@@ -3,6 +3,7 @@ import {
   assetUsage,
   createDb,
   findShowcaseOffer,
+  isShowcaseImage,
   isUnused,
   listLiveShowcaseOffers,
   priceShowcaseOffer,
@@ -171,11 +172,18 @@ describe("كتابة عرض الواجهة", () => {
         product_id = ${plan.productId}::uuid WHERE id = ${id}::uuid`,
     ).rejects.toThrow(/showcase_offers_window_shape/);
     await expect(
-      db.$executeRaw`UPDATE showcase_offers SET group_size = 3 WHERE id = ${id}::uuid`,
+      db.$executeRaw`UPDATE showcase_offers SET show_price = true WHERE id = ${id}::uuid`,
     ).rejects.toThrow(/showcase_offers_price_shape/);
     await expect(
       db.$executeRaw`DELETE FROM showcase_offers WHERE id = ${id}::uuid`,
     ).rejects.toThrow(/showcase_offer_delete_forbidden/);
+    await expect(db.$executeRaw`TRUNCATE showcase_offers CASCADE`).rejects.toThrow(
+      /showcase_offer_delete_forbidden/,
+    );
+    const columns = await db.$queryRaw<{ name: string }[]>`
+      SELECT column_name AS name FROM information_schema.columns
+      WHERE table_name = 'showcase_offers' AND column_name = 'group_size'`;
+    expect(columns).toEqual([]);
   });
 });
 
@@ -191,5 +199,27 @@ describe("صورة عرض الواجهة", () => {
     const usage = await assetUsage(db, asset.id);
     expect(usage.showcaseOffers).toBe(1);
     expect(isUnused(usage)).toBe(false);
+  });
+
+  it("خدمة الصورة للعامة: لعرض ظاهر في نافذته وحده، باستعلام صغير على البصمة", async () => {
+    const staff = await createTestStaff(db, clubId);
+    const shown = await createTestAsset(db, clubId, staff.id);
+    const hidden = await createTestAsset(db, clubId, staff.id);
+    await createTestShowcaseOffer(
+      db,
+      clubId,
+      showcaseOfferContent({ imageId: shown.id, startsAt: STARTS, endsAt: ENDS }),
+    );
+    await createTestShowcaseOffer(
+      db,
+      clubId,
+      showcaseOfferContent({ imageId: hidden.id, visible: false }),
+    );
+    expect(await isShowcaseImage(db, clubId, shown.hash, JUST_BEFORE)).toBe(true);
+    expect(await isShowcaseImage(db, clubId, shown.hash, ENDS)).toBe(false);
+    expect(await isShowcaseImage(db, clubId, hidden.hash, JUST_BEFORE)).toBe(false);
+    expect(await isShowcaseImage(db, await createTestClub(db), shown.hash, JUST_BEFORE)).toBe(
+      false,
+    );
   });
 });

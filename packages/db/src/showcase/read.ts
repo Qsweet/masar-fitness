@@ -119,3 +119,29 @@ export async function listWindowedShowcaseOffers(
   });
   return rows.map(toRecord);
 }
+
+/**
+ * هل الصورة (ببصمتها) لعرض ظاهر في نافذته الآن؟ لخدمة الصور العامة: استعلام صغير واحد بلا شرط السعر
+ * (أوسع قليلًا من «يُرسم الآن»: عرض في نافذته وخصمه متوقف تُخدَّم صورته)، والثمن مقبول مقابل ألا يُحسب
+ * عرض سعر لكل صورة.
+ */
+export async function isShowcaseImage(
+  db: Db,
+  clubId: string,
+  hash: string,
+  now: Date,
+): Promise<boolean> {
+  const rows = await db.$queryRaw<{ found: number }[]>`
+    SELECT 1 AS found
+    FROM showcase_offers so
+    JOIN media_assets ma ON ma.id = so.image_asset_id
+    LEFT JOIN promotions p ON p.id = so.promotion_id
+    CROSS JOIN LATERAL (SELECT
+      CASE WHEN so.promotion_id IS NULL THEN so.starts_at ELSE p.starts_at END AS starts,
+      CASE WHEN so.promotion_id IS NULL THEN so.ends_at ELSE p.ends_at END AS ends) w
+    WHERE so.club_id = ${clubId}::uuid AND so.visible AND ma.sha256 = ${hash}
+      AND (so.promotion_id IS NULL OR p.status = 'active')
+      AND w.starts <= ${now} AND (w.ends IS NULL OR w.ends > ${now})
+    LIMIT 1`;
+  return rows.length > 0;
+}

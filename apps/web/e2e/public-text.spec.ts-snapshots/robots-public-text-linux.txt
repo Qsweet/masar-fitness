@@ -1,6 +1,4 @@
 200
 User-Agent: *
-Allow: /
-Disallow: /api/
+Disallow: /
 
-Sitemap: http://127.0.0.1:3100/sitemap.xml

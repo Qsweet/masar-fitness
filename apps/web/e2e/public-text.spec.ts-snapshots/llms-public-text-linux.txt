@@ -5,12 +5,15 @@
 
 - 4870 الطريق الدائري الشمالي، 8177، حي الرحاب، بريدة 52581
 - +966163240111
+- Mmastersway@gmail.com
+- https://maps.app.goo.gl/YBbFEXF2StKmbn137
 
 ## روابط سريعة
 
 - [الرئيسية](http://127.0.0.1:3100/)
 - [العضويات](http://127.0.0.1:3100/memberships)
 - [حاسبة تكلفة الزيارة](http://127.0.0.1:3100/tools/cost-per-visit)
+- [سياسة الخصوصية](http://127.0.0.1:3100/privacy)
 
 ## Masters Way Sports Club
 
@@ -18,9 +21,12 @@ Masters Way Sports Club for men in Ar Rihab, Buraidah: strength floor, functiona
 
 - 4870 Northern Ring Road, 8177, Ar Rihab, Buraidah 52581
 - +966163240111
+- Mmastersway@gmail.com
+- https://maps.app.goo.gl/YBbFEXF2StKmbn137
 
 ### Quick links
 
 - [Home](http://127.0.0.1:3100/en)
 - [Memberships](http://127.0.0.1:3100/en/memberships)
 - [Cost-per-visit calculator](http://127.0.0.1:3100/en/tools/cost-per-visit)
+- [Privacy policy](http://127.0.0.1:3100/en/privacy)

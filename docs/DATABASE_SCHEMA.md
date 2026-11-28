@@ -368,7 +368,7 @@ Refund:     requested → approved → processing → completed
 
 ## 17. عروض الواجهة (ترحيل `20261208090000_showcase_offers`، القرارات 116–118)
 
-جدول `showcase_offers`: عرض للموقع العام **بلا سعر مخزَّن**. الأعمدة: النادي، العنوان والوصف والشارة ورسالة واتساب بلغتين، `image_asset_id` (صورة المكتبة، اختيارية)، `cta` (`showcase_cta`: `buy` أو `whatsapp`)، `product_id` و`promotion_id` (اختياريان)، `show_price`، `group_size`، `starts_at`/`ends_at`، `sort_order`، `visible`، و`updated_at` رمز القفل المتفائل. المفاتيح الأربعة FK RESTRICT.
+جدول `showcase_offers`: عرض للموقع العام **بلا سعر مخزَّن**. الأعمدة: النادي، العنوان والوصف والشارة ورسالة واتساب بلغتين، `image_asset_id` (صورة المكتبة، اختيارية)، `cta` (`showcase_cta`: `buy` أو `whatsapp`)، `product_id` و`promotion_id` (اختياريان)، `show_price`، `starts_at`/`ends_at`، `sort_order`، `visible`، و`seed_key` (مفتاح ثابت لعرض أنشأه النظام، فريد مع النادي)، و`updated_at` رمز القفل المتفائل. لا عمود للأشخاص ولا للسعر (القرار 119). المفاتيح الأربعة FK RESTRICT.
 
 | القيد                                 | الشرط                                                                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -376,11 +376,12 @@ Refund:     requested → approved → processing → completed
 | `showcase_offers_text_limits`         | الوصف ≤ 280، الشارة ≤ 24، الرسالة ≤ 300                                                    |
 | `showcase_offers_cta_shape`           | الشراء لباقة وبلا رسالة؛ واتساب برسالة باللغتين                                            |
 | `showcase_offers_window_shape`        | المربوط بعرض تسعير لباقة وبلا نافذة خاصة (نافذته نافذة العرض)؛ غيره ببداية، والنهاية بعدها |
-| `showcase_offers_price_shape`         | السعر يحتاج باقة؛ عدد الأشخاص 2..20 مع السعر وحده                                          |
+| `showcase_offers_price_shape`         | السعر يحتاج باقة                                                                           |
 | `showcase_offers_sort_range`          | 0..999                                                                                     |
 | محفّز `showcase_offers_forbid_delete` | لا حذف (`showcase_offer_delete_forbidden`)؛ البديل الإخفاء                                 |
 
 - `audit_logs_entity_type_known` يقبل `showcase_offer`.
-- الترحيل يدرج لكل نادٍ قائم عرض الأصدقاء مخفيًّا بلا سعر (القرار 118).
+- محفّز `showcase_offers_forbid_truncate`: لا تفريغ (كـ`content_release_media`).
+- الدالة `showcase_seed_friends(club)` تدرج عرض الأصدقاء بمفتاح `friends` مرة واحدة، ظهوره ونصوصه من آخر إصدار منشور؛ يستدعيها الترحيل لكل نادٍ قائم وبذرة المعاينة (القراران 118 و119).
 - الظهور العام يُحسب ولا يُخزَّن: `visible`، والنافذة (الخاصة أو نافذة عرض التسعير بحالته الفعّالة)، ثم عرض سعر السلة (`priceShowcaseOffer`).
 - `resetCommerceTables` يفرّغه، و`assetUsage` يعدّه.

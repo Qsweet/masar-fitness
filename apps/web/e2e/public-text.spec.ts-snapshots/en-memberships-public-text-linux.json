@@ -29,7 +29,7 @@
  "jsonLd": [
   "{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"CollectionPage\",\"@id\":\"http://127.0.0.1:3100/en/memberships#webpage\",\"url\":\"http://127.0.0.1:3100/en/memberships\",\"name\":\"Memberships\",\"description\":\"Masters Way memberships in Buraidah by duration and total price, with a clear comparison.\",\"inLanguage\":\"en\",\"isPartOf\":{\"@id\":\"http://127.0.0.1:3100/#website\"},\"breadcrumb\":{\"@id\":\"http://127.0.0.1:3100/en/memberships#breadcrumb\"},\"mainEntity\":{\"@type\":\"ItemList\",\"@id\":\"http://127.0.0.1:3100/en/memberships#list\",\"numberOfItems\":3,\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"3 months + 1 free\",\"url\":\"http://127.0.0.1:3100/en/memberships/three-months\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"6 months + 2 free\",\"url\":\"http://127.0.0.1:3100/en/memberships/six-months\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"12 months + 2 free\",\"url\":\"http://127.0.0.1:3100/en/memberships/one-year\"}]}},{\"@type\":\"WebSite\",\"@id\":\"http://127.0.0.1:3100/#website\",\"name\":\"Masters Way Sports Club\",\"url\":\"http://127.0.0.1:3100/en\",\"inLanguage\":\"en\",\"publisher\":{\"@id\":\"http://127.0.0.1:3100/#organization\"}},{\"@type\":\"Organization\",\"@id\":\"http://127.0.0.1:3100/#organization\",\"name\":\"Masters Way Sports Club\",\"url\":\"http://127.0.0.1:3100/en\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"http://127.0.0.1:3100/_next/static/media/logo.2vbgnxmzjpdvw.png\"}},{\"@type\":\"BreadcrumbList\",\"@id\":\"http://127.0.0.1:3100/en/memberships#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"http://127.0.0.1:3100/en\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Memberships\",\"item\":\"http://127.0.0.1:3100/en/memberships\"}]}]}"
  ],
- "body": "Skip to contentPreview version: prices and content are for review and not final.HomeMembershipsFacilitiesProgramsBlogContactالعربيةJoin nowMenuHomeMembershipsFacilitiesProgramsBlogContactMembershipsEvery membership covers all club facilities. Only duration and price differ.A men's sports club in Ar Rihab, Buraidah. Strength, classes, pool and sauna in one membership.Quick linksHomeAboutFacilitiesMembershipsBlogCost-per-visit calculatorProgramsPersonal trainingSports injury rehabilitationAdult swimming lessonsFriends offerContact4870 Northern Ring Road, 8177, Ar Rihab, Buraidah 52581016 324 0111WhatsAppMmastersway@gmail.comClub hoursSaturday – Thursday6:00 AM – 2:00 AMFriday1:00 PM – 12:00 AM© 2026 Masters Way Sports Club. All rights reserved.Bank transferPrivacy policyFor now you join through the club's WhatsApp; online payment is being prepared.HomeMembershipsProgramsBlogWhatsAppFriends offerJoin with two friends12 months + 2 months free for each person.Total price for three people, who must join together.3,999 SAR1,333 SAR per personBook the offer on WhatsApp",
+ "body": "Skip to contentPreview version: prices and content are for review and not final.HomeMembershipsFacilitiesProgramsBlogContactالعربيةJoin nowMenuHomeMembershipsFacilitiesProgramsBlogContactMembershipsEvery membership covers all club facilities. Only duration and price differ.A men's sports club in Ar Rihab, Buraidah. Strength, classes, pool and sauna in one membership.Quick linksHomeAboutFacilitiesMembershipsBlogCost-per-visit calculatorLocation and directionsProgramsPersonal trainingSports injury rehabilitationAdult swimming lessonsContact4870 Western Ring Road, 8177, Ar Rihab, Buraidah 52581Directions016 324 0111WhatsAppClub hoursSaturday – Thursday6:00 AM – 2:00 AMFriday1:00 PM – 12:00 AMPool hoursSaturday – Thursday8:00 AM – 11:30 PMFriday3:00 PM – 9:00 PM© 2026 Masters Way Sports Club. All rights reserved.Bank transferPrivacy policyFor now you join through the club's WhatsApp; online payment is being prepared.HomeMembershipsProgramsBlogWhatsApp",
  "attributes": [
   "#main",
   "/en",
@@ -68,19 +68,18 @@
   "/en/memberships",
   "/en/blog",
   "/en/tools/cost-per-visit",
+  "/en/location",
   "Programs",
-  "/en#services",
-  "/en#services",
-  "/en#services",
-  "/en#friends",
+  "/en/programs/personal-training",
+  "/en/programs/rehab",
+  "/en/programs/adult-swimming",
+  "https://www.google.com/maps/dir/?api=1&destination=26.4077931%2C43.9038318",
   "tel:+966163240111",
   "https://wa.me/966553240111?text=Hello%2C%20I%20have%20a%20question%20about%20joining%20Masters%20Way.",
-  "mailto:Mmastersway@gmail.com",
   "Payment methods",
   "mada",
   "Apple Pay",
-  "Tabby",
-  "Tamara",
+  "Legal links",
   "/en/privacy",
   "Message us on WhatsApp",
   "Message us on WhatsApp",
@@ -90,7 +89,6 @@
   "/en/memberships",
   "/en#services",
   "/en/blog",
-  "https://wa.me/966553240111?text=Hello%2C%20I%20have%20a%20question%20about%20joining%20Masters%20Way.",
-  "https://wa.me/966553240111?text=Hello%2C%20we're%20three%20friends%20and%20we'd%20like%20the%20friends%20offer."
+  "https://wa.me/966553240111?text=Hello%2C%20I%20have%20a%20question%20about%20joining%20Masters%20Way."
  ]
 }

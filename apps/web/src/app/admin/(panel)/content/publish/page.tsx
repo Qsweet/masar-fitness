@@ -49,7 +49,8 @@ export default async function ContentPublishPage() {
   const dictionary = getAdminDictionary();
   const text = dictionary.content;
   const summary = await draftSummary(staff.clubId);
-  const count = summary.changes.length + summary.sliderChanges.length;
+  const count =
+    summary.changes.length + summary.sliderChanges.length + summary.settingChanges.length;
   if (count === 0) {
     return (
       <>
@@ -78,6 +79,7 @@ export default async function ContentPublishPage() {
         <ContentDiff
           changes={summary.changes}
           sliderChanges={summary.sliderChanges}
+          settingChanges={summary.settingChanges}
           dictionary={dictionary}
         />
       </Card>

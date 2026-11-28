@@ -11,6 +11,10 @@ const PAGES = [
   // الجدول المتكدس على الجوال، ومراجع بلغة أخرى بخاصية lang
   "/blog/choose-gym-membership-duration-buraidah",
   "/blog/training-while-fasting-ramadan-guide",
+  "/location",
+  "/programs/personal-training",
+  "/programs/rehab",
+  "/programs/adult-swimming",
   "/no-such-page",
 ];
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -19,7 +23,7 @@ for (const prefix of ["", "/en"]) {
   for (const path of PAGES) {
     const url = `${prefix}${path}`.replace(/(.)\/$/, "$1");
     test(`لا مخالفات وصول آلية (WCAG 2.2 AA): ${url}`, async ({ page }) => {
-      // بلا حركة ظهور (القرار S11): الفحص يرى كل الصفحة ظاهرة فيقيس تباين ما تحت الطيّة أيضًا
+      // بلا حركة ظهور (القرار 112): الفحص يرى كل الصفحة ظاهرة فيقيس تباين ما تحت الطيّة أيضًا
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(url);
       // صفحة 404 تُبث: العنوان يصل بعد حدث التحميل، والفحص قبل اكتماله يقرأ ألوانًا عابرة

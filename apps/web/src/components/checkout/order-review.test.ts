@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { OrderReview } from "./order-review";
 import { toReviewView } from "./review-view";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 
 const ORDER: OrderView = {
   id: "order-1",
@@ -54,7 +55,7 @@ const ORDER: OrderView = {
 const labels = defaultDictionary("ar").checkout;
 
 function render(preview: boolean): string {
-  const view = toReviewView(ORDER, "ar");
+  const view = toReviewView(ORDER, "ar", CONTACT_DEFAULT);
   return renderToStaticMarkup(createElement(OrderReview, { view, labels, preview }));
 }
 

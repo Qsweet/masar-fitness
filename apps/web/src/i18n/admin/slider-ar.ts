@@ -49,6 +49,10 @@ export const sliderAr = {
       blog: "المدونة",
       costPerVisit: "حاسبة تكلفة الزيارة",
       privacy: "سياسة الخصوصية",
+      location: "الموقع والاتجاهات",
+      personalTraining: "برنامج التدريب الشخصي",
+      rehab: "برنامج تأهيل الإصابات",
+      swimming: "برنامج تعليم السباحة",
     },
     anchors: {
       plans: "الرئيسية: الاشتراكات",

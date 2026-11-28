@@ -4,7 +4,8 @@ import { useParams } from "next/navigation";
 import { PageIntro } from "@/components/page-intro";
 import { MAIN_CONTENT_ID } from "@/components/main-content-id";
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
-import { whatsappUrl } from "@/config/club";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
+import { whatsappUrl } from "@/content/site/club-links";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { DEFAULT_LOCALE, isLocale, localizedPath } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -38,7 +39,8 @@ export default function LocaleError({ retry }: ErrorBoundaryProps) {
           {dictionary.error.retry}
         </button>
         <ButtonLink
-          href={whatsappUrl(dictionary.location.whatsappMessage)}
+          // صفحة العطل تعمل والقاعدة معطلة: رقم واتساب الافتراضي من الكود، لا من الإصدار المنشور
+          href={whatsappUrl(CONTACT_DEFAULT, dictionary.location.whatsappMessage)}
           variant="outline"
           external
         >

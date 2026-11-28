@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { article, draft, translation } from "@/test/blog-fixtures";
 import { buildLlmsTxt } from "./llms";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import type { Article } from "@/content/blog/types";
 
 const llms = (articles: readonly Article[]) =>
-  buildLlmsTxt(ORIGIN, articles, { ar: defaultDictionary("ar"), en: defaultDictionary("en") });
+  buildLlmsTxt({
+    origin: ORIGIN,
+    articles,
+    dictionaries: { ar: defaultDictionary("ar"), en: defaultDictionary("en") },
+    contact: CONTACT_DEFAULT,
+  });
 
 const ORIGIN = "https://example.com";
 
@@ -13,9 +19,12 @@ describe("buildLlmsTxt", () => {
   it("حقائق النادي وروابط الصفحات باللغتين", () => {
     const text = llms([]);
     expect(text.startsWith("# مسار الأبطال الرياضي\n\n> ")).toBe(true);
-    expect(text).toContain("بريدة 52581");
+    expect(text).toContain("- 4870 الطريق الدائري الغربي، 8177، حي الرحاب، بريدة 52581");
+    expect(text).toContain("- 4870 Western Ring Road, 8177, Ar Rihab, Buraidah 52581");
+    expect(text).toContain("https://maps.app.goo.gl/YBbFEXF2StKmbn137");
+    expect(text).toContain(`- [موقع النادي والاتجاهات](${ORIGIN}/location)`);
+    expect(text).toContain(`- [Personal training](${ORIGIN}/en/programs/personal-training)`);
     expect(text).toContain("+966163240111");
-    expect(text).toContain("- Mmastersway@gmail.com");
     expect(text).toContain("- https://maps.app.goo.gl/YBbFEXF2StKmbn137");
     expect(text).toContain(`- [سياسة الخصوصية](${ORIGIN}/privacy)`);
     expect(text).toContain(`- [Privacy policy](${ORIGIN}/en/privacy)`);

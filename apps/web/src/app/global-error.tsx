@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
 import { MAIN_CONTENT_ID } from "@/components/main-content-id";
 import { PageIntro } from "@/components/page-intro";
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
-import { whatsappUrl } from "@/config/club";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
+import { whatsappUrl } from "@/content/site/club-links";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { DEFAULT_LOCALE, directionOf, isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -32,7 +33,7 @@ function localeOfPath(pathname: string): Locale {
 }
 
 /**
- * عطل في التخطيط الجذري نفسه (القرار S7): هذه الصفحة تحل محل التخطيط، فتحمل وسمَي html وbody وأنماط
+ * عطل في التخطيط الجذري نفسه (القرار 108): هذه الصفحة تحل محل التخطيط، فتحمل وسمَي html وbody وأنماط
  * الموقع وخطه بنفسها، بدل صفحة Next الافتراضية الإنجليزية بلا هوية. النص من القاموس الافتراضي (القاعدة
  * قد تكون سبب العطل)، بلغة الرابط: العربية ما لم يبدأ المسار بلغة أخرى. على الخادم لا رابط يُقرأ، فالعربية.
  */
@@ -62,7 +63,7 @@ export default function GlobalError({ retry }: GlobalErrorProps) {
               {dictionary.error.retry}
             </button>
             <ButtonLink
-              href={whatsappUrl(dictionary.location.whatsappMessage)}
+              href={whatsappUrl(CONTACT_DEFAULT, dictionary.location.whatsappMessage)}
               variant="outline"
               external
             >

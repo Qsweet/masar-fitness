@@ -1,25 +1,18 @@
 import { revealProps } from "@/components/motion/reveal-props";
-import { Icon } from "@/components/ui/icon";
+import type { SettingValues } from "@masar/domain";
 import { SectionHead } from "@/components/ui/section-head";
-import { QUOTED_REVIEWS, type QuotedReview } from "@/config/reviews";
+import { localizedText, textLocale } from "@/content/site/club-links";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { fill } from "@/i18n/fill";
+import type { Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import type { RatingView } from "./home-view";
 import styles from "./reviews.module.css";
 
-/** نجوم للعين فقط؛ العدد مكتوب لقارئ الشاشة بجانبها. */
-function Stars({ count, label }: { readonly count: number; readonly label: string }) {
-  return (
-    <span className={styles.stars}>
-      <span aria-hidden="true">
-        {Array.from({ length: count }, (_, index) => (
-          <Icon key={index} name="star" />
-        ))}
-      </span>
-      <span className="sr-only">{label}</span>
-    </span>
-  );
+type Testimonial = SettingValues["home.testimonials"]["items"][number];
+
+/** الآراء التي تُعرض: ظاهرة وبموافقة صاحبها المسجَّلة (الشرط يُفرض عند الحفظ والنشر، ويُعاد هنا). */
+export function shownTestimonials(setting: SettingValues["home.testimonials"]): Testimonial[] {
+  return setting.items.filter((item) => item.visible && item.consent);
 }
 
 function Rating({
@@ -31,7 +24,7 @@ function Rating({
 }) {
   const { reviews } = dictionary;
   return (
-    <div className={styles.rating} {...revealProps("fade-up")}>
+    <div className={styles.rating} {...revealProps("fade-up")} data-testid="rating-badge">
       <p className={cx("accent-text", styles.ratingValue)}>{rating.value}</p>
       <div>
         <p className={styles.ratingLabel}>{reviews.ratingLabel}</p>
@@ -44,38 +37,46 @@ function Rating({
 
 function Review({
   review,
+  locale,
   dictionary,
 }: {
-  readonly review: QuotedReview;
+  readonly review: Testimonial;
+  readonly locale: Locale;
   readonly dictionary: Dictionary;
 }) {
-  const { reviews } = dictionary;
+  const lang = textLocale(review.quote, locale);
   return (
     <li className={styles.card}>
-      <Stars count={review.stars} label={fill(reviews.stars, { stars: String(review.stars) })} />
-      {/* النص بالعربية كما كُتب في Google، في اللغتين */}
-      <blockquote lang="ar" dir="rtl" className={styles.quote}>
-        <p>«{review.text}»</p>
+      <blockquote lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={styles.quote}>
+        <p>{localizedText(review.quote, locale)}</p>
       </blockquote>
       <p className={styles.author}>
-        <bdi>{review.name}</bdi>
-        <span>{reviews.source}</span>
+        {review.author === "" ? null : <bdi>{review.author}</bdi>}
+        <span>{dictionary.reviews.sources[review.source]}</span>
       </p>
     </li>
   );
 }
 
-/** «النتائج» الصادقة: تقييم Google بمصدره وتاريخه، وآراء مقتبسة بنصها واسم صاحبها كما ظهرت. */
-export function Reviews({
-  dictionary,
-  rating,
-}: {
+interface ReviewsProps {
+  readonly locale: Locale;
   readonly dictionary: Dictionary;
-  readonly rating: RatingView;
-}) {
+  readonly rating: RatingView | null;
+  readonly testimonials: SettingValues["home.testimonials"];
+}
+
+/**
+ * تقييم Google وآراء الأعضاء من اللوحة (`club.rating` و`home.testimonials`): الشارة بمصدرها وتاريخها،
+ * والآراء بموافقة أصحابها. القسم لا يُرسم ما دام فارغًا: لا رقم بلا تاريخ ولا رأي بلا موافقة.
+ */
+export function Reviews({ locale, dictionary, rating, testimonials }: ReviewsProps) {
   const { reviews } = dictionary;
+  const shown = shownTestimonials(testimonials);
+  if (rating === null && shown.length === 0) {
+    return null;
+  }
   return (
-    <section className={cx("section", "section-alt")} aria-labelledby="reviews-title">
+    <section id="reviews" className={cx("section", "section-alt")} aria-labelledby="reviews-title">
       <div className="container">
         <SectionHead
           id="reviews-title"
@@ -83,12 +84,19 @@ export function Reviews({
           title={reviews.title}
           lead={reviews.lead}
         />
-        <Rating rating={rating} dictionary={dictionary} />
-        <ul className={styles.grid} {...revealProps("stagger")}>
-          {QUOTED_REVIEWS.map((review) => (
-            <Review key={review.name} review={review} dictionary={dictionary} />
-          ))}
-        </ul>
+        {rating === null ? null : <Rating rating={rating} dictionary={dictionary} />}
+        {shown.length === 0 ? null : (
+          <ul className={styles.grid} {...revealProps("stagger")}>
+            {shown.map((review) => (
+              <Review
+                key={review.quote.ar}
+                review={review}
+                locale={locale}
+                dictionary={dictionary}
+              />
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

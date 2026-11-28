@@ -1,6 +1,8 @@
 import "server-only";
 import { latestReleaseTime, listMembershipPlanDates, oldestClubId } from "@masar/db";
 import { getPublishedArticles } from "../blog";
+import { publishedContentPaths } from "../content/content-paths";
+import { getPublishedContent } from "../content/site-content";
 import { getDb } from "../db";
 import { getEnv } from "../env";
 import { clubPhotoUrls } from "../site-identity";
@@ -12,9 +14,10 @@ const XML_HEADERS = { "Content-Type": "application/xml; charset=utf-8" } as cons
 export async function loadSitemapInput(): Promise<SitemapInput> {
   const db = getDb();
   const clubId = await oldestClubId(db);
-  const [plans, contentPublishedAt] = await Promise.all([
+  const [plans, contentPublishedAt, content] = await Promise.all([
     listMembershipPlanDates(db, new Date()),
     clubId === null ? null : latestReleaseTime(db, clubId),
+    getPublishedContent("ar"),
   ]);
   return {
     origin: getEnv().SITE_URL,
@@ -22,6 +25,7 @@ export async function loadSitemapInput(): Promise<SitemapInput> {
     contentPublishedAt,
     articles: getPublishedArticles(),
     homeImages: clubPhotoUrls(),
+    contentPaths: publishedContentPaths(content.settings),
   };
 }
 

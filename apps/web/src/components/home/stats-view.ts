@@ -1,13 +1,12 @@
-import { CLUB_FACTS, GOOGLE_RATING } from "@/config/club-facts";
+import type { SettingValues } from "@masar/domain";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { fill } from "@/i18n/fill";
-import { formatNumber } from "@/i18n/format";
 import type { RatingView } from "./home-view";
 
 /**
- * خانات شريط الأرقام جاهزة للعرض (القرار S12): القيم من مصدرها القائم (`config/club-facts.ts`) كما هي،
- * بلا رقم جديد. هنا شكل العرض فقط: ما يُعدّ تصاعديًا وبكم خانة عشرية، وما يسبق الرقم أو يلحقه، وأي
- * خانتين مصدرهما Google.
+ * خانات شريط الأرقام جاهزة للعرض (القراران 101 و113): القيم من إعدادَي `club.facts` و`club.rating`
+ * المنشورين وحدهما. ما لم يُدخل لا خانة له: التقييم وعدد مراجعاته معًا أو لا شيء (`ratingView` لا يرجعه
+ * إلا بقيمته وعدده وتاريخه)، وعدد الأجهزة وسنة التأسيس كلٌّ بقيمته. هنا شكل العرض فقط: ما يُعدّ تصاعديًا،
+ * وما يسبق الرقم أو يلحقه، وأي خانتين مصدرهما Google.
  */
 export interface StatView {
   readonly id: "founded" | "rating" | "reviews" | "machines";
@@ -22,8 +21,15 @@ export interface StatView {
   readonly fromGoogle: boolean;
 }
 
+export interface StatsInput {
+  readonly dictionary: Dictionary;
+  readonly facts: SettingValues["club.facts"];
+  /** null حتى يدخل المالك تقييم Google بعدده وتاريخه. */
+  readonly rating: RatingView | null;
+}
+
 const COUNT_PLACEHOLDER = "{count}";
-const TENTHS = 10;
+const PLAIN = { prefix: "", suffix: "" } as const;
 
 /** «+{count}» أو «{count}+» ← ما قبل الرقم وما بعده، ليُنسَّق كلٌّ وحده. */
 function affixes(template: string): { prefix: string; suffix: string } {
@@ -31,47 +37,67 @@ function affixes(template: string): { prefix: string; suffix: string } {
   return { prefix, suffix };
 }
 
-export function statViews(dictionary: Dictionary, rating: RatingView): StatView[] {
-  const { stats, about } = dictionary;
-  const plain = { prefix: "", suffix: "" };
+/** هدف العدّ لعدد صحيح مكتوب («1,841»، «60»)، أو null لنص ليس عددًا موجبًا (فيبقى ثابتًا). */
+function wholeCount(text: string): StatView["count"] {
+  const value = Number(text.replaceAll(",", ""));
+  return Number.isInteger(value) && value > 0 ? { to: value, decimals: 0 } : null;
+}
+
+function googleStats(rating: RatingView, stats: Dictionary["stats"]): StatView[] {
   return [
-    {
-      id: "founded",
-      label: stats.founded,
-      text: String(CLUB_FACTS.foundedYear),
-      count: null,
-      ...plain,
-      fromGoogle: false,
-    },
     {
       id: "rating",
       label: stats.rating,
       text: rating.value,
       // التقييم بجانب نجومه: قيمة عابرة («2.0» بجوار أربع نجوم ونصف) كانت ستعرض تقييمًا غير صحيح
       count: null,
-      ...plain,
+      ...PLAIN,
       fromGoogle: true,
     },
     {
       id: "reviews",
       label: stats.reviews,
-      text: formatNumber(GOOGLE_RATING.count),
-      count: { to: GOOGLE_RATING.count, decimals: 0 },
-      ...plain,
+      text: rating.countValue,
+      count: wholeCount(rating.countValue),
+      ...PLAIN,
       fromGoogle: true,
-    },
-    {
-      id: "machines",
-      label: stats.machines,
-      text: String(CLUB_FACTS.machinesOver),
-      count: { to: CLUB_FACTS.machinesOver, decimals: 0 },
-      ...affixes(fill(about.statValue, { count: COUNT_PLACEHOLDER })),
-      fromGoogle: false,
     },
   ];
 }
 
-/** نسبة امتلاء صف النجوم من 0 إلى 1: 4.5 من 5 ← 0.9. */
-export function starsFillRatio(): number {
-  return GOOGLE_RATING.tenths / TENTHS / GOOGLE_RATING.outOf;
+export function statViews({ dictionary, facts, rating }: StatsInput): StatView[] {
+  const { stats, about } = dictionary;
+  const founded: StatView[] =
+    facts.foundedYear === ""
+      ? []
+      : [
+          {
+            id: "founded",
+            label: stats.founded,
+            text: facts.foundedYear,
+            count: null,
+            ...PLAIN,
+            fromGoogle: false,
+          },
+        ];
+  const machines: StatView[] =
+    facts.machinesOver === ""
+      ? []
+      : [
+          {
+            id: "machines",
+            label: stats.machines,
+            text: facts.machinesOver,
+            count: wholeCount(facts.machinesOver),
+            ...affixes(about.statValue),
+            fromGoogle: false,
+          },
+        ];
+  return [...founded, ...(rating === null ? [] : googleStats(rating, stats)), ...machines];
+}
+
+/** نسبة امتلاء صف النجوم من 0 إلى 1: 4.5 من 5 ← 0.9. قيمة غير رقمية ← بلا امتلاء. */
+export function starsFillRatio(rating: RatingView): number {
+  const ratio = Number(rating.value) / rating.outOf;
+  return Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
 }

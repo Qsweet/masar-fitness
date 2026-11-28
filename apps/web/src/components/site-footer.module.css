@@ -106,9 +106,52 @@
   color: var(--yellow);
 }
 
+/* النادي والمسبح متجاوران حين يتسع العمود، وفوق بعضهما حين يضيق */
+.hours {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1.25rem 1.5rem;
+}
+
+.hoursBlock {
+  min-width: 0;
+}
+
+.hoursNotice {
+  grid-column: 1 / -1;
+  color: var(--white);
+  font-weight: var(--weight-strong);
+}
+
 .hours dl {
   display: grid;
   gap: 0.6rem;
+}
+
+/* رابط «الاتجاهات» تحت العنوان: هدف لمس كامل، بلون العلامة */
+.contact a.directions {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-block-size: var(--target);
+  color: var(--yellow);
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* السجل التجاري والرقم الضريبي: سطر هادئ، كل رقم لا ينكسر */
+.legalIds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  justify-content: center;
+  margin: 0;
+  color: var(--muted);
+}
+
+.legalIds bdi {
+  white-space: nowrap;
 }
 
 /* اليوم فوق الوقت في كل صف، فلا ينكسر صف ويبقى الآخر على سطر */
@@ -235,7 +278,8 @@
     max-width: none;
   }
 
-  .privacy {
+  .privacy,
+  .legalIds {
     grid-column: 1 / -1;
     justify-content: flex-start;
   }

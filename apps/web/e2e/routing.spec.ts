@@ -141,7 +141,7 @@ test.describe("الترويسات", () => {
     expect(policies[0]).toContain("frame-ancestors 'none'");
   });
 
-  // الفهرسة مغلقة هنا (القرار S4)؛ السماح ومنع الواجهات والفهرسة مفتوحة في indexable.spec.ts
+  // الفهرسة مغلقة هنا (القرار 105)؛ السماح ومنع الواجهات والفهرسة مفتوحة في indexable.spec.ts
   test("robots.txt على المعاينة يمنع الزحف كله", async ({ request }) => {
     const body = await (await request.get("/robots.txt")).text();
     expect(body).toMatch(/^Disallow: \/$/m);

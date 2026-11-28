@@ -5,6 +5,7 @@ import { ar } from "@/i18n/dictionaries/ar";
 import { en } from "@/i18n/dictionaries/en";
 import { toPaymentPanelView, withPaymentHeadline, type PaymentPanelInput } from "./payment-view";
 import { toReviewView } from "./review-view";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 
 const TOKEN = "t".repeat(43);
 const ORDER: OrderView = {
@@ -33,7 +34,7 @@ function input(overrides: Partial<PaymentPanelInput>): PaymentPanelInput {
 
 describe("toPaymentPanelView", () => {
   it("pay: زر «ادفع الآن» بلا رابط تحديث ولا واتساب", () => {
-    const view = toPaymentPanelView(ORDER, input({}), "ar", TOKEN);
+    const view = toPaymentPanelView(ORDER, input({}), "ar", TOKEN, CONTACT_DEFAULT);
     expect(view).toMatchObject({
       state: "pay",
       title: "الدفع",
@@ -48,7 +49,13 @@ describe("toPaymentPanelView", () => {
   });
 
   it("resume: «أكمل الدفع» ورابط التحقق إلى صفحة العودة بلغة الصفحة", () => {
-    const view = toPaymentPanelView(ORDER, input({ state: "resume" }), "en", TOKEN);
+    const view = toPaymentPanelView(
+      ORDER,
+      input({ state: "resume" }),
+      "en",
+      TOKEN,
+      CONTACT_DEFAULT,
+    );
     expect(view).toMatchObject({
       payLabel: "Continue payment",
       refresh: { href: `/en/checkout/orders/${TOKEN}/return`, label: "Refresh payment status" },
@@ -56,7 +63,13 @@ describe("toPaymentPanelView", () => {
   });
 
   it("verifying: لا زر دفع، ورابط تحديث الحالة فقط", () => {
-    const view = toPaymentPanelView(ORDER, input({ state: "verifying" }), "ar", TOKEN);
+    const view = toPaymentPanelView(
+      ORDER,
+      input({ state: "verifying" }),
+      "ar",
+      TOKEN,
+      CONTACT_DEFAULT,
+    );
     expect(view).toMatchObject({
       payLabel: null,
       refresh: { href: `/checkout/orders/${TOKEN}/return` },
@@ -65,7 +78,13 @@ describe("toPaymentPanelView", () => {
   });
 
   it("review: لا زر دفع ولا تحديث، وواتساب برقم الطلب فقط", () => {
-    const view = toPaymentPanelView(ORDER, input({ state: "review" }), "ar", TOKEN);
+    const view = toPaymentPanelView(
+      ORDER,
+      input({ state: "review" }),
+      "ar",
+      TOKEN,
+      CONTACT_DEFAULT,
+    );
     expect(view).toMatchObject({ payLabel: null, refresh: null });
     const href = decodeURIComponent(view?.whatsapp?.href ?? "");
     expect(href).toContain("MSR-0000042");
@@ -76,7 +95,7 @@ describe("toPaymentPanelView", () => {
   it.each(["paid", "expired", "closed", "unavailable"] as const)(
     "%s: لا قسم دفع (تبقى الخطوة التالية كما كانت)",
     (state) => {
-      expect(toPaymentPanelView(ORDER, input({ state }), "ar", TOKEN)).toBeNull();
+      expect(toPaymentPanelView(ORDER, input({ state }), "ar", TOKEN, CONTACT_DEFAULT)).toBeNull();
     },
   );
 
@@ -86,26 +105,39 @@ describe("toPaymentPanelView", () => {
       input({ notice: "failed", retrying: true }),
       "ar",
       TOKEN,
+      CONTACT_DEFAULT,
     );
     expect(failed?.notice).toBe(ar.onlinePayment.panel.notices.failed);
-    const throttled = toPaymentPanelView(ORDER, input({ notice: "throttled" }), "en", TOKEN);
+    const throttled = toPaymentPanelView(
+      ORDER,
+      input({ notice: "throttled" }),
+      "en",
+      TOKEN,
+      CONTACT_DEFAULT,
+    );
     expect(throttled?.notice).toBe(en.onlinePayment.panel.notices.throttled);
-    const retry = toPaymentPanelView(ORDER, input({ retrying: true }), "ar", TOKEN);
+    const retry = toPaymentPanelView(
+      ORDER,
+      input({ retrying: true }),
+      "ar",
+      TOKEN,
+      CONTACT_DEFAULT,
+    );
     expect(retry?.notice).toBe(ar.onlinePayment.panel.retryNotice);
     const verifying = input({ state: "verifying", notice: "failed", retrying: true });
-    expect(toPaymentPanelView(ORDER, verifying, "ar", TOKEN)?.notice).toBeNull();
+    expect(toPaymentPanelView(ORDER, verifying, "ar", TOKEN, CONTACT_DEFAULT)?.notice).toBeNull();
   });
 
   it("لافتة الوضع التجريبي تظهر مع مزوّد الاختبار فقط", () => {
-    const demo = toPaymentPanelView(ORDER, input({ demo: true }), "ar", TOKEN);
+    const demo = toPaymentPanelView(ORDER, input({ demo: true }), "ar", TOKEN, CONTACT_DEFAULT);
     expect(demo?.demoNotice).toBe(ar.onlinePayment.panel.demoNotice);
   });
 });
 
 describe("withPaymentHeadline", () => {
-  const review = toReviewView(ORDER, "ar");
+  const review = toReviewView(ORDER, "ar", CONTACT_DEFAULT);
   // طلب معلّق فاتت مهلته: المراجعة وحدها تعرضه منتهيًا
-  const overdue = toReviewView({ ...ORDER, effectiveStatus: "expired" }, "ar");
+  const overdue = toReviewView({ ...ORDER, effectiveStatus: "expired" }, "ar", CONTACT_DEFAULT);
 
   it("pay و resume: العنوان كما هو، والسطر يدعو إلى الدفع قبل المهلة", () => {
     for (const state of ["pay", "resume"] as const) {

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 /** محتوى الرئيسية الحقيقي (docs/CLUB_FACTS.md): البرامج والأوقات والآراء والتواصل والتذييل. */
 
 test.describe("البرامج", () => {
-  test("ثلاث بطاقات بأسعار موقع النادي، والتأهيل بتنبيهه، وBE STRONG 45 غير مذكور ما دام «قيد الإعداد»", async ({
+  test("ثلاث بطاقات بلا سعر (أسعار البرامج لم تُؤكَّد): وصف من اللوحة، وصفحة البرنامج، وواتساب", async ({
     page,
   }) => {
     await page.goto("/");
@@ -11,23 +11,22 @@ test.describe("البرامج", () => {
     const cards = services.getByRole("listitem").filter({ has: page.getByRole("heading") });
     await expect(cards).toHaveCount(3);
     const training = cards.filter({ hasText: "التدريب الشخصي" });
-    await expect(training).toContainText("من 8 إلى 30 حصة");
-    // أقل سعر للتدريب الشخصي غير محسوم (مجموعتان في موقع النادي): لا «من … ر.س»
-    await expect(training).not.toContainText("من 990");
-    await training.getByText("الباقات والأسعار").click();
-    await expect(training).toContainText("2,999");
+    await expect(training).toContainText("السعر عند التواصل");
+    await expect(training.getByRole("link", { name: /تفاصيل البرنامج/ })).toHaveAttribute(
+      "href",
+      "/programs/personal-training",
+    );
     const href = await training
-      .getByRole("link", { name: "استفسر عبر واتساب" })
+      .getByRole("link", { name: /استفسر عبر واتساب/ })
       .getAttribute("href");
     expect(new URL(href ?? "").searchParams.get("text")).toBe(
       "مرحبًا، أرغب في الاستفسار عن «التدريب الشخصي».",
     );
     const rehab = cards.filter({ hasText: "تأهيل" });
     await expect(rehab).toContainText("ليس علاجًا طبيعيًا");
-    await expect(rehab).toContainText("من 720 ر.س");
-    // السعر مقروء على البطاقة الداكنة: أصفر لا لون الحبر (تباين كان نحو 1:1)
-    await expect(rehab.getByText("من 720 ر.س")).toHaveCSS("color", "rgb(253, 214, 36)");
-    await expect(cards.filter({ hasText: "BE STRONG 45" })).toHaveCount(0);
+    // لا سعر ولا عدد حصص في القسم كله: الأسعار تدخل من الكتالوج بعد تأكيد المالك
+    await expect(services).not.toContainText(/ر\.س|\d{3}/);
+    await expect(services).not.toContainText("الباقات والأسعار");
     await expect(services).not.toContainText("BE STRONG 45");
     await expect(services).not.toContainText("قيد الإعداد");
   });
@@ -50,17 +49,15 @@ test.describe("الأوقات والآراء", () => {
     await expect(hours).not.toContainText("رمضان");
   });
 
-  test("تقييم Google بمصدره، وثلاثة آراء بنصها واسم صاحبها بلا صور", async ({ page }) => {
+  test("لا تقييم ولا آراء قبل أن يدخلها المالك: القسم لا يُرسم، ولا اسم صاحب رأي في الصفحة", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const reviews = page.locator("section", {
-      has: page.getByRole("heading", { name: "ماذا يقول أعضاؤنا" }),
-    });
-    await expect(reviews).toContainText("4.5");
-    await expect(reviews).toContainText("من 1,841 مراجعة");
-    await expect(reviews).toContainText("كما عرضه موقع النادي");
-    await expect(reviews.locator("blockquote")).toHaveCount(3);
-    await expect(reviews).toContainText("مسعود الحربي");
-    await expect(reviews.locator("img")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "ماذا يقول أعضاؤنا" })).toHaveCount(0);
+    await expect(page.getByTestId("rating-badge")).toHaveCount(0);
+    await expect(page.locator("main blockquote")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("1,841");
+    await expect(page.locator("main")).not.toContainText("مسعود");
   });
 });
 
@@ -87,7 +84,7 @@ test.describe("التواصل والتذييل", () => {
     expect(posts).toEqual([]);
   });
 
-  test("الخريطة رابط إلى Google بلا تضمين، والهاتف والبريد", async ({ page }) => {
+  test("الخريطة رابط إلى Google بلا تضمين، والهاتف، ولا بريد غير مؤكد", async ({ page }) => {
     await page.goto("/");
     const contact = page.locator("#contact");
     await expect(contact.locator("iframe")).toHaveCount(0);
@@ -95,9 +92,11 @@ test.describe("التواصل والتذييل", () => {
       "href",
       /google\.com\/maps\/dir\/\?api=1&destination=26\.4077931/,
     );
-    await expect(contact.getByRole("link", { name: "Mmastersway@gmail.com" })).toHaveAttribute(
+    // البريد الرسمي لم يؤكده المالك: لا بريد في الصفحة حتى يدخله من اللوحة
+    await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+    await expect(contact.getByRole("link", { name: "016 324 0111" })).toHaveAttribute(
       "href",
-      "mailto:Mmastersway@gmail.com",
+      "tel:+966163240111",
     );
   });
 
@@ -107,8 +106,16 @@ test.describe("التواصل والتذييل", () => {
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
     await expect(footer).not.toContainText("7003597346");
-    await expect(footer).toContainText("4870 الطريق الدائري الشمالي، 8177");
-    await expect(footer).not.toContainText("الغربي");
+    // العنوان المؤكد من ملف Google الرسمي (جواب المالك 2026-11-28): الدائري الغربي
+    await expect(footer).toContainText("4870 الطريق الدائري الغربي، 8177، حي الرحاب، بريدة 52581");
+    await expect(page.locator("body")).not.toContainText("الشمالي");
+    await expect(footer.getByRole("link", { name: "الاتجاهات", exact: true })).toHaveAttribute(
+      "href",
+      /google\.com\/maps\/dir\/\?api=1&destination=26\.4077931/,
+    );
+    await expect(footer.getByTestId("footer-hours")).toContainText("أوقات المسبح");
+    await expect(footer.getByTestId("footer-hours")).toContainText("8:00 ص – 11:30 م");
+    await expect(footer.getByRole("link", { name: "الشروط والأحكام" })).toHaveCount(0);
     await expect(footer.getByRole("list", { name: "حساباتنا" }).getByRole("link")).toHaveCount(4);
     await expect(footer.getByRole("link", { name: "إنستجرام" })).toHaveAttribute(
       "href",

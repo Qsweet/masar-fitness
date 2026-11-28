@@ -55,6 +55,8 @@ export const shellAr = {
     contentTexts: "content texts copy نص محتوى",
     contentSlider: "slider slides hero شريحة",
     contentMedia: "media images photos صورة",
+    contentSettings:
+      "settings contact hours faq footer announcement legal terms إعدادات تواصل أوقات أسئلة تذييل إعلان شروط",
     contentPublishing: "publish history releases نشر إصدار",
     staff: "staff team users موظف فريق",
     audit: "audit log سجل تدقيق",

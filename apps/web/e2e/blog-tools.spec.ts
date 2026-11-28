@@ -129,7 +129,7 @@ test.describe("ملفات الاكتشاف", () => {
     expect(xml).not.toContain("/blog");
   });
 
-  // الفهرسة مغلقة على هذا الخادم (القرار S4)؛ الحالة المفتوحة في indexable.spec.ts
+  // الفهرسة مغلقة على هذا الخادم (القرار 105)؛ الحالة المفتوحة في indexable.spec.ts
   test("robots.txt على المعاينة: كل شيء ممنوع، ولا خريطة تُذكر", async ({ request }) => {
     const body = await (await request.get("/robots.txt")).text();
     expect(body.trim()).toBe("User-Agent: *\nDisallow: /");

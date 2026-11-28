@@ -1,4 +1,5 @@
 import { costPerVisit, type MembershipPlan } from "@masar/domain";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { toPlanViews } from "@/components/plans/plan-view";
 import { moneyParts, type MoneyParts } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
@@ -22,7 +23,8 @@ export function costRows(
   visitsPerWeek: number,
   locale: Locale,
 ): CostRow[] {
-  const views = toPlanViews(plans, locale, NO_PURCHASE_LINK);
+  // جدول التكلفة لا يرسم رابط واتساب للباقة، فرقم الافتراضي لا يظهر
+  const views = toPlanViews(plans, locale, NO_PURCHASE_LINK, CONTACT_DEFAULT);
   return plans.flatMap((plan, index) => {
     const view = views[index];
     return view === undefined

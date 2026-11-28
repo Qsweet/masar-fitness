@@ -1,0 +1,61 @@
+/*
+ * شريط الإعلان: أول الصفحة فوق الترويسة، غير ثابت. نص يلتف على الهاتف، ورابط وزر إخفاء بهدف لمس كامل.
+ */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.25rem var(--gutter-end) 0.25rem var(--gutter);
+  border-bottom: 1px solid var(--yellow-line);
+  background: var(--card-2);
+  color: var(--white);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 0.75rem;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  color: var(--yellow);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.dismiss {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  color: var(--white);
+}
+
+.dismiss:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

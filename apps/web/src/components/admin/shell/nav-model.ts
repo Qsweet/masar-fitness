@@ -31,6 +31,7 @@ export type NavKey =
   | "contentTexts"
   | "contentSlider"
   | "contentMedia"
+  | "contentSettings"
   | "contentPublishing"
   | "staff"
   | "audit"
@@ -90,6 +91,12 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         key: "contentSlider",
         href: ADMIN_ROUTES.contentSlider,
         icon: "slider",
+        permission: "content.read",
+      },
+      {
+        key: "contentSettings",
+        href: ADMIN_ROUTES.contentSettings,
+        icon: "settings",
         permission: "content.read",
       },
       {

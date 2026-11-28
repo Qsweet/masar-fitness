@@ -1,0 +1,89 @@
+/* نموذج الإعداد المنظَّم: حقول متتالية، وقوائم بنود ببطاقات بخط شعري. */
+.fields {
+  display: grid;
+  gap: var(--a-5);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.rows {
+  display: grid;
+  gap: var(--a-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  gap: var(--a-4);
+  min-width: 0;
+  padding: var(--a-4);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-sm);
+  background: var(--a-surface);
+}
+
+.rowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a-2);
+}
+
+.rowTitle {
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+  font-weight: 600;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a-1);
+}
+
+.rowFields {
+  display: grid;
+  gap: var(--a-4);
+  min-width: 0;
+}
+
+.up {
+  rotate: 180deg;
+}
+
+.down {
+  rotate: 0deg;
+}
+
+.empty,
+.note {
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a-2);
+  margin-top: var(--a-2);
+}
+
+.diffField {
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+  overflow-wrap: anywhere;
+}
+
+.rowLead {
+  display: block;
+  margin-top: var(--a-1);
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+  font-weight: 400;
+  white-space: normal;
+}

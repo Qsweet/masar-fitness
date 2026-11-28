@@ -1,16 +1,21 @@
-import Image from "next/image";
+import { PROGRAM_IDS, type SettingValues } from "@masar/domain";
 import Link from "next/link";
-import { hoursRows } from "@/components/home/hours-view";
 import { Icon } from "@/components/ui/icon";
 import { PrivacySettingsButton } from "@/components/tracking/privacy-settings-button";
 import { Logo } from "@/components/ui/logo";
-import { CLUB_CONTACT, whatsappUrl } from "@/config/club";
-import { CLUB_FACTS, SOCIAL_LINKS } from "@/config/club-facts";
-import { PAYMENT_MARKS } from "@/config/payment-marks";
-import { ROUTES } from "@/config/routes";
+import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
+import {
+  addressLine,
+  directionsUrl,
+  phoneDisplay,
+  phoneHref,
+  whatsappUrl,
+} from "@/content/site/club-links";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
+import { FooterHours, LegalIds, PaymentMarks, SocialLinks } from "./footer-parts";
+import type { HoursView } from "./home/hours-view";
 import styles from "./site-footer.module.css";
 
 interface SiteFooterProps {
@@ -19,9 +24,15 @@ interface SiteFooterProps {
   readonly trackingActive?: boolean;
   /** للمدونة مقال ظاهر بهذه اللغة */
   readonly showBlog: boolean;
+  /** قسم الأسئلة الشائعة ظاهر وفيه سؤال بهذه اللغة: رابطه في «روابط سريعة». */
+  readonly showFaq: boolean;
   /** الشراء الإلكتروني مفتوح: صف طرق الدفع بدل السطر الصادق عن واتساب */
   readonly checkoutEnabled: boolean;
   readonly dictionary: Dictionary;
+  /** الإعدادات المنظَّمة المنشورة: التواصل والحسابات والحقائق وشعارات الدفع والصفحتان القانونيتان. */
+  readonly settings: SettingValues;
+  /** الأوقات السارية اليوم. */
+  readonly hours: HoursView;
 }
 
 interface FooterLink {
@@ -44,168 +55,146 @@ function LinkColumn({ title, links }: { readonly title: string; readonly links: 
   );
 }
 
-function pageLinks({ locale, showBlog, dictionary }: SiteFooterProps): FooterLink[] {
+function pageLinks({ locale, showBlog, showFaq, dictionary }: SiteFooterProps): FooterLink[] {
   const home = localizedPath(locale);
+  const { nav, footer } = dictionary;
   return [
-    { href: home, label: dictionary.nav.home },
-    { href: `${home}#about`, label: dictionary.nav.about },
-    { href: `${home}#facilities`, label: dictionary.nav.facilities },
-    { href: localizedPath(locale, ROUTES.memberships), label: dictionary.nav.memberships },
+    { href: home, label: nav.home },
+    { href: `${home}#about`, label: nav.about },
+    { href: `${home}#facilities`, label: nav.facilities },
+    { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships },
     ...(showBlog ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav }] : []),
     { href: localizedPath(locale, ROUTES.costPerVisit), label: dictionary.tools.footerLink },
+    ...(showFaq ? [{ href: `${home}#faq`, label: footer.faq }] : []),
+    { href: localizedPath(locale, ROUTES.location), label: footer.location },
   ];
 }
 
-function programLinks({ locale, dictionary }: SiteFooterProps): FooterLink[] {
-  const home = localizedPath(locale);
+function programLinks({ locale, dictionary, settings }: SiteFooterProps): FooterLink[] {
   const { items } = dictionary.services;
   return [
-    ...[items.personalTraining, items.rehab, items.swimming].map((item) => ({
-      href: `${home}#services`,
-      label: item.name,
+    ...PROGRAM_IDS.map((id) => ({
+      href: localizedPath(locale, PROGRAM_ROUTES[id]),
+      label: items[id].name,
     })),
-    { href: `${home}#friends`, label: dictionary.friends.eyebrow },
+    ...(settings["home.sections"].friendsOffer
+      ? [{ href: `${localizedPath(locale)}#friends`, label: dictionary.friends.eyebrow }]
+      : []),
   ];
 }
 
-function Brand({ dictionary }: { readonly dictionary: Dictionary }) {
+function Brand({ dictionary, settings }: Pick<SiteFooterProps, "dictionary" | "settings">) {
   return (
     <div className={cx(styles.brand, styles.wide)}>
       <Logo variant="stacked" height="var(--footer-logo-height)" alt={dictionary.club.logoAlt} />
       <p>{dictionary.footer.tagline}</p>
-      <ul className={styles.social} aria-label={dictionary.footer.social}>
-        {SOCIAL_LINKS.map((social) => (
-          <li key={social.id}>
-            <a
-              href={social.url}
-              rel="noopener noreferrer"
-              aria-label={dictionary.footer.socialNames[social.id]}
-            >
-              <Icon name={social.id} />
-            </a>
-          </li>
-        ))}
-      </ul>
+      <SocialLinks social={settings["club.social"]} dictionary={dictionary} />
     </div>
   );
 }
 
-function ContactColumn({ locale, dictionary }: Pick<SiteFooterProps, "locale" | "dictionary">) {
+/** التواصل من إعداد `club.contact`: العنوان ورابط الاتجاهات، والهاتف، وواتساب، والبريد حين أُدخل. */
+function ContactColumn({ locale, dictionary, settings, hours }: SiteFooterProps) {
+  const contact = settings["club.contact"];
+  const { footer, location } = dictionary;
   return (
     <div className={styles.wide}>
-      <h2 className={styles.heading}>{dictionary.footer.contact}</h2>
+      <h2 className={styles.heading}>{footer.contact}</h2>
       <ul className={styles.contact}>
         <li>
           <Icon name="pin" />
-          <span>{CLUB_CONTACT.address[locale]}</span>
+          <span>
+            {addressLine(contact, locale)}
+            <a
+              href={directionsUrl(contact)}
+              rel="noopener noreferrer"
+              className={styles.directions}
+            >
+              {footer.directions}
+            </a>
+          </span>
         </li>
         <li>
           <Icon name="phone" />
-          <a href={`tel:${CLUB_CONTACT.phoneE164}`}>
-            <bdi>{CLUB_CONTACT.phoneDisplay}</bdi>
+          <a href={phoneHref(contact)}>
+            <bdi>{phoneDisplay(contact)}</bdi>
           </a>
         </li>
         <li>
           <Icon name="chat" />
-          <a href={whatsappUrl(dictionary.location.whatsappMessage)} rel="noopener noreferrer">
-            {dictionary.location.whatsapp}
+          <a href={whatsappUrl(contact, location.whatsappMessage)} rel="noopener noreferrer">
+            {location.whatsapp}
           </a>
         </li>
-        <li>
-          <Icon name="mail" />
-          <a href={`mailto:${CLUB_FACTS.email}`}>
-            <bdi>{CLUB_FACTS.email}</bdi>
-          </a>
-        </li>
+        {contact.email === "" ? null : (
+          <li>
+            <Icon name="mail" />
+            <a href={`mailto:${contact.email}`}>
+              <bdi>{contact.email}</bdi>
+            </a>
+          </li>
+        )}
       </ul>
-      <FooterHours dictionary={dictionary} />
+      <FooterHours dictionary={dictionary} hours={hours} />
     </div>
-  );
-}
-
-/** أوقات النادي مختصرة تحت التواصل، من config/hours.ts كقسم الأوقات في الرئيسية. */
-function FooterHours({ dictionary }: { readonly dictionary: Dictionary }) {
-  return (
-    <div className={styles.hours}>
-      <h3 className={styles.subheading}>
-        <Icon name="clock" />
-        {dictionary.footer.hours}
-      </h3>
-      <dl>
-        {hoursRows("club", dictionary).map((row) => (
-          <div key={row.days}>
-            <dt>{row.days}</dt>
-            <dd>
-              <bdi>{row.range}</bdi>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-/** شعارات طرق الدفع الرسمية على بلاطات بيضاء متساوية، والتحويل البنكي بأيقونة واسمه. */
-function PaymentMarks({ dictionary }: { readonly dictionary: Dictionary }) {
-  const names = dictionary.footer.paymentMarks;
-  return (
-    <ul className={styles.payments} aria-label={dictionary.payment.title}>
-      {PAYMENT_MARKS.map((mark) => (
-        <li key={mark.id} className={styles.mark}>
-          <Image src={mark.logo} alt={names[mark.id]} unoptimized className={styles.markLogo} />
-        </li>
-      ))}
-      <li className={cx(styles.mark, styles.bank)}>
-        <Icon name="bank" />
-        <span>{names.bank}</span>
-      </li>
-    </ul>
   );
 }
 
 /**
- * الشريط السفلي: شعارات طرق الدفع التي يقبلها النادي، والحقوق، والسطر الصادق عن واتساب ما دام
- * الشراء الإلكتروني مغلقًا.
- * لا رقم سجل تجاري: الرقم الوحيد في موقع النادي من شارة سلة، ونوعه ينتظر تأكيد المالك (CLUB_FACTS §13).
+ * الروابط القانونية: الخصوصية دائمًا، والشروط والاسترجاع حين نشرهما المالك بعد المراجعة القانونية،
+ * و«إعدادات الخصوصية» حين يوجد ما يُوافَق عليه.
  */
-/** سياسة الخصوصية دائمًا، و«إعدادات الخصوصية» حين يوجد ما يُوافَق عليه. */
-function PrivacyLinks({ locale, trackingActive, dictionary }: SiteFooterProps) {
-  const { consent } = dictionary;
+function LegalLinks({ locale, trackingActive, dictionary, settings }: SiteFooterProps) {
+  const { consent, footer } = dictionary;
   return (
-    <p className={styles.privacy}>
+    <nav className={styles.privacy} aria-label={footer.legal}>
       <Link href={localizedPath(locale, ROUTES.privacy)}>{consent.privacyLink}</Link>
+      {settings["legal.terms"].published ? (
+        <Link href={localizedPath(locale, LEGAL_ROUTES.terms)}>{footer.terms}</Link>
+      ) : null}
+      {settings["legal.returns"].published ? (
+        <Link href={localizedPath(locale, LEGAL_ROUTES.returns)}>{footer.returns}</Link>
+      ) : null}
       {trackingActive === true ? (
         <PrivacySettingsButton label={consent.settingsLink} className={styles.privacyButton} />
       ) : null}
-    </p>
+    </nav>
   );
 }
 
+/**
+ * الشريط السفلي: الحقوق، وشعارات طرق الدفع المفعّلة، والروابط القانونية، والسجلات حين فُعّل عرضها،
+ * والسطر الصادق عن واتساب ما دام الشراء الإلكتروني مغلقًا.
+ */
 function BottomBar(props: SiteFooterProps) {
-  const { checkoutEnabled, dictionary } = props;
+  const { checkoutEnabled, dictionary, settings } = props;
   const { footer, club } = dictionary;
   return (
     <div className={cx("container", styles.bottom)}>
       <p className={styles.rights}>
         © <bdi>{new Date().getFullYear()}</bdi> {club.name}. {footer.rights}.
       </p>
-      <PaymentMarks dictionary={dictionary} />
-      <PrivacyLinks {...props} />
+      <PaymentMarks marks={settings["club.paymentMarks"]} dictionary={dictionary} />
+      <LegalLinks {...props} />
+      <LegalIds facts={settings["club.facts"]} dictionary={dictionary} />
       {checkoutEnabled ? null : <p className={styles.note}>{footer.joinNote}</p>}
     </div>
   );
 }
 
-/** التذييل الداكن بأربعة أعمدة: العلامة والحسابات، الروابط، البرامج، التواصل. */
+/**
+ * التذييل الداكن بأربعة أعمدة: العلامة والحسابات، الروابط، البرامج، التواصل. كل قيمة فيه من المحتوى
+ * المنشور (القاموس والإعدادات المنظَّمة): لا رقم ولا رابط مكتوب في المكوّن.
+ */
 export function SiteFooter(props: SiteFooterProps) {
   const { dictionary } = props;
   return (
     <footer className={styles.footer}>
       <div className={cx("container", styles.inner)}>
-        <Brand dictionary={dictionary} />
+        <Brand dictionary={dictionary} settings={props.settings} />
         <LinkColumn title={dictionary.footer.pages} links={pageLinks(props)} />
         <LinkColumn title={dictionary.footer.programs} links={programLinks(props)} />
-        <ContactColumn locale={props.locale} dictionary={dictionary} />
+        <ContactColumn {...props} />
       </div>
       <BottomBar {...props} />
     </footer>

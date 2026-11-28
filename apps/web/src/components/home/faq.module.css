@@ -1,0 +1,69 @@
+/* الأسئلة الشائعة: بطاقات تُفتح بـdetails أصلي، بعرض قراءة مريح. */
+.list {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.item {
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.item > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.item > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* علامة + تدور إلى × عند الفتح: مرسومة بـCSS، بلا صورة */
+.item > summary::after {
+  content: "+";
+  flex: none;
+  color: var(--yellow);
+  font-size: 1.5rem;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  line-height: 1;
+  transition: rotate 0.2s ease;
+}
+
+.item[open] > summary::after {
+  rotate: 45deg;
+}
+
+.item > summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+.question {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: var(--weight-strong);
+  line-height: 1.5;
+}
+
+.answer {
+  padding: 0 1.25rem 1.25rem;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item > summary::after {
+    transition: none;
+  }
+}

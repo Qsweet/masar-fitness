@@ -3,9 +3,8 @@
 
 > نادي مسار الأبطال الرياضي للرجال في حي الرحاب ببريدة: صالة حديد وتمارين وظيفية وحصص جماعية ومسبح داخلي وجاكوزي وساونا وبخار. اختر مدتك واشترك.
 
-- 4870 الطريق الدائري الشمالي، 8177، حي الرحاب، بريدة 52581
+- 4870 الطريق الدائري الغربي، 8177، حي الرحاب، بريدة 52581
 - +966163240111
-- Mmastersway@gmail.com
 - https://maps.app.goo.gl/YBbFEXF2StKmbn137
 
 ## روابط سريعة
@@ -13,15 +12,18 @@
 - [الرئيسية](http://127.0.0.1:3100/)
 - [العضويات](http://127.0.0.1:3100/memberships)
 - [حاسبة تكلفة الزيارة](http://127.0.0.1:3100/tools/cost-per-visit)
+- [موقع النادي والاتجاهات](http://127.0.0.1:3100/location)
+- [التدريب الشخصي](http://127.0.0.1:3100/programs/personal-training)
+- [تأهيل الإصابات الرياضية](http://127.0.0.1:3100/programs/rehab)
+- [تعليم السباحة للكبار](http://127.0.0.1:3100/programs/adult-swimming)
 - [سياسة الخصوصية](http://127.0.0.1:3100/privacy)
 
 ## Masters Way Sports Club
 
 Masters Way Sports Club for men in Ar Rihab, Buraidah: strength floor, functional training, group classes, indoor pool, jacuzzi, sauna and steam room. Choose your duration and join.
 
-- 4870 Northern Ring Road, 8177, Ar Rihab, Buraidah 52581
+- 4870 Western Ring Road, 8177, Ar Rihab, Buraidah 52581
 - +966163240111
-- Mmastersway@gmail.com
 - https://maps.app.goo.gl/YBbFEXF2StKmbn137
 
 ### Quick links
@@ -29,4 +31,8 @@ Masters Way Sports Club for men in Ar Rihab, Buraidah: strength floor, functiona
 - [Home](http://127.0.0.1:3100/en)
 - [Memberships](http://127.0.0.1:3100/en/memberships)
 - [Cost-per-visit calculator](http://127.0.0.1:3100/en/tools/cost-per-visit)
+- [Club location and directions](http://127.0.0.1:3100/en/location)
+- [Personal training](http://127.0.0.1:3100/en/programs/personal-training)
+- [Sports injury rehabilitation](http://127.0.0.1:3100/en/programs/rehab)
+- [Adult swimming lessons](http://127.0.0.1:3100/en/programs/adult-swimming)
 - [Privacy policy](http://127.0.0.1:3100/en/privacy)

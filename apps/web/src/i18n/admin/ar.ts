@@ -6,6 +6,7 @@ import { errorPageAr } from "./error-ar";
 import { kitAr } from "./kit-ar";
 import { integrationsAr, integrationsErrorsAr, integrationsNoticesAr } from "./integrations-ar";
 import { shellAr } from "./shell-ar";
+import { settingsAr, settingsErrorsAr } from "./settings-ar";
 import { sliderAr } from "./slider-ar";
 import { overviewAr } from "./overview-ar";
 import { salesAr, salesErrorsAr, salesNoticesAr } from "./sales-ar";
@@ -24,6 +25,7 @@ export const adminAr = {
     ...salesAr.nav,
     ...contentAr.nav,
     ...sliderAr.nav,
+    ...settingsAr.nav,
     staff: "الموظفون",
     audit: "سجل التدقيق",
     integrations: integrationsAr.nav,
@@ -91,6 +93,7 @@ export const adminAr = {
     ...salesErrorsAr,
     ...contentErrorsAr,
     ...sliderErrorsAr,
+    ...settingsErrorsAr,
     ...integrationsErrorsAr,
   },
   notices: {
@@ -158,6 +161,7 @@ export const adminAr = {
   sales: salesAr,
   content: contentAr,
   slider: sliderAr,
+  settings: settingsAr,
   media: mediaAr,
   backup: backupAr,
   staff: {

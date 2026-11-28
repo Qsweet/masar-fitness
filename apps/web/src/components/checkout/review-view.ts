@@ -1,6 +1,6 @@
 import type { OrderView } from "@masar/db";
 import type { OrderStatus } from "@masar/domain";
-import { whatsappUrl } from "@/config/club";
+import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
@@ -97,7 +97,7 @@ function deadlineText(order: OrderView, state: ReviewState, locale: Locale): str
 }
 
 /** صفحة مراجعة الطلب من لقطته المختومة فقط، بالحالة الفعلية (المعلّق الفائتة مهلته منتهٍ). */
-export function toReviewView(order: OrderView, locale: Locale): ReviewView {
+export function toReviewView(order: OrderView, locale: Locale, contact: ClubContact): ReviewView {
   const review = defaultDictionary(locale).checkout.review;
   const state = REVIEW_STATES[order.effectiveStatus];
   const primarySlug = order.items[0]?.slug;
@@ -112,7 +112,10 @@ export function toReviewView(order: OrderView, locale: Locale): ReviewView {
     lines: order.items.map((item) => toReviewLine(item, locale)),
     discounts: order.discounts.map((discount) => toDiscountView(discount, locale)),
     totals: toTotalsView(order, locale),
-    whatsappHref: whatsappUrl(fill(review.whatsappMessage, { reference: order.reference })),
+    whatsappHref: whatsappUrl(
+      contact,
+      fill(review.whatsappMessage, { reference: order.reference }),
+    ),
     restartHref: localizedPath(
       locale,
       primarySlug === undefined ? "/memberships" : `/checkout/${primarySlug}`,

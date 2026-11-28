@@ -107,6 +107,11 @@ export const contentAr = {
     before: "قبل",
     after: "بعد",
     kinds: { added: "تعديل جديد", changed: "تغيّر", removed: "عودة إلى الافتراضي" },
+    /** عنوان مجموعة الإعدادات المنظَّمة في الفرق. */
+    settings: "إعدادات الموقع",
+    on: "مفعَّل",
+    off: "مطفأ",
+    empty: "(فارغ)",
   },
   overview: {
     title: "المحتوى",
@@ -261,6 +266,7 @@ export const contentErrorsAr = {
 export const contentNoticesAr = {
   content_draft_saved: "حُفظ في المسودة. لا يتغير الموقع حتى النشر.",
   content_text_reverted: "أُعيد النص إلى الافتراضي في المسودة.",
+  content_setting_reverted: "أُعيد الإعداد إلى الافتراضي في المسودة.",
   content_published: "نُشر المحتوى، وهو في الموقع الآن.",
   content_rolled_back: "استُرجع الإصدار بإصدار جديد، وهو في الموقع الآن.",
   content_draft_discarded: "تُجوهلت المسودة وعادت إلى آخر إصدار.",

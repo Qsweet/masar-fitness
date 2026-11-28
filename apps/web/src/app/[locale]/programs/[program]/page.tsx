@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PageIntro } from "@/components/page-intro";
+import { PageJsonLd } from "@/components/page-json-ld";
+import { PageShell } from "@/components/page-shell";
+import { ProgramBody } from "@/components/pages/program-body";
+import { programFromSlug, programPageView } from "@/components/pages/program-view";
+import { PROGRAM_ROUTES } from "@/config/routes";
+import { fill } from "@/i18n/fill";
+import { isLocale } from "@/i18n/locales";
+import { getSiteContent } from "@/server/content/site-content";
+import { pageMetadata } from "@/server/metadata";
+
+type Props = PageProps<"/[locale]/programs/[program]">;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, program } = await params;
+  const id = programFromSlug(program);
+  if (!isLocale(locale) || id === undefined) {
+    return {};
+  }
+  const { dictionary, settings } = await getSiteContent(locale);
+  const view = programPageView(id, { dictionary, settings, locale });
+  return pageMetadata({
+    locale,
+    path: PROGRAM_ROUTES[id],
+    title: fill(dictionary.programs.metaTitle, { program: view.name }),
+    description: view.line,
+  });
+}
+
+/**
+ * صفحة برنامج (تدريب شخصي، تأهيل، سباحة للكبار؛ docs/research/OLD_SITE_GAP.md §أ بند 8): الوصف والتنبيه
+ * ونقاط «ماذا يشمل» من إعداد البرنامج في اللوحة. لا سعر ولا شراء هنا بعد: أسعار البرامج لم يؤكدها المالك
+ * ولم تدخل الكتالوج، فالسعر عند التواصل عبر واتساب (القرار 99).
+ */
+export default async function ProgramPage({ params }: Props) {
+  const { locale, program } = await params;
+  const id = programFromSlug(program);
+  if (!isLocale(locale) || id === undefined) {
+    notFound();
+  }
+  const { dictionary, settings } = await getSiteContent(locale);
+  const view = programPageView(id, { dictionary, settings, locale });
+  return (
+    <PageShell
+      locale={locale}
+      path={PROGRAM_ROUTES[id]}
+      mobileAction={{
+        purchase: { kind: "whatsapp", href: view.askHref },
+        label: dictionary.programs.ask,
+      }}
+    >
+      <PageIntro title={view.name} lead={view.line} />
+      <ProgramBody view={view} locale={locale} dictionary={dictionary} />
+      <PageJsonLd
+        locale={locale}
+        dictionary={dictionary}
+        path={PROGRAM_ROUTES[id]}
+        title={view.name}
+        description={view.line}
+      />
+    </PageShell>
+  );
+}

@@ -50,7 +50,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       data-scroll-behavior="smooth"
     >
       <head>
-        {/* وزنا النص فوق الطيّة يُحمَّلان مسبقًا (القرار S10)؛ خطا العناوين يحمّلهما next/font */}
+        {/* وزنا النص فوق الطيّة يُحمَّلان مسبقًا (القرار 111)؛ خطا العناوين يحمّلهما next/font */}
         {TEXT_FONT_PRELOADS.map((href) => (
           <link
             key={href}

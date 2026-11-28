@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { crawl, jsonLdNodes, readSitemaps, type Crawl, type PageFacts } from "./quality-support";
 
 /**
- * بوابات البحث على الموقع كما يرسله الخادم (القرار S8)، في مشروع `quality-1440` وحده (النص لا يتغير
+ * بوابات البحث على الموقع كما يرسله الخادم (القرار 109)، في مشروع `quality-1440` وحده (النص لا يتغير
  * بالمقاس): الخرائط ↔ الصفحات، والروابط الداخلية، والبيانات المنظَّمة لكل نوع صفحة، والعنوان والوصف.
  * يعمل بعد `public-text` والمحدِّد وقبل كل مشروع ينشر باقات اختبار، فالموقع ثابت أثناءه.
  */
@@ -19,6 +19,8 @@ const REQUIRED_TYPES: readonly (readonly [RegExp, readonly string[]])[] = [
   [PLAN, ["WebPage", "Product", "Offer", "BreadcrumbList"]],
   [/^\/(?:en\/)?tools\/cost-per-visit$/, ["WebPage", "BreadcrumbList"]],
   [/^\/(?:en\/)?privacy$/, ["WebPage", "BreadcrumbList"]],
+  [/^\/(?:en\/)?location$/, ["WebPage", "BreadcrumbList"]],
+  [/^\/(?:en\/)?programs\/[^/]+$/, ["WebPage", "BreadcrumbList"]],
   [/^\/(?:en\/)?blog$/, ["CollectionPage", "ItemList", "BreadcrumbList"]],
   [/^\/(?:en\/)?blog\/[^/]+$/, ["WebPage", "BlogPosting", "BreadcrumbList"]],
 ];

@@ -2,6 +2,7 @@ import { money, type MembershipPlan } from "@masar/domain";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { toPlanViews } from "./plan-view";
 import { PlansSection } from "./plans-section";
@@ -15,9 +16,10 @@ function render(locale: "ar" | "en", catalog: readonly MembershipPlan[] = []): s
   const dictionary = defaultDictionary(locale);
   const html = renderToStaticMarkup(
     createElement(PlansSection, {
-      plans: toPlanViews(catalog, locale, false),
+      plans: toPlanViews(catalog, locale, false, CONTACT_DEFAULT),
       locale,
       dictionary,
+      contact: CONTACT_DEFAULT,
       backdrop: false,
     }),
   );

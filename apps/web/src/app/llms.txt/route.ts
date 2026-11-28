@@ -9,7 +9,13 @@ export const dynamic = "force-dynamic";
 export async function GET(): Promise<Response> {
   const [ar, en] = await Promise.all([getPublishedContent("ar"), getPublishedContent("en")]);
   const dictionaries = { ar: ar.dictionary, en: en.dictionary };
-  return new Response(buildLlmsTxt(getEnv().SITE_URL, getPublishedArticles(), dictionaries), {
+  const text = buildLlmsTxt({
+    origin: getEnv().SITE_URL,
+    articles: getPublishedArticles(),
+    dictionaries,
+    contact: ar.settings["club.contact"],
+  });
+  return new Response(text, {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 }

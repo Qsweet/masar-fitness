@@ -1,6 +1,7 @@
 import {
   ADMIN_ROUTES,
   contentNamespacePath,
+  contentSettingPath,
   customerPath,
   mediaAssetPath,
   orderCancelPath,
@@ -21,12 +22,18 @@ import type { AdminDictionary } from "@/i18n/admin";
 
 /** أسماء المسارات لمسار التنقل، من القاموس. */
 export function crumbLabels(dictionary: AdminDictionary): Record<string, string> {
-  const { nav, staffNew, breadcrumbs, sales, content, slider } = dictionary;
+  const { nav, staffNew, breadcrumbs, sales, content, slider, settings } = dictionary;
+  const settingPages = Object.entries(settings.items).map(([id, item]): [string, string] => [
+    contentSettingPath(id),
+    item.title,
+  ]);
   const namespaces = Object.entries(content.namespaces).map(
     ([namespace, label]): [string, string] => [contentNamespacePath(namespace), label],
   );
   return {
     ...Object.fromEntries(namespaces),
+    ...Object.fromEntries(settingPages),
+    [ADMIN_ROUTES.contentSettings]: nav.contentSettings,
     [ADMIN_ROUTES.home]: breadcrumbs.root,
     [ADMIN_ROUTES.staff]: nav.staff,
     [ADMIN_ROUTES.staffNew]: staffNew.title,

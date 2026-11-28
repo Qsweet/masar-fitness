@@ -2,7 +2,7 @@ import "server-only";
 import { findRelease } from "@masar/db";
 import { isLocale, localizedPath } from "@/i18n/locales";
 import { PREVIEW_DRAFT, PREVIEW_MAX_AGE_SECONDS } from "@/config/admin";
-import { STATIC_PATHS } from "@/config/routes";
+import { LEGAL_ROUTES, STATIC_PATHS } from "@/config/routes";
 import { getDb } from "../../db";
 import { getEnv } from "../../env";
 import { previewCookieName, sealPreview } from "../../content/preview-cookie";
@@ -12,10 +12,13 @@ import type { StaffContext } from "../session";
 
 /**
  * بدء المعاينة وإنهاؤها (ADMIN_A3_CONTENT §8.3). التحويل إلى صفحة عامة من القائمة المعروفة وحدها
- * (`STATIC_PATHS` بلغة معروفة): لا تحويل مفتوح بمعامل في الرابط.
+ * (`STATIC_PATHS` والصفحتان القانونيتان، بلغة معروفة): لا تحويل مفتوح بمعامل في الرابط. الصفحة
+ * القانونية تُعاين مسودتها قبل نشرها، فهي في القائمة وإن لم تُفتح للزائر بعد.
  */
+const PREVIEW_PATHS: readonly string[] = [...STATIC_PATHS, ...Object.values(LEGAL_ROUTES)];
+
 export function previewDestination(path: string | null, locale: string | null): string {
-  const known = path !== null && STATIC_PATHS.includes(path) ? path : "/";
+  const known = path !== null && PREVIEW_PATHS.includes(path) ? path : "/";
   return localizedPath(locale !== null && isLocale(locale) ? locale : "ar", known);
 }
 

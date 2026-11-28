@@ -30,3 +30,8 @@ export function blogCrumbs(dictionary: Dictionary): Crumb[] {
 export function privacyCrumbs(dictionary: Dictionary): Crumb[] {
   return under(dictionary, { name: dictionary.privacy.title, path: ROUTES.privacy });
 }
+
+/** صفحة محتوى مباشرة تحت الرئيسية (الموقع، برنامج، صفحة قانونية): اسمها عنوانها الظاهر. */
+export function pageCrumbs(dictionary: Dictionary, name: string, path: string): Crumb[] {
+  return under(dictionary, { name, path });
+}

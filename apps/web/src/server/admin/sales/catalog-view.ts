@@ -8,6 +8,7 @@ import {
   type Money,
   type ProductTerms,
 } from "@masar/domain";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { toPlanViews, type PlanView } from "@/components/plans/plan-view";
 import type { AdminDictionary } from "@/i18n/admin";
 import { formatAmount } from "@/i18n/admin/format";
@@ -72,7 +73,8 @@ export function previewView(
   plan: MembershipPlan,
   locale: Locale,
 ): PlanView | undefined {
-  return toPlanViews(withPreviewed(published, plan), locale, false).find(
+  // بطاقة المعاينة في اللوحة للعرض لا للشراء: رابط واتساب فيها لا يُضغط، فيكفيه الافتراضي
+  return toPlanViews(withPreviewed(published, plan), locale, false, CONTACT_DEFAULT).find(
     (view) => view.slug === plan.slug,
   );
 }

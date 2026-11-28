@@ -1,3 +1,4 @@
+import { getSiteContent } from "@/server/content/site-content";
 import { toPlanViews } from "@/components/plans/plan-view";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Price } from "@/components/ui/price";
@@ -33,7 +34,8 @@ async function livePlans() {
  * محسوبًا على الخادم، ورابط للمقارنة. لا شيء يُعرض إن لم يكن اشتراك معروضًا للبيع. لا سعر مكتوب هنا.
  */
 export async function MembershipRecommendation({ locale, dictionary }: Props) {
-  const views = toPlanViews(await livePlans(), locale, NO_PURCHASE_LINK);
+  const { settings } = await getSiteContent(locale);
+  const views = toPlanViews(await livePlans(), locale, NO_PURCHASE_LINK, settings["club.contact"]);
   const plan = views.find((view) => view.isBestValue) ?? views[0];
   if (plan === undefined) {
     return null;

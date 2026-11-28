@@ -1,0 +1,59 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+import { TEXT } from "./admin-support";
+
+/** عدّة اختبارات «إعدادات الموقع»: فتح إعداد، وحقوله بمسارها، وحفظه، وإعادته إلى الافتراضي. */
+export const SETTINGS = TEXT.settings;
+/** مجلد لقطات المراجعة حين يُطلب (`IMPORT_SHOTS_DIR`)؛ السلسلة العادية لا تحفظ لقطات. */
+export const SHOTS_DIR = process.env.IMPORT_SHOTS_DIR ?? "";
+
+export async function openSetting(page: Page, id: string): Promise<void> {
+  await page.goto(`/admin/content/settings/${id}`);
+  await expect(page.getByTestId("setting-section")).toBeVisible();
+}
+
+/** حقل بمساره في النموذج (`items.0.visible`، `text.ar`). */
+export function field(page: Page, path: string): Locator {
+  return page.locator(`#f-${path.replaceAll(".", "-")}`);
+}
+
+export async function saveSetting(page: Page): Promise<void> {
+  await page.getByRole("button", { name: SETTINGS.form.save }).click();
+  await expect(page.getByText(TEXT.notices.content_draft_saved)).toBeVisible();
+}
+
+export async function revertSetting(page: Page, id: string): Promise<void> {
+  await openSetting(page, id);
+  await page.getByRole("button", { name: SETTINGS.form.revert }).click();
+  await expect(page.getByText(TEXT.notices.content_setting_reverted)).toBeVisible();
+}
+
+export async function publish(page: Page): Promise<void> {
+  await page.goto("/admin/content/publish");
+  await page.getByRole("button", { name: TEXT.content.publish.submit }).click();
+  await expect(page.getByText(TEXT.notices.content_published)).toBeVisible();
+}
+
+export async function shot(page: Page, name: string, fullPage = true): Promise<void> {
+  if (SHOTS_DIR !== "") {
+    await page.screenshot({ path: `${SHOTS_DIR}/${name}.png`, fullPage });
+  }
+}
+
+/** لا تمرير أفقي في الصفحة. */
+export async function expectNoOverflow(page: Page, name: string): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, `تمرير أفقي: ${name}`).toBeLessThanOrEqual(0);
+}
+
+/** اليوم بتقويم الرياض مزاحًا بأيام (`YYYY-MM-DD`). */
+const DAY_MS = 86_400_000;
+/** الرياض UTC+3 بلا توقيت صيفي. */
+const RIYADH_OFFSET_MS = 10_800_000;
+const DATE_LENGTH = 10;
+
+export function clubDay(offsetDays: number): string {
+  const shifted = new Date(Date.now() + RIYADH_OFFSET_MS + offsetDays * DAY_MS);
+  return shifted.toISOString().slice(0, DATE_LENGTH);
+}

@@ -1,5 +1,5 @@
 /**
- * إشعار IndexNow (القرار S5، indexnow.org/documentation وصفحة الأسئلة، قراءة 2026-11-28): طلب POST واحد
+ * إشعار IndexNow (القرار 106، indexnow.org/documentation وصفحة الأسئلة، قراءة 2026-11-28): طلب POST واحد
  * بـJSON فيه `host` و`key` و`keyLocation` و`urlList` (حتى 10,000 رابط) إلى نقطة مشتركة توزّعه على
  * المحركات المشاركة (Bing وYandex وغيرهما؛ Google لا يشارك). 200 و202 قبول؛ 400 و422 خطأ في الطلب أو
  * المفتاح؛ 429 تجاوز للمعدل.

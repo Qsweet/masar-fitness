@@ -45,7 +45,7 @@ const PLAN_PICKER = ["plan-picker-390", "plan-picker-1440"];
 const PLAN_PICKER_CHECKOUT_SPEC = /[\\/]plan-picker-checkout\.spec\.ts$/;
 const BEFORE_QUALITY = ["public-text", ...PLAN_PICKER, "plan-picker-checkout"];
 /**
- * بوابات الجودة (القرار S8): بعد النص والمحدِّد وقبل كل مشروع ينشر باقات أندية اختبار، فالخريطة والروابط
+ * بوابات الجودة (القرار 109): بعد النص والمحدِّد وقبل كل مشروع ينشر باقات أندية اختبار، فالخريطة والروابط
  * ثابتة أثناء الزحف. مقاسان: 390 و1440.
  */
 const QUALITY_SPEC = /[\\/]quality-[a-z]+\.spec\.ts$/;
@@ -70,6 +70,11 @@ const SLIDER_KIT_SPEC = /[\\/]slider-kit\.spec\.ts$/;
  * يفعّل منصات بمعرّفات اختبار ثم يطفئها، والمتصفح يحجب كل مضيف طرف ثالث.
  */
 const TRACKING_SITE_SPEC = /[\\/]tracking-site\.spec\.ts$/;
+/**
+ * إعدادات الموقع المنظَّمة على نادي الموقع العام (ADMIN_A3_CONTENT §5، WP6–WP10): مشروع أخير بعد كل ما
+ * يقرأ الموقع، يغيّر التواصل والأوقات والأسئلة والصفحة القانونية وينشرها ثم يعيدها إلى الافتراضي.
+ */
+const SITE_SETTINGS_SPEC = /[\\/]site-settings\.spec\.ts$/;
 /** اللوحة مغلقة صراحةً: مفتاح من بيئة الصدفة لا يفتحها على الخوادم التي تثبت أنها مغلقة. */
 const ADMIN_OFF = { ADMIN_SECRET_KEY: "" };
 /** الدفع مغلق صراحةً: متغير من بيئة الصدفة لا يضبط مزوّدًا على الخادمين الأولين. */
@@ -85,6 +90,7 @@ const OWN_PROJECT_SPECS = [
   CONTENT_SLIDER_SPEC,
   SLIDER_KIT_SPEC,
   TRACKING_SITE_SPEC,
+  SITE_SETTINGS_SPEC,
   PUBLIC_TEXT_SPEC,
   PLAN_PICKER_SPEC,
   PLAN_PICKER_CHECKOUT_SPEC,
@@ -260,6 +266,12 @@ export default defineConfig({
       name: "tracking-site",
       testMatch: TRACKING_SITE_SPEC,
       dependencies: ["slider-kit"],
+      use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: ADMIN_URL },
+    },
+    {
+      name: "site-settings",
+      testMatch: SITE_SETTINGS_SPEC,
+      dependencies: ["tracking-site"],
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: ADMIN_URL },
     },
   ],

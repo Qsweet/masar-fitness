@@ -55,7 +55,8 @@ function DraftCard({
   readonly dictionary: AdminDictionary;
 }) {
   const text = dictionary.content;
-  const count = summary.changes.length + summary.sliderChanges.length;
+  const count =
+    summary.changes.length + summary.sliderChanges.length + summary.settingChanges.length;
   return (
     <Card
       title={text.overview.draftTitle}
@@ -78,6 +79,7 @@ function DraftCard({
           <ContentDiff
             changes={summary.changes}
             sliderChanges={summary.sliderChanges}
+            settingChanges={summary.settingChanges}
             dictionary={dictionary}
           />
         </>

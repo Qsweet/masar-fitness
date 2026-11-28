@@ -61,7 +61,7 @@ test("ترويسات اللوحة: لا فهرسة، لا تخزين، سياس�
   expect(login.headers()["content-security-policy"]).toMatch(/script-src 'self' 'nonce-/);
   expect(await login.text()).toContain('name="robots" content="noindex, nofollow"');
 
-  // الفهرسة مغلقة على خادم اللوحة: robots.txt يمنع كل شيء ولا يذكرها (القرار S4؛ منعها بالاسم والفهرسة
+  // الفهرسة مغلقة على خادم اللوحة: robots.txt يمنع كل شيء ولا يذكرها (القرار 105؛ منعها بالاسم والفهرسة
   // مفتوحة في robots.test.ts). وكتابة أخرى لاسمها 404 عامة لا صفحة دخول
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toMatch(/^Disallow: \/$/m);

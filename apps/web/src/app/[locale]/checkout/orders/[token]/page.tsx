@@ -44,14 +44,17 @@ export default async function OrderPage({ params, searchParams }: Props) {
   if (order === undefined) {
     notFound();
   }
-  const review = toReviewView(order, locale);
+  const { dictionary, settings } = await getSiteContent(locale);
+  const contact = settings["club.contact"];
+  const review = toReviewView(order, locale, contact);
   const payment = await getPaymentPanelState(order);
   const notice = parsePayNotice((await searchParams)[PAY_NOTICE_PARAM]);
   const view = payment === null ? review : withPaymentHeadline(review, payment.state, locale);
-  const { dictionary } = await getSiteContent(locale);
   const purchase = await purchasePayload(order, locale);
   const panel =
-    payment === null ? null : toPaymentPanelView(order, { ...payment, notice }, locale, token);
+    payment === null
+      ? null
+      : toPaymentPanelView(order, { ...payment, notice }, locale, token, contact);
   return (
     <PageShell locale={locale} path={orderPath(token)} mobileAction={null}>
       <PageIntro title={view.title} lead={view.lead}>

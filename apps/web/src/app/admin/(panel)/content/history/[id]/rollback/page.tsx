@@ -74,7 +74,7 @@ export default async function ContentRollbackPage(
   ]);
   const latest = view.latest;
   const isCurrent = latest?.id === view.release.id;
-  const count = diff.changes.length + diff.sliderChanges.length;
+  const count = diff.changes.length + diff.sliderChanges.length + diff.settingChanges.length;
   return (
     <>
       <PageHeader
@@ -91,6 +91,7 @@ export default async function ContentRollbackPage(
           <ContentDiff
             changes={diff.changes}
             sliderChanges={diff.sliderChanges}
+            settingChanges={diff.settingChanges}
             dictionary={dictionary}
           />
         )}

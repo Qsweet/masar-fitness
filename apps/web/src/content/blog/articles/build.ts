@@ -1,4 +1,5 @@
-import { CLUB_CONTACT, CLUB_POSTAL_ADDRESS } from "@/config/club";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
+import { addressLine, phoneDisplay } from "@/content/site/club-links";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
 import type { Block, Segment, Source } from "../types";
@@ -42,15 +43,16 @@ export function note(title: string, text: string): Block {
 export const RECOMMENDATION: Block = { type: "recommendation", kind: "memberships" };
 
 /**
- * حقائق النادي داخل نص المقال تُبنى من مصدرها الواحد (config/club.ts والقاموس) لا تُكتب باليد،
- * فلا ينحرف المقال عن العنوان أو الهاتف أو الاسم إن تغيّر أحدها.
+ * حقائق النادي داخل نص المقال تُبنى من مصدرها الواحد (افتراضي `club.contact` والقاموس) لا تُكتب باليد،
+ * فلا ينحرف المقال عن العنوان أو الهاتف أو الاسم إن تغيّر أحدها. المقالات ملفات في الكود (تنتقل إلى
+ * القاعدة في مرحلتها)، فتقرأ الافتراضي لا الإصدار المنشور.
  */
 export function clubFacts(locale: Locale) {
   return {
     name: defaultDictionary(locale).club.name,
-    city: CLUB_POSTAL_ADDRESS.locality[locale],
-    address: CLUB_CONTACT.address[locale],
-    phone: CLUB_CONTACT.phoneDisplay,
+    city: CONTACT_DEFAULT.locality[locale],
+    address: addressLine(CONTACT_DEFAULT, locale),
+    phone: phoneDisplay(CONTACT_DEFAULT),
   } as const;
 }
 

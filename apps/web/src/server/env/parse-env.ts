@@ -130,7 +130,7 @@ function decodeAdminKey(raw: string | undefined): Uint8Array | null | undefined 
   return bytes?.length === ADMIN_KEY_BYTES ? new Uint8Array(bytes) : null;
 }
 
-/** إعدادات محركات البحث (القراران S5 وS6): الغائب null. */
+/** إعدادات محركات البحث (القراران 106 و107): الغائب null. */
 function searchEnv(env: RawEnv) {
   return {
     INDEXNOW_KEY: env.INDEXNOW_KEY ?? null,

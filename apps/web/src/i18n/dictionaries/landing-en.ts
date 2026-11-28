@@ -35,7 +35,7 @@ export const landingEn: LandingDictionary = {
       { title: "Certified coaches", line: "On the floor with you from day one" },
       { title: "Complete facilities", line: "Pool, jacuzzi, sauna and steam room" },
       { title: "Group classes", line: "HIIT, HYROX and Boot Camp" },
-      { title: "A prime spot in Buraidah", line: "Ar Rihab, Northern Ring Road" },
+      { title: "A prime spot in Buraidah", line: "Ar Rihab, Western Ring Road" },
     ],
   },
   goals: {
@@ -47,7 +47,7 @@ export const landingEn: LandingDictionary = {
       { title: "Lose weight", line: "High-intensity group classes, and the pool after training." },
       {
         title: "Build muscle",
-        line: "A strength floor with over {count} machines and free weights.",
+        line: "A strength floor with varied machines and free weights.",
       },
       { title: "Sports rehab", line: "A gradual return after injury, supervised by a specialist." },
       {
@@ -62,7 +62,7 @@ export const landingEn: LandingDictionary = {
     rating: "The club's Google rating",
     reviews: "Google reviews",
     machines: "Machines on the strength floor",
-    source: "Google rating and review count as shown on the club's website on {date}.",
+    source: "Google rating and review count according to the club's Google listing on {date}.",
     sourceMark: "Google",
     stars: "{value} out of {outOf} stars",
   },

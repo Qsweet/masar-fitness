@@ -5,7 +5,7 @@ import { LOCALES, localizedPath, type Locale } from "@/i18n/locales";
 import { alternateLanguages } from "../metadata";
 
 /**
- * روابط خرائط الموقع مقسّمة (القرار S3): الصفحات، والاشتراكات، والمدونة. المعتمدة فقط (بلا معاملات)،
+ * روابط خرائط الموقع مقسّمة (القرار 104): الصفحات، والاشتراكات، والمدونة. المعتمدة فقط (بلا معاملات)،
  * وصفحات 200 فقط، وكل رابط بلغتيه وبدائله المتبادلة. `lastmod` تاريخ تغيّر حقيقي أو يُحذف: Google يعتمده
  * فقط حين يكون دقيقًا، ويتجاهل `priority` و`changefreq` فلا نكتبهما.
  */
@@ -32,6 +32,8 @@ export interface SitemapInput {
   readonly articles: readonly Article[];
   /** صور النادي الظاهرة في الرئيسية */
   readonly homeImages: readonly string[];
+  /** صفحات المحتوى المنشورة الآن بلا لغة (الموقع، البرامج، والقانونيتان حين نُشرتا). */
+  readonly contentPaths?: readonly string[];
 }
 
 interface PageSpec {
@@ -70,6 +72,8 @@ function catalogModified(input: SitemapInput): string | undefined {
  */
 function pages(input: SitemapInput): SitemapUrl[] {
   const modified = () => catalogModified(input);
+  // صفحات المحتوى (الموقع، البرامج، القانونيتان) نصها من الإعدادات المنشورة وحدها: تاريخها آخر إصدار محتوى
+  const contentModified = () => input.contentPublishedAt?.toISOString();
   const { origin } = input;
   return [
     ...localized(origin, {
@@ -79,6 +83,9 @@ function pages(input: SitemapInput): SitemapUrl[] {
       images: input.homeImages,
     }),
     ...localized(origin, { path: ROUTES.costPerVisit, locales: LOCALES, lastmod: modified }),
+    ...(input.contentPaths ?? []).flatMap((path) =>
+      localized(origin, { path, locales: LOCALES, lastmod: contentModified }),
+    ),
     ...localized(origin, { path: ROUTES.privacy, locales: LOCALES }),
   ];
 }

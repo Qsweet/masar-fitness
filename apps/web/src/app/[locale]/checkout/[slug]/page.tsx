@@ -13,7 +13,8 @@ import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PageEvent } from "@/components/tracking/page-event";
 import type { TrackPayload } from "@/components/tracking/types";
-import { whatsappUrl } from "@/config/club";
+import { whatsappUrl } from "@/content/site/club-links";
+import { getSiteContent } from "@/server/content/site-content";
 import { type Dictionary, defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
@@ -39,8 +40,11 @@ interface BodyProps {
   readonly options: CheckoutOptions;
 }
 
-function planWhatsapp(locale: Locale, planName: string): string {
-  return whatsappUrl(fill(defaultDictionary(locale).plan.whatsappMessage, { plan: planName }));
+/** واتساب النادي (من إعداد التواصل المنشور) برسالة تسمّي الباقة. */
+async function planWhatsapp(locale: Locale, planName: string): Promise<string> {
+  const { settings } = await getSiteContent(locale);
+  const message = fill(defaultDictionary(locale).plan.whatsappMessage, { plan: planName });
+  return whatsappUrl(settings["club.contact"], message);
 }
 
 /** سلة لا تُسعَّر (إضافة لا تخص الباقة، عدد زائد…): السبب بصدق وبداية نظيفة، بلا نموذج. */
@@ -63,7 +67,7 @@ function QuoteProblem({
 }
 
 /** سياسة لم يحسمها المالك: الشراء الإلكتروني غير متاح، وواتساب يعمل. */
-function Unavailable({
+async function Unavailable({
   locale,
   slug,
   planName,
@@ -75,7 +79,7 @@ function Unavailable({
         title={checkout.unavailable.title}
         lead={checkout.unavailable.lead}
         primary={{
-          href: planWhatsapp(locale, planName),
+          href: await planWhatsapp(locale, planName),
           label: checkout.unavailable.action,
           external: true,
         }}
@@ -88,7 +92,7 @@ function Unavailable({
   );
 }
 
-function CheckoutForms({ locale, slug, options, data }: BodyProps & { data: CheckoutQuote }) {
+async function CheckoutForms({ locale, slug, options, data }: BodyProps & { data: CheckoutQuote }) {
   const { quote } = data;
   const { checkout } = defaultDictionary(locale);
   const coupon = couponMessage(quote, locale);
@@ -116,7 +120,7 @@ function CheckoutForms({ locale, slug, options, data }: BodyProps & { data: Chec
             slug={slug}
             addonSlugs={options.addonSlugs}
             coupon={data.couponCode}
-            whatsappHref={planWhatsapp(locale, planName)}
+            whatsappHref={await planWhatsapp(locale, planName)}
             plansHref={localizedPath(locale, "/memberships")}
           />
         )}

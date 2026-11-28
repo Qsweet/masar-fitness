@@ -49,6 +49,11 @@ export const contentNamespacesAr = {
   onlinePayment: "الدفع الإلكتروني",
   consent: "شريط الخصوصية",
   privacy: "سياسة الخصوصية",
+  faq: "قسم الأسئلة الشائعة",
+  announcement: "تسميات شريط الإعلان",
+  legal: "عناوين الصفحتين القانونيتين",
+  locationPage: "صفحة الموقع والاتجاهات",
+  programs: "صفحات البرامج",
 } as const satisfies Record<keyof Dictionary, string>;
 
 /** لماذا يبقى النص قراءةً. */

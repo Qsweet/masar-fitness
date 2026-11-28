@@ -36,6 +36,7 @@ export const ADMIN_ROUTES = {
   contentSliderNew: `${ADMIN_PATH}/content/slider/new`,
   contentMedia: `${ADMIN_PATH}/content/media`,
   contentMediaUpload: `${ADMIN_PATH}/content/media/upload`,
+  contentSettings: `${ADMIN_PATH}/content/settings`,
   integrations: `${ADMIN_PATH}/integrations`,
 } as const;
 
@@ -80,6 +81,11 @@ export function promotionPath(id: string): string {
 /** صفحة تأكيد تغيير حالة عرض؛ الإجراء في `?to=`. */
 export function promotionStatusPath(id: string): string {
   return `${promotionPath(id)}/status`;
+}
+
+/** إعداد منظَّم واحد (‎/admin/content/settings/club.hours‎). */
+export function contentSettingPath(id: string): string {
+  return `${ADMIN_ROUTES.contentSettings}/${id}`;
 }
 
 /** نصوص مساحة واحدة من القاموس (‎/admin/content/texts/hero‎). */

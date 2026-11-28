@@ -32,7 +32,8 @@ async function AwaitingCount({ clubId, label }: { clubId: string; label: string 
 
 async function DraftCount({ clubId, label }: { clubId: string; label: string }) {
   const summary = await clubDraftSummary(clubId);
-  const count = summary.changes.length + summary.sliderChanges.length;
+  const count =
+    summary.changes.length + summary.sliderChanges.length + summary.settingChanges.length;
   return <Count count={count} tone="neutral" label={label} />;
 }
 

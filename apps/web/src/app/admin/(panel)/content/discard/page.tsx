@@ -26,6 +26,7 @@ export default async function ContentDiscardPage() {
             <ContentDiff
               changes={summary.changes}
               sliderChanges={summary.sliderChanges}
+              settingChanges={summary.settingChanges}
               dictionary={dictionary}
             />
           </Card>

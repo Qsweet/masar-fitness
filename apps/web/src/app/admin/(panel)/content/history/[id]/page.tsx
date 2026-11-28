@@ -46,12 +46,13 @@ export default async function ContentReleasePage(props: PageProps<"/admin/conten
         />
       </Card>
       <Card title={text.release.diffTitle} description={text.release.diffLead}>
-        {view.changes.length + view.sliderChanges.length === 0 ? (
+        {view.changes.length + view.sliderChanges.length + view.settingChanges.length === 0 ? (
           <EmptyState icon="texts" title={text.release.noDiff} />
         ) : (
           <ContentDiff
             changes={view.changes}
             sliderChanges={view.sliderChanges}
+            settingChanges={view.settingChanges}
             dictionary={dictionary}
           />
         )}

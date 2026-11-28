@@ -12,6 +12,7 @@ import {
   termsReview,
   withPreviewed,
 } from "./catalog-view";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 
 const text = getAdminDictionary().sales.plans;
 const BENEFITS = [{ ar: "المسبح", en: "Pool" }];
@@ -77,7 +78,7 @@ describe("معاينة البطاقة", () => {
       throw new Error("fixture");
     }
     for (const locale of ["ar", "en"] as const) {
-      const expected = toPlanViews([SIX, YEAR, draft], locale, false).find(
+      const expected = toPlanViews([SIX, YEAR, draft], locale, false, CONTACT_DEFAULT).find(
         (view) => view.slug === draft.slug,
       );
       expect(previewView([SIX, YEAR], draft, locale)).toEqual(expected);

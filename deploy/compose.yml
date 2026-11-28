@@ -32,6 +32,11 @@ services:
       DATABASE_URL: postgresql://masar:${DB_PASSWORD}@db:5432/masar
       SITE_URL: ${SITE_URL:?SITE_URL is required}
       SITE_INDEXABLE: ${SITE_INDEXABLE:-false}
+      # محركات البحث (docs/DEPLOYMENT.md «محركات البحث»): بلا أثر ما دامت الفهرسة مغلقة
+      INDEXNOW_KEY: ${INDEXNOW_KEY:-}
+      GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+      BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
+      YANDEX_SITE_VERIFICATION: ${YANDEX_SITE_VERIFICATION:-}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-}
       # الشراء والدفع مغلقان ما لم تُكتب قيمهما في deploy/.env على الخادم (docs/PAYMENTS.md)
       CHECKOUT_ENABLED: ${CHECKOUT_ENABLED:-}

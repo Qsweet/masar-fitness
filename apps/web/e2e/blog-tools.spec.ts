@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { allSitemapsXml } from "./quality-support";
 
 /** الأرقام من بذرة المعاينة: «3 أشهر + شهر مجانًا» 699 ر.س، و«12 شهرًا + شهران مجانًا» 1,499 ر.س. */
 const ANNUAL = "12 شهرًا + شهران";
@@ -106,11 +107,15 @@ test.describe("حاسبة تكلفة الزيارة", () => {
 // المدونة على المعاينة (المسودات) في blog.spec.ts
 
 test.describe("ملفات الاكتشاف", () => {
-  test("sitemap.xml: الروابط المعتمدة باللغتين وبلا مدونة", async ({ request, baseURL }) => {
+  test("sitemap.xml: فهرس بأقسامه، والروابط المعتمدة باللغتين وبلا مدونة", async ({
+    request,
+    baseURL,
+  }) => {
     const response = await request.get("/sitemap.xml");
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("xml");
-    const xml = await response.text();
+    expect(await response.text()).toContain("<sitemapindex");
+    const xml = await allSitemapsXml(request);
     const origin = baseURL ?? "";
     for (const url of [
       `${origin}/`,
@@ -124,11 +129,10 @@ test.describe("ملفات الاكتشاف", () => {
     expect(xml).not.toContain("/blog");
   });
 
-  test("robots.txt: يسمح بالزحف ويشير إلى خريطة الموقع", async ({ request, baseURL }) => {
+  // الفهرسة مغلقة على هذا الخادم (القرار S4)؛ الحالة المفتوحة في indexable.spec.ts
+  test("robots.txt على المعاينة: كل شيء ممنوع، ولا خريطة تُذكر", async ({ request }) => {
     const body = await (await request.get("/robots.txt")).text();
-    expect(body).toContain("Allow: /");
-    expect(body).toContain(`Sitemap: ${baseURL ?? ""}/sitemap.xml`);
-    expect(body).not.toMatch(/Disallow: \/\s*$/m);
+    expect(body.trim()).toBe("User-Agent: *\nDisallow: /");
   });
 
   test("llms.txt: نص عادي بحقائق النادي", async ({ request, baseURL }) => {

@@ -1,4 +1,5 @@
 import { expect, test, type APIResponse } from "@playwright/test";
+import { allSitemapsXml } from "./quality-support";
 
 /**
  * اللوحة مغلقة بلا `ADMIN_SECRET_KEY` (docs/ADMIN_DESIGN.md §4.1): على الخادم الأساسي كل مسار لوحة
@@ -82,6 +83,6 @@ test("إرسال نموذج إلى اللوحة المغلقة يرد 404", asyn
 test("robots.txt وخريطة الموقع لا يذكران اللوحة وهي مغلقة", async ({ request }) => {
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).not.toContain("admin");
-  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const sitemap = await allSitemapsXml(request);
   expect(sitemap).not.toContain("/admin");
 });

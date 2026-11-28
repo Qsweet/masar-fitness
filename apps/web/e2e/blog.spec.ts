@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { allSitemapsXml } from "./quality-support";
 
 /**
  * المدونة على نسخة المعاينة (SITE_INDEXABLE غير مضبوط): المسودات الثلاث ظاهرة بشريطها وnoindex،
@@ -182,7 +183,7 @@ test.describe("دلالات صفحة المقال", () => {
 
 test.describe("المسودات خارج ملفات الاكتشاف", () => {
   test("لا مسودة في sitemap.xml ولا llms.txt، والخلاصة 404 بلا منشور", async ({ request }) => {
-    const sitemap = await (await request.get("/sitemap.xml")).text();
+    const sitemap = await allSitemapsXml(request);
     const llms = await (await request.get("/llms.txt")).text();
     for (const slug of SLUGS) {
       expect(sitemap, slug).not.toContain(slug);

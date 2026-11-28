@@ -162,11 +162,14 @@ test.describe("بطاقات الأسعار", () => {
 });
 
 test.describe("الظهور عند التمرير", () => {
-  test("بطاقات الأقسام مرئية بلا تمرير: لا شفافية صفرية تنتظر التمرير (لقطة كاملة، زاحف)", async ({
+  // القرار S11: الإخفاء من وحدة المتصفح وحدها ولما تحت الشاشة. مع تقليل الحركة (اللقطة الكاملة)
+  // لا شيء مخفي؛ وبلا JavaScript (الزاحف) في motion.spec.ts
+  test("بطاقات الأقسام مرئية كلها مع تقليل الحركة: لا شفافية صفرية تنتظر التمرير", async ({
     page,
   }) => {
-    await page.goto("/");
-    const reveals = page.locator(".reveal");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const reveals = page.locator("[data-reveal], [data-reveal='stagger'] > *");
     expect(await reveals.count()).toBeGreaterThan(0);
     const hidden = await reveals.evaluateAll(
       (elements) =>

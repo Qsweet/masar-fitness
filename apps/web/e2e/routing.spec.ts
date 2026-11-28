@@ -141,10 +141,11 @@ test.describe("الترويسات", () => {
     expect(policies[0]).toContain("frame-ancestors 'none'");
   });
 
-  test("robots.txt لا يحجب الصفحات ويحجب الواجهات", async ({ request }) => {
+  // الفهرسة مغلقة هنا (القرار S4)؛ السماح ومنع الواجهات والفهرسة مفتوحة في indexable.spec.ts
+  test("robots.txt على المعاينة يمنع الزحف كله", async ({ request }) => {
     const body = await (await request.get("/robots.txt")).text();
-    expect(body).toContain("Allow: /");
-    expect(body).toContain("Disallow: /api/");
+    expect(body).toMatch(/^Disallow: \/$/m);
+    expect(body).not.toContain("Allow:");
   });
 });
 

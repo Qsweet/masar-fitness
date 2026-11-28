@@ -195,3 +195,17 @@ export function jsonLdNodes(value: unknown, found: Record<string, unknown>[] = [
   }
   return found;
 }
+
+/** نص الفهرس وكل خرائط الأقسام معًا، لفحوص «يحتوي» و«لا يحتوي» على الخرائط كلها. */
+export async function allSitemapsXml(request: APIRequestContext): Promise<string> {
+  const index = await request.get("/sitemap.xml");
+  if (index.status() !== HTTP_OK) {
+    throw new Error(`sitemap.xml: ${String(index.status())}`);
+  }
+  const indexXml = await index.text();
+  const parts = [indexXml];
+  for (const match of all(indexXml, /<sitemap><loc>([^<]+)<\/loc>/g)) {
+    parts.push(await (await request.get(decodeEntities(match[1] ?? ""))).text());
+  }
+  return parts.join("\n");
+}

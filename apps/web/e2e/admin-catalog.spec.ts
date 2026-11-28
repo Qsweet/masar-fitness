@@ -13,6 +13,7 @@ import {
 } from "./admin-catalog-support";
 import { formAlert, newClub, newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
+import { allSitemapsXml } from "./quality-support";
 
 /**
  * الكتالوج في اللوحة (ADMIN_A2_SALES §4 و§10): الأدوار، الإنشاء والنسخ، القفل المتفائل، وأثر كل تغيير
@@ -58,10 +59,8 @@ async function confirmStatus(page: Page, product: SeededProduct, action: "publis
   );
 }
 
-async function sitemap(page: Page): Promise<string> {
-  const response = await page.request.get("/sitemap.xml");
-  expect(response.status()).toBe(200);
-  return response.text();
+function sitemap(page: Page): Promise<string> {
+  return allSitemapsXml(page.request);
 }
 
 test("الأدوار: المبيعات تقرأ الكتالوج بلا أي كتابة، والمحرر لا يرى شيئًا، والمدير بلا إعدادات البيع", async ({

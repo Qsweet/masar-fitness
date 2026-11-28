@@ -56,7 +56,7 @@ const SOCIAL = { ...SITE_SETTING_DEFAULTS["club.social"], x: "" };
 describe("عرض الإعداد في اللوحة", () => {
   it("بلا تجاوز: الافتراضي، ورمز القفل الغائب، وعدّ المعلَّق", () => {
     const faq = settingView(state([]), "home.faq", "owner");
-    expect(faq).toMatchObject({ status: "default", lockToken: "", overridden: false, pending: 5 });
+    expect(faq).toMatchObject({ status: "default", lockToken: "", overridden: false, pending: 4 });
     expect(faq.values["items.0.question.ar"]).toBe("هل في النادي مسبح وساونا وجاكوزي؟");
     expect(settingView(state([]), "club.contact", "owner").pending).toBe(0);
     // الصفحة القانونية غير المراجَعة تُعدّ بندًا واحدًا يحتاج مراجعة

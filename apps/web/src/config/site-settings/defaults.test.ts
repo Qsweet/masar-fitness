@@ -44,6 +44,15 @@ describe("افتراضيات الإعدادات المنظَّمة", () => {
     expect(d["site.announcement"].enabled).toBe(false);
   });
 
+  it("لا سؤال افتراضيًا يكرر الأوقات نصًّا: مصدرها `club.hours` وحده", () => {
+    const faq = SITE_SETTING_DEFAULTS["home.faq"].items;
+    expect(faq).toHaveLength(4);
+    for (const item of faq) {
+      const text = `${item.question.ar} ${item.answer.ar} ${item.question.en} ${item.answer.en}`;
+      expect(text).not.toMatch(/\d{1,2}:\d{2}|صباحًا|مساءً|\b[AP]M\b/);
+    }
+  });
+
   it("العنوان المؤكد من ملف Google: الدائري الغربي", () => {
     const contact = SITE_SETTING_DEFAULTS["club.contact"];
     expect(contact.street.ar).toContain("الطريق الدائري الغربي");

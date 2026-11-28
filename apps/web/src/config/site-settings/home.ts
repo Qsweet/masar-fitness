@@ -12,9 +12,10 @@ export const SECTIONS_DEFAULT: SettingValues["home.sections"] = {
 const draft = { visible: false, pending: true } as const;
 
 /**
- * أسئلة الرئيسية القديمة (docs/research/OLD_SITE_GAP.md §1.2): خمسة من ثمانية، مسودةً. أُسقطت ثلاثة تعتمد
+ * أسئلة الرئيسية القديمة (docs/research/OLD_SITE_GAP.md §1.2): أربعة من ثمانية، مسودةً. أُسقطت ثلاثة تعتمد
  * على ما لم يُؤكَّد: سؤال السعر (الأسعار من الكتالوج)، وسؤال التقسيط (تابي وتمارا وSTC Pay)، وسؤال الأجهزة
- * (عددها وعلاماتها). وسؤال الموقع صُحِّح عنوانه إلى «الغربي» المؤكد، وسؤال البرامج بلا أعداد الحصص.
+ * (عددها وعلاماتها). وأُسقط سؤال الأوقات: جوابه يكرر `club.hours` نصًّا فيتقادم حين تتغير الأوقات أو تسري
+ * فترة خاصة، وقسم الأوقات يجيبه من مصدره. وسؤال الموقع صُحِّح عنوانه إلى «الغربي» المؤكد، وسؤال البرامج بلا أعداد الحصص.
  */
 export const FAQ_DEFAULT: SettingValues["home.faq"] = {
   items: [
@@ -26,14 +27,6 @@ export const FAQ_DEFAULT: SettingValues["home.faq"] = {
       answer: {
         ar: "نعم، في النادي مسبح داخلي متدرج العمق من 1.5 إلى 3.5 متر، وجاكوزي حار وبارد، وساونا وغرفة بخار.",
         en: "Yes. The club has an indoor pool that deepens from 1.5 to 3.5 metres, a hot and a cold jacuzzi, a sauna and a steam room.",
-      },
-      ...draft,
-    },
-    {
-      question: { ar: "ما أوقات عمل النادي؟", en: "What are the opening hours?" },
-      answer: {
-        ar: "يفتح النادي من السبت إلى الخميس من 6:00 صباحًا حتى 2:00 فجرًا، والجمعة من 1:00 ظهرًا حتى 12:00 منتصف الليل. المسبح يعمل من 8:00 صباحًا حتى 11:30 مساءً، والجمعة من 3:00 حتى 9:00 مساءً.",
-        en: "The club opens Saturday to Thursday from 6:00 AM to 2:00 AM, and on Friday from 1:00 PM to midnight. The pool opens from 8:00 AM to 11:30 PM, and on Friday from 3:00 PM to 9:00 PM.",
       },
       ...draft,
     },

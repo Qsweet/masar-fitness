@@ -37,9 +37,10 @@
   box-shadow: none;
 }
 
+/* الحشو الجانبي يضيق على الهاتف الصغير: سطر الوقت اللاتيني لا ينكسر، فلا يدفع الجدول خارج الشاشة */
 .board th,
 .board td {
-  padding: 1.1rem 1.5rem;
+  padding: 1.1rem clamp(0.75rem, 4vw, 1.5rem);
   text-align: start;
 }
 

@@ -36,6 +36,14 @@ export async function latestRelease(db: Db | Tx, clubId: string): Promise<Releas
   return rows[0] ?? null;
 }
 
+/** لحظة نشر آخر إصدار للنادي (آخر تغيير حقيقي في نصوص الموقع)، أو null قبل أول نشر. */
+export async function latestReleaseTime(db: Db | Tx, clubId: string): Promise<Date | null> {
+  const rows = await db.$queryRaw<{ publishedAt: Date }[]>`
+    SELECT published_at AS "publishedAt" FROM content_releases
+    WHERE club_id = ${clubId}::uuid ORDER BY seq DESC LIMIT 1`;
+  return rows[0]?.publishedAt ?? null;
+}
+
 function recordOf(row: {
   id: string;
   clubId: string;

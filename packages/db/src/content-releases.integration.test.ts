@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb, findRelease, latestRelease, oldestClubId, type Db } from "./index";
+import {
+  createDb,
+  findRelease,
+  latestRelease,
+  latestReleaseTime,
+  oldestClubId,
+  type Db,
+} from "./index";
 import { createTestClub } from "./test-support/commerce-fixtures";
 import { testDatabaseUrl } from "./test-support/commerce-orders";
 import { resetCommerceTables } from "./test-support/reset-database";
@@ -71,6 +78,8 @@ describe("content_releases", () => {
     const latest = await insertRelease(first.clubId, first.staffId, 2);
     expect(await latestRelease(db, first.clubId)).toEqual({ id: latest, seq: 2, digest: DIGEST });
     expect(await latestRelease(db, second.clubId)).toBeNull();
+    expect(await latestReleaseTime(db, first.clubId)).toBeInstanceOf(Date);
+    expect(await latestReleaseTime(db, second.clubId)).toBeNull();
     expect(await findRelease(db, second.clubId, latest)).toBeNull();
     expect((await findRelease(db, first.clubId, latest))?.seq).toBe(2);
   });

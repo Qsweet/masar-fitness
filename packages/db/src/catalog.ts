@@ -55,6 +55,33 @@ export async function listMembershipPlans(db: Db, now: Date): Promise<Membership
   return rows.map(toPlan).filter((plan) => plan !== undefined);
 }
 
+/** معرّف باقة معروضة ولحظة آخر تغيير حقيقي فيها. */
+export interface PlanModified {
+  readonly slug: string;
+  readonly modifiedAt: Date;
+}
+
+/**
+ * آخر تغيير لكل باقة معروضة للبيع الآن، بترتيب العرض: الأحدث بين تعديل المنتج (اسمه ووصفه ومزاياه
+ * وحالته) وبدء سريان نسخته الحالية أو إنشائها (سعر أو مدة جديدان). هذا `lastmod` خريطة الموقع: تاريخ
+ * تغيّر فعلي في الصفحة، لا لحظة الطلب.
+ */
+export async function listMembershipPlanDates(db: Db, now: Date): Promise<PlanModified[]> {
+  const rows = await findMembershipRows(db, now);
+  return rows.flatMap((row) => {
+    const version = row.versions[0];
+    if (version === undefined || toPlan(row) === undefined) {
+      return [];
+    }
+    const latest = Math.max(
+      row.updatedAt.getTime(),
+      version.validFrom.getTime(),
+      version.createdAt.getTime(),
+    );
+    return [{ slug: row.slug, modifiedAt: new Date(latest) }];
+  });
+}
+
 /**
  * الباقات المعروضة للبيع الآن من نادٍ واحد: ما تقارن به اللوحة («الأكثر قيمة» والمعاينة)، فلا تقرأ
  * لوحة نادٍ باقات نادٍ آخر. الموقع العام نادٍ واحد، فالنتيجة فيه هي `listMembershipPlans` نفسها.

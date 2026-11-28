@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { MembershipPlan } from "@masar/domain";
-import { createDb, listMembershipPlans, type Db } from "./index";
+import { createDb, listMembershipPlanDates, listMembershipPlans, type Db } from "./index";
 
 const url = process.env.DATABASE_URL;
 if (url === undefined || url === "") {
@@ -120,6 +120,25 @@ afterAll(async () => {
 function ours<T extends { slug: string }>(plans: T[]): T[] {
   return plans.filter((plan) => plan.slug.startsWith("ct-"));
 }
+
+describe("listMembershipPlanDates", () => {
+  it("الباقات المعروضة نفسها بالترتيب نفسه، وتاريخ كل منها ليس قبل بدء نسخته السارية", async () => {
+    const dates = ours(await listMembershipPlanDates(db, NOW));
+    expect(dates.map((plan) => plan.slug)).toEqual(["ct-month", "ct-year"]);
+    const year = dates.find((plan) => plan.slug === "ct-year");
+    expect(year?.modifiedAt.getTime()).toBeGreaterThanOrEqual(RECENT.getTime());
+  });
+
+  it("تعديل المنتج يقدّم تاريخه، ولا يتغير بلا تعديل", async () => {
+    const read = async () =>
+      ours(await listMembershipPlanDates(db, NOW)).find((plan) => plan.slug === "ct-month");
+    const before = await read();
+    expect((await read())?.modifiedAt).toEqual(before?.modifiedAt);
+    const later = new Date((before?.modifiedAt.getTime() ?? 0) + 60_000);
+    await db.product.update({ where: { slug: "ct-month" }, data: { updatedAt: later } });
+    expect((await read())?.modifiedAt).toEqual(later);
+  });
+});
 
 describe("listMembershipPlans", () => {
   it("يعرض الاشتراكات النشطة ذات النسخة السارية فقط، بترتيب العرض", async () => {

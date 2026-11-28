@@ -1,22 +1,32 @@
 import type { MetadataRoute } from "next";
 import { ADMIN_PATH } from "@/config/admin";
+import { AI_CRAWLERS } from "@/config/crawlers";
 import { getEnv } from "@/server/env";
 
-// الأصل من الإعداد عند الطلب: البناء نفسه يُنشر على أكثر من نطاق
+// الأصل والفهرسة من الإعداد عند الطلب: البناء نفسه يُنشر على أكثر من نطاق
 export const dynamic = "force-dynamic";
 
 /**
- * لا نحجب الزحف هنا حتى على النطاق المؤقت: منع الفهرسة يتم بترويسة X-Robots-Tag من proxy.ts،
- * ومحرك البحث يجب أن يستطيع قراءة الصفحة ليرى noindex. الواجهات لا تُزحف في كل الأحوال.
- * لا حجب لزواحف البحث بالذكاء الاصطناعي ولا لوكلاء المستخدمين: قاعدة واحدة للجميع (docs/BLOG.md).
- * لوحة التحكم ممنوعة الزحف حين تكون مفتوحة (ومعها ترويسة noindex من proxy.ts). وهي مغلقة لا تُذكر:
- * سطر المنع نفسه كان سيعلن وجودها.
+ * سياسة الزحف بحالتين (القرار S4، يعدّل القرار 9 في هذه النقطة):
+ * - **الفهرسة مغلقة (المعاينة):** كل شيء ممنوع لكل زاحف، ولا خريطة تُذكر. فوق ذلك تبقى ترويسة
+ *   `X-Robots-Tag: noindex` من `proxy.ts` لكل رد، فمن تجاهل الملف لا يفهرس أيضًا.
+ * - **الفهرسة مفتوحة (النطاق الرسمي):** الجميع مسموح، وزواحف الذكاء الاصطناعي مسمّاة صراحةً بالقاعدة
+ *   نفسها (بحثًا وجلبًا بطلب مستخدم وتدريبًا، وفاحص إعلانات ChatGPT). الواجهات لا تُزحف، ولوحة التحكم
+ *   ممنوعة حين تكون مفتوحة؛ وهي مغلقة لا تُذكر (سطر المنع نفسه كان سيعلن وجودها).
+ *
+ * المجموعة المسمّاة تحل محل `*` لزاحفها (لا تُدمج معها)، فتحمل قواعد المنع نفسها كاملة.
  */
 export default function robots(): MetadataRoute.Robots {
   const env = getEnv();
-  const adminOpen = env.ADMIN_SECRET_KEY !== null;
+  if (!env.SITE_INDEXABLE) {
+    return { rules: { userAgent: "*", disallow: "/" } };
+  }
+  const disallow = env.ADMIN_SECRET_KEY === null ? ["/api/"] : ["/api/", ADMIN_PATH];
   return {
-    rules: { userAgent: "*", allow: "/", disallow: adminOpen ? ["/api/", ADMIN_PATH] : "/api/" },
+    rules: [
+      { userAgent: "*", allow: "/", disallow },
+      { userAgent: [...AI_CRAWLERS], allow: "/", disallow },
+    ],
     sitemap: `${env.SITE_URL}/sitemap.xml`,
   };
 }

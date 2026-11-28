@@ -1,3 +1,4 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { PhotoCard } from "@/components/ui/photo-card";
 import { Price } from "@/components/ui/price";
@@ -83,7 +84,7 @@ export function Services({
           title={copy.title}
           lead={copy.lead}
         />
-        <ul className={grid.grid}>
+        <ul className={grid.grid} {...revealProps("stagger")}>
           {services.map((service) => (
             <ServiceCard key={service.id} service={service} dictionary={dictionary} />
           ))}

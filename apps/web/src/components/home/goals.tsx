@@ -1,3 +1,4 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import { ImageTile } from "@/components/ui/image-tile";
 import { SectionHead } from "@/components/ui/section-head";
 import { CLUB_FACTS } from "@/config/club-facts";
@@ -33,7 +34,7 @@ export function Goals({ dictionary }: { readonly dictionary: Dictionary }) {
           title={goals.title}
           lead={goals.lead}
         />
-        <ul className={styles.grid}>
+        <ul className={styles.grid} {...revealProps("stagger")}>
           {goals.items.map((item, index) => {
             const goal = GOALS[index];
             if (goal === undefined) {

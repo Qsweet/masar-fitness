@@ -1,3 +1,4 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon, IconTile } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
@@ -15,7 +16,12 @@ export function FriendsOffer({
 }) {
   const { friends } = dictionary;
   return (
-    <aside id="friends" className={styles.offer} aria-labelledby="friends-title">
+    <aside
+      id="friends"
+      className={styles.offer}
+      aria-labelledby="friends-title"
+      {...revealProps("fade-up")}
+    >
       <IconTile name="users" className={styles.tile} />
       <div className={styles.text}>
         <p className="eyebrow">{friends.eyebrow}</p>

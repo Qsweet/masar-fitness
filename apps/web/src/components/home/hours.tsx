@@ -1,8 +1,8 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import { IconTile } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import type { HoursArea } from "@/config/hours";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { cx } from "@/lib/cx";
 import { hoursRows } from "./hours-view";
 import styles from "./hours.module.css";
 
@@ -28,7 +28,7 @@ export function Hours({ dictionary }: { readonly dictionary: Dictionary }) {
         />
         <div className={styles.boards}>
           {AREAS.map(({ area, icon }) => (
-            <table key={area} className={cx("reveal", styles.board)}>
+            <table key={area} className={styles.board} {...revealProps("fade")}>
               <caption className={styles.caption}>
                 <IconTile name={icon} className={styles.tile} />
                 {hours[area]}

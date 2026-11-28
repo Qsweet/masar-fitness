@@ -1,3 +1,4 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import Image from "next/image";
 import { BidiText } from "@/components/ui/bidi-text";
 import { IconTile, type IconName } from "@/components/ui/icon";
@@ -21,7 +22,7 @@ export function About({ dictionary }: { readonly dictionary: Dictionary }) {
   return (
     <section id="about" className="section" aria-labelledby="about-title">
       <div className={cx("container", styles.inner)}>
-        <div className={cx("reveal", styles.visual)}>
+        <div className={styles.visual} {...revealProps("fade-up")}>
           <div className={styles.photo}>
             <Image
               src={PHOTOS.coachFloor}

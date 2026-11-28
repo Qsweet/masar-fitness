@@ -1,3 +1,4 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon, IconTile, type IconName } from "@/components/ui/icon";
@@ -37,7 +38,7 @@ function InfoCard({
 function InfoCards({ locale, dictionary }: ContactProps) {
   const { contact, location } = dictionary;
   return (
-    <ul className={styles.infos}>
+    <ul className={styles.infos} {...revealProps("stagger")}>
       <InfoCard icon="pin" title={contact.visit}>
         <p>{CLUB_CONTACT.address[locale]}</p>
       </InfoCard>

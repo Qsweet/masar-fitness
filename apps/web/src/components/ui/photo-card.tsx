@@ -26,7 +26,7 @@ interface PhotoCardProps {
 export function PhotoCard(props: PhotoCardProps) {
   const { photo, meta } = props;
   return (
-    <li id={props.id} className={cx("reveal", styles.card, props.className)}>
+    <li id={props.id} className={cx(styles.card, props.className)}>
       <div className={styles.media}>
         <Image src={photo.src} alt={photo.alt} fill placeholder="blur" sizes={props.sizes} />
       </div>

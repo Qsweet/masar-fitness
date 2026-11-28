@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { RevealRoot } from "@/components/motion/reveal-root";
 import { MAIN_CONTENT_ID } from "@/components/page-shell";
 import { PreviewBar } from "@/components/preview-bar";
 import { ScrollReset } from "@/components/scroll-reset";
@@ -8,8 +9,11 @@ import { TrackingRoot } from "@/components/tracking/tracking-root";
 import { directionOf, isLocale, LOCALES } from "@/i18n/locales";
 import { getSiteContent } from "@/server/content/site-content";
 import { fontVariables } from "../fonts";
+import { TEXT_FONT_PRELOADS, TEXT_FONT_TYPE } from "../text-font";
+import "../text-font.css";
 import "../globals.css";
 import "../patterns.css";
+import "../motion.css";
 
 // الأسعار تُقرأ من القاعدة عند كل طلب، وسياسة أمان المحتوى تولّد nonce لكل طلب (القرار 14).
 export const dynamic = "force-dynamic";
@@ -45,6 +49,19 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       className={fontVariables}
       data-scroll-behavior="smooth"
     >
+      <head>
+        {/* وزنا النص فوق الطيّة يُحمَّلان مسبقًا (القرار S10)؛ خطا العناوين يحمّلهما next/font */}
+        {TEXT_FONT_PRELOADS.map((href) => (
+          <link
+            key={href}
+            rel="preload"
+            href={href}
+            as="font"
+            type={TEXT_FONT_TYPE}
+            crossOrigin="anonymous"
+          />
+        ))}
+      </head>
       <body>
         <a href={`#${MAIN_CONTENT_ID}`} className="skip-link">
           {dictionary.nav.skipToContent}
@@ -53,6 +70,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         <StagingNote rawIndexable={process.env.SITE_INDEXABLE} text={dictionary.staging} />
         {children}
         <ScrollReset />
+        <RevealRoot />
         <TrackingRoot locale={locale} />
       </body>
     </html>

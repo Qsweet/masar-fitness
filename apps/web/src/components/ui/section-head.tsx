@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { revealProps } from "@/components/motion/reveal-props";
 import { cx } from "@/lib/cx";
 
 interface SectionHeadProps {
@@ -13,7 +14,7 @@ interface SectionHeadProps {
   readonly children?: ReactNode;
 }
 
-/** رأس قسم: سطر صغير بشرطة صفراء، ثم العنوان h2 ومضماره، ثم سطر شارح. */
+/** رأس قسم: سطر صغير بشرطة صفراء، ثم العنوان h2 ومضماره، ثم سطر شارح. يظهر صاعدًا عند الوصول إليه. */
 export function SectionHead({
   id,
   eyebrow,
@@ -23,7 +24,7 @@ export function SectionHead({
   children,
 }: SectionHeadProps) {
   return (
-    <div className={cx("section-head", start && "start")}>
+    <div className={cx("section-head", start && "start")} {...revealProps("fade-up")}>
       {eyebrow === undefined ? null : <p className="eyebrow">{eyebrow}</p>}
       <h2 id={id} className="title-section">
         {title}

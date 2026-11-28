@@ -1,3 +1,4 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -121,7 +122,7 @@ export function BlogIndex({ articles, locale, dictionary }: Props) {
               {text.label}
             </h2>
             <p className="muted">{text.lead}</p>
-            <ul className={styles.cards}>
+            <ul className={styles.cards} {...revealProps("stagger")}>
               {items.map((article, index) => (
                 <ArticleCard
                   key={article.slug}

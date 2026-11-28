@@ -19,7 +19,12 @@ for (const prefix of ["", "/en"]) {
   for (const path of PAGES) {
     const url = `${prefix}${path}`.replace(/(.)\/$/, "$1");
     test(`لا مخالفات وصول آلية (WCAG 2.2 AA): ${url}`, async ({ page }) => {
+      // بلا حركة ظهور (القرار S11): الفحص يرى كل الصفحة ظاهرة فيقيس تباين ما تحت الطيّة أيضًا
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(url);
+      // صفحة 404 تُبث: العنوان يصل بعد حدث التحميل، والفحص قبل اكتماله يقرأ ألوانًا عابرة
+      await expect(page.locator("h1").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
       const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
       const summary = results.violations.map(
         (violation) =>

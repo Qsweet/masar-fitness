@@ -1,3 +1,4 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Icon, type IconName } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -16,7 +17,7 @@ export function Highlights({ dictionary }: { readonly dictionary: Dictionary }) 
       <h2 id="highlights-title" className="sr-only">
         {highlights.title}
       </h2>
-      <ul className={cx("container", styles.list)}>
+      <ul className={cx("container", styles.list)} {...revealProps("stagger")}>
         {highlights.items.map((item, index) => (
           <li key={item.title} className={styles.item}>
             <Icon name={ICONS[index] ?? "check"} className={styles.icon} />

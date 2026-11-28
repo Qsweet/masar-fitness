@@ -1,0 +1,91 @@
+/*
+ * الظهور عند التمرير والعدّ التصاعدي (القراران S11 وS12). القواعد كلها هنا، والمكوّنات تحمل السمة فقط
+ * (`revealProps`). الحالة `pending` تضعها وحدة المتصفح على ما تحت الشاشة وحده، فبلا JavaScript لا قاعدة
+ * هنا تنطبق والمحتوى ظاهر. تتحرك الشفافية والإزاحة وحدهما (لا إعادة تخطيط ولا انزياح)، بمدة ومنحنى
+ * ومسافة وتتابع من رموز `globals.css`.
+ */
+[data-reveal="fade-up"][data-reveal-state="pending"],
+[data-reveal="stagger"][data-reveal-state="pending"] > * {
+  opacity: 0;
+  transform: translateY(var(--reveal-distance));
+}
+
+[data-reveal="fade"][data-reveal-state="pending"] {
+  opacity: 0;
+}
+
+[data-reveal="fade-up"][data-reveal-state="shown"],
+[data-reveal="fade"][data-reveal-state="shown"],
+[data-reveal="stagger"][data-reveal-state="shown"] > * {
+  transition:
+    opacity var(--reveal-duration) var(--ease),
+    transform var(--reveal-duration) var(--ease);
+  transition-delay: calc(var(--reveal-index, 0) * var(--reveal-stagger));
+}
+
+/* ترتيب الابن في الحاوية المتتابعة: التأخير من موضعه، بلا نمط مضمّن. ما بعد الثامن يظهر مع الثامن. */
+[data-reveal="stagger"] > :nth-child(2) {
+  --reveal-index: 1;
+}
+
+[data-reveal="stagger"] > :nth-child(3) {
+  --reveal-index: 2;
+}
+
+[data-reveal="stagger"] > :nth-child(4) {
+  --reveal-index: 3;
+}
+
+[data-reveal="stagger"] > :nth-child(5) {
+  --reveal-index: 4;
+}
+
+[data-reveal="stagger"] > :nth-child(6) {
+  --reveal-index: 5;
+}
+
+[data-reveal="stagger"] > :nth-child(7) {
+  --reveal-index: 6;
+}
+
+[data-reveal="stagger"] > :nth-child(n + 8) {
+  --reveal-index: 7;
+}
+
+/*
+ * العدّ التصاعدي: النسخة المخفية بالنص النهائي تحجز العرض، والحية فوقها في الخانة نفسها محاذاةً لنهاية
+ * الرقم، فالآحاد ثابتة والخانات تنمو دون أن يتحرك ما حول الرقم.
+ */
+[data-counting] {
+  display: inline-grid;
+}
+
+[data-counting] > * {
+  grid-area: 1 / 1;
+}
+
+[data-countup-ghost] {
+  visibility: hidden;
+}
+
+[data-countup-live] {
+  text-align: end;
+}
+
+/* تقليل الحركة: لا إخفاء ولا إزاحة مهما كانت الحالة (الوحدة لا تضع حالة أصلًا؛ هذا حزام أمان). */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal][data-reveal-state],
+  [data-reveal="stagger"][data-reveal-state] > * {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* الطباعة: كل شيء ظاهر */
+@media print {
+  [data-reveal][data-reveal-state],
+  [data-reveal="stagger"][data-reveal-state] > * {
+    opacity: 1;
+    transform: none;
+  }
+}

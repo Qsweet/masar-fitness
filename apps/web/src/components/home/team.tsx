@@ -1,3 +1,4 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
@@ -34,7 +35,7 @@ export function Team({ dictionary }: { readonly dictionary: Dictionary }) {
           </ButtonLink>
         </div>
         {TEAM_PHOTOS.map(({ key, focus }) => (
-          <figure key={key} className={cx("reveal", styles.photo)}>
+          <figure key={key} className={styles.photo} {...revealProps("fade-up")}>
             <Image
               src={PHOTOS[key]}
               alt={photos[key]}

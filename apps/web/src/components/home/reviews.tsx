@@ -1,3 +1,4 @@
+import { revealProps } from "@/components/motion/reveal-props";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { QUOTED_REVIEWS, type QuotedReview } from "@/config/reviews";
@@ -30,7 +31,7 @@ function Rating({
 }) {
   const { reviews } = dictionary;
   return (
-    <div className={cx("reveal", styles.rating)}>
+    <div className={styles.rating} {...revealProps("fade-up")}>
       <p className={cx("accent-text", styles.ratingValue)}>{rating.value}</p>
       <div>
         <p className={styles.ratingLabel}>{reviews.ratingLabel}</p>
@@ -50,7 +51,7 @@ function Review({
 }) {
   const { reviews } = dictionary;
   return (
-    <li className={cx("reveal", styles.card)}>
+    <li className={styles.card}>
       <Stars count={review.stars} label={fill(reviews.stars, { stars: String(review.stars) })} />
       {/* النص بالعربية كما كُتب في Google، في اللغتين */}
       <blockquote lang="ar" dir="rtl" className={styles.quote}>
@@ -83,7 +84,7 @@ export function Reviews({
           lead={reviews.lead}
         />
         <Rating rating={rating} dictionary={dictionary} />
-        <ul className={styles.grid}>
+        <ul className={styles.grid} {...revealProps("stagger")}>
           {QUOTED_REVIEWS.map((review) => (
             <Review key={review.name} review={review} dictionary={dictionary} />
           ))}

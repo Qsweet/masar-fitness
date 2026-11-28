@@ -64,7 +64,7 @@ export function ImageTile(props: ImageTileProps) {
     </>
   );
   return (
-    <li id={props.id} className={cx("reveal", styles.tile, props.className)}>
+    <li id={props.id} className={cx(styles.tile, props.className)}>
       {props.link === undefined ? (
         <div className={styles.frame}>{body}</div>
       ) : (

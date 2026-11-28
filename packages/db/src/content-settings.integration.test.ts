@@ -148,6 +148,19 @@ describe("صف الإعداد في المسودة", () => {
   });
 });
 
+describe("قيود الترحيل", () => {
+  it("القيود الثلاثة أُضيفت NOT VALID ثم تُحقق منها: كلها سارية على الصفوف القائمة", async () => {
+    const rows = await db.$queryRaw<{ conname: string; convalidated: boolean }[]>`
+      SELECT conname, convalidated FROM pg_constraint
+      WHERE conrelid = 'content_draft_entries'::regclass AND contype = 'c' ORDER BY conname`;
+    expect(rows).toEqual([
+      { conname: "content_draft_entries_key_shape", convalidated: true },
+      { conname: "content_draft_entries_locale_known", convalidated: true },
+      { conname: "content_draft_entries_value_shape", convalidated: true },
+    ]);
+  });
+});
+
 describe("الإعدادات في الإصدار", () => {
   it("النشر يحمل الإعدادات في اللقطة، والتجاهل يعيد المسودة إليها", async () => {
     const { clubId, who, save, publish, settingsOf } = await setup();

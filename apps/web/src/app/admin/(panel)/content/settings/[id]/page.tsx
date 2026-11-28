@@ -10,12 +10,9 @@ import { settingText } from "@/i18n/admin/setting-text";
 import { loadSettingView, settingPreviewPath } from "@/server/admin/content/setting-view";
 import { requireStaff } from "@/server/admin/guard";
 
-export async function generateMetadata(
-  props: PageProps<"/admin/content/settings/[id]">,
-): Promise<Metadata> {
-  const { id } = await props.params;
-  const dictionary = getAdminDictionary();
-  return { title: settingText(dictionary, id)?.title ?? dictionary.settings.title };
+/** عنوان ثابت: لا يُقرأ معرّف من الرابط قبل الحارس (قاعدة «الحارس أولًا»)؛ اسم الإعداد في رأس الصفحة. */
+export function generateMetadata(): Metadata {
+  return { title: getAdminDictionary().settings.title };
 }
 
 /**

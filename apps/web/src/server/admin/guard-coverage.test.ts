@@ -91,6 +91,20 @@ describe("كل صفحة تحت /admin تبدأ بالحارس", () => {
   });
 });
 
+describe("عنوان صفحة الإعداد ثابت", () => {
+  it("generateMetadata في content/settings/[id] لا تقرأ معرّفًا من الرابط قبل الحارس", () => {
+    const source = parse(join(SRC, "app/admin/(panel)/content/settings/[id]/page.tsx"));
+    const metadata = exportedFunctions(source).find(
+      (node) => node.name?.text === "generateMetadata",
+    );
+    expect(metadata).toBeDefined();
+    expect(metadata?.parameters).toHaveLength(0);
+    expect(metadata === undefined ? true : hasModifier(metadata, ts.SyntaxKind.AsyncKeyword)).toBe(
+      false,
+    );
+  });
+});
+
 describe("كل Server Action تحت اللوحة يبدأ بالحارس", () => {
   it("ملفات الإجراءات موجودة", () => {
     expect(actions.map(name)).toEqual(expect.arrayContaining(["server/admin/actions/login.ts"]));

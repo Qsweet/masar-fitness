@@ -2,6 +2,7 @@ import { oldestClubId, type Db } from "@masar/db";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
+import { allSitemapsXml } from "./quality-support";
 import { expectStatsStrip } from "./stats-support";
 import {
   clubDay,
@@ -266,7 +267,7 @@ test("الصفحة القانونية: 404 حتى تُراجَع وتُنشر، 
   await shot(english.page, "public-terms-en-390");
   await english.close();
 
-  expect(await (await page.request.get("/sitemap.xml")).text()).toContain("/terms</loc>");
+  expect(await allSitemapsXml(page.request)).toContain("/terms</loc>");
   const redirected = await page.request.get(legacy, { maxRedirects: 0 });
   expect(new URL(redirected.headers().location ?? "", origin).pathname).toBe("/terms");
   // سياسة الاسترجاع لم تُنشر: ما زالت 404

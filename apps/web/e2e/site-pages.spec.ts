@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoOverflow } from "./settings-support";
+import { allSitemapsXml } from "./quality-support";
 
 /**
  * صفحات استيراد الموقع القديم بمحتواها الافتراضي (docs/research/OLD_SITE_GAP.md): صفحة الموقع، وصفحات
@@ -102,7 +103,7 @@ test.describe("الصفحتان القانونيتان مسودة", () => {
   }
 
   test("ليستا في خريطة الموقع، وصفحات الموقع والبرامج فيها", async ({ request }) => {
-    const xml = await (await request.get("/sitemap.xml")).text();
+    const xml = await allSitemapsXml(request);
     expect(xml).not.toContain("/terms");
     expect(xml).not.toContain("/returns");
     expect(xml).toContain("/location</loc>");

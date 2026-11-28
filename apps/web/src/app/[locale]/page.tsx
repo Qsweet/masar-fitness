@@ -24,9 +24,11 @@ import { isLocale } from "@/i18n/locales";
 import { getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { getSiteContent } from "@/server/content/site-content";
+import { getEnv } from "@/server/env";
 import { pageMetadata } from "@/server/metadata";
 import { clubPhotoUrls, siteIdentity } from "@/server/site-identity";
 import { homeGraph } from "@/server/structured-data";
+import { verificationMetadata } from "@/server/verification";
 
 const PATH = "/";
 
@@ -36,6 +38,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
     return {};
   }
   const { meta, club } = (await getSiteContent(locale)).dictionary;
+  const env = getEnv();
   return {
     ...pageMetadata({
       locale,
@@ -44,6 +47,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
       description: meta.homeDescription,
     }),
     title: { absolute: `${club.name} | ${meta.homeTitle}` },
+    ...verificationMetadata(env.SITE_INDEXABLE, env.SITE_VERIFICATION),
   };
 }
 

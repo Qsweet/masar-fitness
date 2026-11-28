@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { INTRO_ID } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PlanHero, PlanTerms } from "@/components/plans/plan-detail";
 import { toPlanViews } from "@/components/plans/plan-view";
 import { Contact } from "@/components/home/contact";
 import { Benefits, Payment } from "@/components/plans/extras";
+import { planPath } from "@/config/routes";
+import { planCrumbs } from "@/content/crumbs";
 import { isLocale } from "@/i18n/locales";
 import { PageEvent } from "@/components/tracking/page-event";
 import { planPayload } from "@/components/tracking/plan-payload";
 import { getMembershipPlan, getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { pageMetadata } from "@/server/metadata";
+import { planMetadataText } from "@/server/plan-metadata";
+import { sectionImageUrl, siteIdentity } from "@/server/site-identity";
+import { planGraph } from "@/server/structured-data-pages";
 import { getSiteContent } from "@/server/content/site-content";
 
 type Props = PageProps<"/[locale]/memberships/[slug]">;
@@ -24,9 +30,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   return pageMetadata({
     locale,
-    path: `/memberships/${plan.slug}`,
-    title: plan.name[locale],
-    description: (await getSiteContent(locale)).dictionary.meta.planDescription,
+    path: planPath(plan.slug),
+    ...planMetadataText(plan, locale),
+    section: "memberships",
   });
 }
 
@@ -53,7 +59,7 @@ export default async function PlanPage({ params }: Props) {
   return (
     <PageShell
       locale={locale}
-      path={`/memberships/${plan.slug}`}
+      path={planPath(plan.slug)}
       mobileAction={{ purchase: view.purchase, label: purchaseLabel }}
     >
       <PlanHero
@@ -72,6 +78,17 @@ export default async function PlanPage({ params }: Props) {
       {checkoutEnabled ? <Payment dictionary={dictionary} /> : null}
       <Contact locale={locale} dictionary={dictionary} />
       <PageEvent event="view_item" payload={planPayload(plan, locale)} />
+      <JsonLd
+        data={planGraph(siteIdentity(locale, dictionary.club.name), {
+          page: {
+            path: planPath(plan.slug),
+            ...planMetadataText(plan, locale),
+            crumbs: planCrumbs(dictionary, plan.name[locale], plan.slug),
+          },
+          plan,
+          imageUrl: sectionImageUrl("memberships", locale),
+        })}
+      />
     </PageShell>
   );
 }

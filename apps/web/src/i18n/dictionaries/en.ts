@@ -24,8 +24,6 @@ export const en: Dictionary = {
     membershipsTitle: "Memberships",
     membershipsDescription:
       "Masters Way memberships in Buraidah by duration and total price, with a clear comparison.",
-    planDescription:
-      "Membership details: duration, total price, what it covers, and the activation and freeze terms.",
   },
   nav: {
     skipToContent: "Skip to content",
@@ -100,6 +98,9 @@ export const en: Dictionary = {
     allIncluded: "Every membership includes all facilities: {benefits}.",
   },
   plan: {
+    metaTitle: "{name} membership",
+    metaDescription:
+      "{name} membership at Masters Way Sports Club in Buraidah: {duration} for {price} in total. What it covers, plus the activation and freeze terms.",
     back: "All memberships",
     includesTitle: "The membership includes",
     buyWhatsapp: "Join via WhatsApp",

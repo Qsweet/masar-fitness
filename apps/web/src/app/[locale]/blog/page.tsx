@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BlogIndex } from "@/components/blog/blog-index";
+import { JsonLd } from "@/components/json-ld";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PHOTOS } from "@/config/photos";
 import { ROUTES } from "@/config/routes";
 import { articlesInLocale } from "@/content/blog/visibility";
+import { blogCrumbs } from "@/content/crumbs";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { isLocale } from "@/i18n/locales";
 import { getVisibleArticles, visibleBlogLocales } from "@/server/blog";
 import { pageMetadata } from "@/server/metadata";
+import { siteIdentity } from "@/server/site-identity";
+import { blogIndexGraph } from "@/server/structured-data-pages";
 import { getSiteContent } from "@/server/content/site-content";
 
 type Props = PageProps<"/[locale]/blog">;
@@ -26,6 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: blog.title,
     description: blog.metaDescription,
     locales: visibleBlogLocales(),
+    section: "blog",
   });
 }
 
@@ -48,6 +53,18 @@ export default async function BlogPage({ params }: Props) {
         photo={PHOTOS.dumbbellRacks}
       />
       <BlogIndex articles={articles} locale={locale} dictionary={dictionary} />
+      <JsonLd
+        data={blogIndexGraph(
+          siteIdentity(locale, dictionary.club.name),
+          {
+            path: ROUTES.blog,
+            title: dictionary.blog.title,
+            description: dictionary.blog.metaDescription,
+            crumbs: blogCrumbs(dictionary),
+          },
+          articles.map((article) => ({ slug: article.slug, title: article.translation.title })),
+        )}
+      />
     </PageShell>
   );
 }

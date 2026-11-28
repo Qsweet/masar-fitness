@@ -1,4 +1,4 @@
-import { CLUB_CONTACT, CLUB_POSTAL_ADDRESS } from "@/config/club";
+import { CLUB_CONTACT, CLUB_MAP_URL, CLUB_POSTAL_ADDRESS } from "@/config/club";
 import { CLUB_FACTS, SOCIAL_LINKS } from "@/config/club-facts";
 import { CLUB_HOURS, DAY_GROUP_DAYS } from "@/config/hours";
 import { articlePath, ROUTES } from "@/config/routes";
@@ -13,7 +13,7 @@ import type { JsonObject } from "./json-ld";
  * لا aggregateRating: تقييم Google الظاهر مصدره موقع آخر، وإرشادات Google لا تقبل وسم تقييمات مأخوذة
  * من موقع آخر (القرار 49). لا نطاق أسعار. لا FAQPage (أُلغيت نتائجها في 2026).
  */
-const CONTEXT = "https://schema.org";
+export const CONTEXT = "https://schema.org";
 
 export interface SiteIdentity {
   readonly origin: string;
@@ -23,13 +23,13 @@ export interface SiteIdentity {
   readonly logoUrl: string;
 }
 
-const ids = (origin: string) => ({
+export const ids = (origin: string) => ({
   organization: `${origin}/#organization`,
   gym: `${origin}/#gym`,
   website: `${origin}/#website`,
 });
 
-function absolute(identity: SiteIdentity, path: string): string {
+export function absolute(identity: SiteIdentity, path: string): string {
   return `${identity.origin}${localizedPath(identity.locale, path)}`;
 }
 
@@ -45,7 +45,7 @@ export function organizationNode(identity: SiteIdentity): JsonObject {
 }
 
 /** الموقع نفسه. يُعلَن في كل رسم يشير إليه (isPartOf)، فلا يبقى المعرّف معلّقًا خارج الرئيسية. */
-function websiteNode(identity: SiteIdentity): JsonObject {
+export function websiteNode(identity: SiteIdentity): JsonObject {
   const id = ids(identity.origin);
   return {
     "@type": "WebSite",
@@ -101,6 +101,7 @@ export function homeGraph(
           latitude: Number(CLUB_CONTACT.latitude),
           longitude: Number(CLUB_CONTACT.longitude),
         },
+        hasMap: CLUB_MAP_URL,
         openingHoursSpecification: openingHours(),
         sameAs: SOCIAL_LINKS.map((social) => social.url),
         parentOrganization: { "@id": id.organization },

@@ -79,10 +79,41 @@ describe("buildPageMetadata", () => {
     const metadata = buildPageMetadata(
       ORIGIN,
       { locale: "ar", path: "/", title: "T", description: "D" },
-      { path: "/_next/static/media/share.png", width: 1200, height: 630, alt: "A" },
+      {
+        shareImage: { path: "/_next/static/media/share.png", width: 1200, height: 630, alt: "A" },
+      },
     );
-    expect(metadata.openGraph?.images).toEqual([
-      { url: `${ORIGIN}/_next/static/media/share.png`, width: 1200, height: 630, alt: "A" },
-    ]);
+    const image = {
+      url: `${ORIGIN}/_next/static/media/share.png`,
+      width: 1200,
+      height: 630,
+      alt: "A",
+    };
+    expect(metadata.openGraph?.images).toEqual([image]);
+    expect(metadata.twitter).toEqual({
+      card: "summary_large_image",
+      title: "T",
+      description: "D",
+      images: [image],
+    });
+  });
+
+  it("بطاقة twitter صريحة في كل صفحة ولو بلا صورة", () => {
+    const metadata = buildPageMetadata(ORIGIN, {
+      locale: "ar",
+      path: "/",
+      title: "T",
+      description: "D",
+    });
+    expect(metadata.twitter).toMatchObject({ card: "summary_large_image", title: "T" });
+  });
+
+  it("رابط اكتشاف الخلاصة: يُكتب حين تُمرَّر خلاصة، ويغيب بدونها", () => {
+    const input = { locale: "ar", path: "/", title: "T", description: "D" } as const;
+    const feed = { url: `${ORIGIN}/blog/feed.xml`, title: "مدونة النادي" };
+    expect(buildPageMetadata(ORIGIN, input, { feed }).alternates?.types).toEqual({
+      "application/rss+xml": [feed],
+    });
+    expect(buildPageMetadata(ORIGIN, input).alternates).not.toHaveProperty("types");
   });
 });

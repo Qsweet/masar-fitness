@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
+import { JsonLd } from "@/components/json-ld";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { ProviderNames } from "@/components/tracking/provider-names";
 import { ROUTES } from "@/config/routes";
+import { privacyCrumbs } from "@/content/crumbs";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fillNodes } from "@/i18n/fill";
 import { isLocale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
+import { getSiteContent } from "@/server/content/site-content";
 import { pageMetadata } from "@/server/metadata";
+import { siteIdentity } from "@/server/site-identity";
+import { pageGraph } from "@/server/structured-data-pages";
 import styles from "./page.module.css";
 
 type Props = PageProps<"/[locale]/privacy">;
@@ -38,6 +43,7 @@ export default async function PrivacyPage({ params }: Props) {
     notFound();
   }
   const text = defaultDictionary(locale).privacy;
+  const { dictionary } = await getSiteContent(locale);
   return (
     <PageShell locale={locale} path={ROUTES.privacy}>
       <PageIntro title={text.title} lead={text.lead} />
@@ -55,6 +61,14 @@ export default async function PrivacyPage({ params }: Props) {
           </section>
         ))}
       </div>
+      <JsonLd
+        data={pageGraph(siteIdentity(locale, dictionary.club.name), {
+          path: ROUTES.privacy,
+          title: text.meta.title,
+          description: text.meta.description,
+          crumbs: privacyCrumbs(dictionary),
+        })}
+      />
     </PageShell>
   );
 }

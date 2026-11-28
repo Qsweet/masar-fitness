@@ -45,6 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ...(article.publishedAt === undefined ? {} : { publishedTime: article.publishedAt }),
     },
     noindex: article.status !== "published",
+    section: "blog",
   });
 }
 

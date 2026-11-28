@@ -1,14 +1,18 @@
 import { parseVisitsPerWeek } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { CostPerVisit } from "@/components/tools/cost-per-visit";
 import { costRows } from "@/components/tools/cost-per-visit-view";
 import { ROUTES } from "@/config/routes";
+import { toolCrumbs } from "@/content/crumbs";
 import { isLocale } from "@/i18n/locales";
 import { getMembershipPlans } from "@/server/catalog";
 import { pageMetadata } from "@/server/metadata";
+import { siteIdentity } from "@/server/site-identity";
+import { pageGraph } from "@/server/structured-data-pages";
 import { getSiteContent } from "@/server/content/site-content";
 
 type Props = PageProps<"/[locale]/tools/cost-per-visit">;
@@ -43,6 +47,14 @@ export default async function CostPerVisitPage({ params, searchParams }: Props) 
         lead={dictionary.tools.costPerVisit.lead}
       />
       <CostPerVisit visits={visits} rows={rows} locale={locale} dictionary={dictionary} />
+      <JsonLd
+        data={pageGraph(siteIdentity(locale, dictionary.club.name), {
+          path: ROUTES.costPerVisit,
+          title: dictionary.tools.costPerVisit.metaTitle,
+          description: dictionary.tools.costPerVisit.metaDescription,
+          crumbs: toolCrumbs(dictionary),
+        })}
+      />
     </PageShell>
   );
 }

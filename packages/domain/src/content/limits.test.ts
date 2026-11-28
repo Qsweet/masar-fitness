@@ -10,7 +10,7 @@ describe("أنواع النصوص وأطوالها", () => {
 
   it("العنوان والوصف لمحركات البحث باسم المفتاح", () => {
     expect(textKindOf("meta.homeTitle", ["قصير"])).toBe("metaTitle");
-    expect(textKindOf("meta.planDescription", ["قصير"])).toBe("metaDescription");
+    expect(textKindOf("meta.membershipsDescription", ["قصير"])).toBe("metaDescription");
     expect(textKindOf("tools.costPerVisit.metaTitle", ["قصير"])).toBe("metaTitle");
     expect(textKindOf("hero.title", ["قصير"])).toBe("label");
   });

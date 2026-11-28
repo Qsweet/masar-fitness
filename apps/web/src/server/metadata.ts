@@ -1,9 +1,12 @@
 import "server-only";
 import type { Metadata } from "next";
+import { ROUTES } from "@/config/routes";
+import { localesWithArticles } from "@/content/blog/visibility";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { DEFAULT_LOCALE, LOCALES, localizedPath, type Locale } from "@/i18n/locales";
+import { getPublishedArticles } from "./blog";
 import { getEnv } from "./env";
-import { SHARE_IMAGE } from "./share-image";
+import { sectionShareImage, type ShareSection } from "./share-image";
 
 interface PageMetadataInput {
   readonly locale: Locale;
@@ -17,7 +20,23 @@ interface PageMetadataInput {
   readonly article?: { readonly publishedTime?: string; readonly modifiedTime: string };
   /** صفحة لا تُفهرس أبدًا (مسودة)، مهما كان إعداد الموقع. */
   readonly noindex?: boolean;
+  /** قسم الصفحة: يحدد صورة المشاركة (الافتراضي صورة الشعار). */
+  readonly section?: ShareSection;
 }
+
+/** خلاصة RSS للغة الصفحة، لرابط الاكتشاف في الرأس. */
+export interface FeedLink {
+  readonly url: string;
+  readonly title: string;
+}
+
+/** ما يُضاف إلى بيانات الصفحة من خارجها: صورة المشاركة، وخلاصة المدونة إن وُجدت لهذه اللغة. */
+export interface PageExtras {
+  readonly shareImage?: ShareImage;
+  readonly feed?: FeedLink;
+}
+
+const RSS_TYPE = "application/rss+xml";
 
 /** صورة المشاركة (OpenGraph): مسار نسبي للأصل وأبعادها ونصها البديل. */
 export interface ShareImage {
@@ -49,9 +68,10 @@ export function alternateLanguages(
 export function buildPageMetadata(
   origin: string,
   input: PageMetadataInput,
-  shareImage?: ShareImage,
+  extras: PageExtras = {},
 ): Metadata {
   const { locale, path, title, description, article, noindex = false } = input;
+  const { shareImage, feed } = extras;
   const url = `${origin}${localizedPath(locale, path)}`;
   // الصورة في كل صفحة صراحةً: openGraph الصفحة يحل محل ما فوقها كاملًا ولا يرث صورة ملف
   const images =
@@ -81,16 +101,35 @@ export function buildPageMetadata(
   return {
     title,
     description,
-    alternates: { canonical: url, languages: alternateLanguages(origin, path, input.locales) },
+    alternates: {
+      canonical: url,
+      languages: alternateLanguages(origin, path, input.locales),
+      ...(feed === undefined ? {} : { types: { [RSS_TYPE]: [feed] } }),
+    },
     openGraph,
+    // صريحة لا مشتقة: بطاقة الصورة الكبيرة بالعنوان والوصف والصورة نفسها (X ومن يقرأ وسومه)
+    twitter: { card: "summary_large_image", title, description, images },
     ...(noindex ? { robots: { index: false, follow: false } } : {}),
+  };
+}
+
+/** خلاصة المدونة بلغة الصفحة، فقط حين لها مقال منشور بهذه اللغة (وإلا فالخلاصة 404). */
+function feedLink(origin: string, locale: Locale): FeedLink | undefined {
+  if (!localesWithArticles(getPublishedArticles(), LOCALES).includes(locale)) {
+    return undefined;
+  }
+  return {
+    url: `${origin}${localizedPath(locale, `${ROUTES.blog}/feed.xml`)}`,
+    title: defaultDictionary(locale).blog.title,
   };
 }
 
 /** عنوان ووصف ورابط معتمد وبدائل لغوية لكل صفحة: رابط واحد لكل لغة، والعربية هي الافتراضية. */
 export function pageMetadata(input: PageMetadataInput): Metadata {
-  return buildPageMetadata(getEnv().SITE_URL, input, {
-    ...SHARE_IMAGE,
-    alt: defaultDictionary(input.locale).club.logoAlt,
+  const origin = getEnv().SITE_URL;
+  const feed = feedLink(origin, input.locale);
+  return buildPageMetadata(origin, input, {
+    shareImage: sectionShareImage(input.section ?? "brand", input.locale),
+    ...(feed === undefined ? {} : { feed }),
   });
 }

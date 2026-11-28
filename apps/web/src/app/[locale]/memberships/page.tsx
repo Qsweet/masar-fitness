@@ -1,5 +1,7 @@
+import type { MembershipPlan } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { INTRO_ID, PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { ComparisonTable } from "@/components/plans/comparison-table";
@@ -12,15 +14,19 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { SectionHead } from "@/components/ui/section-head";
 import { PHOTOS } from "@/config/photos";
 import { ROUTES } from "@/config/routes";
-import { isLocale, localizedPath } from "@/i18n/locales";
+import { membershipsCrumbs } from "@/content/crumbs";
+import type { Dictionary } from "@/i18n/dictionaries";
+import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { pageMetadata } from "@/server/metadata";
+import { siteIdentity } from "@/server/site-identity";
+import { membershipsGraph } from "@/server/structured-data-pages";
 import styles from "./memberships.module.css";
 import { getSiteContent } from "@/server/content/site-content";
 
-const PATH = "/memberships";
+const PATH = ROUTES.memberships;
 
 export async function generateMetadata({
   params,
@@ -35,7 +41,19 @@ export async function generateMetadata({
     path: PATH,
     title: meta.membershipsTitle,
     description: meta.membershipsDescription,
+    section: "memberships",
   });
+}
+
+/** القائمة في البيانات المنظَّمة هي الباقات المعروضة نفسها بترتيبها، بنصوص الصفحة المحلولة. */
+function structuredData(locale: Locale, dictionary: Dictionary, plans: readonly MembershipPlan[]) {
+  const page = {
+    path: PATH,
+    title: dictionary.meta.membershipsTitle,
+    description: dictionary.meta.membershipsDescription,
+    crumbs: membershipsCrumbs(dictionary),
+  };
+  return membershipsGraph(siteIdentity(locale, dictionary.club.name), page, plans);
 }
 
 export default async function MembershipsPage({ params }: PageProps<"/[locale]/memberships">) {
@@ -86,6 +104,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         </section>
       ) : null}
       {checkoutEnabled ? <Payment dictionary={dictionary} /> : null}
+      <JsonLd data={structuredData(locale, dictionary, plans)} />
     </PageShell>
   );
 }

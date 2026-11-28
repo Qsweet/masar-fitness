@@ -101,6 +101,31 @@ describe("homeGraph", () => {
     expect(gym.telephone).toBe("+966163240111");
   });
 
+  it("الحقلان المطلوبان للنشاط المحلي (name وaddress) والموصى بها الظاهرة: geo والهاتف والرابط والساعات", () => {
+    const gym = byType(data, "ExerciseGym");
+    for (const key of ["name", "address", "geo", "telephone", "url", "openingHoursSpecification"]) {
+      expect(gym).toHaveProperty(key);
+    }
+  });
+
+  it("hasMap: رابط الخريطة الذي أكده المالك", () => {
+    expect(byType(data, "ExerciseGym").hasMap).toBe("https://maps.app.goo.gl/YBbFEXF2StKmbn137");
+  });
+
+  it("كل معرّف مشار إليه في الرئيسية معلن فيها (الجهة والنادي والموقع)", () => {
+    const { declared, referenced } = nodeIds(data);
+    expect(declared).toEqual(
+      expect.arrayContaining([
+        "https://example.com/#organization",
+        "https://example.com/#gym",
+        "https://example.com/#website",
+      ]),
+    );
+    for (const id of referenced) {
+      expect(declared).toContain(id);
+    }
+  });
+
   it("ساعات النادي الظاهرة في الصفحة، والإغلاق بعد منتصف الليل كما هو", () => {
     expect(byType(data, "ExerciseGym").openingHoursSpecification).toEqual([
       {

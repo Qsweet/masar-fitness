@@ -1,0 +1,166 @@
+import { majorAmount, type MembershipPlan } from "@masar/domain";
+import { articlePath, planPath } from "@/config/routes";
+import type { Crumb } from "@/content/blog/crumbs";
+import type { JsonObject } from "./json-ld";
+import {
+  absolute,
+  breadcrumbNode,
+  CONTEXT,
+  ids,
+  organizationNode,
+  websiteNode,
+  type SiteIdentity,
+} from "./structured-data";
+
+/**
+ * البيانات المنظَّمة للصفحات الداخلية غير المقالات (القرار S1): كل صفحة WebPage جزء من الموقع بمسار
+ * تنقلها، والاشتراكات قائمة (ItemList) بترتيب العرض، والباقة منتج بعرض واحد (Product ← Offer) سعره
+ * من الخادم. الحقول مطابقة لوثائق Google (قراءة 2026-11-28):
+ * - Breadcrumb: `itemListElement` بـ`position` و`name` و`item` لكل عنصر.
+ * - Product snippet: `name` و`offers` مطلوبان؛ في Offer السعر `price` مطلوب، و`priceCurrency`
+ *   و`availability` موصى بهما. لا `aggregateRating` ولا `review` (القرار 49): تحذير غير حرج متوقع.
+ * - Carousel (صفحة ملخص): `ListItem` بـ`position` و`url`.
+ */
+export interface PageInput {
+  /** مسار الصفحة بلا لغة */
+  readonly path: string;
+  readonly title: string;
+  readonly description: string;
+  /** مسار التنقل من الرئيسية إلى الصفحة نفسها */
+  readonly crumbs: readonly Crumb[];
+}
+
+const IN_STOCK = "https://schema.org/InStock";
+
+function pageNode(
+  identity: SiteIdentity,
+  page: PageInput,
+  type: "WebPage" | "CollectionPage",
+  extra: JsonObject = {},
+): { readonly node: JsonObject; readonly breadcrumbId: string } {
+  const url = absolute(identity, page.path);
+  const breadcrumbId = `${url}#breadcrumb`;
+  return {
+    breadcrumbId,
+    node: {
+      "@type": type,
+      "@id": `${url}#webpage`,
+      url,
+      name: page.title,
+      description: page.description,
+      inLanguage: identity.locale,
+      isPartOf: { "@id": ids(identity.origin).website },
+      breadcrumb: { "@id": breadcrumbId },
+      ...extra,
+    },
+  };
+}
+
+function graphOf(
+  identity: SiteIdentity,
+  page: PageInput,
+  type: "WebPage" | "CollectionPage",
+  extra: JsonObject = {},
+): JsonObject {
+  const { node, breadcrumbId } = pageNode(identity, page, type, extra);
+  return {
+    "@context": CONTEXT,
+    "@graph": [
+      node,
+      websiteNode(identity),
+      organizationNode(identity),
+      breadcrumbNode(identity, breadcrumbId, page.crumbs),
+    ],
+  };
+}
+
+/** صفحة داخلية بسيطة (الأداة، الخصوصية): WebPage ومسار تنقلها. */
+export function pageGraph(identity: SiteIdentity, page: PageInput): JsonObject {
+  return graphOf(identity, page, "WebPage");
+}
+
+interface ListedItem {
+  readonly name: string;
+  /** مسار الصفحة التفصيلية بلا لغة */
+  readonly path: string;
+}
+
+function itemList(identity: SiteIdentity, page: PageInput, items: readonly ListedItem[]) {
+  return {
+    "@type": "ItemList",
+    "@id": `${absolute(identity, page.path)}#list`,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      url: absolute(identity, item.path),
+    })),
+  } satisfies JsonObject;
+}
+
+/** صفحة الاشتراكات: الباقات المعروضة للبيع بترتيب ظهورها، كل منها برابط صفحته. */
+export function membershipsGraph(
+  identity: SiteIdentity,
+  page: PageInput,
+  plans: readonly MembershipPlan[],
+): JsonObject {
+  const items = plans.map((plan) => ({
+    name: plan.name[identity.locale],
+    path: planPath(plan.slug),
+  }));
+  return graphOf(identity, page, "CollectionPage", { mainEntity: itemList(identity, page, items) });
+}
+
+/** فهرس المدونة: المقالات الظاهرة بهذه اللغة بترتيب الفهرس. */
+export function blogIndexGraph(
+  identity: SiteIdentity,
+  page: PageInput,
+  articles: readonly { readonly slug: string; readonly title: string }[],
+): JsonObject {
+  const items = articles.map((article) => ({
+    name: article.title,
+    path: articlePath(article.slug),
+  }));
+  return graphOf(identity, page, "CollectionPage", { mainEntity: itemList(identity, page, items) });
+}
+
+/**
+ * العرض: السعر الإجمالي من القاعدة (هللات صحيحة ← «1499.00» بـ`majorAmount`، بلا قسمة عشرية) وعملته،
+ * والبائع النادي. الباقة هنا معروضة للبيع الآن (الصفحة 404 لغيرها)، فالتوفر InStock.
+ */
+function offerNode(identity: SiteIdentity, plan: MembershipPlan, url: string): JsonObject {
+  return {
+    "@type": "Offer",
+    "@id": `${url}#offer`,
+    url,
+    price: majorAmount(plan.price.amountMinor),
+    priceCurrency: plan.price.currency,
+    availability: IN_STOCK,
+    seller: { "@id": ids(identity.origin).organization },
+  };
+}
+
+export interface PlanGraphInput {
+  readonly page: PageInput;
+  readonly plan: MembershipPlan;
+  /** رابط مطلق لصورة الصفحة (صورة رأسها) */
+  readonly imageUrl: string;
+}
+
+/** صفحة باقة: WebPage كيانها الرئيسي المنتج بعرضه الواحد، ومسار التنقل عبر الاشتراكات. */
+export function planGraph(identity: SiteIdentity, input: PlanGraphInput): JsonObject {
+  const { page, plan } = input;
+  const url = absolute(identity, page.path);
+  return graphOf(identity, page, "WebPage", {
+    mainEntity: {
+      "@type": "Product",
+      "@id": `${url}#product`,
+      name: plan.name[identity.locale],
+      description: plan.summary[identity.locale],
+      image: input.imageUrl,
+      brand: { "@type": "Brand", name: identity.clubName },
+      offers: offerNode(identity, plan, url),
+    },
+  });
+}

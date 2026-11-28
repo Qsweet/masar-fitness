@@ -154,24 +154,27 @@ test("عدة عروض: شبكة على الشاشة الواسعة، وشريط 
   await expectAccessible(page, "rail 390");
 });
 
-test("النهاية الحقيقية: العدّاد يبلغ الصفر فيختفي الزر، والطلب التالي بلا العرض", async ({
+test("النهاية الحقيقية: العدّاد يبلغ الصفر فيختفي السعر والزر، والطلب التالي بلا العرض", async ({
   page,
 }) => {
   await hideAll();
+  // غير مربوط بعرض تسعير وبسعر الباقة: إجمالي عرض السعر (وفيه خصم عرض التسعير السارٍ) بلا مشطوب
   await offer(
     showcaseOfferContent({
       title: { ar: "عرض ينتهي الآن", en: "Ending now" },
+      productId: planId,
+      showPrice: true,
       startsAt: new Date(Date.now() - HOUR),
-      endsAt: new Date(Date.now() + 6_000),
+      endsAt: new Date(Date.now() + 10_000),
     }),
   );
   await open(page, "/memberships");
   const card = page.locator("#offers [data-offer]");
   await expect(card).toHaveCount(1);
-  await expect(card.getByTestId("offer-price")).toContainText("1,499");
+  await expect(card.getByTestId("offer-price")).toContainText("1,349.10");
   await expect(card.locator("del")).toHaveCount(0);
   await expect(card.getByTestId("offer-countdown")).toHaveAttribute("data-urgency", "ended", {
-    timeout: 12_000,
+    timeout: 20_000,
   });
   await expect(card).toContainText(labels.ended);
   await expect(card.getByRole("link", { name: labels.whatsapp })).toBeHidden();

@@ -8,22 +8,32 @@ import {
 } from "./legacy-redirects";
 
 /**
- * مطابقة رابط قديم (docs/research/OLD_SITE_GAP.md §ج.1): بعد فك الترميز وإسقاط بادئة `/en` والشرطة
+ * مطابقة رابط قديم (docs/research/OLD_SITE_GAP.md §ج.1): بعد فك الترميز وإسقاط بادئة اللغة والشرطة
  * الأخيرة، يُقرأ المعرّف الرقمي من آخر المسار بنمط نوعه. نقية بلا قاعدة ولا منصة: يقرؤها الوسيط لكل
  * طلب، وأغلب الطلبات تخرج من أول فحص (لا رقم في آخر المسار ولا مسار قديم معروف).
  */
 /** معرّفات سلة من 6 أرقام فأكثر: مقطع قصير مثل ‎/p2‎ ليس رابطًا قديمًا. */
 const ID = "(\\d{6,12})";
+/**
+ * اسم سلة قبل المعرّف: مقطع واحد فيه شرطة أو حرف غير لاتيني (`اشتراك-نادي-سنة-بريدة`، `contact-us`).
+ * مقطع لاتيني بلا شرطة (`admin`، `api`، `memberships`) ليس اسم سلة، فلا يُحوَّل ‎/admin/c1234567‎.
+ */
+const SLUG = "/(?=[^/]*(?:-|[^\\x00-\\x7F]))[^/]+";
 const PATTERNS: readonly (readonly [LegacyKind, RegExp])[] = [
-  ["article", new RegExp(`^/blog/[^/]+/a-${ID}$`)],
-  ["product", new RegExp(`^(?:/[^/]+)?/p${ID}$`)],
-  ["page", new RegExp(`^(?:/[^/]+)?/page-${ID}$`)],
-  ["category", new RegExp(`^(?:/[^/]+)?/c${ID}$`)],
+  ["article", new RegExp(`^/blog${SLUG}/a-${ID}$`)],
+  ["product", new RegExp(`^${SLUG}/p${ID}$`)],
+  ["page", new RegExp(`^${SLUG}/page-${ID}$`)],
+  ["category", new RegExp(`^${SLUG}/c${ID}$`)],
 ];
 /** تصنيفات المدونة ووسومها وصفحة كاتبها: صفحات رقيقة، كلها إلى المدونة. */
 const BLOG_TAXONOMY = /^\/blog\/(?:[^/]+\/(?:c-|tag-)\d+|author\/\d+)$/;
-const SLUG_PAGE = /^\/p\/([^/]+)$/;
-const ENGLISH_PREFIX = /^\/en(?=\/)/;
+/** صيغة خريطة الموقع القديمة: ‎/p/<اسم سلة>‎ بالشكل نفسه (شرطة أو حرف غير لاتيني). */
+const SLUG_PAGE = new RegExp(`^/p(${SLUG})$`);
+/**
+ * بادئة اللغة تُسقط قبل المطابقة: ‎/en‎ (القديم يحوّلها إلى الرئيسية)، و‎/ar‎ التي يتركها `next.config.ts`
+ * للوسيط حين يكون ما بعدها رابطًا قديمًا، فيصل في قفزة واحدة.
+ */
+const LOCALE_PREFIX = /^\/(?:en|ar)(?=\/)/;
 /** المعرّف 238445483 مشترك في llms.txt القديم بين «سياسة الاستخدام» و«سياسة الخصوصية»: الاسم يحسم. */
 const SHARED_POLICY_ID = "238445483";
 const PRIVACY_WORD = "الخصوصية";
@@ -35,7 +45,7 @@ function normalize(pathname: string): string | null {
   } catch {
     return null;
   }
-  const path = decoded.replace(ENGLISH_PREFIX, "");
+  const path = decoded.replace(LOCALE_PREFIX, "");
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
 
@@ -48,7 +58,7 @@ function byId(kind: LegacyKind, id: string, path: string): LegacyTargets {
 }
 
 function bySlug(path: string): LegacyTargets | null {
-  const slug = SLUG_PAGE.exec(path)?.[1];
+  const slug = SLUG_PAGE.exec(path)?.[1]?.slice(1);
   if (slug === undefined) {
     return null;
   }

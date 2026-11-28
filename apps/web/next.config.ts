@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { ADMIN_OPEN_HEADER, ADMIN_PATH, ADMIN_SEGMENT_PATTERN } from "./src/config/admin";
+import { LEGACY_TAIL_PATTERN } from "./src/config/legacy-tail";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales";
 
 const HSTS_MAX_AGE_SECONDS = 63_072_000; // سنتان
@@ -38,7 +39,12 @@ const nextConfig: NextConfig = {
   redirects() {
     return Promise.resolve([
       { source: `/${DEFAULT_LOCALE}`, destination: "/", permanent: true },
-      { source: `/${DEFAULT_LOCALE}/:path*`, destination: "/:path*", permanent: true },
+      // رابط قديم من متجر سلة تحت ‎/ar‎ يُترك للوسيط (proxy.ts) فيحوّله إلى وجهته في قفزة واحدة
+      {
+        source: `/${DEFAULT_LOCALE}/:path((?!${LEGACY_TAIL_PATTERN}).*)`,
+        destination: "/:path",
+        permanent: true,
+      },
     ]);
   },
   // العربية تُخدَّم بلا بادئة: كل مسار لا يبدأ بلغة يُخدَّم داخليًا من ‎/ar/...‎ دون تغيير الرابط.

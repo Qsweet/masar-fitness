@@ -8,7 +8,9 @@ import {
   PREVIEW_COOKIE_NAMES,
   PREVIEW_NO_STORE_HEADER,
 } from "./config/admin";
+import { ATTRIBUTION_PARAMS } from "@masar/domain";
 import { buildCsp, paymentFormActionOrigins } from "./config/csp";
+import { matchLegacy, pickTarget } from "./config/legacy-match";
 import { isSiteIndexable, NOINDEX_HEADER } from "./config/indexability";
 import { EMPTY_CSP_EXTENSION, trackingCsp, type CspExtension } from "./config/tracking-csp";
 import { captureAttribution } from "./server/tracking/attribution-cookie";
@@ -19,9 +21,34 @@ const CSP_HEADER = "Content-Security-Policy";
 /**
  * لكل طلب صفحة: سياسة أمان المحتوى بـnonce جديد، وإغلاق الفهرسة ما لم يُفتح الإعداد صراحةً.
  * الإعداد يُقرأ عند الطلب، فنفس البناء يُنشر مغلقًا على النطاق المؤقت ومفتوحًا على الرسمي.
- * توجيه اللغات ليس هنا: هو قواعد ثابتة في next.config.ts (القرار 8).
+ * توجيه اللغات ليس هنا: هو قواعد ثابتة في next.config.ts (القرار 8). روابط الموقع القديم تُحوَّل هنا
+ * قبل كل شيء (القرار 100).
  */
 const HTTP_BAD_REQUEST = 400;
+const HTTP_MOVED_PERMANENTLY = 301;
+
+/**
+ * رابط من الموقع القديم (متجر سلة) ← وجهته في الجديد بتحويل دائم في قفزة واحدة، مع إبقاء معاملات الحملة
+ * (`utm_*` ومعرّفات النقر): الإعلانات القائمة تشير إلى روابط سلة. null لمسار ليس قديمًا. حالة الوجهات
+ * (صفحة قانونية لم تُنشر، مدونة بلا مقال) تُقرأ عند المطابقة وحدها.
+ */
+async function legacyRedirect(request: NextRequest): Promise<NextResponse | null> {
+  const targets = matchLegacy(request.nextUrl.pathname);
+  if (targets === null) {
+    return null;
+  }
+  const { legacyLiveness } = await import("./server/legacy-live");
+  const [path = "/", hash] = pickTarget(targets, await legacyLiveness()).split("#");
+  const url = new URL(path, request.url);
+  for (const name of ATTRIBUTION_PARAMS) {
+    const value = request.nextUrl.searchParams.get(name);
+    if (value !== null) {
+      url.searchParams.set(name, value);
+    }
+  }
+  url.hash = hash ?? "";
+  return NextResponse.redirect(url, HTTP_MOVED_PERMANENTLY);
+}
 /** رابط بترميز نسبة مئوية فاسد (مثل ‎%E0%A4%A‎) لا يُفك: يُرفض هنا بـ400 بدل أن يُسقط التوجيه بخطأ 500. */
 function isMalformedPath(pathname: string): boolean {
   try {
@@ -47,6 +74,10 @@ async function trackingFor(pathname: string): Promise<{ csp: CspExtension; names
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (isMalformedPath(request.nextUrl.pathname)) {
     return new NextResponse(null, { status: HTTP_BAD_REQUEST });
+  }
+  const legacy = await legacyRedirect(request);
+  if (legacy !== null) {
+    return legacy;
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const tracking = await trackingFor(request.nextUrl.pathname);

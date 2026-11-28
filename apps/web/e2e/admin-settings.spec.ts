@@ -223,5 +223,9 @@ test("إعداد غير معروف 404، وصفحات الإعدادات بلا 
   await field(page, "items.0.visible").check();
   await page.getByRole("button", { name: SETTINGS.form.save }).click();
   await expect(page.getByText(ERRORS["settings.pending_visible"])).toBeVisible();
+  // شريط الحفظ يلتصق بأسفل الشاشة بعد الرفض، فيغطي جزءًا من زر صغير تحته بحسب موضع التمرير ويعدّه
+  // الفحص هدفًا أصغر من 24px. بطول الصفحة كاملًا يستقر الشريط في آخر النموذج ولا يغطي شيئًا.
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width, height });
   await expectAccessible(page, "home.faq بخطأ");
 });

@@ -104,8 +104,15 @@ export async function navLinks(page: Page): Promise<string[]> {
     });
     return (await account.count()) > 0 ? [...sections, TEXT.nav.account] : sections;
   }
-  await opener.click();
   const drawer = page.getByRole("dialog", { name: TEXT.nav.label });
+  const firstLink = drawer.getByRole("navigation").getByRole("link").first();
+  // نقرة قبل اكتمال الترطيب لا تفتح الدرج: يُعاد النقر حتى يظهر، ولا تُقرأ قائمة فارغة
+  await expect(async () => {
+    if (!(await firstLink.isVisible())) {
+      await opener.click({ timeout: 1000 });
+    }
+    await expect(firstLink).toBeVisible({ timeout: 1000 });
+  }).toPass();
   const links = await drawer.getByRole("navigation").getByRole("link").allTextContents();
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();

@@ -48,7 +48,7 @@ function salesCrumbs({ nav, sales }: AdminDictionary): Record<string, string> {
 }
 
 export function crumbLabels(dictionary: AdminDictionary): Record<string, string> {
-  const { nav, staffNew, breadcrumbs, sales, content, slider, settings } = dictionary;
+  const { nav, staffNew, breadcrumbs, content, slider, settings } = dictionary;
   const settingPages = Object.entries(settings.items).map(([id, item]): [string, string] => [
     contentSettingPath(id),
     item.title,

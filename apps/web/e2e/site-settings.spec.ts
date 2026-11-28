@@ -114,13 +114,13 @@ async function editDraft(page: Page): Promise<void> {
 
   // «فريق التدريب» يُخفى، و«الأسئلة الشائعة» تتقدم على «البرامج»
   await openSetting(page, "home.sections");
-  await field(page, "items.7.visible").uncheck();
-  for (const position of [10, 9, 8]) {
+  await field(page, "items.8.visible").uncheck();
+  for (const position of [11, 10, 9]) {
     await page
       .getByRole("button", { name: `${SETTINGS.form.up}: البند ${String(position)}` })
       .click();
   }
-  await expect(field(page, "items.6.id")).toHaveValue("faq");
+  await expect(field(page, "items.7.id")).toHaveValue("faq");
   await saveSetting(page);
 }
 

@@ -63,6 +63,8 @@ export const landingEn: LandingDictionary = {
     reviews: "Google reviews",
     machines: "Machines on the strength floor",
     source: "Google rating and review count as shown on the club's website on {date}.",
+    sourceMark: "Google",
+    stars: "{value} out of {outOf} stars",
   },
   daily: "About {amount} {unit} a day",
   dailyNote: "The daily cost is approximate: the total over every day of the full term.",

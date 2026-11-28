@@ -69,7 +69,7 @@ export async function savePlanIdentityAction(
     return rejectedForm(values, saved.error);
   }
   if (saved.value) {
-    scheduleIndexNow();
+    scheduleIndexNow({ kind: "plan", productId });
   }
   done(productId, saved.value ? "product_updated" : "product_unchanged");
 }
@@ -108,7 +108,7 @@ export async function savePlanTermsAction(
     return reviewForm(values, termsReview(saved.value.product, saved.value.terms, text));
   }
   if (saved.value.written !== "none") {
-    scheduleIndexNow();
+    scheduleIndexNow({ kind: "plan", productId });
   }
   done(productId, TERMS_NOTICES[saved.value.written], "pricing");
 }
@@ -161,6 +161,6 @@ export async function setPlanStatusAction(
   if (!changed.ok) {
     return failed(changed.error.error ?? INVALID);
   }
-  scheduleIndexNow();
+  scheduleIndexNow({ kind: "plan", productId });
   done(productId, STATUS_NOTICES[changed.value.status]);
 }

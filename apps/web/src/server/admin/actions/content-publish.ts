@@ -21,7 +21,7 @@ export async function publishContentAction(
   if (!published.ok) {
     return failed(published.error.reason);
   }
-  scheduleIndexNow();
+  scheduleIndexNow({ kind: "content" });
   redirect(`${ADMIN_ROUTES.content}?done=content_published`);
 }
 
@@ -40,7 +40,7 @@ export async function rollbackContentAction(
   if (!rolled.ok) {
     return failed(rolled.error.reason);
   }
-  scheduleIndexNow();
+  scheduleIndexNow({ kind: "content" });
   redirect(`${ADMIN_ROUTES.contentHistory}?done=content_rolled_back`);
 }
 

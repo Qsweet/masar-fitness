@@ -1,4 +1,9 @@
-export { listClubMembershipPlans, listMembershipPlanDates, listMembershipPlans } from "./catalog";
+export {
+  findProductSlug,
+  listClubMembershipPlans,
+  listMembershipPlanDates,
+  listMembershipPlans,
+} from "./catalog";
 export type { PlanModified } from "./catalog";
 export { createDb, isDbReachable } from "./client";
 export type { Db } from "./client";

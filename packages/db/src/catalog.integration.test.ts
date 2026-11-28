@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { MembershipPlan } from "@masar/domain";
-import { createDb, listMembershipPlanDates, listMembershipPlans, type Db } from "./index";
+import {
+  createDb,
+  findProductSlug,
+  listMembershipPlanDates,
+  listMembershipPlans,
+  type Db,
+} from "./index";
 
 const url = process.env.DATABASE_URL;
 if (url === undefined || url === "") {
@@ -120,6 +126,14 @@ afterAll(async () => {
 function ours<T extends { slug: string }>(plans: T[]): T[] {
   return plans.filter((plan) => plan.slug.startsWith("ct-"));
 }
+
+describe("findProductSlug", () => {
+  it("يرجع المعرّف النصي ولو كان المنتج مؤرشفًا، وnull لمعرّف مجهول", async () => {
+    const archived = await db.product.findUniqueOrThrow({ where: { slug: "ct-archived" } });
+    expect(await findProductSlug(db, archived.id)).toBe("ct-archived");
+    expect(await findProductSlug(db, "018f4e2a-0000-7000-8000-00000000dead")).toBeNull();
+  });
+});
 
 describe("listMembershipPlanDates", () => {
   it("الباقات المعروضة نفسها بالترتيب نفسه، وتاريخ كل منها ليس قبل بدء نسخته السارية", async () => {

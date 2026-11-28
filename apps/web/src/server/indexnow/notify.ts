@@ -1,15 +1,19 @@
 import "server-only";
+import { findProductSlug } from "@masar/db";
 import { after } from "next/server";
+import { planPath, ROUTES } from "@/config/routes";
+import { LOCALES, localizedPath } from "@/i18n/locales";
+import { getDb } from "../db";
 import { getEnv } from "../env";
 import { logger } from "../logger";
 import { segmentUrls, type SitemapInput } from "../sitemap/entries";
 import { loadSitemapInput } from "../sitemap/load";
+import { createIndexNowQueue, INDEXNOW_WINDOW_MS } from "./queue";
 import {
   INDEXNOW_ENDPOINT,
   submitToIndexNow,
   type IndexNowConfig,
   type IndexNowLog,
-  type IndexNowResult,
   type IndexNowTransport,
 } from "./submit";
 
@@ -26,11 +30,30 @@ export const liveIndexNowTransport: IndexNowTransport = async (payload) => {
   return response.status;
 };
 
+/** ما تغيّر: نصوص الموقع (إصدار محتوى)، أو باقة بعينها (هويتها، نسختها، نشرها أو إخفاؤها). */
+export type IndexNowChange =
+  | { readonly kind: "content" }
+  | { readonly kind: "plan"; readonly productId: string };
+
+/** الصفحات التي تعرض كل الباقات بأسعارها: تتغير بتغيّر أي باقة. */
+const CATALOG_PATHS = [ROUTES.home, ROUTES.memberships, ROUTES.costPerVisit] as const;
+
+function localized(origin: string, paths: readonly string[]): string[] {
+  return paths.flatMap((path) =>
+    LOCALES.map((locale) => `${origin}${localizedPath(locale, path)}`),
+  );
+}
+
 /**
- * ما تغيّر عند نشر محتوى أو باقة: الرئيسية والأداة (تعرضان النصوص والأسعار) وصفحات الاشتراكات كلها.
- * المدونة لا تتأثر بهما (مقالاتها في الكود اليوم وتُنشر مع البناء).
+ * روابط باقة تغيّرت: صفحتها باللغتين (ولو أُخفيت أو أُرشفت فصارت 404: المحرك يُشعَر بالحذف أيضًا)،
+ * والصفحات التي تسرد الباقات. لا شيء غيرها.
  */
-export function changedUrls(input: SitemapInput): string[] {
+export function planChangeUrls(origin: string, slug: string | null): string[] {
+  return localized(origin, [...CATALOG_PATHS, ...(slug === null ? [] : [planPath(slug)])]);
+}
+
+/** إصدار محتوى: نصوص الموقع تمس الصفحات العامة وصفحات الاشتراكات كلها. المدونة في الكود فلا تتأثر. */
+export function contentChangeUrls(input: SitemapInput): string[] {
   return [...segmentUrls("pages", input), ...segmentUrls("memberships", input)].map(
     (url) => url.loc,
   );
@@ -39,35 +62,57 @@ export function changedUrls(input: SitemapInput): string[] {
 export interface NotifyDeps {
   readonly config: () => IndexNowConfig;
   readonly loadInput: () => Promise<SitemapInput>;
-  readonly transport: IndexNowTransport;
+  readonly planSlug: (productId: string) => Promise<string | null>;
+  /** يضيف الروابط إلى نافذة التجميع؛ الإرسال بعدها */
+  readonly enqueue: (urls: readonly string[]) => void;
   readonly log: IndexNowLog;
 }
 
-const LIVE: NotifyDeps = {
-  config: () => {
-    const env = getEnv();
-    return { indexable: env.SITE_INDEXABLE, key: env.INDEXNOW_KEY, origin: env.SITE_URL };
+function liveConfig(): IndexNowConfig {
+  const env = getEnv();
+  return { indexable: env.SITE_INDEXABLE, key: env.INDEXNOW_KEY, origin: env.SITE_URL };
+}
+
+const liveQueue = createIndexNowQueue({
+  windowMs: INDEXNOW_WINDOW_MS,
+  schedule: (run, delayMs) => {
+    setTimeout(run, delayMs).unref();
   },
+  flush: (urls) => {
+    void submitToIndexNow(liveConfig(), urls, liveIndexNowTransport, logger);
+  },
+});
+
+const LIVE: NotifyDeps = {
+  config: liveConfig,
   loadInput: loadSitemapInput,
-  transport: liveIndexNowTransport,
+  planSlug: (productId) => findProductSlug(getDb(), productId),
+  enqueue: liveQueue.add,
   log: logger,
 };
 
 /**
- * يشعر المحركات بروابط الموقع المتغيرة. والفهرسة مغلقة أو المفتاح غائب: لا قراءة قاعدة ولا طلب شبكة.
- * لا يرمي: عطل القاعدة أو الشبكة يُسجَّل فقط.
+ * يجمع روابط التغيير ويضعها في نافذة الإرسال، ويرجع ما وُضع. والفهرسة مغلقة أو المفتاح غائب: لا قراءة
+ * قاعدة ولا طابور ولا طلب شبكة. لا يرمي: عطل القاعدة يُسجَّل فقط.
  */
-export async function notifyIndexNow(deps: NotifyDeps = LIVE): Promise<IndexNowResult> {
+export async function notifyIndexNow(
+  change: IndexNowChange,
+  deps: NotifyDeps = LIVE,
+): Promise<readonly string[]> {
   const config = deps.config();
   if (!config.indexable || config.key === null) {
-    return submitToIndexNow(config, [], deps.transport, deps.log);
+    return [];
   }
   try {
-    const urls = changedUrls(await deps.loadInput());
-    return await submitToIndexNow(config, urls, deps.transport, deps.log);
+    const urls =
+      change.kind === "content"
+        ? contentChangeUrls(await deps.loadInput())
+        : planChangeUrls(config.origin, await deps.planSlug(change.productId));
+    deps.enqueue(urls);
+    return urls;
   } catch (error) {
     deps.log.warn("indexnow.urls_unavailable", { error });
-    return { status: "failed", count: 0, httpStatus: null };
+    return [];
   }
 }
 
@@ -75,8 +120,8 @@ export async function notifyIndexNow(deps: NotifyDeps = LIVE): Promise<IndexNowR
  * بعد نشر محتوى أو تغيير في باقة منشورة: الإشعار يُجدول بعد إرسال الرد (`after`)، فلا ينتظره الموظف
  * ولا يؤخر التحويل، ولا يستطيع إفشال الفعل الذي نجح.
  */
-export function scheduleIndexNow(): void {
+export function scheduleIndexNow(change: IndexNowChange): void {
   after(async () => {
-    await notifyIndexNow();
+    await notifyIndexNow(change);
   });
 }

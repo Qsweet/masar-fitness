@@ -55,6 +55,12 @@ export async function listMembershipPlans(db: Db, now: Date): Promise<Membership
   return rows.map(toPlan).filter((plan) => plan !== undefined);
 }
 
+/** المعرّف النصي لمنتج بمعرّفه (أيًّا كانت حالته: الباقة المؤرشفة لها رابط صار 404)، أو null. */
+export async function findProductSlug(db: Db, productId: string): Promise<string | null> {
+  const row = await db.product.findUnique({ where: { id: productId }, select: { slug: true } });
+  return row?.slug ?? null;
+}
+
 /** معرّف باقة معروضة ولحظة آخر تغيير حقيقي فيها. */
 export interface PlanModified {
   readonly slug: string;

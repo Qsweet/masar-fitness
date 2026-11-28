@@ -7,7 +7,7 @@ import { SettingsSection, SettingsStack } from "@/components/admin/ui/section";
 import { ADMIN_ROUTES, contentPreviewHref, PREVIEW_DRAFT } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
 import { settingText } from "@/i18n/admin/setting-text";
-import { loadSettingView } from "@/server/admin/content/setting-view";
+import { loadSettingView, settingPreviewPath } from "@/server/admin/content/setting-view";
 import { requireStaff } from "@/server/admin/guard";
 
 export async function generateMetadata(
@@ -35,7 +35,7 @@ export default async function ContentSettingPage(props: PageProps<"/admin/conten
         title={text.title}
         back={{ href: ADMIN_ROUTES.contentSettings, label: settings.title }}
       >
-        <ButtonLink href={contentPreviewHref(PREVIEW_DRAFT)}>
+        <ButtonLink href={contentPreviewHref(PREVIEW_DRAFT, settingPreviewPath(view.id))}>
           {settings.form.previewLink}
         </ButtonLink>
         <ButtonLink href={ADMIN_ROUTES.content}>{settings.form.publishLink}</ButtonLink>

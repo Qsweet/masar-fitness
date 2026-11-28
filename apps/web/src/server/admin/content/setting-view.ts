@@ -12,6 +12,7 @@ import {
   type StaffRole,
 } from "@masar/domain";
 import { ABSENT_LOCK_TOKEN } from "@masar/db";
+import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
 import type { SettingGroupId } from "@/i18n/admin/settings-ar";
 import { textRegistry } from "../../content/registry";
@@ -41,6 +42,20 @@ export const SETTING_GROUPS: Readonly<Record<SettingGroupId, readonly SettingId[
   home: SETTING_IDS.filter((id) => id.startsWith("home.") || id.startsWith("site.")),
   pages: SETTING_IDS.filter((id) => /^(?:legal|page|program)\./.test(id)),
 };
+
+/** الصفحة العامة التي يظهر فيها الإعداد: وجهة «عاين المسودة» من نموذجه. */
+const PREVIEW_PATHS: Readonly<Partial<Record<SettingId, string>>> = {
+  "legal.terms": LEGAL_ROUTES.terms,
+  "legal.returns": LEGAL_ROUTES.returns,
+  "page.location": ROUTES.location,
+  "program.personalTraining": PROGRAM_ROUTES.personalTraining,
+  "program.rehab": PROGRAM_ROUTES.rehab,
+  "program.swimming": PROGRAM_ROUTES.swimming,
+};
+
+export function settingPreviewPath(id: SettingId): string {
+  return PREVIEW_PATHS[id] ?? ROUTES.home;
+}
 
 export function canEditSetting(role: StaffRole, id: SettingId): boolean {
   return hasPermission(role, "content.write") && hasPermission(role, SETTINGS[id].permission);

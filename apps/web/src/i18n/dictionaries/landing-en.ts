@@ -47,7 +47,7 @@ export const landingEn: LandingDictionary = {
       { title: "Lose weight", line: "High-intensity group classes, and the pool after training." },
       {
         title: "Build muscle",
-        line: "A strength floor with machines for every muscle group and free weights.",
+        line: "A strength floor with varied machines and free weights.",
       },
       { title: "Sports rehab", line: "A gradual return after injury, supervised by a specialist." },
       {

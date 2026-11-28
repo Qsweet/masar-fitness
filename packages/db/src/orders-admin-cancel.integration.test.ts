@@ -37,7 +37,7 @@ import {
   TEST_MIN_PAYMENT_MINUTES,
   TEST_PROVIDER,
 } from "./test-support/payments-fixtures";
-import { resetCommerceTables } from "./test-support/reset-database";
+import { resetCommerceTables, truncateSalesState } from "./test-support/reset-database";
 import { createTestStaff, type TestStaff } from "./test-support/staff-fixtures";
 
 const PLAN_PRICE = 90_000;
@@ -66,9 +66,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await db.$executeRaw`
-    TRUNCATE audit_logs, memberships, order_discounts, order_items, orders, customers,
-      promotions CASCADE`;
+  await truncateSalesState(db);
 });
 
 afterAll(async () => {

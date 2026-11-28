@@ -41,3 +41,19 @@ export async function resetCommerceTables(db: Db): Promise<void> {
   await db.product.deleteMany({ where: testClubs });
   await db.club.deleteMany({ where: { slug: { startsWith: TEST_CLUB_SLUG_PREFIX } } });
 }
+
+/**
+ * تفريغ الطلبات والعروض بين اختبارات ملف واحد (يبقي الأندية والكتالوج). `promotions CASCADE` يمتد إلى
+ * `showcase_offers` ومحفّزه يمنع التفريغ، فيُعطَّل حوله على قاعدة الاختبار وحدها.
+ */
+export async function truncateSalesState(db: Db): Promise<void> {
+  await assertTestDatabase(db);
+  await db.$executeRaw`ALTER TABLE showcase_offers DISABLE TRIGGER showcase_offers_forbid_truncate`;
+  try {
+    await db.$executeRaw`
+      TRUNCATE audit_logs, memberships, order_discounts, order_items, orders, customers,
+        promotions CASCADE`;
+  } finally {
+    await db.$executeRaw`ALTER TABLE showcase_offers ENABLE TRIGGER showcase_offers_forbid_truncate`;
+  }
+}

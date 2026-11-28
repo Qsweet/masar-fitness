@@ -31,7 +31,7 @@ import {
   testPhone,
   unwrap,
 } from "./test-support/commerce-orders";
-import { resetCommerceTables } from "./test-support/reset-database";
+import { resetCommerceTables, truncateSalesState } from "./test-support/reset-database";
 import { createTestStaff } from "./test-support/staff-fixtures";
 
 const PRICE = 90_000;
@@ -122,9 +122,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await db.$executeRaw`
-    TRUNCATE audit_logs, memberships, order_discounts, order_items, orders, customers,
-      promotions CASCADE`;
+  await truncateSalesState(db);
 });
 
 afterAll(async () => {

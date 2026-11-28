@@ -51,7 +51,11 @@ const BEFORE_QUALITY = ["public-text", ...PLAN_PICKER, "plan-picker-checkout"];
 const QUALITY_SPEC = /[\\/]quality-[a-z]+\.spec\.ts$/;
 const QUALITY = ["quality-390", "quality-1440"];
 const INDEXABLE_SPEC = /[\\/]indexable\.spec\.ts$/;
-const FIRST = [...BEFORE_QUALITY, ...QUALITY];
+/**
+ * `indexable` يقرأ الخريطة ثم كل رابط فيها: مع بوابات الجودة قبل المشاريع التي تنشر باقات أو تؤرشفها،
+ * وإلا سبق رابطٌ أرشفتَه فرجع 404.
+ */
+const FIRST = [...BEFORE_QUALITY, ...QUALITY, "indexable"];
 /** قبول المحتوى على نادي الموقع العام نفسه: مشروع أخير بعد كل المشاريع (يغيّر نصوص الموقع ثم يعيدها). */
 const CONTENT_SITE_SPEC = /[\\/]content-site\.spec\.ts$/;
 /**
@@ -150,11 +154,11 @@ export default defineConfig({
       dependencies: BEFORE_QUALITY,
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
     },
-    // الفهرسة مفتوحة على الخادم السادس فقط (قراءة فقط، لا ينشر شيئًا)
+    // الفهرسة مفتوحة على الخادم السادس فقط (قراءة فقط)، قبل الناشرين
     {
       name: "indexable",
       testMatch: INDEXABLE_SPEC,
-      dependencies: FIRST,
+      dependencies: BEFORE_QUALITY,
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: INDEXABLE_URL },
     },
     {
@@ -227,7 +231,6 @@ export default defineConfig({
       testMatch: CONTENT_SITE_SPEC,
       dependencies: [
         ...FIRST,
-        "indexable",
         "mobile-390",
         "desktop-1440",
         "screens",

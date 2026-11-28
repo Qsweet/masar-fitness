@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CLUB_CONTACT } from "@/config/club";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
+import { addressLine, phoneDisplay } from "@/content/site/club-links";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { LOCALES } from "@/i18n/locales";
 import { ARTICLES } from "../articles";
@@ -68,8 +69,8 @@ describe("حقائق النادي في المقالات من الإعداد وا
     for (const locale of LOCALES) {
       expect(clubFacts(locale)).toMatchObject({
         name: defaultDictionary(locale).club.name,
-        address: CLUB_CONTACT.address[locale],
-        phone: CLUB_CONTACT.phoneDisplay,
+        address: addressLine(CONTACT_DEFAULT, locale),
+        phone: phoneDisplay(CONTACT_DEFAULT),
       });
     }
   });
@@ -77,9 +78,9 @@ describe("حقائق النادي في المقالات من الإعداد وا
   it("لا اسم ولا عنوان ولا هاتف مكتوب باليد في ملفات المقالات", () => {
     const literals = [
       ...LOCALES.map((locale) => defaultDictionary(locale).club.name),
-      ...LOCALES.map((locale) => CLUB_CONTACT.address[locale]),
-      CLUB_CONTACT.phoneDisplay,
-      CLUB_CONTACT.phoneE164,
+      ...LOCALES.map((locale) => addressLine(CONTACT_DEFAULT, locale)),
+      phoneDisplay(CONTACT_DEFAULT),
+      CONTACT_DEFAULT.phone,
       "4870",
       "324 0111",
     ];

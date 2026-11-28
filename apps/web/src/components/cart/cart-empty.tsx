@@ -7,9 +7,12 @@ import styles from "./cart.module.css";
 export function CartEmpty({
   labels,
   membershipsHref,
+  helpHref,
 }: {
   readonly labels: Dictionary["cart"];
   readonly membershipsHref: string;
+  /** رابط واتساب النادي برسالة المساعدة. */
+  readonly helpHref: string;
 }) {
   return (
     <section aria-labelledby="cart-empty-title" className={styles.empty}>
@@ -18,7 +21,7 @@ export function CartEmpty({
       </h2>
       <p className={styles.muted}>{labels.empty.lead}</p>
       <ButtonLink href={membershipsHref}>{labels.empty.action}</ButtonLink>
-      <CartHelp labels={labels} />
+      <CartHelp labels={labels} href={helpHref} />
     </section>
   );
 }

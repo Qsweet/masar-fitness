@@ -2,6 +2,7 @@ import type { OrderView } from "@masar/db";
 import { money } from "@masar/domain";
 import { describe, expect, it } from "vitest";
 import { formatDeadline, toReviewView } from "./review-view";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 
 const ORDER: OrderView = {
   id: "order-1",
@@ -49,7 +50,7 @@ const ORDER: OrderView = {
 
 describe("مراجعة الطلب", () => {
   it("المعلّق: المرجع والجوال المقنَّع والمهلة بتوقيت النادي وواتساب برقم الطلب فقط", () => {
-    const view = toReviewView(ORDER, "ar");
+    const view = toReviewView(ORDER, "ar", CONTACT_DEFAULT);
     expect(view).toMatchObject({
       state: "pending",
       title: "طلبك محجوز",
@@ -72,7 +73,7 @@ describe("مراجعة الطلب", () => {
   });
 
   it("المنتهي: عنوانه ورابط بدء جديد بلغة الزائر، ولا مهلة", () => {
-    const view = toReviewView({ ...ORDER, effectiveStatus: "expired" }, "en");
+    const view = toReviewView({ ...ORDER, effectiveStatus: "expired" }, "en", CONTACT_DEFAULT);
     expect(view).toMatchObject({
       state: "expired",
       title: "This order has expired",
@@ -82,9 +83,15 @@ describe("مراجعة الطلب", () => {
   });
 
   it("المدفوع والمكتمل «مدفوع»، والحالات بلا كاتب في هذه المرحلة «مغلق»", () => {
-    expect(toReviewView({ ...ORDER, effectiveStatus: "fulfilled" }, "ar").state).toBe("paid");
-    expect(toReviewView({ ...ORDER, effectiveStatus: "refunded" }, "ar").state).toBe("closed");
-    expect(toReviewView({ ...ORDER, effectiveStatus: "cancelled" }, "ar").statusText).toBe("مغلق");
+    expect(
+      toReviewView({ ...ORDER, effectiveStatus: "fulfilled" }, "ar", CONTACT_DEFAULT).state,
+    ).toBe("paid");
+    expect(
+      toReviewView({ ...ORDER, effectiveStatus: "refunded" }, "ar", CONTACT_DEFAULT).state,
+    ).toBe("closed");
+    expect(
+      toReviewView({ ...ORDER, effectiveStatus: "cancelled" }, "ar", CONTACT_DEFAULT).statusText,
+    ).toBe("مغلق");
   });
 
   it("المهلة بأرقام لاتينية وتقويم ميلادي باللغتين", () => {

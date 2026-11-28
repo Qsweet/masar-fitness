@@ -10,7 +10,7 @@ import {
   type Money,
   type MonthStrip,
 } from "@masar/domain";
-import { whatsappUrl } from "@/config/club";
+import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { CLUB_FACTS } from "@/config/club-facts";
 import { countText } from "@/i18n/count";
 import { defaultDictionary, type Dictionary } from "@/i18n/dictionaries";
@@ -115,21 +115,28 @@ function freezeText(paidMonths: number, dictionary: PlanLabels): string {
   });
 }
 
-function planWhatsappUrl(plan: MembershipPlan, locale: Locale, dictionary: PlanLabels): string {
-  return whatsappUrl(fill(dictionary.plan.whatsappMessage, { plan: plan.name[locale] }));
+function planWhatsappUrl(plan: MembershipPlan, context: LinkContext): string {
+  const { contact, locale, dictionary } = context;
+  return whatsappUrl(contact, fill(dictionary.plan.whatsappMessage, { plan: plan.name[locale] }));
+}
+
+/** ما تُبنى منه روابط الباقة: لغة الزائر، ونصوصها، وواتساب النادي من إعداد التواصل. */
+export interface LinkContext {
+  readonly locale: Locale;
+  readonly dictionary: PlanLabels;
+  readonly contact: ClubContact;
 }
 
 /** وجهة زر الشراء: السلة والعلم مفتوح، وإلا واتساب كما اليوم بلا أي تغيير. */
 export function purchaseHref(
   plan: MembershipPlan,
-  locale: Locale,
-  dictionary: PlanLabels,
+  context: LinkContext,
   checkoutEnabled: boolean,
 ): PurchaseLink {
   if (checkoutEnabled) {
-    return { kind: "cart", slug: plan.slug, locale };
+    return { kind: "cart", slug: plan.slug, locale: context.locale };
   }
-  return { kind: "whatsapp", href: planWhatsappUrl(plan, locale, dictionary) };
+  return { kind: "whatsapp", href: planWhatsappUrl(plan, context) };
 }
 
 /** «107 ر.س» بمسافة لا تنكسر: المبلغ ووحدته على سطر واحد داخل الجملة. */
@@ -162,19 +169,21 @@ interface ViewContext {
   readonly bestSlug: string | undefined;
   readonly checkoutEnabled: boolean;
   readonly benefitsShared: boolean;
+  readonly contact: ClubContact;
 }
 
 function toPlanView(plan: MembershipPlan, context: ViewContext): PlanView {
   const { all, locale, bestSlug, checkoutEnabled, benefitsShared } = context;
   const { plans, plan: planText, days } = defaultDictionary(locale);
   const dictionary: PlanLabels = { plans, plan: planText, days };
+  const links: LinkContext = { locale, dictionary, contact: context.contact };
   return {
     slug: plan.slug,
     name: plan.name[locale],
     tier: plan.tier?.[locale],
     href: localizedPath(locale, `/memberships/${plan.slug}`),
-    purchase: purchaseHref(plan, locale, dictionary, checkoutEnabled),
-    whatsappHref: planWhatsappUrl(plan, locale, dictionary),
+    purchase: purchaseHref(plan, links, checkoutEnabled),
+    whatsappHref: planWhatsappUrl(plan, links),
     term: termText(plan.paidMonths, locale),
     bonusText:
       plan.bonusMonths > 0
@@ -197,16 +206,18 @@ function toPlanView(plan: MembershipPlan, context: ViewContext): PlanView {
  * الاشتراكات المعروضة بترتيبها، و«الأوفر شهريًا» معلَّم فقط حين توجد مقارنة (أكثر من اشتراك)،
  * وكذلك اختصار المزايا المشتركة: يُحسب من الكتالوج (sharedBenefits) لا يُفترض.
  * `checkoutEnabled` من علم الخادم (isCheckoutEnabled) تمرّره الصفحة، فلا يُقرأ العلم في المتصفح.
+ * `contact` إعداد التواصل المنشور: واتساب النادي في روابط الباقة منه.
  */
 export function toPlanViews(
   plans: readonly MembershipPlan[],
   locale: Locale,
   checkoutEnabled: boolean,
+  contact: ClubContact,
 ): PlanView[] {
   const bestSlug = plans.length > 1 ? bestValuePlan(plans)?.slug : undefined;
   const benefitsShared = plans.length > 1 && sharedBenefits(plans) !== undefined;
   return plans.map((plan) =>
-    toPlanView(plan, { all: plans, locale, bestSlug, checkoutEnabled, benefitsShared }),
+    toPlanView(plan, { all: plans, locale, bestSlug, checkoutEnabled, benefitsShared, contact }),
   );
 }
 

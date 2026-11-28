@@ -74,7 +74,6 @@ const SECTIONS: readonly Rule[] = [
   ...(["highlights", "goals", "facilities", "about", "team", "stats", "reviews"] as const).map(
     write,
   ),
-  lock("reviews.stars", "accessibility"),
   lock("services", "format"),
   ...(
     [
@@ -125,6 +124,13 @@ const PAGES: readonly Rule[] = [
   lock("tools.costPerVisit.times", "format"),
   lock("tools.costPerVisit.resultTitle", "format"),
   write("footer.tagline"),
+  // أقسام وصفحات استيراد الموقع القديم: نصوصها تُعدَّل، وحقائقها من الإعدادات المنظَّمة (§5)
+  write("faq"),
+  lock("announcement", "accessibility"),
+  // عنوانا الصفحتين القانونيتين ووصفهما: مع النص القانوني نفسه، يعتمدهما المراجع
+  lock("legal", "terms"),
+  write("locationPage"),
+  write("programs"),
   lock("club", "brand"),
   ...(["club.name", "club.shortName", "club.slogan"] as const).map(facts),
 ];

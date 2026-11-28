@@ -66,9 +66,13 @@ describe("سجل نصوص الموقع", () => {
   it("الممنوع داخل المسموح كما في الجدول", () => {
     const locked = new Map(registry.locked.map((item) => [item.path, item.reason]));
     expect(locked.get("hero.pause")).toBe("accessibility");
-    expect(locked.get("reviews.stars")).toBe("accessibility");
-    expect(locked.get("services.from")).toBe("format");
-    expect(locked.get("friends.perPerson")).toBe("offerTerms");
+    expect(locked.get("services.priceOnRequest")).toBe("format");
+    expect(locked.get("friends.lead")).toBe("offerTerms");
+    expect(locked.get("legal.terms.title")).toBe("terms");
+    expect(locked.get("announcement.dismiss")).toBe("accessibility");
+    expect(registry.editable.get("faq.title")?.permission).toBe("content.write");
+    expect(registry.editable.get("locationPage.title")?.permission).toBe("content.write");
+    expect(registry.editable.get("programs.priceOnRequest")?.permission).toBe("content.write");
     expect(locked.get("cta.note")).toBe("terms");
     expect(locked.get("contact.privacy")).toBe("claim");
     expect(locked.get("club.logoAlt")).toBe("brand");

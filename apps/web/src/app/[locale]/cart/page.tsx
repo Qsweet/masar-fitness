@@ -11,7 +11,7 @@ import { PageShell } from "@/components/page-shell";
 import { PageEvent } from "@/components/tracking/page-event";
 import { planPayload } from "@/components/tracking/plan-payload";
 import { toPlanViews } from "@/components/plans/plan-view";
-import { whatsappUrl } from "@/config/club";
+import { whatsappUrl } from "@/content/site/club-links";
 import { CART_PATH, ROUTES } from "@/config/routes";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
@@ -43,22 +43,28 @@ async function CartBody({
   readonly locale: Locale;
   readonly slug: string | null;
 }) {
-  const { dictionary } = await getSiteContent(locale);
+  const { dictionary, settings } = await getSiteContent(locale);
+  const contact = settings["club.contact"];
+  const helpHref = whatsappUrl(contact, dictionary.cart.helpMessage);
   const membershipsHref = localizedPath(locale, ROUTES.memberships);
   const plan =
     slug === null
       ? undefined
-      : toPlanViews(await getMembershipPlans(), locale, true).find((view) => view.slug === slug);
+      : toPlanViews(await getMembershipPlans(), locale, true, contact).find(
+          (view) => view.slug === slug,
+        );
   const result =
     plan === undefined
       ? undefined
       : await getCheckoutQuote({ slug: plan.slug, addonSlugs: [], couponInput: "" });
   if (plan === undefined || result?.ok !== true) {
-    return <CartEmpty labels={dictionary.cart} membershipsHref={membershipsHref} />;
+    return (
+      <CartEmpty labels={dictionary.cart} membershipsHref={membershipsHref} helpHref={helpHref} />
+    );
   }
   if (result.value.quote.blockers.length > 0) {
     const { unavailable } = dictionary.checkout;
-    const href = whatsappUrl(fill(dictionary.plan.whatsappMessage, { plan: plan.name }));
+    const href = whatsappUrl(contact, fill(dictionary.plan.whatsappMessage, { plan: plan.name }));
     return (
       <div className="container section">
         <UnavailableNotice
@@ -76,6 +82,7 @@ async function CartBody({
       locale={locale}
       checkoutHref={localizedPath(locale, `/checkout/${plan.slug}`)}
       dictionary={dictionary}
+      helpHref={helpHref}
     />
   );
 }

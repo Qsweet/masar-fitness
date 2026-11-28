@@ -6,6 +6,7 @@ import { landingAr } from "./landing-ar";
 import type { Widen } from "./widen";
 import { paymentAr } from "./payment-ar";
 import { privacyAr } from "./privacy-ar";
+import { siteAr } from "./site-ar";
 
 /** القاموس العربي هو المرجع: شكله يحدد المفاتيح المطلوبة من كل لغة أخرى. */
 export const ar = {
@@ -194,9 +195,20 @@ export const ar = {
       applePay: "Apple Pay",
       tabby: "تابي",
       tamara: "تمارا",
+      stcPay: "STC Pay",
       bank: "تحويل بنكي",
     },
     hours: "أوقات النادي",
+    poolHours: "أوقات المسبح",
+    location: "الموقع والاتجاهات",
+    directions: "الاتجاهات",
+    faq: "الأسئلة الشائعة",
+    legal: "روابط قانونية",
+    terms: "الشروط والأحكام",
+    returns: "الاسترجاع والتجميد",
+    /** {number}: الرقم كما أدخله المالك */
+    commercialRegistration: "السجل التجاري {number}",
+    vatNumber: "الرقم الضريبي {number}",
     socialNames: { instagram: "إنستجرام", x: "إكس", snapchat: "سناب شات", tiktok: "تيك توك" },
   },
   notFound: {
@@ -208,6 +220,7 @@ export const ar = {
   cart: cartAr,
   ...homeAr,
   ...landingAr,
+  ...siteAr,
   error: {
     title: "تعذر تحميل الصفحة",
     lead: "حدث خلل من جهتنا. حاول مرة أخرى، وإن استمر الخلل فراسلنا على واتساب.",

@@ -11,6 +11,8 @@ export interface SitemapInput {
   readonly planSlugs: readonly string[];
   /** كل المقالات؛ المسودات تُستبعد هنا مهما مُرِّر */
   readonly articles: readonly Article[];
+  /** صفحات المحتوى المنشورة الآن بلا لغة (الموقع، البرامج، والقانونيتان حين نُشرتا). */
+  readonly contentPaths?: readonly string[];
 }
 
 type Entry = MetadataRoute.Sitemap[number];
@@ -41,6 +43,7 @@ export function sitemapEntries({
   origin,
   planSlugs,
   articles,
+  contentPaths = [],
 }: SitemapInput): MetadataRoute.Sitemap {
   const published = articles.filter(isPublished);
   const blogLocales = LOCALES.filter((locale) => articlesInLocale(published, locale).length > 0);
@@ -50,6 +53,7 @@ export function sitemapEntries({
     ...localizedEntries(origin, ROUTES.memberships, LOCALES),
     ...planSlugs.flatMap((slug) => localizedEntries(origin, planPath(slug), LOCALES)),
     ...localizedEntries(origin, ROUTES.costPerVisit, LOCALES),
+    ...contentPaths.flatMap((path) => localizedEntries(origin, path, LOCALES)),
     ...localizedEntries(origin, ROUTES.blog, blogLocales, latestIn),
     ...published.flatMap((article) =>
       localizedEntries(

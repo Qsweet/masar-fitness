@@ -6,6 +6,7 @@ import { homeEn } from "./home-en";
 import { landingEn } from "./landing-en";
 import { paymentEn } from "./payment-en";
 import { privacyEn } from "./privacy-en";
+import { siteEn } from "./site-en";
 
 export const en: Dictionary = {
   currency: { SAR: "SAR" },
@@ -168,9 +169,19 @@ export const en: Dictionary = {
       applePay: "Apple Pay",
       tabby: "Tabby",
       tamara: "Tamara",
+      stcPay: "STC Pay",
       bank: "Bank transfer",
     },
     hours: "Club hours",
+    poolHours: "Pool hours",
+    location: "Location and directions",
+    directions: "Directions",
+    faq: "FAQ",
+    legal: "Legal links",
+    terms: "Terms and conditions",
+    returns: "Returns and freeze policy",
+    commercialRegistration: "Commercial registration {number}",
+    vatNumber: "VAT number {number}",
     socialNames: { instagram: "Instagram", x: "X", snapchat: "Snapchat", tiktok: "TikTok" },
   },
   notFound: {
@@ -182,6 +193,7 @@ export const en: Dictionary = {
   cart: cartEn,
   ...homeEn,
   ...landingEn,
+  ...siteEn,
   error: {
     title: "The page couldn't load",
     lead: "Something went wrong on our side. Try again, and if it keeps happening, message us on WhatsApp.",

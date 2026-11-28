@@ -4,7 +4,7 @@ import { INTRO_ID } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PlanHero, PlanTerms } from "@/components/plans/plan-detail";
 import { toPlanViews } from "@/components/plans/plan-view";
-import { Contact } from "@/components/home/contact";
+import { ContactSection } from "@/components/home/contact-section";
 import { Benefits, Payment } from "@/components/plans/extras";
 import { isLocale } from "@/i18n/locales";
 import { PageEvent } from "@/components/tracking/page-event";
@@ -42,11 +42,13 @@ export default async function PlanPage({ params }: Props) {
   const [plans, plan] = await Promise.all([getMembershipPlans(), getMembershipPlan(slug)]);
   const checkoutEnabled = isCheckoutEnabled();
   // الأوفر شهريًا محسوب بين كل الاشتراكات المعروضة، لا من هذا وحده
-  const view = toPlanViews(plans, locale, checkoutEnabled).find((item) => item.slug === slug);
+  const { dictionary, settings } = await getSiteContent(locale);
+  const view = toPlanViews(plans, locale, checkoutEnabled, settings["club.contact"]).find(
+    (item) => item.slug === slug,
+  );
   if (plan === undefined || view === undefined) {
     notFound();
   }
-  const { dictionary } = await getSiteContent(locale);
   const purchaseLabel =
     view.purchase.kind === "whatsapp" ? dictionary.plan.buyWhatsapp : dictionary.plan.buyOnline;
 
@@ -70,7 +72,7 @@ export default async function PlanPage({ params }: Props) {
       />
       <PlanTerms plan={view} locale={locale} dictionary={dictionary} />
       {checkoutEnabled ? <Payment dictionary={dictionary} /> : null}
-      <Contact locale={locale} dictionary={dictionary} />
+      <ContactSection locale={locale} />
       <PageEvent event="view_item" payload={planPayload(plan, locale)} />
     </PageShell>
   );

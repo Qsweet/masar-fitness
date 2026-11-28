@@ -19,6 +19,8 @@ interface CartContentsProps {
   /** خطوة البيانات للاشتراك الذي في السلة */
   readonly checkoutHref: string;
   readonly dictionary: Dictionary;
+  /** رابط واتساب النادي برسالة المساعدة. */
+  readonly helpHref: string;
 }
 
 /** سطر الاشتراك: الاسم التسويقي والاسم والمدة والتجميد، وزر حذف حقيقي (نموذج POST). */
@@ -80,7 +82,7 @@ export function CartContents(props: CartContentsProps) {
           <Icon name="arrow" />
         </Link>
         <p className={styles.hint}>{cart.nextStep}</p>
-        <CartHelp labels={cart} />
+        <CartHelp labels={cart} href={props.helpHref} />
       </div>
       <CartBar {...props} />
     </div>

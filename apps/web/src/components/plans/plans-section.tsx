@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button-link";
 import { SectionHead } from "@/components/ui/section-head";
-import { whatsappUrl } from "@/config/club";
+import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { PHOTOS } from "@/config/photos";
 import { ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -17,6 +17,8 @@ interface PlansSectionProps {
   readonly plans: readonly PlanView[];
   readonly locale: Locale;
   readonly dictionary: Dictionary;
+  /** إعداد التواصل المنشور: واتساب النادي في زر المحادثة والحالة الفارغة. */
+  readonly contact: ClubContact;
   /** شريط الهاتف لا يظهر قبل تجاوز هذا العنصر (رأس صفحة الاشتراكات، والمحدِّد ظاهر تحته مباشرة) */
   readonly revealAfterId?: string;
   /** رابط «قارن الاشتراكات» (لا يظهر في صفحة المقارنة نفسها). */
@@ -30,12 +32,18 @@ interface PlansSectionProps {
 }
 
 /** لا اشتراكات معروضة: نوجّه الزائر لقناة تعمل بدل قائمة فارغة. */
-function EmptyPlans({ dictionary }: { readonly dictionary: Dictionary }) {
+function EmptyPlans({
+  dictionary,
+  chatHref,
+}: {
+  readonly dictionary: Dictionary;
+  readonly chatHref: string;
+}) {
   return (
     <div className={styles.empty}>
       <p className="title-block">{dictionary.plans.emptyTitle}</p>
       <p className="muted">{dictionary.plans.emptyLead}</p>
-      <ButtonLink href={whatsappUrl(dictionary.location.whatsappMessage)} external>
+      <ButtonLink href={chatHref} external>
         {dictionary.plans.emptyAction}
       </ButtonLink>
     </div>
@@ -68,6 +76,7 @@ export function PlansSection(props: PlansSectionProps) {
   const { plans, locale, dictionary, showCompare = false } = props;
   const { showEyebrow = true, backdrop = true } = props;
   const initialSlug = initialPlanSlug(plans);
+  const chatHref = whatsappUrl(props.contact, dictionary.location.whatsappMessage);
   return (
     <section id="plans" className={cx("section", styles.plans)} aria-labelledby="plans-title">
       {backdrop ? (
@@ -87,7 +96,7 @@ export function PlansSection(props: PlansSectionProps) {
           lead={dictionary.plans.lead}
         />
         {initialSlug === undefined ? (
-          <EmptyPlans dictionary={dictionary} />
+          <EmptyPlans dictionary={dictionary} chatHref={chatHref} />
         ) : (
           <PlanPicker
             plans={plans}
@@ -95,10 +104,7 @@ export function PlansSection(props: PlansSectionProps) {
             labels={dictionary.plans}
             planLabels={dictionary.plan}
             revealAfterId={props.revealAfterId}
-            chat={{
-              href: whatsappUrl(dictionary.location.whatsappMessage),
-              label: dictionary.chat,
-            }}
+            chat={{ href: chatHref, label: dictionary.chat }}
             more={
               showCompare && plans.length > 1 ? (
                 <MoreLinks locale={locale} dictionary={dictionary} />

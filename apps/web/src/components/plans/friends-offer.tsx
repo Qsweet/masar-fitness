@@ -1,17 +1,18 @@
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon, IconTile } from "@/components/ui/icon";
-import { Price } from "@/components/ui/price";
-import type { FriendsView } from "@/components/home/services-view";
 import type { Dictionary } from "@/i18n/dictionaries";
 import styles from "./friends-offer.module.css";
 
-/** عرض الأصدقاء تحت بطاقات الأسعار: ثلاثة يشتركون معًا، والحجز عبر واتساب (لا شراء إلكتروني له). */
+/**
+ * عرض الأصدقاء تحت بطاقات الأسعار: يظهر حين يفعّله المالك من اللوحة (`home.sections.friendsOffer`)، بلا
+ * سعر ولا شروط في الصفحة (لم يؤكدها المالك بعد)، والطلب عبر واتساب.
+ */
 export function FriendsOffer({
   dictionary,
-  view,
+  href,
 }: {
   readonly dictionary: Dictionary;
-  readonly view: FriendsView;
+  readonly href: string;
 }) {
   const { friends } = dictionary;
   return (
@@ -22,13 +23,10 @@ export function FriendsOffer({
         <h3 id="friends-title" className={styles.title}>
           {friends.title}
         </h3>
-        <p className={styles.line}>{view.line}</p>
-        <p className={styles.note}>{friends.total}</p>
+        <p className={styles.note}>{friends.lead}</p>
       </div>
       <div className={styles.buy}>
-        <Price parts={view.price} className={styles.price} unitClassName={styles.unit} />
-        <p className={styles.note}>{view.perPerson}</p>
-        <ButtonLink href={view.href} variant="outline" external>
+        <ButtonLink href={href} variant="outline" external>
           <Icon name="chat" />
           {friends.action}
         </ButtonLink>

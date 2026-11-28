@@ -71,3 +71,16 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* الفترة الخاصة السارية (رمضان، العيد): سطر بارز فوق اللوحين باسمها ومداها */
+.special {
+  max-width: 56rem;
+  margin: 0 auto 1.5rem;
+  padding: 0.875rem 1.25rem;
+  border-inline-start: 4px solid var(--yellow);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--fg);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}

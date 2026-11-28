@@ -1,0 +1,53 @@
+import type { SiteDictionary } from "./site-ar";
+
+export const siteEn: SiteDictionary = {
+  faq: {
+    eyebrow: "FAQ",
+    title: "Questions before you join",
+    lead: "Short answers about the club, its facilities and its hours.",
+  },
+  announcement: { label: "Announcement", dismiss: "Dismiss announcement" },
+  legal: {
+    terms: {
+      title: "Terms and conditions",
+      metaDescription:
+        "Terms of use for the Masar Al-Abtal website in Buraidah, and the terms for memberships, freezing and payment.",
+    },
+    returns: {
+      title: "Returns and freeze policy",
+      metaDescription:
+        "The Masar Al-Abtal policy in Buraidah for freezing and upgrading a membership, and for payment errors.",
+    },
+    updated: "Last updated: {date}",
+  },
+  locationPage: {
+    metaTitle: "Masar Al-Abtal location in Buraidah and directions",
+    metaDescription:
+      "The address of Masar Al-Abtal fitness club in Ar Rihab, Buraidah, with the map link, directions, opening hours and ways to contact us before you visit.",
+    eyebrow: "Visit us in Buraidah",
+    title: "Club location and directions",
+    lead: "The club is in Ar Rihab, Buraidah. Open the map to start navigating from where you are.",
+    addressTitle: "Address",
+    plusCode: "Plus Code",
+    mapAction: "Open in Google Maps",
+    directionsAction: "Get directions",
+    hoursTitle: "Opening hours",
+    contactTitle: "Contact us before you visit",
+    call: "Call the club",
+    parkingTitle: "Parking",
+    arrivalTitle: "On arrival",
+    facilitiesTitle: "At the club",
+    membershipsAction: "See memberships",
+  },
+  programs: {
+    eyebrow: "Club programmes",
+    includesTitle: "What the programme includes",
+    priceTitle: "Price and booking",
+    priceOnRequest:
+      "Price on request. Message us on WhatsApp for the available packages and to arrange your start.",
+    ask: "Ask on WhatsApp",
+    otherTitle: "Other programmes",
+    locationLink: "Club location and directions",
+    metaTitle: "{program} in Buraidah",
+  },
+};

@@ -1,12 +1,10 @@
 import type { PlanView } from "@/components/plans/plan-view";
-import { GOOGLE_RATING } from "@/config/club-facts";
+import type { SettingValues } from "@masar/domain";
 import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
-
-const TENTHS = 10;
 
 /** شارة العرض فوق صورة الواجهة: مكافأة الاشتراك الأوفر شهريًا كما في الكتالوج (محسوبة، لا مكتوبة). */
 export interface OfferView {
@@ -25,20 +23,38 @@ export function offerView(
   return { title: best.bonusText, line: fill(dictionary.hero.offerWith, { term: best.term }) };
 }
 
-/** تقييم Google بأرقامه ومصدره وتاريخ قراءته. */
+/** تقييم Google بأرقامه ومصدره وتاريخ قراءته، من إعداد `club.rating`. */
 export interface RatingView {
   readonly value: string;
   readonly outOf: number;
+  /** عدد المراجعات رقمًا منسّقًا: «1,841». */
+  readonly countValue: string;
   readonly count: string;
   readonly source: string;
+  /** تاريخ القراءة مكتوبًا، لسطر مصدر الأرقام. */
+  readonly date: string;
 }
 
-export function ratingView(dictionary: Dictionary, locale: Locale): RatingView {
+const RATING_OUT_OF = 5;
+
+/** null حتى يدخل المالك القيمة وعدد المراجعات وتاريخ القراءة ويفعّل العرض: لا رقم بلا مصدره وتاريخه. */
+export function ratingView(
+  rating: SettingValues["club.rating"],
+  dictionary: Dictionary,
+  locale: Locale,
+): RatingView | null {
+  if (!rating.show || rating.value === "" || rating.count === "" || rating.asOf === "") {
+    return null;
+  }
   const { reviews } = dictionary;
+  const date = formatDate(rating.asOf, locale);
+  const countValue = formatNumber(Number(rating.count));
   return {
-    value: (GOOGLE_RATING.tenths / TENTHS).toFixed(1),
-    outOf: GOOGLE_RATING.outOf,
-    count: fill(reviews.ratingCount, { count: formatNumber(GOOGLE_RATING.count) }),
-    source: fill(reviews.ratingSource, { date: formatDate(GOOGLE_RATING.readOn, locale) }),
+    value: rating.value,
+    outOf: RATING_OUT_OF,
+    countValue,
+    count: fill(reviews.ratingCount, { count: countValue }),
+    source: fill(reviews.ratingSource, { date }),
+    date,
   };
 }

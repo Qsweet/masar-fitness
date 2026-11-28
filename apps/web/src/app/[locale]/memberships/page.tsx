@@ -4,7 +4,7 @@ import { INTRO_ID, PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { ComparisonTable } from "@/components/plans/comparison-table";
 import { toPlanViews } from "@/components/plans/plan-view";
-import { friendsView } from "@/components/home/services-view";
+import { friendsHref } from "@/components/home/services-view";
 import { Payment } from "@/components/plans/extras";
 import { FriendsOffer } from "@/components/plans/friends-offer";
 import { PlansSection } from "@/components/plans/plans-section";
@@ -43,7 +43,8 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
   if (!isLocale(locale)) {
     notFound();
   }
-  const { dictionary } = await getSiteContent(locale);
+  const { dictionary, settings } = await getSiteContent(locale);
+  const contact = settings["club.contact"];
   const plans = await getMembershipPlans();
   const checkoutEnabled = isCheckoutEnabled();
 
@@ -55,14 +56,17 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         photo={PHOTOS.benchRow}
       />
       <PlansSection
-        plans={toPlanViews(plans, locale, checkoutEnabled)}
+        plans={toPlanViews(plans, locale, checkoutEnabled, contact)}
         locale={locale}
         dictionary={dictionary}
+        contact={contact}
         revealAfterId={INTRO_ID}
         showEyebrow={false}
         backdrop={false}
       >
-        <FriendsOffer dictionary={dictionary} view={friendsView(dictionary, locale)} />
+        {settings["home.sections"].friendsOffer ? (
+          <FriendsOffer dictionary={dictionary} href={friendsHref(dictionary, contact)} />
+        ) : null}
       </PlansSection>
       {plans.length > 1 ? (
         <section

@@ -1,21 +1,46 @@
 import { IconTile } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
-import type { HoursArea } from "@/config/hours";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
-import { hoursRows } from "./hours-view";
+import type { HoursRow, HoursView } from "./hours-view";
 import styles from "./hours.module.css";
 
-const AREAS: readonly { area: HoursArea; icon: "dumbbell" | "waves" }[] = [
-  { area: "club", icon: "dumbbell" },
-  { area: "pool", icon: "waves" },
-];
+interface BoardProps {
+  readonly title: string;
+  readonly icon: "dumbbell" | "waves";
+  readonly rows: readonly HoursRow[];
+}
+
+function Board({ title, icon, rows }: BoardProps) {
+  return (
+    <table className={cx("reveal", styles.board)}>
+      <caption className={styles.caption}>
+        <IconTile name={icon} className={styles.tile} />
+        {title}
+      </caption>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.days}>
+            <th scope="row">{row.days}</th>
+            <td>{row.range}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 /**
- * أوقات العمل مكان جدول الحصص في المرجع (لا جدول حصص منشور): لوحان أبيضان برأس أصفر على القسم الأسود، النادي والمسبح،
- * وجدول حقيقي لكل منهما. ساعات رمضان غير مذكورة في الموقع الحالي فلا تُعرض.
+ * أوقات العمل من إعداد `club.hours` (اللوحة): لوحان، النادي والمسبح، وجدول حقيقي لكل منهما. حين تسري
+ * فترة خاصة (رمضان، العيد) تحل أوقاتها محل المعتاد وفوقها سطر باسمها ومداها؛ وفترة «مغلق» سطرها وحده.
  */
-export function Hours({ dictionary }: { readonly dictionary: Dictionary }) {
+export function Hours({
+  dictionary,
+  view,
+}: {
+  readonly dictionary: Dictionary;
+  readonly view: HoursView;
+}) {
   const { hours } = dictionary;
   return (
     <section id="hours" className={"section"} aria-labelledby="hours-title">
@@ -26,24 +51,17 @@ export function Hours({ dictionary }: { readonly dictionary: Dictionary }) {
           title={hours.title}
           lead={hours.lead}
         />
-        <div className={styles.boards}>
-          {AREAS.map(({ area, icon }) => (
-            <table key={area} className={cx("reveal", styles.board)}>
-              <caption className={styles.caption}>
-                <IconTile name={icon} className={styles.tile} />
-                {hours[area]}
-              </caption>
-              <tbody>
-                {hoursRows(area, dictionary).map((row) => (
-                  <tr key={row.days}>
-                    <th scope="row">{row.days}</th>
-                    <td>{row.range}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ))}
-        </div>
+        {view.notice === null ? null : (
+          <p className={styles.special} data-testid="hours-special">
+            {view.notice}
+          </p>
+        )}
+        {view.closed ? null : (
+          <div className={styles.boards}>
+            <Board title={hours.club} icon="dumbbell" rows={view.gym} />
+            <Board title={hours.pool} icon="waves" rows={view.pool} />
+          </div>
+        )}
         <ul className={styles.notes}>
           <li>{hours.poolNote}</li>
           <li>{hours.holidayNote}</li>

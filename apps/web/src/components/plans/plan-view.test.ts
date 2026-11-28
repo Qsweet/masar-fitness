@@ -1,5 +1,6 @@
 import { money, type MembershipPlan } from "@masar/domain";
 import { describe, expect, it } from "vitest";
+import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { freezeDays, initialPlanSlug, purchaseHref, toPlanViews } from "./plan-view";
 
@@ -28,7 +29,7 @@ const annual = plan({
 
 describe("toPlanViews", () => {
   it("يحسب نصوص المدة والسعر والشهر على الخادم بالعربية", () => {
-    const [, view] = toPlanViews([monthly, annual], "ar", false);
+    const [, view] = toPlanViews([monthly, annual], "ar", false, CONTACT_DEFAULT);
     expect(view?.term).toBe("12 شهرًا");
     expect(view?.freezeText).toBe("تجميد حتى 60 يومًا");
     expect(view?.bonusText).toBe("+ شهران مجانًا");
@@ -40,7 +41,7 @@ describe("toPlanViews", () => {
   });
 
   it("اشتراك الشهر الواحد: «شهر واحد» بلا سطر شهري ولا أشهر مجانية، وتجميده 5 أيام", () => {
-    const [view] = toPlanViews([monthly, annual], "ar", false);
+    const [view] = toPlanViews([monthly, annual], "ar", false, CONTACT_DEFAULT);
     expect(view?.term).toBe("شهر واحد");
     expect(view?.freezeText).toBe("تجميد حتى 5 أيام");
     expect(view?.monthlyText).toBeUndefined();
@@ -50,7 +51,7 @@ describe("toPlanViews", () => {
   });
 
   it("الإنجليزية: المدة والمدة الكاملة بصيغتهما", () => {
-    const [one, twelve] = toPlanViews([monthly, annual], "en", false);
+    const [one, twelve] = toPlanViews([monthly, annual], "en", false, CONTACT_DEFAULT);
     expect(one?.term).toBe("1 month");
     expect(twelve?.freezeText).toBe("Freeze up to 60 days");
     expect(twelve?.durationText).toBe("14 months, including 2 months free");
@@ -58,20 +59,20 @@ describe("toPlanViews", () => {
   });
 
   it("المزايا المشتركة تُحسب من الاشتراكات المعروضة: متطابقة ⇒ اختصار، مختلفة أو اشتراك وحيد ⇒ القائمة", () => {
-    expect(toPlanViews([monthly, annual], "ar", false).map((view) => view.benefitsShared)).toEqual([
-      true,
-      true,
-    ]);
+    expect(
+      toPlanViews([monthly, annual], "ar", false, CONTACT_DEFAULT).map(
+        (view) => view.benefitsShared,
+      ),
+    ).toEqual([true, true]);
     const fewer = plan({ slug: "basic", benefits: [] });
-    expect(toPlanViews([fewer, annual], "ar", false).map((view) => view.benefitsShared)).toEqual([
-      false,
-      false,
-    ]);
-    expect(toPlanViews([annual], "ar", false)[0]?.benefitsShared).toBe(false);
+    expect(
+      toPlanViews([fewer, annual], "ar", false, CONTACT_DEFAULT).map((view) => view.benefitsShared),
+    ).toEqual([false, false]);
+    expect(toPlanViews([annual], "ar", false, CONTACT_DEFAULT)[0]?.benefitsShared).toBe(false);
   });
 
   it("والشراء الإلكتروني مغلق: زر الشراء واتساب برسالة تسمّي الاشتراك بلغة الزائر", () => {
-    const [, view] = toPlanViews([monthly, annual], "en", false);
+    const [, view] = toPlanViews([monthly, annual], "en", false, CONTACT_DEFAULT);
     expect(view?.purchase).toEqual({ kind: "whatsapp", href: view?.whatsappHref });
     const url = new URL(view?.whatsappHref ?? "");
     expect(url.hostname).toBe("wa.me");
@@ -81,22 +82,26 @@ describe("toPlanViews", () => {
   });
 
   it("والشراء الإلكتروني مفتوح: زر الشراء يضيف إلى السلة، وواتساب يبقى بديلًا", () => {
-    const [, view] = toPlanViews([monthly, annual], "ar", true);
+    const [, view] = toPlanViews([monthly, annual], "ar", true, CONTACT_DEFAULT);
     expect(view?.purchase).toEqual({ kind: "cart", slug: "annual", locale: "ar" });
     expect(new URL(view?.whatsappHref ?? "").hostname).toBe("wa.me");
   });
 
   it("لا «أوفر شهريًا» حين يُعرض اشتراك واحد فقط", () => {
-    expect(toPlanViews([annual], "ar", false)[0]?.isBestValue).toBe(false);
+    expect(toPlanViews([annual], "ar", false, CONTACT_DEFAULT)[0]?.isBestValue).toBe(false);
   });
 });
 
 describe("purchaseHref", () => {
   it("مغلق ⇐ واتساب خارجي، مفتوح ⇐ سلة بالاشتراك ولغة الزائر", () => {
-    const en = defaultDictionary("en");
-    const off = purchaseHref(annual, "en", en, false);
+    const en = {
+      locale: "en",
+      dictionary: defaultDictionary("en"),
+      contact: CONTACT_DEFAULT,
+    } as const;
+    const off = purchaseHref(annual, en, false);
     expect(off.kind === "whatsapp" && new URL(off.href).hostname).toBe("wa.me");
-    expect(purchaseHref(annual, "en", en, true)).toEqual({
+    expect(purchaseHref(annual, en, true)).toEqual({
       kind: "cart",
       slug: "annual",
       locale: "en",
@@ -105,7 +110,7 @@ describe("purchaseHref", () => {
 });
 
 describe("initialPlanSlug", () => {
-  const views = toPlanViews([monthly, annual], "ar", false);
+  const views = toPlanViews([monthly, annual], "ar", false, CONTACT_DEFAULT);
 
   it("الأوفر أولًا، ولا شيء بلا اشتراكات", () => {
     expect(initialPlanSlug(views)).toBe("annual");
@@ -113,7 +118,7 @@ describe("initialPlanSlug", () => {
   });
 
   it("بلا أوفر يُختار الأول", () => {
-    expect(initialPlanSlug(toPlanViews([monthly], "ar", false))).toBe("monthly");
+    expect(initialPlanSlug(toPlanViews([monthly], "ar", false, CONTACT_DEFAULT))).toBe("monthly");
   });
 });
 
@@ -127,9 +132,9 @@ describe("اسم الفئة من القاعدة", () => {
   const tiered = plan({ slug: "tiered", tier: { ar: "رحلة الأبطال", en: "Champions' Journey" } });
 
   it("يُعرض بلغة الصفحة، وغائب لباقة بلا اسم فئة", () => {
-    expect(toPlanViews([tiered], "ar", false)[0]?.tier).toBe("رحلة الأبطال");
-    expect(toPlanViews([tiered], "en", false)[0]?.tier).toBe("Champions' Journey");
-    expect(toPlanViews([monthly], "ar", false)[0]?.tier).toBeUndefined();
+    expect(toPlanViews([tiered], "ar", false, CONTACT_DEFAULT)[0]?.tier).toBe("رحلة الأبطال");
+    expect(toPlanViews([tiered], "en", false, CONTACT_DEFAULT)[0]?.tier).toBe("Champions' Journey");
+    expect(toPlanViews([monthly], "ar", false, CONTACT_DEFAULT)[0]?.tier).toBeUndefined();
   });
 });
 
@@ -144,25 +149,25 @@ describe("شريط الأشهر والمقارنة الشهرية", () => {
   const year = plan({ slug: "year", price: money(149_900), paidMonths: 12, bonusMonths: 2 });
 
   it("المقارنة بالأقصر مدة باسم فئته وبالتقريب المعروض نفسه، ولا سطر للمرجع نفسه", () => {
-    const [short, long] = toPlanViews([quarter, year], "ar", false);
+    const [short, long] = toPlanViews([quarter, year], "ar", false, CONTACT_DEFAULT);
     expect(long?.savingsText).toBe(
       "تدفع شهريًا نحو 107\u00a0ر.س بدل 175\u00a0ر.س في انطلاقة الأبطال",
     );
     expect(short?.savingsText).toBeUndefined();
-    const [, en] = toPlanViews([quarter, year], "en", false);
+    const [, en] = toPlanViews([quarter, year], "en", false, CONTACT_DEFAULT);
     expect(en?.savingsText).toBe(
       "You pay about 107\u00a0SAR a month instead of 175\u00a0SAR on Champions' Start",
     );
   });
 
   it("بلا اسم فئة يُسمّى المرجع باسمه، واشتراك وحيد بلا مقارنة", () => {
-    const [, view] = toPlanViews([monthly, annual], "ar", false);
+    const [, view] = toPlanViews([monthly, annual], "ar", false, CONTACT_DEFAULT);
     expect(view?.savingsText).toBe("تدفع شهريًا نحو 200\u00a0ر.س بدل 350\u00a0ر.س في شهري");
-    expect(toPlanViews([year], "ar", false)[0]?.savingsText).toBeUndefined();
+    expect(toPlanViews([year], "ar", false, CONTACT_DEFAULT)[0]?.savingsText).toBeUndefined();
   });
 
   it("الشريط من الكتالوج، ولا شريط لشهر واحد", () => {
-    const [one, twelve] = toPlanViews([monthly, year], "ar", false);
+    const [one, twelve] = toPlanViews([monthly, year], "ar", false, CONTACT_DEFAULT);
     expect(twelve?.strip).toEqual({ paid: 12, free: 2 });
     expect(one?.strip).toBeUndefined();
   });

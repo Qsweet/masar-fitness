@@ -1,9 +1,7 @@
 import { ImageTile } from "@/components/ui/image-tile";
 import { SectionHead } from "@/components/ui/section-head";
-import { CLUB_FACTS } from "@/config/club-facts";
 import { PHOTOS, type PhotoKey } from "@/config/photos";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { fill } from "@/i18n/fill";
 import { FACILITY_ANCHORS } from "./facilities";
 import styles from "./goals.module.css";
 
@@ -46,7 +44,7 @@ export function Goals({ dictionary }: { readonly dictionary: Dictionary }) {
                 photo={{ src: PHOTOS[goal.photo], alt: photos[goal.photo] }}
                 sizes={CARD_SIZES}
                 title={item.title}
-                line={fill(item.line, { count: String(CLUB_FACTS.machinesOver) })}
+                line={item.line}
                 link={{ href: `#${goal.anchor}`, label: goals.more }}
               />
             );

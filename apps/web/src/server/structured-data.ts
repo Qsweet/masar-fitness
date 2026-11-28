@@ -1,17 +1,16 @@
-import { CLUB_CONTACT, CLUB_POSTAL_ADDRESS } from "@/config/club";
-import { CLUB_FACTS, SOCIAL_LINKS } from "@/config/club-facts";
-import { CLUB_HOURS, DAY_GROUP_DAYS } from "@/config/hours";
+import type { FaqEntry } from "@/components/home/faq";
 import { articlePath, ROUTES } from "@/config/routes";
 import type { Crumb } from "@/content/blog/crumbs";
 import type { Article, ArticleTranslation, Reviewer } from "@/content/blog/types";
 import { localizedPath, type Locale } from "@/i18n/locales";
+import { faqNode, gymFacts, openingHours, type ClubData } from "./club-structured-data";
 import type { JsonObject } from "./json-ld";
 
 /**
  * البيانات المنظَّمة (schema.org) تصف ما في الصفحة فقط، وتساعد الفهم لا الترتيب (docs/BLOG.md).
- * ساعات العمل والحسابات الاجتماعية وسنة التأسيس والبريد ظاهرة في الرئيسية (config/، من موقع النادي الحالي).
+ * ساعات العمل والحسابات الاجتماعية وسنة التأسيس ظاهرة في الرئيسية، من الإعدادات المنشورة (القرار 95).
  * لا aggregateRating: تقييم Google الظاهر مصدره موقع آخر، وإرشادات Google لا تقبل وسم تقييمات مأخوذة
- * من موقع آخر (القرار 49). لا نطاق أسعار. لا FAQPage (أُلغيت نتائجها في 2026).
+ * من موقع آخر (القرار 49). لا نطاق أسعار. FAQPage للأسئلة الظاهرة في الرئيسية وحدها (القرار 97).
  */
 const CONTEXT = "https://schema.org";
 
@@ -57,23 +56,13 @@ function websiteNode(identity: SiteIdentity): JsonObject {
   };
 }
 
-/** ساعات النادي (لا المسبح) بصيغة schema.org؛ الإغلاق قبل الافتتاح يعني بعد منتصف الليل. */
-function openingHours(): JsonObject[] {
-  return CLUB_HOURS.club.map((slot) => ({
-    "@type": "OpeningHoursSpecification",
-    dayOfWeek: [...DAY_GROUP_DAYS[slot.days]],
-    opens: slot.opens,
-    closes: slot.closes,
-  }));
-}
-
-/** الرئيسية: الجهة، والنادي مكانًا (ExerciseGym)، والموقع. الحقائق من config/ فقط، كما تظهر في الصفحة. */
-export function homeGraph(
-  identity: SiteIdentity,
-  page: { readonly description: string; readonly imageUrls: readonly string[] },
-): JsonObject {
-  const { locale } = identity;
+/**
+ * الرئيسية: الجهة، والنادي مكانًا (ExerciseGym)، والموقع، وأسئلتها الشائعة حين يظهر منها سؤال. حقائق
+ * النادي من الإعدادات المنشورة كما تظهر في الصفحة (`club-structured-data.ts`).
+ */
+export function homeGraph(identity: SiteIdentity, page: HomeGraphInput): JsonObject {
   const id = ids(identity.origin);
+  const url = absolute(identity, ROUTES.home);
   return {
     "@context": CONTEXT,
     "@graph": [
@@ -83,31 +72,25 @@ export function homeGraph(
         "@id": id.gym,
         name: identity.clubName,
         description: page.description,
-        url: absolute(identity, ROUTES.home),
-        telephone: CLUB_CONTACT.phoneE164,
-        email: CLUB_FACTS.email,
-        foundingDate: String(CLUB_FACTS.foundedYear),
+        url,
         logo: identity.logoUrl,
         image: [...page.imageUrls],
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: CLUB_POSTAL_ADDRESS.street[locale],
-          addressLocality: CLUB_POSTAL_ADDRESS.locality[locale],
-          postalCode: CLUB_POSTAL_ADDRESS.postalCode,
-          addressCountry: CLUB_POSTAL_ADDRESS.country,
-        },
-        geo: {
-          "@type": "GeoCoordinates",
-          latitude: Number(CLUB_CONTACT.latitude),
-          longitude: Number(CLUB_CONTACT.longitude),
-        },
-        openingHoursSpecification: openingHours(),
-        sameAs: SOCIAL_LINKS.map((social) => social.url),
+        ...gymFacts(page.club, identity.locale),
+        openingHoursSpecification: openingHours(page.club),
         parentOrganization: { "@id": id.organization },
       },
       websiteNode(identity),
+      ...(page.faq.length === 0 ? [] : [faqNode(url, page.faq)]),
     ],
   };
+}
+
+export interface HomeGraphInput {
+  readonly description: string;
+  readonly imageUrls: readonly string[];
+  readonly club: ClubData;
+  /** الأسئلة الظاهرة في قسم ‎#faq‎ بلغة الصفحة. */
+  readonly faq: readonly FaqEntry[];
 }
 
 export function breadcrumbNode(identity: SiteIdentity, id: string, crumbs: readonly Crumb[]) {

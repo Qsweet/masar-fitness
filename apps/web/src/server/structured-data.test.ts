@@ -3,6 +3,7 @@ import type { Source } from "@/content/blog/types";
 import { article, TEST_REVIEWER, translation, without } from "@/test/blog-fixtures";
 import { serializeJsonLd, type JsonObject } from "./json-ld";
 import { articleGraph, homeGraph, type SiteIdentity } from "./structured-data";
+import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
 
 const IDENTITY: SiteIdentity = {
   origin: "https://example.com",
@@ -69,10 +70,13 @@ describe("serializeJsonLd", () => {
 });
 
 describe("homeGraph", () => {
-  const data = homeGraph(IDENTITY, {
+  const page = {
     description: "وصف",
     imageUrls: ["https://example.com/a.jpg"],
-  });
+    club: { settings: SITE_SETTING_DEFAULTS, today: "2027-01-01" },
+    faq: [],
+  };
+  const data = homeGraph(IDENTITY, page);
 
   it("Organization وExerciseGym وWebSite مترابطة بالمعرّفات", () => {
     expect(graph(data).map((node) => node["@type"])).toEqual([
@@ -126,8 +130,70 @@ describe("homeGraph", () => {
       "https://www.snapchat.com/add/Mmastersway",
       "https://www.tiktok.com/@Mmastersway",
     ]);
-    expect(gym.email).toBe("Mmastersway@gmail.com");
+    // البريد الرسمي لم يؤكده المالك: فارغ في الافتراضي فلا يُعلَن
+    expect(gym.email).toBeUndefined();
     expect(gym.foundingDate).toBe("2018");
+    expect(gym.hasMap).toBe("https://maps.app.goo.gl/YBbFEXF2StKmbn137");
+    expect(gym.address).toMatchObject({
+      streetAddress: "4870 الطريق الدائري الغربي، 8177، حي الرحاب",
+    });
+  });
+
+  it("البريد يُعلَن حين يدخله المالك", () => {
+    const contact = { ...SITE_SETTING_DEFAULTS["club.contact"], email: "info@example.com" };
+    const settings = { ...SITE_SETTING_DEFAULTS, "club.contact": contact };
+    const withEmail = homeGraph(IDENTITY, { ...page, club: { settings, today: "2027-01-01" } });
+    expect(byType(withEmail, "ExerciseGym").email).toBe("info@example.com");
+  });
+
+  it("الفترة الخاصة بمداها، والمنتهية لا تُعلَن، والمغلقة بافتتاح وإغلاق عند منتصف الليل", () => {
+    const hours = SITE_SETTING_DEFAULTS["club.hours"];
+    const period = (from: string, to: string, closed: boolean) => ({
+      name: { ar: "رمضان", en: "Ramadan" },
+      from,
+      to,
+      closed,
+      gym: {
+        satThu: { opens: "13:00", closes: "03:00" },
+        fri: { opens: "14:00", closes: "03:00" },
+      },
+      pool: hours.pool,
+    });
+    const specials = [
+      period("2026-12-01", "2026-12-05", false),
+      period("2027-02-08", "2027-03-09", false),
+      period("2027-03-10", "2027-03-10", true),
+    ];
+    const settings = { ...SITE_SETTING_DEFAULTS, "club.hours": { ...hours, specials } };
+    const graphed = homeGraph(IDENTITY, { ...page, club: { settings, today: "2027-01-01" } });
+    const specs = byType(graphed, "ExerciseGym").openingHoursSpecification;
+    expect(specs).toHaveLength(5);
+    expect(specs).toContainEqual({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Friday"],
+      opens: "14:00",
+      closes: "03:00",
+      validFrom: "2027-02-08",
+      validThrough: "2027-03-09",
+    });
+    expect(specs).toContainEqual(
+      expect.objectContaining({ opens: "00:00", closes: "00:00", validFrom: "2027-03-10" }),
+    );
+    expect(JSON.stringify(specs)).not.toContain("2026-12-01");
+  });
+
+  it("FAQPage للأسئلة الظاهرة وحدها، وبلا أسئلة لا عقدة", () => {
+    expect(graph(data).some((node) => node["@type"] === "FAQPage")).toBe(false);
+    const faq = [{ question: "هل النادي رجالي فقط؟", answer: "نعم." }];
+    const node = byType(homeGraph(IDENTITY, { ...page, faq }), "FAQPage");
+    expect(node["@id"]).toBe("https://example.com/#faq");
+    expect(node.mainEntity).toEqual([
+      {
+        "@type": "Question",
+        name: "هل النادي رجالي فقط؟",
+        acceptedAnswer: { "@type": "Answer", text: "نعم." },
+      },
+    ]);
   });
 
   it("لا تقييم ولا آراء (مصدرها موقع آخر) ولا نطاق أسعار", () => {

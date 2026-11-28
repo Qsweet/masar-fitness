@@ -1,0 +1,44 @@
+/* قائمة المرافق المختصرة: شرائح بأيقونة، تلتف على الهاتف بلا تمرير أفقي. */
+.block {
+  margin-top: 2.5rem;
+}
+
+.title {
+  margin-bottom: 1rem;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.item > :global(svg) {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--yellow);
+}
+
+.item strong {
+  display: block;
+  font-weight: 700;
+}
+
+.detail {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

@@ -1,6 +1,6 @@
 import type { OrderView } from "@masar/db";
 import type { PaymentDisplayState } from "@masar/domain";
-import { whatsappUrl } from "@/config/club";
+import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { orderReturnPath, type PayNotice } from "@/config/payments";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
@@ -77,6 +77,7 @@ export function toPaymentPanelView(
   input: PaymentPanelInput,
   locale: Locale,
   token: string,
+  contact: ClubContact,
 ): PaymentPanelView | null {
   const { state } = input;
   if (!isPanelState(state)) {
@@ -85,7 +86,10 @@ export function toPaymentPanelView(
   const { panel } = defaultDictionary(locale).onlinePayment;
   const texts = stateTexts(state, locale);
   const refreshHref = localizedPath(locale, orderReturnPath(token));
-  const whatsappHref = whatsappUrl(fill(panel.whatsappMessage, { reference: order.reference }));
+  const whatsappHref = whatsappUrl(
+    contact,
+    fill(panel.whatsappMessage, { reference: order.reference }),
+  );
   return {
     state,
     title: panel.title,

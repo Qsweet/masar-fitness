@@ -1,12 +1,18 @@
 import { Icon } from "@/components/ui/icon";
-import { whatsappUrl } from "@/config/club";
 import type { Dictionary } from "@/i18n/dictionaries";
 import styles from "./cart.module.css";
 
 /** سطر مساعدة واتساب برسالة جاهزة بلا أي بيانات للعميل (رابط wa.me عادي، بلا سكربت طرف ثالث). */
-export function CartHelp({ labels }: { readonly labels: Dictionary["cart"] }) {
+export function CartHelp({
+  labels,
+  href,
+}: {
+  readonly labels: Dictionary["cart"];
+  /** رابط واتساب النادي برسالة المساعدة (الرقم من إعداد التواصل). */
+  readonly href: string;
+}) {
   return (
-    <a href={whatsappUrl(labels.helpMessage)} rel="noopener noreferrer" className={styles.help}>
+    <a href={href} rel="noopener noreferrer" className={styles.help}>
       <Icon name="chat" />
       {labels.help}
     </a>

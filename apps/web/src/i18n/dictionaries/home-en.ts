@@ -23,10 +23,11 @@ export const homeEn: HomeDictionary = {
     title: "Everything you need in one place",
     lead: "Every club facility is in your membership.",
     included: "In your membership",
+    listTitle: "At the club",
     items: [
       {
         name: "Strength floor",
-        line: "More than {count} machines for chest, back, shoulders, arms and legs, plus free weights.",
+        line: "Machines for chest, back, shoulders, arms and legs, plus free weights.",
         meta: "Life Fitness · Hammer Strength",
       },
       {
@@ -60,51 +61,31 @@ export const homeEn: HomeDictionary = {
   reviews: {
     eyebrow: "Member reviews",
     title: "What our members say",
-    lead: "The club's Google rating, and member reviews published there. Reviews are quoted in Arabic as written.",
+    lead: "The club's rating and what members say.",
     ratingLabel: "Google rating",
     ratingCount: "from {count} reviews",
-    ratingSource: "As shown on the club's website on {date}.",
-    stars: "{stars} out of 5 stars",
-    source: "Google",
+    ratingSource: "According to the club's Google listing on {date}.",
+    sources: { google: "Google review", member: "Club member" },
   },
   services: {
     eyebrow: "Programs",
     title: "Programs led by specialists",
     lead: "Session packages for one-to-one guidance. Questions and bookings go through the club's WhatsApp for now.",
-    range: "{min}–{max} {unit}",
-    from: "From {amount} {unit}",
-    packages: "Packages and prices",
+    details: "Programme details",
+    priceOnRequest: "Price on request",
     ask: "Ask on WhatsApp",
     whatsappMessage: "Hello, I'd like to ask about “{service}”.",
-    units: {
-      session: { one: "1 session", two: "2 sessions", few: "sessions", many: "sessions" },
-      sitting: { one: "1 session", two: "2 sessions", few: "sessions", many: "sessions" },
-    },
     items: {
-      personalTraining: {
-        name: "Personal training",
-        line: "One-to-one sessions with a coach at the club, starting with an assessment and a plan for your goal.",
-        note: "",
-      },
-      rehab: {
-        name: "Sports injury rehabilitation",
-        line: "Sessions for a gradual return to training after injury, starting with an initial assessment.",
-        note: "Not physiotherapy or a medical diagnosis, and it requires medical clearance to return to activity.",
-      },
-      swimming: {
-        name: "Adult swimming lessons",
-        line: "From zero in the indoor pool, with a coach who specialises in teaching swimming.",
-        note: "",
-      },
+      personalTraining: { name: "Personal training" },
+      rehab: { name: "Sports injury rehabilitation" },
+      swimming: { name: "Adult swimming lessons" },
     },
   },
   friends: {
     eyebrow: "Friends offer",
     title: "Join with two friends",
-    line: "{term} + {bonus} free for each person.",
-    total: "Total price for three people, who must join together.",
-    perPerson: "{amount} {unit} per person",
-    action: "Book the offer on WhatsApp",
+    lead: "Ask about the offer and its terms on the club's WhatsApp.",
+    action: "Ask about the offer on WhatsApp",
     whatsappMessage: "Hello, we're three friends and we'd like the friends offer.",
   },
   hours: {
@@ -119,6 +100,8 @@ export const homeEn: HomeDictionary = {
     pm: "PM",
     poolNote: "Outside pool hours, the time is used for water treatment and pool care.",
     holidayNote: "Hours may change on holidays and official occasions, so check before you visit.",
+    special: "{name} hours, from {from} to {to}.",
+    closed: "The club is closed for {name}, from {from} to {to}.",
   },
   cta: {
     title: "Start your membership today.",

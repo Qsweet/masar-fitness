@@ -9,6 +9,24 @@ export const ROUTES = {
   blog: "/blog",
   costPerVisit: "/tools/cost-per-visit",
   privacy: "/privacy",
+  location: "/location",
+  personalTraining: "/programs/personal-training",
+  rehab: "/programs/rehab",
+  swimming: "/programs/adult-swimming",
+} as const;
+
+/**
+ * الصفحتان القانونيتان خارج ROUTES عمدًا: لا تُفتحان ولا تُربطان ولا تدخلان خريطة الموقع حتى ينشرهما
+ * المالك من اللوحة بعد المراجعة القانونية (`legal.terms` و`legal.returns`).
+ */
+export const LEGAL_ROUTES = { terms: "/terms", returns: "/returns" } as const;
+export type LegalPage = keyof typeof LEGAL_ROUTES;
+
+/** صفحات البرامج بمعرّف إعدادها. */
+export const PROGRAM_ROUTES = {
+  personalTraining: "/programs/personal-training",
+  rehab: "/programs/rehab",
+  swimming: "/programs/adult-swimming",
 } as const;
 
 export const STATIC_PATHS: readonly string[] = Object.values(ROUTES);

@@ -1,5 +1,6 @@
+import { visibleSections, type SettingValues } from "@masar/domain";
 import type { ReactNode } from "react";
-import { defaultDictionary } from "@/i18n/dictionaries";
+import { defaultDictionary, type Dictionary } from "@/i18n/dictionaries";
 import { getSiteContent } from "@/server/content/site-content";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { hasVisibleBlog } from "@/server/blog";
@@ -8,8 +9,12 @@ import { readCart } from "@/server/cart/cookie";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { pageTracking } from "@/server/tracking/page-tracking";
 import type { CartLinkView } from "./cart/cart-link";
-import { whatsappUrl } from "@/config/club";
 import { CART_PATH, ROUTES } from "@/config/routes";
+import { whatsappUrl } from "@/content/site/club-links";
+import { AnnouncementBar } from "./announcement-bar";
+import { announcementView } from "./announcement-view";
+import { faqEntries } from "./home/faq";
+import { clubToday, hoursView } from "./home/hours-view";
 import { ChatButton } from "./chat-button";
 import { MAIN_CONTENT_ID } from "./main-content-id";
 import { MobileBar, type MobileBarAction } from "./mobile-bar";
@@ -61,9 +66,53 @@ async function cartLink(locale: Locale): Promise<CartLinkView | null> {
   };
 }
 
+/** قسم الأسئلة ظاهر في الرئيسية وفيه سؤال بلغة الزائر: رابط ‎#faq‎ في التذييل لا يشير إلى فراغ. */
+function hasFaqSection(settings: SettingValues, locale: Locale): boolean {
+  return (
+    visibleSections(settings["home.sections"]).includes("faq") &&
+    faqEntries(settings["home.faq"], locale).length > 0
+  );
+}
+
+interface ShellContent {
+  readonly locale: Locale;
+  readonly dictionary: Dictionary;
+  readonly settings: SettingValues;
+  /** اليوم بتقويم النادي: الأوقات السارية ونافذة شريط الإعلان. */
+  readonly today: string;
+}
+
+/** شريط الإعلان إن سرى اليوم بلغة الزائر. */
+function Announcement(content: ShellContent) {
+  const view = announcementView(content);
+  return view === null ? null : (
+    <AnnouncementBar view={view} labels={content.dictionary.announcement} />
+  );
+}
+
+/** التذييل بمحتواه المنشور: الإعدادات، والأوقات السارية، ورابط الأسئلة حين يظهر قسمها. */
+async function ShellFooter({
+  showBlog,
+  ...content
+}: ShellContent & { readonly showBlog: boolean }) {
+  const { locale, dictionary, settings, today } = content;
+  return (
+    <SiteFooter
+      locale={locale}
+      showBlog={showBlog}
+      showFaq={hasFaqSection(settings, locale)}
+      checkoutEnabled={isCheckoutEnabled()}
+      trackingActive={(await pageTracking()) !== null}
+      dictionary={dictionary}
+      settings={settings}
+      hours={hoursView(settings["club.hours"], dictionary, locale, today)}
+    />
+  );
+}
+
 /**
- * إطار كل صفحة: الترويسة والمحتوى والتذييل، وعلى الهاتف شريط التبويب السفلي (إلا في صفحات الشراء).
- * الصفحة تمرر مسارها ليعمل تبديل اللغة والتبويب النشط بلا JavaScript.
+ * إطار كل صفحة: شريط الإعلان إن سرى، ثم الترويسة والمحتوى والتذييل، وعلى الهاتف شريط التبويب السفلي
+ * (إلا في صفحات الشراء). الصفحة تمرر مسارها ليعمل تبديل اللغة والتبويب النشط بلا JavaScript.
  */
 export async function PageShell({
   locale,
@@ -73,16 +122,21 @@ export async function PageShell({
   mobileAction,
   ownPhoneBar = false,
 }: PageShellProps) {
-  const { dictionary } = await getSiteContent(locale);
-  const chat = { href: whatsappUrl(dictionary.location.whatsappMessage), label: dictionary.chat };
+  const { dictionary, settings } = await getSiteContent(locale);
+  const content: ShellContent = { locale, dictionary, settings, today: clubToday(new Date()) };
+  const chat = {
+    href: whatsappUrl(settings["club.contact"], dictionary.location.whatsappMessage),
+    label: dictionary.chat,
+  };
   const showTabs = mobileAction !== null;
   const phoneBar = phoneBarOf(hasPlans, mobileAction);
   const joinHref = hasPlans ? "#plans" : localizedPath(locale, ROUTES.memberships);
   // رابط المدونة لا يظهر ما دامت بلا مقال ظاهر بلغة الزائر (لا صفحة فارغة ولا رابط إلى 404)
   const showBlog = hasVisibleBlog(locale);
-  const [cart, tracking] = await Promise.all([cartLink(locale), pageTracking()]);
+  const cart = await cartLink(locale);
   return (
     <>
+      <Announcement {...content} />
       <SiteHeader
         locale={locale}
         path={path}
@@ -92,13 +146,7 @@ export async function PageShell({
         dictionary={dictionary}
       />
       <main id={MAIN_CONTENT_ID}>{children}</main>
-      <SiteFooter
-        locale={locale}
-        showBlog={showBlog}
-        checkoutEnabled={isCheckoutEnabled()}
-        trackingActive={tracking !== null}
-        dictionary={dictionary}
-      />
+      <ShellFooter {...content} showBlog={showBlog} />
       <ChatButton
         label={chat.label}
         href={chat.href}

@@ -66,3 +66,6 @@ const POOL = {
 
 /** أوقات رمضان والأعياد يدخلها المالك من اللوحة: القائمة فارغة ولا وقت يُخترع. */
 export const HOURS_DEFAULT: SettingValues["club.hours"] = { gym: GYM, pool: POOL, specials: [] };
+
+/** تقويم النادي: اليوم الذي تُحسب به الفترة الخاصة السارية ونافذة شريط الإعلان. */
+export const CLUB_TIME_ZONE = "Asia/Riyadh";

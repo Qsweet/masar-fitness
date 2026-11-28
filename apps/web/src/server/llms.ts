@@ -1,5 +1,6 @@
-import { CLUB_CONTACT } from "@/config/club";
-import { articlePath, ROUTES } from "@/config/routes";
+import { PROGRAM_IDS, type SettingValues } from "@masar/domain";
+import { articlePath, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
+import { addressLine } from "@/content/site/club-links";
 import type { Article } from "@/content/blog/types";
 import { articlesInLocale, isPublished } from "@/content/blog/visibility";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -10,24 +11,32 @@ function link(name: string, url: string, note?: string): string {
   return `- [${name}](${url})${note === undefined ? "" : `: ${note}`}`;
 }
 
-function localeSection(
-  origin: string,
-  locale: Locale,
-  dictionary: Dictionary,
-  published: readonly Article[],
-  depth: string,
-) {
+interface LlmsInput {
+  readonly origin: string;
+  readonly articles: readonly Article[];
+  readonly dictionaries: Readonly<Record<Locale, Dictionary>>;
+  /** إعداد التواصل المنشور: العنوان والهاتف والخريطة. */
+  readonly contact: SettingValues["club.contact"];
+}
+
+function localeSection(input: LlmsInput, locale: Locale, depth: string) {
+  const { origin, contact } = input;
+  const dictionary = input.dictionaries[locale];
+  const published = input.articles;
   const url = (path: string) => `${origin}${localizedPath(locale, path)}`;
   const articles = articlesInLocale(published, locale);
   return [
-    `- ${CLUB_CONTACT.address[locale]}`,
-    `- ${CLUB_CONTACT.phoneE164}`,
+    `- ${addressLine(contact, locale)}`,
+    `- ${contact.phone}`,
+    `- ${contact.mapUrl}`,
     "",
     `${depth} ${dictionary.footer.pages}`,
     "",
     link(dictionary.nav.home, url(ROUTES.home)),
     link(dictionary.nav.memberships, url(ROUTES.memberships)),
     link(dictionary.tools.footerLink, url(ROUTES.costPerVisit)),
+    link(dictionary.locationPage.title, url(ROUTES.location)),
+    ...PROGRAM_IDS.map((id) => link(dictionary.services.items[id].name, url(PROGRAM_ROUTES[id]))),
     ...(articles.length === 0
       ? []
       : [
@@ -46,16 +55,13 @@ function localeSection(
 }
 
 /**
- * llms.txt: نظافة رخيصة لا أكثر (docs/BLOG.md). حقائق النادي من الإعداد، والنصوص من المحتوى المنشور
+ * llms.txt: نظافة رخيصة لا أكثر (docs/BLOG.md). حقائق النادي من إعداد التواصل المنشور، والنصوص من المحتوى المنشور
  * لكل لغة (`getPublishedContent`، كالصفحات)، وروابط الصفحات والمقالات المنشورة فقط. العربية أولًا ثم
  * كل لغة أخرى تحت عنوانها.
  */
-export function buildLlmsTxt(
-  origin: string,
-  articles: readonly Article[],
-  dictionaries: Readonly<Record<Locale, Dictionary>>,
-): string {
-  const published = articles.filter(isPublished);
+export function buildLlmsTxt(raw: LlmsInput): string {
+  const input = { ...raw, articles: raw.articles.filter(isPublished) };
+  const { dictionaries } = input;
   const main = dictionaries[DEFAULT_LOCALE];
   const others = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
   return [
@@ -63,7 +69,7 @@ export function buildLlmsTxt(
     "",
     `> ${main.meta.homeDescription}`,
     "",
-    ...localeSection(origin, DEFAULT_LOCALE, main, published, "##"),
+    ...localeSection(input, DEFAULT_LOCALE, "##"),
     ...others.flatMap((locale) => {
       const dictionary = dictionaries[locale];
       return [
@@ -72,7 +78,7 @@ export function buildLlmsTxt(
         "",
         dictionary.meta.homeDescription,
         "",
-        ...localeSection(origin, locale, dictionary, published, "###"),
+        ...localeSection(input, locale, "###"),
       ];
     }),
     "",

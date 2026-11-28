@@ -6,6 +6,7 @@ import { PHOTOS, type PhotoKey } from "@/config/photos";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { cx } from "@/lib/cx";
+import { FacilityList, type FacilityEntry } from "./facility-list";
 import styles from "./facilities.module.css";
 
 /** البطاقة الأولى الكبيرة تأخذ عمودين على الشاشة الواسعة */
@@ -34,10 +35,15 @@ const ITEMS: readonly { photo: PhotoKey; meta: IconName; id: string }[] = [
 ];
 
 /** المرافق في خمس بطاقات صور كاملة بشبكة غير متساوية: الأولى كبيرة، وكل بطاقة بشارة «ضمن الاشتراك». */
-export function Facilities({ dictionary }: { readonly dictionary: Dictionary }) {
+export function Facilities({
+  dictionary,
+  list,
+}: {
+  readonly dictionary: Dictionary;
+  readonly list: readonly FacilityEntry[];
+}) {
   const { facilities, photos } = dictionary;
   const values = {
-    count: String(CLUB_FACTS.machinesOver),
     min: CLUB_FACTS.poolDepthMeters.min,
     max: CLUB_FACTS.poolDepthMeters.max,
   };
@@ -76,6 +82,7 @@ export function Facilities({ dictionary }: { readonly dictionary: Dictionary }) 
             );
           })}
         </ul>
+        <FacilityList title={facilities.listTitle} entries={list} />
       </div>
     </section>
   );

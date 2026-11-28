@@ -100,7 +100,7 @@ export const en: Dictionary = {
   plan: {
     metaTitle: "{name} membership",
     metaDescription:
-      "{name} membership at Masters Way Sports Club in Buraidah: {duration} for {price} in total. What it covers, plus the activation and freeze terms.",
+      "{name} membership at {club} in Buraidah: {duration} for {price} in total. What it covers, plus the activation and freeze terms.",
     back: "All memberships",
     includesTitle: "The membership includes",
     buyWhatsapp: "Join via WhatsApp",

@@ -28,10 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isLocale(locale) || plan === undefined) {
     return {};
   }
+  const { club } = (await getSiteContent(locale)).dictionary;
   return pageMetadata({
     locale,
     path: planPath(plan.slug),
-    ...planMetadataText(plan, locale),
+    ...planMetadataText(plan, locale, club.name),
     section: "memberships",
   });
 }
@@ -82,7 +83,7 @@ export default async function PlanPage({ params }: Props) {
         data={planGraph(siteIdentity(locale, dictionary.club.name), {
           page: {
             path: planPath(plan.slug),
-            ...planMetadataText(plan, locale),
+            ...planMetadataText(plan, locale, dictionary.club.name),
             crumbs: planCrumbs(dictionary, plan.name[locale], plan.slug),
           },
           plan,

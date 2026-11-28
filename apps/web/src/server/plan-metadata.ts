@@ -8,11 +8,12 @@ import type { Locale } from "@/i18n/locales";
 /**
  * عنوان ووصف فريدان لكل صفحة اشتراك من بياناته (القرار S2): الاسم والمدة والسعر الإجمالي من القاعدة،
  * والصياغة من القاموس المقفل (`plan`، مساحة تجارية لا تُعدَّل من اللوحة، فلا يُحذف السعر من الجملة).
- * السعر بالتنسيق الظاهر في الصفحة نفسه (`moneyParts`).
+ * السعر بالتنسيق الظاهر في الصفحة نفسه (`moneyParts`)، واسم النادي من المحتوى المحلول (يتبع ما يُنشر من اللوحة).
  */
 export function planMetadataText(
   plan: MembershipPlan,
   locale: Locale,
+  clubName: string,
 ): { readonly title: string; readonly description: string } {
   const text = defaultDictionary(locale).plan;
   const name = plan.name[locale];
@@ -21,6 +22,7 @@ export function planMetadataText(
     title: fill(text.metaTitle, { name }),
     description: fill(text.metaDescription, {
       name,
+      club: clubName,
       duration: durationText(plan, locale),
       price: `${amount}\u00a0${unit}`,
     }),

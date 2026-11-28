@@ -22,16 +22,19 @@ CREATE TABLE "showcase_offers" (
     "product_id" UUID,
     "promotion_id" UUID,
     "show_price" BOOLEAN NOT NULL DEFAULT false,
-    "group_size" INTEGER,
     "starts_at" TIMESTAMPTZ(3),
     "ends_at" TIMESTAMPTZ(3),
     "sort_order" INTEGER NOT NULL DEFAULT 0,
     "visible" BOOLEAN NOT NULL DEFAULT false,
+    "seed_key" TEXT,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "showcase_offers_pkey" PRIMARY KEY ("id")
 );
+
+-- CreateIndex
+CREATE UNIQUE INDEX "showcase_offers_club_id_seed_key_key" ON "showcase_offers"("club_id", "seed_key");
 
 -- CreateIndex
 CREATE INDEX "showcase_offers_club_id_visible_sort_order_idx" ON "showcase_offers"("club_id", "visible", "sort_order");
@@ -77,15 +80,17 @@ ALTER TABLE "showcase_offers"
         AND "starts_at" IS NULL AND "ends_at" IS NULL)
       OR ("promotion_id" IS NULL AND "starts_at" IS NOT NULL
         AND ("ends_at" IS NULL OR "ends_at" > "starts_at"))),
-  -- السعر من باقة، و«للشخص» مع السعر وحده
-  ADD CONSTRAINT "showcase_offers_price_shape"
-    CHECK ((NOT "show_price" OR "product_id" IS NOT NULL)
-      AND ("group_size" IS NULL OR ("show_price" AND "group_size" BETWEEN 2 AND 20))),
+  -- السعر من باقة. لا «للشخص»: الدفع لكل شخص سعر الباقة كاملًا (القرار 119)
+  ADD CONSTRAINT "showcase_offers_price_shape" CHECK (NOT "show_price" OR "product_id" IS NOT NULL),
+  -- مفتاح ثابت لعرض أنشأه النظام (عرض الأصدقاء)، لا يكتبه الموظف
+  ADD CONSTRAINT "showcase_offers_seed_key_shape" CHECK ("seed_key" IS NULL OR "seed_key" ~ '^[a-z]{3,32}$'),
   ADD CONSTRAINT "showcase_offers_sort_range" CHECK ("sort_order" BETWEEN 0 AND 999);
 
--- لا حذف: البديل الإخفاء (الحذف من اللوحة غير موجود أصلًا)
+-- لا حذف ولا تفريغ: البديل الإخفاء (الحذف من اللوحة غير موجود أصلًا). التفريغ كـcontent_release_media
 CREATE TRIGGER "showcase_offers_forbid_delete" BEFORE DELETE ON "showcase_offers"
   FOR EACH ROW EXECUTE FUNCTION "forbid_mutation"('showcase_offer_delete_forbidden');
+CREATE TRIGGER "showcase_offers_forbid_truncate" BEFORE TRUNCATE ON "showcase_offers"
+  FOR EACH STATEMENT EXECUTE FUNCTION "forbid_mutation"('showcase_offer_delete_forbidden');
 
 -- التدقيق يقبل عروض الواجهة (إسقاط وإعادة إنشاء كالسابقات)
 ALTER TABLE "audit_logs" DROP CONSTRAINT "audit_logs_entity_type_known";
@@ -95,15 +100,37 @@ ALTER TABLE "audit_logs" ADD CONSTRAINT "audit_logs_entity_type_known"
     'content_release', 'content_draft', 'media_asset', 'content_slide', 'tracking_integration',
     'showcase_offer'));
 
--- عرض الأصدقاء القديم (كان قسمًا مكتوبًا في الكود) عرضَ واجهة عاديًّا لكل نادٍ قائم: مخفي، وزر واتساب،
--- وبلا سعر (السعر لم يؤكده المالك، القرار 101). يُظهره المالك من اللوحة حين يريد.
-INSERT INTO "showcase_offers" ("id", "club_id", "title_ar", "title_en", "description_ar",
-  "description_en", "badge_ar", "badge_en", "cta", "whatsapp_message_ar", "whatsapp_message_en",
-  "starts_at", "visible")
-SELECT gen_random_uuid(), "id", 'اشترك مع اثنين من أصدقائك', 'Join with two friends',
-  'اسأل عن العرض وشروطه عبر واتساب النادي.', 'Ask about the offer and its terms on the club''s WhatsApp.',
-  'عرض الأصدقاء', 'Friends offer', 'whatsapp',
-  'مرحبًا، نحن ثلاثة أصدقاء ونرغب في عرض الأصدقاء.',
-  'Hello, we''re three friends and we''d like the friends offer.',
-  now(), false
-FROM "clubs";
+-- عرض الأصدقاء القديم (كان قسمًا مكتوبًا في الكود بمفتاح home.sections.friendsOffer) عرضَ واجهة لكل نادٍ
+-- بالمفتاح الثابت 'friends' (القراران 118 و119): زر واتساب بلا سعر (3,999 لم يُؤكَّد، القرار 101).
+-- ظهوره من مفتاحه في آخر إصدار منشور للنادي (false إن غاب)، وعنوانه وشارته ووصفه من تجاوزات ذلك
+-- الإصدار إن وُجدت، فلا يختفي قسم منشور ولا يتغير نصه عند النشر. الدالة مصدر واحد: يستدعيها هذا الترحيل
+-- وبذرة المعاينة، ولا تكرر عرضًا موجودًا.
+CREATE FUNCTION "showcase_seed_friends"(target uuid) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  snap jsonb;
+  t jsonb;
+BEGIN
+  IF EXISTS (SELECT 1 FROM "showcase_offers" WHERE "club_id" = target AND "seed_key" = 'friends') THEN
+    RETURN;
+  END IF;
+  SELECT "snapshot" INTO snap FROM "content_releases" WHERE "club_id" = target ORDER BY "seq" DESC LIMIT 1;
+  t := COALESCE(snap->'texts', '{}'::jsonb);
+  INSERT INTO "showcase_offers" ("id", "club_id", "seed_key", "title_ar", "title_en", "description_ar",
+    "description_en", "badge_ar", "badge_en", "cta", "whatsapp_message_ar", "whatsapp_message_en",
+    "starts_at", "visible")
+  VALUES (gen_random_uuid(), target, 'friends',
+    left(COALESCE(t->'friends.title'->'ar'->>'value', 'اشترك مع اثنين من أصدقائك'), 80),
+    left(COALESCE(t->'friends.title'->'en'->>'value', 'Join with two friends'), 80),
+    left(COALESCE(t->'friends.lead'->'ar'->>'value', 'اسأل عن العرض وشروطه عبر واتساب النادي.'), 280),
+    left(COALESCE(t->'friends.lead'->'en'->>'value', 'Ask about the offer and its terms on the club''s WhatsApp.'), 280),
+    left(COALESCE(t->'friends.eyebrow'->'ar'->>'value', 'عرض الأصدقاء'), 24),
+    left(COALESCE(t->'friends.eyebrow'->'en'->>'value', 'Friends offer'), 24),
+    'whatsapp',
+    'مرحبًا، نحن ثلاثة أصدقاء ونرغب في عرض الأصدقاء.',
+    'Hello, we''re three friends and we''d like the friends offer.',
+    now(),
+    COALESCE(jsonb_typeof(snap->'settings'->'home.sections'->'friendsOffer') = 'boolean'
+      AND (snap->'settings'->'home.sections'->>'friendsOffer')::boolean, false));
+END $$;
+
+SELECT "showcase_seed_friends"("id") FROM "clubs";

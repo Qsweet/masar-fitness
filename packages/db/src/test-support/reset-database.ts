@@ -21,9 +21,10 @@ export async function assertTestDatabase(db: Db): Promise<void> {
  */
 export async function resetCommerceTables(db: Db): Promise<void> {
   await assertTestDatabase(db);
-  // C1 وC3 يمنعان TRUNCATE على الإصدارات وأصولها (ومنه التفريغ المتتالي من staff_users): قاعدة اختبار فقط
+  // C1 وC3 ومحفّز عروض الواجهة تمنع TRUNCATE على الإصدارات وأصولها والعروض (ومنه التفريغ المتتالي من staff_users): قاعدة اختبار فقط
   await db.$executeRaw`ALTER TABLE content_releases DISABLE TRIGGER content_releases_forbid_truncate`;
   await db.$executeRaw`ALTER TABLE content_release_media DISABLE TRIGGER content_release_media_forbid_truncate`;
+  await db.$executeRaw`ALTER TABLE showcase_offers DISABLE TRIGGER showcase_offers_forbid_truncate`;
   try {
     await db.$executeRaw`
       TRUNCATE showcase_offers, tracking_browser_purchases, tracking_outbox, order_tracking, tracking_integrations, manual_payments, staff_recovery_codes, staff_sessions, staff_users, payment_incidents, payment_attempts, audit_logs, refunds, memberships, order_discounts, order_items, orders, assessment_requests,
@@ -32,6 +33,7 @@ export async function resetCommerceTables(db: Db): Promise<void> {
   } finally {
     await db.$executeRaw`ALTER TABLE content_releases ENABLE TRIGGER content_releases_forbid_truncate`;
     await db.$executeRaw`ALTER TABLE content_release_media ENABLE TRIGGER content_release_media_forbid_truncate`;
+    await db.$executeRaw`ALTER TABLE showcase_offers ENABLE TRIGGER showcase_offers_forbid_truncate`;
   }
   const testClubs = { club: { slug: { startsWith: TEST_CLUB_SLUG_PREFIX } } };
   await db.productBenefit.deleteMany({ where: { version: { product: testClubs } } });

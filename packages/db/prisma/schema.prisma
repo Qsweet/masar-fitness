@@ -1015,11 +1015,12 @@ model ShowcaseOffer {
   productId         String?     @map("product_id") @db.Uuid
   promotionId       String?     @map("promotion_id") @db.Uuid
   showPrice         Boolean     @default(false) @map("show_price")
-  groupSize         Int?        @map("group_size")
   startsAt          DateTime?   @map("starts_at") @db.Timestamptz(3)
   endsAt            DateTime?   @map("ends_at") @db.Timestamptz(3)
   sortOrder         Int         @default(0) @map("sort_order")
   visible           Boolean     @default(false)
+  /// مفتاح ثابت لعرض أنشأه النظام (‎'friends'‎)، فارغ لما ينشئه الموظف
+  seedKey           String?     @map("seed_key")
   createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   /// رمز القفل المتفائل لنموذج التعديل
   updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1029,6 +1030,7 @@ model ShowcaseOffer {
   product   Product?    @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   promotion Promotion?  @relation(fields: [promotionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  @@unique([clubId, seedKey])
   @@index([clubId, visible, sortOrder])
   @@index([imageAssetId])
   @@index([productId])

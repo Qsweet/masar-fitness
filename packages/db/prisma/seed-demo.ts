@@ -269,7 +269,7 @@ const addonId = await upsertProduct(db, clubId, "addon", DEMO_ADDON, 0);
 await linkAddon(db, addonId, planIds);
 await upsertDemoCoupons(db, clubId);
 await retireProducts(db);
-await ensureFriendsOffer(db, clubId, new Date());
+await ensureFriendsOffer(db, clubId);
 
 await db.$disconnect();
 process.stdout.write(

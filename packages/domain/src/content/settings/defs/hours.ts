@@ -16,6 +16,9 @@ export const SPECIAL_PERIODS_MAX = 12;
 
 const SLOT = { opens: text("time", TIME_MAX, true), closes: text("time", TIME_MAX, true) };
 const AREA = { satThu: group(SLOT), fri: group(SLOT) };
+/** أوقات الفترة الخاصة اختيارية في الشكل: فترة «مغلق» بلا أوقات، وغير المغلقة تُلزَم بها في `checkHours`. */
+const SPECIAL_SLOT = { opens: text("time", TIME_MAX), closes: text("time", TIME_MAX) };
+const SPECIAL_AREA = { satThu: group(SPECIAL_SLOT), fri: group(SPECIAL_SLOT) };
 
 export const HOURS_SHAPE = {
   gym: group(AREA),
@@ -27,8 +30,8 @@ export const HOURS_SHAPE = {
       to: text("date", DATE_MAX, true),
       /** النادي مغلق طوال الفترة (يوم العيد): أوقاتها لا تُعرض. */
       closed: bool(),
-      gym: group(AREA),
-      pool: group(AREA),
+      gym: group(SPECIAL_AREA),
+      pool: group(SPECIAL_AREA),
     },
     SPECIAL_PERIODS_MAX,
   ),
@@ -51,10 +54,28 @@ function periodIssue(period: SpecialPeriod): string | null {
   return span > SPECIAL_PERIOD_MAX_DAYS ? "settings.period_too_long" : null;
 }
 
+/** فترة غير مغلقة: أوقات النادي والمسبح كلها مطلوبة. المغلقة لا يُطلب لها وقت (لا وقت يُخترع). */
+function missingTimes(period: SpecialPeriod, path: string): SettingIssue[] {
+  if (period.closed) {
+    return [];
+  }
+  return (["gym", "pool"] as const).flatMap((area) =>
+    DAY_GROUPS.flatMap((day) =>
+      (["opens", "closes"] as const)
+        .filter((edge) => period[area][day][edge] === "")
+        .map((edge) => ({
+          field: fieldPath(path, `${area}.${day}.${edge}`),
+          reason: "settings.required",
+        })),
+    ),
+  );
+}
+
 export function checkHours(value: HoursSetting): SettingIssue[] {
   const issues: SettingIssue[] = [];
   value.specials.forEach((period, index) => {
     const path = fieldPath("specials", index);
+    issues.push(...missingTimes(period, path));
     const reason = periodIssue(period);
     if (reason !== null) {
       issues.push({ field: fieldPath(path, "to"), reason });

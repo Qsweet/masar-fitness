@@ -54,7 +54,7 @@ test("الفهرس: المجموعات الثلاث بحالاتها، والم�
   for (const group of ["club", "home", "pages"] as const) {
     await expect(page.getByTestId(`settings-${group}`)).toBeVisible();
   }
-  await expect(page.getByTestId("setting-badges-home.faq")).toContainText("5 بانتظار تأكيدك");
+  await expect(page.getByTestId("setting-badges-home.faq")).toContainText("4 بانتظار تأكيدك");
   await expect(page.getByTestId("setting-badges-legal.terms")).toContainText(SETTINGS.legalReview);
   await expect(page.getByTestId("setting-badges-legal.terms")).toContainText(
     SETTINGS.unpublishedPage,
@@ -112,7 +112,7 @@ test("الأسئلة: بند معلَّق لا يُظهَر، وإضافة سؤ�
   await manager(page);
   await openSetting(page, "home.faq");
   const list = page.getByTestId("list-f-items");
-  await expect(list.locator("> li")).toHaveCount(5);
+  await expect(list.locator("> li")).toHaveCount(4);
 
   await field(page, "items.0.visible").check();
   await page.getByRole("button", { name: SETTINGS.form.save }).click();
@@ -120,28 +120,28 @@ test("الأسئلة: بند معلَّق لا يُظهَر، وإضافة سؤ�
 
   await field(page, "items.0.pending").uncheck();
   await page.getByRole("button", { name: SETTINGS.form.add }).click();
-  await expect(list.locator("> li")).toHaveCount(6);
-  await field(page, "items.5.question.ar").fill("هل توجد مواقف؟");
-  await field(page, "items.5.answer.ar").fill("السعر 100 ريال.");
+  await expect(list.locator("> li")).toHaveCount(5);
+  await field(page, "items.4.question.ar").fill("هل توجد مواقف؟");
+  await field(page, "items.4.answer.ar").fill("السعر 100 ريال.");
   await page.getByRole("button", { name: SETTINGS.form.save }).click();
   // لا سعر في نص اللوحة
   await expect(page.getByText(ERRORS["settings.no_price"])).toBeVisible();
-  await field(page, "items.5.answer.ar").fill("نعم، أمام النادي.");
-  await field(page, "items.5.visible").check();
+  await field(page, "items.4.answer.ar").fill("نعم، أمام النادي.");
+  await field(page, "items.4.visible").check();
   // السؤال الجديد إلى أول القائمة
-  for (let position = 6; position > 1; position -= 1) {
+  for (let position = 5; position > 1; position -= 1) {
     await page
       .getByRole("button", { name: `${SETTINGS.form.up}: البند ${String(position)}` })
       .click();
   }
   await expect(field(page, "items.0.question.ar")).toHaveValue("هل توجد مواقف؟");
-  await page.getByRole("button", { name: `${SETTINGS.form.remove}: البند 6` }).click();
-  await expect(list.locator("> li")).toHaveCount(5);
+  await page.getByRole("button", { name: `${SETTINGS.form.remove}: البند 5` }).click();
+  await expect(list.locator("> li")).toHaveCount(4);
   await saveSetting(page);
   await expect(field(page, "items.0.question.ar")).toHaveValue("هل توجد مواقف؟");
   await expect(field(page, "items.0.visible")).toBeChecked();
   await expect(field(page, "items.1.visible")).toBeChecked();
-  await expect(list.locator("> li")).toHaveCount(5);
+  await expect(list.locator("> li")).toHaveCount(4);
 });
 
 test("الآراء والصفحة القانونية والأوقات: الموافقة والمراجعة والتداخل شروط حفظ", async ({
@@ -183,6 +183,16 @@ test("الآراء والصفحة القانونية والأوقات: المو�
   await page.getByRole("button", { name: `${SETTINGS.form.remove}: البند 2` }).click();
   await saveSetting(page);
   await expect(field(page, "specials.0.to")).toHaveValue("2027-04-15");
+  // «يوم العيد» مغلقًا: يُحفظ بالاسم والتاريخ وخانة «مغلق» وحدها، بلا أي وقت
+  await page.getByRole("button", { name: SETTINGS.form.add }).click();
+  await field(page, "specials.1.name.ar").fill("يوم العيد");
+  await field(page, "specials.1.name.en").fill("Eid day");
+  await field(page, "specials.1.from").fill("2027-04-20");
+  await field(page, "specials.1.to").fill("2027-04-20");
+  await field(page, "specials.1.closed").check();
+  await saveSetting(page);
+  await expect(field(page, "specials.1.closed")).toBeChecked();
+  await expect(field(page, "specials.1.gym.satThu.opens")).toHaveValue("");
 });
 
 test("المحرر يعدّل الأسئلة، وحقائق النادي قراءةً له", async ({ page }) => {

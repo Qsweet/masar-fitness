@@ -13,7 +13,20 @@ const POSTAL_DIGITS = 5;
 const COORDINATE_MAX = 12;
 const PLUS_CODE_MAX = 12;
 /** ملف Google الرسمي ورابط الاتجاهات: خرائط Google وحدها. */
-export const MAP_HOSTS = ["maps.app.goo.gl", "www.google.com", "maps.google.com"] as const;
+export const MAP_HOSTS = ["maps.app.goo.gl", "www.google.com"] as const;
+/**
+ * على google.com المسار خرائط وحدها: ‎/url?q=‎ وأمثاله تحويل مفتوح إلى أي موقع. الرابط المختصر
+ * maps.app.goo.gl مضيف خرائط كله.
+ */
+const GOOGLE_MAPS_PATH = /^https:\/\/www\.google\.com\/maps(?:[/?]|$)/;
+const SHORT_MAPS_LINK = "https://maps.app.goo.gl/";
+
+export function isMapsUrl(url: string): boolean {
+  if (url.includes("/../") || url.includes("/./")) {
+    return false;
+  }
+  return url.startsWith(SHORT_MAPS_LINK) || GOOGLE_MAPS_PATH.test(url);
+}
 
 export const CONTACT_SHAPE = {
   phone: text("phone", PHONE_MAX, true),
@@ -45,6 +58,11 @@ export function checkContact(value: ContactSetting): SettingIssue[] {
   }
   if (!within(value.longitude, KSA_BOUNDS.west, KSA_BOUNDS.east)) {
     issues.push({ field: "longitude", reason: "settings.coordinate_range" });
+  }
+  for (const field of ["mapUrl", "directionsUrl"] as const) {
+    if (value[field] !== "" && !isMapsUrl(value[field])) {
+      issues.push({ field, reason: "settings.format_url" });
+    }
   }
   if (value.postalCode.length !== POSTAL_DIGITS) {
     issues.push({ field: "postalCode", reason: "settings.format_digits" });

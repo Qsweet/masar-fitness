@@ -42,6 +42,30 @@ describe("الأوقات", () => {
     ]);
   });
 
+  it("«يوم العيد» مغلقًا يُحفظ بلا أي وقت، وغير المغلقة تُلزَم بأوقاتها", () => {
+    const blank = { satThu: { opens: "", closes: "" }, fri: { opens: "", closes: "" } };
+    const eid = {
+      name: { ar: "يوم العيد", en: "Eid day" },
+      from: "2027-03-10",
+      to: "2027-03-10",
+      closed: true,
+      gym: blank,
+      pool: blank,
+    };
+    const context = { knownPaths: new Set<string>() };
+    const saved = SETTINGS["club.hours"].validate(hours([eid]), context);
+    expect(saved.ok ? [] : reasons(saved.error)).toEqual([]);
+    expect(SETTINGS["club.hours"].read(hours([eid]))?.specials[0]?.closed).toBe(true);
+    const open = SETTINGS["club.hours"].validate(hours([{ ...eid, closed: false }]), context);
+    expect(open.ok ? [] : reasons(open.error)).toEqual(
+      expect.arrayContaining([
+        "specials.0.gym.satThu.opens:settings.required",
+        "specials.0.pool.fri.closes:settings.required",
+      ]),
+    );
+    expect(open.ok ? 0 : open.error.length).toBe(8);
+  });
+
   it("نهاية قبل البداية، وتداخل فترتين", () => {
     expect(reasons(checkHours(hours([period("2027-03-10", "2027-03-01")])))).toEqual([
       "specials.0.to:settings.range_order",
@@ -193,6 +217,36 @@ describe("حقائق النادي", () => {
       "latitude:settings.coordinate_range",
       "postalCode:settings.format_digits",
     ]);
+  });
+
+  it("رابط الخريطة على google.com مساره خرائط وحدها: التحويل المفتوح مرفوض", () => {
+    const bad = [
+      "https://www.google.com/url?q=https://evil.example",
+      "https://www.google.com/",
+      "https://www.google.com/mapsevil",
+      "https://www.google.com/maps/../url?q=https://evil.example",
+    ];
+    for (const url of bad) {
+      expect(reasons(checkContact({ ...contact, mapUrl: url })), url).toEqual([
+        "mapUrl:settings.format_url",
+      ]);
+      expect(reasons(checkContact({ ...contact, directionsUrl: url })), url).toEqual([
+        "directionsUrl:settings.format_url",
+      ]);
+    }
+    const good = [
+      "https://maps.app.goo.gl/YBbFEXF2StKmbn137",
+      "https://www.google.com/maps/dir/?api=1&destination=26.4,43.9",
+      "https://www.google.com/maps?q=26.4,43.9",
+    ];
+    for (const url of good) {
+      expect(checkContact({ ...contact, mapUrl: url, directionsUrl: url }), url).toEqual([]);
+    }
+    const hosted = SETTINGS["club.contact"].validate(
+      { ...contact, mapUrl: "https://maps.google.com/url?q=https://evil.example" },
+      { knownPaths: new Set<string>() },
+    );
+    expect(hosted.ok).toBe(false);
   });
 
   it("مفتاح العرض يحتاج رقمه، والرقم الضريبي 15 رقمًا", () => {

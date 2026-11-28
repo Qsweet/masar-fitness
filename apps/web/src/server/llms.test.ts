@@ -15,6 +15,10 @@ describe("buildLlmsTxt", () => {
     expect(text.startsWith("# مسار الأبطال الرياضي\n\n> ")).toBe(true);
     expect(text).toContain("بريدة 52581");
     expect(text).toContain("+966163240111");
+    expect(text).toContain("- Mmastersway@gmail.com");
+    expect(text).toContain("- https://maps.app.goo.gl/YBbFEXF2StKmbn137");
+    expect(text).toContain(`- [سياسة الخصوصية](${ORIGIN}/privacy)`);
+    expect(text).toContain(`- [Privacy policy](${ORIGIN}/en/privacy)`);
     expect(text).toContain(`- [العضويات](${ORIGIN}/memberships)`);
     expect(text).toContain(`(${ORIGIN}/en/tools/cost-per-visit)`);
     expect(text).not.toContain("/blog");

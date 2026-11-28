@@ -14,15 +14,16 @@ import { textRegistry } from "./registry";
  */
 const SRC = fileURLToPath(new URL("../..", import.meta.url));
 /**
- * استثناءات معلنة: المُحلِّل نفسه (يدمج فوق الافتراضي)؛ صفحة الخطأ عميل تعمل والقاعدة معطلة؛
+ * استثناءات معلنة: المُحلِّل نفسه (يدمج فوق الافتراضي)؛ صفحتا الخطأ عميل تعملان والقاعدة معطلة؛
  * والمقالات على الافتراضي حتى A4 (§13).
  */
 const DICTIONARY_EXCEPTIONS = [
   "server/content/site-content.ts",
   "app/[locale]/error.tsx",
+  "app/global-error.tsx",
   "content/blog/articles/build.ts",
 ];
-const CLIENT_EXCEPTIONS = ["app/[locale]/error.tsx"];
+const CLIENT_EXCEPTIONS = ["app/[locale]/error.tsx", "app/global-error.tsx"];
 const CLIENT_FORBIDDEN = [
   /\/i18n\/dictionaries(\/|$)/,
   /\/config\/(club|club-facts|hours|payment-marks)$/,
@@ -157,7 +158,9 @@ describe("مكوّنات العميل لا تحمل القاموس ولا حقا
 
 describe("خريطة الموقع وllms.txt والخلاصة وrobots تقرأ المنشور دائمًا، بلا معاينة", () => {
   it.each([
-    "app/sitemap.ts",
+    "app/sitemap.xml/route.ts",
+    "app/sitemaps/[file]/route.ts",
+    "server/sitemap/load.ts",
     "app/robots.ts",
     "app/llms.txt/route.ts",
     "app/[locale]/blog/feed.xml/route.ts",

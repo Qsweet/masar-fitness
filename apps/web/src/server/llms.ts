@@ -1,4 +1,5 @@
-import { CLUB_CONTACT } from "@/config/club";
+import { CLUB_CONTACT, CLUB_MAP_URL } from "@/config/club";
+import { CLUB_FACTS } from "@/config/club-facts";
 import { articlePath, ROUTES } from "@/config/routes";
 import type { Article } from "@/content/blog/types";
 import { articlesInLocale, isPublished } from "@/content/blog/visibility";
@@ -22,12 +23,15 @@ function localeSection(
   return [
     `- ${CLUB_CONTACT.address[locale]}`,
     `- ${CLUB_CONTACT.phoneE164}`,
+    `- ${CLUB_FACTS.email}`,
+    `- ${CLUB_MAP_URL}`,
     "",
     `${depth} ${dictionary.footer.pages}`,
     "",
     link(dictionary.nav.home, url(ROUTES.home)),
     link(dictionary.nav.memberships, url(ROUTES.memberships)),
     link(dictionary.tools.footerLink, url(ROUTES.costPerVisit)),
+    link(dictionary.privacy.title, url(ROUTES.privacy)),
     ...(articles.length === 0
       ? []
       : [
@@ -46,7 +50,9 @@ function localeSection(
 }
 
 /**
- * llms.txt: نظافة رخيصة لا أكثر (docs/BLOG.md). حقائق النادي من الإعداد، والنصوص من المحتوى المنشور
+ * llms.txt: نظافة رخيصة لا أكثر (docs/BLOG.md). روجع على محتوى الموقع الحالي (القرار S7): حقائق التواصل
+ * كلها من المصدر الذي يرسم التذييل والبيانات المنظَّمة (العنوان والهاتف والبريد ورابط الخريطة)، وكل
+ * صفحة عامة في الخريطة لها رابط هنا. لا يُذكر في خريطة الموقع. حقائق النادي من الإعداد، والنصوص من المحتوى المنشور
  * لكل لغة (`getPublishedContent`، كالصفحات)، وروابط الصفحات والمقالات المنشورة فقط. العربية أولًا ثم
  * كل لغة أخرى تحت عنوانها.
  */

@@ -16,6 +16,12 @@ export const CLUB_CONTACT = {
   longitude: "43.9038318",
 } as const;
 
+/**
+ * رابط موقع النادي في خرائط Google كما أكده المالك (2026-11-28): قيمة `hasMap` في البيانات المنظَّمة.
+ * رابط مشاركة ثابت لا يُركَّب من الإحداثيات.
+ */
+export const CLUB_MAP_URL = "https://maps.app.goo.gl/YBbFEXF2StKmbn137";
+
 export function directionsUrl(): string {
   const destination = `${CLUB_CONTACT.latitude},${CLUB_CONTACT.longitude}`;
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;

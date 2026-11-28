@@ -25,8 +25,8 @@ function Includes({ view, dictionary }: ProgramBodyProps) {
     <section className={styles.card} data-testid="program-points">
       <h2>{dictionary.programs.includesTitle}</h2>
       <ul className={styles.points}>
-        {view.points.map((point) => (
-          <li key={point}>
+        {view.points.map((point, index) => (
+          <li key={index}>
             <Icon name="check" />
             <span>{point}</span>
           </li>

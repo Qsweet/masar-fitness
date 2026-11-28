@@ -40,8 +40,8 @@ export function Faq({
       <div className="container">
         <SectionHead id="faq-title" eyebrow={faq.eyebrow} title={faq.title} lead={faq.lead} />
         <div className={styles.list}>
-          {entries.map((entry) => (
-            <details key={entry.question} className={styles.item}>
+          {entries.map((entry, index) => (
+            <details key={index} className={styles.item}>
               <summary>
                 <h3 className={styles.question}>{entry.question}</h3>
               </summary>

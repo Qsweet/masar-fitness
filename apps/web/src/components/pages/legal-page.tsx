@@ -34,8 +34,9 @@ function Paragraphs({
   return localizedText(text, locale)
     .split("\n")
     .filter((line) => line !== "")
-    .map((line) => (
-      <p key={line} lang={lang} dir={directionOf(lang)}>
+    .map((line, index) => (
+      // فقرتان بالنص نفسه (سطرا جدول متطابقان) لا تتشاركان مفتاحًا
+      <p key={index} lang={lang} dir={directionOf(lang)}>
         {line}
       </p>
     ));
@@ -58,19 +59,26 @@ export function LegalPage({ page, locale, dictionary, setting }: LegalPageProps)
   return (
     <PageShell locale={locale} path={LEGAL_ROUTES[page]}>
       <PageIntro title={text[page].title} lead={lead} />
-      <div className={cx("container", styles.body, styles.narrow)} data-testid="legal-body">
-        <div className={styles.intro}>
-          <Paragraphs text={setting.intro} locale={locale} />
-        </div>
-        {setting.sections.map((section) => (
-          <section key={section.heading.ar} className={styles.legalSection}>
-            <h2 lang={textLocale(section.heading, locale)}>
-              {localizedText(section.heading, locale)}
-            </h2>
-            <Paragraphs text={section.body} locale={locale} />
-          </section>
-        ))}
-      </div>
+      <LegalBody locale={locale} setting={setting} />
     </PageShell>
+  );
+}
+
+/** جسم الصفحة القانونية: المقدمة ثم الأقسام. المفاتيح بالموضع: النص حر وقد يتكرر عنوان أو سطر. */
+export function LegalBody({ locale, setting }: Pick<LegalPageProps, "locale" | "setting">) {
+  return (
+    <div className={cx("container", styles.body, styles.narrow)} data-testid="legal-body">
+      <div className={styles.intro}>
+        <Paragraphs text={setting.intro} locale={locale} />
+      </div>
+      {setting.sections.map((section, index) => (
+        <section key={index} className={styles.legalSection}>
+          <h2 lang={textLocale(section.heading, locale)}>
+            {localizedText(section.heading, locale)}
+          </h2>
+          <Paragraphs text={section.body} locale={locale} />
+        </section>
+      ))}
+    </div>
   );
 }

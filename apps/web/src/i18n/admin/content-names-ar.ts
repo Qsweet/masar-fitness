@@ -29,7 +29,7 @@ export const contentNamespacesAr = {
   team: "فريق التدريب",
   reviews: "آراء الأعضاء",
   services: "البرامج",
-  friends: "عرض الأصدقاء",
+  offers: "العروض",
   hours: "الأوقات",
   cta: "دعوة الاشتراك",
   contact: "التواصل",

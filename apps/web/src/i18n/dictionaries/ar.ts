@@ -3,6 +3,7 @@ import { checkoutAr } from "./checkout-ar";
 import { consentAr } from "./consent-ar";
 import { homeAr } from "./home-ar";
 import { landingAr } from "./landing-ar";
+import { offersAr } from "./offers-ar";
 import type { Widen } from "./widen";
 import { paymentAr } from "./payment-ar";
 import { privacyAr } from "./privacy-ar";
@@ -223,6 +224,7 @@ export const ar = {
   checkout: checkoutAr,
   cart: cartAr,
   ...homeAr,
+  ...offersAr,
   ...landingAr,
   ...siteAr,
   error: {

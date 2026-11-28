@@ -15,6 +15,7 @@ import { isLocale } from "@/i18n/locales";
 import { getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { getSiteContent } from "@/server/content/site-content";
+import { getShowcaseViews } from "@/server/showcase";
 import { getEnv } from "@/server/env";
 import { pageMetadata } from "@/server/metadata";
 import { clubPhotoUrls, siteIdentity } from "@/server/site-identity";
@@ -67,6 +68,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     faq,
     rating: ratingView(settings["club.rating"], dictionary, locale),
     hours: hoursView(settings["club.hours"], dictionary, locale, today),
+    offers: order.includes("offers") ? await getShowcaseViews(locale, dictionary, contact) : [],
   });
 
   return (

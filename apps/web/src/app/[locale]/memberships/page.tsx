@@ -6,9 +6,8 @@ import { INTRO_ID, PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { ComparisonTable } from "@/components/plans/comparison-table";
 import { toPlanViews } from "@/components/plans/plan-view";
-import { friendsHref } from "@/components/home/services-view";
 import { Payment } from "@/components/plans/extras";
-import { FriendsOffer } from "@/components/plans/friends-offer";
+import { OffersShowcase } from "@/components/offers/offers-showcase";
 import { PlansSection } from "@/components/plans/plans-section";
 import { ButtonLink } from "@/components/ui/button-link";
 import { SectionHead } from "@/components/ui/section-head";
@@ -25,6 +24,7 @@ import { siteIdentity } from "@/server/site-identity";
 import { membershipsGraph } from "@/server/structured-data-pages";
 import styles from "./memberships.module.css";
 import { getSiteContent } from "@/server/content/site-content";
+import { getShowcaseViews } from "@/server/showcase";
 
 const PATH = ROUTES.memberships;
 
@@ -65,6 +65,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
   const contact = settings["club.contact"];
   const plans = await getMembershipPlans();
   const checkoutEnabled = isCheckoutEnabled();
+  const offers = await getShowcaseViews(locale, dictionary, contact);
 
   return (
     <PageShell locale={locale} path={PATH} hasPlans={plans.length > 0}>
@@ -73,6 +74,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         lead={dictionary.memberships.intro}
         photo={PHOTOS.benchRow}
       />
+      <OffersShowcase offers={offers} dictionary={dictionary} />
       <PlansSection
         plans={toPlanViews(plans, locale, checkoutEnabled, contact)}
         locale={locale}
@@ -81,11 +83,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         revealAfterId={INTRO_ID}
         showEyebrow={false}
         backdrop={false}
-      >
-        {settings["home.sections"].friendsOffer ? (
-          <FriendsOffer dictionary={dictionary} href={friendsHref(dictionary, contact)} />
-        ) : null}
-      </PlansSection>
+      />
       {plans.length > 1 ? (
         <section
           id="compare"

@@ -153,13 +153,14 @@ test.describe("بطاقات الأسعار", () => {
     }
   });
 
-  test("عرض الأصدقاء مخفي حتى يؤكد المالك شروطه: لا قسم ولا سعر ولا رابط إليه", async ({
+  test("عرض الأصدقاء عرضُ واجهة مخفي حتى يُظهره المالك: لا قسم عروض ولا سعره", async ({
     page,
   }) => {
-    await page.goto("/");
-    await expect(page.locator("#friends")).toHaveCount(0);
-    await expect(page.locator("body")).not.toContainText("3,999");
-    await expect(page.locator('a[href$="#friends"]')).toHaveCount(0);
+    for (const path of ["/", "/memberships"]) {
+      await page.goto(path);
+      await expect(page.locator("#offers")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText("3,999");
+    }
   });
 });
 

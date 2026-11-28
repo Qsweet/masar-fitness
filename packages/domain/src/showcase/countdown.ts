@@ -57,3 +57,14 @@ export function countdownUrgency(endsAt: Date, now: Date, timeZone: string): Cou
   const lastMoment = new Date(endsAt.getTime() - 1);
   return zonedDay(lastMoment, timeZone) === zonedDay(now, timeZone) ? "today" : "tomorrow";
 }
+
+/**
+ * فرق ساعة المتصفح عن الخادم يُصحَّح حين يتجاوز دقيقة فقط: ساعة الزائر المضبوطة تُستعمل كما هي (زمن
+ * وصول الصفحة لا يُضاف إلى العدّ)، والمنحرفة كثيرًا لا تعرض وقتًا غير صحيح.
+ */
+export const CLOCK_SKEW_TOLERANCE_MS = MS_PER_MINUTE;
+
+export function clockOffset(serverNowMs: number, clientNowMs: number): number {
+  const skew = serverNowMs - clientNowMs;
+  return Math.abs(skew) > CLOCK_SKEW_TOLERANCE_MS ? skew : 0;
+}

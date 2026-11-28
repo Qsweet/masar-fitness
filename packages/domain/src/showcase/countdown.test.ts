@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  clockOffset,
   countdownParts,
   countdownUrgency,
   MS_PER_DAY,
@@ -58,5 +59,13 @@ describe("الإلحاح في آخر 24 ساعة بتوقيت الرياض", () 
 
   it("بعد النهاية لا إلحاح", () => {
     expect(countdownUrgency(end, end, RIYADH)).toBe("none");
+  });
+});
+
+describe("فرق ساعة المتصفح", () => {
+  it("الفرق الصغير يُهمل، والكبير يُصحَّح بإشارته", () => {
+    expect(clockOffset(1_000_000, 1_000_000 - 3 * SECOND)).toBe(0);
+    expect(clockOffset(1_000_000, 1_000_000 - 2 * HOUR)).toBe(2 * HOUR);
+    expect(clockOffset(1_000_000, 1_000_000 + 2 * HOUR)).toBe(-2 * HOUR);
   });
 });

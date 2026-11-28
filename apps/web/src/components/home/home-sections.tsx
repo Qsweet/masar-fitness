@@ -1,6 +1,7 @@
 import type { HomeSectionId, SettingValues } from "@masar/domain";
 import type { ReactNode } from "react";
-import { FriendsOffer } from "@/components/plans/friends-offer";
+import { OffersShowcase } from "@/components/offers/offers-showcase";
+import type { ShowcaseOfferView } from "@/components/offers/offer-view";
 import type { PlanView } from "@/components/plans/plan-view";
 import { PlansSection } from "@/components/plans/plans-section";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -18,7 +19,7 @@ import { Hours } from "./hours";
 import type { HoursView } from "./hours-view";
 import { Reviews } from "./reviews";
 import { Services } from "./services";
-import { friendsHref, serviceViews } from "./services-view";
+import { serviceViews } from "./services-view";
 import { Stats } from "./stats";
 import { Team } from "./team";
 
@@ -31,6 +32,8 @@ export interface HomeContext {
   readonly rating: RatingView | null;
   readonly hours: HoursView;
   readonly faq: readonly FaqEntry[];
+  /** عروض الواجهة السارية (القرار 117)؛ فارغة والقسم مخفي أو بلا عرض. */
+  readonly offers: readonly ShowcaseOfferView[];
 }
 
 function Plans({ locale, dictionary, settings, plans }: HomeContext) {
@@ -42,11 +45,7 @@ function Plans({ locale, dictionary, settings, plans }: HomeContext) {
       dictionary={dictionary}
       contact={contact}
       showCompare
-    >
-      {settings["home.sections"].friendsOffer ? (
-        <FriendsOffer dictionary={dictionary} href={friendsHref(dictionary, contact)} />
-      ) : null}
-    </PlansSection>
+    />
   );
 }
 
@@ -67,6 +66,7 @@ export function homeSections(context: HomeContext): Readonly<Record<HomeSectionI
       />
     ),
     stats: <Stats dictionary={dictionary} facts={facts} rating={rating} />,
+    offers: <OffersShowcase offers={context.offers} dictionary={dictionary} />,
     plans: <Plans {...context} />,
     about: <About dictionary={dictionary} facts={facts} />,
     services: (

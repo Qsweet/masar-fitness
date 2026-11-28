@@ -38,14 +38,9 @@ export function publicText(page: Page): Promise<PublicText> {
         (node) => node.textContent,
       );
       const body = document.body.cloneNode(true) as HTMLElement;
-      // العرض مع قسم الباقات يُقرأ وحده: نصه من القاموس لا من الكتالوج
-      const friends = body.querySelector("#friends");
       body.querySelectorAll(regions.join(",")).forEach((node) => {
         node.remove();
       });
-      if (friends !== null) {
-        body.append(friends);
-      }
       body.querySelectorAll("script, style, template").forEach((node) => {
         node.remove();
       });

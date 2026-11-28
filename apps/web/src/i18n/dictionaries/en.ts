@@ -4,6 +4,7 @@ import { checkoutEn } from "./checkout-en";
 import { consentEn } from "./consent-en";
 import { homeEn } from "./home-en";
 import { landingEn } from "./landing-en";
+import { offersEn } from "./offers-en";
 import { paymentEn } from "./payment-en";
 import { privacyEn } from "./privacy-en";
 import { siteEn } from "./site-en";
@@ -193,6 +194,7 @@ export const en: Dictionary = {
   checkout: checkoutEn,
   cart: cartEn,
   ...homeEn,
+  ...offersEn,
   ...landingEn,
   ...siteEn,
   error: {

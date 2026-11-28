@@ -12,6 +12,7 @@ export const HOME_SECTION_IDS = [
   "goals",
   "facilities",
   "stats",
+  "offers",
   "plans",
   "about",
   "services",
@@ -27,8 +28,6 @@ export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
 export const REQUIRED_HOME_SECTIONS: readonly HomeSectionId[] = ["plans", "about", "contact"];
 
 export const SECTIONS_SHAPE = {
-  /** عرض الأصدقاء تحت الاشتراكات: مخفي حتى يؤكد المالك شروطه. */
-  friendsOffer: bool(),
   items: list({ id: choice(HOME_SECTION_IDS), visible: bool() }, HOME_SECTION_IDS.length, true),
 };
 export type SectionsSetting = ShapeValue<typeof SECTIONS_SHAPE>;
@@ -50,6 +49,25 @@ export function checkSections(value: SectionsSetting): SettingIssue[] {
         ]
       : [],
   );
+}
+
+/**
+ * لقطة حُفظت قبل إضافة قسم جديد ترتيبها ناقص: يُضاف القسم الغائب ظاهرًا قبل أول قسم يليه في الترتيب
+ * الافتراضي (القسم الفارغ لا يُرسم)، فلا يُسقط ترتيب المالك كله ولا يرفضه الحفظ التالي.
+ */
+export function completeSections(value: SectionsSetting): SectionsSetting {
+  const items = [...value.items];
+  HOME_SECTION_IDS.forEach((id, index) => {
+    if (items.some((item) => item.id === id)) {
+      return;
+    }
+    const next = HOME_SECTION_IDS.slice(index + 1).find((later) =>
+      items.some((item) => item.id === later),
+    );
+    const at = next === undefined ? items.length : items.findIndex((item) => item.id === next);
+    items.splice(at, 0, { id, visible: true });
+  });
+  return { ...value, items };
 }
 
 /** الأقسام الظاهرة بترتيبها. */

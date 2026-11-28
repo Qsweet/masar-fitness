@@ -35,7 +35,8 @@ describe("افتراضيات الإعدادات المنظَّمة", () => {
     });
     expect(d["club.paymentMarks"]).toMatchObject({ stcPay: false, tabby: false, tamara: false });
     expect(d["legal.terms"].published || d["legal.returns"].published).toBe(false);
-    expect(d["home.sections"].friendsOffer).toBe(false);
+    const sections = d["home.sections"].items.map((item) => item.id);
+    expect(sections.indexOf("offers")).toBe(sections.indexOf("plans") - 1);
     expect(d["home.testimonials"].items.every((item) => !item.visible && item.author === "")).toBe(
       true,
     );

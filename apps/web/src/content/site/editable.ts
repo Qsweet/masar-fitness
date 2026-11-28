@@ -85,9 +85,9 @@ const SECTIONS: readonly Rule[] = [
     ] as const
   ).map(write),
   lock("services.whatsappMessage", "whatsapp"),
-  lock("friends", "offerTerms"),
-  ...(["friends.eyebrow", "friends.title", "friends.action"] as const).map(write),
-  lock("friends.whatsappMessage", "whatsapp"),
+  // إطار العروض: العنوان والسطر يُعدَّلان؛ السعر والعدّاد والنهاية شروط عرض لا تُكتب
+  lock("offers", "offerTerms"),
+  ...(["offers.eyebrow", "offers.title", "offers.lead"] as const).map(write),
   lock("hours", "format"),
   ...(
     [

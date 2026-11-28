@@ -65,7 +65,7 @@ export function AssetUsageCard({
 }) {
   const draft = usage.draftSlides.map((position) => formatNumber(position + 1)).join(separator);
   const releases = usage.releases.map(formatNumber).join(separator);
-  const empty = draft === "" && releases === "";
+  const empty = draft === "" && releases === "" && usage.showcaseOffers === 0;
   return (
     <Card title={text.asset.usageTitle}>
       {empty ? (
@@ -74,6 +74,9 @@ export function AssetUsageCard({
         <ul className={styles.usage}>
           {draft === "" ? null : <li>{fill(text.asset.usageDraft, { list: draft })}</li>}
           {releases === "" ? null : <li>{fill(text.asset.usageReleases, { list: releases })}</li>}
+          {usage.showcaseOffers === 0 ? null : (
+            <li>{fill(text.asset.usageOffers, { count: formatNumber(usage.showcaseOffers) })}</li>
+          )}
         </ul>
       )}
     </Card>

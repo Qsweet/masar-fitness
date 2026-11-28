@@ -18,3 +18,15 @@ export function formatDate(isoDate: string, locale: Locale): string {
     timeZone: "UTC",
   }).format(new Date(`${isoDate}T00:00:00Z`));
 }
+
+/** «25 نوفمبر 2026، 3:30 م» بمنطقة زمنية معلومة (النادي) لا بمنطقة الخادم ولا الزائر. */
+export function formatDateTime(instant: Date, timeZone: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(DATE_LOCALES[locale], {
+    timeZone,
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(instant);
+}

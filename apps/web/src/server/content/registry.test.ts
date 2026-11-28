@@ -67,7 +67,8 @@ describe("سجل نصوص الموقع", () => {
     const locked = new Map(registry.locked.map((item) => [item.path, item.reason]));
     expect(locked.get("hero.pause")).toBe("accessibility");
     expect(locked.get("services.priceOnRequest")).toBe("format");
-    expect(locked.get("friends.lead")).toBe("offerTerms");
+    expect(locked.get("offers.endsAt")).toBe("offerTerms");
+    expect(registry.editable.get("offers.title")?.permission).toBe("content.write");
     expect(locked.get("legal.terms.title")).toBe("terms");
     expect(locked.get("announcement.dismiss")).toBe("accessibility");
     expect(registry.editable.get("faq.title")?.permission).toBe("content.write");

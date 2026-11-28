@@ -5,7 +5,6 @@ import { HOME_SECTION_IDS, type SettingValues } from "@masar/domain";
  * (`pending`): يراه في اللوحة، ولا يظهر في الموقع حتى يرفع التعليق وينشر.
  */
 export const SECTIONS_DEFAULT: SettingValues["home.sections"] = {
-  friendsOffer: false,
   items: HOME_SECTION_IDS.map((id) => ({ id, visible: true })),
 };
 

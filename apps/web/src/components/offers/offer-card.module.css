@@ -1,0 +1,291 @@
+/*
+ * بطاقة العرض (القرار 117): لوح داكن بتدرج خفيف وتوهّج أصفر في زاوية البداية، وخط المضمار المتقطع في
+ * أعلاها. التحويم يرفعها قليلًا ويحيطها بالهالة؛ تقليل الحركة يلغي الرفع والتكبير.
+ */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(110% 70% at 100% 0%, var(--yellow-soft), transparent 60%),
+    linear-gradient(180deg, var(--card-2), var(--card) 55%);
+  box-shadow: var(--shadow);
+  transition:
+    border-color 320ms var(--ease),
+    box-shadow 320ms var(--ease),
+    translate 320ms var(--ease);
+}
+
+.card:dir(ltr) {
+  background:
+    radial-gradient(110% 70% at 0% 0%, var(--yellow-soft), transparent 60%),
+    linear-gradient(180deg, var(--card-2), var(--card) 55%);
+}
+
+.card::before {
+  position: absolute;
+  inset-inline: 1.5rem;
+  top: 0;
+  z-index: 1;
+  height: 3px;
+  background: var(--track-dash) 0 0 / calc(var(--dash) + var(--dash-gap)) 3px repeat-x;
+  content: "";
+}
+
+.card:focus-within {
+  border-color: var(--yellow-line);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--yellow-line);
+    box-shadow: var(--halo);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:hover {
+    translate: 0 -4px;
+  }
+
+  .card:hover .image {
+    scale: 1.04;
+  }
+}
+
+.media {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--card-2);
+}
+
+.media :global(picture),
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.image {
+  object-fit: cover;
+  transition: scale 600ms var(--ease);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 1.75rem 1.25rem 1.25rem;
+}
+
+.head {
+  display: grid;
+  justify-items: start;
+  gap: 0.625rem;
+}
+
+.badge,
+.flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  line-height: 1.5;
+}
+
+.badge {
+  border: 1px solid var(--yellow-line);
+  background: var(--yellow-soft);
+  color: var(--yellow);
+}
+
+.title {
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-size: clamp(1.3125rem, 0.6vw + 1.15rem, 1.625rem);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-heading);
+}
+
+.description {
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.deal {
+  display: grid;
+  gap: 1.125rem;
+  margin-top: auto;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.price {
+  display: grid;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.number {
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.5vw + 1.8rem, 3rem);
+  font-weight: var(--weight-heading);
+  line-height: 1;
+}
+
+.currency {
+  color: var(--yellow);
+  font-weight: var(--weight-strong);
+}
+
+.was {
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.was del {
+  text-decoration-color: var(--yellow);
+  text-decoration-thickness: 2px;
+}
+
+.each {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+
+.vat,
+.ends {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.timing,
+.countdown {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.flag {
+  justify-self: start;
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.countdown[data-urgency="ended"] .flag {
+  background: var(--card-2);
+  color: var(--muted);
+}
+
+.units {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.unit {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  padding: 0.625rem 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ink);
+}
+
+.value {
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 0.8vw + 1.1rem, 1.75rem);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.unitLabel {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.urgent .unit {
+  border-color: var(--yellow-line);
+  background: var(--yellow-soft);
+}
+
+.urgent .value {
+  color: var(--yellow);
+}
+
+.ends {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.ends :global(svg) {
+  margin-top: 0.2em;
+}
+
+.zone {
+  white-space: nowrap;
+}
+
+/* انتهى العرض والصفحة مفتوحة: يبقى ظاهرًا بعلامة «انتهى» بلا زر حتى الطلب التالي */
+.card[data-ended] .action {
+  display: none;
+}
+
+/* العرض الوحيد: عمودان على الشاشة الواسعة، الصورة أو التعريف في جهة والسعر والعدّاد والزر في الأخرى */
+@media (width >= 56rem) {
+  .featured {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .featured .body {
+    padding: 2.5rem;
+  }
+
+  .featured .title {
+    font-size: clamp(1.75rem, 1vw + 1.3rem, 2.25rem);
+  }
+
+  .featured .media {
+    aspect-ratio: auto;
+    min-height: 100%;
+  }
+
+  .featured:not(.withImage) {
+    grid-template-columns: none;
+  }
+
+  .featured:not(.withImage) .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 3rem;
+  }
+
+  .featured:not(.withImage) .deal {
+    margin: 0;
+    padding: 0;
+    padding-inline-start: 3rem;
+    border-top: 0;
+    border-inline-start: 1px solid var(--line);
+  }
+}

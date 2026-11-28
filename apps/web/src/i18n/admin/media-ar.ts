@@ -42,11 +42,13 @@ export const mediaAr = {
     /** {widths}: العروض. */
     variants: "AVIF وWebP بالعروض {widths}",
     usageTitle: "أين تُستعمل",
-    usageNone: "لا تستعملها شريحة في المسودة ولا أي إصدار.",
+    usageNone: "لا تستعملها شريحة في المسودة ولا أي إصدار ولا عرض واجهة.",
     /** {list}: مواضع الشرائح. */
     usageDraft: "في المسودة: {list}",
     /** {list}: أرقام الإصدارات. */
     usageReleases: "في الإصدارات: {list}",
+    /** {count}: عدد عروض الواجهة التي تستعملها */
+    usageOffers: "في عروض الواجهة: {count}",
     deleteTitle: "حذف نهائي",
     deleteLead: "يحذف الصورة وكل نسخها من الخادم. لا رجعة فيه.",
     deleteBlocked:

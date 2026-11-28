@@ -1,6 +1,6 @@
 import { PROGRAM_IDS, type ProgramId, type SettingValues } from "@masar/domain";
 import { PROGRAM_ROUTES } from "@/config/routes";
-import { localizedText, whatsappUrl, type ClubContact } from "@/content/site/club-links";
+import { localizedText, whatsappUrl } from "@/content/site/club-links";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
@@ -53,9 +53,4 @@ export function serviceView(id: ProgramId, sources: ProgramSources): ServiceView
 
 export function serviceViews(sources: ProgramSources): ServiceView[] {
   return PROGRAM_IDS.map((id) => serviceView(id, sources));
-}
-
-/** عرض الأصدقاء: بلا سعر ولا شروط حتى يؤكدها المالك؛ الطلب عبر واتساب. */
-export function friendsHref(dictionary: Dictionary, contact: ClubContact): string {
-  return whatsappUrl(contact, dictionary.friends.whatsappMessage);
 }

@@ -1,7 +1,8 @@
 import type { OrderView } from "@masar/db";
 import { money } from "@masar/domain";
 import { describe, expect, it } from "vitest";
-import { formatDeadline, toReviewView } from "./review-view";
+import { formatDateTime } from "@/i18n/dates";
+import { toReviewView } from "./review-view";
 import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 
 const ORDER: OrderView = {
@@ -96,7 +97,7 @@ describe("مراجعة الطلب", () => {
 
   it("المهلة بأرقام لاتينية وتقويم ميلادي باللغتين", () => {
     const instant = new Date("2026-11-25T12:05:00Z");
-    expect(formatDeadline(instant, "Asia/Riyadh", "en")).toBe("25 November 2026 at 15:05");
-    expect(formatDeadline(instant, "Asia/Riyadh", "ar")).toMatch(/25 نوفمبر 2026/u);
+    expect(formatDateTime(instant, "Asia/Riyadh", "en")).toBe("25 November 2026 at 15:05");
+    expect(formatDateTime(instant, "Asia/Riyadh", "ar")).toMatch(/25 نوفمبر 2026/u);
   });
 });

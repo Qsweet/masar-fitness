@@ -81,13 +81,6 @@ export const homeEn: HomeDictionary = {
       swimming: { name: "Adult swimming lessons" },
     },
   },
-  friends: {
-    eyebrow: "Friends offer",
-    title: "Join with two friends",
-    lead: "Ask about the offer and its terms on the club's WhatsApp.",
-    action: "Ask about the offer on WhatsApp",
-    whatsappMessage: "Hello, we're three friends and we'd like the friends offer.",
-  },
   hours: {
     eyebrow: "Opening hours",
     title: "When can you train?",

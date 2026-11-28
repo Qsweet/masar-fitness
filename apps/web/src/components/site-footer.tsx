@@ -70,17 +70,12 @@ function pageLinks({ locale, showBlog, showFaq, dictionary }: SiteFooterProps): 
   ];
 }
 
-function programLinks({ locale, dictionary, settings }: SiteFooterProps): FooterLink[] {
+function programLinks({ locale, dictionary }: SiteFooterProps): FooterLink[] {
   const { items } = dictionary.services;
-  return [
-    ...PROGRAM_IDS.map((id) => ({
-      href: localizedPath(locale, PROGRAM_ROUTES[id]),
-      label: items[id].name,
-    })),
-    ...(settings["home.sections"].friendsOffer
-      ? [{ href: `${localizedPath(locale)}#friends`, label: dictionary.friends.eyebrow }]
-      : []),
-  ];
+  return PROGRAM_IDS.map((id) => ({
+    href: localizedPath(locale, PROGRAM_ROUTES[id]),
+    label: items[id].name,
+  }));
 }
 
 function Brand({ dictionary, settings }: Pick<SiteFooterProps, "dictionary" | "settings">) {

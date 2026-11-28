@@ -1,0 +1,63 @@
+/*
+ * قسم العروض (القرار 117): عرض واحد بطاقة عريضة في الوسط؛ وأكثر شبكة على الشاشة الواسعة وشريط أفقي
+ * بالتقاط على الهاتف. الشريط يمتد إلى حافتي الشاشة ويمرر داخله وحده (لا تمرير أفقي للصفحة)، وحافة
+ * البطاقة التالية ظاهرة دلالةً على المزيد.
+ */
+.single {
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.rail {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slide {
+  display: grid;
+  min-width: 0;
+}
+
+.swipe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+@media (width < 48rem) {
+  .rail {
+    grid-auto-columns: min(84%, 22rem);
+    grid-auto-flow: column;
+    margin-inline: calc(var(--gutter) * -1) calc(var(--gutter-end) * -1);
+    padding-block: 0.5rem 1rem;
+    padding-inline: var(--gutter) var(--gutter-end);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: var(--gutter) var(--gutter-end);
+    scroll-snap-type: inline mandatory;
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  .slide {
+    scroll-snap-align: start;
+  }
+}
+
+@media (width >= 48rem) {
+  .rail {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1.5rem;
+  }
+
+  .swipe {
+    display: none;
+  }
+}

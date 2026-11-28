@@ -17,6 +17,7 @@ import {
   checkAnnouncement,
   checkSections,
   checkTestimonials,
+  completeSections,
   FACILITIES_SHAPE,
   FAQ_SHAPE,
   pendingIssues,
@@ -41,14 +42,15 @@ function define<S extends Shape>(
   shape: S,
   permission: ContentPermission,
   check: Check<S> = () => [],
+  upgrade: (value: ShapeValue<S>) => ShapeValue<S> = (value) => value,
 ) {
   return {
     shape,
     permission,
-    /** قراءة لقطة: الشروط البنيوية وحدها، أو null. */
+    /** قراءة لقطة: الشروط البنيوية وحدها ثم ترقية ما حُفظ بشكل أقدم، أو null. */
     read: (raw: unknown): ShapeValue<S> | null => {
       const checked = checkShape(shape, raw, { lint: false });
-      return checked.ok ? checked.value : null;
+      return checked.ok ? upgrade(checked.value) : null;
     },
     /** الحفظ والنشر: كل الحقول بتدقيق النصوص، ثم القواعد المترابطة. */
     validate: (
@@ -76,7 +78,7 @@ export const SETTINGS = {
   "club.rating": define(RATING_SHAPE, "content.facts", checkRating),
   "club.paymentMarks": define(PAYMENT_MARKS_SHAPE, "content.facts"),
   "club.hours": define(HOURS_SHAPE, "content.facts", checkHours),
-  "home.sections": define(SECTIONS_SHAPE, "content.write", checkSections),
+  "home.sections": define(SECTIONS_SHAPE, "content.write", checkSections, completeSections),
   "home.faq": define(FAQ_SHAPE, "content.write", (value) => pendingIssues(value.items, "items")),
   "home.facilities": define(FACILITIES_SHAPE, "content.write", (value) =>
     pendingIssues(value.items, "items"),

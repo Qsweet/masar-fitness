@@ -1,6 +1,7 @@
 import type { OrderView } from "@masar/db";
 import type { OrderStatus } from "@masar/domain";
 import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
+import { formatDateTime } from "@/i18n/dates";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
@@ -27,12 +28,6 @@ const REVIEW_STATES: Readonly<Record<OrderStatus, ReviewState>> = {
   refunded: "closed",
 };
 
-/** التاريخ بالتقويم الميلادي والأرقام اللاتينية في اللغتين (القرار 15). */
-const DATE_LOCALES: Readonly<Record<Locale, string>> = {
-  ar: "ar-u-ca-gregory-nu-latn",
-  en: "en-GB",
-};
-
 export type ReviewLineView = LineView & {
   readonly benefits: readonly string[];
   readonly startRule: string | undefined;
@@ -55,18 +50,6 @@ export interface ReviewView {
   readonly whatsappHref: string;
   /** صفحة شراء الباقة نفسها لطلب جديد. */
   readonly restartHref: string;
-}
-
-/** «25 نوفمبر 2026، 3:30 م» بمنطقة النادي الزمنية لا بمنطقة الخادم. */
-export function formatDeadline(instant: Date, timeZone: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(DATE_LOCALES[locale], {
-    timeZone,
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(instant);
 }
 
 function headline(state: ReviewState, locale: Locale): { title: string; lead: string } {
@@ -92,7 +75,7 @@ function deadlineText(order: OrderView, state: ReviewState, locale: Locale): str
   if (state !== "pending") {
     return undefined;
   }
-  const time = formatDeadline(order.expiresAt, order.timeZone, locale);
+  const time = formatDateTime(order.expiresAt, order.timeZone, locale);
   return fill(defaultDictionary(locale).checkout.review.expiresAt, { time });
 }
 

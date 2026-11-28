@@ -50,6 +50,7 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
     TEXT.nav.customers,
     TEXT.nav.plans,
     TEXT.nav.promotions,
+    TEXT.nav.showcase,
     TEXT.nav.contentTexts,
     TEXT.nav.contentSlider,
     TEXT.nav.contentSettings,
@@ -74,6 +75,7 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
     TEXT.nav.customers,
     TEXT.nav.plans,
     TEXT.nav.promotions,
+    TEXT.nav.showcase,
     TEXT.nav.account,
   ]);
   await salesPage.goto(orderUrl(order));

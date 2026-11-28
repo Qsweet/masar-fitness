@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { ADMIN_ENV, backupStatusDir, mediaEnv } from "./e2e/admin-env";
+import { INDEXABLE_ENV } from "./e2e/indexable-env";
 import { FAKE_PAYMENTS_ENV } from "./e2e/payments-env";
 
 /** منفذ خادم الاختبار؛ يُغيَّر بـPLAYWRIGHT_PORT لتشغيل نسختين معًا على الجهاز نفسه دون تصادم. */
@@ -20,6 +21,9 @@ const ADMIN_URL = `http://127.0.0.1:${String(ADMIN_PORT)}`;
 /** خادم خامس: اللوحة مفتوحة والشراء في وضع المعاينة، يثبت أن الدفع اليدوي مغلق فيه (القرار 59). */
 const PREVIEW_ADMIN_PORT = PORT + 4;
 const PREVIEW_ADMIN_URL = `http://127.0.0.1:${String(PREVIEW_ADMIN_PORT)}`;
+/** خادم سادس بالفهرسة مفتوحة (كما على النطاق الرسمي): robots والخريطة وملف IndexNow ووسوم التحقق. */
+const INDEXABLE_PORT = PORT + 5;
+const INDEXABLE_URL = `http://127.0.0.1:${String(INDEXABLE_PORT)}`;
 const isCi = process.env.CI !== undefined;
 const SCREENS_SPEC = /screens\.spec\.ts/;
 const CHECKOUT_SPEC = /[\\/]checkout(?:-no-provider)?\.spec\.ts$/;
@@ -39,7 +43,15 @@ const PLAN_PICKER_SPEC = /[\\/]plan-picker(?:-load)?\.spec\.ts$/;
 const PLAN_PICKER = ["plan-picker-390", "plan-picker-1440"];
 /** زر بطاقة المحدِّد على خادم الشراء المفتوح: معزول قبل أي مشروع ينشر باقات (القرار 85). */
 const PLAN_PICKER_CHECKOUT_SPEC = /[\\/]plan-picker-checkout\.spec\.ts$/;
-const FIRST = ["public-text", ...PLAN_PICKER, "plan-picker-checkout"];
+const BEFORE_QUALITY = ["public-text", ...PLAN_PICKER, "plan-picker-checkout"];
+/**
+ * بوابات الجودة (القرار S8): بعد النص والمحدِّد وقبل كل مشروع ينشر باقات أندية اختبار، فالخريطة والروابط
+ * ثابتة أثناء الزحف. مقاسان: 390 و1440.
+ */
+const QUALITY_SPEC = /[\\/]quality-[a-z]+\.spec\.ts$/;
+const QUALITY = ["quality-390", "quality-1440"];
+const INDEXABLE_SPEC = /[\\/]indexable\.spec\.ts$/;
+const FIRST = [...BEFORE_QUALITY, ...QUALITY];
 /** قبول المحتوى على نادي الموقع العام نفسه: مشروع أخير بعد كل المشاريع (يغيّر نصوص الموقع ثم يعيدها). */
 const CONTENT_SITE_SPEC = /[\\/]content-site\.spec\.ts$/;
 /**
@@ -58,6 +70,23 @@ const TRACKING_SITE_SPEC = /[\\/]tracking-site\.spec\.ts$/;
 const ADMIN_OFF = { ADMIN_SECRET_KEY: "" };
 /** الدفع مغلق صراحةً: متغير من بيئة الصدفة لا يضبط مزوّدًا على الخادمين الأولين. */
 const PAYMENTS_OFF = { PAYMENTS_MODE: "off" };
+/** ملفات لها مشاريعها الخاصة: خارج المشروعين العامّين `mobile-390` و`desktop-1440`. */
+const OWN_PROJECT_SPECS = [
+  SCREENS_SPEC,
+  CHECKOUT_SPEC,
+  PAYMENTS_SPEC,
+  ADMIN_SPEC,
+  PREVIEW_ADMIN_SPEC,
+  CONTENT_SITE_SPEC,
+  CONTENT_SLIDER_SPEC,
+  SLIDER_KIT_SPEC,
+  TRACKING_SITE_SPEC,
+  PUBLIC_TEXT_SPEC,
+  PLAN_PICKER_SPEC,
+  PLAN_PICKER_CHECKOUT_SPEC,
+  QUALITY_SPEC,
+  INDEXABLE_SPEC,
+];
 const MOBILE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -110,40 +139,33 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: MOBILE, baseURL: CHECKOUT_URL },
     },
     {
+      name: "quality-390",
+      testMatch: QUALITY_SPEC,
+      dependencies: BEFORE_QUALITY,
+      use: { ...devices["Desktop Chrome"], viewport: MOBILE },
+    },
+    {
+      name: "quality-1440",
+      testMatch: QUALITY_SPEC,
+      dependencies: BEFORE_QUALITY,
+      use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
+    },
+    // الفهرسة مفتوحة على الخادم السادس فقط (قراءة فقط، لا ينشر شيئًا)
+    {
+      name: "indexable",
+      testMatch: INDEXABLE_SPEC,
+      dependencies: FIRST,
+      use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: INDEXABLE_URL },
+    },
+    {
       name: "mobile-390",
-      testIgnore: [
-        SCREENS_SPEC,
-        CHECKOUT_SPEC,
-        PAYMENTS_SPEC,
-        ADMIN_SPEC,
-        PREVIEW_ADMIN_SPEC,
-        CONTENT_SITE_SPEC,
-        CONTENT_SLIDER_SPEC,
-        SLIDER_KIT_SPEC,
-        TRACKING_SITE_SPEC,
-        PUBLIC_TEXT_SPEC,
-        PLAN_PICKER_SPEC,
-        PLAN_PICKER_CHECKOUT_SPEC,
-      ],
+      testIgnore: OWN_PROJECT_SPECS,
       dependencies: FIRST,
       use: { ...devices["Desktop Chrome"], viewport: MOBILE },
     },
     {
       name: "desktop-1440",
-      testIgnore: [
-        SCREENS_SPEC,
-        CHECKOUT_SPEC,
-        PAYMENTS_SPEC,
-        ADMIN_SPEC,
-        PREVIEW_ADMIN_SPEC,
-        CONTENT_SITE_SPEC,
-        CONTENT_SLIDER_SPEC,
-        SLIDER_KIT_SPEC,
-        TRACKING_SITE_SPEC,
-        PUBLIC_TEXT_SPEC,
-        PLAN_PICKER_SPEC,
-        PLAN_PICKER_CHECKOUT_SPEC,
-      ],
+      testIgnore: OWN_PROJECT_SPECS,
       dependencies: FIRST,
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
     },
@@ -204,8 +226,8 @@ export default defineConfig({
       name: "content-site",
       testMatch: CONTENT_SITE_SPEC,
       dependencies: [
-        "public-text",
-        ...PLAN_PICKER,
+        ...FIRST,
+        "indexable",
         "mobile-390",
         "desktop-1440",
         "screens",
@@ -266,6 +288,12 @@ export default defineConfig({
       ...ADMIN_ENV,
       BACKUP_STATUS_DIR: backupStatusDir(PREVIEW_ADMIN_PORT),
       BACKUP_CONFIGURED: "",
+    }),
+    server(INDEXABLE_PORT, INDEXABLE_URL, {
+      CHECKOUT_ENABLED: "false",
+      ...PAYMENTS_OFF,
+      ...ADMIN_OFF,
+      ...INDEXABLE_ENV,
     }),
   ],
 });

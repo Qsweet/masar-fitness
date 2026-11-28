@@ -6,7 +6,7 @@ import { planMetadataText } from "./plan-metadata";
 
 describe("planMetadataText", () => {
   it("العنوان والوصف من اسم الباقة ومدتها وسعرها الإجمالي بتنسيق الصفحة", () => {
-    const text = planMetadataText(testPlan(), "ar", "نادي الاختبار");
+    const text = planMetadataText(testPlan(), "ar", "الاختبار");
     expect(text.title).toBe("اشتراك 12 شهرًا + شهران مجانًا");
     expect(text.description).toContain("14 شهرًا، منها شهران مجانًا");
     expect(text.description).toContain("1,499\u00a0ر.س");
@@ -21,7 +21,7 @@ describe("planMetadataText", () => {
   });
 
   it("لكل باقة وصف وعنوان مختلفان", () => {
-    const year = planMetadataText(testPlan(), "ar", "نادي الاختبار");
+    const year = planMetadataText(testPlan(), "ar", "الاختبار");
     const month = planMetadataText(
       testPlan({
         slug: "one-month",
@@ -31,7 +31,7 @@ describe("planMetadataText", () => {
         bonusMonths: 0,
       }),
       "ar",
-      "نادي الاختبار",
+      "الاختبار",
     );
     expect(month.title).not.toBe(year.title);
     expect(month.description).not.toBe(year.description);

@@ -73,11 +73,20 @@ describe("مؤقت العدّادات الواحد", () => {
     expect(h.running()).toBe(1);
   });
 
-  it("ساعة المتصفح المنحرفة كثيرًا تُصحَّح بلحظة الخادم", () => {
+  it("ساعة المتصفح المتأخرة كثيرًا تُقدَّم بلحظة الخادم", () => {
     const h = harness(1_000_000);
     const listener = vi.fn();
     h.clock.subscribe(listener, 1_000_000 + 7_200_000);
     expect(listener).toHaveBeenLastCalledWith(8_200_000);
+  });
+
+  it("لحظة خادم قديمة (الرجوع أو حمولة مخزَّنة): «الآن» ساعة المتصفح، لا يعود العدّاد إلى الوراء", () => {
+    const h = harness(10_000_000);
+    const listener = vi.fn();
+    h.clock.subscribe(listener, 10_000_000 - 7_200_000);
+    expect(listener).toHaveBeenLastCalledWith(10_000_000);
+    h.advance(1_000);
+    expect(listener).toHaveBeenLastCalledWith(10_001_000);
   });
 
   it("آخر إلغاء يوقف المؤقت", () => {

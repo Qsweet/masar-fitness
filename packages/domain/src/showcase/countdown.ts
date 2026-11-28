@@ -59,12 +59,14 @@ export function countdownUrgency(endsAt: Date, now: Date, timeZone: string): Cou
 }
 
 /**
- * فرق ساعة المتصفح عن الخادم يُصحَّح حين يتجاوز دقيقة فقط: ساعة الزائر المضبوطة تُستعمل كما هي (زمن
- * وصول الصفحة لا يُضاف إلى العدّ)، والمنحرفة كثيرًا لا تعرض وقتًا غير صحيح.
+ * تصحيح ساعة المتصفح بلحظة رسم الخادم، **إلى الأمام وحده** وحين يتجاوز دقيقة: ساعة متأخرة تُقدَّم،
+ * أما لحظة خادم أقدم من ساعة المتصفح فقد تكون لحمولة قديمة (الرجوع، أو حمولة RSC مخزَّنة) لا لساعة
+ * متقدمة، وإرجاع «الآن» بها يعرض وقتًا أكثر مما بقي. فالعدّاد لا يعرض أبدًا أكثر من المتبقي على ساعة
+ * الزائر؛ وساعة زائر متقدمة تُنهيه قبل موعده (الاتجاه الآمن).
  */
 export const CLOCK_SKEW_TOLERANCE_MS = MS_PER_MINUTE;
 
 export function clockOffset(serverNowMs: number, clientNowMs: number): number {
   const skew = serverNowMs - clientNowMs;
-  return Math.abs(skew) > CLOCK_SKEW_TOLERANCE_MS ? skew : 0;
+  return skew > CLOCK_SKEW_TOLERANCE_MS ? skew : 0;
 }

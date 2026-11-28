@@ -1,0 +1,22 @@
+/* نموذج عرض الواجهة: الأقسام متتالية بلا إطار للمجموعة التي تعطّلها القراءة وحدها. */
+.fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* المعاينة: البطاقة العامة باللغتين على أرضية الموقع (رموز `.previewStage` في sales.module.css) */
+.previewOffer {
+  display: grid;
+  align-content: start;
+  gap: var(--a-3);
+  min-width: 0;
+  max-width: 28rem;
+}
+
+.stateNote {
+  margin-bottom: var(--a-3);
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+}

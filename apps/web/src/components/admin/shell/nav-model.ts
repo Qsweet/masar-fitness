@@ -27,6 +27,7 @@ export type NavKey =
   | "customers"
   | "plans"
   | "promotions"
+  | "showcase"
   | "salesSettings"
   | "contentTexts"
   | "contentSlider"
@@ -68,6 +69,12 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         key: "promotions",
         href: ADMIN_ROUTES.promotions,
         icon: "promotions",
+        permission: "promotions.read",
+      },
+      {
+        key: "showcase",
+        href: ADMIN_ROUTES.showcase,
+        icon: "clock",
         permission: "promotions.read",
       },
       {

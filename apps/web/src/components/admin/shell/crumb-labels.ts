@@ -11,6 +11,7 @@ import {
   planStatusPath,
   promotionPath,
   promotionStatusPath,
+  showcaseOfferPath,
   releasePath,
   releaseRollbackPath,
   slidePath,
@@ -21,6 +22,31 @@ import {
 import type { AdminDictionary } from "@/i18n/admin";
 
 /** أسماء المسارات لمسار التنقل، من القاموس. */
+/** مقاطع مجموعة المبيعات بأسمائها. */
+function salesCrumbs({ nav, sales }: AdminDictionary): Record<string, string> {
+  return {
+    [ADMIN_ROUTES.sales]: sales.breadcrumbs.group,
+    [ADMIN_ROUTES.orders]: nav.orders,
+    [orderPath("*")]: sales.breadcrumbs.order,
+    [orderCancelPath("*")]: sales.breadcrumbs.cancel,
+    [orderSettlePath("*")]: sales.breadcrumbs.settle,
+    [ADMIN_ROUTES.customers]: nav.customers,
+    [customerPath("*")]: sales.breadcrumbs.customer,
+    [ADMIN_ROUTES.plans]: nav.plans,
+    [ADMIN_ROUTES.plansNew]: sales.breadcrumbs.planNew,
+    [planPath("*")]: sales.breadcrumbs.plan,
+    [planStatusPath("*")]: sales.breadcrumbs.planStatus,
+    [ADMIN_ROUTES.promotions]: nav.promotions,
+    [ADMIN_ROUTES.promotionsNew]: sales.breadcrumbs.promotionNew,
+    [promotionPath("*")]: sales.breadcrumbs.promotion,
+    [promotionStatusPath("*")]: sales.breadcrumbs.promotionStatus,
+    [ADMIN_ROUTES.showcase]: nav.showcase,
+    [ADMIN_ROUTES.showcaseNew]: sales.breadcrumbs.showcaseNew,
+    [showcaseOfferPath("*")]: sales.breadcrumbs.showcaseOffer,
+    [ADMIN_ROUTES.salesSettings]: nav.salesSettings,
+  };
+}
+
 export function crumbLabels(dictionary: AdminDictionary): Record<string, string> {
   const { nav, staffNew, breadcrumbs, sales, content, slider, settings } = dictionary;
   const settingPages = Object.entries(settings.items).map(([id, item]): [string, string] => [
@@ -48,22 +74,7 @@ export function crumbLabels(dictionary: AdminDictionary): Record<string, string>
     ),
     [ADMIN_ROUTES.account]: nav.account,
     [ADMIN_ROUTES.search]: dictionary.shell.searchPage.title,
-    [ADMIN_ROUTES.sales]: sales.breadcrumbs.group,
-    [ADMIN_ROUTES.orders]: nav.orders,
-    [orderPath("*")]: sales.breadcrumbs.order,
-    [orderCancelPath("*")]: sales.breadcrumbs.cancel,
-    [orderSettlePath("*")]: sales.breadcrumbs.settle,
-    [ADMIN_ROUTES.customers]: nav.customers,
-    [customerPath("*")]: sales.breadcrumbs.customer,
-    [ADMIN_ROUTES.plans]: nav.plans,
-    [ADMIN_ROUTES.plansNew]: sales.breadcrumbs.planNew,
-    [planPath("*")]: sales.breadcrumbs.plan,
-    [planStatusPath("*")]: sales.breadcrumbs.planStatus,
-    [ADMIN_ROUTES.promotions]: nav.promotions,
-    [ADMIN_ROUTES.promotionsNew]: sales.breadcrumbs.promotionNew,
-    [promotionPath("*")]: sales.breadcrumbs.promotion,
-    [promotionStatusPath("*")]: sales.breadcrumbs.promotionStatus,
-    [ADMIN_ROUTES.salesSettings]: nav.salesSettings,
+    ...salesCrumbs(dictionary),
     [ADMIN_ROUTES.content]: content.breadcrumbs.group,
     [ADMIN_ROUTES.contentTexts]: nav.contentTexts,
     [ADMIN_ROUTES.contentPublish]: content.breadcrumbs.publish,

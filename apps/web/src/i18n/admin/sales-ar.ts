@@ -12,6 +12,14 @@ import { salesOrdersAr } from "./sales-orders-ar";
 import { salesPlansAr } from "./sales-plans-ar";
 import { salesPromotionsAr } from "./sales-promotions-ar";
 import { salesSettingsAr } from "./sales-settings-ar";
+import {
+  salesShowcaseAr,
+  showcaseAuditActionsAr,
+  showcaseAuditDetailsAr,
+  showcaseChangedFieldsAr,
+  showcaseErrorsAr,
+  showcaseNoticesAr,
+} from "./sales-showcase-ar";
 import { salesStatusesAr } from "./statuses-ar";
 
 /** نصوص مجموعة «المبيعات» في اللوحة (ADMIN_A2_SALES §12). تُركَّب في `adminAr.sales`. */
@@ -21,6 +29,7 @@ export const salesAr = {
     customers: "العملاء",
     plans: salesPlansAr.title,
     promotions: salesPromotionsAr.title,
+    showcase: salesShowcaseAr.title,
     salesSettings: salesSettingsAr.title,
   },
   breadcrumbs: {
@@ -35,6 +44,8 @@ export const salesAr = {
     promotionNew: salesPromotionsAr.new.title,
     promotion: "صفحة العرض",
     promotionStatus: "تأكيد",
+    showcaseNew: salesShowcaseAr.new.title,
+    showcaseOffer: "صفحة العرض",
   },
   errorPage: errorPageAr,
   statuses: salesStatusesAr,
@@ -42,6 +53,7 @@ export const salesAr = {
   customers: salesCustomersAr,
   plans: salesPlansAr,
   promotions: salesPromotionsAr,
+  showcase: salesShowcaseAr,
   settings: salesSettingsAr,
 } as const;
 
@@ -87,12 +99,14 @@ export const salesErrorsAr = {
   "customers.too_many_reveals": "كشفتَ أرقامًا كثيرة في وقت قصير. انتظر عشر دقائق ثم حاول.",
   "sales.invalid_request": "طلب غير صالح. حدّث الصفحة وحاول من جديد.",
   ...catalogErrorsAr,
+  ...showcaseErrorsAr,
 } as const;
 
 export const salesNoticesAr = {
   order_cancelled: "أُلغي الطلب.",
   manual_payment_recorded: "سُجّل الدفع وفُعّل الطلب.",
   ...catalogNoticesAr,
+  ...showcaseNoticesAr,
 } as const;
 
 /** أحداث البيع والدفع في سجل التدقيق والخط الزمني. المفاتيح رموز يكتبها الكود. */
@@ -118,6 +132,7 @@ export const salesAuditActionsAr = {
   manual_payment_recorded: "سُجّل دفع يدوي",
   phone_revealed: "كُشف جوال عميل",
   ...catalogAuditActionsAr,
+  ...showcaseAuditActionsAr,
 } as const;
 
 /** تسميات مفاتيح `data` في أسطر تدقيق البيع. */
@@ -135,6 +150,7 @@ export const salesAuditDetailsAr = {
   startsOn: "يبدأ",
   endsOn: "ينتهي",
   ...catalogAuditDetailsAr,
+  ...showcaseAuditDetailsAr,
 } as const;
 
 /** قيم تُترجم في أسطر تدقيق البيع: مصدر كشف الجوال، واسم «المزوّد» (المجهول باسمه العام لا برمزه). */
@@ -142,5 +158,5 @@ export const salesAuditValuesAr = {
   sources: { order: "تفصيل طلب", customer: "صفحة العميل" },
   providers: salesStatusesAr.payment.providers,
   unknownProvider: salesStatusesAr.payment.unknownProvider,
-  changedFields: catalogChangedFieldsAr,
+  changedFields: { ...catalogChangedFieldsAr, ...showcaseChangedFieldsAr },
 } as const;

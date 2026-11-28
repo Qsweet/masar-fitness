@@ -24,6 +24,8 @@ export const ADMIN_ROUTES = {
   plansNew: `${ADMIN_PATH}/sales/plans/new`,
   promotions: `${ADMIN_PATH}/sales/promotions`,
   promotionsNew: `${ADMIN_PATH}/sales/promotions/new`,
+  showcase: `${ADMIN_PATH}/sales/offers`,
+  showcaseNew: `${ADMIN_PATH}/sales/offers/new`,
   salesSettings: `${ADMIN_PATH}/sales/settings`,
   content: `${ADMIN_PATH}/content`,
   contentTexts: `${ADMIN_PATH}/content/texts`,
@@ -81,6 +83,11 @@ export function promotionPath(id: string): string {
 /** صفحة تأكيد تغيير حالة عرض؛ الإجراء في `?to=`. */
 export function promotionStatusPath(id: string): string {
   return `${promotionPath(id)}/status`;
+}
+
+/** عرض واجهة واحد: نموذجه ومعاينته. */
+export function showcaseOfferPath(id: string): string {
+  return `${ADMIN_ROUTES.showcase}/${id}`;
 }
 
 /** إعداد منظَّم واحد (‎/admin/content/settings/club.hours‎). */

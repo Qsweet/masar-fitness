@@ -123,7 +123,7 @@ describe("أقسام الرئيسية", () => {
 
   it("الإلزامي لا يُخفى", () => {
     const items = all.map((item) => (item.id === "contact" ? { ...item, visible: false } : item));
-    expect(reasons(checkSections({ friendsOffer: false, items }))).toEqual([
+    expect(reasons(checkSections({ items }))).toEqual([
       "items.13.visible:settings.section_required",
     ]);
   });

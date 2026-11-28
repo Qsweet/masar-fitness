@@ -46,6 +46,7 @@ export const auditAr = {
     content_slide: "شريحة",
     media_asset: "صورة",
     tracking_integration: "إعداد الربط",
+    showcase_offer: "عرض واجهة",
   },
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",

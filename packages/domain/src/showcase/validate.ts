@@ -2,8 +2,8 @@ import { isInScope, type PromotionScope } from "../commerce/pricing/promotion";
 import { normalizeSlideText } from "../content/slider/text";
 import { parseSchedule } from "../content/slider/schedule";
 import { CONTENT_LOCALES, type ContentLocale } from "../content/locale";
-import { IssueList, parseWholeNumber, type Validated } from "../field-input";
-import { err, ok } from "../result";
+import { parseWholeNumber } from "../field-input";
+import { err, ok, type Result } from "../result";
 import {
   SHOWCASE_BADGE_LIMIT,
   SHOWCASE_DESCRIPTION_LIMIT,
@@ -20,6 +20,32 @@ import { SHOWCASE_CTA_KINDS, type ShowcaseCtaKind, type ShowcaseOfferContent } f
  * وحده (باقة، عرض تسعير تلقائي يشملها، صورة من المكتبة)، ثم القواعد المترابطة. كل الأخطاء معًا.
  */
 type Localized = Readonly<Record<ContentLocale, string>>;
+
+/** خطأ حقل بسببه، وما يُملأ في نصه (حد الطول، قاعدة التدقيق). */
+export interface ShowcaseIssue {
+  readonly field: string;
+  readonly reason: string;
+  readonly detail?: string;
+}
+
+/** أول سبب لكل حقل. */
+class IssueList {
+  readonly #issues: ShowcaseIssue[] = [];
+
+  add(field: string, reason: string, detail?: string): void {
+    if (!this.#issues.some((issue) => issue.field === field)) {
+      this.#issues.push(detail === undefined ? { field, reason } : { field, reason, detail });
+    }
+  }
+
+  get all(): readonly ShowcaseIssue[] {
+    return this.#issues;
+  }
+
+  get empty(): boolean {
+    return this.#issues.length === 0;
+  }
+}
 
 export interface ShowcaseOfferInput {
   readonly title: Localized;
@@ -69,7 +95,7 @@ function localizedText(input: ShowcaseOfferInput, field: TextField, issues: Issu
     if (value.ok) {
       result[locale] = value.value;
     } else {
-      issues.add(`${field}.${locale}`, value.error.reason);
+      issues.add(`${field}.${locale}`, value.error.reason, value.error.detail);
     }
   }
   return result;
@@ -170,7 +196,7 @@ function windowOf(input: ShowcaseOfferInput, timeZone: string, issues: IssueList
 export function validateShowcaseOffer(
   input: ShowcaseOfferInput,
   refs: ShowcaseReferences,
-): Validated<ShowcaseOfferContent> {
+): Result<ShowcaseOfferContent, readonly ShowcaseIssue[]> {
   const issues = new IssueList();
   const cta = SHOWCASE_CTA_KINDS.find((kind) => kind === input.cta);
   const text = texts(input, cta, issues);

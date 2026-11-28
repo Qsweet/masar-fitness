@@ -75,6 +75,11 @@ const TRACKING_SITE_SPEC = /[\\/]tracking-site\.spec\.ts$/;
  * يقرأ الموقع، يغيّر التواصل والأوقات والأسئلة والصفحة القانونية وينشرها ثم يعيدها إلى الافتراضي.
  */
 const SITE_SETTINGS_SPEC = /[\\/]site-settings\.spec\.ts$/;
+/**
+ * قسم العروض على نادي الموقع العام (القرار 117): مشروع أخير بعد إعدادات الموقع، ينشئ عروضًا ويعرض
+ * تسعيرها ثم يخفيها ويؤرشف عرض تسعيره، فلا يرى غيره من المشاريع عرضًا ولا خصمًا.
+ */
+const SHOWCASE_SPEC = /[\\/]showcase\.spec\.ts$/;
 /** اللوحة مغلقة صراحةً: مفتاح من بيئة الصدفة لا يفتحها على الخوادم التي تثبت أنها مغلقة. */
 const ADMIN_OFF = { ADMIN_SECRET_KEY: "" };
 /** الدفع مغلق صراحةً: متغير من بيئة الصدفة لا يضبط مزوّدًا على الخادمين الأولين. */
@@ -91,6 +96,7 @@ const OWN_PROJECT_SPECS = [
   SLIDER_KIT_SPEC,
   TRACKING_SITE_SPEC,
   SITE_SETTINGS_SPEC,
+  SHOWCASE_SPEC,
   PUBLIC_TEXT_SPEC,
   PLAN_PICKER_SPEC,
   PLAN_PICKER_CHECKOUT_SPEC,
@@ -273,6 +279,12 @@ export default defineConfig({
       testMatch: SITE_SETTINGS_SPEC,
       dependencies: ["tracking-site"],
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: ADMIN_URL },
+    },
+    {
+      name: "showcase",
+      testMatch: SHOWCASE_SPEC,
+      dependencies: ["site-settings"],
+      use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
     },
   ],
   webServer: [

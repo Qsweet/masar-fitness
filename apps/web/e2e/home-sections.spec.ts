@@ -153,9 +153,7 @@ test.describe("بطاقات الأسعار", () => {
     }
   });
 
-  test("عرض الأصدقاء عرضُ واجهة مخفي حتى يُظهره المالك: لا قسم عروض ولا سعره", async ({
-    page,
-  }) => {
+  test("عرض الأصدقاء عرضُ واجهة مخفي حتى يُظهره المالك: لا قسم عروض ولا سعره", async ({ page }) => {
     for (const path of ["/", "/memberships"]) {
       await page.goto(path);
       await expect(page.locator("#offers")).toHaveCount(0);

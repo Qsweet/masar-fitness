@@ -20,6 +20,11 @@
     translate 320ms var(--ease);
 }
 
+/* بلا صورة: الجسم يملأ البطاقة كلها، فيستقر السعر والزر في أسفلها كجاراتها في الشبكة */
+.card:not(.withImage) {
+  grid-template-rows: 1fr;
+}
+
 .card:dir(ltr) {
   background:
     radial-gradient(110% 70% at 0% 0%, var(--yellow-soft), transparent 60%),

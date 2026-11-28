@@ -365,3 +365,22 @@ Refund:     requested → approved → processing → completed
 - `order_tracking_guard_update` (‏`CREATE OR REPLACE`) يضيف `obref` إلى المعرّفات التي يشترط التفريغ تصفيرها، و`purgeExpiredTracking` يصفّره. `oppref` داخل اللمستين فتُسقطه `tracking_scrub_touch` كبقية معرّفات النقر.
 - ترحيل `20261206090000_tracking_oppref` (مراجعة القرار 93): عمود `order_tracking.oppref` (كوكي `__oppref` بموافقة الإعلانات)، وقيد `order_tracking_oppref_shape` (1–512 محرفًا بلا محارف تحكم)، والـtrigger يضيفه إلى المعرّفات، والتفريغ يصفّره.
 - `config` لـOpenAI: `pixelId` (‏`^[A-Za-z0-9_-]{6,64}$`) و`sendHashedPhone` و`aamDisabled` (تأكيد إطفاء المطابقة المتقدمة الآلية، شرط التفعيل)؛ المفتاح في `secret_enc` كبقية المنصات الخادمية.
+
+## 17. عروض الواجهة (ترحيل `20261208090000_showcase_offers`، القرارات 116–118)
+
+جدول `showcase_offers`: عرض للموقع العام **بلا سعر مخزَّن**. الأعمدة: النادي، العنوان والوصف والشارة ورسالة واتساب بلغتين، `image_asset_id` (صورة المكتبة، اختيارية)، `cta` (`showcase_cta`: `buy` أو `whatsapp`)، `product_id` و`promotion_id` (اختياريان)، `show_price`، `group_size`، `starts_at`/`ends_at`، `sort_order`، `visible`، و`updated_at` رمز القفل المتفائل. المفاتيح الأربعة FK RESTRICT.
+
+| القيد                                 | الشرط                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `showcase_offers_title_shape`         | العنوان باللغتين 1..80 بعد التشذيب                                                         |
+| `showcase_offers_text_limits`         | الوصف ≤ 280، الشارة ≤ 24، الرسالة ≤ 300                                                    |
+| `showcase_offers_cta_shape`           | الشراء لباقة وبلا رسالة؛ واتساب برسالة باللغتين                                            |
+| `showcase_offers_window_shape`        | المربوط بعرض تسعير لباقة وبلا نافذة خاصة (نافذته نافذة العرض)؛ غيره ببداية، والنهاية بعدها |
+| `showcase_offers_price_shape`         | السعر يحتاج باقة؛ عدد الأشخاص 2..20 مع السعر وحده                                          |
+| `showcase_offers_sort_range`          | 0..999                                                                                     |
+| محفّز `showcase_offers_forbid_delete` | لا حذف (`showcase_offer_delete_forbidden`)؛ البديل الإخفاء                                 |
+
+- `audit_logs_entity_type_known` يقبل `showcase_offer`.
+- الترحيل يدرج لكل نادٍ قائم عرض الأصدقاء مخفيًّا بلا سعر (القرار 118).
+- الظهور العام يُحسب ولا يُخزَّن: `visible`، والنافذة (الخاصة أو نافذة عرض التسعير بحالته الفعّالة)، ثم عرض سعر السلة (`priceShowcaseOffer`).
+- `resetCommerceTables` يفرّغه، و`assetUsage` يعدّه.

@@ -64,16 +64,61 @@ test("بالحركة: لا شيء في الشاشة مخفي عند التحمي
   await expect(page.locator(`${GOALS} > li`).first()).toHaveCSS("opacity", "0");
 
   await page.locator("#goals").scrollIntoViewIfNeeded();
-  await expect(goals).toHaveAttribute("data-reveal-state", "shown");
+  await expect(goals).toHaveAttribute("data-reveal-state", /^(shown|done)$/);
   for (const card of await page.locator(`${GOALS} > li`).all()) {
     await expect(card).toHaveCSS("opacity", "1");
     await expect(card).toHaveCSS("transform", "none");
   }
-  // مرة واحدة: العودة إلى أعلى الصفحة ثم النزول لا تعيد الإخفاء
+  // بعد انتهاء الانتقال يستقر (done)، والعودة إلى أعلى الصفحة لا تعيد الإخفاء
+  await expect(goals).toHaveAttribute("data-reveal-state", "done");
   await page.evaluate(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   });
-  await expect(goals).toHaveAttribute("data-reveal-state", "shown");
+  await expect(goals).toHaveAttribute("data-reveal-state", "done");
+});
+
+test("حاوية بطاقات أطول من الشاشة بمرات تظهر أيضًا (العتبة صفر، لا نسبة من مساحتها)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  // أطول شبكة بطاقات في الصفحة، ثم شاشة أقصر منها باثنتي عشرة مرة: نسبة 10% من مساحتها لا تُبلغ أبدًا
+  const tallest = await page.locator("[data-reveal='stagger']").evaluateAll((grids) => {
+    const heights = grids.map((grid) => grid.getBoundingClientRect().height);
+    const height = Math.max(...heights);
+    return { index: heights.indexOf(height), height };
+  });
+  await page.setViewportSize({ width: 390, height: Math.floor(tallest.height / 12) });
+  await page.reload({ waitUntil: "networkidle" });
+  const grid = page.locator("[data-reveal='stagger']").nth(tallest.index);
+  await expect(grid).toHaveAttribute("data-reveal-state", "pending");
+  const ratio = await grid.evaluate(
+    (element) => element.getBoundingClientRect().height / innerHeight,
+  );
+  expect(ratio).toBeGreaterThan(9);
+  await grid.locator(":scope > *").first().scrollIntoViewIfNeeded();
+  await expect(grid).toHaveAttribute("data-reveal-state", /^(shown|done)$/);
+  await expect(grid.locator(":scope > *").first()).toHaveCSS("opacity", "1");
+});
+
+test("بعد الظهور تعود للبطاقة انتقالات تحويمها هي: بلا تأخير التتابع، وبظلّها", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const cards = page.locator("#services [data-reveal='stagger']");
+  await cards.scrollIntoViewIfNeeded();
+  await expect(cards).toHaveAttribute("data-reveal-state", "done");
+  const transitions = await cards.locator(":scope > *").evaluateAll((items) =>
+    items.map((item) => {
+      const style = getComputedStyle(item);
+      return { delay: style.transitionDelay, property: style.transitionProperty };
+    }),
+  );
+  expect(transitions.length).toBeGreaterThan(1);
+  for (const transition of transitions) {
+    expect(transition.delay.split(", ").every((delay) => delay === "0s")).toBe(true);
+    expect(transition.property).toContain("box-shadow");
+  }
 });
 
 test("العدّ التصاعدي: يبدأ عند دخول الشريط، والقارئ يسمع النهائي، وينتهي بالنص كما كتبه الخادم", async ({
@@ -86,8 +131,11 @@ test("العدّ التصاعدي: يبدأ عند دخول الشريط، وا�
   await expect(reviews).toHaveAttribute("data-counting", "");
   await expect(reviews).toHaveAttribute("aria-label", "1,841");
   await expect(reviews).toHaveAttribute("role", "img");
-  // السنة ثابتة: لا تُعدّ من الصفر
+  await expect(reviews.locator("[data-countup-live]")).toHaveAttribute("aria-hidden", "true");
+  // السنة والتقييم ثابتان: لا يُعدّان (لا «2.0» عابرة بجانب أربع نجوم ونصف)
   await expect(page.locator("#stats dd").first()).toContainText("2018");
+  expect(await page.locator("#stats [data-countup]").count()).toBe(2);
+  await expect(page.locator("#stats dd").nth(1)).toContainText("4.5");
   await expect(reviews).not.toHaveAttribute("data-counting", "");
   await expect(reviews).toHaveText("1,841");
   expect(await reviews.getAttribute("role")).toBeNull();

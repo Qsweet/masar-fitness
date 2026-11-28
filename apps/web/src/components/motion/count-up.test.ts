@@ -96,14 +96,17 @@ describe("readCountTarget", () => {
 });
 
 describe("runCountUp", () => {
-  it("أثناء العدّ: القارئ يسمع النهائي وحده، والعرض محجوز بالنص النهائي، والحي يتصاعد", () => {
+  it("أثناء العدّ: القارئ يسمع النهائي وحده، ونص الخادم باقٍ في مكانه لم يُمس، وطبقة حية تتصاعد", () => {
     const element = numberElement("1,841", { "data-countup": "", "data-countup-to": "1841" });
+    const serverText = element.firstChild;
     const timer = manualClock();
     runCountUp(element, timer.clock);
+    expect(element.firstChild).toBe(serverText);
+    expect(serverText?.textContent).toBe("1,841");
+    expect(element.querySelector("[data-countup-live]")?.getAttribute("aria-hidden")).toBe("true");
     expect(element.getAttribute("role")).toBe("img");
     expect(element.getAttribute("aria-label")).toBe("1,841");
     expect(element.hasAttribute("data-counting")).toBe(true);
-    expect(element.querySelector("[data-countup-ghost]")?.textContent).toBe("1,841");
     expect(element.querySelector("[data-countup-live]")?.textContent).toBe("0");
     timer.advance(COUNT_UP_DURATION_MS / 2);
     const mid = element.querySelector("[data-countup-live]")?.textContent ?? "";
@@ -111,7 +114,7 @@ describe("runCountUp", () => {
     expect(mid).not.toBe("1,841");
   });
 
-  it("في النهاية يعود العنصر نصًّا كما كتبه الخادم، بلا سمات مؤقتة", () => {
+  it("في النهاية تُزال الطبقة والسمات المؤقتة، ونص الخادم هو نفسه", () => {
     const element = numberElement("4.5", {
       "data-countup": "",
       "data-countup-to": "4.5",

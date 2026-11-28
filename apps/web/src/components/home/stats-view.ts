@@ -14,7 +14,7 @@ export interface StatView {
   readonly label: string;
   /** الرقم كما يُكتب في HTML: القيمة النهائية */
   readonly text: string;
-  /** هدف العدّ التصاعدي، أو null لرقم ثابت (السنة لا تُعدّ من الصفر) */
+  /** هدف العدّ التصاعدي، أو null لرقم ثابت (السنة لا تُعدّ من الصفر، والتقييم لا يُعرض بقيمة عابرة) */
   readonly count: { readonly to: number; readonly decimals: number } | null;
   readonly prefix: string;
   readonly suffix: string;
@@ -47,7 +47,8 @@ export function statViews(dictionary: Dictionary, rating: RatingView): StatView[
       id: "rating",
       label: stats.rating,
       text: rating.value,
-      count: { to: GOOGLE_RATING.tenths / TENTHS, decimals: 1 },
+      // التقييم بجانب نجومه: قيمة عابرة («2.0» بجوار أربع نجوم ونصف) كانت ستعرض تقييمًا غير صحيح
+      count: null,
       ...plain,
       fromGoogle: true,
     },

@@ -41,8 +41,10 @@ function page(): {
 function environment(overrides: Partial<RevealEnvironment> = {}) {
   const observed = new Set<Element>();
   let callback: (entries: readonly IntersectionObserverEntry[]) => void = () => undefined;
-  const createObserver = vi.fn<RevealEnvironment["createObserver"]>((run) => {
+  const options: IntersectionObserverInit[] = [];
+  const createObserver = vi.fn<RevealEnvironment["createObserver"]>((run, init) => {
     callback = run;
+    options.push(init);
     return {
       observe: (element) => observed.add(element),
       unobserve: (element) => observed.delete(element),
@@ -54,6 +56,7 @@ function environment(overrides: Partial<RevealEnvironment> = {}) {
   const onCountUp = vi.fn<(element: Element) => void>();
   return {
     observed,
+    options,
     onCountUp,
     createObserver,
     env: {
@@ -81,7 +84,7 @@ describe("startReveal", () => {
     const { above, below, grid } = page();
     const context = environment();
     startReveal(document, context.env);
-    expect(above.getAttribute(STATE_ATTRIBUTE)).toBe("shown");
+    expect(above.getAttribute(STATE_ATTRIBUTE)).toBe("done");
     expect(below.getAttribute(STATE_ATTRIBUTE)).toBe("pending");
     expect(grid.getAttribute(STATE_ATTRIBUTE)).toBe("pending");
     expect(context.observed.has(above)).toBe(false);
@@ -118,6 +121,55 @@ describe("startReveal", () => {
     expect(below.hasAttribute(STATE_ATTRIBUTE)).toBe(false);
     expect(counter.textContent).toBe("60");
     expect(context.onCountUp).not.toHaveBeenCalled();
+  });
+
+  it("العتبة صفر: حاوية أطول من الشاشة بمرات تظهر عند أول تقاطع (نسبة من مساحتها لا تُبلغ أبدًا)", () => {
+    const { grid } = page();
+    const context = environment();
+    startReveal(document, context.env);
+    expect(context.options[0]?.threshold).toBe(0);
+    // حاوية بارتفاع 8000px في شاشة 700px: نسبة التقاطع القصوى أقل من 0.1، والمراقب يبلّغ بالتقاطع وحده
+    context.enter(grid);
+    expect(grid.getAttribute(STATE_ATTRIBUTE)).toBe("shown");
+  });
+
+  it("بعد انتهاء الانتقال يستقر العنصر (done) فتسقط قاعدة الانتقال، والحاوية المتتابعة بعد آخر أبنائها", () => {
+    const { below, grid } = page();
+    const context = environment();
+    startReveal(document, context.env);
+    context.enter(below);
+    const end = (target: Element, propertyName: string) => {
+      const event = new Event("transitionend", { bubbles: true });
+      Object.assign(event, { propertyName });
+      target.dispatchEvent(event);
+    };
+    end(below, "transform");
+    expect(below.getAttribute(STATE_ATTRIBUTE)).toBe("shown");
+    end(below, "opacity");
+    expect(below.getAttribute(STATE_ATTRIBUTE)).toBe("done");
+
+    context.enter(grid);
+    const [firstCard, lastCard] = Array.from(grid.children);
+    if (firstCard === undefined || lastCard === undefined) {
+      throw new Error("grid needs two cards");
+    }
+    end(firstCard, "opacity");
+    expect(grid.getAttribute(STATE_ATTRIBUTE)).toBe("shown");
+    end(lastCard, "opacity");
+    expect(grid.getAttribute(STATE_ATTRIBUTE)).toBe("done");
+  });
+
+  it("إعادة تشغيل الأثر (الوضع الصارم): ما علّقه التشغيل الأول يُرصد من جديد ولا يبقى مخفيًا", () => {
+    const { below } = page();
+    const first = environment();
+    const stop = startReveal(document, first.env);
+    expect(below.getAttribute(STATE_ATTRIBUTE)).toBe("pending");
+    stop();
+    const second = environment();
+    startReveal(document, second.env);
+    expect(second.observed.has(below)).toBe(true);
+    second.enter(below);
+    expect(below.getAttribute(STATE_ATTRIBUTE)).toBe("shown");
   });
 
   it("إعادة التشغيل (تنقل داخل التطبيق) لا تعيد إخفاء ما ظهر، والإيقاف يفصل المراقب", () => {

@@ -1,6 +1,6 @@
 /**
- * عدّ تصاعدي لرقم معروض (القرار S12). القيمة النهائية مكتوبة في HTML من الخادم؛ هذه الوحدة تستبدل النص
- * مؤقتًا في المتصفح فقط، مرة واحدة حين يدخل الرقم الشاشة، ثم تعيده كما كان. بلا مكتبة.
+ * عدّ تصاعدي لرقم معروض (القرار S12). القيمة النهائية مكتوبة في HTML من الخادم ولا تُستبدل؛ هذه الوحدة
+ * تضع فوقها طبقة حية مؤقتة في المتصفح فقط، مرة واحدة حين يدخل الرقم الشاشة، ثم تزيلها. بلا مكتبة.
  */
 export const COUNT_UP_ATTRIBUTE = "data-countup";
 const TO_ATTRIBUTE = "data-countup-to";
@@ -57,16 +57,10 @@ export interface CountClock {
   readonly requestFrame: (callback: () => void) => void;
 }
 
-function span(document: Document, role: "ghost" | "live", text: string): HTMLSpanElement {
-  const element = document.createElement("span");
-  element.setAttribute(`data-countup-${role}`, "");
-  element.textContent = text;
-  return element;
-}
-
 /**
- * يشغّل العدّ على عنصر. أثناءه: العنصر صورة باسم القيمة النهائية (قارئ الشاشة يقرأ النهائي وحده)، وفيه
- * نسخة مخفية بالنص النهائي تحجز العرض (فلا انزياح) ونسخة حية تتغير. في النهاية يعود العنصر نصًّا كما كان.
+ * يشغّل العدّ على عنصر. نص العنصر (الذي يملكه React) لا يُمس: تُضاف فوقه طبقة حية مخفية عن قارئ الشاشة
+ * تتغير وحدها، والنص النهائي تحتها شفاف يحجز العرض (فلا انزياح). أثناء العدّ العنصر صورة باسم القيمة
+ * النهائية، فيسمع القارئ النهائي وحده. في النهاية تُزال الطبقة والسمات المؤقتة.
  */
 export function runCountUp(element: Element, clock: CountClock): void {
   const target = readCountTarget(element);
@@ -74,16 +68,19 @@ export function runCountUp(element: Element, clock: CountClock): void {
   if (target === null || final === "" || element.hasAttribute(COUNTING_ATTRIBUTE)) {
     return;
   }
-  const live = span(element.ownerDocument, "live", formatCount(0, target.decimals));
+  const live = element.ownerDocument.createElement("span");
+  live.setAttribute("data-countup-live", "");
+  live.setAttribute("aria-hidden", "true");
+  live.textContent = formatCount(0, target.decimals);
   element.setAttribute(COUNTING_ATTRIBUTE, "");
   element.setAttribute("role", "img");
   element.setAttribute("aria-label", final);
-  element.replaceChildren(span(element.ownerDocument, "ghost", final), live);
+  element.append(live);
   const startedAt = clock.now();
   const frame = (): void => {
     const progress = (clock.now() - startedAt) / COUNT_UP_DURATION_MS;
     if (progress >= 1) {
-      element.textContent = final;
+      live.remove();
       element.removeAttribute(COUNTING_ATTRIBUTE);
       element.removeAttribute("role");
       element.removeAttribute("aria-label");

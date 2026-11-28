@@ -91,10 +91,9 @@ test("المحرر لا يرى شيئًا من المبيعات: لا تنقل،
   const order = await seedPendingOrder(db, plan);
   const editor = await newStaff(db, club, { role: "editor", withTotp: true });
   await signIn(page, editor);
-  const { contentTexts, contentSlider, contentSettings, contentMedia, contentPublishing, account } =
-    TEXT.nav;
-  const content = [contentTexts, contentSlider, contentSettings, contentMedia, contentPublishing];
-  expect(await navLinks(page)).toEqual([...content, account]);
+  const nav = TEXT.nav;
+  const content = [nav.contentTexts, nav.contentSlider, nav.contentSettings, nav.contentMedia];
+  expect(await navLinks(page)).toEqual([...content, nav.contentPublishing, nav.account]);
   for (const path of [
     "/admin/sales",
     ORDERS,

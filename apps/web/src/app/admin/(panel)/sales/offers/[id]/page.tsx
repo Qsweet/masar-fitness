@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ShowcaseForm } from "@/components/admin/sales/showcase-form";
 import { ShowcasePreviewStage } from "@/components/admin/sales/showcase-preview";
 import { ShowcaseStateBadge } from "@/components/admin/sales/showcase-table";
-import { Notice, noticeText, PageHeader } from "@/components/admin/ui/kit";
+import { Alert, Notice, noticeText, PageHeader } from "@/components/admin/ui/kit";
 import { SettingsSection } from "@/components/admin/ui/section";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
@@ -51,6 +51,9 @@ export default async function ShowcaseOfferPage(props: PageProps<"/admin/sales/o
         back={{ href: ADMIN_ROUTES.showcase, label: text.title }}
       />
       <Notice text={noticeText((await props.searchParams).done, dictionary)} />
+      {row.state === "not_applied" ? (
+        <Alert tone="warning">{text.stateHints.not_applied}</Alert>
+      ) : null}
       <SettingsSection title={text.preview.title} description={text.preview.lead} flush>
         <ShowcasePreviewStage
           previews={previews}

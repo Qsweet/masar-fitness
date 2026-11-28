@@ -21,10 +21,10 @@ import { getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { pageMetadata } from "@/server/metadata";
 import { siteIdentity } from "@/server/site-identity";
-import { membershipsGraph } from "@/server/structured-data-pages";
+import { membershipsGraph, type ShowcaseOfferData } from "@/server/structured-data-pages";
 import styles from "./memberships.module.css";
 import { getSiteContent } from "@/server/content/site-content";
-import { getShowcaseViews } from "@/server/showcase";
+import { getShowcaseOfferData, getShowcaseViews } from "@/server/showcase";
 
 const PATH = ROUTES.memberships;
 
@@ -46,14 +46,19 @@ export async function generateMetadata({
 }
 
 /** القائمة في البيانات المنظَّمة هي الباقات المعروضة نفسها بترتيبها، بنصوص الصفحة المحلولة. */
-function structuredData(locale: Locale, dictionary: Dictionary, plans: readonly MembershipPlan[]) {
+function structuredData(
+  locale: Locale,
+  dictionary: Dictionary,
+  plans: readonly MembershipPlan[],
+  offers: readonly ShowcaseOfferData[],
+) {
   const page = {
     path: PATH,
     title: dictionary.meta.membershipsTitle,
     description: dictionary.meta.membershipsDescription,
     crumbs: membershipsCrumbs(dictionary),
   };
-  return membershipsGraph(siteIdentity(locale, dictionary.club.name), page, plans);
+  return membershipsGraph(siteIdentity(locale, dictionary.club.name), page, plans, offers);
 }
 
 export default async function MembershipsPage({ params }: PageProps<"/[locale]/memberships">) {
@@ -106,7 +111,9 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         </section>
       ) : null}
       {checkoutEnabled ? <Payment dictionary={dictionary} /> : null}
-      <JsonLd data={structuredData(locale, dictionary, plans)} />
+      <JsonLd
+        data={structuredData(locale, dictionary, plans, await getShowcaseOfferData(locale))}
+      />
     </PageShell>
   );
 }

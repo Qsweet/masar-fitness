@@ -7,6 +7,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
 import { isCheckoutEnabled } from "./checkout/flag";
 import { getDb } from "./db";
+import type { ShowcaseOfferData } from "./structured-data-pages";
 import { logger } from "./logger";
 
 /**
@@ -46,4 +47,23 @@ export async function getShowcaseViews(
     checkoutEnabled: isCheckoutEnabled(),
     now,
   });
+}
+
+/** عروض الواجهة السارية بسعر معروض لباقة، للبيانات المنظَّمة بأرقامها الحقيقية لا بنصوص البطاقة. */
+export async function getShowcaseOfferData(locale: Locale): Promise<ShowcaseOfferData[]> {
+  const { offers } = await getShowcase();
+  return offers.flatMap(({ record, quote }) =>
+    record.product === null || quote === null || !record.content.showPrice
+      ? []
+      : [
+          {
+            id: record.id,
+            name: record.content.title[locale],
+            planSlug: record.product.slug,
+            planName: record.product.name[locale],
+            total: quote.total,
+            endsAt: record.window?.endsAt ?? null,
+          },
+        ],
+  );
 }

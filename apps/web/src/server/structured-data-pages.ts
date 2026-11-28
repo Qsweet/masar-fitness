@@ -1,4 +1,4 @@
-import { majorAmount, type MembershipPlan } from "@masar/domain";
+import { majorAmount, type MembershipPlan, type Money } from "@masar/domain";
 import { articlePath, planPath } from "@/config/routes";
 import type { Crumb } from "@/content/blog/crumbs";
 import type { JsonObject } from "./json-ld";
@@ -61,6 +61,7 @@ function graphOf(
   page: PageInput,
   type: "WebPage" | "CollectionPage",
   extra: JsonObject = {},
+  more: readonly JsonObject[] = [],
 ): JsonObject {
   const { node, breadcrumbId } = pageNode(identity, page, type, extra);
   return {
@@ -70,6 +71,7 @@ function graphOf(
       websiteNode(identity),
       organizationNode(identity),
       breadcrumbNode(identity, breadcrumbId, page.crumbs),
+      ...more,
     ],
   };
 }
@@ -99,17 +101,58 @@ function itemList(identity: SiteIdentity, page: PageInput, items: readonly Liste
   } satisfies JsonObject;
 }
 
-/** صفحة الاشتراكات: الباقات المعروضة للبيع بترتيب ظهورها، كل منها برابط صفحته. */
+/** عرض واجهة سارٍ بسعر معروض لباقة (القرار 117): سعره من عرض سعر السلة ونهايته الحقيقية. */
+export interface ShowcaseOfferData {
+  readonly id: string;
+  readonly name: string;
+  readonly planSlug: string;
+  readonly planName: string;
+  readonly total: Money;
+  readonly endsAt: Date | null;
+}
+
+/**
+ * عرض الواجهة Offer للباقة بالسعر المعروض في بطاقته، و`priceValidUntil` نهايته الحقيقية (اللحظة نفسها
+ * التي يتوقف فيها الخصم). بلا نهاية لا تاريخ.
+ */
+function showcaseOfferNode(identity: SiteIdentity, page: PageInput, offer: ShowcaseOfferData) {
+  const url = absolute(identity, page.path);
+  return {
+    "@type": "Offer",
+    "@id": `${url}#offer-${offer.id}`,
+    name: offer.name,
+    url: `${url}#offers`,
+    price: majorAmount(offer.total.amountMinor),
+    priceCurrency: offer.total.currency,
+    availability: IN_STOCK,
+    ...(offer.endsAt === null ? {} : { priceValidUntil: offer.endsAt.toISOString() }),
+    itemOffered: {
+      "@type": "Product",
+      name: offer.planName,
+      url: absolute(identity, planPath(offer.planSlug)),
+    },
+    seller: { "@id": ids(identity.origin).organization },
+  } satisfies JsonObject;
+}
+
+/** صفحة الاشتراكات: الباقات المعروضة للبيع بترتيب ظهورها، كل منها برابط صفحته، وعروض الواجهة بسعرها. */
 export function membershipsGraph(
   identity: SiteIdentity,
   page: PageInput,
   plans: readonly MembershipPlan[],
+  offers: readonly ShowcaseOfferData[] = [],
 ): JsonObject {
   const items = plans.map((plan) => ({
     name: plan.name[identity.locale],
     path: planPath(plan.slug),
   }));
-  return graphOf(identity, page, "CollectionPage", { mainEntity: itemList(identity, page, items) });
+  return graphOf(
+    identity,
+    page,
+    "CollectionPage",
+    { mainEntity: itemList(identity, page, items) },
+    offers.map((offer) => showcaseOfferNode(identity, page, offer)),
+  );
 }
 
 /** فهرس المدونة: المقالات الظاهرة بهذه اللغة بترتيب الفهرس. */

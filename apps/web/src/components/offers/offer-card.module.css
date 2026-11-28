@@ -169,11 +169,6 @@
   text-decoration-thickness: 2px;
 }
 
-.each {
-  color: var(--text);
-  font-weight: var(--weight-medium);
-}
-
 .vat,
 .ends {
   color: var(--muted);
@@ -250,8 +245,9 @@
   white-space: nowrap;
 }
 
-/* انتهى العرض والصفحة مفتوحة: يبقى ظاهرًا بعلامة «انتهى» بلا زر حتى الطلب التالي */
-.card[data-ended] .action {
+/* انتهى العرض والصفحة مفتوحة: يبقى ظاهرًا بعلامة «انتهى» بلا سعر ولا زر حتى الطلب التالي */
+.card[data-ended] .action,
+.card[data-ended] .price {
   display: none;
 }
 

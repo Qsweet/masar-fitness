@@ -8,8 +8,10 @@
   margin-inline: auto;
 }
 
+/* البطاقات بارتفاعها الطبيعي: بطاقة نص وحده لا تمتد فراغًا لتجاري بطاقة بصورة (المراجعة L7) */
 .rail {
   display: grid;
+  align-items: start;
   gap: 1rem;
   margin: 0;
   padding: 0;

@@ -108,7 +108,8 @@ export interface ShowcaseOfferData {
   readonly planSlug: string;
   readonly planName: string;
   readonly total: Money;
-  readonly endsAt: Date | null;
+  /** آخر يوم يسري فيه السعر (‎YYYY-MM-DD‎ على تقويم النادي)، أو null لعرض بلا نهاية. */
+  readonly validUntil: string | null;
 }
 
 /**
@@ -125,7 +126,7 @@ function showcaseOfferNode(identity: SiteIdentity, page: PageInput, offer: Showc
     price: majorAmount(offer.total.amountMinor),
     priceCurrency: offer.total.currency,
     availability: IN_STOCK,
-    ...(offer.endsAt === null ? {} : { priceValidUntil: offer.endsAt.toISOString() }),
+    ...(offer.validUntil === null ? {} : { priceValidUntil: offer.validUntil }),
     itemOffered: {
       "@type": "Product",
       name: offer.planName,

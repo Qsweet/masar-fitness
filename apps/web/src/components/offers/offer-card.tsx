@@ -41,7 +41,6 @@ function Price({
           </del>
         </p>
       )}
-      {price.perPerson === undefined ? null : <p className={styles.each}>{price.perPerson}</p>}
       <p className={styles.vat}>{labels.vat}</p>
     </div>
   );
@@ -77,7 +76,7 @@ function Timing({
       <p className={styles.ends}>
         <Icon name="clock" />
         <span>
-          {countdown.endsText} <span className={styles.zone}>({labels.timeZoneNote})</span>
+          {countdown.endsText} <span className={styles.zone}>({countdown.zoneNote})</span>
         </span>
       </p>
     </div>

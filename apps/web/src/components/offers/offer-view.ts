@@ -2,8 +2,8 @@ import type { LiveShowcaseOffer } from "@masar/db";
 import {
   countdownParts,
   countdownUrgency,
+  formatZonedDateTime,
   remainingMs,
-  showcasePrice,
   type CountdownParts,
   type CountdownUrgency,
   type SlideImage,
@@ -11,7 +11,6 @@ import {
 import type { PurchaseLink } from "@/components/plans/plan-view";
 import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
-import { countText } from "@/i18n/count";
 import { formatDateTime } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
@@ -30,13 +29,19 @@ export interface OfferCountdownView {
   readonly urgency: CountdownUrgency;
   /** «ينتهي في 5 ديسمبر 2026، 9:00 م»: نص ثابت يقرؤه قارئ الشاشة. */
   readonly endsText: string;
+  /** منطقة النادي: يحسب بها المتصفح «اليوم» و«غدًا». */
+  readonly timeZone: string;
+  /** «بتوقيت الرياض» لمنطقة الرياض، وإلا «بتوقيت النادي». */
+  readonly zoneNote: string;
 }
 
 export interface OfferPriceView {
   readonly total: MoneyParts;
-  /** السعر قبل الخصم حين يخفضه العرض («بدل ~~1,000 ر.س~~»). */
+  /**
+   * سعر القائمة مشطوبًا حين يخفضه عرض التسعير المربوط وحده («بدل ~~1,000 ر.س~~»). العرض غير المربوط
+   * لا يُشطب له سعر: خصم آخر في السلة نهايته ليست نهاية هذه البطاقة (المراجعة M2).
+   */
   readonly was: MoneyParts | undefined;
-  readonly perPerson: string | undefined;
 }
 
 export interface ShowcaseOfferView {
@@ -56,28 +61,20 @@ export interface OfferViewContext {
   readonly contact: ClubContact;
   readonly checkoutEnabled: boolean;
   readonly now: Date;
+  /** منطقة النادي (`clubs.timezone`). */
+  readonly timeZone: string;
 }
 
-function priceView(entry: LiveShowcaseOffer, context: OfferViewContext): OfferPriceView | null {
+function priceView(entry: LiveShowcaseOffer, locale: Locale): OfferPriceView | null {
   const { quote, record } = entry;
   if (quote === null || !record.content.showPrice) {
     return null;
   }
-  const { locale, dictionary } = context;
-  const price = showcasePrice(quote.list, quote.total, record.content.groupSize);
-  const each = price.perPerson === null ? null : moneyParts(price.perPerson, locale);
-  const count = record.content.groupSize ?? 0;
+  const reduced =
+    record.content.promotionId !== null && quote.list.amountMinor > quote.total.amountMinor;
   return {
-    total: moneyParts(price.total, locale),
-    was:
-      price.list.amountMinor > price.total.amountMinor ? moneyParts(price.list, locale) : undefined,
-    perPerson:
-      each === null
-        ? undefined
-        : fill(dictionary.offers.perPerson, {
-            ...each,
-            count: countText(count, dictionary.offers.people),
-          }),
+    total: moneyParts(quote.total, locale),
+    was: reduced ? moneyParts(quote.list, locale) : undefined,
   };
 }
 
@@ -86,14 +83,17 @@ function countdownView(entry: LiveShowcaseOffer, context: OfferViewContext) {
   if (endsAt === null) {
     return null;
   }
-  const { now, locale, dictionary } = context;
-  const date = formatDateTime(endsAt, CLUB_TIME_ZONE, locale);
+  const { now, locale, dictionary, timeZone } = context;
+  const date = formatDateTime(endsAt, timeZone, locale);
   return {
     endsAtMs: endsAt.getTime(),
     renderedAtMs: now.getTime(),
     initial: countdownParts(remainingMs(endsAt, now)),
-    urgency: countdownUrgency(endsAt, now, CLUB_TIME_ZONE),
+    urgency: countdownUrgency(endsAt, now, timeZone),
     endsText: fill(dictionary.offers.endsAt, { date }),
+    timeZone,
+    zoneNote:
+      timeZone === CLUB_TIME_ZONE ? dictionary.offers.timeZoneNote : dictionary.offers.clubTimeNote,
   };
 }
 
@@ -127,9 +127,21 @@ export function toShowcaseViews(
       description: content.description[locale],
       badge: content.badge[locale],
       image: entry.record.image,
-      price: priceView(entry, context),
+      price: priceView(entry, locale),
       countdown: countdownView(entry, context),
       action: actionOf(entry, context),
     };
   });
+}
+
+const DATE_LENGTH = "YYYY-MM-DD".length;
+
+/**
+ * `priceValidUntil` تاريخ (‎YYYY-MM-DD‎) لا لحظة: آخر يوم يسري فيه السعر على تقويم النادي، أي يوم
+ * اللحظة التي تسبق النهاية (النهاية غير شاملة؛ نهاية عند منتصف الليل تخص اليوم الذي قبله).
+ */
+export function validUntil(endsAt: Date | null, timeZone: string): string | null {
+  return endsAt === null
+    ? null
+    : formatZonedDateTime(new Date(endsAt.getTime() - 1), timeZone).slice(0, DATE_LENGTH);
 }

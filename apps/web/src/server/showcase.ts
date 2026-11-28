@@ -1,7 +1,12 @@
 import "server-only";
 import { listLiveShowcaseOffers, oldestClubId, type LiveShowcaseOffer } from "@masar/db";
 import { cache } from "react";
-import { toShowcaseViews, type ShowcaseOfferView } from "@/components/offers/offer-view";
+import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
+import {
+  toShowcaseViews,
+  validUntil,
+  type ShowcaseOfferView,
+} from "@/components/offers/offer-view";
 import type { ClubContact } from "@/content/site/club-links";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
@@ -17,17 +22,27 @@ import { logger } from "./logger";
 export interface PublicShowcase {
   readonly offers: readonly LiveShowcaseOffer[];
   readonly now: Date;
+  /** منطقة نادي الموقع (`clubs.timezone`): بها يُكتب تاريخ النهاية ويُحسب «اليوم». */
+  readonly timeZone: string;
 }
 
 async function loadShowcase(): Promise<PublicShowcase> {
   const now = new Date();
+  const empty = { offers: [], now, timeZone: CLUB_TIME_ZONE };
   try {
     const db = getDb();
     const clubId = await oldestClubId(db);
-    return { offers: clubId === null ? [] : await listLiveShowcaseOffers(db, clubId, now), now };
+    if (clubId === null) {
+      return empty;
+    }
+    const [offers, club] = await Promise.all([
+      listLiveShowcaseOffers(db, clubId, now),
+      db.club.findUnique({ where: { id: clubId }, select: { timezone: true } }),
+    ]);
+    return { offers, now, timeZone: club?.timezone ?? CLUB_TIME_ZONE };
   } catch (error) {
     logger.error("showcase.read_failed", { error });
-    return { offers: [], now };
+    return empty;
   }
 }
 
@@ -39,8 +54,9 @@ export async function getShowcaseViews(
   dictionary: Dictionary,
   contact: ClubContact,
 ): Promise<ShowcaseOfferView[]> {
-  const { offers, now } = await getShowcase();
+  const { offers, now, timeZone } = await getShowcase();
   return toShowcaseViews(offers, {
+    timeZone,
     locale,
     dictionary,
     contact,
@@ -51,7 +67,7 @@ export async function getShowcaseViews(
 
 /** عروض الواجهة السارية بسعر معروض لباقة، للبيانات المنظَّمة بأرقامها الحقيقية لا بنصوص البطاقة. */
 export async function getShowcaseOfferData(locale: Locale): Promise<ShowcaseOfferData[]> {
-  const { offers } = await getShowcase();
+  const { offers, timeZone } = await getShowcase();
   return offers.flatMap(({ record, quote }) =>
     record.product === null || quote === null || !record.content.showPrice
       ? []
@@ -62,7 +78,7 @@ export async function getShowcaseOfferData(locale: Locale): Promise<ShowcaseOffe
             planSlug: record.product.slug,
             planName: record.product.name[locale],
             total: quote.total,
-            endsAt: record.window?.endsAt ?? null,
+            validUntil: validUntil(record.window?.endsAt ?? null, timeZone),
           },
         ],
   );

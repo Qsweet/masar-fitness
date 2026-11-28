@@ -8,7 +8,6 @@ import {
   type CountdownUrgency,
 } from "@masar/domain";
 import { useEffect, useRef, useState } from "react";
-import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
 import { cx } from "@/lib/cx";
 import { pageClock } from "./countdown-clock";
 import type { OfferCountdownView } from "./offer-view";
@@ -31,13 +30,13 @@ interface Tick {
 const UNITS = ["days", "hours", "minutes", "seconds"] as const;
 const PAD = 2;
 
-function tickAt(endsAtMs: number, nowMs: number): Tick {
+function tickAt(endsAtMs: number, nowMs: number, timeZone: string): Tick {
   const endsAt = new Date(endsAtMs);
   const now = new Date(nowMs);
   const left = remainingMs(endsAt, now);
   return {
     parts: countdownParts(left),
-    urgency: countdownUrgency(endsAt, now, CLUB_TIME_ZONE),
+    urgency: countdownUrgency(endsAt, now, timeZone),
     ended: left === 0,
   };
 }
@@ -73,9 +72,9 @@ export function OfferCountdown({
   useEffect(
     () =>
       pageClock().subscribe((nowMs) => {
-        setTick(tickAt(view.endsAtMs, nowMs));
+        setTick(tickAt(view.endsAtMs, nowMs, view.timeZone));
       }, view.renderedAtMs),
-    [view.endsAtMs, view.renderedAtMs],
+    [view.endsAtMs, view.renderedAtMs, view.timeZone],
   );
   useEffect(() => {
     root.current?.closest("[data-offer]")?.toggleAttribute("data-ended", tick.ended);

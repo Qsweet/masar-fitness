@@ -36,11 +36,11 @@ export default async function ShowcaseOfferPage(props: PageProps<"/admin/sales/o
   }
   const dictionary = getAdminDictionary();
   const text = dictionary.sales.showcase;
-  const [timezone, choices, assets, previews] = await Promise.all([
-    clubTimezone(staff.clubId),
+  const timezone = await clubTimezone(staff.clubId);
+  const [choices, assets, previews] = await Promise.all([
     showcaseChoices(staff.clubId, row.record.content.promotionId ?? ""),
     assetOptions(staff.clubId),
-    showcasePreviews(row, now),
+    showcasePreviews(row, now, timezone),
   ]);
   return (
     <>

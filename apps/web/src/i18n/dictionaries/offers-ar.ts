@@ -17,12 +17,11 @@ export const offersAr = {
     endsToday: "ينتهي اليوم",
     endsTomorrow: "ينتهي غدًا",
     ended: "انتهى هذا العرض",
+    /** منطقة غير الرياض: اسم عام */
+    clubTimeNote: "بتوقيت النادي",
     timeZoneNote: "بتوقيت الرياض",
     /** قبل السعر الأصلي المشطوب */
     was: "بدل",
-    /** {amount} {unit}: نصيب الشخص من الإجمالي، {count}: عدد الأشخاص */
-    perPerson: "{amount} {unit} للشخص عند اشتراك {count}",
-    people: { one: "شخص واحد", two: "شخصين", few: "أشخاص", many: "شخصًا" },
     vat: "شامل ضريبة القيمة المضافة",
     buy: "اشترك بالعرض",
     whatsapp: "اطلب العرض عبر واتساب",

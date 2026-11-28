@@ -3,7 +3,7 @@ import { money, type ShowcaseOfferContent } from "@masar/domain";
 import { describe, expect, it } from "vitest";
 import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { defaultDictionary } from "@/i18n/dictionaries";
-import { toShowcaseViews, type OfferViewContext } from "./offer-view";
+import { toShowcaseViews, validUntil, type OfferViewContext } from "./offer-view";
 
 const NOW = new Date("2026-12-01T09:00:00Z"); // 12:00 بتوقيت الرياض
 const HOUR = 3_600_000;
@@ -19,7 +19,6 @@ function content(change: Partial<ShowcaseOfferContent> = {}): ShowcaseOfferConte
     productId: "product",
     promotionId: "promotion",
     showPrice: true,
-    groupSize: null,
     startsAt: null,
     endsAt: null,
     sortOrder: 0,
@@ -53,16 +52,23 @@ function context(change: Partial<OfferViewContext> = {}): OfferViewContext {
     contact: CONTACT_DEFAULT,
     checkoutEnabled: true,
     now: NOW,
+    timeZone: "Asia/Riyadh",
     ...change,
   };
 }
 
 describe("عرض الواجهة للرسم", () => {
-  it("السعر من عرض السعر: الإجمالي، والأصلي حين يخفضه العرض، وللشخص بعدد الأشخاص", () => {
-    const [view] = toShowcaseViews([entry({ groupSize: 3 })], context());
-    expect(view?.price?.total).toEqual({ amount: "3,999", unit: "ر.س" });
-    expect(view?.price?.was).toEqual({ amount: "5,000", unit: "ر.س" });
-    expect(view?.price?.perPerson).toBe("1,333 ر.س للشخص عند اشتراك 3 أشخاص");
+  it("السعر من عرض السعر: الإجمالي، والأصلي مشطوبًا حين يخفضه عرض التسعير المربوط، ولا «للشخص»", () => {
+    const [view] = toShowcaseViews([entry()], context());
+    expect(view?.price).toEqual({
+      total: { amount: "3,999", unit: "ر.س" },
+      was: { amount: "5,000", unit: "ر.س" },
+    });
+  });
+
+  it("غير المربوط بعرض تسعير: الإجمالي وحده بلا سعر مشطوب (خصم آخر نهايته ليست نهاية البطاقة)", () => {
+    const [view] = toShowcaseViews([entry({ promotionId: null })], context());
+    expect(view?.price).toEqual({ total: { amount: "3,999", unit: "ر.س" }, was: undefined });
   });
 
   it("بلا خفض لا سعر مشطوب، وبلا «اعرض السعر» لا كتلة سعر", () => {
@@ -76,10 +82,27 @@ describe("عرض الواجهة للرسم", () => {
       [entry()],
       context({ locale: "en", dictionary: defaultDictionary("en") }),
     );
-    expect(view?.countdown?.initial).toEqual({ days: 2, hours: 2, minutes: 0, seconds: 0 });
-    expect(view?.countdown?.urgency).toBe("none");
-    expect(view?.countdown?.renderedAtMs).toBe(NOW.getTime());
-    expect(view?.countdown?.endsText).toBe("Ends on 3 December 2026 at 14:00");
+    expect(view?.countdown).toMatchObject({
+      initial: { days: 2, hours: 2, minutes: 0, seconds: 0 },
+      urgency: "none",
+      renderedAtMs: NOW.getTime(),
+      endsText: "Ends on 3 December 2026 at 14:00",
+      zoneNote: "Riyadh time",
+    });
+  });
+
+  it("منطقة النادي من القاعدة: التاريخ بها، والتسمية عامة لغير الرياض", () => {
+    const [view] = toShowcaseViews([entry()], context({ timeZone: "Asia/Dubai" }));
+    expect(view?.countdown?.endsText).toContain("3 ديسمبر 2026");
+    expect(view?.countdown?.endsText).toMatch(/3:00/u);
+    expect(view?.countdown?.zoneNote).toBe("بتوقيت النادي");
+    expect(view?.countdown?.timeZone).toBe("Asia/Dubai");
+  });
+
+  it("priceValidUntil يوم النادي للحظة قبل النهاية: نهاية منتصف الليل تخص اليوم الذي قبله", () => {
+    expect(validUntil(new Date("2026-12-05T21:00:00Z"), "Asia/Riyadh")).toBe("2026-12-05");
+    expect(validUntil(new Date("2026-12-05T21:00:01Z"), "Asia/Riyadh")).toBe("2026-12-06");
+    expect(validUntil(null, "Asia/Riyadh")).toBeNull();
   });
 
   it("آخر 24 ساعة إلحاح، وبلا نهاية لا عدّاد", () => {

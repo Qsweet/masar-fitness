@@ -162,24 +162,23 @@ describe("membershipsGraph", () => {
   });
 
   it("عرض الواجهة Offer بسعره الحقيقي ونهايته الحقيقية، وبلا نهاية بلا priceValidUntil", () => {
-    const endsAt = new Date("2026-12-05T21:00:00Z");
     const offer = {
       id: "o1",
       name: "عرض الشتاء",
       planSlug: "one-year",
       planName: "سنوي",
       total: money(399_900),
-      endsAt,
+      validUntil: "2026-12-05",
     };
     const graph = membershipsGraph(IDENTITY, MEMBERSHIPS, plans, [
       offer,
-      { ...offer, id: "o2", endsAt: null },
+      { ...offer, id: "o2", validUntil: null },
     ]);
     const offers = (graph["@graph"] as JsonObject[]).filter((node) => node["@type"] === "Offer");
     expect(offers[0]).toMatchObject({
       price: "3999.00",
       priceCurrency: "SAR",
-      priceValidUntil: "2026-12-05T21:00:00.000Z",
+      priceValidUntil: "2026-12-05",
       itemOffered: { "@type": "Product", url: "https://example.com/memberships/one-year" },
     });
     expect(offers[1]).not.toHaveProperty("priceValidUntil");

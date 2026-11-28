@@ -83,17 +83,17 @@ test("لا عرض سارٍ: لا قسم عروض في الاشتراكات ول�
   }
 });
 
-test("عرض واحد: بطاقة عريضة بسعر عرض التسعير وللشخص، وعدّاد يعدّ، وOffer بنهايته", async ({
+test("عرض واحد: بطاقة عريضة بسعر عرض التسعير والأصلي مشطوبًا، وعدّاد يعدّ، وOffer بيوم نهايته", async ({
   page,
 }) => {
-  await offer(linkedShowcaseContent(planId, promotionId, { groupSize: 3 }));
+  await offer(linkedShowcaseContent(planId, promotionId));
   await open(page, "/memberships");
   const section = page.locator("#offers");
   await expect(section).toHaveAttribute("data-count", "1");
   const card = section.getByTestId("offer-card");
   await expect(card.getByTestId("offer-price")).toContainText("1,349.10");
   await expect(card.locator("del")).toContainText("1,499");
-  await expect(card).toContainText("449.70 ر.س للشخص عند اشتراك 3 أشخاص");
+  await expect(card).not.toContainText("للشخص");
   const countdown = card.getByTestId("offer-countdown");
   await expect(countdown).toHaveAttribute("data-urgency", "none");
   await expect(countdown.locator('[data-unit="days"]')).toHaveText("03");
@@ -102,7 +102,7 @@ test("عرض واحد: بطاقة عريضة بسعر عرض التسعير ول
   await expect(seconds).not.toHaveText(first ?? "", { timeout: 3_000 });
   await expect(card).toContainText(labels.timeZoneNote);
   const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
-  expect(jsonLd.join("")).toContain('"priceValidUntil"');
+  expect(jsonLd.join("")).toMatch(/"priceValidUntil":"\d{4}-\d{2}-\d{2}"/);
   await expectAccessible(page, "featured 1440");
   await open(page, "/memberships", MOBILE);
   await expectAccessible(page, "featured 390");
@@ -168,11 +168,14 @@ test("النهاية الحقيقية: العدّاد يبلغ الصفر فيخ
   await open(page, "/memberships");
   const card = page.locator("#offers [data-offer]");
   await expect(card).toHaveCount(1);
+  await expect(card.getByTestId("offer-price")).toContainText("1,499");
+  await expect(card.locator("del")).toHaveCount(0);
   await expect(card.getByTestId("offer-countdown")).toHaveAttribute("data-urgency", "ended", {
     timeout: 12_000,
   });
   await expect(card).toContainText(labels.ended);
   await expect(card.getByRole("link", { name: labels.whatsapp })).toBeHidden();
+  await expect(card.getByTestId("offer-price")).toBeHidden();
   await page.reload();
   await expect(page.locator("#offers")).toHaveCount(0);
 });

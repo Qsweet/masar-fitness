@@ -59,6 +59,7 @@ export interface ShowcasePreview {
 export async function showcasePreviews(
   row: ShowcaseAdminRow,
   now: Date,
+  timeZone: string,
 ): Promise<ShowcasePreview[]> {
   const offers = [{ record: row.record, quote: row.pricing.quote }];
   return Promise.all(
@@ -70,6 +71,7 @@ export async function showcasePreviews(
         contact: settings["club.contact"],
         checkoutEnabled: isCheckoutEnabled(),
         now,
+        timeZone,
       });
       if (view === undefined) {
         throw new Error("showcase.preview_missing");

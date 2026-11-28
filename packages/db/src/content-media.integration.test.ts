@@ -111,10 +111,11 @@ describe("قائمة المكتبة", () => {
     expect(first.items.map((item) => item.id)).toHaveLength(1);
     const all = await listMediaAssets(db, clubId, { offset: 0, limit: 10 });
     const used = all.items.find((item) => item.id === asset.id);
-    expect(used?.usage).toEqual({ draftSlides: [0], releases: [1] });
+    expect(used?.usage).toEqual({ draftSlides: [0], releases: [1], showcaseOffers: 0 });
     expect(all.items.find((item) => item.id === other.id)?.usage).toEqual({
       draftSlides: [],
       releases: [],
+      showcaseOffers: 0,
     });
   });
 });

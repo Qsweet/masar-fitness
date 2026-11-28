@@ -48,6 +48,7 @@ model Club {
   trackingIntegrations TrackingIntegration[]
   orderTracking        OrderTracking[]
   trackingOutbox       TrackingOutbox[]
+  showcaseOffers       ShowcaseOffer[]
 
   @@map("clubs")
 }
@@ -96,6 +97,7 @@ model Product {
   addonsOffered      ProductAddon[]      @relation("ProductAddonMembership")
   offeredWith        ProductAddon[]      @relation("ProductAddonAddon")
   promotionProducts  PromotionProduct[]
+  showcaseOffers     ShowcaseOffer[]
   orderItems         OrderItem[]         @relation("OrderItemProductKind")
   assessmentRequests AssessmentRequest[]
 
@@ -290,6 +292,7 @@ model Promotion {
   club      Club               @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   products  PromotionProduct[]
   discounts OrderDiscount[]
+  showcases ShowcaseOffer[]
 
   @@unique([clubId, code])
   @@index([clubId, status, startsAt])
@@ -813,6 +816,7 @@ model MediaAsset {
   desktopSlides ContentSlide[]        @relation("SlideDesktopImage")
   mobileSlides  ContentSlide[]        @relation("SlideMobileImage")
   releases      ContentReleaseMedia[]
+  showcases     ShowcaseOffer[]
 
   @@unique([clubId, sha256])
   @@map("media_assets")
@@ -982,4 +986,52 @@ model TrackingBrowserPurchase {
   order Order @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("tracking_browser_purchases")
+}
+
+/// زر عرض الواجهة: شراء باقة أو رسالة واتساب (القرار 116).
+enum ShowcaseCta {
+  buy
+  whatsapp
+
+  @@map("showcase_cta")
+}
+
+/// عروض الواجهة (القرار 116): عرض للموقع العام يديره موظف المبيعات، بلا سعر مكتوب. السعر يُحسب من
+/// الباقة المربوطة وعرض التسعير بمحرك السلة. المربوط بعرض تسعير بلا نافذة: نافذته نافذة ذلك العرض.
+/// القيود المترابطة CHECK في الترحيل `…_showcase_offers`.
+model ShowcaseOffer {
+  id                String      @id @default(uuid(7)) @db.Uuid
+  clubId            String      @map("club_id") @db.Uuid
+  titleAr           String      @map("title_ar")
+  titleEn           String      @map("title_en")
+  descriptionAr     String      @default("") @map("description_ar")
+  descriptionEn     String      @default("") @map("description_en")
+  badgeAr           String      @default("") @map("badge_ar")
+  badgeEn           String      @default("") @map("badge_en")
+  imageAssetId      String?     @map("image_asset_id") @db.Uuid
+  cta               ShowcaseCta
+  whatsappMessageAr String      @default("") @map("whatsapp_message_ar")
+  whatsappMessageEn String      @default("") @map("whatsapp_message_en")
+  productId         String?     @map("product_id") @db.Uuid
+  promotionId       String?     @map("promotion_id") @db.Uuid
+  showPrice         Boolean     @default(false) @map("show_price")
+  groupSize         Int?        @map("group_size")
+  startsAt          DateTime?   @map("starts_at") @db.Timestamptz(3)
+  endsAt            DateTime?   @map("ends_at") @db.Timestamptz(3)
+  sortOrder         Int         @default(0) @map("sort_order")
+  visible           Boolean     @default(false)
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// رمز القفل المتفائل لنموذج التعديل
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  club      Club        @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  image     MediaAsset? @relation(fields: [imageAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product   Product?    @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  promotion Promotion?  @relation(fields: [promotionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([clubId, visible, sortOrder])
+  @@index([imageAssetId])
+  @@index([productId])
+  @@index([promotionId])
+  @@map("showcase_offers")
 }

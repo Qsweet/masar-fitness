@@ -9,6 +9,7 @@
  */
 import { createDb, type Db } from "../src/client";
 import type { Prisma } from "../src/generated/prisma/client";
+import { ensureFriendsOffer } from "./seed-showcase";
 
 const CLUB_SLUG = "masar-al-abtal";
 const VALID_FROM = new Date("2026-01-01T00:00:00+03:00");
@@ -268,8 +269,9 @@ const addonId = await upsertProduct(db, clubId, "addon", DEMO_ADDON, 0);
 await linkAddon(db, addonId, planIds);
 await upsertDemoCoupons(db, clubId);
 await retireProducts(db);
+await ensureFriendsOffer(db, clubId, new Date());
 
 await db.$disconnect();
 process.stdout.write(
-  `Seeded ${String(PLANS.length)} preview plans, 1 demo add-on, 2 demo coupons for ${CLUB_SLUG}.\n`,
+  `Seeded ${String(PLANS.length)} preview plans, 1 demo add-on, 2 demo coupons, the hidden friends offer for ${CLUB_SLUG}.\n`,
 );

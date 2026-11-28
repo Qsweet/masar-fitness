@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { money } from "../money";
-import { isWithinWindow, showcasePrice, showcaseState, showcaseWindow } from "./window";
+import { isWithinWindow, showcaseState, showcaseWindow } from "./window";
 
 const START = new Date("2026-12-01T00:00:00Z");
 const END = new Date("2026-12-10T00:00:00Z");
@@ -39,14 +38,5 @@ describe("حالة عرض الواجهة", () => {
     expect(showcaseState({ ...facts, applies: false }, START)).toBe("not_applied");
     expect(showcaseState({ ...facts, window: null }, START)).toBe("not_applied");
     expect(showcaseState(facts, START)).toBe("live");
-  });
-});
-
-describe("كتلة السعر", () => {
-  it("للشخص بالهللة بالنصف يُرفع، وبلا عدد أشخاص لا شيء", () => {
-    const price = showcasePrice(money(500_000), money(399_900), 3);
-    expect(price.perPerson?.amountMinor).toBe(133_300);
-    expect(showcasePrice(money(100), money(100), null).perPerson).toBeNull();
-    expect(showcasePrice(money(100), money(101), 2).perPerson?.amountMinor).toBe(51);
   });
 });

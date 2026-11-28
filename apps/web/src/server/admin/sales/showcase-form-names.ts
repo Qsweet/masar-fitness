@@ -12,7 +12,6 @@ export const SHOWCASE_FIELDS = {
   productId: "productId",
   promotionId: "promotionId",
   showPrice: "showPrice",
-  groupSize: "groupSize",
   startsAt: "startsAt",
   endsAt: "endsAt",
   sortOrder: "sortOrder",

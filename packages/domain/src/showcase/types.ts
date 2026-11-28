@@ -19,7 +19,6 @@ export interface ShowcaseOfferContent {
   readonly productId: string | null;
   readonly promotionId: string | null;
   readonly showPrice: boolean;
-  readonly groupSize: number | null;
   /** null مع عرض تسعير مربوط. */
   readonly startsAt: Date | null;
   readonly endsAt: Date | null;

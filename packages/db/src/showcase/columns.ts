@@ -4,7 +4,7 @@ import type { Prisma } from "../generated/prisma/client";
 
 export type ShowcaseColumns = Omit<
   Prisma.ShowcaseOfferUncheckedCreateInput,
-  "id" | "clubId" | "createdAt" | "updatedAt"
+  "id" | "clubId" | "createdAt" | "updatedAt" | "seedKey"
 >;
 
 export function showcaseColumns(content: ShowcaseOfferContent): ShowcaseColumns {
@@ -22,7 +22,6 @@ export function showcaseColumns(content: ShowcaseOfferContent): ShowcaseColumns 
     productId: content.productId,
     promotionId: content.promotionId,
     showPrice: content.showPrice,
-    groupSize: content.groupSize,
     startsAt: content.startsAt,
     endsAt: content.endsAt,
     sortOrder: content.sortOrder,
@@ -44,7 +43,6 @@ interface ContentRow {
   readonly productId: string | null;
   readonly promotionId: string | null;
   readonly showPrice: boolean;
-  readonly groupSize: number | null;
   readonly startsAt: Date | null;
   readonly endsAt: Date | null;
   readonly sortOrder: number;
@@ -62,7 +60,6 @@ export function showcaseContent(row: ContentRow): ShowcaseOfferContent {
     productId: row.productId,
     promotionId: row.promotionId,
     showPrice: row.showPrice,
-    groupSize: row.groupSize,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
     sortOrder: row.sortOrder,

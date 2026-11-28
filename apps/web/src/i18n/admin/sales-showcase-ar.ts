@@ -65,8 +65,6 @@ export const salesShowcaseAr = {
     showPrice: "اعرض السعر",
     showPriceHint:
       "يُحسب من الباقة وعرض التسعير كما تحسبه السلة، شاملًا الضريبة. لا يُكتب سعر هنا.",
-    groupSize: "عدد الأشخاص",
-    groupSizeHint: "اختياري، من 2 إلى 20: يظهر نصيب الشخص من الإجمالي.",
     timingTitle: "الوقت والظهور",
     timingLead: "بتوقيت النادي (الرياض). العدّاد يعدّ إلى النهاية الحقيقية، وبلا نهاية لا عدّاد.",
     startsAt: "يبدأ",
@@ -98,8 +96,6 @@ export const showcaseErrorsAr = {
   "showcase.promotion_needs_product": "عرض التسعير يحتاج باقة.",
   "showcase.promotion_scope": "عرض التسعير لا يشمل هذه الباقة.",
   "showcase.price_needs_product": "عرض السعر يحتاج باقة.",
-  "showcase.group_invalid": "عدد الأشخاص من 2 إلى 20.",
-  "showcase.group_needs_price": "عدد الأشخاص يحتاج «اعرض السعر».",
   "showcase.starts_required": "اختر وقت البداية.",
   "showcase.sort_invalid": "الترتيب رقم من 0 إلى 999.",
 } as const;
@@ -121,7 +117,6 @@ export const showcaseAuditDetailsAr = {
   productId: "الباقة",
   promotionId: "عرض التسعير",
   showPrice: "يعرض السعر",
-  groupSize: "عدد الأشخاص",
   endsAt: "النهاية",
 } as const;
 
@@ -140,7 +135,6 @@ export const showcaseChangedFieldsAr = {
   productId: "الباقة",
   promotionId: "عرض التسعير",
   showPrice: "عرض السعر",
-  groupSize: "عدد الأشخاص",
   startsAt: "البداية",
   endsAt: "النهاية",
   sortOrder: "الترتيب",

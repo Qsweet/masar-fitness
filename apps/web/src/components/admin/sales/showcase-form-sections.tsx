@@ -133,12 +133,6 @@ export function ActionSection(props: ActionProps) {
         label={text.showPrice}
         hint={form.errorOf(SHOWCASE_FIELDS.showPrice) ?? text.showPriceHint}
       />
-      <TextField
-        {...bind(form, SHOWCASE_FIELDS.groupSize)}
-        {...LATIN}
-        label={text.groupSize}
-        hint={text.groupSizeHint}
-      />
     </SettingsSection>
   );
 }

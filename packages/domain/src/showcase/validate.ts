@@ -7,8 +7,6 @@ import { err, ok, type Result } from "../result";
 import {
   SHOWCASE_BADGE_LIMIT,
   SHOWCASE_DESCRIPTION_LIMIT,
-  SHOWCASE_GROUP_MAX,
-  SHOWCASE_GROUP_MIN,
   SHOWCASE_MESSAGE_LIMIT,
   SHOWCASE_SORT_MAX,
   SHOWCASE_TITLE_LIMIT,
@@ -57,7 +55,6 @@ export interface ShowcaseOfferInput {
   readonly productId: string;
   readonly promotionId: string;
   readonly showPrice: boolean;
-  readonly groupSize: string;
   readonly startsAt: string;
   readonly endsAt: string;
   readonly sortOrder: string;
@@ -167,14 +164,6 @@ function ruleIssues(
   if (input.showPrice && input.productId === "") {
     issues.add("showPrice", "showcase.price_needs_product");
   }
-  if (input.groupSize.trim() === "") {
-    return;
-  }
-  if (boundedNumber(input.groupSize, SHOWCASE_GROUP_MIN, SHOWCASE_GROUP_MAX) === null) {
-    issues.add("groupSize", "showcase.group_invalid");
-  } else if (!input.showPrice) {
-    issues.add("groupSize", "showcase.group_needs_price");
-  }
 }
 
 /** المربوط بعرض تسعير يأخذ نافذته منه، فحقلا الوقت يُتركان؛ غيره يحتاج بداية. */
@@ -210,7 +199,6 @@ export function validateShowcaseOffer(
   if (!issues.empty || cta === undefined || sortOrder === null) {
     return err(issues.all);
   }
-  const groupSize = input.groupSize.trim() === "" ? null : parseWholeNumber(input.groupSize);
   return ok({
     ...text,
     imageId: input.imageId === "" ? null : input.imageId,
@@ -218,7 +206,6 @@ export function validateShowcaseOffer(
     productId: input.productId === "" ? null : input.productId,
     promotionId: input.promotionId === "" ? null : input.promotionId,
     showPrice: input.showPrice,
-    groupSize,
     ...window,
     sortOrder,
     visible: input.visible,

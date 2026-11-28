@@ -35,7 +35,6 @@ const BASE: ShowcaseOfferInput = {
   productId: "",
   promotionId: "",
   showPrice: false,
-  groupSize: "",
   startsAt: "2026-12-01T00:00",
   endsAt: "",
   sortOrder: "0",
@@ -52,6 +51,8 @@ describe("التحقق من عرض الواجهة", () => {
     const result = validateShowcaseOffer(BASE, refs);
     expect(result.ok && result.value.startsAt?.toISOString()).toBe("2026-11-30T21:00:00.000Z");
     expect(result.ok && result.value.endsAt).toBeNull();
+    // لا سعر «للشخص»: الدفع لكل شخص سعر الباقة كاملًا (المراجعة H1)
+    expect(result.ok && result.value).not.toHaveProperty("groupSize");
   });
 
   it("العنوان باللغتين ورسالة واتساب باللغتين لزر واتساب", () => {
@@ -88,17 +89,8 @@ describe("التحقق من عرض الواجهة", () => {
     expect(linked.ok && [linked.value.startsAt, linked.value.endsAt]).toEqual([null, null]);
   });
 
-  it("السعر يحتاج باقة، وعدد الأشخاص يحتاج السعر وبين 2 و20", () => {
+  it("السعر يحتاج باقة", () => {
     expect(fields({ showPrice: true })).toEqual(["showPrice:showcase.price_needs_product"]);
-    expect(fields({ groupSize: "3" })).toEqual(["groupSize:showcase.group_needs_price"]);
-    expect(fields({ groupSize: "1", showPrice: true, productId: PRODUCT })).toEqual([
-      "groupSize:showcase.group_invalid",
-    ]);
-    const ok = validateShowcaseOffer(
-      { ...BASE, groupSize: "٣", showPrice: true, productId: PRODUCT },
-      refs,
-    );
-    expect(ok.ok && ok.value.groupSize).toBe(3);
   });
 
   it("بلا عرض تسعير: البداية إلزامية والنهاية بعدها", () => {

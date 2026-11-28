@@ -37,7 +37,6 @@ function auditData(content: ShowcaseOfferContent, changed: readonly string[]) {
     productId: content.productId,
     promotionId: content.promotionId,
     showPrice: content.showPrice,
-    groupSize: content.groupSize,
     endsAt: content.endsAt?.toISOString() ?? null,
     changed: changed.join(","),
   } satisfies Record<string, AuditValue>;

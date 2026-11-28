@@ -1,5 +1,3 @@
-import { money, type Money } from "../money";
-import { mulDivHalfUp } from "../commerce/pricing/rounding";
 import type { ShowcaseOfferContent, ShowcaseWindow } from "./types";
 
 /**
@@ -61,19 +59,4 @@ export function showcaseState(facts: ShowcaseStateFacts, now: Date): ShowcaseSta
     return "ended";
   }
   return facts.applies ? "live" : "not_applied";
-}
-
-/** كتلة السعر: قبل الخصم وبعده، وللشخص حين يحدد العرض عدد الأشخاص (بالنصف يُرفع، بالهللة). */
-export interface ShowcasePrice {
-  readonly list: Money;
-  readonly total: Money;
-  readonly perPerson: Money | null;
-}
-
-export function showcasePrice(list: Money, total: Money, groupSize: number | null): ShowcasePrice {
-  const perPerson =
-    groupSize === null
-      ? null
-      : money(mulDivHalfUp(total.amountMinor, 1, groupSize), total.currency);
-  return { list, total, perPerson };
 }

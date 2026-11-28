@@ -56,23 +56,24 @@
   background: var(--yellow-soft);
   color: var(--yellow);
   font-size: 0.875rem;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 .title {
   font-size: clamp(2.25rem, 3vw + 1.5rem, 3.75rem);
-  font-weight: var(--weight-display);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
   line-height: 1.2;
 }
 
 .lead {
   color: var(--grey-on-ink);
   font-size: clamp(1.0625rem, 0.4vw + 1rem, 1.25rem);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
 }
 
 .note {
   color: var(--grey-on-ink);
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: var(--weight-regular);
 }

@@ -40,14 +40,14 @@
   justify-content: space-between;
   gap: 1rem;
   color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
   line-height: 1.4;
 }
 
 .free {
   color: var(--yellow);
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -47,7 +47,11 @@
   gap: 0.6rem;
   color: var(--fg);
   font-size: 0.9375rem;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
+}
+
+/* تباعد خفيف للسطر التعريفي اللاتيني وحده: تباعد الحروف يفصل العربية المتصلة */
+:lang(en) .eyebrow {
   letter-spacing: 0.02em;
 }
 
@@ -63,7 +67,8 @@
 /* عنوان قسم بمضمار قصير تحته: شريط بلون السياق وخط أصفر متقطع في وسطه كما في الشعار */
 /* أسطر متوازنة: لا كلمة يتيمة في سطر العنوان الثاني */
 .title-section {
-  font-weight: var(--weight-display);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
   font-size: clamp(1.875rem, 1.6vw + 1.4rem, 2.875rem);
   line-height: 1.3;
   text-wrap: balance;
@@ -92,7 +97,8 @@
 }
 
 .title-block {
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
   font-size: clamp(1.375rem, 0.8vw + 1.1rem, 1.75rem);
   line-height: 1.35;
 }
@@ -131,7 +137,7 @@
   border-radius: var(--radius-sm);
   background: var(--ink);
   color: var(--white);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   transform: translateY(-200%);
 }
 
@@ -143,33 +149,6 @@
   padding: 0.4rem var(--gutter-end) 0.4rem var(--gutter);
   background: var(--ink);
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
   text-align: center;
-}
-
-/*
- * انزلاق خفيف عند دخول العنصر الشاشة، بالتمرير نفسه بلا JavaScript ولا إزاحة تخطيط (تحويل فقط).
- * لا شفافية أبدًا: المحتوى مرئي في كل حال (لقطة الصفحة كاملة، الزاحف، التمرير السريع، تعطل الحركة).
- * لا حركة لمن طلب تقليلها.
- */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 40%;
-    }
-  }
-}
-
-@media print {
-  .reveal {
-    animation: none;
-  }
-}
-
-@keyframes reveal {
-  from {
-    transform: translateY(1.5rem);
-  }
 }

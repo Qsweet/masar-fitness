@@ -1,0 +1,56 @@
+/*
+ * خط النص المشترك بين الموقع العام واللوحة (القرار S10): IBM Plex Sans Arabic بأوزانه الثلاثة (400 للنص،
+ * 500 للتسميات، 600 للتأكيد وعناوين البطاقات)، ملف المدى العربي من Fontsource كما هو (رخصة OFL، النص في
+ * assets/fonts). معرَّف هنا بـ@font-face لا بـnext/font: next/font يحمّل مسبقًا كل ملفات الوجه أو لا شيء،
+ * ونحن نحمّل مسبقًا الوزن 400 وحده في الموقع العام (`text-font.ts`) ولا شيء في اللوحة. الروابط مجزّأة
+ * من البناء (‎/_next/static/media‎) فتُخزَّن دائمًا.
+ *
+ * المدى العربي وحده: الحروف اللاتينية والأرقام لا تطابقه فتُرسم بوجه Alexandria اللاتيني قبله في القائمة
+ * (كما في اللوحة منذ القرار 91). البديل المقيس (ارتفاعات Plex على Arial المحلي، القيم التي حسبها
+ * next/font للخط نفسه) يثبّت ارتفاع السطر قبل وصول الخط، فلا انزياح عند التبديل.
+ */
+@font-face {
+  font-family: "Masar Text";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+202A-202E,
+    U+2066-2069, U+2E41;
+}
+
+@font-face {
+  font-family: "Masar Text";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2") format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+202A-202E,
+    U+2066-2069, U+2E41;
+}
+
+@font-face {
+  font-family: "Masar Text";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+202A-202E,
+    U+2066-2069, U+2E41;
+}
+
+@font-face {
+  font-family: "Masar Text Fallback";
+  src: local("Arial");
+  ascent-override: 108.5%;
+  descent-override: 41.5%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}
+
+:root {
+  --font-text-arabic: "Masar Text", "Masar Text Fallback";
+}

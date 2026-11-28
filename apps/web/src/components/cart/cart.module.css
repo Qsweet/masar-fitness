@@ -22,12 +22,13 @@
 .tier {
   color: var(--yellow);
   font-size: 0.875rem;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 .lineName {
   font-size: clamp(1.375rem, 1vw + 1.1rem, 1.75rem);
-  font-weight: var(--weight-display);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
 }
 
 .lineName a {
@@ -37,7 +38,9 @@
 .linePrice {
   margin-top: 0.5rem;
   font-size: 1.5rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
 }
 
 .muted {
@@ -46,7 +49,7 @@
 
 .hint {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
 }
 
 .remove {
@@ -61,7 +64,7 @@
   background: none;
   color: var(--fg);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-decoration: underline;
   text-underline-offset: 0.3em;
   cursor: pointer;
@@ -82,7 +85,7 @@
   align-items: center;
   gap: 0.5rem;
   min-height: var(--target);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }
@@ -99,7 +102,8 @@
 
 .emptyTitle {
   font-size: 1.5rem;
-  font-weight: var(--weight-display);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
 }
 
 .note {
@@ -108,7 +112,7 @@
   border-inline-start: 3px solid var(--yellow);
   border-radius: var(--radius-sm);
   background: var(--yellow-soft);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .bar {
@@ -127,13 +131,14 @@
 .barTotal {
   display: grid;
   font-size: 1.125rem;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
 }
 
 .barLabel {
   color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
 }
 
 .barAction {
@@ -145,7 +150,7 @@
   border-radius: var(--radius-sm);
   background: var(--yellow);
   color: var(--ink);
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 

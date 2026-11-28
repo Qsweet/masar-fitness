@@ -9,7 +9,8 @@ import {
   parseAdminTheme,
 } from "@/config/admin";
 import { ADMIN_DEFAULT_LOCALE, adminDirection, getAdminDictionary } from "@/i18n/admin";
-import { adminFontVariables } from "./admin-fonts";
+import { fontVariables } from "../fonts";
+import "../text-font.css";
 import "../globals.css";
 import "../patterns.css";
 import "./admin.css";
@@ -42,7 +43,7 @@ export default async function AdminRootLayout({ children }: { readonly children:
     <html
       lang={ADMIN_DEFAULT_LOCALE}
       dir={adminDirection()}
-      className={adminFontVariables}
+      className={fontVariables}
       data-admin=""
       data-theme={theme}
       data-density={density}

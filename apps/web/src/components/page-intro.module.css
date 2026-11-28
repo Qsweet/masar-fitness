@@ -36,14 +36,15 @@
   align-items: center;
   min-height: var(--target);
   color: var(--fg);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   text-decoration-color: var(--yellow);
   text-underline-offset: 0.3em;
 }
 
 .title {
   max-width: 20ch;
-  font-weight: var(--weight-display);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
   font-size: clamp(2.25rem, 3vw + 1.25rem, 3.75rem);
   overflow-wrap: break-word;
   line-height: 1.25;

@@ -15,9 +15,9 @@
 
 .title {
   color: var(--yellow);
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.2;
 }
 
@@ -36,7 +36,7 @@
 .lineName {
   font-family: var(--font);
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .lineName::before {
@@ -48,13 +48,14 @@
 .note {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
 }
 
 .amount {
   font-family: var(--font);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .benefits {
@@ -63,7 +64,7 @@
   flex-wrap: wrap;
   gap: 0 1rem;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
 }
 
 .rows {
@@ -86,19 +87,20 @@
 
 .code {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--text-small);
 }
 
 .totalLabel {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
 }
 
 .total {
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: clamp(2.5rem, 2vw + 2rem, 3.75rem);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .totalUnit {
@@ -109,7 +111,7 @@
   display: grid;
   gap: 0.35rem;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
 }
 
 @media (forced-colors: active) {

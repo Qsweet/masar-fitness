@@ -41,7 +41,7 @@
 
 .title {
   font-size: 1.1875rem;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   line-height: 1.4;
 }
 
@@ -56,7 +56,7 @@
   border-radius: var(--radius-sm);
   background: var(--card-2);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
   line-height: 1.6;
 }
 
@@ -82,7 +82,7 @@
 /* «من 690 ر.س»: أصفر على البطاقة الداكنة (تباين فوق 4.5:1)، لا لون الحبر الموروث من القالب الفاتح */
 .badge {
   color: var(--yellow);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 /*

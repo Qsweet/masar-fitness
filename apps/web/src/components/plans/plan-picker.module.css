@@ -87,13 +87,15 @@
 
 .stickyName {
   color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
 }
 
 .stickyPrice {
   font-size: 1.25rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
 }
 
 .stickyUnit {
@@ -114,7 +116,7 @@
   color: var(--ink);
   font-family: var(--font);
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   line-height: 1.25;
   text-align: center;
   text-decoration: none;

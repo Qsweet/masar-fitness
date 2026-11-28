@@ -10,6 +10,7 @@ import { DEFAULT_LOCALE, directionOf, isLocale, localizedPath, type Locale } fro
 import { cx } from "@/lib/cx";
 import styles from "./[locale]/error.module.css";
 import { fontVariables } from "./fonts";
+import "./text-font.css";
 import "./globals.css";
 import "./patterns.css";
 

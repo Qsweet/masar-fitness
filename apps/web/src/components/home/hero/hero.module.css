@@ -75,7 +75,7 @@
   text-wrap: balance;
   color: var(--white);
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: var(--weight-regular);
 }
 
 /* خط المضمار المتقطع قبل السطر الصغير */
@@ -173,8 +173,8 @@
   inset-inline-start: 50%;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
   text-decoration: none;
   translate: 50% 0;
 }
@@ -220,7 +220,7 @@
 
 .dialogTitle {
   font-size: 1.0625rem;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .dialogClose {
@@ -245,7 +245,7 @@
 .dialogNote {
   margin-top: 0.5rem;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
 }
 
 @media (width < 48rem) {

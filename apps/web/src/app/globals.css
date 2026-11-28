@@ -13,6 +13,8 @@
   --card: #141414;
   --card-2: #1c1c1c;
   --white: #ffffff;
+  /* نص الجسم الطويل: أبيض ملطَّف لا خالص (يخفف الوهج على الأسود)، 16.6:1 على الأرضية و15.1:1 على البطاقة */
+  --text: #ebebeb;
   /* الترويسة الثابتة: أسود شبه معتم فوق المحتوى المتحرك تحتها */
   --header-bg: rgb(10 10 10 / 88%);
   /* نص ثانوي: 9:1 على --card و10:1 على الأرضية */
@@ -60,13 +62,42 @@
   --radius: 1rem;
   --radius-lg: 1.5rem;
   --radius-pill: 999px;
-  /* خط واحد للنص والعناوين والأرقام: Alexandria مستضاف ذاتيًا؛ العناوين بأثقل أوزانه كحروف الشعار */
-  --font: var(--font-alexandria-latin), var(--font-alexandria-arabic), system-ui, sans-serif;
-  --weight-display: 900;
+  /*
+   * الحروف (القرار S10): خطان بدورين. Alexandria (هندسي عريض، خط الهوية) للعناوين والواجهة والأرقام
+   * الكبيرة فقط؛ وIBM Plex Sans Arabic لكل نص يُقرأ (الفقرات والتسميات والحقول والبطاقات والتنقل
+   * والتذييل والجداول). اللاتيني والأرقام بوجه Alexandria اللاتيني في الدورين (مدى Plex عربي وحده).
+   * `--font` خط النص الموروث من body؛ العناوين h1–h4 تأخذ `--font-display` من القاعدة العامة أدناه،
+   * وما سواها يطلبه صراحةً مع وزن العناوين.
+   */
+  --font-display:
+    var(--font-alexandria-latin), var(--font-alexandria-arabic), system-ui, sans-serif;
+  --font-text:
+    var(--font-alexandria-latin), var(--font-text-arabic), var(--font-alexandria-arabic), system-ui,
+    sans-serif;
+  --font: var(--font-text);
+  /*
+   * سلّم الأوزان: 400 للنص، 500 للتسميات والتنقل، 600 للتأكيد وعناوين البطاقات والأزرار، 700 لعناوين
+   * الأقسام والأرقام الكبيرة، و800 لعنوان الواجهة وحده. لا وزن خارج هذه الرموز في الموقع العام.
+   */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+  --weight-heading: 700;
+  --weight-display: 800;
+  /*
+   * سلّم الأحجام: الجسم 17px، والثانوي 15px على الأقل، ولا نص تحت 14px. السطر 1.75 للعربية (حروف
+   * بنقاط وتشكيل فوق السطر وتحته) و1.65 للاتينية؛ العناوين أضيق.
+   */
+  --text-body: 1.0625rem;
+  --text-secondary: 0.9375rem;
+  --text-small: 0.875rem;
+  --leading-body: 1.75;
+  --leading-body-latin: 1.65;
+  --leading-heading: 1.3;
   /* ميل الأرقام الكبيرة والعناوين اللاتينية كميل كلمة MASTERS في الشعار */
   --slant: italic;
-  /* تضييق خفيف للعناوين الكبيرة (Alexandria بلا محور عرض) */
-  --display-tracking: -0.01em;
+  /* لا تباعد حروف على العربية (يفصل الحروف المتصلة)؛ تضييق خفيف للعناوين اللاتينية الكبيرة وحدها */
+  --display-tracking: 0;
   --gutter: max(16px, env(safe-area-inset-left, 0px));
   --gutter-end: max(16px, env(safe-area-inset-right, 0px));
   --max: 80rem;
@@ -75,11 +106,15 @@
   --footer-logo-height: 8.5rem;
   /* شريط التبويب السفلي على الهاتف */
   --tabbar-height: 4rem;
-  /* أقصى عرض لسطر قراءة */
+  /* أقصى عرض لسطر قراءة: نحو 65 حرفًا بحجم الجسم (المدى المريح 45–75) */
   --measure: 40rem;
   --section-space: clamp(4.5rem, 9vw, 8rem);
   --press: 140ms;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* الظهور عند التمرير (القرار S11): مدة واحدة ومنحنى واحد (--ease)، وإزاحة قصيرة، وتتابع بين البطاقات */
+  --reveal-duration: 520ms;
+  --reveal-distance: 1rem;
+  --reveal-stagger: 70ms;
   /* أهداف اللمس على الجوال (WCAG 2.5.8 بهامش) */
   --target: 2.75rem;
   /* ألوان السياق على الأسود: العناوين بيضاء، والثانوي رمادي، والتمييز أصفر */
@@ -125,16 +160,34 @@ body {
   margin: 0;
   min-height: 100dvh;
   background: var(--ink);
-  color: var(--white);
+  color: var(--text);
   font-family: var(--font);
-  font-size: 1.0625rem;
-  line-height: 1.8;
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
 }
 
-/* النص اللاتيني يحتاج سطورًا أضيق من العربي */
+/* النص اللاتيني يحتاج سطورًا أضيق من العربي، وعناوينه الكبيرة تضييقًا خفيفًا */
 :lang(en) body {
-  line-height: 1.65;
+  line-height: var(--leading-body-latin);
+}
+
+:root:lang(en) {
+  --display-tracking: -0.01em;
+}
+
+/*
+ * العناوين بخط الهوية في الموقع العام (اللوحة تطلب خط عناوينها صراحةً، القرار 91). بلا خصوصية
+ * (`:where`) فأي صنف يستطيع تغييره.
+ */
+:where(html:not([data-admin])) :where(h1, h2, h3, h4) {
+  font-family: var(--font-display);
+}
+
+/* أرقام بعرض واحد حيث تُقارن أو تُقرأ عموديًا: الهاتف والأوقات والجداول وقوائم الحقائق */
+:where(a[href^="tel:"], time, td, dd) {
+  font-variant-numeric: tabular-nums;
 }
 
 h1,

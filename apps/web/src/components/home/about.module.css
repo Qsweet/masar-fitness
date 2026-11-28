@@ -39,13 +39,14 @@
 
 .stat strong {
   font-size: 2.25rem;
-  font-weight: var(--weight-display);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
   font-style: var(--slant);
 }
 
 .stat span {
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .text {
@@ -82,7 +83,7 @@
 }
 
 .features strong {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .features li > span > span {

@@ -148,7 +148,7 @@ html[data-admin] {
   --a-font-display:
     var(--font-alexandria-latin), var(--font-alexandria-arabic), system-ui, sans-serif;
   --a-font-ui:
-    var(--font-alexandria-latin), var(--font-plex-arabic), var(--font-alexandria-arabic), system-ui,
+    var(--font-alexandria-latin), var(--font-text-arabic), var(--font-alexandria-arabic), system-ui,
     sans-serif;
   --font: var(--a-font-ui);
   --a-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;

@@ -22,9 +22,9 @@
 
 .legend {
   margin-bottom: 1rem;
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: clamp(1.35rem, 1vw + 1rem, 1.75rem);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 
 /* سبعة مربعات في صف واحد حتى على أضيق شاشة: تتقلص بالتساوي ولا تتجاوز 3.5rem */
@@ -58,9 +58,9 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--card);
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
 }
 
 .option input:checked + span {
@@ -119,9 +119,9 @@
 }
 
 .planName {
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   text-decoration-thickness: 2px;
   text-decoration-color: var(--yellow);
   text-underline-offset: 0.25em;
@@ -134,7 +134,7 @@
   background: var(--yellow);
   color: var(--ink);
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 
@@ -151,14 +151,16 @@
 
 .figures dt {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .perVisit {
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: clamp(2rem, 2vw + 1.25rem, 2.75rem);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .unit {

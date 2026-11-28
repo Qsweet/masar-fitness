@@ -43,6 +43,6 @@
   align-items: center;
   min-height: var(--target);
   color: var(--fg);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   text-underline-offset: 0.3em;
 }

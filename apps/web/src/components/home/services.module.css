@@ -9,7 +9,7 @@
   min-height: var(--target);
   cursor: pointer;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   list-style: none;
 }
 
@@ -50,7 +50,8 @@
 }
 
 .price {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
 }
 
 .ask {
@@ -62,7 +63,7 @@
   border-radius: var(--radius-sm);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   text-decoration: none;
   transition: background var(--press) ease;
 }

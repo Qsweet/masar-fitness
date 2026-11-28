@@ -14,18 +14,20 @@
 
 .ratingValue {
   font-size: 3.5rem;
-  font-weight: var(--weight-display);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
   font-style: var(--slant);
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .ratingLabel {
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 .ratingSource {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
 }
 
 .grid {
@@ -63,12 +65,12 @@
 }
 
 .author bdi {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .author span {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
 }
 
 @media (width >= 64rem) {

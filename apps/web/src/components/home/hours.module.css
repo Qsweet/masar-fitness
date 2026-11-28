@@ -23,7 +23,8 @@
   background: var(--yellow);
   color: var(--ink);
   font-size: 1.25rem;
-  font-weight: var(--weight-display);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
 }
 
 .boards .tile {
@@ -43,11 +44,11 @@
 }
 
 .board th {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .board td {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   text-align: end;
   white-space: nowrap;
 }
@@ -62,7 +63,7 @@
   max-width: 56rem;
   margin: 1.5rem auto 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
   text-align: center;
 }
 

@@ -19,7 +19,7 @@
   border-radius: var(--radius);
   background: var(--yellow);
   color: var(--ink);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 @media (width >= 64rem) {

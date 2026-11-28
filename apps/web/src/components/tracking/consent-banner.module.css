@@ -17,7 +17,7 @@
 .title {
   margin: 0 0 0.5rem;
   font-size: 1.0625rem;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 .lead {
@@ -41,7 +41,7 @@
 
 .legend {
   margin-bottom: 0.25rem;
-  font-weight: 700;
+  font-weight: var(--weight-medium);
 }
 
 .category {
@@ -59,13 +59,13 @@
 }
 
 .categoryLabel {
-  font-weight: 700;
+  font-weight: var(--weight-medium);
 }
 
 .hint {
   grid-column: 2;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-secondary);
   line-height: 1.6;
 }
 

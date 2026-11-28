@@ -58,7 +58,7 @@
   padding-inline: 0.85rem;
   border-radius: var(--radius-sm);
   font-size: 0.975rem;
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   text-decoration: none;
   transition: color var(--press) ease;
 }
@@ -79,7 +79,7 @@
   min-height: var(--target);
   padding-inline: 0.5rem;
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: var(--weight-regular);
   text-decoration: none;
 }
 
@@ -97,7 +97,7 @@
   background: var(--yellow);
   color: var(--ink);
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   text-decoration: none;
   white-space: nowrap;
   box-shadow: var(--glow-sm);
@@ -126,7 +126,7 @@
   cursor: pointer;
   list-style: none;
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .menu summary::-webkit-details-marker {

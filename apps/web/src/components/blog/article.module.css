@@ -38,7 +38,7 @@
   background: var(--yellow);
   color: var(--ink);
   font-family: var(--font);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .meta {
@@ -62,7 +62,7 @@
 
 .reviewer {
   color: var(--white);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .body {
@@ -80,22 +80,22 @@
 }
 
 .summaryTitle {
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: clamp(1.75rem, 2vw + 1rem, 2.5rem);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.1;
 }
 
 .summaryText {
   margin-top: 0.75rem;
   font-size: 1.15rem;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .takeawaysTitle {
   margin-top: 1.25rem;
   font-family: var(--font);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .takeaways li,
@@ -107,7 +107,7 @@
 .takeaways li::before,
 .list li::before {
   content: "/ ";
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 .list li::before {
@@ -121,9 +121,9 @@
 }
 
 .smallTitle {
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 
 .toc ol {
@@ -175,7 +175,7 @@
   background: var(--yellow);
   color: var(--ink);
   font-family: var(--font);
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 .tableScroller {
@@ -193,7 +193,7 @@
 .table caption {
   padding-bottom: 0.5rem;
   font-family: var(--font);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   text-align: start;
 }
 
@@ -251,8 +251,8 @@
     content: attr(data-label);
     display: block;
     color: var(--muted);
-    font-size: 0.875rem;
-    font-weight: 700;
+    font-size: var(--text-secondary);
+    font-weight: var(--weight-strong);
   }
 }
 
@@ -266,7 +266,7 @@
 .noteTitle {
   font-family: var(--font);
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .sources {
@@ -289,7 +289,7 @@
 }
 
 .related a {
-  font-family: var(--font);
+  font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }

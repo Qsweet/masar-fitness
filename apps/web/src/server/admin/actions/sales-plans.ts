@@ -13,6 +13,7 @@ import {
 } from "../field-form";
 import { failed, idField, idListField, textField, type AdminFormState } from "../form";
 import { requireStaff } from "../guard";
+import { scheduleIndexNow } from "../../indexnow/notify";
 import {
   changePlanStatus,
   createPlan,
@@ -67,6 +68,9 @@ export async function savePlanIdentityAction(
   if (!saved.ok) {
     return rejectedForm(values, saved.error);
   }
+  if (saved.value) {
+    scheduleIndexNow();
+  }
   done(productId, saved.value ? "product_updated" : "product_unchanged");
 }
 
@@ -102,6 +106,9 @@ export async function savePlanTermsAction(
   if (saved.value.kind === "review") {
     const text = getAdminDictionary().sales.plans;
     return reviewForm(values, termsReview(saved.value.product, saved.value.terms, text));
+  }
+  if (saved.value.written !== "none") {
+    scheduleIndexNow();
   }
   done(productId, TERMS_NOTICES[saved.value.written], "pricing");
 }
@@ -154,5 +161,6 @@ export async function setPlanStatusAction(
   if (!changed.ok) {
     return failed(changed.error.error ?? INVALID);
   }
+  scheduleIndexNow();
   done(productId, STATUS_NOTICES[changed.value.status]);
 }

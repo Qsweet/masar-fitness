@@ -68,6 +68,7 @@ describe("parseEnv: الدفع اختياري ومغلق افتراضيًا", ()
       "CHECKOUT_ENABLED",
       "CHECKOUT_PREVIEW",
       "DATABASE_URL",
+      "INDEXNOW_KEY",
       "MEDIA_DIR",
       "MEDIA_UPLOADS",
       "NODE_ENV",
@@ -76,6 +77,7 @@ describe("parseEnv: الدفع اختياري ومغلق افتراضيًا", ()
       "PAYMENTS_PUBLIC_SANDBOX",
       "SITE_INDEXABLE",
       "SITE_URL",
+      "SITE_VERIFICATION",
       "TRACKING_TRANSPORT",
     ]);
   });

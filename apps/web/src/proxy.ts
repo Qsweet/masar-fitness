@@ -10,6 +10,7 @@ import {
 } from "./config/admin";
 import { buildCsp, paymentFormActionOrigins } from "./config/csp";
 import { isSiteIndexable, NOINDEX_HEADER } from "./config/indexability";
+import { indexNowKeyPath } from "./config/seo-env";
 import { EMPTY_CSP_EXTENSION, trackingCsp, type CspExtension } from "./config/tracking-csp";
 import { captureAttribution } from "./server/tracking/attribution-cookie";
 import { enabledProviders, siteTracking, TRACKING_HEADER } from "./server/tracking/site-config";
@@ -44,9 +45,27 @@ async function trackingFor(pathname: string): Promise<{ csp: CspExtension; names
   return { csp: trackingCsp(providers), names: providers.join(",") };
 }
 
+/**
+ * ملف مفتاح IndexNow في جذر الموقع (‎/<المفتاح>.txt‎، نصه المفتاح وحده): يُخدَّم فقط والفهرسة مفتوحة
+ * والمفتاح مضبوط بصيغته (القرار S5). غير ذلك يمر الطلب كأي مسار مجهول: 404 العامة، فالمعاينة لا تعلن
+ * مفتاحًا ولا تكشف أن واحدًا مضبوط.
+ */
+function indexNowKeyFile(pathname: string): NextResponse | null {
+  const key = process.env.INDEXNOW_KEY;
+  const path = indexNowKeyPath(isSiteIndexable(process.env.SITE_INDEXABLE), key);
+  if (path === null || pathname !== path) {
+    return null;
+  }
+  return new NextResponse(key, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (isMalformedPath(request.nextUrl.pathname)) {
     return new NextResponse(null, { status: HTTP_BAD_REQUEST });
+  }
+  const keyFile = indexNowKeyFile(request.nextUrl.pathname);
+  if (keyFile !== null) {
+    return keyFile;
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const tracking = await trackingFor(request.nextUrl.pathname);

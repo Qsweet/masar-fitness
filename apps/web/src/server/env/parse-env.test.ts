@@ -43,6 +43,8 @@ describe("parseEnv", () => {
       BACKUP_CONFIGURED: false,
       BACKUP_STATUS_DIR: null,
       TRACKING_TRANSPORT: "live",
+      INDEXNOW_KEY: null,
+      SITE_VERIFICATION: { google: null, bing: null, yandex: null },
     });
   });
 

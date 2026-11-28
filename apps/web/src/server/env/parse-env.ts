@@ -1,6 +1,7 @@
 import { PAYMENT_ENV_VARIABLES, parsePaymentsConfig, type PaymentsConfig } from "@masar/payments";
 import { z } from "zod";
 import { isSiteIndexable } from "../../config/indexability";
+import { isIndexNowKey, isVerificationToken } from "../../config/seo-env";
 
 const postgresUrl = z
   .url()
@@ -25,6 +26,12 @@ const optionalText = z
   .string()
   .optional()
   .transform((value) => (value === "" ? undefined : value));
+
+/** رمز تحقق من ملكية الموقع (Search Console وBing وYandex): اختياري، وصيغته محارف آمنة فقط. */
+const verificationToken = optionalText.refine(
+  (value) => value === undefined || isVerificationToken(value),
+  "must be the verification token only (letters, digits, - and _)",
+);
 
 const rawSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -80,6 +87,17 @@ const rawSchema = z.object({
    * ولا يُقبل إلا على عنوان الجهاز. غيابه = الإرسال الحقيقي حين يفعّل المالك منصة من اللوحة.
    */
   TRACKING_TRANSPORT: z.enum(["live", "fake"]).default("live"),
+  /**
+   * مفتاح IndexNow (docs/DEPLOYMENT.md): بلا قيمة لا ملف مفتاح ولا إشعار. يُهمل والفهرسة مغلقة.
+   * صيغة مرفوضة ترفض الإقلاع بدل إعلان مفتاح لا تقبله المحركات.
+   */
+  INDEXNOW_KEY: optionalText.refine(
+    (value) => value === undefined || isIndexNowKey(value),
+    "must be 8-128 characters of letters, digits and dashes",
+  ),
+  GOOGLE_SITE_VERIFICATION: verificationToken,
+  BING_SITE_VERIFICATION: verificationToken,
+  YANDEX_SITE_VERIFICATION: verificationToken,
 });
 
 type RawEnv = z.infer<typeof rawSchema>;
@@ -110,6 +128,18 @@ function decodeAdminKey(raw: string | undefined): Uint8Array | null | undefined 
   }
   const bytes = ADMIN_KEY_SHAPE.test(raw) ? Buffer.from(raw, "base64") : null;
   return bytes?.length === ADMIN_KEY_BYTES ? new Uint8Array(bytes) : null;
+}
+
+/** إعدادات محركات البحث (القراران S5 وS6): الغائب null. */
+function searchEnv(env: RawEnv) {
+  return {
+    INDEXNOW_KEY: env.INDEXNOW_KEY ?? null,
+    SITE_VERIFICATION: {
+      google: env.GOOGLE_SITE_VERIFICATION ?? null,
+      bing: env.BING_SITE_VERIFICATION ?? null,
+      yandex: env.YANDEX_SITE_VERIFICATION ?? null,
+    },
+  };
 }
 
 interface CheckedEnv {
@@ -180,6 +210,7 @@ const envSchema = rawSchema
       BACKUP_CONFIGURED: env.BACKUP_CONFIGURED === EXPLICIT_YES,
       BACKUP_STATUS_DIR: env.BACKUP_STATUS_DIR ?? null,
       TRACKING_TRANSPORT: env.TRACKING_TRANSPORT,
+      ...searchEnv(env),
     };
   })
   .refine((env) => env.NODE_ENV !== "production" || isSecureOrLoopback(env.SITE_URL), {

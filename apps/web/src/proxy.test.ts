@@ -41,6 +41,37 @@ describe("proxy", () => {
   });
 });
 
+describe("ملف مفتاح IndexNow", () => {
+  const KEY = "0123456789abcdef0123456789abcdef";
+
+  it("الفهرسة مفتوحة والمفتاح مضبوط: ‎/<المفتاح>.txt‎ نص عادي فيه المفتاح وحده", async () => {
+    vi.stubEnv("SITE_INDEXABLE", "true");
+    vi.stubEnv("INDEXNOW_KEY", KEY);
+    const response = await proxy(new NextRequest(`https://example.com/${KEY}.txt`));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(await response.text()).toBe(KEY);
+  });
+
+  it("الفهرسة مغلقة: الملف غير موجود (يمر كأي مسار مجهول بترويسة noindex)", async () => {
+    vi.stubEnv("SITE_INDEXABLE", "false");
+    vi.stubEnv("INDEXNOW_KEY", KEY);
+    const response = await proxy(new NextRequest(`https://example.com/${KEY}.txt`));
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("بلا مفتاح، أو بمسار آخر: لا ملف", async () => {
+    vi.stubEnv("SITE_INDEXABLE", "true");
+    vi.stubEnv("INDEXNOW_KEY", "");
+    expect((await run("/.txt")).get("x-middleware-next")).toBe("1");
+    vi.stubEnv("INDEXNOW_KEY", KEY);
+    expect((await run("/other-key-12345678.txt")).get("x-middleware-next")).toBe("1");
+    expect((await run(`/en/${KEY}.txt`)).get("x-middleware-next")).toBe("1");
+  });
+});
+
 describe("كوكي المعاينة", () => {
   async function withCookie(name: string): Promise<Headers> {
     const request = new NextRequest("https://example.com/");

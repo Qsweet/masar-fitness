@@ -6,6 +6,7 @@ import { failed, idField, textField, type AdminFormState } from "../form";
 import { requireStaff } from "../guard";
 import { MAX_PUBLISH_TOKEN_LENGTH } from "../content/publish-token";
 import { discardDraftOf, publishDraft, rollbackTo } from "../content/publishing";
+import { scheduleIndexNow } from "../../indexnow/notify";
 
 const DIGEST_LENGTH = 64;
 
@@ -20,6 +21,7 @@ export async function publishContentAction(
   if (!published.ok) {
     return failed(published.error.reason);
   }
+  scheduleIndexNow();
   redirect(`${ADMIN_ROUTES.content}?done=content_published`);
 }
 
@@ -38,6 +40,7 @@ export async function rollbackContentAction(
   if (!rolled.ok) {
     return failed(rolled.error.reason);
   }
+  scheduleIndexNow();
   redirect(`${ADMIN_ROUTES.contentHistory}?done=content_rolled_back`);
 }
 

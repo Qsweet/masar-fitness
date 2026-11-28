@@ -52,6 +52,7 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
     TEXT.nav.promotions,
     TEXT.nav.contentTexts,
     TEXT.nav.contentSlider,
+    TEXT.nav.contentSettings,
     TEXT.nav.contentMedia,
     TEXT.nav.contentPublishing,
     TEXT.nav.audit,
@@ -90,8 +91,9 @@ test("المحرر لا يرى شيئًا من المبيعات: لا تنقل،
   const order = await seedPendingOrder(db, plan);
   const editor = await newStaff(db, club, { role: "editor", withTotp: true });
   await signIn(page, editor);
-  const { contentTexts, contentSlider, contentMedia, contentPublishing, account } = TEXT.nav;
-  const content = [contentTexts, contentSlider, contentMedia, contentPublishing];
+  const { contentTexts, contentSlider, contentSettings, contentMedia, contentPublishing, account } =
+    TEXT.nav;
+  const content = [contentTexts, contentSlider, contentSettings, contentMedia, contentPublishing];
   expect(await navLinks(page)).toEqual([...content, account]);
   for (const path of [
     "/admin/sales",

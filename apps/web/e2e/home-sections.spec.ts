@@ -61,17 +61,13 @@ test.describe("الواجهة", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("الأرقام حقائق من موقع النادي فقط: التأسيس والتقييم والمراجعات، بلا أعداد أعضاء", async ({
+  test("شريط الأرقام لا يُرسم برقم واحد: التقييم وعدد الأجهزة ينتظران إدخال المالك", async ({
     page,
   }) => {
     await page.goto("/");
-    const stats = page.getByRole("region", { name: "النادي بالأرقام" });
-    await expect(stats).toContainText("2018");
-    await expect(stats).toContainText("4.5");
-    // «أكثر من 60» بالصيغة العربية «+60»
-    await expect(stats).toContainText("+60");
-    await expect(stats).toContainText("1,841");
-    await expect(stats).not.toContainText(/عضو|%/);
+    await expect(page.getByRole("region", { name: "النادي بالأرقام" })).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("+60");
+    await expect(page.locator("main")).not.toContainText("أكثر من 60");
   });
 });
 
@@ -82,7 +78,15 @@ test.describe("المرافق", () => {
     // لا عدد في السطر التعريفي، ولا بطاقة بلا صورة
     await expect(section).toContainText("مرافق النادي كلها ضمن اشتراكك.");
     await expect(section.locator("li img")).toHaveCount(FACILITY_CARDS.length);
-    await expect(section.getByRole("heading", { level: 3 })).toHaveText(FACILITY_CARDS);
+    await expect(section.getByRole("heading", { level: 3 })).toHaveText([
+      ...FACILITY_CARDS,
+      "في النادي",
+    ]);
+    // قائمة المرافق من اللوحة: المؤكد وحده، والساونا وغرفة البخار كلاهما موجود
+    const list = section.getByTestId("facility-list");
+    await expect(list.getByRole("listitem")).toHaveCount(6);
+    await expect(list).toContainText("ساونا");
+    await expect(list).toContainText("غرفة بخار");
     await expect(section.locator("#water")).toContainText("متدرج العمق");
     await expect(section.locator("#water")).toContainText("عمق من 1.5 إلى 3.5 متر");
     await expect(section.getByText("ضمن الاشتراك")).toHaveCount(FACILITY_CARDS.length);
@@ -149,15 +153,13 @@ test.describe("بطاقات الأسعار", () => {
     }
   });
 
-  test("عرض الأصدقاء تحت البطاقات: السعر للثلاثة وحصة الشخص، والحجز عبر واتساب", async ({
+  test("عرض الأصدقاء مخفي حتى يؤكد المالك شروطه: لا قسم ولا سعر ولا رابط إليه", async ({
     page,
   }) => {
     await page.goto("/");
-    const friends = page.locator("#friends");
-    await expect(friends).toContainText("3,999");
-    await expect(friends).toContainText("1,333 ر.س للشخص");
-    const href = await friends.getByRole("link").getAttribute("href");
-    expect(new URL(href ?? "").origin).toBe("https://wa.me");
+    await expect(page.locator("#friends")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("3,999");
+    await expect(page.locator('a[href$="#friends"]')).toHaveCount(0);
   });
 });
 

@@ -52,6 +52,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
       TEXT.nav.salesSettings,
       TEXT.nav.contentTexts,
       TEXT.nav.contentSlider,
+      TEXT.nav.contentSettings,
       TEXT.nav.contentMedia,
       TEXT.nav.contentPublishing,
       TEXT.nav.staff,
@@ -67,6 +68,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
       TEXT.nav.promotions,
       TEXT.nav.contentTexts,
       TEXT.nav.contentSlider,
+      TEXT.nav.contentSettings,
       TEXT.nav.contentMedia,
       TEXT.nav.contentPublishing,
       TEXT.nav.audit,
@@ -84,6 +86,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
     editor: [
       TEXT.nav.contentTexts,
       TEXT.nav.contentSlider,
+      TEXT.nav.contentSettings,
       TEXT.nav.contentMedia,
       TEXT.nav.contentPublishing,
       TEXT.nav.account,

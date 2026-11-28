@@ -11,6 +11,10 @@ const PAGES = [
   // الجدول المتكدس على الجوال، ومراجع بلغة أخرى بخاصية lang
   "/blog/choose-gym-membership-duration-buraidah",
   "/blog/training-while-fasting-ramadan-guide",
+  "/location",
+  "/programs/personal-training",
+  "/programs/rehab",
+  "/programs/adult-swimming",
   "/no-such-page",
 ];
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

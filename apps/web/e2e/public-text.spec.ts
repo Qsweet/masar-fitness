@@ -14,6 +14,8 @@ const PAGES = [
   ["tool", "/tools/cost-per-visit"],
   ["blog", "/blog"],
   ["article", "/blog/training-while-fasting-ramadan-guide"],
+  ["location", "/location"],
+  ["program", "/programs/rehab"],
   ["not-found", "/no-such-page"],
 ] as const;
 

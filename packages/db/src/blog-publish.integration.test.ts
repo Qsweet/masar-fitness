@@ -87,11 +87,18 @@ async function approve(staffId = reviewer.staff.id) {
   });
 }
 
-function publish() {
-  return publishBlogArticle(db, { clubId, staffId: manager.id, articleId, now: now() });
+async function publish() {
+  const { current } = await article();
+  return publishBlogArticle(db, {
+    clubId,
+    staffId: manager.id,
+    articleId,
+    versionId: current.id,
+    now: now(),
+  });
 }
 
-function blockersOf(result: Awaited<ReturnType<typeof publish>>) {
+function blockersOf(result: Awaited<ReturnType<typeof publishBlogArticle>>) {
   return !result.ok && result.error instanceof BlogPublishRefused ? result.error.blockers : [];
 }
 
@@ -258,7 +265,14 @@ describe("بوابة نشر المقال", () => {
     await verifyFirstReference();
     await publish();
     const { archiveBlogArticle, restoreBlogArticle } = await import("./index");
-    await archiveBlogArticle(db, { clubId, staffId: manager.id, articleId, now: now() });
+    // الأرشفة ترجع لغات النسخة الظاهرة لإشعار IndexNow بصفحاتها وحدها
+    const archived = await archiveBlogArticle(db, {
+      clubId,
+      staffId: manager.id,
+      articleId,
+      now: now(),
+    });
+    expect(archived.ok && archived.value).toMatchObject({ wasLive: true, locales: ["ar"] });
     expect(await listPublicArticles(db, clubId, "published")).toEqual([]);
     expect(await listPublicArticles(db, clubId, "visible")).toEqual([]);
     await restoreBlogArticle(db, { clubId, staffId: manager.id, articleId, now: now() });

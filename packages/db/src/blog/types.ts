@@ -55,6 +55,10 @@ export interface VersionRecord {
   readonly origin: string;
   readonly createdBy: string | null;
   readonly createdAt: Date;
+  /** موضوع النسخة ومؤلفها: يُراجَعان معها (القرار 127) */
+  readonly topic: BlogTopic;
+  readonly authorId: string | null;
+  readonly author: PersonRecord | null;
   readonly references: readonly ReferenceRecord[];
   /** صور النسخة (الغلاف وكتل الصور) بنسخها */
   readonly media: readonly SlideImage[];

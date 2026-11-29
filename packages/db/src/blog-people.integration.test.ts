@@ -8,7 +8,7 @@ import {
   updatePerson,
   type Db,
 } from "./index";
-import { createTestPerson, personInput } from "./test-support/blog-fixtures";
+import { createTestArticle, createTestPerson, personInput } from "./test-support/blog-fixtures";
 import { createTestClub } from "./test-support/commerce-fixtures";
 import { testDatabaseUrl } from "./test-support/commerce-orders";
 import { resetCommerceTables } from "./test-support/reset-database";
@@ -112,5 +112,47 @@ describe("الأشخاص", () => {
     });
     expect(stale.ok ? null : stale.error.reason).toBe("blog.stale_edit");
     await expect(db.person.delete({ where: { id } })).rejects.toThrow(/person_delete_forbidden/);
+  });
+
+  it("لا يربط موظف شخصًا بحسابه هو، ويُدقَّق معرّف الحساب المربوط لا اسمه", async () => {
+    const self = await createPerson(db, {
+      clubId,
+      staffId: manager.id,
+      person: personInput({ staffUserId: manager.id }),
+      now: new Date(),
+    });
+    expect(self.ok ? null : self.error.reason).toBe("blog.person.self_link");
+    const editor = await createTestStaff(db, clubId, { role: "editor" });
+    const id = await createTestPerson(db, clubId, manager.id, { staffUserId: editor.id });
+    const row = await db.auditLog.findFirstOrThrow({
+      where: { entityId: id, action: "person_created" },
+    });
+    expect(row.data).toMatchObject({ staffUserId: editor.id });
+    expect(JSON.stringify(row.data)).not.toContain("مراجع الاختبار");
+  });
+
+  it("حساب شخص وقّع مراجعة لا يُعاد توجيهه، في المجال وفي القاعدة", async () => {
+    const editor = await createTestStaff(db, clubId, { role: "editor" });
+    const other = await createTestStaff(db, clubId, { role: "editor" });
+    const id = await createTestPerson(db, clubId, manager.id, { staffUserId: editor.id });
+    const articleId = await createTestArticle(db, clubId, manager.id);
+    const version = await db.blogArticleVersion.findFirstOrThrow({ where: { articleId } });
+    await db.articleReview.create({
+      data: {
+        clubId,
+        articleId,
+        versionId: version.id,
+        reviewerId: id,
+        staffUserId: editor.id,
+        decision: "changes_requested",
+        notes: "صحح المرجع.",
+        createdAt: new Date(),
+      },
+    });
+    const moved = await update(id, { staffUserId: other.id });
+    expect(moved.ok ? null : moved.error.reason).toBe("blog.person.staff_locked");
+    await expect(
+      db.person.update({ where: { id }, data: { staffUserId: other.id } }),
+    ).rejects.toThrow(/person_staff_link_locked/);
   });
 });

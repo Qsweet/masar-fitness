@@ -10,7 +10,6 @@ import {
   personRecord,
   REVIEW_INCLUDE,
   reviewRecord,
-  topicOf,
   VERSION_INCLUDE,
   versionRecord,
 } from "./columns";
@@ -19,7 +18,6 @@ import type { PersonRecord, PublicArticleRecord, ReviewRecord } from "./types";
 export type BlogScope = "published" | "visible";
 
 const ARTICLE_INCLUDE = {
-  author: { include: PERSON_INCLUDE },
   current: { include: VERSION_INCLUDE },
   published: { include: VERSION_INCLUDE },
 } as const satisfies Prisma.BlogArticleInclude;
@@ -72,16 +70,18 @@ function toPublic(
     return [];
   }
   const showsPublished = version.id === row.publishedVersionId;
-  const author = row.author === null ? null : personRecord(row.author);
+  const record = versionRecord(version);
+  // الموضوع والمؤلف من النسخة المعروضة نفسها: تغييرهما نسخة جديدة تُراجَع (القرار 127)
+  const { author } = record;
   return [
     {
       id: row.id,
       slug: row.slug,
-      topic: topicOf(row.topic),
+      topic: record.topic,
       status: row.status,
       firstPublishedAt: row.firstPublishedAt,
       showsPublished,
-      version: versionRecord(version),
+      version: record,
       review: showsPublished ? (reviews.get(version.id) ?? null) : null,
       author: author !== null && isPublicPerson(author) ? author : null,
     },
@@ -166,4 +166,25 @@ export async function isBlogImage(
         WHERE p.photo_asset_id = ma.id AND p.active AND p.consent))
     LIMIT 1`;
   return rows.length > 0;
+}
+
+/**
+ * مقالات منشورة وافق عليها هذا الشخص آخرَ مرة: تختفي من الموقع إن لم يعد مراجعًا صالحًا، فيُشعَر IndexNow
+ * بصفحاتها (القرار 129).
+ */
+export async function articlesApprovedBy(
+  db: Db,
+  clubId: string,
+  personId: string,
+): Promise<{ readonly slug: string; readonly locales: readonly string[] }[]> {
+  const rows = await db.blogArticle.findMany({
+    where: {
+      clubId,
+      status: { not: "archived" },
+      published: { reviews: { some: { reviewerId: personId, decision: "approved" } } },
+    },
+    select: { slug: true, published: { select: { locales: true } } },
+    orderBy: { slug: "asc" },
+  });
+  return rows.map((row) => ({ slug: row.slug, locales: row.published?.locales ?? [] }));
 }

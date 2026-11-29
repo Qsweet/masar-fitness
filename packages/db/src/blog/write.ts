@@ -52,6 +52,7 @@ async function createInTx(tx: Tx, input: CreateArticleInput): Promise<string> {
     articleId: article.id,
     seq: 1,
     content: input.content,
+    meta: { topic: input.topic, authorId: input.authorId },
     origin: "staff",
     createdBy: input.staffId,
     createdAt: input.now,
@@ -111,11 +112,16 @@ export interface SaveVersionInput extends Omit<CreateArticleInput, "slug"> {
   readonly lockToken: string;
 }
 
+/** ما تغيّر عن النسخة الحالية (للتدقيق). أي تغيير، ولو الموضوع أو المؤلف وحده، نسخة جديدة تُراجَع. */
 function changes(row: Awaited<ReturnType<typeof lockArticle>>, input: SaveVersionInput) {
+  const meta = { topic: input.topic, authorId: input.authorId };
+  if (contentDigest(input.content, meta) === row.current.digest) {
+    return [];
+  }
   return [
-    ...(contentDigest(input.content) === row.current.digest ? [] : ["content"]),
-    ...(row.topic === input.topic ? [] : ["topic"]),
-    ...(row.authorId === input.authorId ? [] : ["author"]),
+    ...(contentDigest(input.content, row.current) === row.current.digest ? [] : ["content"]),
+    ...(row.current.topic === input.topic ? [] : ["topic"]),
+    ...(row.current.authorId === input.authorId ? [] : ["author"]),
   ];
 }
 
@@ -127,18 +133,17 @@ async function saveInTx(tx: Tx, input: SaveVersionInput) {
     return err(new DomainError("conflict", "blog.no_changes"));
   }
   await assertAuthor(tx, input.clubId, input.authorId);
-  const versionId = changed.includes("content")
-    ? await insertVersion(tx, {
-        clubId: input.clubId,
-        articleId: row.id,
-        seq: row.current.seq + 1,
-        content: input.content,
-        origin: "staff",
-        createdBy: input.staffId,
-        createdAt: input.now,
-        previous: row.current.references,
-      })
-    : row.current.id;
+  const versionId = await insertVersion(tx, {
+    clubId: input.clubId,
+    articleId: row.id,
+    seq: row.current.seq + 1,
+    content: input.content,
+    meta: { topic: input.topic, authorId: input.authorId },
+    origin: "staff",
+    createdBy: input.staffId,
+    createdAt: input.now,
+    previous: row.current.references,
+  });
   await tx.blogArticle.update({
     where: { id: row.id },
     data: {

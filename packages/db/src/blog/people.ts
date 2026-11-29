@@ -37,6 +37,27 @@ function columns(person: PersonInput) {
   };
 }
 
+/**
+ * فصل المهام (القرار 128): لا يربط موظف شخصًا بحسابه هو (فيوقّع باسم مراجع أنشأه)، ولا يُعاد توجيه حساب
+ * شخص وقّع مراجعة (محفّز `people_staff_link_guard` سدّه الاحتياطي).
+ */
+async function assertStaffLink(
+  tx: Tx,
+  write: PersonWrite,
+  before: { readonly id: string; readonly staffUserId: string | null } | null,
+): Promise<void> {
+  const target = write.person.staffUserId;
+  if (target !== null && target === write.staffId && before?.staffUserId !== target) {
+    abort(new DomainError("forbidden", "blog.person.self_link", { field: "staffUserId" }));
+  }
+  if (before !== null && before.staffUserId !== target) {
+    const reviews = await tx.articleReview.count({ where: { reviewerId: before.id } });
+    if (reviews > 0) {
+      abort(new DomainError("conflict", "blog.person.staff_locked", { field: "staffUserId" }));
+    }
+  }
+}
+
 async function assertReferences(tx: Tx, clubId: string, person: PersonInput): Promise<void> {
   if (person.staffUserId !== null) {
     const staff = await tx.staffUser.count({ where: { id: person.staffUserId, clubId } });
@@ -62,13 +83,14 @@ function consentColumns(write: PersonWrite, before: { consent: boolean } | null)
     : { consent: false, consentRecordedAt: null, consentRecordedBy: null };
 }
 
+/** أعلام الشخص للتدقيق، ومعرّف الحساب المربوط (معرّفًا لا اسمًا). */
 function flags(person: PersonInput) {
   return {
     active: person.active,
     consent: person.consent,
     canAuthor: person.canAuthor,
     canReview: person.canReview,
-    linked: person.staffUserId !== null,
+    staffUserId: person.staffUserId,
   };
 }
 
@@ -97,6 +119,7 @@ async function guarded<T>(work: () => Promise<Result<T, DomainError>>) {
 export function createPerson(db: Db, write: PersonWrite): Promise<Result<string, DomainError>> {
   return guarded(() =>
     inTransaction(db, async (tx) => {
+      await assertStaffLink(tx, write, null);
       await assertReferences(tx, write.clubId, write.person);
       const row = await tx.person.create({
         data: {
@@ -138,6 +161,7 @@ export function updatePerson(
       if (lockTokenOf(row.updatedAt) !== write.lockToken) {
         return err(new DomainError("conflict", "blog.stale_edit"));
       }
+      await assertStaffLink(tx, write, row);
       await assertReferences(tx, write.clubId, write.person);
       await tx.person.update({
         where: { id: write.id },

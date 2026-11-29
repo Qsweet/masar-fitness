@@ -1,5 +1,5 @@
 /** إدراج نسخة مقال بمراجعها وصورها في معاملة قائمة (القرار 121). يستعملها الإنشاء والحفظ والاستيراد. */
-import { DomainError } from "@masar/domain";
+import { DomainError, type BlogTopic } from "@masar/domain";
 import { abort, type Tx } from "../commerce/transaction";
 import type { Prisma } from "../generated/prisma/client";
 import { versionDigest } from "./digest";
@@ -17,11 +17,19 @@ export interface VersionContent {
 
 export const BLOG_SCHEMA_VERSION = 1;
 
-export function contentDigest(content: VersionContent): string {
+/** موضوع النسخة ومؤلفها: جزء من بصمتها، فتغييرهما نسخة جديدة تُراجَع (القرار 127). */
+export interface VersionMeta {
+  readonly topic: BlogTopic;
+  readonly authorId: string | null;
+}
+
+export function contentDigest(content: VersionContent, meta: VersionMeta): string {
   return versionDigest({
     doc: content.doc,
     cover: content.coverAssetId,
     references: content.references,
+    topic: meta.topic,
+    author: meta.authorId,
   });
 }
 
@@ -30,6 +38,7 @@ interface InsertVersion {
   readonly articleId: string;
   readonly seq: number;
   readonly content: VersionContent;
+  readonly meta: VersionMeta;
   readonly origin: "staff" | "import" | "pipeline";
   readonly createdBy: string | null;
   readonly createdAt: Date;
@@ -98,7 +107,9 @@ export async function insertVersion(tx: Tx, input: InsertVersion): Promise<strin
       seq: input.seq,
       doc: content.doc,
       schemaVersion: BLOG_SCHEMA_VERSION,
-      digest: contentDigest(content),
+      digest: contentDigest(content, input.meta),
+      topic: input.meta.topic,
+      authorId: input.meta.authorId,
       locales: [...content.locales],
       coverAssetId: content.coverAssetId,
       origin: input.origin,

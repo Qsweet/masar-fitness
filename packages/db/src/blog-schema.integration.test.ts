@@ -114,4 +114,17 @@ describe("ثوابت المدونة في القاعدة", () => {
       }),
     ).rejects.toThrow(/blog_references_url_https/);
   });
+
+  it("الجداول التي للإلحاق لا تُفرَّغ", async () => {
+    for (const table of [
+      "blog_article_versions",
+      "blog_references",
+      "blog_version_media",
+      "article_reviews",
+    ]) {
+      await expect(db.$executeRawUnsafe(`TRUNCATE ${table} CASCADE`), table).rejects.toThrow(
+        /immutable|append_only/,
+      );
+    }
+  });
 });

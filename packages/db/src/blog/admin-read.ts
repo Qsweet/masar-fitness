@@ -94,10 +94,11 @@ export async function findAdminArticle(
   return {
     id: row.id,
     slug: row.slug,
-    topic: topicOf(row.topic),
+    // الموضوع والمؤلف كما في نسخة العمل (القرار 127)
+    topic: topicOf(row.current.topic),
     status: row.status,
     origin: row.origin,
-    authorId: row.authorId,
+    authorId: row.current.authorId,
     publishedVersionId: row.publishedVersionId,
     firstPublishedAt: row.firstPublishedAt,
     publishedAt: row.publishedAt,

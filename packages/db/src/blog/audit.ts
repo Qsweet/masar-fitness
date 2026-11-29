@@ -12,6 +12,7 @@ export const BLOG_AUDIT_ACTIONS = [
   "blog_published",
   "blog_archived",
   "blog_restored",
+  "blog_rereview_requested",
   "person_created",
   "person_updated",
   "generation_settings_updated",

@@ -1,84 +1,25 @@
 /**
  * انتقالات المقال (القرار 122): الإرسال للمراجعة، ومراجعة المراجع المسمّى، والتحقق من مرجع، والنشر
- * ببوابته، والأرشفة والاستعادة. كل انتقال يقفل المقال أولًا، فلا يسبقه حفظ ولا مراجعة متزامنة.
+ * ببوابته. كل انتقال يقفل المقال أولًا، فلا يسبقه حفظ ولا مراجعة متزامنة. الأرشفة والاستعادة وإعادة
+ * المراجعة في `lifecycle.ts`.
  */
 import {
   blogPublishBlockers,
   DomainError,
   err,
-  nextBlogStatus,
+  isValidReviewer,
   ok,
+  reviewConflict,
   reviewIssues,
   type BlogPublishBlocker,
-  type BlogTransition,
   type Result,
   type ReviewInput,
 } from "@masar/domain";
 import type { Db } from "../client";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
-import { nextUpdatedAt } from "../promotions-admin/write-promotion";
-import { staffActor } from "../staff/audit";
 import { latestReview, reviewerOfStaff } from "./admin-read";
-import { writeBlogAudit } from "./audit";
-import { topicOf } from "./columns";
+import { audit, move, type ArticleAction } from "./transition-core";
 import { lockArticle } from "./write";
-
-interface ArticleAction {
-  readonly clubId: string;
-  readonly staffId: string;
-  readonly articleId: string;
-  readonly now: Date;
-}
-
-async function move(
-  tx: Tx,
-  input: ArticleAction,
-  transition: BlogTransition,
-  extra: { readonly publishedVersionId?: string | null } = {},
-) {
-  const row = await lockArticle(tx, input.clubId, input.articleId, null);
-  const to =
-    nextBlogStatus(row.status, transition) ??
-    abort(new DomainError("conflict", "blog.transition_not_allowed"));
-  const publishing = transition === "publish";
-  await tx.blogArticle.update({
-    where: { id: row.id },
-    data: {
-      status: to,
-      updatedAt: nextUpdatedAt(row.updatedAt, input.now),
-      ...(publishing
-        ? {
-            publishedVersionId: row.current.id,
-            publishedAt: input.now,
-            firstPublishedAt: row.firstPublishedAt ?? input.now,
-          }
-        : {}),
-      ...(extra.publishedVersionId === undefined
-        ? {}
-        : { publishedVersionId: extra.publishedVersionId }),
-    },
-  });
-  return { row, from: row.status, to };
-}
-
-function audit(
-  tx: Tx,
-  input: ArticleAction,
-  action: Parameters<typeof writeBlogAudit>[1]["action"],
-) {
-  return (from: string, to: string, data: Record<string, string | number | boolean> = {}) =>
-    writeBlogAudit(tx, {
-      clubId: input.clubId,
-      entityType: "blog_article",
-      entityId: input.articleId,
-      action,
-      fromState: from,
-      toState: to,
-      actor: staffActor(input.staffId),
-      data,
-      at: input.now,
-    });
-}
 
 export function submitForReview(db: Db, input: ArticleAction & { readonly lockToken: string }) {
   return inTransaction(db, async (tx) => {
@@ -92,7 +33,7 @@ export function submitForReview(db: Db, input: ArticleAction & { readonly lockTo
 /** المراجع المسمّى المربوط بحساب الموظف: نشط، موافق، بصفة مراجع؛ وإلا يُرفض. */
 async function signingReviewer(tx: Tx, clubId: string, staffId: string) {
   const person = await reviewerOfStaff(tx, clubId, staffId);
-  if (person === null || !person.canReview || !person.active || !person.consent) {
+  if (person === null || !isValidReviewer(person)) {
     abort(new DomainError("forbidden", "blog.review.not_a_reviewer"));
   }
   return person;
@@ -114,6 +55,15 @@ export function recordReview(db: Db, input: RecordReviewInput) {
     const row = await lockArticle(tx, input.clubId, input.articleId, null);
     if (row.current.id !== input.versionId) {
       return err(new DomainError("conflict", "blog.review.version_changed"));
+    }
+    const conflict = reviewConflict({
+      signerStaffId: input.staffId,
+      versionCreatedBy: row.current.createdBy,
+      reviewerPersonId: reviewer.id,
+      versionAuthorId: row.current.authorId,
+    });
+    if (conflict !== null) {
+      return err(new DomainError("forbidden", conflict));
     }
     const transition = input.decision === "approved" ? "approve" : "request_changes";
     const { from, to } = await move(tx, input, transition);
@@ -166,16 +116,27 @@ export class BlogPublishRefused extends DomainError {
   }
 }
 
+export interface PublishOutcome {
+  readonly slug: string;
+  readonly firstTime: boolean;
+  /** لغات النسخة المنشورة: IndexNow يُشعَر بصفحاتها وحدها */
+  readonly locales: readonly string[];
+}
+
+/** النشر يثبّت النسخة التي فُحصت (`versionId`): إن تغيّرت بعد فتح الصفحة يُرفض (القرار 129). */
 export function publishBlogArticle(
   db: Db,
-  input: ArticleAction,
-): Promise<Result<{ readonly slug: string; readonly firstTime: boolean }, DomainError>> {
+  input: ArticleAction & { readonly versionId: string },
+): Promise<Result<PublishOutcome, DomainError>> {
   return inTransaction(db, async (tx) => {
     const row = await lockArticle(tx, input.clubId, input.articleId, null);
+    if (row.current.id !== input.versionId) {
+      return err(new DomainError("conflict", "blog.publish.version_changed"));
+    }
     const review = await latestReview(tx, row.id);
     const blockers = blogPublishBlockers({
       status: row.status,
-      topic: topicOf(row.topic),
+      topic: row.current.topic,
       currentVersionId: row.current.id,
       latestReview:
         review === null
@@ -188,23 +149,10 @@ export function publishBlogArticle(
     }
     const { from, to } = await move(tx, input, "publish");
     await audit(tx, input, "blog_published")(from, to, { seq: row.current.seq });
-    return ok({ slug: row.slug, firstTime: row.firstPublishedAt === null });
-  });
-}
-
-/** الأرشفة تخفي المقال من الموقع؛ الاستعادة تعيده مسودة بلا نسخة ظاهرة، فيمر بالبوابة من جديد. */
-export function archiveBlogArticle(db: Db, input: ArticleAction) {
-  return inTransaction(db, async (tx) => {
-    const { from, to, row } = await move(tx, input, "archive");
-    await audit(tx, input, "blog_archived")(from, to);
-    return ok({ slug: row.slug, wasLive: row.publishedVersionId !== null });
-  });
-}
-
-export function restoreBlogArticle(db: Db, input: ArticleAction) {
-  return inTransaction(db, async (tx) => {
-    const { from, to } = await move(tx, input, "restore", { publishedVersionId: null });
-    await audit(tx, input, "blog_restored")(from, to);
-    return ok(to);
+    return ok({
+      slug: row.slug,
+      firstTime: row.firstPublishedAt === null,
+      locales: row.current.locales,
+    });
   });
 }

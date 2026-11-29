@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { importLegacyArticles, legacyArticles } from "./blog-import";
 import { createDb, findAdminArticle, listPublicArticles, saveBlogVersion, type Db } from "./index";
@@ -35,8 +36,14 @@ const SLUGS = [
 ];
 
 describe("استيراد المقالات القديمة", () => {
-  it("الحمولة: المقالات الثلاث بمعرّفاتها كما كانت روابطها", () => {
+  it("الحمولة: المقالات الثلاث بمعرّفاتها كما كانت روابطها، بلا حقل حالة (الحالة يقررها الاستيراد)", () => {
     expect(legacyArticles().map((item) => item.slug)).toEqual(SLUGS);
+    const raw = JSON.parse(
+      readFileSync(new URL("./blog/legacy-articles.json", import.meta.url), "utf8"),
+    ) as {
+      articles: Record<string, unknown>[];
+    };
+    expect(raw.articles.every((item) => !Object.hasOwn(item, "status"))).toBe(true);
   });
 
   it("ينشئ الثلاث مسودات بنسخة أولى بتاريخ المسودة الأصلي ومراجعها بترتيبها", async () => {

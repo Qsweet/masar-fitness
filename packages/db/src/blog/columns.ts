@@ -68,6 +68,7 @@ export function personRecord(row: PersonRow): PersonRecord {
 export const VERSION_INCLUDE = {
   references: { orderBy: { position: "asc" } },
   media: { include: { asset: true } },
+  author: { include: PERSON_INCLUDE },
 } as const satisfies Prisma.BlogArticleVersionInclude;
 
 type VersionRow = Prisma.BlogArticleVersionGetPayload<{ include: typeof VERSION_INCLUDE }>;
@@ -83,6 +84,9 @@ export function versionRecord(row: VersionRow): VersionRecord {
     origin: row.origin,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
+    topic: topicOf(row.topic),
+    authorId: row.authorId,
+    author: row.author === null ? null : personRecord(row.author),
     references: row.references.map(referenceRecord),
     media: row.media.map((item) => assetOf(item.asset)),
   };

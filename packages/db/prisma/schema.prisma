@@ -1093,11 +1093,12 @@ model Person {
   /// رمز القفل المتفائل
   updatedAt         DateTime  @map("updated_at") @db.Timestamptz(3)
 
-  club      Club            @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  photo     MediaAsset?     @relation(fields: [photoAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  staff     StaffUser?      @relation("PersonStaffAccount", fields: [staffUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  consentBy StaffUser?      @relation("PersonConsentRecordedBy", fields: [consentRecordedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  club      Club                 @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  photo     MediaAsset?          @relation(fields: [photoAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  staff     StaffUser?           @relation("PersonStaffAccount", fields: [staffUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  consentBy StaffUser?           @relation("PersonConsentRecordedBy", fields: [consentRecordedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
   authored  BlogArticle[]
+  versions  BlogArticleVersion[] @relation("VersionAuthor")
   reviews   ArticleReview[]
 
   @@unique([clubId, slug])
@@ -1161,8 +1162,12 @@ model BlogArticleVersion {
   origin        String
   createdBy     String?  @map("created_by") @db.Uuid
   createdAt     DateTime @map("created_at") @db.Timestamptz(3)
+  /// موضوع النسخة ومؤلفها (القرار 127): يُراجَعان معها، والموقع يقرأ ما في النسخة المنشورة
+  topic         String
+  authorId      String?  @map("author_id") @db.Uuid
 
   club        Club               @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  author      Person?            @relation("VersionAuthor", fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   article     BlogArticle        @relation("ArticleVersions", fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   cover       MediaAsset?        @relation(fields: [coverAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   creator     StaffUser?         @relation(fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1174,6 +1179,7 @@ model BlogArticleVersion {
 
   @@unique([articleId, seq])
   @@index([coverAssetId])
+  @@index([authorId])
   @@map("blog_article_versions")
 }
 

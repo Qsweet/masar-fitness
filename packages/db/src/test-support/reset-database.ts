@@ -21,10 +21,14 @@ export async function assertTestDatabase(db: Db): Promise<void> {
  */
 export async function resetCommerceTables(db: Db): Promise<void> {
   await assertTestDatabase(db);
-  // C1 وC3 ومحفّز عروض الواجهة تمنع TRUNCATE على الإصدارات وأصولها والعروض (ومنه التفريغ المتتالي من staff_users): قاعدة اختبار فقط
+  // C1 وC3 ومحفّزا عروض الواجهة والمدونة الإلحاقية تمنع TRUNCATE على الإصدارات وأصولها والعروض (ومنه التفريغ المتتالي من staff_users): قاعدة اختبار فقط
   await db.$executeRaw`ALTER TABLE content_releases DISABLE TRIGGER content_releases_forbid_truncate`;
   await db.$executeRaw`ALTER TABLE content_release_media DISABLE TRIGGER content_release_media_forbid_truncate`;
   await db.$executeRaw`ALTER TABLE showcase_offers DISABLE TRIGGER showcase_offers_forbid_truncate`;
+  await db.$executeRaw`ALTER TABLE blog_article_versions DISABLE TRIGGER blog_article_versions_forbid_truncate`;
+  await db.$executeRaw`ALTER TABLE blog_references DISABLE TRIGGER blog_references_forbid_truncate`;
+  await db.$executeRaw`ALTER TABLE blog_version_media DISABLE TRIGGER blog_version_media_forbid_truncate`;
+  await db.$executeRaw`ALTER TABLE article_reviews DISABLE TRIGGER article_reviews_forbid_truncate`;
   try {
     await db.$executeRaw`
       TRUNCATE content_generation_runs, content_generation_settings, article_reviews,
@@ -36,6 +40,10 @@ export async function resetCommerceTables(db: Db): Promise<void> {
     await db.$executeRaw`ALTER TABLE content_releases ENABLE TRIGGER content_releases_forbid_truncate`;
     await db.$executeRaw`ALTER TABLE content_release_media ENABLE TRIGGER content_release_media_forbid_truncate`;
     await db.$executeRaw`ALTER TABLE showcase_offers ENABLE TRIGGER showcase_offers_forbid_truncate`;
+    await db.$executeRaw`ALTER TABLE blog_article_versions ENABLE TRIGGER blog_article_versions_forbid_truncate`;
+    await db.$executeRaw`ALTER TABLE blog_references ENABLE TRIGGER blog_references_forbid_truncate`;
+    await db.$executeRaw`ALTER TABLE blog_version_media ENABLE TRIGGER blog_version_media_forbid_truncate`;
+    await db.$executeRaw`ALTER TABLE article_reviews ENABLE TRIGGER article_reviews_forbid_truncate`;
   }
   const testClubs = { club: { slug: { startsWith: TEST_CLUB_SLUG_PREFIX } } };
   await db.productBenefit.deleteMany({ where: { version: { product: testClubs } } });

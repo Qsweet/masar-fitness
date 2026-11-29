@@ -3,12 +3,7 @@ import { STATIC_PATHS } from "@/config/routes";
 import { article, draft, TEST_CONTEXT, translation, without } from "@/test/blog-fixtures";
 import { legacyAsArticles } from "@/test/legacy-articles";
 import type { Article, Block, Source } from "./types";
-import {
-  articleProblems,
-  countSentences,
-  partitionArticles,
-  readinessProblems,
-} from "./validate";
+import { articleProblems, countSentences, partitionArticles, readinessProblems } from "./validate";
 
 function problemsOf(...articles: Article[]): string[] {
   return articleProblems(articles, TEST_CONTEXT);

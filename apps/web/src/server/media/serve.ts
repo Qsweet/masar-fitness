@@ -1,5 +1,5 @@
 import "server-only";
-import { findAssetByHash, isBlogImage, isShowcaseImage } from "@masar/db";
+import { blogImageKind, findAssetByHash, isShowcaseImage, type BlogImageKind } from "@masar/db";
 import { hasPermission, liveSlides, type SliderState } from "@masar/domain";
 import { MEDIA_FILE_SHAPE, MEDIA_HASH_SHAPE, type MediaFormat } from "@/config/media-library";
 import { getDb } from "../db";
@@ -18,6 +18,13 @@ import { readVariant } from "./store";
  */
 const PUBLIC_CACHE = "public, max-age=31536000, immutable";
 const PRIVATE_CACHE = "private, no-store";
+/** صورة شخص: موافقته قد تُسحب فتختفي صورته، فلا تخزين سنة ثابتًا بل خمس دقائق (القرار 129). */
+const PERSON_CACHE = "public, max-age=300";
+
+/** سياسة تخزين صورة المدونة بنوعها: صورة المقال لا تتغير تحت بصمتها، وصورة الشخص قصيرة. */
+export function blogImageCache(kind: BlogImageKind): string {
+  return kind === "person" ? PERSON_CACHE : PUBLIC_CACHE;
+}
 const NOT_FOUND = 404;
 const TYPES: Readonly<Record<MediaFormat, string>> = { avif: "image/avif", webp: "image/webp" };
 
@@ -85,10 +92,11 @@ async function access(hash: string, now: Date): Promise<{ clubId: string; cache:
   if (site.clubId !== null && (await isShowcaseImage(getDb(), site.clubId, hash, now))) {
     return { clubId: site.clubId, cache: PUBLIC_CACHE };
   }
-  if (site.clubId !== null && (await isBlogImage(getDb(), site.clubId, hash, blogScope()))) {
-    return { clubId: site.clubId, cache: PUBLIC_CACHE };
-  }
-  return null;
+  const blog =
+    site.clubId === null ? null : await blogImageKind(getDb(), site.clubId, hash, blogScope());
+  return site.clubId === null || blog === null
+    ? null
+    : { clubId: site.clubId, cache: blogImageCache(blog) };
 }
 
 function notFoundResponse(): Response {

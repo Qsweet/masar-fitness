@@ -3,12 +3,19 @@ import {
   createDb,
   createPerson,
   findPerson,
+  blogImageKind,
   findPublicPerson,
   listPublicPeople,
   updatePerson,
   type Db,
 } from "./index";
-import { createTestArticle, createTestPerson, personInput } from "./test-support/blog-fixtures";
+import {
+  blogContent,
+  createTestArticle,
+  createTestPerson,
+  personInput,
+} from "./test-support/blog-fixtures";
+import { createTestAsset } from "./test-support/media-fixtures";
 import { createTestClub } from "./test-support/commerce-fixtures";
 import { testDatabaseUrl } from "./test-support/commerce-orders";
 import { resetCommerceTables } from "./test-support/reset-database";
@@ -154,5 +161,22 @@ describe("الأشخاص", () => {
     await expect(
       db.person.update({ where: { id }, data: { staffUserId: other.id } }),
     ).rejects.toThrow(/person_staff_link_locked/);
+  });
+
+  it("صورة الشخص تُخدَّم ظاهرًا وحده، ونوعها «شخص»؛ وصورة المسودة على المعاينة وحدها", async () => {
+    const photo = await createTestAsset(db, clubId, manager.id);
+    const id = await createTestPerson(db, clubId, manager.id, {
+      photoAssetId: photo.id,
+      active: false,
+    });
+    expect(await blogImageKind(db, clubId, photo.hash, "published")).toBeNull();
+    await update(id, { photoAssetId: photo.id, active: true, consent: true });
+    expect(await blogImageKind(db, clubId, photo.hash, "published")).toBe("person");
+    const cover = await createTestAsset(db, clubId, manager.id);
+    await createTestArticle(db, clubId, manager.id, {
+      content: blogContent("بغلاف", { coverAssetId: cover.id, mediaIds: [cover.id] }),
+    });
+    expect(await blogImageKind(db, clubId, cover.hash, "published")).toBeNull();
+    expect(await blogImageKind(db, clubId, cover.hash, "visible")).toBe("article");
   });
 });

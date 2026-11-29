@@ -62,4 +62,3 @@ export function audit(
       at: input.now,
     });
 }
-

@@ -1,6 +1,6 @@
 import { DEFAULT_SLIDER_SETTINGS, type Slide, type SlideImage } from "@masar/domain";
 import { describe, expect, it } from "vitest";
-import { liveImageHashes } from "./serve";
+import { blogImageCache, liveImageHashes } from "./serve";
 
 /** الصور العامة (القرار 77): صور الشرائح السارية الآن وحدها، لا كل صورة في الإصدار. */
 const NOW = new Date("2026-12-01T09:00:00.000Z");
@@ -47,5 +47,12 @@ describe("liveImageHashes", () => {
     ];
     const hashes = liveImageHashes({ settings: DEFAULT_SLIDER_SETTINGS, slides }, NOW);
     expect([...hashes].map((hash) => hash[0])).toEqual(["a", "b"]);
+  });
+});
+
+describe("تخزين صور المدونة", () => {
+  it("صورة المقال سنة ثابتة، وصورة الشخص خمس دقائق (موافقته قد تُسحب)", () => {
+    expect(blogImageCache("article")).toBe("public, max-age=31536000, immutable");
+    expect(blogImageCache("person")).toBe("public, max-age=300");
   });
 });

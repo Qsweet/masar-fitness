@@ -144,28 +144,36 @@ export async function listPublicPeople(db: Db, clubId: string): Promise<PersonRe
   return rows.map(personRecord);
 }
 
+export type BlogImageKind = "article" | "person";
+
 /**
- * هل الصورة لمقال أو شخص ظاهر للعامة؟ صورة في النسخة المنشورة لمقال غير مؤرشف، أو صورة شخص نشط موافق.
- * على المعاينة (`scope = visible`) ونسخ العمل أيضًا، كما تظهر مسوداتها فيها.
+ * هل الصورة لمقال أو شخص ظاهر للعامة، وأيهما؟ صورة في النسخة المنشورة لمقال غير مؤرشف (وعلى المعاينة
+ * `visible` نسخ العمل أيضًا)، أو صورة شخص نشط موافق. صورة الشخص تُقدَّم إن كانت الاثنتين: موافقته قد تُسحب،
+ * فتُخزَّن قصيرًا (القرار 129).
  */
-export async function isBlogImage(
+export async function blogImageKind(
   db: Db,
   clubId: string,
   hash: string,
   scope: BlogScope,
-): Promise<boolean> {
+): Promise<BlogImageKind | null> {
   const drafts = scope === "visible";
-  const rows = await db.$queryRaw<{ found: number }[]>`
-    SELECT 1 AS found FROM media_assets ma
-    WHERE ma.club_id = ${clubId}::uuid AND ma.sha256 = ${hash} AND (
+  const rows = await db.$queryRaw<{ person: boolean; article: boolean }[]>`
+    SELECT
+      EXISTS (SELECT 1 FROM people p
+        WHERE p.photo_asset_id = ma.id AND p.active AND p.consent) AS person,
       EXISTS (SELECT 1 FROM blog_version_media bvm
         JOIN blog_articles a ON a.published_version_id = bvm.version_id
           OR (${drafts} AND a.current_version_id = bvm.version_id)
-        WHERE bvm.asset_id = ma.id AND a.status <> 'archived')
-      OR EXISTS (SELECT 1 FROM people p
-        WHERE p.photo_asset_id = ma.id AND p.active AND p.consent))
+        WHERE bvm.asset_id = ma.id AND a.status <> 'archived') AS article
+    FROM media_assets ma
+    WHERE ma.club_id = ${clubId}::uuid AND ma.sha256 = ${hash}
     LIMIT 1`;
-  return rows.length > 0;
+  const row = rows[0];
+  if (row?.person === true) {
+    return "person";
+  }
+  return row?.article === true ? "article" : null;
 }
 
 /**

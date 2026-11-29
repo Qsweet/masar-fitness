@@ -12,6 +12,7 @@ export const BLOG_TRANSITIONS = [
   "publish",
   "archive",
   "restore",
+  "rereview",
 ] as const;
 export type BlogTransition = (typeof BLOG_TRANSITIONS)[number];
 
@@ -23,6 +24,8 @@ const TABLE: Readonly<Record<BlogTransition, { from: readonly BlogStatus[]; to: 
   publish: { from: ["approved"], to: "published" },
   archive: { from: ["draft", "in_review", "approved", "published"], to: "archived" },
   restore: { from: ["archived"], to: "draft" },
+  /** منشور لم يعد مراجعه صالحًا (القرار 129): النسخة نفسها تعود إلى المراجعة */
+  rereview: { from: ["published"], to: "in_review" },
 };
 
 export function isBlogStatus(value: unknown): value is BlogStatus {

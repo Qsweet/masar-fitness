@@ -47,3 +47,28 @@ export function reviewIssues(input: ReviewInput): FieldIssue[] {
   }
   return issues;
 }
+
+/**
+ * فصل المهام (القرار 128): لا يراجع أحد ما كتبه. يُرفض التوقيع ممن أنشأ نسخة العمل نفسها، أو من مراجع هو
+ * مؤلف المقال المسمّى في النسخة. للمالك أن يخفف الثاني لاحقًا بقرار (مدرب مؤلف ومراجع معًا).
+ */
+export function reviewConflict(input: {
+  readonly signerStaffId: string;
+  readonly versionCreatedBy: string | null;
+  readonly reviewerPersonId: string;
+  readonly versionAuthorId: string | null;
+}): "blog.review.own_version" | "blog.review.own_article" | null {
+  if (input.versionCreatedBy === input.signerStaffId) {
+    return "blog.review.own_version";
+  }
+  return input.versionAuthorId === input.reviewerPersonId ? "blog.review.own_article" : null;
+}
+
+/** مراجع ما زال صالحًا لأن يُعرض اسمه على ما راجعه: بصفة مراجع، نشط، موافق على النشر. */
+export function isValidReviewer(person: {
+  readonly canReview: boolean;
+  readonly active: boolean;
+  readonly consent: boolean;
+}): boolean {
+  return person.canReview && person.active && person.consent;
+}

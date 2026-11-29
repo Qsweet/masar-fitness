@@ -22,6 +22,8 @@ describe("دورة حياة المقال", () => {
     expect(nextBlogStatus("archived", "archive")).toBeNull();
     expect(nextBlogStatus("archived", "restore")).toBe("draft");
     expect(nextBlogStatus("published", "restore")).toBeNull();
+    expect(nextBlogStatus("published", "rereview")).toBe("in_review");
+    expect(nextBlogStatus("approved", "rereview")).toBeNull();
   });
 
   it("التعديل يبطل المراجعة: كل حالة حية تعود مسودة، والمؤرشف لا يُعدَّل", () => {

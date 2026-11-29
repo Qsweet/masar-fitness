@@ -1,6 +1,7 @@
 import { majorAmount, type MembershipPlan, type Money } from "@masar/domain";
 import { articlePath, planPath } from "@/config/routes";
 import type { Crumb } from "@/content/blog/crumbs";
+import type { BlogPerson } from "@/content/blog/types";
 import type { JsonObject } from "./json-ld";
 import {
   absolute,
@@ -8,6 +9,7 @@ import {
   CONTEXT,
   ids,
   organizationNode,
+  personNode,
   websiteNode,
   type SiteIdentity,
 } from "./structured-data";
@@ -35,7 +37,7 @@ const IN_STOCK = "https://schema.org/InStock";
 function pageNode(
   identity: SiteIdentity,
   page: PageInput,
-  type: "WebPage" | "CollectionPage",
+  type: "WebPage" | "CollectionPage" | "ProfilePage",
   extra: JsonObject = {},
 ): { readonly node: JsonObject; readonly breadcrumbId: string } {
   const url = absolute(identity, page.path);
@@ -59,7 +61,7 @@ function pageNode(
 function graphOf(
   identity: SiteIdentity,
   page: PageInput,
-  type: "WebPage" | "CollectionPage",
+  type: "WebPage" | "CollectionPage" | "ProfilePage",
   extra: JsonObject = {},
   more: readonly JsonObject[] = [],
 ): JsonObject {
@@ -207,4 +209,9 @@ export function planGraph(identity: SiteIdentity, input: PlanGraphInput): JsonOb
       offers: offerNode(identity, plan, url),
     },
   });
+}
+
+/** صفحة شخص (القرار 123): ProfilePage كيانها الرئيسي Person بمعرّفه الذي تشير إليه المقالات. */
+export function personGraph(identity: SiteIdentity, page: PageInput, person: BlogPerson) {
+  return graphOf(identity, page, "ProfilePage", { mainEntity: personNode(identity, person) });
 }

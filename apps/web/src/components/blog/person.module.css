@@ -1,0 +1,37 @@
+/* صفحة الشخص (القرار 123): عمود قراءة واحد كالمقال، والصورة مربعة صغيرة بلا قص للوجه */
+.body {
+  display: grid;
+  gap: 2rem;
+  max-width: 50rem;
+  padding-block: 2rem var(--section-space);
+}
+
+.photo {
+  width: 12rem;
+  max-width: 100%;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  background-size: cover;
+}
+
+.block {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.bio {
+  white-space: pre-line;
+  line-height: 1.9;
+}
+
+.articles {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}

@@ -1,5 +1,6 @@
 import { money } from "@masar/domain";
 import { describe, expect, it } from "vitest";
+import { TEST_REVIEWER } from "@/test/blog-fixtures";
 import { testPlan } from "@/test/plan-fixtures";
 import type { JsonObject } from "./json-ld";
 import type { SiteIdentity } from "./structured-data";
@@ -7,6 +8,7 @@ import {
   blogIndexGraph,
   membershipsGraph,
   pageGraph,
+  personGraph,
   planGraph,
   type PageInput,
 } from "./structured-data-pages";
@@ -263,5 +265,36 @@ describe("blogIndexGraph", () => {
     ]);
     expectResolved(data);
     expectValidBreadcrumb(data, ["الرئيسية", "المدونة"]);
+  });
+});
+
+describe("personGraph (صفحة الشخص)", () => {
+  it("ProfilePage كيانها Person بمعرّفه الذي تشير إليه المقالات", () => {
+    const page = {
+      path: "/team/test-reviewer",
+      title: "مراجع الاختبار",
+      description: "مدرب",
+      crumbs: [HOME, { name: "مراجع الاختبار", path: "/team/test-reviewer" }],
+    };
+    const data = personGraph(IDENTITY, page, TEST_REVIEWER);
+    const profile = byType(data, "ProfilePage");
+    expect(profile.mainEntity).toMatchObject({
+      "@type": "Person",
+      "@id": "https://example.com/team/test-reviewer#person",
+      name: "مراجع الاختبار",
+      jobTitle: "مدرب",
+    });
+    expectResolved(data);
+    expectValidBreadcrumb(data, ["الرئيسية", "مراجع الاختبار"]);
+  });
+
+  it("بلا مؤهل مكتوب: لا hasCredential", () => {
+    const bare = { ...TEST_REVIEWER, credential: { ar: "", en: "" } };
+    const data = personGraph(
+      IDENTITY,
+      { path: "/team/x", title: "س", description: "ص", crumbs: [HOME] },
+      bare,
+    );
+    expect(byType(data, "ProfilePage").mainEntity).not.toHaveProperty("hasCredential");
   });
 });

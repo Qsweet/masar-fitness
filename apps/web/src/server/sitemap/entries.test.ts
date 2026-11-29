@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { article, draft, translation } from "@/test/blog-fixtures";
+import { article, draft, TEST_REVIEWER, translation } from "@/test/blog-fixtures";
 import { segmentUrls, sitemapIndex, SITEMAP_SEGMENTS, type SitemapInput } from "./entries";
 
 const ORIGIN = "https://example.com";
@@ -129,6 +129,17 @@ describe("قسم المدونة", () => {
       `${ORIGIN}/en/blog/${both.slug}`,
     ]);
     expect(versions[0]?.alternates).toEqual(versions[1]?.alternates);
+  });
+
+  it("صفحات الأشخاص الظاهرين بلغاتهم، بلا تاريخ مخترع", () => {
+    const arabicOnly = { ...TEST_REVIEWER, slug: "coach-ar", locales: ["ar"] as const };
+    const urls = segmentUrls("blog", input({ people: [TEST_REVIEWER, arabicOnly] }));
+    expect(locs(urls)).toEqual([
+      `${ORIGIN}/team/test-reviewer`,
+      `${ORIGIN}/en/team/test-reviewer`,
+      `${ORIGIN}/team/coach-ar`,
+    ]);
+    expect(urls.every((url) => url.lastmod === undefined)).toBe(true);
   });
 
   it("مسودات فقط ⇒ قسم فارغ", () => {

@@ -106,6 +106,25 @@ describe("notifyIndexNow: الروابط المتأثرة فقط", () => {
     expect(urls).toContain(`${ORIGIN}/en/memberships/one-year`);
   });
 
+  it("مقال نُشر أو حُدِّث أو أُرشف: صفحته باللغتين وفهرس المدونة، بلا قراءة قاعدة", async () => {
+    const context = deps(OPEN);
+    const urls = await notifyIndexNow({ kind: "article", slug: "how-often" }, context.deps);
+    expect(urls).toEqual([
+      `${ORIGIN}/blog`,
+      `${ORIGIN}/en/blog`,
+      `${ORIGIN}/blog/how-often`,
+      `${ORIGIN}/en/blog/how-often`,
+    ]);
+    expect(context.loadInput).not.toHaveBeenCalled();
+    expect(context.planSlug).not.toHaveBeenCalled();
+  });
+
+  it("الفهرسة مغلقة: لا إشعار بمقال", async () => {
+    const context = deps({ ...OPEN, indexable: false });
+    expect(await notifyIndexNow({ kind: "article", slug: "how-often" }, context.deps)).toEqual([]);
+    expect(context.queued).toEqual([]);
+  });
+
   it("عطل القاعدة عند جمع الروابط يُسجَّل ولا يرمي ولا يضع شيئًا في الطابور", async () => {
     const context = deps(OPEN, { fail: true });
     expect(await notifyIndexNow({ kind: "content" }, context.deps)).toEqual([]);

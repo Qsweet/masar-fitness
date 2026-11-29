@@ -1,7 +1,7 @@
 import "server-only";
 import { findProductSlug } from "@masar/db";
 import { after } from "next/server";
-import { planPath, ROUTES } from "@/config/routes";
+import { articlePath, planPath, ROUTES } from "@/config/routes";
 import { LOCALES, localizedPath } from "@/i18n/locales";
 import { getDb } from "../db";
 import { getEnv } from "../env";
@@ -30,10 +30,14 @@ export const liveIndexNowTransport: IndexNowTransport = async (payload) => {
   return response.status;
 };
 
-/** ما تغيّر: نصوص الموقع (إصدار محتوى)، أو باقة بعينها (هويتها، نسختها، نشرها أو إخفاؤها). */
+/**
+ * ما تغيّر: نصوص الموقع (إصدار محتوى)، أو باقة بعينها (هويتها، نسختها، نشرها أو إخفاؤها)، أو مقال
+ * (نشره أو نشر تعديله أو أرشفته، القرار 121).
+ */
 export type IndexNowChange =
   | { readonly kind: "content" }
-  | { readonly kind: "plan"; readonly productId: string };
+  | { readonly kind: "plan"; readonly productId: string }
+  | { readonly kind: "article"; readonly slug: string };
 
 /** الصفحات التي تعرض كل الباقات بأسعارها: تتغير بتغيّر أي باقة. */
 const CATALOG_PATHS = [ROUTES.home, ROUTES.memberships, ROUTES.costPerVisit] as const;
@@ -52,11 +56,31 @@ export function planChangeUrls(origin: string, slug: string | null): string[] {
   return localized(origin, [...CATALOG_PATHS, ...(slug === null ? [] : [planPath(slug)])]);
 }
 
-/** إصدار محتوى: نصوص الموقع تمس الصفحات العامة وصفحات الاشتراكات كلها. المدونة في الكود فلا تتأثر. */
+/** مقال تغيّر: صفحته باللغتين (ولو صارت 404 بالأرشفة) وفهرس المدونة الذي يسرده. */
+export function articleChangeUrls(origin: string, slug: string): string[] {
+  return localized(origin, [ROUTES.blog, articlePath(slug)]);
+}
+
+/** إصدار محتوى: نصوص الموقع تمس الصفحات العامة وصفحات الاشتراكات كلها. المدونة تُشعَر بمقالها. */
 export function contentChangeUrls(input: SitemapInput): string[] {
   return [...segmentUrls("pages", input), ...segmentUrls("memberships", input)].map(
     (url) => url.loc,
   );
+}
+
+async function changeUrls(
+  change: IndexNowChange,
+  origin: string,
+  deps: NotifyDeps,
+): Promise<string[]> {
+  switch (change.kind) {
+    case "content":
+      return contentChangeUrls(await deps.loadInput());
+    case "plan":
+      return planChangeUrls(origin, await deps.planSlug(change.productId));
+    case "article":
+      return articleChangeUrls(origin, change.slug);
+  }
 }
 
 export interface NotifyDeps {
@@ -104,10 +128,7 @@ export async function notifyIndexNow(
     return [];
   }
   try {
-    const urls =
-      change.kind === "content"
-        ? contentChangeUrls(await deps.loadInput())
-        : planChangeUrls(config.origin, await deps.planSlug(change.productId));
+    const urls = await changeUrls(change, config.origin, deps);
     deps.enqueue(urls);
     return urls;
   } catch (error) {

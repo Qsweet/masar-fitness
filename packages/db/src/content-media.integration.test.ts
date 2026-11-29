@@ -2,6 +2,8 @@ import { buildSnapshot, ok, type SliderState } from "@masar/domain";
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  assetUsage,
+  isUnused,
   createDb,
   createSlide,
   deleteMediaAsset,
@@ -14,6 +16,7 @@ import {
   updateSlide,
   type Db,
 } from "./index";
+import { blogContent, createTestArticle, createTestPerson } from "./test-support/blog-fixtures";
 import { createTestClub } from "./test-support/commerce-fixtures";
 import { disconnectAll, testDatabaseUrl } from "./test-support/commerce-orders";
 import { createTestAsset, testSlideContent } from "./test-support/media-fixtures";
@@ -111,12 +114,27 @@ describe("قائمة المكتبة", () => {
     expect(first.items.map((item) => item.id)).toHaveLength(1);
     const all = await listMediaAssets(db, clubId, { offset: 0, limit: 10 });
     const used = all.items.find((item) => item.id === asset.id);
-    expect(used?.usage).toEqual({ draftSlides: [0], releases: [1], showcaseOffers: 0 });
+    expect(used?.usage).toEqual({ draftSlides: [0], releases: [1], showcaseOffers: 0, blog: 0 });
     expect(all.items.find((item) => item.id === other.id)?.usage).toEqual({
       draftSlides: [],
       releases: [],
       showcaseOffers: 0,
+      blog: 0,
     });
+  });
+
+  it("صورة في نسخة مقال وصورة شخص مستعملتان: تُعدّان ولا تُحذفان (القرار 123)", async () => {
+    const { clubId, staff, asset } = await setup();
+    const photo = await createTestAsset(db, clubId, staff.id);
+    await createTestArticle(db, clubId, staff.id, {
+      content: blogContent("بصورة", { coverAssetId: asset.id, mediaIds: [asset.id] }),
+    });
+    await createTestPerson(db, clubId, staff.id, { photoAssetId: photo.id });
+    const all = await listMediaAssets(db, clubId, { offset: 0, limit: 10 });
+    expect(all.items.find((item) => item.id === asset.id)?.usage.blog).toBe(1);
+    expect(all.items.find((item) => item.id === photo.id)?.usage.blog).toBe(1);
+    expect(isUnused(await assetUsage(db, asset.id))).toBe(false);
+    expect(isUnused(await assetUsage(db, photo.id))).toBe(false);
   });
 });
 

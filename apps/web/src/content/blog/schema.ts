@@ -11,7 +11,11 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const EARLIEST_SOURCE_YEAR = 1900;
 const LATEST_SOURCE_YEAR = 2100;
 
-const text = z.string().trim().min(1);
+/**
+ * نص غير فارغ. فحص لا تحويل: مسافة طرف المقطع جزء من النص (بين النص والرابط)، والمحفوظ يُرسم كما هو،
+ * فمخرج المخطط هو مدخله نفسه حرفًا بحرف.
+ */
+const text = z.string().refine((value) => value.trim().length > 0, "text must not be blank");
 const isoDate = z.iso.date();
 
 /** رابط خارجي: https إلى نطاق حقيقي فقط (لا http ولا javascript: ولا عنوان IP). */
@@ -71,7 +75,7 @@ const block = z.discriminatedUnion("type", [
     type: z.literal("table"),
     caption: text.optional(),
     head: z.array(text).min(2),
-    rows: z.array(z.array(z.string().trim())).min(1),
+    rows: z.array(z.array(z.string())).min(1),
   }),
   z.strictObject({ type: z.literal("note"), title: text, text }),
   z.strictObject({ type: z.literal("recommendation"), kind: z.literal("memberships") }),

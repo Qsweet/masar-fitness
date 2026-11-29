@@ -19,6 +19,7 @@ beforeAll(() => {
 });
 
 afterAll(async () => {
+  await resetCommerceTables(db);
   await db.$disconnect();
 });
 

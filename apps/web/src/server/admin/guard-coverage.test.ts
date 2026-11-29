@@ -169,6 +169,52 @@ describe("كل Route Handler تحت اللوحة يبدأ بالحارس", () =>
   });
 });
 
+/** الصلاحية النصية في أول استدعاء للحارس (`requireStaff("blog.read")`)، أو null. */
+function guardPermission(declaration: ts.FunctionDeclaration): string | null {
+  let permission: string | null = null;
+  const visit = (node: ts.Node): void => {
+    if (
+      permission === null &&
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "requireStaff"
+    ) {
+      const [first] = node.arguments;
+      permission = first !== undefined && ts.isStringLiteral(first) ? first.text : null;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  const statement = declaration.body?.statements[0];
+  if (statement !== undefined) {
+    visit(statement);
+  }
+  return permission;
+}
+
+/** صفحات المدونة وإجراءاتها (القرار 126): كل حارس فيها بصلاحية `blog.*`، لا بصلاحية المحتوى العامة. */
+const BLOG_PAGES = /^app\/admin\/\(panel\)\/content\/(blog|people|generation)(\/|$)/;
+const BLOG_ACTIONS = /^server\/admin\/actions\/blog(-[a-z]+)?\.ts$/;
+
+describe("المدونة بصلاحياتها", () => {
+  const files = [...pages, ...actions]
+    .map(name)
+    .filter((file) => BLOG_PAGES.test(file) || BLOG_ACTIONS.test(file));
+
+  it("ملفات المدونة موجودة حيث يتوقعها الفحص", () => {
+    expect(files.length).toBeGreaterThanOrEqual(14);
+  });
+
+  it.each(files)("%s", (file) => {
+    const source = parse(join(SRC, file));
+    for (const declaration of exportedFunctions(source).filter(
+      (node) => node.name?.text !== "generateMetadata",
+    )) {
+      expect(guardPermission(declaration) ?? "", declaration.name?.text).toMatch(/^blog\./);
+    }
+  });
+});
+
 describe("الاستثناءان الوحيدان هما الدخول", () => {
   it("صفحة الدخول وإجراؤها بلا requireStaff، وما عداهما به", () => {
     const withoutStaffGuard = [...pages, ...actions]

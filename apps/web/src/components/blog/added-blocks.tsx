@@ -50,7 +50,7 @@ type BlockOf<K extends Block["type"]> = Extract<Block, { readonly type: K }>;
 export function QuoteBlock({ block }: { readonly block: BlockOf<"quote"> }) {
   return (
     <blockquote className={styles.quote}>
-      <p>{block.text}</p>
+      <p dir="auto">{block.text}</p>
       {block.cite === undefined ? null : <cite>{block.cite}</cite>}
     </blockquote>
   );

@@ -44,7 +44,7 @@ export function ReviewReferences(props: ReferencesProps) {
           {reference.excerpt === "" ? (
             <p className={styles.note}>{text.noExcerpt}</p>
           ) : (
-            <blockquote className={styles.excerpt} lang={reference.lang ?? undefined}>
+            <blockquote className={styles.excerpt} dir="auto" lang={reference.lang ?? undefined}>
               {reference.excerpt}
             </blockquote>
           )}

@@ -124,19 +124,12 @@
   gap: var(--a-4);
 }
 
-.stats {
+/* حاوية الحقول المعطَّلة للقراءة: بلا إطار المتصفح الافتراضي */
+.fieldset {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  gap: var(--a-4);
-}
-
-.stat dt {
-  color: var(--a-muted);
-  font-size: var(--a-text-caption);
-}
-
-.stat dd {
-  font-size: 1.35rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  gap: var(--a-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }

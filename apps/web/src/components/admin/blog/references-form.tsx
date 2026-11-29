@@ -166,7 +166,7 @@ export function BlogReferencesForm({
         <input key={name} type="hidden" name={name} value={form.value(name)} />
       ))}
       <input type="hidden" name={REFERENCE_COUNT} value={String(indexes.length)} />
-      <fieldset key={form.state.stamp} className={styles.blocks} disabled={!canEdit}>
+      <fieldset key={form.state.stamp} className={styles.fieldset} disabled={!canEdit}>
         {indexes.length === 0 ? <p className={styles.note}>{text.empty}</p> : null}
         {indexes.map((index) => (
           <ReferenceCard

@@ -191,7 +191,7 @@ export function BlogEditorForm(props: EditorProps) {
       {[F.id, F.lockToken, F.locale, F.structure].map((name) => (
         <input key={name} type="hidden" name={name} value={form.value(name)} />
       ))}
-      <fieldset key={form.state.stamp} className={formStyles.form} disabled={!canEdit}>
+      <fieldset key={form.state.stamp} className={styles.fieldset} disabled={!canEdit}>
         <SettingsStack>
           <ArticleSection {...shared} />
           <MetaSection {...shared} />

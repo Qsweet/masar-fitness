@@ -66,6 +66,9 @@ function record(change: Partial<PublicArticleRecord> = {}): PublicArticleRecord 
       origin: "staff",
       createdBy: null,
       createdAt: new Date("2026-11-24T22:00:00Z"),
+      topic: "training",
+      authorId: null,
+      author: null,
       references: [REFERENCE],
       media: [],
     },
@@ -107,6 +110,25 @@ describe("المقال من سجل القاعدة", () => {
       reviewedAt: "2026-11-26",
       reviewer: { slug: "coach-one", name: { ar: "اسم المدرب", en: "اسم المدرب" } },
     });
+  });
+
+  it("مراجع نُزعت صفته: لا يظهر اسمه وإن بقي نشطًا موافقًا", () => {
+    const review = {
+      id: "rv",
+      versionId: "v1",
+      decision: "approved" as const,
+      checks: [],
+      notes: "",
+      reviewer: { ...PERSON, canReview: false },
+      staffUserId: "s1",
+      createdAt: new Date("2026-11-26T09:00:00Z"),
+    };
+    const shown = record({
+      showsPublished: true,
+      firstPublishedAt: new Date("2026-11-27T09:00:00Z"),
+      review,
+    });
+    expect(articleFromRecord(shown, TZ)).not.toHaveProperty("reviewer");
   });
 
   it("مراجع سحب موافقته أو عُطِّل: لا يظهر اسمه (والبوابة تستبعد المقال)", () => {

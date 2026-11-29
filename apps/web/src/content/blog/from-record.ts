@@ -1,5 +1,5 @@
 import type { PersonRecord, PublicArticleRecord, ReferenceRecord } from "@masar/db";
-import { formatZonedDateTime, hasEnglishProfile } from "@masar/domain";
+import { formatZonedDateTime, hasEnglishProfile, isValidReviewer } from "@masar/domain";
 import type { Locale } from "@/i18n/locales";
 import { articleDocSchema } from "./schema";
 import type { Article, ArticleTranslation, BlogPerson, IsoDate, Source } from "./types";
@@ -73,9 +73,8 @@ function reviewOf(record: PublicArticleRecord, timeZone: string) {
   }
   return {
     reviewedAt: clubDay(review.createdAt, timeZone),
-    ...(review.reviewer.active && review.reviewer.consent
-      ? { reviewer: blogPerson(review.reviewer) }
-      : {}),
+    // صفة المراجع ونشاطه وموافقته معًا (القرار 129)؛ وإلا لا اسم، والبوابة تستبعد المنشور
+    ...(isValidReviewer(review.reviewer) ? { reviewer: blogPerson(review.reviewer) } : {}),
   };
 }
 

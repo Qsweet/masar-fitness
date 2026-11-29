@@ -27,6 +27,9 @@ function record(item: LegacyArticle, index: number): PublicArticleRecord {
       origin: "import",
       createdBy: null,
       createdAt: new Date(`${item.updatedOn}T00:00:00+03:00`),
+      topic: item.topic,
+      authorId: null,
+      author: null,
       references: item.references.map((reference, position) => ({
         ...reference,
         id: `${item.slug}-${String(position)}`,

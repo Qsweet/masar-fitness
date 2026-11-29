@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./test-support": "./src/test-support/index.ts"
+    "./test-support": "./src/test-support/index.ts",
+    "./blog-import": "./src/blog-import.ts"
   },
   "scripts": {
     "postinstall": "prisma generate",
@@ -20,7 +21,8 @@
     "admin:reset-owner-password": "tsx scripts/admin/reset-owner-password.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "blog:import": "tsx prisma/import-blog.ts"
   },
   "dependencies": {
     "@masar/domain": "workspace:*",

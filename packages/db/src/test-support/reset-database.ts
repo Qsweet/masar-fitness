@@ -16,7 +16,7 @@ export async function assertTestDatabase(db: Db): Promise<void> {
 
 /**
  * يفرّغ جداول البيع وموظفي اللوحة كلها (TRUNCATE لا يشغّل triggers منع الحذف)، ثم يحذف كتالوج أندية
- * الاختبار وحدها.
+ * الاختبار وحدها. جداول المدونة تُفرَّغ معها صراحةً (ومنها مقالات النادي التجريبي، تعيدها البذرة).
  * الكتالوج والأندية الأخرى (ومنها البيانات التجريبية) لا تُمسّ.
  */
 export async function resetCommerceTables(db: Db): Promise<void> {
@@ -27,7 +27,9 @@ export async function resetCommerceTables(db: Db): Promise<void> {
   await db.$executeRaw`ALTER TABLE showcase_offers DISABLE TRIGGER showcase_offers_forbid_truncate`;
   try {
     await db.$executeRaw`
-      TRUNCATE showcase_offers, tracking_browser_purchases, tracking_outbox, order_tracking, tracking_integrations, manual_payments, staff_recovery_codes, staff_sessions, staff_users, payment_incidents, payment_attempts, audit_logs, refunds, memberships, order_discounts, order_items, orders, assessment_requests,
+      TRUNCATE content_generation_runs, content_generation_settings, article_reviews,
+        blog_version_media, blog_references, blog_articles, blog_article_versions, people,
+        showcase_offers, tracking_browser_purchases, tracking_outbox, order_tracking, tracking_integrations, manual_payments, staff_recovery_codes, staff_sessions, staff_users, payment_incidents, payment_attempts, audit_logs, refunds, memberships, order_discounts, order_items, orders, assessment_requests,
         promotion_products, promotions, product_addons, customers, content_release_media, content_slides,
         content_slider_settings, media_assets, content_releases, content_draft_entries RESTART IDENTITY CASCADE`;
   } finally {

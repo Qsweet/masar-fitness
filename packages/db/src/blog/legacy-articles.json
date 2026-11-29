@@ -1,0 +1,1740 @@
+{
+  "v": 1,
+  "articles": [
+    {
+      "slug": "choose-gym-membership-duration-buraidah",
+      "topic": "choosing",
+      "status": "draft",
+      "updatedOn": "2026-11-25",
+      "doc": {
+        "translations": {
+          "ar": {
+            "title": "شهر أم ثلاثة أم سنة؟ كيف تختار مدة اشتراك النادي في بريدة",
+            "description": "المدة المناسبة لاشتراك النادي تحددها عادتك الفعلية لا حماسك. دليل عملي لاختيار المدة، وما تفحصه في أي نادٍ ببريدة قبل الدفع.",
+            "summary": "اختر أقصر مدة تكفي لتثبت عادة التمرين إن كنت تبدأ من الصفر أو تعود بعد انقطاع، ثم انتقل إلى مدة أطول حين يثبت حضورك. المدة الطويلة أرخص غالبًا في سعر الشهر، لكنها لا توفر شيئًا إن لم تحضر. وقبل أي مدة، زر النادي في الوقت الذي ستتمرن فيه فعلًا، وافحص النظافة والازدحام والمرافق التي تحتاجها.",
+            "keyTakeaways": [
+              "المقياس الحقيقي ليس سعر الشهر، بل تكلفة الزيارة التي ستحضرها فعلًا.",
+              "الناس يبالغون عادة في تقدير حضورهم المستقبلي؛ دراسة اقتصادية شهيرة على مشتركي أندية وثّقت ذلك.",
+              "المبتدئ أو العائد بعد انقطاع يبدأ بمدة قصيرة أو متوسطة، والمنتظم منذ أشهر يستفيد من المدة الطويلة.",
+              "الأشهر الإضافية في بعض العروض مفيدة إذا قرأت شروطها: متى تبدأ، وهل تُجمَّد.",
+              "افحص النادي بنفسك: النظافة، والساعات، والازدحام في وقتك، والمرافق التي ستستخدمها كالمسبح."
+            ],
+            "sections": [
+              {
+                "id": "monthly-or-longer",
+                "heading": "ما الفرق الحقيقي بين الاشتراك الشهري والطويل؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "الفرق الحقيقي هو من يتحمل خطر انقطاعك: في الاشتراك القصير تدفع أكثر لكل شهر مقابل حرية التوقف، وفي الطويل تدفع أقل لكل شهر مقابل التزام مسبق. لا توجد مدة «أفضل» للجميع؛ توجد مدة تناسب مقدار يقينك بحضورك."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "فكّر في الأمر كأنه سؤال واحد: كم مرة سأذهب فعلًا في الأسبوع خلال هذه المدة كلها؟ إذا كانت إجابتك واثقة ومبنية على تجربة سابقة، فالمدة الأطول منطقية. وإذا كانت إجابتك أملًا («هذه المرة سألتزم»)، فابدأ بمدة أقصر."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "monthly-price",
+                "heading": "لماذا لا تحكم بسعر الشهر وحده؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "لأن ما تدفعه فعلًا هو سعر الاشتراك مقسومًا على عدد زياراتك الحقيقية. اشتراك سعره الشهري أقل قد يكلفك أكثر لكل زيارة إن حضرت قليلًا."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "وثّقت هذه الظاهرة دراسة نشرتها مجلة American Economic Review عام 2006 بعنوان «Paying Not to Go to the Gym»: تابع الباحثان DellaVigna و Malmendier حضور 7,752 مشتركًا في ثلاثة أندية أمريكية على مدى ثلاث سنوات. من اختاروا اشتراكًا شهريًا ثابتًا حضروا في المتوسط 4.3 مرات في الشهر، فدفعوا لكل زيارة أكثر مما كانت ستكلفهم بطاقة الـ10 زيارات المتاحة في الأندية نفسها. ورجّح الباحثان أن السبب ثقة المشتركين الزائدة في انتظامهم مستقبلًا. [1]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "الدراسة أمريكية وقديمة نسبيًا، فلا ننقل أرقامها إلى بريدة، لكن الدرس عام: قدّر حضورك بتواضع. طريقة عملية: انظر إلى آخر شهر تمرنت فيه بانتظام — كم مرة ذهبت فعلًا؟ ابنِ حسابك على هذا الرقم لا على خطتك."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "which-length",
+                "heading": "كيف أعرف المدة المناسبة لي؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "المدة المناسبة تتبع حالتك الحالية مع التمرين، والجدول التالي نقطة بداية للتفكير لا قاعدة ثابتة:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table",
+                    "head": ["حالتك الآن", "المدة المقترحة للتفكير", "لماذا"],
+                    "rows": [
+                      [
+                        "لم تتمرن من قبل، أو منقطع منذ مدة طويلة",
+                        "قصيرة أو متوسطة",
+                        "تختبر هل يناسبك النادي ووقت التمرين قبل التزام طويل"
+                      ],
+                      [
+                        "تتمرن في مكان آخر بانتظام وتنتقل إلينا",
+                        "متوسطة أو طويلة",
+                        "عادتك ثابتة، والسؤال فقط هل يناسبك المكان"
+                      ],
+                      [
+                        "منتظم منذ أشهر وتعرف جدولك",
+                        "طويلة",
+                        "التوفير لكل شهر يصبح توفيرًا حقيقيًا لأنك ستحضر"
+                      ],
+                      [
+                        "تتوقع سفرًا طويلًا أو تغيرًا في دوامك",
+                        "قصيرة، أو اسأل عن التجميد قبل الطويلة",
+                        "لا تدفع مقدمًا عن أشهر لن تحضر فيها"
+                      ]
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "وتذكير مهم للمبتدئ: إرشادات منظمة الصحة العالمية لعام 2020 توصي البالغين بـ150–300 دقيقة من النشاط الهوائي المعتدل أسبوعيًا، مع تمارين تقوية العضلات يومين أو أكثر، وتنصح من لم يصل إلى ذلك بأن يبدأ بكميات صغيرة ويزيدها تدريجيًا. [2] أي أن خطة واقعية من يومين أو ثلاثة أيام في الأسبوع بداية سليمة، وهي ما يجب أن تحسب عليه تكلفة اشتراكك، لا خطة الأيام الستة."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "recommendation",
+                    "kind": "memberships"
+                  }
+                ]
+              },
+              {
+                "id": "bonus-months",
+                "heading": "ماذا تعني «الأشهر الإضافية» وكيف أقرؤها؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "الأشهر الإضافية (أو «الأشهر المجانية») مدة تضاف إلى الباقة ضمن عرض معين، وقيمتها الحقيقية تعتمد على شروطها لا على عددها. قبل أن تعدّها مكسبًا، اسأل ثلاثة أسئلة:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "متى تبدأ؟ هل تُضاف في آخر الاشتراك أم تبدأ معه؟",
+                      "هل للعرض تاريخ انتهاء؟ العروض في موقعنا تختفي تلقائيًا عند انتهائها، فما تراه في صفحة الباقات هو المتاح الآن.",
+                      "هل ستحضرها فعلًا؟ شهر إضافي في نهاية سنة لم تحضر نصفها لا يضيف شيئًا."
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "القاعدة نفسها: احسب تكلفة الزيارة على المدة كاملة بما فيها الأشهر الإضافية، وبعدد زيارات واقعي."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "gym-checklist",
+                "heading": "ماذا أفحص في أي نادٍ في بريدة قبل أن أدفع؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "افحص ما ستستخدمه كل أسبوع، في الوقت الذي ستستخدمه فيه. هذه قائمة تصلح لأي نادٍ، بما في ذلك نادي مسار الأبطال الرياضي:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "زر في وقت تمرينك. إن كنت ستتمرن بعد الدوام أو بعد صلاة العشاء، فزر النادي في ذلك الوقت تحديدًا. الازدحام في الظهيرة لا يخبرك بشيء عن المساء.",
+                      "النظافة. غرف تبديل الملابس وأماكن الاستحمام والأرضيات حول الأجهزة تقول الكثير عن إدارة المكان.",
+                      "ساعات العمل. تأكد أنها تناسب دوامك، واسأل عن الساعات في رمضان لأنها قد تتغير.",
+                      "المرافق التي تحتاجها فعلًا. إن كانت السباحة جزءًا من خطتك فافحص المسبح: هل هو داخلي؟ هل فيه مسارات تسمح بالسباحة المتواصلة؟ وإن كان الاستشفاء يهمك فاسأل عن الجاكوزي وغرفة البخار.",
+                      "المعدات لهدفك. من يركز على الحديد يحتاج أوزانًا حرة وأجهزة كافية في وقت الذروة، ومن يفضل التمارين الوظيفية يحتاج مساحة مفتوحة.",
+                      "القرب. نادٍ على طريقك اليومي أسهل في الالتزام من نادٍ أفضل يحتاج مشوارًا إضافيًا.",
+                      "الشروط المكتوبة. اقرأ سياسة التجميد والاسترداد وتاريخ بدء الاشتراك قبل الدفع، لا بعده."
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "نادي مسار الأبطال الرياضي نادٍ للرجال في بريدة، وفيه صالة حديد، ومنطقة للتدريب الوظيفي وحصص جماعية، ومسبح داخلي متدرج العمق، وجاكوزي، وساونا، وغرفة بخار. عنوانه: 4870 الطريق الدائري الغربي، 8177، حي الرحاب، بريدة 52581. تفاصيل كل مرفق في "
+                      },
+                      {
+                        "type": "link",
+                        "text": "صفحة المرافق",
+                        "href": "/#facilities"
+                      },
+                      {
+                        "type": "text",
+                        "text": " و"
+                      },
+                      {
+                        "type": "link",
+                        "text": "صفحة المسبح",
+                        "href": "/#water"
+                      },
+                      {
+                        "type": "text",
+                        "text": ". وللاستفسار قبل الزيارة: 016 324 0111."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "try-first",
+                "heading": "هل أستطيع التجربة قبل الالتزام بمدة طويلة؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "نعم، وأضمن طريقة أن تجعل اشتراكك الأول قصيرًا وتعتبره تجربتك: شهر واحد يكشف لك الازدحام الفعلي، ومدى قرب النادي منك، وهل يناسبك وقت التمرين."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "short-then-long",
+                "heading": "ماذا لو بدأت بمدة قصيرة ثم أردت الأطول؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "الانتقال من القصير إلى الطويل بعد أن تثبت عادتك قرار سليم، وهو أفضل من العكس. حين يقترب اشتراكك من نهايته، انظر إلى سجل حضورك: إن كنت تحضر بانتظام، فقد أصبح لديك دليل حقيقي يبرر المدة الأطول، وتكلفة الزيارة عندها تنخفض فعلًا."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "note",
+                    "title": "ملاحظة صحية مختصرة",
+                    "text": "إن كانت لديك حالة صحية مزمنة أو إصابة سابقة، أو كنت تعود للتمرين بعد انقطاع طويل، فاستشر طبيبك قبل أن تبدأ برنامجًا مكثفًا."
+                  }
+                ]
+              }
+            ]
+          },
+          "en": {
+            "title": "One Month, Three Months or a Year? How to Choose a Gym Membership Length in Buraidah",
+            "description": "Choose a membership length by how often you will really train, not today's motivation, and know what to check at a Buraidah gym before you pay.",
+            "summary": "If you are starting from scratch or coming back after a break, pick the shortest term that gives the habit time to settle, then move to a longer term once your attendance has proven itself. Longer terms usually cost less per month, but they save nothing if you do not show up. Before you choose any term, visit the gym at the hour you plan to train and check cleanliness, crowding and the facilities you will actually use.",
+            "keyTakeaways": [
+              "The number that matters is not the monthly price but the cost of each visit you will really make.",
+              "People tend to overestimate how often they will go; a well-known economics study of gym members documented exactly that.",
+              "Beginners and people returning after a break should start with a short or medium term; people with months of steady training benefit from a long one.",
+              "Bonus months in some offers can be worth having, but read the terms first: when they start, and whether they can be frozen.",
+              "Inspect the gym yourself: cleanliness, opening hours, crowding at your time, and the facilities you need, such as the pool."
+            ],
+            "sections": [
+              {
+                "id": "monthly-or-longer",
+                "heading": "What is the real difference between a monthly and a longer-term membership?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The real difference is who carries the risk of you stopping. On a short term you pay more per month for the freedom to quit; on a long term you pay less per month in exchange for committing up front. No term is best for everyone; the right one matches how certain you are about your own attendance."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "It comes down to one question: how many times a week will I actually go, across the whole term? If your answer is confident and based on past experience, a longer term makes sense. If it is a hope (\"this time I'll stick with it\"), start shorter."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "monthly-price",
+                "heading": "Why shouldn't I judge by the monthly price alone?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Because what you really pay is the membership price divided by the visits you actually make. A plan with a lower monthly price can cost you more per visit if you rarely go."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "A 2006 study in the American Economic Review, \"Paying Not to Go to the Gym\", documented this. Stefano DellaVigna and Ulrike Malmendier tracked 7,752 members of three US health clubs over three years. Members on a flat monthly contract went 4.3 times a month on average, so they paid more per visit than the clubs' own 10-visit pass would have cost them. The authors' leading explanation was overconfidence about future self-control. [1]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The study is American and two decades old, so its numbers do not transfer to Buraidah, but the lesson does: estimate your attendance conservatively. A practical way to do it is to recall the last month you trained regularly and count how often you really went. Base your maths on that number, not on your plan."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "which-length",
+                "heading": "How do I know which length suits me?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The right length depends on where you are with training today. Use this table as a starting point, not a rule:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table",
+                    "head": ["Where you are now", "Length to consider", "Why"],
+                    "rows": [
+                      [
+                        "Never trained, or off for a long time",
+                        "Short or medium",
+                        "Test the gym and your training slot before a long commitment"
+                      ],
+                      [
+                        "Training regularly elsewhere and switching",
+                        "Medium or long",
+                        "The habit is settled; the only question is the place"
+                      ],
+                      [
+                        "Consistent for months and know your schedule",
+                        "Long",
+                        "The lower monthly cost turns into real savings because you will attend"
+                      ],
+                      [
+                        "Long travel or a change in work hours coming",
+                        "Short, or ask about freezing before a long term",
+                        "Don't prepay for months you won't be around"
+                      ]
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "A note for beginners: the WHO 2020 guidelines recommend 150–300 minutes of moderate aerobic activity a week for adults, plus muscle-strengthening on two or more days, and advise people who are not there yet to start small and build up gradually. [2] A realistic plan of two or three sessions a week is a sound start, and it is the plan your cost-per-visit should be based on, not a six-day ideal."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "recommendation",
+                    "kind": "memberships"
+                  }
+                ]
+              },
+              {
+                "id": "bonus-months",
+                "heading": "What do \"bonus months\" mean, and how should I read them?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Bonus (or \"free\") months are extra time added to a plan as part of an offer, and their real value depends on the terms, not the count. Before treating them as a win, ask:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "When do they start? Are they added at the end of the membership or do they run alongside it?",
+                      "Does the offer expire? Offers on our site disappear automatically when they end, so what you see on the memberships page is what is available now.",
+                      "Will you actually use them? An extra month at the end of a year you only half attended adds nothing."
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The same rule applies: work out the cost per visit over the full term, bonus months included, using a realistic number of visits."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "gym-checklist",
+                "heading": "What should I check in any gym in Buraidah before paying?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Check what you will use every week, at the time you will use it. This list works for any gym, including Masters Way Sports Club:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "Visit at your training time. If you will train after work or after isha (night) prayer, visit then. A quiet midday tells you nothing about the evening.",
+                      "Cleanliness. Changing rooms, showers and the floor around the machines say a lot about how a place is run.",
+                      "Opening hours. Make sure they fit your working hours, and ask about Ramadan hours, which may change.",
+                      "The facilities you will really use. If swimming is part of your plan, look at the pool: is it indoor, and does it have lanes you can swim continuous lengths in? If recovery matters to you, ask about the jacuzzi and steam room.",
+                      "Equipment for your goal. Strength training needs enough free weights and machines at peak hours; functional training needs open floor space.",
+                      "Distance. A gym on your daily route is easier to stick with than a better one that needs a detour.",
+                      "The written terms. Read the freeze and refund policies and the start-date rule before you pay, not after."
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Masters Way Sports Club is a men's gym in Buraidah. It has a strength floor, a functional training area with group classes, an indoor pool of graded depth, a jacuzzi, a sauna and a steam room. Address: 4870 Western Ring Road, 8177, Ar Rihab, Buraidah 52581. See the "
+                      },
+                      {
+                        "type": "link",
+                        "text": "facilities page",
+                        "href": "/#facilities"
+                      },
+                      {
+                        "type": "text",
+                        "text": " and the "
+                      },
+                      {
+                        "type": "link",
+                        "text": "pool page",
+                        "href": "/#water"
+                      },
+                      {
+                        "type": "text",
+                        "text": " for details, or call 016 324 0111 before you visit."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "try-first",
+                "heading": "Can I try before committing to a long term?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Yes. The surest way is to make your first membership a short one and treat it as your trial: one month shows you the real crowding, how easy the commute is, and whether your training slot works."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "short-then-long",
+                "heading": "What if I start short and then want a longer plan?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Moving from a short term to a long one once the habit has settled is a sound decision, and better than the reverse. As your membership nears its end, look at your attendance record: if you have been going regularly, you now have real evidence for a longer term, and the cost per visit genuinely drops."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "note",
+                    "title": "A brief health note",
+                    "text": "if you have a chronic condition or a past injury, or you are returning after a long break, talk to your doctor before starting an intensive programme."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "references": [
+        {
+          "url": "https://www.aeaweb.org/articles?id=10.1257/aer.96.3.694",
+          "title": "Paying Not to Go to the Gym — Stefano DellaVigna, Ulrike Malmendier",
+          "publisher": {
+            "ar": "American Economic Association (American Economic Review, vol. 96, no. 3, pp. 694–719)",
+            "en": "American Economic Association (American Economic Review, vol. 96, no. 3, pp. 694–719)"
+          },
+          "year": 2006,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+          "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour — Bull FC et al., Br J Sports Med 54(24):1451–1462, doi:10.1136/bjsports-2020-102955",
+          "publisher": {
+            "ar": "British Journal of Sports Medicine (BMJ) — عبر PubMed Central",
+            "en": "British Journal of Sports Medicine (BMJ) — via PubMed Central"
+          },
+          "year": 2020,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        }
+      ]
+    },
+    {
+      "slug": "how-much-exercise-per-week-who-guidelines",
+      "topic": "training",
+      "status": "draft",
+      "updatedOn": "2026-11-25",
+      "doc": {
+        "translations": {
+          "ar": {
+            "title": "كم دقيقة رياضة تحتاج في الأسبوع؟ إرشادات منظمة الصحة العالمية ببساطة",
+            "description": "منظمة الصحة العالمية توصي البالغ بـ150–300 دقيقة نشاط معتدل أسبوعيًا وتمارين قوة يومين أو أكثر. شرح عملي للأرقام وكيف تطبقها في أسبوعك.",
+            "summary": "توصي منظمة الصحة العالمية في إرشادات 2020 البالغين (18–64 سنة) بـ150 إلى 300 دقيقة أسبوعيًا من النشاط الهوائي المعتدل، أو 75 إلى 150 دقيقة من النشاط العالي الشدة، أو مزيج مكافئ منهما. وتضيف إليها تمارين تقوية العضلات يومين أو أكثر في الأسبوع. وتؤكد أن أي قدر من الحركة أفضل من لا شيء، وأن تقليل الجلوس الطويل مفيد بحد ذاته.",
+            "keyTakeaways": [
+              "الهدف الأسبوعي للبالغ: 150–300 دقيقة معتدلة، أو 75–150 عالية، أو مزيج مكافئ.",
+              "تمارين القوة لكل العضلات الكبرى يومين على الأقل أسبوعيًا، وهي توصية مستقلة عن الدقائق الهوائية.",
+              "كل دقيقة تُحتسب: ألغت إرشادات 2020 شرط أن تكون فترة النشاط 10 دقائق على الأقل.",
+              "من بلغ 65 سنة فأكثر يضيف 3 أيام أو أكثر من نشاط يجمع أنواعًا من التمرين ويركز على التوازن والقوة.",
+              "ابدأ بكميات صغيرة وزدها تدريجيًا؛ هذا جزء من التوصية نفسها."
+            ],
+            "sections": [
+              {
+                "id": "minutes-per-week",
+                "heading": "كم دقيقة رياضة يحتاج البالغ في الأسبوع؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "يحتاج البالغ من 18 إلى 64 سنة إلى 150–300 دقيقة أسبوعيًا من النشاط الهوائي المعتدل، أو 75–150 دقيقة من النشاط العالي الشدة، أو مزيج مكافئ منهما. هذه توصية منظمة الصحة العالمية في إرشاداتها للنشاط البدني والسلوك الخامل الصادرة في 25 نوفمبر 2020. [1][2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "والجديد في إرشادات 2020 أنها حددت نطاقًا لا حدًا أدنى فقط. فالإرشادات السابقة (2010) كانت تقول «150 دقيقة على الأقل»، أما إرشادات 2020 فتقول 150 إلى 300، لأن معظم الفوائد الصحية الكبرى تتحقق داخل هذا النطاق. [2] وتضيف المنظمة أن تجاوز 300 دقيقة معتدلة (أو 150 عالية) قد يمنح فوائد إضافية. هذه توصية «مشروطة»، أي أن الدليل عليها أضعف. أما من لديه مرض مزمن فلا تنطبق عليه إلا إن لم يكن لديه مانع صحي. [2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "الجدول التالي يلخص التوصيات حسب العمر:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table",
+                    "head": ["الفئة", "النشاط الهوائي أسبوعيًا", "تقوية العضلات", "إضافة"],
+                    "rows": [
+                      [
+                        "البالغون 18–64",
+                        "150–300 دقيقة معتدلة، أو 75–150 عالية، أو مزيج مكافئ",
+                        "يومان أو أكثر، لكل المجموعات العضلية الكبرى",
+                        "تقليل وقت الجلوس"
+                      ],
+                      [
+                        "كبار السن 65+",
+                        "مثل البالغين",
+                        "مثل البالغين",
+                        "نشاط متعدد المكونات يركز على التوازن والقوة 3 أيام أو أكثر"
+                      ]
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "المصدر: إرشادات منظمة الصحة العالمية 2020 كما لخصها فريق إعدادها في مجلة British Journal of Sports Medicine. [2]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "moderate-or-vigorous",
+                "heading": "ما الفرق بين النشاط المعتدل والنشاط العالي الشدة؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "النشاط المعتدل جهد تقيّمه عادة بـ5 أو 6 من 10، والعالي الشدة جهد تقيّمه بـ7 أو 8 من 10، على مقياس للجهد المُدرَك من 0 إلى 10 نسبةً إلى قدرتك الشخصية. [2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "وتعرّف الإرشادات الشدة أيضًا بمقياس علمي اسمه «المكافئ الأيضي» (MET): النشاط المعتدل يعادل 3 إلى أقل من 6 أضعاف ما يستهلكه الجسم من طاقة في الراحة، والعالي 6 أضعاف أو أكثر. [2] الفكرة العملية أن الشدة تُقاس بجهدك أنت لا بنوع الرياضة: السباحة في مسبح النادي قد تكون معتدلة إن سبحت بهدوء، وعالية إن سبحت بسرعة متواصلة. وكذلك الدراجة الثابتة وجهاز الإليبتيكال (الإهليلجي)."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "ومن تقابل الرقمين في التوصية (150 معتدلة تقابل 75 عالية) يُفهم أن الدقيقة العالية الشدة تُحسب تقريبًا بدقيقتين معتدلتين عند تكوين المزيج."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "short-bouts",
+                "heading": "هل تكفي فترات قصيرة مثل 10 دقائق؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "تُحتسب، لكن الفترة الواحدة لا تكفي وحدها: كل دقيقة من النشاط المعتدل أو العالي تدخل في مجموعك الأسبوعي مهما قصرت، والهدف يبقى 150 دقيقة معتدلة على الأقل أو ما يعادلها. إرشادات 2020 ألغت الشرط القديم بأن يكون النشاط على فترات لا تقل عن 10 دقائق، لأن الأدلة أظهرت أن النشاط بأي مدة يرتبط بنتائج صحية أفضل. [2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "هذا يفتح خيارات واقعية لمن دوامه طويل: مشي سريع بعد الصلاة، صعود الدرج، أو حصة قصيرة في النادي. وتؤكد صحيفة وقائع المنظمة أن «أي قدر من النشاط أفضل من لا شيء» وأن «كل نشاط يُحتسب». [3]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "recommendation",
+                    "kind": "memberships"
+                  }
+                ]
+              },
+              {
+                "id": "strength-days",
+                "heading": "كم يومًا أتمرن بالحديد في الأسبوع؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "يومان أو أكثر في الأسبوع من تمارين تقوية العضلات، تشمل كل المجموعات العضلية الكبرى بشدة معتدلة أو أعلى. هذه توصية منظمة الصحة العالمية للبالغين. [2] وهذه التوصية مستقلة عن دقائق النشاط الهوائي: من يمشي 150 دقيقة يظل بحاجة إلى تمارين القوة."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "تمارين القوة لا تعني الحديد فقط؛ تشمل الأجهزة، والأوزان الحرة، وتمارين وزن الجسم، والتمارين الوظيفية. واللافت أن الإرشادات لم تجد دليلًا على أن زيادة كمية تمارين القوة فوق ذلك ترفع الفائدة الصحية بالتناسب [2]، فيومان أو ثلاثة أيام منتظمة نقطة انطلاق ممتازة لمعظم الناس."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "weekly-examples",
+                "heading": "كيف أوزّع ذلك على أسبوعي؟ ثلاثة أمثلة",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "هذه أمثلة توضيحية لتحويل الأرقام إلى جدول، لا برامج تدريبية؛ يكيّفها المدرب حسب مستواك:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "أسبوع معتدل: 5 أيام × 30 دقيقة مشي سريع أو سباحة بجهد معتدل = 150 دقيقة معتدلة، ويومان منها يبدآن بتمارين قوة لكل الجسم.",
+                      "أسبوع مكثف: 3 أيام × 25 دقيقة جهد عالٍ (سباحة سريعة أو دراجة بإيقاع شاق) = 75 دقيقة عالية، ويومان لتمارين القوة.",
+                      "أسبوع مختلط: يومان لتمارين القوة ينتهي كل منهما بـ20 دقيقة جهد عالٍ (40 دقيقة عالية ≈ 80 معتدلة)، ومشي سريع 70 دقيقة موزعة على الأسبوع = ما يعادل 150 دقيقة معتدلة تقريبًا."
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "إن كان كل ذلك بعيدًا عنك الآن، فالمنظمة نفسها تقول: ابدأ بكميات صغيرة، وزد التكرار والشدة والمدة تدريجيًا. [2]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "why-it-matters",
+                "heading": "لماذا تهتم منظمة الصحة العالمية بهذه الأرقام؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "لأن قلة النشاط من أبرز عوامل خطر الوفاة بالأمراض غير المعدية؛ فمن لا يمارس نشاطًا كافيًا يرتفع خطر وفاته بنسبة 20–30% مقارنة بمن يمارس نشاطًا كافيًا، وفق صحيفة وقائع المنظمة المؤرخة في 4 نوفمبر 2026. [3]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "وتربط الإرشادات النشاط المنتظم لدى البالغين بانخفاض الوفيات الناجمة عن كل الأسباب ووفيات أمراض القلب، وانخفاض الإصابة بارتفاع ضغط الدم والسكري من النوع الثاني وبعض السرطانات، وبتحسن أعراض القلق والاكتئاب وجودة النوم. [2] هذه ارتباطات على مستوى السكان، لا وعد بنتيجة لشخص بعينه."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "ورغم ذلك، فإن 31% من البالغين في العالم، أي نحو 1.8 مليار شخص، لا يصلون إلى 150 دقيقة من النشاط المعتدل أسبوعيًا وفق بيانات 2022 التي تنقلها المنظمة. [3]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "sitting",
+                "heading": "ماذا عن الجلوس الطويل؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "قلّل وقت الجلوس قدر استطاعتك، وضع مكان جزء منه أي حركة ولو خفيفة؛ هذه توصية مستقلة في إرشادات 2020. [2] لم تحدد المنظمة رقمًا أقصى لساعات الجلوس لعدم كفاية الأدلة، لكنها نصحت من يجلس طويلًا بأن يسعى إلى أكثر من الحد الموصى به من النشاط المعتدل والعالي لتخفيف أثر الجلوس. [2]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "see-a-professional",
+                "heading": "متى تراجع مختصًا؟",
+                "blocks": [
+                  {
+                    "type": "list",
+                    "items": [
+                      "استشر طبيبك قبل البدء إن كانت لديك حالة مزمنة (كأمراض القلب أو السكري أو ضغط الدم) أو إصابة، أو في حال الحمل، أو إن كنت تنوي البدء مباشرة بتمارين عالية الشدة بعد انقطاع.",
+                      "وفي غير ذلك، تذكر إرشادات منظمة الصحة العالمية أن من لا موانع صحية لديه لا يحتاج عمومًا إلى فحص طبي قبل أن يبدأ نشاطًا خفيفًا أو معتدلًا لا يتجاوز جهد المشي السريع. [2]",
+                      "أوقف التمرين واطلب المساعدة فورًا إن شعرت بألم في الصدر، أو ضيق تنفس غير معتاد، أو دوخة شديدة."
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "هذا المقال للتثقيف العام ولا يغني عن استشارة طبية فردية."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "en": {
+            "title": "How Much Exercise Do Adults Need Each Week? The WHO Guidelines, Made Practical",
+            "description": "WHO recommends adults get 150–300 minutes of moderate activity a week plus strength work on two or more days. What the numbers mean and how to fit them in.",
+            "summary": "The World Health Organization's 2020 guidelines recommend that adults aged 18–64 do 150–300 minutes of moderate-intensity aerobic activity a week, or 75–150 minutes of vigorous activity, or an equivalent mix, plus muscle-strengthening on two or more days a week. WHO stresses that any activity is better than none, and that cutting down on long periods of sitting is worthwhile in its own right.",
+            "keyTakeaways": [
+              "The weekly target for adults is 150–300 moderate minutes, 75–150 vigorous minutes, or an equivalent mix.",
+              "Strength training for all major muscle groups on at least two days a week is a separate recommendation from the aerobic minutes.",
+              "Every minute counts: the 2020 guidelines dropped the old rule that activity had to come in bouts of at least 10 minutes.",
+              "Adults aged 65 and over add activity that combines different types of exercise and emphasises balance and strength, on three or more days a week.",
+              "Start small and build up gradually; that is part of the recommendation itself."
+            ],
+            "sections": [
+              {
+                "id": "minutes-per-week",
+                "heading": "How many minutes of exercise does an adult need per week?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Adults aged 18–64 need 150–300 minutes a week of moderate-intensity aerobic activity, or 75–150 minutes of vigorous activity, or an equivalent combination. That is WHO's recommendation in its guidelines on physical activity and sedentary behaviour, published on 25 November 2020. [1][2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "What changed in 2020 is that WHO now gives a range, not just a minimum. The 2010 guidance said \"at least 150 minutes\"; the 2020 guidance says 150 to 300, because most of the major health benefits are captured within that range. [2] WHO adds that going beyond 300 moderate minutes (or 150 vigorous) may bring additional benefits. That part is a \"conditional\" recommendation, meaning the evidence is weaker. For people with chronic conditions, it applies only when there is no medical reason against it. [2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The table below summarises the recommendations by age:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table",
+                    "head": ["Group", "Aerobic activity per week", "Muscle strengthening", "Also"],
+                    "rows": [
+                      [
+                        "Adults 18–64",
+                        "150–300 min moderate, or 75–150 min vigorous, or an equivalent mix",
+                        "2+ days, all major muscle groups",
+                        "Limit sedentary time"
+                      ],
+                      [
+                        "Older adults 65+",
+                        "As for adults",
+                        "As for adults",
+                        "Multicomponent balance and strength work on 3+ days"
+                      ]
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Source: WHO 2020 guidelines as summarised by the guideline team in the British Journal of Sports Medicine. [2]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "moderate-or-vigorous",
+                "heading": "What is the difference between moderate and vigorous activity?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Moderate activity is effort you would rate around 5 or 6 out of 10, and vigorous activity is around 7 or 8 out of 10, on a 0–10 scale of perceived exertion relative to your own capacity. [2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The guidelines also define intensity in METs (metabolic equivalents): moderate activity is 3 to just under 6 times your resting energy use, and vigorous is 6 times or more. [2] In practice, intensity depends on your effort, not on the sport. Swimming lengths in the club pool can be moderate at an easy pace and vigorous at a hard, continuous one; the same goes for the exercise bike or the elliptical."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Because the guideline pairs 150 moderate minutes with 75 vigorous minutes, one vigorous minute counts roughly as two moderate minutes when you build a mix."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "short-bouts",
+                "heading": "Do short bouts, like 10 minutes, count?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Yes. Every minute of moderate or vigorous activity counts towards your weekly total, however short, though the target is still at least 150 moderate minutes or the equivalent. The 2020 guidelines removed the old requirement for bouts of at least 10 minutes because the evidence showed that activity of any bout length is linked with better health outcomes. [2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "That opens up realistic options for people with long working days: a brisk walk after prayer, taking the stairs, or a short gym session. WHO's fact sheet puts it plainly: any amount of physical activity is better than none, and all physical activity counts. [3]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "recommendation",
+                    "kind": "memberships"
+                  }
+                ]
+              },
+              {
+                "id": "strength-days",
+                "heading": "How many days a week should I do strength training?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "At least two days a week of muscle-strengthening work, covering all major muscle groups at moderate or greater intensity. That is WHO's recommendation for adults. [2] It is separate from the aerobic minutes: someone who walks 150 minutes a week still needs strength training."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Strength work is not only free weights. Machines, bodyweight exercises and functional training all count. Notably, the guideline team found no evidence that doing more strength training than that keeps increasing the health benefit in proportion [2], so two or three consistent days are an excellent starting point for most people."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "weekly-examples",
+                "heading": "How do I spread it across my week? Three examples",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "These examples turn the numbers into a schedule. They are not training programmes, and a coach should adapt them to your level:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "Moderate week: 5 days × 30 minutes of brisk walking or swimming at a moderate effort = 150 moderate minutes, with two of those days starting with a full-body strength session.",
+                      "Intense week: 3 days × 25 minutes of hard effort (fast swimming or a tough bike pace) = 75 vigorous minutes, plus two strength days.",
+                      "Mixed week: two strength days, each finishing with 20 minutes of hard effort (40 vigorous ≈ 80 moderate), plus 70 minutes of brisk walking spread over the week ≈ 150 moderate-equivalent minutes."
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "If all of that feels far off, WHO's own advice applies: start with small amounts and gradually increase frequency, intensity and duration. [2]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "why-it-matters",
+                "heading": "Why does WHO care about these numbers?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Because physical inactivity is one of the leading risk factors for death from noncommunicable diseases: people who are insufficiently active have a 20–30% higher risk of death than those who are sufficiently active, according to WHO's fact sheet dated 4 November 2026. [3]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The guidelines link regular activity in adults with lower all-cause and cardiovascular mortality, fewer new cases of high blood pressure, type 2 diabetes and some cancers, and improvements in anxiety and depression symptoms and in sleep. [2] These are population-level associations, not a promise of any individual result."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Even so, 31% of adults worldwide, about 1.8 billion people, do not reach 150 minutes of moderate activity a week, based on the 2022 data WHO reports. [3]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "sitting",
+                "heading": "What about sitting for long periods?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Sit less where you can and replace some of that time with any movement, even light movement; this is a separate recommendation in the 2020 guidelines. [2] WHO did not set a maximum number of sitting hours because the evidence was not strong enough, but it advises people who sit a lot to aim for more than the recommended level of moderate-to-vigorous activity to help offset it. [2]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "see-a-professional",
+                "heading": "When should you see a professional?",
+                "blocks": [
+                  {
+                    "type": "list",
+                    "items": [
+                      "See your doctor before starting if you have a chronic condition (such as heart disease, diabetes or high blood pressure) or an injury, if you are pregnant, or if you plan to go straight into vigorous training after a long break.",
+                      "Otherwise, WHO's guidelines state that medical clearance before exercise is generally unnecessary for people without contraindications who are starting light or moderate activity no harder than brisk walking. [2]",
+                      "Stop and get help immediately if you feel chest pain, unusual breathlessness or severe dizziness."
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "This article is general education and does not replace individual medical advice."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "references": [
+        {
+          "url": "https://www.who.int/publications/i/item/9789240015128",
+          "title": "WHO guidelines on physical activity and sedentary behaviour (ISBN 9789240015128)",
+          "publisher": {
+            "ar": "World Health Organization",
+            "en": "World Health Organization"
+          },
+          "year": 2020,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+          "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour — Bull FC et al., Br J Sports Med 54(24):1451–1462, doi:10.1136/bjsports-2020-102955",
+          "publisher": {
+            "ar": "British Journal of Sports Medicine (BMJ) — عبر PubMed Central",
+            "en": "British Journal of Sports Medicine (BMJ) — via PubMed Central"
+          },
+          "year": 2020,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://www.who.int/news-room/fact-sheets/detail/physical-activity",
+          "title": "Physical activity (Fact sheet)",
+          "publisher": {
+            "ar": "World Health Organization",
+            "en": "World Health Organization"
+          },
+          "year": 2026,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        }
+      ]
+    },
+    {
+      "slug": "training-while-fasting-ramadan-guide",
+      "topic": "training",
+      "status": "draft",
+      "updatedOn": "2026-11-25",
+      "doc": {
+        "translations": {
+          "ar": {
+            "title": "التمرين في رمضان: متى تتمرن وكيف تحافظ على لياقتك وأنت صائم",
+            "description": "أفضل وقت للتمرين في رمضان، وهل تخسر عضلاتك، وكيف تتعامل مع النوم والعطش. دليل مبني على مراجعات علمية وإرشادات وزارة الصحة.",
+            "summary": "أغلب الأصحاء يستطيعون الاستمرار في التمرين خلال رمضان. اجعل التمارين الشاقة بعد الإفطار بساعتين إلى ثلاث، أو بعد التراويح، واكتفِ قبل الإفطار بنشاط خفيف. وتُظهر المراجعات العلمية على الرياضيين أن القوة واللياقة الهوائية لا تتأثران غالبًا بالصيام، بينما تنخفض القدرة في اختبارات العدو القصير المتكرر. وينقص النوم في المتوسط خلال الشهر، فنظّمه كما تنظّم تمرينك. ومن لديه مرض مزمن يستشير طبيبه أولًا.",
+            "keyTakeaways": [
+              "قبل الإفطار: نشاط خفيف فقط، مثل المشي والإطالة.",
+              "التمارين الشاقة (حديد ثقيل، جري، رياضات جماعية): بعد الإفطار بثلاث ساعات تقريبًا، أو بعد التراويح.",
+              "لا تتوقف عن تمارين القوة؛ خفف الأوزان إن احتجت، وحافظ على الانتظام.",
+              "النوم ينقص نحو ساعة في المتوسط خلال رمضان؛ نظّمه كما تنظّم تمرينك.",
+              "اشرب بانتظام بين الإفطار والسحور، وتجنب الجهد في الحر قبل الإفطار."
+            ],
+            "sections": [
+              {
+                "id": "training-while-fasting",
+                "heading": "هل أستطيع التمرين وأنا صائم؟ وهل يضعف أدائي؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "التمرين خلال رمضان ممكن للأصحاء، وأغلب مقاييس الأداء لا تتأثر كثيرًا. مراجعة منهجية نُشرت في مجلة Sports Medicine عام 2020 جمعت 11 دراسة على رياضيين، فوجدت أن القوة العضلية واللياقة الهوائية وارتفاع القفز لم تتأثر بصيام رمضان، بينما انخفضت القدرة القصوى في اختبارات العدو القصير المتكرر، وتأثر العدو في الصباح خاصة. [1]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "ومراجعة سردية أحدث نُشرت في مجلة Sports Medicine – Open عام 2026 طرحت فرضية أن التمرين في ساعات الصيام قد يُضعف أداء الحصة نفسها، لكنه لا يُضعف بالضرورة التحسن على المدى الأطول إذا أُحسنت إدارة الحِمل التدريبي والاستشفاء والأكل والشرب بعد التمرين. ونبّه الباحثون إلى أن الأدلة محدودة ومتباينة، وأن التمرين صائمًا ليس أفضل عمومًا من التمرين بعد الأكل. [2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "ومن المهم أن تعرف أن هذه الدراسات أُجريت غالبًا على رياضيين وأشخاص نشطين. إن كنت مبتدئًا فابدأ بحذر أكبر. وتوصي وزارة الصحة باستشارة الطبيب المعالج قبل أي نشاط بدني لمن لديه مشكلة صحية. [9]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "best-time",
+                "heading": "ما أفضل وقت للتمرين في رمضان؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "أفضل وقت للتمرين الشاق في رمضان بعد الإفطار بساعتين إلى ثلاث، أو بعد صلاة التراويح؛ وقبل الإفطار يُفضّل النشاط الخفيف فقط. هذا ما تقوله صفحة التوعية في وزارة الصحة ومختص نقلت عنه الوزارة، مع اختلاف بسيط في عدد الساعات، بينما تنصح مراجعة التغذية الرياضية عمومًا بالتمرين في وقت يمكن الأكل والشرب حوله:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table",
+                    "head": ["الوقت", "ما يناسبه", "المرجع"],
+                    "rows": [
+                      [
+                        "الساعة التي تسبق المغرب",
+                        "مشي هادئ، إطالة، تمارين خفيفة. لا تمارين عنيفة",
+                        "رأي مختص نقلته وزارة الصحة [10]"
+                      ],
+                      [
+                        "بعد الإفطار بساعتين",
+                        "التمرين المعتاد، لأن الجسم أنهى الهضم وحصل على الطاقة",
+                        "صفحة التوعية في وزارة الصحة [9]"
+                      ],
+                      [
+                        "بعد الإفطار بثلاث ساعات على الأقل",
+                        "التمارين المرتفعة الجهد: تمارين القوة والجري والرياضات الجماعية",
+                        "رأي مختص نقلته وزارة الصحة [10]"
+                      ],
+                      [
+                        "بعد التراويح",
+                        "التمرين الكامل، مع وقت للأكل والشرب بعده",
+                        "وزارة الصحة [9]؛ Burke و King [6]"
+                      ],
+                      [
+                        "قبل السحور",
+                        "خيار لمن يناسبه السهر، مع وجبة السحور بعده",
+                        "Burke و King [6]"
+                      ]
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "والمنطق العلمي وراء ذلك أن إرشادات التغذية الرياضية توصي عادة بتناول البروتين والكربوهيدرات والسوائل بعد الحصة بوقت قصير؛ لذلك نصحت مراجعة Burke و King في مجلة Journal of Sports Sciences بنقل التمرين قدر الإمكان إلى بداية اليوم أو نهايته أو إلى المساء، حين يمكن الأكل والشرب حوله. [6]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "اختر من هذه الأوقات ما يناسب نومك ودوامك، ثم ثبّته طوال الشهر."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "recommendation",
+                    "kind": "memberships"
+                  }
+                ]
+              },
+              {
+                "id": "muscle",
+                "heading": "هل أخسر عضلاتي إذا تمرنت بالحديد في رمضان؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "المراجعة المذكورة هنا قاست القوة لا حجم العضلات، ولم تُظهر انخفاضًا في القوة العضلية لدى الرياضيين الذين يصومون رمضان. [1] والأهم أن تستمر في تمارين القوة ولا تتوقف عنها طوال الشهر."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "ثلاث قواعد عملية:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "حافظ على عدد الحصص، وخفّف الأوزان أو عدد المجموعات إن شعرت بإرهاق زائد.",
+                      "ضع حصص الحديد بعد الإفطار لتتمكن من الأكل والشرب بعدها، كما توصي مراجعة التغذية الرياضية. [6]",
+                      "لا تحاول تحطيم أرقامك القياسية في الحصص التي تكون فيها صائمًا."
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "fluids",
+                "heading": "كيف أتعامل مع العطش والسوائل؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "اشرب بانتظام بين الإفطار والسحور، وتجنب التمرين الشاق في الحر قبل الإفطار. مراجعة Maughan و Shirreffs في مجلة Journal of Sports Sciences بيّنت أن من يقضي يومه دون جهد في جو معتدل يفقد نحو 1% من وزنه ماءً بحلول الغروب، ولا يُرجَّح أن يؤثر ذلك كثيرًا. لكن الفقد يزيد في الحر ومع التمرين، وقد يبدأ أثره على الأداء عند فقد 1–2% من وزن الجسم. والخبر الجيد أن هذا الفقد يمكن تعويضه كاملًا ليلًا. [7]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "وتنصح صفحة التوعية في وزارة الصحة بالتمرين في أماكن جيدة التهوية وفي طقس معتدل [9]، ونقلت الوزارة عن مختص أهمية شرب كميات كافية من الماء بين الإفطار والسحور. [10] وهذه ميزة للتمرين في مكان داخلي جيد التهوية بعد الإفطار مقارنة بالجري في الخارج قبل المغرب."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "tiredness",
+                "heading": "لماذا أشعر بتعب أكبر في رمضان؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "من الأسباب المحتملة قلة النوم وتغير مواعيده. تحليل تجميعي لـ24 دراسة نُشر في مجلة Sleep and Breathing عام 2020 وجد أن متوسط النوم انخفض من 7.2 ساعات قبل رمضان إلى 6.4 ساعات خلاله، أي نحو ساعة أقل في الليلة. [3] ومراجعة أخرى في مجلة British Journal of Sports Medicine وجدت أن الرياضيين الذين يستمرون في التدريب مرتين أسبوعيًا على الأقل في رمضان ينامون أقل مما كانوا ينامون قبله. [4]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "لذلك أوصت مراجعة عن الصيام والأداء بتحسين النوم والتغذية لتجنب تراكم التعب. [1] ومن التوصيات العملية التي جمعها باحثون للنشطين بدنيًا: تجنب وجبة كبيرة في آخر الليل، وأخذ قيلولة من 20 إلى 30 دقيقة نهارًا إن أمكن. [5]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "weekly-routine",
+                "heading": "كيف أعدّل برنامجي الأسبوعي في رمضان؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "عدّل الشدة والتوقيت، وحافظ على الانتظام. هذه خطوات بسيطة:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "ثبّت وقتًا واحدًا للتمرين الشاق بعد الإفطار أو بعد التراويح.",
+                      "اجعل ما قبل الإفطار خفيفًا: مشي أو إطالة أو حركة هادئة. وتقترح وزارة الصحة المشي إلى المسجد للصلوات. [9]",
+                      "خفّف الأوزان عند الحاجة بدل إلغاء الحصة.",
+                      "لا تُهمل الإحماء والتهدئة؛ ينصح بهما مختص نقلت وزارة الصحة رأيه، لتقليل احتمال الإصابة. [10]",
+                      "احمِ نومك كأنه جزء من البرنامج. [3][5]",
+                      "راقب جسمك: لا تحمّله ما لا يحتمل، كما تقول توجيهات الوزارة. [9]"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "weight",
+                "heading": "هل يساعد رمضان على نزول الوزن؟",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "قد ينزل الوزن قليلًا في رمضان، لكن التغير مؤقت غالبًا. تحليل تجميعي لـ70 دراسة (2,947 مشاركًا من غير الرياضيين) نُشر في مجلة Nutrients عام 2019 وجد انخفاضًا في الوزن والدهون خلال رمضان، أوضح لدى أصحاب الوزن الزائد، مع انخفاض في الكتلة الخالية من الدهون أقل من انخفاض الدهون، ثم عودة نحو قياسات ما قبل رمضان خلال 2 إلى 5 أسابيع بعده. [8] أي أن ما يبقى بعد رمضان هو العادات التي تستمر عليها، لا الشهر وحده."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "see-a-professional",
+                "heading": "متى تراجع مختصًا؟",
+                "blocks": [
+                  {
+                    "type": "list",
+                    "items": [
+                      "قبل رمضان: إن كانت لديك حالة مزمنة كالسكري أو أمراض القلب أو الكلى، أو تتناول أدوية منتظمة، فاستشر طبيبك في الصيام والتمرين معًا. وزارة الصحة توصي باستشارة الطبيب المعالج قبل أي نشاط بدني لمن لديه مشكلة صحية. [9]",
+                      "أثناء التمرين: توقف فورًا إن شعرت بدوخة شديدة أو تشوش أو بوادر إغماء أو خفقان غير معتاد.",
+                      "الإجهاد الحراري: تذكر وزارة الصحة في إسعافاته الأولية نقل المصاب إلى مكان بارد، وإعطاءه رشفات ماء إن كان واعيًا، والاتصال بالهلال الأحمر إن فقد وعيه. [9]"
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "هذا المقال للتثقيف العام ولا يغني عن استشارة طبية فردية، ولا يتناول الأحكام الشرعية للصيام."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "en": {
+            "title": "Training While Fasting in Ramadan: When to Work Out and How to Maintain Your Fitness",
+            "description": "When to train in Ramadan, whether you'll lose muscle, and how to handle sleep and thirst, based on research reviews and Saudi Ministry of Health guidance.",
+            "summary": "Most healthy people can keep training through Ramadan. Do hard sessions two to three hours after iftar, or once taraweeh is over, and keep anything before iftar light. Research reviews in athletes show that strength and aerobic fitness are usually unaffected by fasting, while power in repeated short sprints drops. Sleep also tends to shrink during the month, so plan it like you plan training. If you have a chronic condition, talk to your doctor first.",
+            "keyTakeaways": [
+              "Before iftar: light activity only, such as walking and stretching.",
+              "Hard training (heavy lifting, running, team sports): about three hours after iftar, or after taraweeh.",
+              "Don't stop strength training; reduce the load if you need to, but keep showing up.",
+              "Sleep drops by about an hour a night on average during Ramadan, so plan it like you plan training.",
+              "Drink steadily between iftar and suhoor, and avoid hard efforts in the heat before iftar."
+            ],
+            "sections": [
+              {
+                "id": "training-while-fasting",
+                "heading": "Can I train while fasting, and will it hurt my performance?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "For healthy people, training through Ramadan is workable and most performance measures change little. A 2020 systematic review in Sports Medicine pooled 11 studies of athletes and found that strength, aerobic performance and jump height were not affected by Ramadan fasting, while peak power in repeated-sprint tests fell and morning sprint performance was affected. [1]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "A newer narrative review in Sports Medicine – Open (2026) proposed that training in the fasted state may impair performance in the session itself but does not necessarily blunt longer-term progress, provided training load, recovery, and eating and drinking after training are well managed. The authors stressed that the evidence is limited and mixed, and that fasted training should not be seen as generally better than fed training. [2]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Keep in mind that these studies mostly involve athletes and active people. If you are a beginner, be more cautious. Saudi Arabia's Ministry of Health (MOH) advises anyone with a health problem to consult their doctor before any physical activity. [9]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "best-time",
+                "heading": "When is the best time to work out in Ramadan?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The best time for hard training in Ramadan is two to three hours after iftar, or once taraweeh prayers are over; before iftar, stick to light activity. This is what the MOH awareness page and a specialist quoted by the MOH say, with small differences in the exact number of hours, while the sports nutrition review more generally advises training when you can eat and drink around it:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table",
+                    "head": ["Time", "Best for", "Source"],
+                    "rows": [
+                      [
+                        "The hour before maghrib",
+                        "Easy walking, stretching, light exercise. No intense training",
+                        "Specialist view reported by the MOH [10]"
+                      ],
+                      [
+                        "Two hours after iftar",
+                        "Your normal session, once digestion is largely done and energy has been replenished",
+                        "MOH awareness page [9]"
+                      ],
+                      [
+                        "At least three hours after iftar",
+                        "High-effort work: strength training, running, team sports",
+                        "Specialist view reported by the MOH [10]"
+                      ],
+                      [
+                        "After taraweeh",
+                        "A full session, with time to eat and drink afterwards",
+                        "MOH [9]; Burke and King [6]"
+                      ],
+                      [
+                        "Before suhoor",
+                        "An option for night owls, with suhoor afterwards",
+                        "Burke and King [6]"
+                      ]
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The reasoning: sports nutrition guidelines usually call for protein, carbohydrate and fluids soon after a session, so Burke and King's review in the Journal of Sports Sciences recommends moving training, where possible, to the start or end of the day or the evening, when you can eat and drink around it. [6]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Pick the slot that fits your sleep and work, then keep it for the whole month."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "recommendation",
+                    "kind": "memberships"
+                  }
+                ]
+              },
+              {
+                "id": "muscle",
+                "heading": "Will I lose muscle if I lift weights during Ramadan?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The review cited here measured strength rather than muscle size, and it does not show a drop in strength among athletes who fast in Ramadan. [1] The most important thing is to keep strength training going all month."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Three practical rules:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "Keep your usual number of sessions, and cut the load or the number of sets if you feel unusually tired.",
+                      "Lift after iftar so you can eat and drink afterwards, as the sports nutrition review advises. [6]",
+                      "Don't chase personal bests while fasted."
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "fluids",
+                "heading": "How should I handle thirst and fluids?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Drink steadily between iftar and suhoor, and avoid hard training in the heat before iftar. Maughan and Shirreffs' review in the Journal of Sports Sciences explains that a resting person in a temperate climate loses about 1% of body mass as water by sunset, which is unlikely to matter much. But losses grow in hot weather and with exercise, and performance may start to suffer at a loss of 1–2% of body mass. The good news is that these losses can be fully replaced overnight. [7]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "The MOH awareness page advises exercising in well-ventilated places in mild conditions [9], and a specialist quoted by the MOH stresses drinking enough water between iftar and suhoor. [10] That favours a session in a well-ventilated indoor space after iftar over a run outdoors before maghrib."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "tiredness",
+                "heading": "Why do I feel more tired in Ramadan?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "One possible reason is that you sleep less, and at different times. A 2020 meta-analysis in Sleep and Breathing, pooling 24 studies, found average sleep fell from 7.2 hours a night before Ramadan to 6.4 hours during it, roughly an hour less. [3] Another review in the British Journal of Sports Medicine found that athletes who keep training at least twice a week during Ramadan sleep less than they did before it. [4]"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "That is why the performance review recommends improving sleep and nutrition to avoid accumulating fatigue. [1] Practical advice compiled by researchers for active people includes avoiding a large late-night meal and taking a 20–30 minute daytime nap if you can. [5]"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "weekly-routine",
+                "heading": "How should I adjust my weekly routine in Ramadan?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Adjust intensity and timing, and keep the habit. Simple steps:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "steps",
+                    "items": [
+                      "Fix one slot for hard training, after iftar or after taraweeh.",
+                      "Keep pre-iftar activity light: walking, stretching, easy movement. The MOH suggests walking to the mosque for prayers. [9]",
+                      "Reduce the load when needed instead of skipping the session.",
+                      "Don't skip the warm-up and cool-down; a specialist quoted by the MOH recommends both to lower injury risk. [10]",
+                      "Protect your sleep as part of the programme. [3][5]",
+                      "Listen to your body: don't push it beyond what it can take, as the MOH puts it. [9]"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "weight",
+                "heading": "Does Ramadan help with weight loss?",
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "Weight may drop a little in Ramadan, but the change is usually temporary. A 2019 meta-analysis in Nutrients covering 70 studies (2,947 non-athlete participants) found reductions in weight and fat during Ramadan, larger in people who were overweight, along with a loss of fat-free mass smaller than the loss of fat, followed by a return towards pre-Ramadan values within 2–5 weeks after Ramadan. [8] What lasts after Ramadan is the habits you keep, not the month on its own."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "see-a-professional",
+                "heading": "When should you see a professional?",
+                "blocks": [
+                  {
+                    "type": "list",
+                    "items": [
+                      "Before Ramadan: if you have a chronic condition such as diabetes, heart or kidney disease, or take regular medication, ask your doctor about fasting and exercise together. The MOH advises anyone with a health problem to consult their doctor before any physical activity. [9]",
+                      "During training: stop immediately if you feel severe dizziness, confusion, faintness or unusual palpitations.",
+                      "Heat illness: the MOH's first-aid guidance is to move the person somewhere cool, give sips of water if they are conscious, and call the Red Crescent if they lose consciousness. [9]"
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "segments": [
+                      {
+                        "type": "text",
+                        "text": "This article is general education. It does not replace individual medical advice and does not address the religious rulings on fasting."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "references": [
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31960369/",
+          "title": "Effects of Ramadan Fasting on Physical Performance: A Systematic Review with Meta-analysis — Abaïdia AE, Daab W, Bouzid MA. Sports Med 50(5):1009–1026, doi:10.1007/s40279-020-01257-0",
+          "publisher": {
+            "ar": "Sports Medicine (Springer) — PubMed",
+            "en": "Sports Medicine (Springer) — PubMed"
+          },
+          "year": 2020,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/42400742/",
+          "title": "Exercise Training in the Fasted State During the Month of Ramadan: Acutely Ergolytic but Possibly Chronically Ergogenic? A Narrative Review with Systematic Search and Methodological Quality Assessment — Ong JHA, Trabelsi K, … Aziz AR. Sports Med Open 12(1):89, doi:10.1186/s40798-026-01044-7",
+          "publisher": {
+            "ar": "Sports Medicine - Open (Springer) — PubMed",
+            "en": "Sports Medicine - Open (Springer) — PubMed"
+          },
+          "year": 2026,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31832984/",
+          "title": "Effect of diurnal fasting on sleep during Ramadan: a systematic review and meta-analysis — Faris MAE, Jahrami HA, … BaHammam AS. Sleep Breath 24(2):771–782, doi:10.1007/s11325-019-01986-1",
+          "publisher": {
+            "ar": "Sleep and Breathing (Springer) — PubMed",
+            "en": "Sleep and Breathing (Springer) — PubMed"
+          },
+          "year": 2020,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31154342/",
+          "title": "Observing Ramadan and sleep-wake patterns in athletes: a systematic review, meta-analysis and meta-regression — Trabelsi K et al. Br J Sports Med 54(11):674–680, doi:10.1136/bjsports-2018-099898",
+          "publisher": {
+            "ar": "British Journal of Sports Medicine (BMJ) — PubMed",
+            "en": "British Journal of Sports Medicine (BMJ) — PubMed"
+          },
+          "year": 2020,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31691935/",
+          "title": "Practical recommendations to improve sleep during Ramadan observance in healthy practitioners of physical activity — Trabelsi K et al. Tunis Med 97(10):1077–1086",
+          "publisher": {
+            "ar": "La Tunisie Médicale — PubMed",
+            "en": "La Tunisie Médicale — PubMed"
+          },
+          "year": 2019,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/22551533/",
+          "title": "Ramadan fasting and the goals of sports nutrition around exercise — Burke LM, King C. J Sports Sci 30 Suppl 1:S21–31, doi:10.1080/02640414.2012.680484",
+          "publisher": {
+            "ar": "Journal of Sports Sciences (Taylor & Francis) — PubMed",
+            "en": "Journal of Sports Sciences (Taylor & Francis) — PubMed"
+          },
+          "year": 2012,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/22594964/",
+          "title": "Hydration and performance during Ramadan — Maughan RJ, Shirreffs SM. J Sports Sci 30 Suppl 1:S33–41, doi:10.1080/02640414.2012.688140",
+          "publisher": {
+            "ar": "Journal of Sports Sciences (Taylor & Francis) — PubMed",
+            "en": "Journal of Sports Sciences (Taylor & Francis) — PubMed"
+          },
+          "year": 2012,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30813495/",
+          "title": "Effect of Ramadan Fasting on Weight and Body Composition in Healthy Non-Athlete Adults: A Systematic Review and Meta-Analysis — Fernando HA et al. Nutrients 11(2):478, doi:10.3390/nu11020478",
+          "publisher": {
+            "ar": "Nutrients (MDPI) — PubMed",
+            "en": "Nutrients (MDPI) — PubMed"
+          },
+          "year": 2019,
+          "lang": "en",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://www.moh.gov.sa/awarenessplateform/SeasonalAndFestivalHealth/Educational-Content/Pages/Physical-Activity-Ramadan.aspx",
+          "title": "الرياضة في رمضان: عزِّز صحتك ولا ترهقها",
+          "publisher": {
+            "ar": "وزارة الصحة — المملكة العربية السعودية",
+            "en": "Ministry of Health — Saudi Arabia"
+          },
+          "year": 2025,
+          "lang": "ar",
+          "accessedOn": "2026-11-25"
+        },
+        {
+          "url": "https://www.moh.gov.sa/Ministry/MediaCenter/News/Pages/news-2026-02-23-001.aspx",
+          "title": "الصحة العامة في رمضان يعززها النشاط البدني",
+          "publisher": {
+            "ar": "وزارة الصحة — المملكة العربية السعودية (المركز الإعلامي)",
+            "en": "Ministry of Health — Saudi Arabia (Media Center)"
+          },
+          "year": 2026,
+          "lang": "ar",
+          "accessedOn": "2026-11-25"
+        }
+      ]
+    }
+  ]
+}

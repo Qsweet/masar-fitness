@@ -7,3 +7,4 @@ export { assertTestDatabase, resetCommerceTables, truncateSalesState } from "./r
 export * from "./staff-fixtures";
 export * from "./media-fixtures";
 export * from "./showcase-fixtures";
+export * from "./blog-fixtures";

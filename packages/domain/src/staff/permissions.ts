@@ -12,6 +12,10 @@ import type { StaffRole } from "./roles";
  * نهائيًا (لا رجعة فيه)، فهو للمالك وحده (ADMIN_A3_SLIDER §6.3).
  * صلاحيتا الربط (ADMIN_A5_TRACKING §8): `integrations.manage` التفعيل والمعرّفات العامة وحدث الاختبار
  * للمالك والمدير، و`integrations.secrets` كتابة المفتاح الخادمي أو حذفه للمالك وحده.
+ * صلاحيات المدونة (القرار 126): `blog.read` و`blog.write` القراءة وكتابة المسودات للمحرر والمدير والمالك؛
+ * `blog.review` شاشة المراجعة لهم أيضًا، والموافقة نفسها لا تُسجَّل إلا من حساب مربوط بمراجع مسمّى نشط موافق؛
+ * `blog.publish` النشر والأرشفة للمالك والمدير؛ `blog.people` إدارة المؤلفين والمراجعين للمالك والمدير؛
+ * `blog.pipeline` سقف إنفاق خط التوليد ووتيرته للمالك وحده (ميزانيته).
  */
 export const PERMISSIONS = [
   "staff.manage",
@@ -37,6 +41,12 @@ export const PERMISSIONS = [
   "content.purge",
   "integrations.manage",
   "integrations.secrets",
+  "blog.read",
+  "blog.write",
+  "blog.review",
+  "blog.publish",
+  "blog.people",
+  "blog.pipeline",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -74,6 +84,12 @@ const CONTENT_MANAGEMENT: readonly Permission[] = [
   "content.publish",
 ];
 
+/** المدونة للمحرر: القراءة والمسودات وشاشة المراجعة (الموافقة بحساب مراجع مسمّى فقط). */
+const BLOG_EDITING: readonly Permission[] = ["blog.read", "blog.write", "blog.review"];
+
+/** ما يزيده المدير على المحرر في المدونة: النشر والأشخاص. */
+const BLOG_MANAGEMENT: readonly Permission[] = [...BLOG_EDITING, "blog.publish", "blog.people"];
+
 const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
   owner: [
     "staff.manage",
@@ -87,6 +103,8 @@ const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
     "content.purge",
     "integrations.manage",
     "integrations.secrets",
+    ...BLOG_MANAGEMENT,
+    "blog.pipeline",
   ],
   manager: [
     "audit.read",
@@ -96,8 +114,9 @@ const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
     ...SALES_MANAGEMENT,
     ...CONTENT_MANAGEMENT,
     "integrations.manage",
+    ...BLOG_MANAGEMENT,
   ],
-  editor: ["account.self", ...CONTENT_EDITING],
+  editor: ["account.self", ...CONTENT_EDITING, ...BLOG_EDITING],
   sales: ["overview.read", "account.self", ...SALES_DESK],
 };
 

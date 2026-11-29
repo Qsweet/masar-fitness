@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hasPermission, PERMISSIONS, permissionsOf, type Permission } from "./permissions";
 import { STAFF_ROLES, type StaffRole } from "./roles";
 
-/** جداول ADMIN_A2_SALES §2 وADMIN_A3_CONTENT §2 وADMIN_A5_TRACKING §8 خانةً خانة: مالك، مدير، محرر، مبيعات. */
+/** جداول ADMIN_A2_SALES §2 وADMIN_A3_CONTENT §2 وADMIN_A5_TRACKING §8 والقرار 126 خانةً خانة: مالك، مدير، محرر، مبيعات. */
 const TABLE: Readonly<Record<Permission, readonly [boolean, boolean, boolean, boolean]>> = {
   "staff.manage": [true, false, false, false],
   "audit.read": [true, true, false, false],
@@ -27,6 +27,12 @@ const TABLE: Readonly<Record<Permission, readonly [boolean, boolean, boolean, bo
   "content.purge": [true, false, false, false],
   "integrations.manage": [true, true, false, false],
   "integrations.secrets": [true, false, false, false],
+  "blog.read": [true, true, true, false],
+  "blog.write": [true, true, true, false],
+  "blog.review": [true, true, true, false],
+  "blog.publish": [true, true, false, false],
+  "blog.people": [true, true, false, false],
+  "blog.pipeline": [true, false, false, false],
 };
 const COLUMNS: readonly StaffRole[] = ["owner", "manager", "editor", "sales"];
 
@@ -70,8 +76,15 @@ describe("خريطة الصلاحيات", () => {
     expect(can("customers.reveal_phone")).toEqual(["owner", "manager", "sales"]);
   });
 
-  it("المحرر لا يملك شيئًا من المبيعات: حسابه والمحتوى كتابةً وقراءةً فقط", () => {
-    expect(permissionsOf("editor")).toEqual(["account.self", "content.read", "content.write"]);
+  it("المحرر لا يملك شيئًا من المبيعات: حسابه والمحتوى ومسودات المدونة ومراجعتها فقط", () => {
+    expect(permissionsOf("editor")).toEqual([
+      "account.self",
+      "content.read",
+      "content.write",
+      "blog.read",
+      "blog.write",
+      "blog.review",
+    ]);
   });
 
   it("النشر وحقائق النادي للمالك والمدير، والمبيعات لا ترى شيئًا من المحتوى", () => {
@@ -99,5 +112,17 @@ describe("خريطة الصلاحيات", () => {
       STAFF_ROLES.filter((role) => hasPermission(role, permission));
     expect(can("integrations.manage")).toEqual(["owner", "manager"]);
     expect(can("integrations.secrets")).toEqual(["owner"]);
+  });
+
+  it("المدونة: النشر والأشخاص للمالك والمدير، وسقف خط التوليد للمالك وحده، والمبيعات لا شيء", () => {
+    const can = (permission: Permission) =>
+      STAFF_ROLES.filter((role) => hasPermission(role, permission));
+    expect(can("blog.review")).toEqual(["owner", "manager", "editor"]);
+    expect(can("blog.publish")).toEqual(["owner", "manager"]);
+    expect(can("blog.people")).toEqual(["owner", "manager"]);
+    expect(can("blog.pipeline")).toEqual(["owner"]);
+    expect(permissionsOf("sales").filter((permission) => permission.startsWith("blog."))).toEqual(
+      [],
+    );
   });
 });

@@ -202,4 +202,9 @@ export const blogAuditActionsAr = {
   person_created: "أُضيف شخص",
   person_updated: "عُدّل شخص",
   generation_settings_updated: "عُدّل سقف خط التوليد",
+  generation_topic_added: "أُضيف موضوع لخط التوليد",
+  generation_topic_archived: "أُرشف موضوع من خط التوليد",
+  generation_topic_requeued: "أُعيد موضوع إلى الانتظار",
+  generation_run_started: "بدأت دورة توليد",
+  generation_draft_created: "أنشأ خط التوليد مسودة",
 };

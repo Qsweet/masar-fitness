@@ -12,7 +12,7 @@ import {
   type GenerationSettings,
   type PipelineState,
 } from "@masar/domain";
-import { pipelineKeyConfigured } from "../../content-pipeline/key";
+import { editorialEnabled } from "../../editorial/setup";
 import { getDb } from "../../db";
 import { clubTimezone } from "../content/timezone";
 
@@ -36,7 +36,7 @@ export async function loadGenerationPage(clubId: string, now: Date): Promise<Gen
   ]);
   return {
     state: pipelineState({
-      keyConfigured: pipelineKeyConfigured(),
+      keyConfigured: editorialEnabled(),
       capCents: settings.monthlyCapCents,
       spentCents,
     }),

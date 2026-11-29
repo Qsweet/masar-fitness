@@ -15,6 +15,7 @@
     "slider:launch-kit": "tsx --conditions=react-server scripts/slider-kit/launch.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "@masar/db": "workspace:*",
     "@masar/domain": "workspace:*",
     "@masar/payments": "workspace:*",

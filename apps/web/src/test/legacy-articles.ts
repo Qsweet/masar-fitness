@@ -23,6 +23,7 @@ function record(item: LegacyArticle, index: number): PublicArticleRecord {
       doc: item.doc,
       digest: "",
       coverAssetId: null,
+      aiAssisted: false,
       locales: ["ar", "en"],
       origin: "import",
       createdBy: null,

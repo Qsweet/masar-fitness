@@ -2,6 +2,7 @@ import "server-only";
 import type { AdminArticleRecord } from "@masar/db";
 import { blogPublishBlockers, type BlogPublishBlocker } from "@masar/domain";
 import { STATIC_PATHS } from "@/config/routes";
+import type { Article } from "@/content/blog/types";
 import { readinessProblems } from "@/content/blog/validate";
 import { lintArticle } from "@/content/copy-lint";
 import { previewArticle, publishedArticlesOf } from "./article-view";
@@ -41,6 +42,11 @@ export async function contentProblems(
   if (article === null) {
     return [`${record.slug}: the version does not match the article schema`];
   }
+  return articleContentProblems(article, published);
+}
+
+/** فحص محتوى مقال قبل النشر، ولمسودة خط التوليد قبل حفظها (البوابة نفسها، القرار 130). */
+export function articleContentProblems(article: Article, published: readonly Article[]): string[] {
   const others = published.filter((item) => item.slug !== article.slug);
   return [
     ...readinessProblems(article, others, { staticPaths: STATIC_PATHS }),

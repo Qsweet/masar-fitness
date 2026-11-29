@@ -45,6 +45,8 @@ export const blogEn: Widen<typeof blogAr> = {
     recommendationTitle: "Lowest price per month: {plan}",
     recommendationAction: "Compare memberships",
     writtenBy: "Written by {name}",
+    /** AI-assistance disclosure (decision 134) */
+    aiDisclosure: "This article was drafted with AI assistance and reviewed by a person before publication.",
     person: {
       metaDescription: "{name}, {role} at {club}.",
       credentialTitle: "Credentials",

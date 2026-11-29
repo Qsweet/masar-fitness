@@ -62,6 +62,7 @@ function record(change: Partial<PublicArticleRecord> = {}): PublicArticleRecord 
       doc: DOC,
       digest: "",
       coverAssetId: null,
+      aiAssisted: false,
       locales: ["ar"],
       origin: "staff",
       createdBy: null,

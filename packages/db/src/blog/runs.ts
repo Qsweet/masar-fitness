@@ -160,10 +160,20 @@ export async function failGenerationRun(
   input: {
     readonly runId: string;
     readonly reason: GenerationFailure;
-    readonly progress: RunProgress;
+    /** المجاميع النهائية؛ غيابها يبقي ما سُجّل بعد آخر مرحلة (عطل غير متوقع) */
+    readonly progress?: RunProgress;
     readonly now: Date;
   },
 ): Promise<void> {
+  const totals =
+    input.progress === undefined
+      ? {}
+      : {
+          costCents: input.progress.costCents,
+          inputTokens: input.progress.inputTokens,
+          outputTokens: input.progress.outputTokens,
+          stageLog: logJson(input.progress.stageLog),
+        };
   await inTransaction(db, async (tx) => {
     const run = await tx.contentGenerationRun.update({
       where: { id: input.runId },
@@ -171,10 +181,7 @@ export async function failGenerationRun(
         status: input.reason === "budget_exhausted" ? "stopped" : "failed",
         failureReason: input.reason,
         finishedAt: input.now,
-        costCents: input.progress.costCents,
-        inputTokens: input.progress.inputTokens,
-        outputTokens: input.progress.outputTokens,
-        stageLog: logJson(input.progress.stageLog),
+        ...totals,
       },
     });
     if (run.topicId !== null) {

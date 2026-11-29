@@ -1,6 +1,7 @@
 import { PAYMENT_ENV_VARIABLES, parsePaymentsConfig, type PaymentsConfig } from "@masar/payments";
 import { z } from "zod";
 import { isSiteIndexable } from "../../config/indexability";
+import { EDITORIAL_MODEL_MODES, isAnthropicKey } from "../../config/editorial-env";
 import { isIndexNowKey, isVerificationToken } from "../../config/seo-env";
 
 const postgresUrl = z
@@ -87,6 +88,12 @@ const rawSchema = z.object({
    * ولا يُقبل إلا على عنوان الجهاز. غيابه = الإرسال الحقيقي حين يفعّل المالك منصة من اللوحة.
    */
   TRACKING_TRANSPORT: z.enum(["live", "fake"]).default("live"),
+  /** خط التوليد (القرار 136): بلا مفتاح مطفأ؛ صيغة مرفوضة ترفض الإقلاع. "fake" لاختبارات الجهاز. */
+  ANTHROPIC_API_KEY: optionalText.refine(
+    (value) => value === undefined || isAnthropicKey(value),
+    "must be an Anthropic API key (sk-ant-…)",
+  ),
+  EDITORIAL_MODEL: z.enum(EDITORIAL_MODEL_MODES).default("live"),
   /**
    * مفتاح IndexNow (docs/DEPLOYMENT.md): بلا قيمة لا ملف مفتاح ولا إشعار. يُهمل والفهرسة مغلقة.
    * صيغة مرفوضة ترفض الإقلاع بدل إعلان مفتاح لا تقبله المحركات.
@@ -210,6 +217,7 @@ const envSchema = rawSchema
       BACKUP_CONFIGURED: env.BACKUP_CONFIGURED === EXPLICIT_YES,
       BACKUP_STATUS_DIR: env.BACKUP_STATUS_DIR ?? null,
       TRACKING_TRANSPORT: env.TRACKING_TRANSPORT,
+      EDITORIAL: { model: env.EDITORIAL_MODEL, apiKey: env.ANTHROPIC_API_KEY ?? null },
       ...searchEnv(env),
     };
   })
@@ -248,6 +256,10 @@ const envSchema = rawSchema
   .refine((env) => !env.MEDIA_UPLOADS || env.MEDIA_DIR !== null, {
     path: ["MEDIA_UPLOADS"],
     error: "needs MEDIA_DIR: uploaded images are written there",
+  })
+  .refine((env) => env.EDITORIAL.model === "live" || isLoopback(env.SITE_URL), {
+    path: ["EDITORIAL_MODEL"],
+    error: "fake calls no model and is for local tests: SITE_URL must be a loopback address",
   })
   .refine((env) => env.TRACKING_TRANSPORT === "live" || isLoopback(env.SITE_URL), {
     path: ["TRACKING_TRANSPORT"],

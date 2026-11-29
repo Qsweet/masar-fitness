@@ -7,7 +7,7 @@ export const DESCRIPTION_MAX = 155;
 export const META_TITLE_MAX = 70;
 export const META_TITLE_HINT = 60;
 export const TITLE_MAX = 120;
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const EARLIEST_SOURCE_YEAR = 1900;
 const LATEST_SOURCE_YEAR = 2100;
 
@@ -67,7 +67,8 @@ const distinct = (values: readonly string[]) => new Set(values).size === values.
 const DISTINCT_ITEMS = "list items must be distinct";
 const items = z.array(text).min(1).refine(distinct, DISTINCT_ITEMS);
 
-const block = z.discriminatedUnion("type", [
+/** كتلة واحدة: يتحقق بها المحرر من كل كتلة قبل حفظ النسخة. */
+export const blockSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("paragraph"), segments: z.array(segment).min(1) }),
   z.strictObject({ type: z.literal("list"), items }),
   z.strictObject({ type: z.literal("steps"), items }),
@@ -92,7 +93,7 @@ const block = z.discriminatedUnion("type", [
 const section = z.strictObject({
   id: z.string().regex(SLUG_PATTERN, "section id: lowercase latin, digits and hyphens"),
   heading: text,
-  blocks: z.array(block).min(1),
+  blocks: z.array(blockSchema).min(1),
 });
 
 const source = z.strictObject({

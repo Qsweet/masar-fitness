@@ -18,13 +18,15 @@ import {
   slideRemovePath,
   integrationPath,
   staffMemberPath,
+} from "@/config/admin";
+import {
   blogArticlePath,
   blogPersonPath,
   blogPreviewPath,
   blogReferencesPath,
   blogReviewPath,
   blogStatusPath,
-} from "@/config/admin";
+} from "@/config/admin-blog";
 import type { AdminDictionary } from "@/i18n/admin";
 
 /** أسماء المسارات لمسار التنقل، من القاموس. */

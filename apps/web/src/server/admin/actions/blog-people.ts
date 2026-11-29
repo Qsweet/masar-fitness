@@ -3,8 +3,10 @@
 import { saveGenerationSettings } from "@masar/db";
 import { parseWholeNumber } from "@masar/domain";
 import { redirect } from "next/navigation";
-import { ADMIN_ROUTES, blogPersonPath } from "@/config/admin";
+import { ADMIN_ROUTES } from "@/config/admin";
+import { blogPersonPath } from "@/config/admin-blog";
 import { getDb } from "../../db";
+import { scheduleIndexNow } from "../../indexnow/notify";
 import { withNotice } from "../blog/notice-path";
 import { readPersonValues, savePerson } from "../blog/people-form";
 import { failureOf, readFormValues, rejectedForm, type FieldFormState } from "../field-form";
@@ -24,6 +26,9 @@ export async function savePersonAction(
   const saved = await savePerson(context, values, new Date());
   if (!saved.ok) {
     return rejectedForm(values, saved.error);
+  }
+  for (const article of saved.value.hidden) {
+    scheduleIndexNow({ kind: "article", slug: article.slug, locales: article.locales });
   }
   const notice = saved.value.created ? "person_created" : "person_updated";
   redirect(withNotice(blogPersonPath(saved.value.id), notice));

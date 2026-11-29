@@ -3,11 +3,12 @@
 import {
   archiveBlogArticle,
   publishBlogArticle,
+  requestRereview,
   restoreBlogArticle,
   submitForReview,
 } from "@masar/db";
 import { redirect } from "next/navigation";
-import { blogStatusPath } from "@/config/admin";
+import { blogStatusPath } from "@/config/admin-blog";
 import { scheduleIndexNow } from "../../indexnow/notify";
 import { getDb } from "../../db";
 import { loadAdminArticle } from "../blog/article-view";
@@ -62,12 +63,14 @@ export async function publishBlogAction(
     clubId: context.staff.clubId,
     staffId: context.staff.id,
     articleId,
+    versionId: idField(formData, "versionId") ?? "",
     now: new Date(),
   });
   if (!published.ok) {
     return failed(published.error.reason);
   }
-  scheduleIndexNow({ kind: "article", slug: published.value.slug });
+  const { slug, locales } = published.value;
+  scheduleIndexNow({ kind: "article", slug, locales });
   redirect(withNotice(blogStatusPath(articleId), "blog_published"));
 }
 
@@ -90,7 +93,11 @@ export async function archiveBlogAction(
     return failed(archived.error.reason);
   }
   if (archived.value.wasLive) {
-    scheduleIndexNow({ kind: "article", slug: archived.value.slug });
+    scheduleIndexNow({
+      kind: "article",
+      slug: archived.value.slug,
+      locales: archived.value.locales,
+    });
   }
   redirect(withNotice(blogStatusPath(articleId), "blog_archived"));
 }
@@ -114,4 +121,26 @@ export async function restoreBlogAction(
     return failed(restored.error.reason);
   }
   redirect(withNotice(blogStatusPath(articleId), "blog_restored"));
+}
+
+/** منشور لم يعد مراجعه صالحًا: نسخته المنشورة نفسها «قيد المراجعة» (القرار 129). */
+export async function rereviewBlogAction(
+  _previous: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  const context = await requireStaff("blog.publish");
+  const articleId = idField(formData, "id");
+  if (articleId === null) {
+    return failed("staff.invalid_request");
+  }
+  const moved = await requestRereview(getDb(), {
+    clubId: context.staff.clubId,
+    staffId: context.staff.id,
+    articleId,
+    now: new Date(),
+  });
+  if (!moved.ok) {
+    return failed(moved.error.reason);
+  }
+  redirect(withNotice(blogStatusPath(articleId), "blog_rereview_requested"));
 }

@@ -106,22 +106,26 @@ describe("notifyIndexNow: الروابط المتأثرة فقط", () => {
     expect(urls).toContain(`${ORIGIN}/en/memberships/one-year`);
   });
 
-  it("مقال نُشر أو حُدِّث أو أُرشف: صفحته باللغتين وفهرس المدونة، بلا قراءة قاعدة", async () => {
+  it("مقال نُشر أو حُدِّث أو أُرشف: فهرس المدونة وصفحته بلغات نسخته وحدها، بلا قراءة قاعدة", async () => {
     const context = deps(OPEN);
-    const urls = await notifyIndexNow({ kind: "article", slug: "how-often" }, context.deps);
+    const both = { kind: "article", slug: "how-often", locales: ["ar", "en"] } as const;
+    const urls = await notifyIndexNow(both, context.deps);
     expect(urls).toEqual([
       `${ORIGIN}/blog`,
-      `${ORIGIN}/en/blog`,
       `${ORIGIN}/blog/how-often`,
+      `${ORIGIN}/en/blog`,
       `${ORIGIN}/en/blog/how-often`,
     ]);
+    const arabic = await notifyIndexNow({ ...both, locales: ["ar"] }, context.deps);
+    expect(arabic).toEqual([`${ORIGIN}/blog`, `${ORIGIN}/blog/how-often`]);
     expect(context.loadInput).not.toHaveBeenCalled();
     expect(context.planSlug).not.toHaveBeenCalled();
   });
 
   it("الفهرسة مغلقة: لا إشعار بمقال", async () => {
     const context = deps({ ...OPEN, indexable: false });
-    expect(await notifyIndexNow({ kind: "article", slug: "how-often" }, context.deps)).toEqual([]);
+    const change = { kind: "article", slug: "how-often", locales: ["ar"] } as const;
+    expect(await notifyIndexNow(change, context.deps)).toEqual([]);
     expect(context.queued).toEqual([]);
   });
 

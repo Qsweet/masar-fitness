@@ -1,6 +1,20 @@
 import "server-only";
-import { createPerson, listStaff, updatePerson, type PersonRecord } from "@masar/db";
-import { err, ok, validatePerson, type PersonInput, type Result } from "@masar/domain";
+import {
+  articlesApprovedBy,
+  createPerson,
+  findPerson,
+  listStaff,
+  updatePerson,
+  type PersonRecord,
+} from "@masar/db";
+import {
+  err,
+  isValidReviewer,
+  ok,
+  validatePerson,
+  type PersonInput,
+  type Result,
+} from "@masar/domain";
 import { getDb } from "../../db";
 import { failureOf, readFormValues, type FormFailure, type FormValues } from "../field-form";
 import { isUuid } from "../form";
@@ -87,11 +101,18 @@ function personInput(values: FormValues): PersonInput {
   };
 }
 
+export interface SavedPerson {
+  readonly id: string;
+  readonly created: boolean;
+  /** مقالات منشورة اختفت لأن مراجعها لم يعد صالحًا (سُحبت موافقته أو عُطِّل): يُشعَر IndexNow بها */
+  readonly hidden: readonly { readonly slug: string; readonly locales: readonly string[] }[];
+}
+
 export async function savePerson(
   context: StaffContext,
   values: FormValues,
   now: Date,
-): Promise<Result<{ readonly id: string; readonly created: boolean }, FormFailure>> {
+): Promise<Result<SavedPerson, FormFailure>> {
   const validated = validatePerson(personInput(values));
   if (!validated.ok) {
     return err(
@@ -112,17 +133,28 @@ export async function savePerson(
   const id = values[PERSON_FIELDS.id] ?? "";
   if (id === "") {
     const created = await createPerson(getDb(), write);
-    return created.ok ? ok({ id: created.value, created: true }) : err(failureOf(created.error));
+    return created.ok
+      ? ok({ id: created.value, created: true, hidden: [] })
+      : err(failureOf(created.error));
   }
   const lockToken = values[PERSON_FIELDS.lockToken] ?? "";
+  const before = await findPerson(getDb(), context.staff.clubId, id);
   const saved = await updatePerson(getDb(), { ...write, id, lockToken });
-  return saved.ok ? ok({ id, created: false }) : err(failureOf(saved.error));
+  if (!saved.ok) {
+    return err(failureOf(saved.error));
+  }
+  const lost = before !== null && isValidReviewer(before) && !isValidReviewer(validated.value);
+  return ok({
+    id,
+    created: false,
+    hidden: lost ? await articlesApprovedBy(getDb(), context.staff.clubId, id) : [],
+  });
 }
 
-/** حسابات النادي النشطة لربط المراجع بحسابه. */
-export async function staffOptions(clubId: string) {
+/** حسابات النادي النشطة لربط المراجع بحسابه، بلا حساب الموظف نفسه (لا يربط أحد شخصًا بحسابه). */
+export async function staffOptions(clubId: string, selfId: string) {
   const staff = await listStaff(getDb(), clubId);
   return staff
-    .filter((member) => member.status === "active")
+    .filter((member) => member.status === "active" && member.id !== selfId)
     .map((member) => ({ value: member.id, label: member.displayName }));
 }

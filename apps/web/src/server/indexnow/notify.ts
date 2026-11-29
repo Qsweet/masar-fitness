@@ -37,7 +37,7 @@ export const liveIndexNowTransport: IndexNowTransport = async (payload) => {
 export type IndexNowChange =
   | { readonly kind: "content" }
   | { readonly kind: "plan"; readonly productId: string }
-  | { readonly kind: "article"; readonly slug: string };
+  | { readonly kind: "article"; readonly slug: string; readonly locales: readonly string[] };
 
 /** الصفحات التي تعرض كل الباقات بأسعارها: تتغير بتغيّر أي باقة. */
 const CATALOG_PATHS = [ROUTES.home, ROUTES.memberships, ROUTES.costPerVisit] as const;
@@ -56,9 +56,18 @@ export function planChangeUrls(origin: string, slug: string | null): string[] {
   return localized(origin, [...CATALOG_PATHS, ...(slug === null ? [] : [planPath(slug)])]);
 }
 
-/** مقال تغيّر: صفحته باللغتين (ولو صارت 404 بالأرشفة) وفهرس المدونة الذي يسرده. */
-export function articleChangeUrls(origin: string, slug: string): string[] {
-  return localized(origin, [ROUTES.blog, articlePath(slug)]);
+/**
+ * مقال تغيّر: صفحته (ولو صارت 404 بالأرشفة) وفهرس المدونة الذي يسرده، **بلغات نسخته وحدها**: لا يُشعَر
+ * المحرك برابط لغة لا ترجمة لها (القرار 129).
+ */
+export function articleChangeUrls(
+  origin: string,
+  slug: string,
+  locales: readonly string[],
+): string[] {
+  return LOCALES.filter((locale) => locales.includes(locale)).flatMap((locale) =>
+    [ROUTES.blog, articlePath(slug)].map((path) => `${origin}${localizedPath(locale, path)}`),
+  );
 }
 
 /** إصدار محتوى: نصوص الموقع تمس الصفحات العامة وصفحات الاشتراكات كلها. المدونة تُشعَر بمقالها. */
@@ -79,7 +88,7 @@ async function changeUrls(
     case "plan":
       return planChangeUrls(origin, await deps.planSlug(change.productId));
     case "article":
-      return articleChangeUrls(origin, change.slug);
+      return articleChangeUrls(origin, change.slug, change.locales);
   }
 }
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { blogArticlePath, blogReferencesPath } from "@/config/admin";
+import { blogArticlePath, blogReferencesPath } from "@/config/admin-blog";
 import { applyBlockOp } from "../blog/block-sections";
 import { EDITOR_FIELDS, readEditorValues } from "../blog/editor-form";
 import { applyReferenceOp, readReferenceValues } from "../blog/references-form";

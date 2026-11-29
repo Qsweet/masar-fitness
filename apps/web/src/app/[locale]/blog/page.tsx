@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: ROUTES.blog,
     title: blog.title,
     description: blog.metaDescription,
-    locales: visibleBlogLocales(),
+    locales: await visibleBlogLocales(),
     section: "blog",
   });
 }
@@ -40,7 +40,7 @@ export default async function BlogPage({ params }: Props) {
   if (!isLocale(locale)) {
     notFound();
   }
-  const articles = articlesInLocale(getVisibleArticles(), locale);
+  const articles = articlesInLocale(await getVisibleArticles(), locale);
   if (articles.length === 0) {
     notFound();
   }

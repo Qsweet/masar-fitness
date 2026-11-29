@@ -1,6 +1,6 @@
 import { PageIntro } from "@/components/page-intro";
 import { readingMinutes } from "@/content/blog/reading-time";
-import type { Article, ArticleTranslation, Reviewer } from "@/content/blog/types";
+import type { Article, ArticleTranslation } from "@/content/blog/types";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
 import {
@@ -11,6 +11,7 @@ import {
   SummaryBox,
   TableOfContents,
 } from "./article-parts";
+import { CoverImage } from "./added-blocks";
 import { BlockView } from "./blocks";
 import { MembershipRecommendation } from "./membership-recommendation";
 import styles from "./article.module.css";
@@ -18,7 +19,6 @@ import styles from "./article.module.css";
 interface ArticleViewProps {
   readonly article: Article;
   readonly translation: ArticleTranslation;
-  readonly reviewer: Reviewer | undefined;
   readonly related: readonly (Article & { readonly translation: ArticleTranslation })[];
   readonly locale: Locale;
   readonly dictionary: Dictionary;
@@ -29,7 +29,7 @@ interface ArticleViewProps {
  * والفهرس، والأقسام بعناوين أسئلة، والتوصية الحية في النهاية، والمراجع، ومقالات الموضوع نفسه.
  */
 export function ArticleView(props: ArticleViewProps) {
-  const { article, translation, reviewer, related, locale, dictionary } = props;
+  const { article, translation, related, locale, dictionary } = props;
   const context = { locale, dictionary };
   return (
     <article>
@@ -44,15 +44,11 @@ export function ArticleView(props: ArticleViewProps) {
         before={<ArticleTrail article={article} title={translation.title} {...context} />}
         size="article"
       >
-        <ArticleMeta
-          article={article}
-          reviewer={reviewer}
-          minutes={readingMinutes(translation, locale)}
-          {...context}
-        />
+        <ArticleMeta article={article} minutes={readingMinutes(translation, locale)} {...context} />
       </PageIntro>
       <div className="container">
         <div className={styles.body}>
+          <CoverImage article={article} translation={translation} />
           <SummaryBox translation={translation} dictionary={dictionary} />
           <TableOfContents translation={translation} dictionary={dictionary} />
           {translation.sections.map((section) => (
@@ -66,7 +62,7 @@ export function ArticleView(props: ArticleViewProps) {
                 {section.heading}
               </h2>
               {section.blocks.map((block, index) => (
-                <BlockView key={index} block={block} {...context} />
+                <BlockView key={index} block={block} media={article.media} {...context} />
               ))}
             </section>
           ))}

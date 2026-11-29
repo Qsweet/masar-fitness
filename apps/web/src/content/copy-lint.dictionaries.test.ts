@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARTICLES } from "@/content/blog/site";
+import { legacyAsArticles } from "@/test/legacy-articles";
 import { ar } from "@/i18n/dictionaries/ar";
 import { en } from "@/i18n/dictionaries/en";
 import { lintArticle, lintTree } from "./copy-lint";
@@ -13,7 +13,7 @@ describe("تدقيق النصوص الحقيقية", () => {
     expect(lintTree(en, "en")).toEqual([]);
   });
 
-  it("كل المقالات بلا مخالفات", () => {
-    expect(ARTICLES.flatMap(lintArticle)).toEqual([]);
+  it("المقالات المنقولة إلى القاعدة بلا مخالفات", () => {
+    expect(legacyAsArticles().flatMap(lintArticle)).toEqual([]);
   });
 });

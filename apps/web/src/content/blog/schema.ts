@@ -2,8 +2,11 @@ import { z } from "zod";
 import { LOCALES } from "@/i18n/locales";
 import { TOPIC_IDS } from "./topics";
 
-/** حدود الشكل. الوصف 155 حرفًا حتى لا يُقص في نتائج البحث. */
+/** حدود الشكل. الوصف 155 حرفًا حتى لا يُقص في نتائج البحث، وعنوان البحث 70 (يُنصح بنحو 60). */
 export const DESCRIPTION_MAX = 155;
+export const META_TITLE_MAX = 70;
+export const META_TITLE_HINT = 60;
+export const TITLE_MAX = 120;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const EARLIEST_SOURCE_YEAR = 1900;
 const LATEST_SOURCE_YEAR = 2100;
@@ -72,6 +75,14 @@ const block = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("note"), title: text, text }),
   z.strictObject({ type: z.literal("recommendation"), kind: z.literal("memberships") }),
+  z.strictObject({ type: z.literal("quote"), text, cite: text.optional() }),
+  z.strictObject({ type: z.literal("faq"), question: text, answer: text }),
+  z.strictObject({
+    type: z.literal("image"),
+    assetId: z.uuid(),
+    alt: text,
+    caption: text.optional(),
+  }),
 ]);
 
 const section = z.strictObject({
@@ -90,14 +101,33 @@ const source = z.strictObject({
   publisherLang: languageTag.optional(),
 });
 
-const translation = z.strictObject({
-  title: text,
+/** نص الترجمة كما يُحفظ في نسخة المقال (`doc`)؛ المراجع في جدولها، تُضاف عند القراءة. */
+const translationDoc = z.strictObject({
+  title: text.max(TITLE_MAX),
+  metaTitle: text.max(META_TITLE_MAX).optional(),
   description: text.max(DESCRIPTION_MAX),
   summary: text.optional(),
   keyTakeaways: z.array(text).refine(distinct, DISTINCT_ITEMS),
   sections: z.array(section).min(1),
-  sources: z.array(source),
+  cover: z.strictObject({ assetId: z.uuid(), alt: text }).optional(),
 });
+
+const translation = translationDoc.extend({ sources: z.array(source) });
+
+function atLeastOne(value: { readonly ar?: unknown; readonly en?: unknown }): boolean {
+  return LOCALES.some((locale) => value[locale] !== undefined);
+}
+
+/**
+ * نسخة المقال في القاعدة (`blog_article_versions.doc`، القرار 121): الترجمات وحدها، بلا HTML خام: كل
+ * نص قيمة نصية تُرسم مُهرَّبة. يُتحقق منها عند الحفظ وعند القراءة.
+ */
+export const articleDocSchema = z.strictObject({
+  translations: z
+    .strictObject({ ar: translationDoc.optional(), en: translationDoc.optional() })
+    .refine(atLeastOne, { error: "at least one translation" }),
+});
+export type ArticleDoc = z.infer<typeof articleDocSchema>;
 
 /** شكل المقال، مسودة كانت أو منشورة. شروط النشر الإضافية في validate.ts. */
 export const articleSchema = z.strictObject({
@@ -107,10 +137,7 @@ export const articleSchema = z.strictObject({
   publishedAt: isoDate.optional(),
   updatedAt: isoDate,
   reviewedAt: isoDate.optional(),
-  reviewerId: text.optional(),
   translations: z
     .strictObject({ ar: translation.optional(), en: translation.optional() })
-    .refine((value) => LOCALES.some((locale) => value[locale] !== undefined), {
-      error: "at least one translation",
-    }),
+    .refine(atLeastOne, { error: "at least one translation" }),
 });

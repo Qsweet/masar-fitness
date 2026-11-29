@@ -7,7 +7,7 @@ import { articlePath } from "@/config/routes";
 import { articleCrumbs } from "@/content/blog/crumbs";
 import { articleLocales, relatedArticles } from "@/content/blog/visibility";
 import { isLocale, LOCALES } from "@/i18n/locales";
-import { findReviewer, getVisibleArticle, getVisibleArticles } from "@/server/blog";
+import { getVisibleArticle, getVisibleArticles } from "@/server/blog";
 import { pageMetadata } from "@/server/metadata";
 import { siteIdentity } from "@/server/site-identity";
 import { articleGraph } from "@/server/structured-data";
@@ -21,7 +21,7 @@ async function resolve(params: Props["params"]) {
   if (!isLocale(locale)) {
     return undefined;
   }
-  const article = getVisibleArticle(slug);
+  const article = await getVisibleArticle(slug);
   const translation = article?.translations[locale];
   return article === undefined || translation === undefined
     ? undefined
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({
     locale,
     path: articlePath(article.slug),
-    title: translation.title,
+    title: translation.metaTitle ?? translation.title,
     description: translation.description,
     locales: articleLocales(article, LOCALES),
     article: {
@@ -55,12 +55,13 @@ export default async function ArticlePage({ params }: Props) {
     notFound();
   }
   const { locale, article, translation } = found;
-  const { dictionary } = await getSiteContent(locale);
-  const reviewer = findReviewer(article.reviewerId);
+  const [{ dictionary }, visible] = await Promise.all([
+    getSiteContent(locale),
+    getVisibleArticles(),
+  ]);
   const graph = articleGraph(siteIdentity(locale, dictionary.club.name), {
     article,
     translation,
-    reviewer,
     crumbs: articleCrumbs(dictionary, translation.title, article.slug),
   });
   return (
@@ -68,8 +69,7 @@ export default async function ArticlePage({ params }: Props) {
       <ArticleView
         article={article}
         translation={translation}
-        reviewer={reviewer}
-        related={relatedArticles(article, getVisibleArticles(), locale)}
+        related={relatedArticles(article, visible, locale)}
         locale={locale}
         dictionary={dictionary}
       />

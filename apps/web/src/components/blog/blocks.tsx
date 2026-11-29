@@ -1,15 +1,13 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { onBlock } from "@/content/blog/block-dispatch";
 import { isInternalHref } from "@/content/blog/schema";
-import type { Block, Segment } from "@/content/blog/types";
+import type { Article, Block, Segment } from "@/content/blog/types";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { MembershipRecommendation } from "./membership-recommendation";
 import styles from "./article.module.css";
-
-interface Context {
-  readonly locale: Locale;
-  readonly dictionary: Dictionary;
-}
+import { FaqBlock, ImageBlock, QuoteBlock } from "./added-blocks";
 
 function SegmentView({ segment, locale }: { readonly segment: Segment; readonly locale: Locale }) {
   if (segment.type === "text") {
@@ -66,43 +64,53 @@ function TableView({ block }: { readonly block: Extract<Block, { type: "table" }
   );
 }
 
-/** كتلة واحدة من جسم المقال. كلها تُعرض على الخادم: كل كلمة في HTML الصفحة. */
-export function BlockView({ block, locale, dictionary }: { readonly block: Block } & Context) {
-  switch (block.type) {
-    case "paragraph":
-      return (
-        <p className={styles.paragraph}>
-          {block.segments.map((segment, index) => (
-            <SegmentView key={index} segment={segment} locale={locale} />
-          ))}
-        </p>
-      );
-    case "list":
-      return (
-        <ul className={styles.list}>
-          {block.items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      );
-    case "steps":
-      return (
-        <ol className={styles.steps}>
-          {block.items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ol>
-      );
-    case "table":
-      return <TableView block={block} />;
-    case "note":
-      return (
-        <aside className={styles.note} aria-label={block.title}>
-          <p className={styles.noteTitle}>{block.title}</p>
-          <p>{block.text}</p>
-        </aside>
-      );
-    case "recommendation":
-      return <MembershipRecommendation locale={locale} dictionary={dictionary} />;
-  }
+interface Context {
+  readonly locale: Locale;
+  readonly dictionary: Dictionary;
+}
+
+function Items({
+  items,
+  ordered,
+}: {
+  readonly items: readonly string[];
+  readonly ordered: boolean;
+}) {
+  const children = items.map((item) => <li key={item}>{item}</li>);
+  return ordered ? (
+    <ol className={styles.steps}>{children}</ol>
+  ) : (
+    <ul className={styles.list}>{children}</ul>
+  );
+}
+
+/** كتلة واحدة من جسم المقال. كلها تُعرض على الخادم: كل كلمة في HTML الصفحة، ولا HTML خام. */
+export function BlockView({
+  block,
+  media,
+  locale,
+  dictionary,
+}: { readonly block: Block; readonly media?: Article["media"] } & Context) {
+  return onBlock<ReactNode>(block, {
+    paragraph: ({ segments }) => (
+      <p className={styles.paragraph}>
+        {segments.map((segment, index) => (
+          <SegmentView key={index} segment={segment} locale={locale} />
+        ))}
+      </p>
+    ),
+    list: ({ items }) => <Items items={items} ordered={false} />,
+    steps: ({ items }) => <Items items={items} ordered />,
+    table: (table) => <TableView block={table} />,
+    note: (note) => (
+      <aside className={styles.note} aria-label={note.title}>
+        <p className={styles.noteTitle}>{note.title}</p>
+        <p>{note.text}</p>
+      </aside>
+    ),
+    recommendation: () => <MembershipRecommendation locale={locale} dictionary={dictionary} />,
+    quote: (quote) => <QuoteBlock block={quote} />,
+    faq: (faq) => <FaqBlock block={faq} />,
+    image: (image) => <ImageBlock block={image} media={media} />,
+  });
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Source } from "@/content/blog/types";
-import { article, TEST_REVIEWER, translation, without } from "@/test/blog-fixtures";
+import { article, translation, without } from "@/test/blog-fixtures";
 import { serializeJsonLd, type JsonObject } from "./json-ld";
 import { articleGraph, homeGraph, type SiteIdentity } from "./structured-data";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
@@ -234,12 +234,19 @@ describe("articleGraph", () => {
     const data = articleGraph(IDENTITY, {
       article: article(),
       translation: translation(),
-      reviewer: TEST_REVIEWER,
       crumbs: CRUMBS,
     });
     const page = byType(data, "WebPage");
     expect(page.lastReviewed).toBe("2026-11-05");
-    expect(page.reviewedBy).toMatchObject({ "@type": "Person", name: "مراجع الاختبار" });
+    expect(page.reviewedBy).toMatchObject({
+      "@type": "Person",
+      "@id": "https://example.com/team/test-reviewer#person",
+      name: "مراجع الاختبار",
+      url: "https://example.com/team/test-reviewer",
+      jobTitle: "مدرب",
+      hasCredential: { "@type": "EducationalOccupationalCredential", name: "شهادة اختبار" },
+      worksFor: { "@id": "https://example.com/#organization" },
+    });
     const posting = page.mainEntity as JsonObject;
     expect(posting).toMatchObject({
       "@type": "BlogPosting",
@@ -262,7 +269,6 @@ describe("articleGraph", () => {
       {
         article: article(),
         translation: translation(),
-        reviewer: TEST_REVIEWER,
         crumbs: CRUMBS,
       },
     );
@@ -278,7 +284,6 @@ describe("articleGraph", () => {
     const data = articleGraph(IDENTITY, {
       article: article(),
       translation: translation({ sources: [LABELLED_SOURCE] }),
-      reviewer: TEST_REVIEWER,
       crumbs: CRUMBS,
     });
     const website = byType(data, "WebSite");
@@ -295,7 +300,6 @@ describe("articleGraph", () => {
     const data = articleGraph(IDENTITY, {
       article: article(),
       translation: translation(),
-      reviewer: TEST_REVIEWER,
       crumbs: CRUMBS,
     });
     const { declared, referenced } = nodeIds(data);
@@ -310,7 +314,6 @@ describe("articleGraph", () => {
     const data = articleGraph(IDENTITY, {
       article: rest,
       translation: translation(),
-      reviewer: TEST_REVIEWER,
       crumbs: CRUMBS,
     });
     const page = byType(data, "WebPage");

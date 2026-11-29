@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { articlePath } from "@/config/routes";
+import { articlePath, personPath } from "@/config/routes";
 import { articleCrumbs } from "@/content/blog/crumbs";
 import { topicText } from "@/content/blog/topics";
-import type { Article, ArticleTranslation, Reviewer } from "@/content/blog/types";
+import type { Article, ArticleTranslation, BlogPerson } from "@/content/blog/types";
 import { countText } from "@/i18n/count";
 import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -53,13 +53,34 @@ export function ArticleTrail({
 
 interface MetaProps extends Context {
   readonly article: Article;
-  readonly reviewer: Reviewer | undefined;
   readonly minutes: number;
 }
 
-/** تحت العنوان: تواريخ حقيقية، ووقت القراءة، ومن راجعه بصفته وتاريخ مراجعته. */
-export function ArticleMeta({ article, reviewer, minutes, locale, dictionary }: MetaProps) {
+/** اسم الشخص رابطًا إلى صفحته بلغة القارئ إن كانت لها، وإلا إلى العربية. */
+function PersonLink({ person, locale }: { readonly person: BlogPerson; readonly locale: Locale }) {
+  const target = person.locales.includes(locale) ? locale : "ar";
+  return <Link href={localizedPath(target, personPath(person.slug))}>{person.name[locale]}</Link>;
+}
+
+function Line({
+  template,
+  values,
+}: {
+  readonly template: string;
+  readonly values: Record<string, ReactNode>;
+}) {
+  return fillNodes<ReactNode>(template, values).map((part, index) => (
+    <Fragment key={index}>{part}</Fragment>
+  ));
+}
+
+/**
+ * تحت العنوان: تواريخ حقيقية، ووقت القراءة، والمؤلف البشري إن وُجد، ومن راجعه بصفته وتاريخ مراجعته،
+ * والاسمان رابطان إلى صفحتيهما (القرار 123).
+ */
+export function ArticleMeta({ article, minutes, locale, dictionary }: MetaProps) {
   const { blog } = dictionary;
+  const { reviewer, author } = article;
   const date = (iso: string) => formatDate(iso, locale);
   return (
     <div className={styles.meta}>
@@ -74,13 +95,24 @@ export function ArticleMeta({ article, reviewer, minutes, locale, dictionary }: 
         </time>
         <span>{fill(blog.readingTime, { minutes: countText(minutes, blog.minutes) })}</span>
       </p>
+      {author === undefined ? null : (
+        <p className={styles.reviewer}>
+          <Line
+            template={blog.writtenBy}
+            values={{ name: <PersonLink person={author} locale={locale} /> }}
+          />
+        </p>
+      )}
       {reviewer === undefined || article.reviewedAt === undefined ? null : (
         <p className={styles.reviewer}>
-          {fill(blog.reviewed, {
-            name: reviewer.name[locale],
-            credential: reviewer.credential[locale],
-            date: date(article.reviewedAt),
-          })}
+          <Line
+            template={blog.reviewed}
+            values={{
+              name: <PersonLink person={reviewer} locale={locale} />,
+              credential: reviewer.credential[locale],
+              date: date(article.reviewedAt),
+            }}
+          />
         </p>
       )}
     </div>

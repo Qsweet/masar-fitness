@@ -14,14 +14,12 @@ import { textRegistry } from "./registry";
  */
 const SRC = fileURLToPath(new URL("../..", import.meta.url));
 /**
- * استثناءات معلنة: المُحلِّل نفسه (يدمج فوق الافتراضي)؛ صفحتا الخطأ عميل تعملان والقاعدة معطلة؛
- * والمقالات على الافتراضي حتى A4 (§13).
+ * استثناءات معلنة: المُحلِّل نفسه (يدمج فوق الافتراضي)، وصفحتا الخطأ عميل تعملان والقاعدة معطلة.
  */
 const DICTIONARY_EXCEPTIONS = [
   "server/content/site-content.ts",
   "app/[locale]/error.tsx",
   "app/global-error.tsx",
-  "content/blog/articles/build.ts",
 ];
 const CLIENT_EXCEPTIONS = ["app/[locale]/error.tsx", "app/global-error.tsx"];
 const CLIENT_FORBIDDEN = [

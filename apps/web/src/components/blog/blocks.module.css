@@ -1,0 +1,59 @@
+/* الكتل المضافة مع المدونة في القاعدة (القرار 121): الاقتباس، والسؤال الشائع، والصورة والغلاف */
+.quote {
+  margin: 0;
+  padding: 0.25rem 0;
+  padding-inline-start: 1.25rem;
+  border-inline-start: 4px solid var(--yellow);
+}
+
+.quote p {
+  font-size: 1.1rem;
+  line-height: 1.9;
+}
+
+.quote cite {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-style: normal;
+}
+
+.faq {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card-2);
+}
+
+.faqQuestion {
+  font-family: var(--font);
+  font-size: 1.1rem;
+  font-weight: var(--weight-strong);
+}
+
+.faqAnswer {
+  margin-top: 0.5rem;
+  line-height: 1.9;
+}
+
+.figure {
+  margin: 0;
+}
+
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  background-size: cover;
+}
+
+.caption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.cover {
+  margin-bottom: 2rem;
+}

@@ -1,9 +1,10 @@
 import "server-only";
-import { findAssetByHash, isShowcaseImage } from "@masar/db";
+import { findAssetByHash, isBlogImage, isShowcaseImage } from "@masar/db";
 import { hasPermission, liveSlides, type SliderState } from "@masar/domain";
 import { MEDIA_FILE_SHAPE, MEDIA_HASH_SHAPE, type MediaFormat } from "@/config/media-library";
 import { getDb } from "../db";
 import { getEnv } from "../env";
+import { blogScope } from "../blog";
 import { isAdminEnabled } from "../admin/flag";
 import { currentStaffSession } from "../admin/session";
 import { publishedSlider } from "../content/site-content";
@@ -12,7 +13,7 @@ import { readVariant } from "./store";
 /**
  * خدمة نسخ الصور (docs/ADMIN_A3_SLIDER.md §6.2، القرار 77): للعامة صور الشرائح السارية الآن في الإصدار
  * المنشور (من ذاكرة قارئ المحتوى) وصور عروض الواجهة الظاهرة في نافذتها (القرار 117)، بتخزين سنة ثابت
- * (الملف لا يتغير تحت بصمته)؛ وللموظف بجلسة كاملة و`content.read` أو `promotions.read` صور ناديه كلها
+ * (الملف لا يتغير تحت بصمته)، وصور المقالات الظاهرة وصور الأشخاص الظاهرين (القرار 123)؛ وللموظف بجلسة كاملة و`content.read` أو `promotions.read` صور ناديه كلها
  * بلا تخزين (المكتبة والمعاينة). غير ذلك 404، وصورة لم تُنشر لا تُرى من خارج اللوحة.
  */
 const PUBLIC_CACHE = "public, max-age=31536000, immutable";
@@ -50,7 +51,11 @@ export function liveImageHashes(slider: SliderState, now: Date): ReadonlySet<str
 
 /** من يرى مكتبة ناديه في اللوحة: محرر المحتوى، ومن يدير العروض (معاينة عرض الواجهة بصورته). */
 function seesLibrary(role: Parameters<typeof hasPermission>[0]): boolean {
-  return hasPermission(role, "content.read") || hasPermission(role, "promotions.read");
+  return (
+    hasPermission(role, "content.read") ||
+    hasPermission(role, "promotions.read") ||
+    hasPermission(role, "blog.read")
+  );
 }
 
 /** صورة من مكتبة نادي الموظف لمن يرى المكتبة؛ بلا كوكي جلسة لا قراءة للقاعدة. */
@@ -78,6 +83,9 @@ async function access(hash: string, now: Date): Promise<{ clubId: string; cache:
     return staff;
   }
   if (site.clubId !== null && (await isShowcaseImage(getDb(), site.clubId, hash, now))) {
+    return { clubId: site.clubId, cache: PUBLIC_CACHE };
+  }
+  if (site.clubId !== null && (await isBlogImage(getDb(), site.clubId, hash, blogScope()))) {
     return { clubId: site.clubId, cache: PUBLIC_CACHE };
   }
   return null;

@@ -1,4 +1,4 @@
-import { planPath, ROUTES } from "@/config/routes";
+import { personPath, planPath, ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Crumb } from "./blog/crumbs";
 
@@ -29,6 +29,11 @@ export function blogCrumbs(dictionary: Dictionary): Crumb[] {
 
 export function privacyCrumbs(dictionary: Dictionary): Crumb[] {
   return under(dictionary, { name: dictionary.privacy.title, path: ROUTES.privacy });
+}
+
+/** صفحة شخص (القرار 123): تحت الرئيسية باسمه. */
+export function personCrumbs(dictionary: Dictionary, name: string, slug: string): Crumb[] {
+  return under(dictionary, { name, path: personPath(slug) });
 }
 
 /** صفحة محتوى مباشرة تحت الرئيسية (الموقع، برنامج، صفحة قانونية): اسمها عنوانها الظاهر. */

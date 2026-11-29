@@ -1,7 +1,6 @@
 import "server-only";
-import { ARTICLES } from "@/content/blog/articles";
-import { isPublished } from "@/content/blog/visibility";
 import { articlePath, planPath, ROUTES } from "@/config/routes";
+import { getPublishedArticles } from "../blog";
 import { getMembershipPlans } from "../catalog";
 
 /**
@@ -37,8 +36,8 @@ function staticTargets(): LinkTarget[] {
 
 /** كل الوجهات المعروفة الآن، بأسماء عربية للباقات والمقالات (اللوحة عربية). */
 export async function slideLinkTargets(): Promise<LinkTarget[]> {
-  const plans = await getMembershipPlans();
-  const articles = ARTICLES.filter(isPublished).flatMap((article): LinkTarget[] => {
+  const [plans, published] = await Promise.all([getMembershipPlans(), getPublishedArticles()]);
+  const articles = published.flatMap((article): LinkTarget[] => {
     const title = article.translations.ar?.title ?? article.translations.en?.title;
     return title === undefined
       ? []

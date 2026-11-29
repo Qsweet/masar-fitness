@@ -132,7 +132,7 @@ export async function PageShell({
   const phoneBar = phoneBarOf(hasPlans, mobileAction);
   const joinHref = hasPlans ? "#plans" : localizedPath(locale, ROUTES.memberships);
   // رابط المدونة لا يظهر ما دامت بلا مقال ظاهر بلغة الزائر (لا صفحة فارغة ولا رابط إلى 404)
-  const showBlog = hasVisibleBlog(locale);
+  const showBlog = await hasVisibleBlog(locale);
   const cart = await cartLink(locale);
   return (
     <>

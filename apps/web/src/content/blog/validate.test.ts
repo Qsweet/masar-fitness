@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ARTICLES, SITE_VALIDATION_CONTEXT } from "@/content/blog/site";
+import { STATIC_PATHS } from "@/config/routes";
 import { article, draft, TEST_CONTEXT, translation, without } from "@/test/blog-fixtures";
+import { legacyAsArticles } from "@/test/legacy-articles";
 import type { Article, Block, Source } from "./types";
-import {
-  articleProblems,
-  assertValidArticles,
-  countSentences,
-  InvalidArticlesError,
-} from "./validate";
+import { articleProblems, countSentences, partitionArticles } from "./validate";
 
 function problemsOf(...articles: Article[]): string[] {
   return articleProblems(articles, TEST_CONTEXT);
@@ -24,9 +20,9 @@ function linkTo(href: string): Block {
   return { type: "paragraph", segments: [{ type: "link", text: "رابط", href }] };
 }
 
-describe("المقالات الحقيقية في المستودع", () => {
-  it("كلها تجتاز الشكل وبوابة النشر", () => {
-    expect(articleProblems(ARTICLES, SITE_VALIDATION_CONTEXT)).toEqual([]);
+describe("المقالات المنقولة إلى القاعدة", () => {
+  it("كلها تجتاز الشكل والبوابة بروابط الموقع الحقيقية", () => {
+    expect(articleProblems(legacyAsArticles(), { staticPaths: STATIC_PATHS })).toEqual([]);
   });
 });
 
@@ -35,17 +31,14 @@ describe("بوابة النشر", () => {
     expect(problemsOf(article())).toEqual([]);
   });
 
-  it("المنشور يحتاج مراجعًا من السجل وتاريخ مراجعة وتاريخ نشر", () => {
-    expect(problemsOf(article({ reviewerId: "someone-else" }))).toEqual([
-      expect.stringContaining("reviewer is not in the reviewers registry"),
-    ]);
-    const bare = without(article(), "reviewerId", "reviewedAt", "publishedAt");
+  it("المنشور يحتاج مراجعًا ظاهرًا وتاريخ مراجعة وتاريخ نشر", () => {
+    const bare = without(article(), "reviewer", "reviewedAt", "publishedAt");
     const problems = problemsOf({ ...bare, status: "published" });
     expect(problems).toEqual(
       expect.arrayContaining([
         expect.stringContaining("no publishedAt"),
         expect.stringContaining("no reviewedAt"),
-        expect.stringContaining("reviewers registry"),
+        expect.stringContaining("no public reviewer"),
       ]),
     );
   });
@@ -77,11 +70,18 @@ describe("بوابة النشر", () => {
     ]);
   });
 
-  it("assertValidArticles ترمي بقائمة المشكلات", () => {
-    expect(() => assertValidArticles([article({ reviewerId: "x" })], TEST_CONTEXT)).toThrow(
-      InvalidArticlesError,
+  it("المقال المخالف يُستبعد وحده، ومعه ما يربط إليه منشورًا", () => {
+    const broken = without(article({ slug: "broken" }), "reviewer");
+    const linking = withBlocks([linkTo("/blog/broken")], { slug: "linking" });
+    const fine = article({ slug: "fine" });
+    const { valid, problems } = partitionArticles([broken, linking, fine], TEST_CONTEXT);
+    expect(valid.map((item) => item.slug)).toEqual(["fine"]);
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("broken: published but has no public reviewer"),
+        expect.stringContaining("linking [ar]"),
+      ]),
     );
-    expect(assertValidArticles([article()], TEST_CONTEXT)).toHaveLength(1);
   });
 });
 

@@ -1,10 +1,9 @@
 import "server-only";
 import type { Metadata } from "next";
 import { ROUTES } from "@/config/routes";
-import { localesWithArticles } from "@/content/blog/visibility";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { DEFAULT_LOCALE, LOCALES, localizedPath, type Locale } from "@/i18n/locales";
-import { getPublishedArticles } from "./blog";
+import { publishedBlogLocales } from "./blog";
 import { getEnv } from "./env";
 import { sectionShareImage, type ShareSection } from "./share-image";
 
@@ -114,8 +113,8 @@ export function buildPageMetadata(
 }
 
 /** خلاصة المدونة بلغة الصفحة، فقط حين لها مقال منشور بهذه اللغة (وإلا فالخلاصة 404). */
-function feedLink(origin: string, locale: Locale): FeedLink | undefined {
-  if (!localesWithArticles(getPublishedArticles(), LOCALES).includes(locale)) {
+async function feedLink(origin: string, locale: Locale): Promise<FeedLink | undefined> {
+  if (!(await publishedBlogLocales()).includes(locale)) {
     return undefined;
   }
   return {
@@ -125,9 +124,9 @@ function feedLink(origin: string, locale: Locale): FeedLink | undefined {
 }
 
 /** عنوان ووصف ورابط معتمد وبدائل لغوية لكل صفحة: رابط واحد لكل لغة، والعربية هي الافتراضية. */
-export function pageMetadata(input: PageMetadataInput): Metadata {
+export async function pageMetadata(input: PageMetadataInput): Promise<Metadata> {
   const origin = getEnv().SITE_URL;
-  const feed = feedLink(origin, input.locale);
+  const feed = await feedLink(origin, input.locale);
   return buildPageMetadata(origin, input, {
     shareImage: sectionShareImage(input.section ?? "brand", input.locale),
     ...(feed === undefined ? {} : { feed }),

@@ -11,7 +11,7 @@ export async function GET(): Promise<Response> {
   const dictionaries = { ar: ar.dictionary, en: en.dictionary };
   const text = buildLlmsTxt({
     origin: getEnv().SITE_URL,
-    articles: getPublishedArticles(),
+    articles: await getPublishedArticles(),
     dictionaries,
     contact: ar.settings["club.contact"],
   });

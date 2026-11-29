@@ -32,12 +32,12 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
   const { meta, club } = (await getSiteContent(locale)).dictionary;
   const env = getEnv();
   return {
-    ...pageMetadata({
+    ...(await pageMetadata({
       locale,
       path: PATH,
       title: meta.homeTitle,
       description: meta.homeDescription,
-    }),
+    })),
     title: { absolute: `${club.name} | ${meta.homeTitle}` },
     ...verificationMetadata(env.SITE_INDEXABLE, env.SITE_VERIFICATION),
   };

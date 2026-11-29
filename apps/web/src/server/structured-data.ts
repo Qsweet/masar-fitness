@@ -1,7 +1,7 @@
 import type { FaqEntry } from "@/components/home/faq";
-import { articlePath, ROUTES } from "@/config/routes";
+import { articlePath, personPath, ROUTES } from "@/config/routes";
 import type { Crumb } from "@/content/blog/crumbs";
-import type { Article, ArticleTranslation, Reviewer } from "@/content/blog/types";
+import type { Article, ArticleTranslation, BlogPerson } from "@/content/blog/types";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { faqNode, gymFacts, openingHours, type ClubData } from "./club-structured-data";
 import type { JsonObject } from "./json-ld";
@@ -117,6 +117,32 @@ function citations(translation: ArticleTranslation): JsonObject[] {
   }));
 }
 
+/** صفحة الشخص بلغة الصفحة إن كانت لها، وإلا العربية: الرابط الذي يظهر في رأس المقال. */
+function personUrl(identity: SiteIdentity, person: BlogPerson): string {
+  const locale = person.locales.includes(identity.locale) ? identity.locale : "ar";
+  return `${identity.origin}${localizedPath(locale, personPath(person.slug))}`;
+}
+
+/**
+ * شخص حقيقي ظاهر (القرار 123): بمعرّف صفحته فتندمج أوصافه بين المقالات وصفحته، ومؤهله كما يُكتب، وجهة
+ * عمله النادي. لا `sameAs` ولا صورة ما لم يرسلها المالك.
+ */
+export function personNode(identity: SiteIdentity, person: BlogPerson): JsonObject {
+  const url = personUrl(identity, person);
+  const credential = person.credential[identity.locale];
+  return {
+    "@type": "Person",
+    "@id": `${identity.origin}${personPath(person.slug)}#person`,
+    name: person.name[identity.locale],
+    url,
+    jobTitle: person.role[identity.locale],
+    ...(credential === ""
+      ? {}
+      : { hasCredential: { "@type": "EducationalOccupationalCredential", name: credential } }),
+    worksFor: { "@id": ids(identity.origin).organization },
+  };
+}
+
 function blogPosting(
   identity: SiteIdentity,
   article: Article,
@@ -132,15 +158,20 @@ function blogPosting(
     ...(article.publishedAt === undefined ? {} : { datePublished: article.publishedAt }),
     dateModified: article.updatedAt,
     inLanguage: identity.locale,
-    author: organization,
+    // مؤلف بشري حقيقي فقط إن وُجد؛ وإلا فالنادي كما كان
+    author: article.author === undefined ? organization : personNode(identity, article.author),
     publisher: organization,
     mainEntityOfPage: { "@id": pageId },
     citation: citations(translation),
   };
 }
 
-/** المراجعة تُعلن فقط لمقال منشور بمراجع مسجَّل وتاريخ مراجعة، كما تظهر في رأس الصفحة. */
-function review(article: Article, reviewer: Reviewer | undefined, locale: Locale): JsonObject {
+/**
+ * المراجعة تُعلن فقط لمقال منشور بمراجع ظاهر وتاريخ مراجعة، كما تظهر في رأس الصفحة: `reviewedBy`
+ * و`lastReviewed` من خصائص WebPage في schema.org.
+ */
+function review(identity: SiteIdentity, article: Article): JsonObject {
+  const { reviewer } = article;
   if (
     article.status !== "published" ||
     reviewer === undefined ||
@@ -148,23 +179,12 @@ function review(article: Article, reviewer: Reviewer | undefined, locale: Locale
   ) {
     return {};
   }
-  return {
-    lastReviewed: article.reviewedAt,
-    reviewedBy: {
-      "@type": "Person",
-      name: reviewer.name[locale],
-      hasCredential: {
-        "@type": "EducationalOccupationalCredential",
-        name: reviewer.credential[locale],
-      },
-    },
-  };
+  return { lastReviewed: article.reviewedAt, reviewedBy: personNode(identity, reviewer) };
 }
 
 export interface ArticleGraphInput {
   readonly article: Article;
   readonly translation: ArticleTranslation;
-  readonly reviewer: Reviewer | undefined;
   /** مسار التنقل الظاهر في الصفحة: الرئيسية ← المدونة ← المقال */
   readonly crumbs: readonly Crumb[];
 }
@@ -187,7 +207,7 @@ export function articleGraph(identity: SiteIdentity, input: ArticleGraphInput): 
         inLanguage: identity.locale,
         isPartOf: { "@id": ids(identity.origin).website },
         breadcrumb: { "@id": breadcrumbId },
-        ...review(article, input.reviewer, identity.locale),
+        ...review(identity, article),
         mainEntity: blogPosting(identity, article, translation, pageId),
       },
       websiteNode(identity),

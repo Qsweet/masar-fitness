@@ -35,6 +35,13 @@ export function articlePath(slug: string): string {
   return `${ROUTES.blog}/${slug}`;
 }
 
+/** صفحة شخص حقيقي (مؤلف أو مراجع، القرار 123): تظهر نشطًا موافقًا فقط. */
+export const TEAM_PREFIX = "/team";
+
+export function personPath(slug: string): string {
+  return `${TEAM_PREFIX}/${slug}`;
+}
+
 export function planPath(slug: string): string {
   return `${ROUTES.memberships}/${slug}`;
 }

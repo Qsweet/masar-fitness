@@ -1,10 +1,9 @@
 import { articlePath } from "@/config/routes";
 import { LOCALES, type Locale } from "@/i18n/locales";
 import { articleSchema, isInternalHref } from "./schema";
-import type { Article, ArticleTranslation, Block, Reviewer } from "./types";
+import type { Article, ArticleTranslation, Block } from "./types";
 
 export interface ValidationContext {
-  readonly reviewers: readonly Reviewer[];
   /** مسارات الموقع الثابتة التي يجوز ربطها من مقال */
   readonly staticPaths: readonly string[];
 }
@@ -88,7 +87,7 @@ function checkSections(
     seen.add(section.id);
     for (const block of section.blocks) {
       recommendations += block.type === "recommendation" ? 1 : 0;
-      problems.push(...checkTable(block, where));
+      problems.push(...checkTable(block, where), ...checkImage(block, where, article));
       for (const href of linksOf(block).filter(isInternalHref)) {
         const problem = checkInternalLink(href, where, { article, locale }, all, context);
         problems.push(...(problem === undefined ? [] : [problem]));
@@ -112,6 +111,16 @@ function checkTable(block: Block, where: string): Problems {
     : [];
 }
 
+/** صورة الكتلة من صور المقال المحمّلة، أي من مكتبة ناديه. */
+function checkImage(block: Block, where: string, article: Article): Problems {
+  if (block.type !== "image" || article.media === undefined) {
+    return [];
+  }
+  return Object.hasOwn(article.media, block.assetId)
+    ? []
+    : [`${where}: image ${block.assetId} is not in the article media`];
+}
+
 function checkDates(article: Article): Problems {
   const problems: Problems = [];
   if (article.publishedAt !== undefined && article.updatedAt < article.publishedAt) {
@@ -120,8 +129,11 @@ function checkDates(article: Article): Problems {
   return problems;
 }
 
-/** بوابة النشر: ما يلزم المقال المنشور فوق الشكل الصحيح. */
-function checkPublishGate(article: Article, context: ValidationContext): Problems {
+/**
+ * بوابة المحتوى: ما يلزم المقال المنشور فوق الشكل الصحيح. موافقة المراجع المسمّى ومرجعه الموثّق بوابة
+ * القاعدة (`blogPublishBlockers` داخل معاملة النشر)؛ هنا يكفي أن يُعرض باسم مراجع ظاهر وتاريخه.
+ */
+function checkPublishGate(article: Article): Problems {
   if (article.status !== "published") {
     return [];
   }
@@ -133,8 +145,8 @@ function checkPublishGate(article: Article, context: ValidationContext): Problem
   if (article.reviewedAt === undefined) {
     fail("has no reviewedAt");
   }
-  if (!context.reviewers.some((reviewer) => reviewer.id === article.reviewerId)) {
-    fail("its reviewer is not in the reviewers registry");
+  if (article.reviewer === undefined) {
+    fail("has no public reviewer");
   }
   for (const [locale, translation] of translationsOf(article)) {
     problems.push(...checkPublishedTranslation(article.slug, locale, translation));
@@ -176,8 +188,16 @@ function checkUniqueSlugs(articles: readonly Article[]): Problems {
   return problems;
 }
 
+/** ما يُكتب في المقال؛ المراجع البشري والمؤلف والصور يضيفها القارئ من القاعدة فلا يفحصها المخطط. */
+const LOADED_KEYS: ReadonlySet<string> = new Set(["reviewer", "author", "media"]);
+
+function writtenPart(article: Article): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(article).filter(([key]) => !LOADED_KEYS.has(key)));
+}
+
+/** الشكل المكتوب وحده. */
 function checkShape(article: Article): Problems {
-  const result = articleSchema.safeParse(article);
+  const result = articleSchema.safeParse(writtenPart(article));
   return result.success
     ? []
     : result.error.issues.map(
@@ -199,7 +219,7 @@ export function articleProblems(
       }
       return [
         ...checkDates(article),
-        ...checkPublishGate(article, context),
+        ...checkPublishGate(article),
         ...translationsOf(article).flatMap(([locale, translation]) =>
           checkSections(article, locale, translation, articles, context),
         ),
@@ -208,21 +228,29 @@ export function articleProblems(
   ];
 }
 
-export class InvalidArticlesError extends Error {
-  constructor(readonly problems: readonly string[]) {
-    super(`Invalid blog articles:\n- ${problems.join("\n- ")}`);
-    this.name = "InvalidArticlesError";
-  }
+function belongsTo(problem: string, slug: string): boolean {
+  return problem.startsWith(`${slug}:`) || problem.startsWith(`${slug} [`);
 }
 
-/** يرمي عند أول قائمة فيها مشكلة: مقال خاطئ يُسقط الاختبارات والبناء، ولا يُخفى بصمت. */
-export function assertValidArticles(
+/**
+ * المقالات السليمة وحدها ومشكلات المستبعدة: مقال من القاعدة يخالف الشكل أو البوابة لا يُعرض ناقصًا
+ * ولا يُسقط الموقع كله، بل يُستبعد ويُسجَّل. الاستبعاد قد يكسر رابطًا إليه في غيره، فيُعاد حتى يثبت.
+ */
+export function partitionArticles(
   articles: readonly Article[],
   context: ValidationContext,
-): readonly Article[] {
-  const problems = articleProblems(articles, context);
-  if (problems.length > 0) {
-    throw new InvalidArticlesError(problems);
+): { readonly valid: readonly Article[]; readonly problems: readonly string[] } {
+  let valid = articles;
+  const problems: string[] = [];
+  for (;;) {
+    const found = articleProblems(valid, context);
+    const kept = valid.filter(
+      (article) => !found.some((problem) => belongsTo(problem, article.slug)),
+    );
+    problems.push(...found);
+    if (kept.length === valid.length) {
+      return { valid: kept, problems };
+    }
+    valid = kept;
   }
-  return articles;
 }

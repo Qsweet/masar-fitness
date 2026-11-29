@@ -1,5 +1,5 @@
-import { articlePath, planPath, ROUTES } from "@/config/routes";
-import type { Article } from "@/content/blog/types";
+import { articlePath, personPath, planPath, ROUTES } from "@/config/routes";
+import type { Article, BlogPerson } from "@/content/blog/types";
 import { articleLocales, articlesInLocale, isPublished } from "@/content/blog/visibility";
 import { LOCALES, localizedPath, type Locale } from "@/i18n/locales";
 import { alternateLanguages } from "../metadata";
@@ -34,6 +34,8 @@ export interface SitemapInput {
   readonly homeImages: readonly string[];
   /** صفحات المحتوى المنشورة الآن بلا لغة (الموقع، البرامج، والقانونيتان حين نُشرتا). */
   readonly contentPaths?: readonly string[];
+  /** الأشخاص الظاهرون للعامة (نشطون موافقون): صفحاتهم في قسم المدونة، بلا تاريخ تعديل محفوظ */
+  readonly people?: readonly BlogPerson[];
 }
 
 interface PageSpec {
@@ -124,6 +126,9 @@ function blog(input: SitemapInput): SitemapUrl[] {
         locales: articleLocales(article, LOCALES),
         lastmod: () => article.updatedAt,
       }),
+    ),
+    ...(input.people ?? []).flatMap((person) =>
+      localized(input.origin, { path: personPath(person.slug), locales: person.locales }),
     ),
   ];
 }

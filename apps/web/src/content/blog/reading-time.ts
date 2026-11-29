@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import { onBlock, type BlockHandlers } from "./block-dispatch";
 import type { ArticleTranslation, Block } from "./types";
 
 /**
@@ -11,20 +12,21 @@ import type { ArticleTranslation, Block } from "./types";
  */
 const WORDS_PER_MINUTE: Readonly<Record<Locale, number>> = { ar: 138, en: 228 };
 
+/** كلمات كل كتلة يقرؤها الزائر؛ الصورة والتوصية بلا كلمات تُقرأ في النص. */
+const BLOCK_TEXT: BlockHandlers<string[]> = {
+  paragraph: (block) => block.segments.map((segment) => segment.text),
+  list: (block) => [...block.items],
+  steps: (block) => [...block.items],
+  table: (block) => [block.caption ?? "", ...block.head, ...block.rows.flat()],
+  note: (block) => [block.title, block.text],
+  recommendation: () => [],
+  quote: (block) => [block.text, block.cite ?? ""],
+  faq: (block) => [block.question, block.answer],
+  image: () => [],
+};
+
 function blockText(block: Block): string[] {
-  switch (block.type) {
-    case "paragraph":
-      return block.segments.map((segment) => segment.text);
-    case "list":
-    case "steps":
-      return [...block.items];
-    case "table":
-      return [block.caption ?? "", ...block.head, ...block.rows.flat()];
-    case "note":
-      return [block.title, block.text];
-    case "recommendation":
-      return [];
-  }
+  return onBlock(block, BLOCK_TEXT);
 }
 
 export function countWords(text: string): number {

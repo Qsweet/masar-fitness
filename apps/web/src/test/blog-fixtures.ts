@@ -1,16 +1,18 @@
-import type { Article, ArticleTranslation, Reviewer } from "@/content/blog/types";
+import type { Article, ArticleTranslation, BlogPerson } from "@/content/blog/types";
 import type { ValidationContext } from "@/content/blog/validate";
 
 /** بيانات اختبار فقط: مراجع ومقالات متخيَّلة لا تدخل الموقع. */
-export const TEST_REVIEWER: Reviewer = {
-  id: "test-reviewer",
+export const TEST_REVIEWER: BlogPerson = {
+  slug: "test-reviewer",
   name: { ar: "مراجع الاختبار", en: "Test Reviewer" },
   role: { ar: "مدرب", en: "Coach" },
   credential: { ar: "شهادة اختبار", en: "Test certificate" },
+  bio: { ar: "", en: "" },
+  locales: ["ar", "en"],
+  photo: null,
 };
 
 export const TEST_CONTEXT: ValidationContext = {
-  reviewers: [TEST_REVIEWER],
   staticPaths: ["/", "/memberships", "/blog", "/tools/cost-per-visit"],
 };
 
@@ -56,7 +58,7 @@ export function article(overrides: Partial<Article> = {}): Article {
     publishedAt: "2026-11-01",
     updatedAt: "2026-11-10",
     reviewedAt: "2026-11-05",
-    reviewerId: TEST_REVIEWER.id,
+    reviewer: TEST_REVIEWER,
     translations: { ar: translation() },
     ...overrides,
   };
@@ -70,6 +72,6 @@ export function without<T extends object, K extends keyof T>(value: T, ...keys: 
 }
 
 export function draft(overrides: Partial<Article> = {}): Article {
-  const base = without(article(), "publishedAt", "reviewedAt", "reviewerId");
+  const base = without(article(), "publishedAt", "reviewedAt", "reviewer");
   return { ...base, status: "draft", ...overrides };
 }

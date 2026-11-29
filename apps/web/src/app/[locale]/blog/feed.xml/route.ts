@@ -16,7 +16,7 @@ export async function GET(_request: Request, context: RouteContext<"/[locale]/bl
     ? blogFeed(
         getEnv().SITE_URL,
         locale,
-        getPublishedArticles(),
+        await getPublishedArticles(),
         (await getPublishedContent(locale)).dictionary,
       )
     : undefined;

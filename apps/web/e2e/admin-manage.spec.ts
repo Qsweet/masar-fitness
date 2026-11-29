@@ -18,6 +18,15 @@ import {
 import { testDb } from "./payments-support";
 
 /** الصلاحيات، وإدارة الموظفين، و«حسابي»، وسجل التدقيق. docs/ADMIN_DESIGN.md §4.7–4.11. */
+/** مجموعة المحتوى لكل من يقرؤه، ومجموعة المدونة كاملة للمالك والمدير (القرار 126). */
+const CONTENT_NAV = [
+  TEXT.nav.contentTexts,
+  TEXT.nav.contentSlider,
+  TEXT.nav.contentSettings,
+  TEXT.nav.contentMedia,
+  TEXT.nav.contentPublishing,
+];
+const BLOG_NAV = [TEXT.nav.blog, TEXT.nav.blogPeople, TEXT.nav.blogGeneration];
 const NEW_PASSWORD = "copper-meadow-window-71";
 const TEMP_PASSWORD = /^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}$/;
 
@@ -51,14 +60,8 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
       TEXT.nav.promotions,
       TEXT.nav.showcase,
       TEXT.nav.salesSettings,
-      TEXT.nav.contentTexts,
-      TEXT.nav.contentSlider,
-      TEXT.nav.contentSettings,
-      TEXT.nav.contentMedia,
-      TEXT.nav.contentPublishing,
-      TEXT.nav.blog,
-      TEXT.nav.blogPeople,
-      TEXT.nav.blogGeneration,
+      ...CONTENT_NAV,
+      ...BLOG_NAV,
       TEXT.nav.staff,
       TEXT.nav.audit,
       TEXT.nav.integrations,
@@ -71,14 +74,8 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
       TEXT.nav.plans,
       TEXT.nav.promotions,
       TEXT.nav.showcase,
-      TEXT.nav.contentTexts,
-      TEXT.nav.contentSlider,
-      TEXT.nav.contentSettings,
-      TEXT.nav.contentMedia,
-      TEXT.nav.contentPublishing,
-      TEXT.nav.blog,
-      TEXT.nav.blogPeople,
-      TEXT.nav.blogGeneration,
+      ...CONTENT_NAV,
+      ...BLOG_NAV,
       TEXT.nav.audit,
       TEXT.nav.integrations,
       TEXT.nav.account,
@@ -92,15 +89,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
       TEXT.nav.showcase,
       TEXT.nav.account,
     ],
-    editor: [
-      TEXT.nav.contentTexts,
-      TEXT.nav.contentSlider,
-      TEXT.nav.contentSettings,
-      TEXT.nav.contentMedia,
-      TEXT.nav.contentPublishing,
-      TEXT.nav.blog,
-      TEXT.nav.account,
-    ],
+    editor: [...CONTENT_NAV, TEXT.nav.blog, TEXT.nav.account],
   } as const;
   for (const role of ["owner", "manager", "sales", "editor"] as const) {
     const staff = await newStaff(db, club, { role, withTotp: true });

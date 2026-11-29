@@ -1,0 +1,142 @@
+/* المدونة في اللوحة (القرار 121): الكتل في المحرر، ومسرح المعاينة، وقوائم المراجعة. رموز v2 وحدها. */
+.inlineBadge {
+  display: block;
+  margin-top: var(--a-1);
+}
+
+.blocks {
+  display: grid;
+  gap: var(--a-3);
+}
+
+.block {
+  display: grid;
+  gap: var(--a-3);
+  padding: var(--a-4);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius);
+  background: var(--a-surface);
+}
+
+.heading {
+  border-inline-start: 4px solid var(--a-accent);
+}
+
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a-2);
+}
+
+.blockKind {
+  font-weight: 600;
+  font-size: var(--a-text-caption);
+  color: var(--a-muted);
+}
+
+.blockTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a-1);
+}
+
+.addBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a-2);
+  padding-top: var(--a-3);
+  border-top: 1px dashed var(--a-border);
+}
+
+.note {
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+}
+
+.subnav {
+  margin-bottom: var(--a-5);
+}
+
+/* مسرح المعاينة: أرضية الموقع العام ورموزه، والمحتوى `inert` يُرى ولا يُنقر */
+.stage {
+  display: grid;
+  gap: var(--a-5);
+  padding: var(--a-5);
+  border-radius: var(--a-radius-lg);
+  background: var(--ink);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.stageLocale {
+  color: var(--muted);
+  font-size: var(--a-text-caption);
+  font-weight: 600;
+}
+
+.stageTitle {
+  font-size: 1.6rem;
+  line-height: 1.4;
+}
+
+.references {
+  display: grid;
+  gap: var(--a-4);
+  list-style: none;
+  padding: 0;
+}
+
+.reference {
+  display: grid;
+  gap: var(--a-2);
+  padding: var(--a-4);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius);
+  min-width: 0;
+}
+
+.referenceUrl {
+  overflow-wrap: anywhere;
+  direction: ltr;
+  text-align: start;
+}
+
+.excerpt {
+  margin: 0;
+  padding-inline-start: var(--a-3);
+  border-inline-start: 3px solid var(--a-border-strong, var(--a-border));
+  color: var(--a-muted);
+  white-space: pre-line;
+}
+
+.problems {
+  display: grid;
+  gap: var(--a-1);
+  padding-inline-start: var(--a-5);
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: grid;
+  gap: var(--a-4);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--a-4);
+}
+
+.stat dt {
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+}
+
+.stat dd {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

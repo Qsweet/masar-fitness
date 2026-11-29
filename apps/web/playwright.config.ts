@@ -80,6 +80,11 @@ const SITE_SETTINGS_SPEC = /[\\/]site-settings\.spec\.ts$/;
  * تسعيرها ثم يخفيها ويؤرشف عرض تسعيره، فلا يرى غيره من المشاريع عرضًا ولا خصمًا.
  */
 const SHOWCASE_SPEC = /[\\/]showcase\.spec\.ts$/;
+/**
+ * المدونة من القاعدة على نادي الموقع العام (القرارات 121–124): مشروع أخير بعد العروض، ينشر مقالًا ببوابته
+ * ويُظهر صفحة شخص ثم يخفيهما (أرشفة وتعطيل)، فلا يرى غيره من المشاريع مقالًا منشورًا.
+ */
+const BLOG_SITE_SPEC = /[\\/]blog-site\.spec\.ts$/;
 /** اللوحة مغلقة صراحةً: مفتاح من بيئة الصدفة لا يفتحها على الخوادم التي تثبت أنها مغلقة. */
 const ADMIN_OFF = { ADMIN_SECRET_KEY: "" };
 /** الدفع مغلق صراحةً: متغير من بيئة الصدفة لا يضبط مزوّدًا على الخادمين الأولين. */
@@ -97,6 +102,7 @@ const OWN_PROJECT_SPECS = [
   TRACKING_SITE_SPEC,
   SITE_SETTINGS_SPEC,
   SHOWCASE_SPEC,
+  BLOG_SITE_SPEC,
   PUBLIC_TEXT_SPEC,
   PLAN_PICKER_SPEC,
   PLAN_PICKER_CHECKOUT_SPEC,
@@ -284,6 +290,12 @@ export default defineConfig({
       name: "showcase",
       testMatch: SHOWCASE_SPEC,
       dependencies: ["site-settings"],
+      use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
+    },
+    {
+      name: "blog-site",
+      testMatch: BLOG_SITE_SPEC,
+      dependencies: ["showcase"],
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
     },
   ],

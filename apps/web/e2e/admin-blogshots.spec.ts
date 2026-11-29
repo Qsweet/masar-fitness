@@ -94,13 +94,15 @@ async function shoot(page: Page, name: string, path: string): Promise<void> {
   }
 }
 
-test("لقطات المدونة في اللوحة", async ({ page }) => {
+test("لقطات المدونة في اللوحة", async ({ page, browser }) => {
   test.slow();
   const problems = watchProblems(page);
   const club = await newClub(db);
   const owner = await newStaff(db, club, { withTotp: true });
+  // المراجع حساب آخر يربطه المالك (لا يربط أحد شخصًا بحسابه، القرار 128)
+  const reviewer = await newStaff(db, club, { role: "editor", withTotp: true });
   await createTestPerson(db, club.id, owner.id, {
-    staffUserId: owner.id,
+    staffUserId: reviewer.id,
     name: { ar: "مراجع الاختبار", en: "" },
     role: { ar: "مدرب", en: "" },
   });
@@ -123,13 +125,22 @@ test("لقطات المدونة في اللوحة", async ({ page }) => {
   const article = await findAdminArticle(db, club.id, id);
   const action = { clubId: club.id, staffId: owner.id, articleId: id, now: new Date() };
   await submitForReview(db, { ...action, lockToken: article?.lockToken ?? "" });
-  await verifyReference(db, { ...action, referenceId: article?.current.references[0]?.id ?? "" });
+  await verifyReference(db, {
+    ...action,
+    staffId: reviewer.id,
+    referenceId: article?.current.references[0]?.id ?? "",
+  });
   await signIn(page, owner);
   await shoot(page, "list", "/admin/content/blog");
   await shoot(page, "editor", `/admin/content/blog/${id}`);
-  await shoot(page, "review", `/admin/content/blog/${id}/review`);
   await shoot(page, "status", `/admin/content/blog/${id}/status`);
   await shoot(page, "people", "/admin/content/people");
   await shoot(page, "generation", "/admin/content/generation");
+  const context = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  const reviewerPage = await context.newPage();
+  problems.push(...watchProblems(reviewerPage));
+  await signIn(reviewerPage, reviewer);
+  await shoot(reviewerPage, "review", `/admin/content/blog/${id}/review`);
+  await context.close();
   test.expect(problems).toEqual([]);
 });

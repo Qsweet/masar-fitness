@@ -99,13 +99,17 @@ test("مسودة ← مراجعة ← نشر: البوابة تمنع حتى ي�
   await signIn(reviewerPage, reviewer);
   await reviewerPage.goto(`${editor}/review`);
   await expect(reviewerPage.getByText("توقّع باسم: مراجع الاختبار")).toBeVisible();
+  // لا قرار مختار مسبقًا: الإرسال بلا قرار خطأ بجانبه
+  await expect(reviewerPage.getByRole("radio", { checked: true })).toHaveCount(0);
   await reviewerPage.getByRole("button", { name: blog.review.submit }).click();
   await expect(formAlert(reviewerPage)).toHaveText(TEXT.errors["form.fix_fields"]);
+  await expect(reviewerPage.getByText(TEXT.errors["blog.review.decision_required"])).toBeVisible();
   await reviewerPage.getByRole("button", { name: blog.review.verify }).click();
   await expectNotice(reviewerPage, TEXT.notices.blog_reference_verified);
   for (const check of Object.values(blog.review.checks)) {
     await reviewerPage.getByLabel(check).check();
   }
+  await reviewerPage.getByLabel(blog.review.decisions.approved).check();
   await reviewerPage.getByRole("button", { name: blog.review.submit }).click();
   await expectNotice(reviewerPage, TEXT.notices.blog_approved);
   await expectAccessible(reviewerPage, "المراجعة");
@@ -162,4 +166,28 @@ test("توليد المقالات: غير مفعّل بلا مفتاح، وال�
   await expectNotice(page, TEXT.notices.generation_saved);
   await expect(page.getByTestId("generation-spend")).toContainText("$90.00");
   await expectAccessible(page, "توليد المقالات");
+});
+
+test("قائمة المدونة على الهاتف: التبويبات تلتف بلا قص، والتاريخ أخف من العنوان", async ({
+  page,
+}) => {
+  const club = await newClub(db);
+  const owner = await newStaff(db, club, { withTotp: true });
+  await signIn(page, owner);
+  await createDraft(page, `phone-${String(Date.now())}`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/content/blog");
+  const tabs = page.getByRole("navigation", { name: blog.tabs.label });
+  const clipped = await tabs.evaluate((node) => node.scrollWidth - node.clientWidth);
+  expect(clipped).toBeLessThanOrEqual(0);
+  await expect(tabs.getByRole("link", { name: new RegExp(blog.tabs.archived) })).toBeInViewport();
+  const row = page.getByTestId("blog-table").locator("tbody tr").first();
+  const weight = (cell: string) =>
+    row
+      .locator(`td[data-slot="${cell}"]`)
+      .evaluate((node) => Number(getComputedStyle(node).fontWeight));
+  const title = await row
+    .getByRole("link")
+    .evaluate((node) => Number(getComputedStyle(node).fontWeight));
+  expect(await weight("meta")).toBeLessThan(title);
 });

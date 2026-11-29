@@ -135,10 +135,8 @@ test("صفحة الشخص مخفية حتى يكون نشطًا موافقًا،
   expect((await request.get(`/en/team/${PERSON_SLUG}`)).status()).toBe(200);
 });
 
-test("المنشور ببوابته يظهر باسم مراجعه رابطًا إلى صفحته، وفي الخريطة والخلاصة", async ({
-  page,
-  request,
-}) => {
+/** مقال صحي ببوابته كاملة: مسودة ← تحقق المراجع من المرجع ← موافقته ← نشر النسخة المفحوصة. */
+async function publishThroughGate(): Promise<void> {
   const created = await createBlogArticle(db, {
     clubId,
     staffId: managerId,
@@ -156,22 +154,37 @@ test("المنشور ببوابته يظهر باسم مراجعه رابطًا 
   });
   articleId = created.ok ? created.value : "";
   const draft = await findAdminArticle(db, clubId, articleId);
+  if (draft === null) {
+    throw new Error("لا مقال");
+  }
   const action = { clubId, articleId, now: NOW() };
-  await submitForReview(db, { ...action, staffId: managerId, lockToken: draft?.lockToken ?? "" });
+  await submitForReview(db, { ...action, staffId: managerId, lockToken: draft.lockToken });
   await verifyReference(db, {
     ...action,
     staffId: reviewerStaffId,
-    referenceId: draft?.current.references[0]?.id ?? "",
+    referenceId: draft.current.references[0]?.id ?? "",
   });
   await recordReview(db, {
     ...action,
     staffId: reviewerStaffId,
-    versionId: draft?.current.id ?? "",
+    versionId: draft.current.id,
     decision: "approved",
     checks: REVIEW_CHECKLIST,
     notes: "",
   });
-  expect((await publishBlogArticle(db, { ...action, staffId: managerId })).ok).toBe(true);
+  const published = await publishBlogArticle(db, {
+    ...action,
+    staffId: managerId,
+    versionId: draft.current.id,
+  });
+  expect(published.ok).toBe(true);
+}
+
+test("المنشور ببوابته يظهر باسم مراجعه رابطًا إلى صفحته، وفي الخريطة والخلاصة", async ({
+  page,
+  request,
+}) => {
+  await publishThroughGate();
 
   await page.goto(`/blog/${ARTICLE_SLUG}`);
   await expect(page.getByRole("note").filter({ hasText: "مسودة" })).toHaveCount(0);

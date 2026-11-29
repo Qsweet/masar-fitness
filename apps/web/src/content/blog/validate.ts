@@ -228,6 +228,26 @@ export function articleProblems(
   ];
 }
 
+/**
+ * جاهزية نسخة للنشر (قبل الضغط وعند النشر): ما يلزم المنشور من المحتوى (الشكل، والخلاصة، والنقاط، والمراجع،
+ * والأقسام والروابط بين المنشور). التواريخ والمراجع البشري تضيفها معاملة النشر وبوابتها في القاعدة.
+ */
+export function readinessProblems(
+  article: Article,
+  published: readonly Article[],
+  context: ValidationContext,
+): string[] {
+  const candidate: Article = { ...article, status: "published" };
+  const shape = checkShape(candidate);
+  if (shape.length > 0) {
+    return shape;
+  }
+  return translationsOf(candidate).flatMap(([locale, translation]) => [
+    ...checkPublishedTranslation(candidate.slug, locale, translation),
+    ...checkSections(candidate, locale, translation, [candidate, ...published], context),
+  ]);
+}
+
 function belongsTo(problem: string, slug: string): boolean {
   return problem.startsWith(`${slug}:`) || problem.startsWith(`${slug} [`);
 }

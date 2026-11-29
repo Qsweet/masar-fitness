@@ -2,46 +2,34 @@ import { onBlock, type BlockHandlers } from "@/content/blog/block-dispatch";
 import { blockSchema } from "@/content/blog/schema";
 import type { Block, Section } from "@/content/blog/types";
 import type { FormValues } from "../field-form";
+import {
+  BLOCK_COUNT,
+  blockName,
+  MAX_BLOCKS,
+  type BlockField,
+  type ContentKind,
+  type EditorKind,
+} from "./block-names";
 import { segmentsToText, textToSegments } from "./segments";
+
+const CELL_SEPARATOR = " | ";
+const CELL_SPLIT = /\s*\|\s*/u;
 
 /**
  * كتل المحرر في حقول نموذج مسطّحة (القرار 121): ‎`b.<n>.kind`‎ و`text` و`extra` و`extra2` لكل كتلة،
  * وعنوان القسم كتلة `heading` تبدأ قسمًا. ما كُتب يعود كما هو عند الرفض، والخادم وحده يبني الكتل.
  */
-export const EDITOR_KINDS = [
-  "heading",
-  "paragraph",
-  "list",
-  "steps",
-  "quote",
-  "faq",
-  "image",
-  "note",
-  "table",
-  "recommendation",
-] as const;
-export type EditorKind = (typeof EDITOR_KINDS)[number];
-export const MAX_BLOCKS = 150;
-export const BLOCK_COUNT = "count";
-const CELL_SEPARATOR = " | ";
-const CELL_SPLIT = /\s*\|\s*/u;
-
-export type BlockField = "kind" | "text" | "extra" | "extra2";
-
-export function blockName(index: number, field: BlockField): string {
-  return `b.${String(index)}.${field}`;
-}
-
-export function isEditorKind(value: string): value is EditorKind {
-  return EDITOR_KINDS.some((kind) => kind === value);
-}
-
-/** نوع كتلة داخل قسم (كل الأنواع عدا عنوان القسم). */
-export type ContentKind = Exclude<EditorKind, "heading">;
-
-export function isContentKind(value: string): value is ContentKind {
-  return value !== "heading" && isEditorKind(value);
-}
+export {
+  BLOCK_COUNT,
+  blockName,
+  EDITOR_KINDS,
+  isContentKind,
+  isEditorKind,
+  MAX_BLOCKS,
+  type BlockField,
+  type ContentKind,
+  type EditorKind,
+} from "./block-names";
 
 interface Fields {
   readonly kind: EditorKind;

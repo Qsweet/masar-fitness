@@ -2,32 +2,29 @@ import type { ReferenceInput, ReferenceRecord } from "@masar/db";
 import { parseWholeNumber, singleLine, type FieldIssue } from "@masar/domain";
 import { httpsUrl, isLanguageTag } from "@/content/blog/schema";
 import { readFormValues, type FormValues } from "../field-form";
+import {
+  MAX_REFERENCES,
+  REFERENCE_COUNT,
+  REFERENCE_FIELDS,
+  referenceName,
+  type ReferenceField,
+} from "./references-names";
 import { rowOp } from "./row-ops";
 
 /**
  * نموذج مراجع النسخة (القرار 121): كل مرجع بحقوله، بترتيب أرقام الإحالة. الحفظ نسخة جديدة؛ ما لم يتغير
  * من مرجع يبقى محققًا (تنقله القاعدة). العمليات البنيوية كمحرر الكتل.
  */
-export const REFERENCE_FIELDS = [
-  "url",
-  "title",
-  "publisherAr",
-  "publisherEn",
-  "year",
-  "lang",
-  "accessed",
-  "excerpt",
-] as const;
-export type ReferenceField = (typeof REFERENCE_FIELDS)[number];
-export const REFERENCE_COUNT = "rcount";
-export const MAX_REFERENCES = 40;
+export {
+  MAX_REFERENCES,
+  REFERENCE_COUNT,
+  REFERENCE_FIELDS,
+  referenceName,
+  type ReferenceField,
+} from "./references-names";
 const LIMITS = { title: 400, publisher: 300, excerpt: 1_200, raw: 2_000 };
 const YEARS = { min: 1900, max: 2100 };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
-
-export function referenceName(index: number, field: ReferenceField): string {
-  return `r.${String(index)}.${field}`;
-}
 
 type Row = Readonly<Record<ReferenceField, string>>;
 

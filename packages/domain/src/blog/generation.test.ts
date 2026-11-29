@@ -2,11 +2,20 @@ import { describe, expect, it } from "vitest";
 import {
   clubMonthStart,
   DEFAULT_GENERATION_SETTINGS,
+  formatUsdCents,
   isCapCents,
   isWeeklyCadence,
   pipelineState,
   remainingCents,
 } from "./generation";
+
+describe("عرض التكلفة", () => {
+  it("السنتات بالدولار للعرض بلا كسور عشرية في الحساب", () => {
+    expect(formatUsdCents(15_000)).toBe("$150.00");
+    expect(formatUsdCents(1_234_505)).toBe("$12,345.05");
+    expect(formatUsdCents(7)).toBe("$0.07");
+  });
+});
 
 describe("سقف خط التوليد ووتيرته", () => {
   it("الافتراضي ميزانية المالك: 150 دولارًا شهريًا و3 مسودات أسبوعيًا", () => {

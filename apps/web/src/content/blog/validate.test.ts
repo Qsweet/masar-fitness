@@ -3,7 +3,12 @@ import { STATIC_PATHS } from "@/config/routes";
 import { article, draft, TEST_CONTEXT, translation, without } from "@/test/blog-fixtures";
 import { legacyAsArticles } from "@/test/legacy-articles";
 import type { Article, Block, Source } from "./types";
-import { articleProblems, countSentences, partitionArticles } from "./validate";
+import {
+  articleProblems,
+  countSentences,
+  partitionArticles,
+  readinessProblems,
+} from "./validate";
 
 function problemsOf(...articles: Article[]): string[] {
   return articleProblems(articles, TEST_CONTEXT);
@@ -23,6 +28,26 @@ function linkTo(href: string): Block {
 describe("المقالات المنقولة إلى القاعدة", () => {
   it("كلها تجتاز الشكل والبوابة بروابط الموقع الحقيقية", () => {
     expect(articleProblems(legacyAsArticles(), { staticPaths: STATIC_PATHS })).toEqual([]);
+  });
+});
+
+describe("جاهزية النسخة للنشر", () => {
+  it("مسودة كاملة جاهزة، وناقصة الخلاصة والمراجع غير جاهزة، بلا شرط المراجع البشري", () => {
+    expect(readinessProblems(draft(), [], TEST_CONTEXT)).toEqual([]);
+    const bare = without(translation({ sources: [] }), "summary");
+    expect(readinessProblems(draft({ translations: { ar: bare } }), [], TEST_CONTEXT)).toEqual([
+      expect.stringContaining("has no summary"),
+      expect.stringContaining("has no sources"),
+    ]);
+  });
+
+  it("رابط إلى مقال غير منشور يمنع النشر", () => {
+    const linking = withBlocks([linkTo("/blog/elsewhere")], { status: "draft" });
+    expect(readinessProblems(linking, [], TEST_CONTEXT)).toEqual([
+      expect.stringContaining("does not resolve"),
+    ]);
+    const target = article({ slug: "elsewhere" });
+    expect(readinessProblems(linking, [target], TEST_CONTEXT)).toEqual([]);
   });
 });
 

@@ -73,3 +73,15 @@ export function clubMonthStart(now: Date, timeZone: string): Date {
 export function isGenerationRunStatus(value: unknown): value is GenerationRunStatus {
   return GENERATION_RUN_STATUSES.some((status) => status === value);
 }
+
+const CENTS_PER_DOLLAR = 100;
+const CENT_DIGITS = 2;
+
+/** سنتات صحيحة بالدولار للعرض («‎$150.00‎») بالقسمة الصحيحة والباقي، بلا عدد عشري. */
+export function formatUsdCents(cents: number): string {
+  const sign = cents < 0 ? "-" : "";
+  const absolute = Math.abs(cents);
+  const whole = Math.trunc(absolute / CENTS_PER_DOLLAR).toLocaleString("en-US");
+  const rest = String(absolute % CENTS_PER_DOLLAR).padStart(CENT_DIGITS, "0");
+  return `${sign}$${whole}.${rest}`;
+}

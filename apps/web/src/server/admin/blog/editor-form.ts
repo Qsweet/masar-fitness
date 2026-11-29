@@ -22,27 +22,13 @@ import {
   type BlockField,
 } from "./block-fields";
 import { fieldsToSections } from "./block-sections";
+import { EDITOR_FIELDS } from "./editor-names";
 
 /**
  * نموذج محرر المقال (القرار 121): لغة واحدة في كل مرة، والأخرى تبقى من النسخة الحالية. الموضوع والمؤلف
  * للمقال كله. القيم كما كُتبت تعود عند الرفض، ولكل حقل خطؤه.
  */
-export const EDITOR_FIELDS = {
-  id: "id",
-  lockToken: "lockToken",
-  locale: "locale",
-  topic: "topic",
-  authorId: "authorId",
-  title: "title",
-  metaTitle: "metaTitle",
-  description: "description",
-  summary: "summary",
-  takeaways: "takeaways",
-  coverId: "coverId",
-  coverAlt: "coverAlt",
-  /** «1» بعد عملية بنيوية لم تُحفظ: شريط الحفظ يبقى ظاهرًا */
-  structure: "structure",
-} as const;
+export { EDITOR_FIELDS } from "./editor-names";
 
 export type EditorLocale = "ar" | "en";
 

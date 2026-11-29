@@ -4,7 +4,7 @@ import {
   blogReferencesPath,
   blogReviewPath,
   blogStatusPath,
-} from "@/config/admin";
+} from "@/config/admin-blog";
 import type { AdminDictionary } from "@/i18n/admin";
 import { Tabs } from "../ui/kit";
 import styles from "./blog.module.css";

@@ -1,6 +1,6 @@
 import type { AdminArticleRow } from "@masar/db";
 import type { BlogStatus } from "@masar/domain";
-import { blogArticlePath } from "@/config/admin";
+import { blogArticlePath } from "@/config/admin-blog";
 import type { AdminDictionary } from "@/i18n/admin";
 import { formatDateTime } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
@@ -65,7 +65,7 @@ export function BlogTable({
               </RowLink>
               <LiveBadge row={row} labels={labels} />
             </Cell>
-            <Cell label={columns.topic} slot="meta" muted>
+            <Cell label={columns.topic} slot="aside" muted>
               {labels.topics[row.topic]}
             </Cell>
             <Cell label={columns.origin} muted>
@@ -75,7 +75,8 @@ export function BlogTable({
                 ]
               }
             </Cell>
-            <Cell label={columns.updated} slot="value" muted nowrap>
+            {/* على الهاتف: التاريخ سطر ثانٍ خافت، فالعنوان أثقل ما في الصف */}
+            <Cell label={columns.updated} slot="meta" muted nowrap>
               {formatDateTime(row.updatedAt, timezone)}
             </Cell>
             <Cell label={columns.status} slot="badge">

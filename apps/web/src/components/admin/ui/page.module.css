@@ -9,6 +9,16 @@
   border-bottom: 1px solid var(--a-border);
 }
 
+/* على الهاتف تلتف التبويبات أسطرًا فلا يُقص آخرها خارج الشاشة بلا علامة */
+@media (max-width: 40rem) {
+  .tabs {
+    flex-wrap: wrap;
+    column-gap: var(--a-4);
+    row-gap: var(--a-1);
+    overflow-x: visible;
+  }
+}
+
 .tab {
   display: inline-flex;
   align-items: center;

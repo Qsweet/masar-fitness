@@ -1,9 +1,10 @@
 import type { AdminArticleRecord } from "@masar/db";
-import { hasPermission, nextBlogStatus, type StaffRole } from "@masar/domain";
+import { hasPermission, isValidReviewer, nextBlogStatus, type StaffRole } from "@masar/domain";
 import type { AdminDictionary } from "@/i18n/admin";
 import {
   archiveBlogAction,
   publishBlogAction,
+  rereviewBlogAction,
   restoreBlogAction,
   submitBlogAction,
 } from "@/server/admin/actions/blog-status";
@@ -24,7 +25,11 @@ interface PanelProps {
 export function PublishBlockers({ check, dictionary }: Omit<PanelProps, "record" | "role">) {
   const text = dictionary.blog.status;
   return (
-    <SettingsSection title={text.blockersTitle} description={text.lead} testId="blog-blockers">
+    <SettingsSection
+      title={text.blockersTitle}
+      description={text.blockersLead}
+      testId="blog-blockers"
+    >
       {check.blockers.length === 0 ? (
         <Alert tone="success">{text.ready}</Alert>
       ) : (
@@ -56,65 +61,52 @@ interface Move {
   readonly variant: "primary" | "secondary" | "danger";
 }
 
+/** منشور مراجعه الأخير لم يعد صالحًا (فاختفى من الموقع): يعود إلى المراجعة (القرار 129). */
+function needsRereview(record: AdminArticleRecord): boolean {
+  const review = record.latestReview;
+  return review !== null && !isValidReviewer(review.reviewer);
+}
+
+interface MoveSpec {
+  readonly key: "submit" | "publish" | "rereview" | "restore" | "archive";
+  readonly permission: "blog.write" | "blog.publish";
+  readonly action: AdminAction;
+  readonly variant: Move["variant"];
+}
+
+/** الأفعال بترتيب عرضها، وصلاحية كلٍّ؛ الانتقال نفسه يقرر هل يجوز من الحالة. */
+const MOVES: readonly MoveSpec[] = [
+  { key: "submit", permission: "blog.write", action: submitBlogAction, variant: "primary" },
+  { key: "publish", permission: "blog.publish", action: publishBlogAction, variant: "primary" },
+  { key: "rereview", permission: "blog.publish", action: rereviewBlogAction, variant: "secondary" },
+  { key: "restore", permission: "blog.publish", action: restoreBlogAction, variant: "secondary" },
+  { key: "archive", permission: "blog.publish", action: archiveBlogAction, variant: "danger" },
+];
+
 function moves({ record, role, dictionary }: Omit<PanelProps, "check">): Move[] {
   const text = dictionary.blog.status;
-  const can = (transition: Parameters<typeof nextBlogStatus>[1]) =>
-    nextBlogStatus(record.status, transition) !== null;
-  const write = hasPermission(role, "blog.write");
-  const publish = hasPermission(role, "blog.publish");
-  return [
-    ...(write && can("submit")
-      ? [
-          {
-            key: "submit",
-            title: text.submit,
-            hint: text.submitHint,
-            action: submitBlogAction,
-            variant: "primary" as const,
-          },
-        ]
-      : []),
-    ...(publish && can("publish")
-      ? [
-          {
-            key: "publish",
-            title: text.publish,
-            hint: text.publishHint,
-            action: publishBlogAction,
-            variant: "primary" as const,
-          },
-        ]
-      : []),
-    ...(publish && can("restore")
-      ? [
-          {
-            key: "restore",
-            title: text.restore,
-            hint: text.restoreHint,
-            action: restoreBlogAction,
-            variant: "secondary" as const,
-          },
-        ]
-      : []),
-    ...(publish && can("archive")
-      ? [
-          {
-            key: "archive",
-            title: text.archive,
-            hint: text.archiveHint,
-            action: archiveBlogAction,
-            variant: "danger" as const,
-          },
-        ]
-      : []),
-  ];
+  return MOVES.filter(
+    (spec) =>
+      hasPermission(role, spec.permission) &&
+      nextBlogStatus(record.status, spec.key) !== null &&
+      (spec.key !== "rereview" || needsRereview(record)),
+  ).map((spec) => ({
+    key: spec.key,
+    title: text[spec.key],
+    hint: text[`${spec.key}Hint`],
+    action: spec.action,
+    variant: spec.variant,
+  }));
 }
 
 /** الأفعال المتاحة في حالة المقال لمن يملكها: كل فعل نموذج صغير يعمل بلا JavaScript. */
 export function StatusActions(props: Omit<PanelProps, "check">) {
   const { record, dictionary } = props;
   return (
-    <SettingsSection title={dictionary.blog.status.title} description={dictionary.blog.status.lead}>
+    <SettingsSection
+      title={dictionary.blog.status.actionsTitle}
+      description={dictionary.blog.status.actionsLead}
+    >
       <div className={styles.actions}>
         {moves(props).map((move) => (
           <ActionRow key={move.key} title={move.title} lead={move.hint}>
@@ -126,6 +118,7 @@ export function StatusActions(props: Omit<PanelProps, "check">) {
             >
               <input type="hidden" name="id" value={record.id} />
               <input type="hidden" name="lockToken" value={record.lockToken} />
+              <input type="hidden" name="versionId" value={record.current.id} />
             </AdminForm>
           </ActionRow>
         ))}

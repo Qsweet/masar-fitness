@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ArticleHeader } from "@/components/admin/blog/article-header";
 import { ArticlePreview } from "@/components/admin/blog/article-preview";
 import { Alert, Tabs } from "@/components/admin/ui/kit";
-import { blogPreviewPath } from "@/config/admin";
+import { blogPreviewPath } from "@/config/admin-blog";
 import { getAdminDictionary } from "@/i18n/admin";
 import { pageLocale, previewArticle, requireArticle } from "@/server/admin/blog/article-view";
 import { requireStaff } from "@/server/admin/guard";

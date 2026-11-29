@@ -1,6 +1,6 @@
 import type { GenerationRunRow } from "@masar/db";
 import { formatUsdCents } from "@masar/domain";
-import { blogArticlePath } from "@/config/admin";
+import { blogArticlePath } from "@/config/admin-blog";
 import type { AdminDictionary } from "@/i18n/admin";
 import { formatDateTime } from "@/i18n/admin/format";
 import { formatNumber } from "@/i18n/format";

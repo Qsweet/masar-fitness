@@ -33,7 +33,7 @@ export default async function PersonPage(props: PageProps<"/admin/content/people
   const text = dictionary.blog.people;
   const [assets, members, timezone] = await Promise.all([
     assetOptions(staff.clubId),
-    staffOptions(staff.clubId),
+    staffOptions(staff.clubId, staff.id),
     clubTimezone(staff.clubId),
   ]);
   const visible = isPublicPerson(person);

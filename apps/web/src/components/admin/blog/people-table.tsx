@@ -1,6 +1,6 @@
 import type { PersonRecord } from "@masar/db";
 import { isPublicPerson } from "@masar/domain";
-import { blogPersonPath } from "@/config/admin";
+import { blogPersonPath } from "@/config/admin-blog";
 import type { AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 import { Cell, DataTable, RowLink } from "../ui/data-table";

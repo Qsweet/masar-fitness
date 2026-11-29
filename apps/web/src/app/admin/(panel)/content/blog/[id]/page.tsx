@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ArticleHeader } from "@/components/admin/blog/article-header";
 import { BlogEditorForm } from "@/components/admin/blog/editor-form";
 import { Alert, Tabs } from "@/components/admin/ui/kit";
-import { blogArticlePath } from "@/config/admin";
+import { blogArticlePath } from "@/config/admin-blog";
 import { DESCRIPTION_MAX, META_TITLE_MAX, TITLE_MAX } from "@/content/blog/schema";
 import { getAdminDictionary } from "@/i18n/admin";
 import { saveBlogArticleAction } from "@/server/admin/actions/blog";

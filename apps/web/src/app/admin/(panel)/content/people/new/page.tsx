@@ -19,7 +19,7 @@ export default async function NewPersonPage() {
   const text = dictionary.blog.people;
   const [assets, members] = await Promise.all([
     assetOptions(staff.clubId),
-    staffOptions(staff.clubId),
+    staffOptions(staff.clubId, staff.id),
   ]);
   return (
     <>

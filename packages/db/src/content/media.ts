@@ -149,10 +149,12 @@ export interface AssetUsage {
   readonly releases: readonly number[];
   /** عروض الواجهة التي تستعمله، ظاهرة أو مخفية (القرار 116). */
   readonly showcaseOffers: number;
+  /** نسخ المقالات التي تستعمله (غلافًا أو كتلة صورة)، وصور الأشخاص (القرار 123). */
+  readonly blog: number;
 }
 
 export async function assetUsage(db: Db | Tx, assetId: string): Promise<AssetUsage> {
-  const [slides, releases, showcaseOffers] = await Promise.all([
+  const [slides, releases, showcaseOffers, versions, people] = await Promise.all([
     db.contentSlide.findMany({
       where: { OR: [{ desktopAssetId: assetId }, { mobileAssetId: assetId }] },
       select: { position: true },
@@ -164,17 +166,23 @@ export async function assetUsage(db: Db | Tx, assetId: string): Promise<AssetUsa
       orderBy: { release: { seq: "asc" } },
     }),
     db.showcaseOffer.count({ where: { imageAssetId: assetId } }),
+    db.blogVersionMedia.count({ where: { assetId } }),
+    db.person.count({ where: { photoAssetId: assetId } }),
   ]);
   return {
     draftSlides: slides.map((slide) => slide.position),
     releases: releases.map((row) => row.release.seq),
     showcaseOffers,
+    blog: versions + people,
   };
 }
 
 export function isUnused(usage: AssetUsage): boolean {
   return (
-    usage.draftSlides.length === 0 && usage.releases.length === 0 && usage.showcaseOffers === 0
+    usage.draftSlides.length === 0 &&
+    usage.releases.length === 0 &&
+    usage.showcaseOffers === 0 &&
+    usage.blog === 0
   );
 }
 
@@ -191,6 +199,7 @@ interface ListedRow extends AssetRow {
   readonly draftSlides: number[];
   readonly releases: number[];
   readonly showcaseOffers: number;
+  readonly blog: number;
 }
 
 /** صور النادي، الأحدث أولًا، بصفحات، واستعمال كلٍّ في الاستعلام نفسه (لا استعلام لكل صورة). */
@@ -212,7 +221,9 @@ export async function listMediaAssets(
           JOIN content_releases r ON r.id = crm.release_id
           WHERE crm.asset_id = ma.id ORDER BY r.seq) AS releases,
         (SELECT count(*)::int FROM showcase_offers so WHERE so.image_asset_id = ma.id)
-          AS "showcaseOffers"
+          AS "showcaseOffers",
+        ((SELECT count(*)::int FROM blog_version_media bvm WHERE bvm.asset_id = ma.id)
+          + (SELECT count(*)::int FROM people pp WHERE pp.photo_asset_id = ma.id)) AS blog
       FROM media_assets ma WHERE ma.club_id = ${clubId}::uuid
       ORDER BY ma.created_at DESC, ma.id LIMIT ${page.limit} OFFSET ${page.offset}`,
     db.mediaAsset.count({ where: { clubId } }),
@@ -225,6 +236,7 @@ export async function listMediaAssets(
         draftSlides: row.draftSlides,
         releases: row.releases,
         showcaseOffers: row.showcaseOffers,
+        blog: row.blog,
       },
     })),
   };

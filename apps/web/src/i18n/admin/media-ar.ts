@@ -49,6 +49,7 @@ export const mediaAr = {
     usageReleases: "في الإصدارات: {list}",
     /** {count}: عدد عروض الواجهة التي تستعملها */
     usageOffers: "في عروض الواجهة: {count}",
+    usageBlog: "في المدونة (نسخ مقالات وصور أشخاص): {count}",
     deleteTitle: "حذف نهائي",
     deleteLead: "يحذف الصورة وكل نسخها من الخادم. لا رجعة فيه.",
     deleteBlocked:

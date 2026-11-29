@@ -1,4 +1,6 @@
 import { auditAr } from "./audit-ar";
+import { blogAr } from "./blog-ar";
+import { blogErrorsAr, blogNoticesAr, blogReviewAr } from "./blog-review-ar";
 import { backupAr } from "./backup-ar";
 import { contentAr, contentErrorsAr, contentNoticesAr } from "./content-ar";
 import { mediaAr, sliderErrorsAr, sliderNoticesAr } from "./media-ar";
@@ -26,6 +28,9 @@ export const adminAr = {
     ...contentAr.nav,
     ...sliderAr.nav,
     ...settingsAr.nav,
+    blog: blogAr.title,
+    blogPeople: blogReviewAr.people.title,
+    blogGeneration: blogReviewAr.generation.title,
     staff: "الموظفون",
     audit: "سجل التدقيق",
     integrations: integrationsAr.nav,
@@ -37,6 +42,7 @@ export const adminAr = {
       general: "عام",
       sales: salesAr.breadcrumbs.group,
       content: contentAr.breadcrumbs.group,
+      blog: blogAr.title,
       management: "الإدارة",
       personal: "الحساب",
     },
@@ -57,7 +63,7 @@ export const adminAr = {
   roleHints: {
     owner: "كل شيء، ومنه إدارة الموظفين.",
     manager: "كل شيء عدا إدارة الموظفين.",
-    editor: "نصوص الموقع: يكتب المسودة ويعاينها، ولا ينشر.",
+    editor: "نصوص الموقع ومسودات المدونة: يكتب ويعاين ويراجع، ولا ينشر.",
     sales: "الطلبات والعملاء، وقراءة الكتالوج والعروض.",
   },
   statuses: { active: "نشط", disabled: "معطَّل" },
@@ -95,6 +101,7 @@ export const adminAr = {
     ...sliderErrorsAr,
     ...settingsErrorsAr,
     ...integrationsErrorsAr,
+    ...blogErrorsAr,
   },
   notices: {
     password_changed: "غُيّرت كلمة المرور، وأُلغيت جلساتك الأخرى.",
@@ -109,6 +116,7 @@ export const adminAr = {
     ...contentNoticesAr,
     ...sliderNoticesAr,
     ...integrationsNoticesAr,
+    ...blogNoticesAr,
   },
   login: {
     title: "دخول الموظفين",
@@ -164,6 +172,7 @@ export const adminAr = {
   settings: settingsAr,
   media: mediaAr,
   backup: backupAr,
+  blog: { ...blogAr, ...blogReviewAr },
   staff: {
     title: "الموظفون",
     lead: "حسابات من يدخلون هذه اللوحة وأدوارهم.",

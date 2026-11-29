@@ -1,3 +1,4 @@
+import { blogAuditActionsAr } from "./blog-review-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
 import { integrationsAuditAr } from "./integrations-ar";
 import { sliderAuditActionsAr, sliderAuditDetailsAr } from "./media-ar";
@@ -47,6 +48,9 @@ export const auditAr = {
     media_asset: "صورة",
     tracking_integration: "إعداد الربط",
     showcase_offer: "عرض واجهة",
+    blog_article: "مقال",
+    person: "شخص (مؤلف أو مراجع)",
+    content_generation: "خط توليد المقالات",
   },
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",
@@ -75,6 +79,7 @@ export const auditAr = {
     ...contentAuditActionsAr,
     ...sliderAuditActionsAr,
     ...integrationsAuditAr.actions,
+    ...blogAuditActionsAr,
   },
   details: {
     ip: "العنوان",

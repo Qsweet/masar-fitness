@@ -39,6 +39,11 @@ export const ADMIN_ROUTES = {
   contentMedia: `${ADMIN_PATH}/content/media`,
   contentMediaUpload: `${ADMIN_PATH}/content/media/upload`,
   contentSettings: `${ADMIN_PATH}/content/settings`,
+  blog: `${ADMIN_PATH}/content/blog`,
+  blogNew: `${ADMIN_PATH}/content/blog/new`,
+  blogPeople: `${ADMIN_PATH}/content/people`,
+  blogPeopleNew: `${ADMIN_PATH}/content/people/new`,
+  blogGeneration: `${ADMIN_PATH}/content/generation`,
   integrations: `${ADMIN_PATH}/integrations`,
 } as const;
 
@@ -88,6 +93,33 @@ export function promotionStatusPath(id: string): string {
 /** عرض واجهة واحد: نموذجه ومعاينته. */
 export function showcaseOfferPath(id: string): string {
   return `${ADMIN_ROUTES.showcase}/${id}`;
+}
+
+/** مقال واحد: محرره بلغة (‎?lang=en‎ للإنجليزية). */
+export function blogArticlePath(id: string, locale?: "ar" | "en"): string {
+  const base = `${ADMIN_ROUTES.blog}/${id}`;
+  return locale === undefined || locale === "ar" ? base : `${base}?lang=${locale}`;
+}
+
+export function blogReferencesPath(id: string): string {
+  return `${ADMIN_ROUTES.blog}/${id}/references`;
+}
+
+export function blogPreviewPath(id: string): string {
+  return `${ADMIN_ROUTES.blog}/${id}/preview`;
+}
+
+export function blogReviewPath(id: string): string {
+  return `${ADMIN_ROUTES.blog}/${id}/review`;
+}
+
+/** صفحة حالة المقال وأفعالها: الإرسال للمراجعة والنشر والأرشفة والاستعادة، وما يمنع النشر. */
+export function blogStatusPath(id: string): string {
+  return `${ADMIN_ROUTES.blog}/${id}/status`;
+}
+
+export function blogPersonPath(id: string): string {
+  return `${ADMIN_ROUTES.blogPeople}/${id}`;
 }
 
 /** إعداد منظَّم واحد (‎/admin/content/settings/club.hours‎). */

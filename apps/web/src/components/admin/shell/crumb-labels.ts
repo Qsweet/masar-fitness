@@ -18,6 +18,12 @@ import {
   slideRemovePath,
   integrationPath,
   staffMemberPath,
+  blogArticlePath,
+  blogPersonPath,
+  blogPreviewPath,
+  blogReferencesPath,
+  blogReviewPath,
+  blogStatusPath,
 } from "@/config/admin";
 import type { AdminDictionary } from "@/i18n/admin";
 
@@ -44,6 +50,23 @@ function salesCrumbs({ nav, sales }: AdminDictionary): Record<string, string> {
     [ADMIN_ROUTES.showcaseNew]: sales.breadcrumbs.showcaseNew,
     [showcaseOfferPath("*")]: sales.breadcrumbs.showcaseOffer,
     [ADMIN_ROUTES.salesSettings]: nav.salesSettings,
+  };
+}
+
+/** مقاطع المدونة بأسمائها (القرار 121). */
+function blogCrumbs({ nav, blog }: AdminDictionary): Record<string, string> {
+  return {
+    [ADMIN_ROUTES.blog]: nav.blog,
+    [ADMIN_ROUTES.blogNew]: blog.create.title,
+    [blogArticlePath("*")]: blog.nav.editor,
+    [blogReferencesPath("*")]: blog.nav.references,
+    [blogPreviewPath("*")]: blog.nav.preview,
+    [blogReviewPath("*")]: blog.nav.review,
+    [blogStatusPath("*")]: blog.nav.status,
+    [ADMIN_ROUTES.blogPeople]: nav.blogPeople,
+    [ADMIN_ROUTES.blogPeopleNew]: blog.people.newTitle,
+    [blogPersonPath("*")]: blog.people.title,
+    [ADMIN_ROUTES.blogGeneration]: nav.blogGeneration,
   };
 }
 
@@ -75,6 +98,7 @@ export function crumbLabels(dictionary: AdminDictionary): Record<string, string>
     [ADMIN_ROUTES.account]: nav.account,
     [ADMIN_ROUTES.search]: dictionary.shell.searchPage.title,
     ...salesCrumbs(dictionary),
+    ...blogCrumbs(dictionary),
     [ADMIN_ROUTES.content]: content.breadcrumbs.group,
     [ADMIN_ROUTES.contentTexts]: nav.contentTexts,
     [ADMIN_ROUTES.contentPublish]: content.breadcrumbs.publish,

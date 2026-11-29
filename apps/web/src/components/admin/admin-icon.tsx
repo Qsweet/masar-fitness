@@ -110,6 +110,12 @@ const PATHS = {
       <path d="M5 4h14M12 4v16M9 20h6" />
     </>
   ),
+  article: (
+    <>
+      <path d="M7 3h7l4 4v14H7z" />
+      <path d="M14 3v4h4M10 12h5M10 16h5" />
+    </>
+  ),
   publish: (
     <>
       <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" />

@@ -34,6 +34,9 @@ export type NavKey =
   | "contentMedia"
   | "contentSettings"
   | "contentPublishing"
+  | "blog"
+  | "blogPeople"
+  | "blogGeneration"
   | "staff"
   | "audit"
   | "integrations"
@@ -117,6 +120,24 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         href: ADMIN_ROUTES.content,
         icon: "publish",
         permission: "content.read",
+      },
+    ],
+  },
+  {
+    id: "blog",
+    sections: [
+      { key: "blog", href: ADMIN_ROUTES.blog, icon: "article", permission: "blog.read" },
+      {
+        key: "blogPeople",
+        href: ADMIN_ROUTES.blogPeople,
+        icon: "staff",
+        permission: "blog.people",
+      },
+      {
+        key: "blogGeneration",
+        href: ADMIN_ROUTES.blogGeneration,
+        icon: "system",
+        permission: "blog.publish",
       },
     ],
   },

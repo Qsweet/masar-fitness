@@ -1,4 +1,5 @@
 import { isBlogTopic, isReviewCheck, isReviewDecision, type BlogTopic } from "@masar/domain";
+import { assetOf } from "../content/media";
 import type { Prisma } from "../generated/prisma/client";
 import type { PersonRecord, ReferenceRecord, ReviewRecord, VersionRecord } from "./types";
 
@@ -38,7 +39,10 @@ export function referenceRecord(row: ReferenceRow): ReferenceRecord {
   };
 }
 
-type PersonRow = Prisma.PersonGetPayload<object>;
+/** الشخص بصورته (إن وُجدت). */
+export const PERSON_INCLUDE = { photo: true } as const satisfies Prisma.PersonInclude;
+
+type PersonRow = Prisma.PersonGetPayload<{ include: typeof PERSON_INCLUDE }>;
 
 export function personRecord(row: PersonRow): PersonRecord {
   return {
@@ -49,6 +53,7 @@ export function personRecord(row: PersonRow): PersonRecord {
     credentials: { ar: row.credentialsAr, en: row.credentialsEn },
     bio: { ar: row.bioAr, en: row.bioEn },
     photoAssetId: row.photoAssetId,
+    photo: row.photo === null ? null : assetOf(row.photo),
     canAuthor: row.canAuthor,
     canReview: row.canReview,
     active: row.active,
@@ -62,6 +67,7 @@ export function personRecord(row: PersonRow): PersonRecord {
 /** النسخة بمراجعها مرتبةً. */
 export const VERSION_INCLUDE = {
   references: { orderBy: { position: "asc" } },
+  media: { include: { asset: true } },
 } as const satisfies Prisma.BlogArticleVersionInclude;
 
 type VersionRow = Prisma.BlogArticleVersionGetPayload<{ include: typeof VERSION_INCLUDE }>;
@@ -78,10 +84,13 @@ export function versionRecord(row: VersionRow): VersionRecord {
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     references: row.references.map(referenceRecord),
+    media: row.media.map((item) => assetOf(item.asset)),
   };
 }
 
-export const REVIEW_INCLUDE = { reviewer: true } as const satisfies Prisma.ArticleReviewInclude;
+export const REVIEW_INCLUDE = {
+  reviewer: { include: PERSON_INCLUDE },
+} as const satisfies Prisma.ArticleReviewInclude;
 
 type ReviewRow = Prisma.ArticleReviewGetPayload<{ include: typeof REVIEW_INCLUDE }>;
 

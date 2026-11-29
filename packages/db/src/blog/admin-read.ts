@@ -4,6 +4,7 @@ import type { Db } from "../client";
 import type { Tx } from "../commerce/transaction";
 import {
   lockTokenOf,
+  PERSON_INCLUDE,
   personRecord,
   REVIEW_INCLUDE,
   reviewRecord,
@@ -123,12 +124,16 @@ export async function listArticleSlugs(db: Db, clubId: string): Promise<string[]
 }
 
 export async function listPeople(db: Db, clubId: string): Promise<PersonRecord[]> {
-  const rows = await db.person.findMany({ where: { clubId }, orderBy: { createdAt: "asc" } });
+  const rows = await db.person.findMany({
+    where: { clubId },
+    include: PERSON_INCLUDE,
+    orderBy: { createdAt: "asc" },
+  });
   return rows.map(personRecord);
 }
 
 export async function findPerson(db: Db, clubId: string, id: string): Promise<PersonRecord | null> {
-  const row = await db.person.findFirst({ where: { id, clubId } });
+  const row = await db.person.findFirst({ where: { id, clubId }, include: PERSON_INCLUDE });
   return row === null ? null : personRecord(row);
 }
 
@@ -138,6 +143,9 @@ export async function reviewerOfStaff(
   clubId: string,
   staffUserId: string,
 ): Promise<PersonRecord | null> {
-  const row = await db.person.findFirst({ where: { clubId, staffUserId } });
+  const row = await db.person.findFirst({
+    where: { clubId, staffUserId },
+    include: PERSON_INCLUDE,
+  });
   return row === null ? null : personRecord(row);
 }

@@ -1,4 +1,4 @@
-import type { BlogStatus, BlogTopic, ReviewCheck, ReviewDecision } from "@masar/domain";
+import type { BlogStatus, BlogTopic, ReviewCheck, ReviewDecision, SlideImage } from "@masar/domain";
 
 /**
  * سجلات المدونة كما تقرؤها الطبقات الأعلى (القرار 121). `doc` يبقى `unknown`: شكله يفرضه مخطط zod في
@@ -35,6 +35,7 @@ export interface PersonRecord {
   readonly credentials: Localized;
   readonly bio: Localized;
   readonly photoAssetId: string | null;
+  readonly photo: SlideImage | null;
   readonly canAuthor: boolean;
   readonly canReview: boolean;
   readonly active: boolean;
@@ -55,6 +56,8 @@ export interface VersionRecord {
   readonly createdBy: string | null;
   readonly createdAt: Date;
   readonly references: readonly ReferenceRecord[];
+  /** صور النسخة (الغلاف وكتل الصور) بنسخها */
+  readonly media: readonly SlideImage[];
 }
 
 export interface ReviewRecord {

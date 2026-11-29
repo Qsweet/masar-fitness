@@ -6,6 +6,7 @@ import { isPublicPerson } from "@masar/domain";
 import type { Db } from "../client";
 import type { Prisma } from "../generated/prisma/client";
 import {
+  PERSON_INCLUDE,
   personRecord,
   REVIEW_INCLUDE,
   reviewRecord,
@@ -18,7 +19,7 @@ import type { PersonRecord, PublicArticleRecord, ReviewRecord } from "./types";
 export type BlogScope = "published" | "visible";
 
 const ARTICLE_INCLUDE = {
-  author: true,
+  author: { include: PERSON_INCLUDE },
   current: { include: VERSION_INCLUDE },
   published: { include: VERSION_INCLUDE },
 } as const satisfies Prisma.BlogArticleInclude;
@@ -126,7 +127,10 @@ export async function findPublicPerson(
   clubId: string,
   slug: string,
 ): Promise<PersonRecord | null> {
-  const row = await db.person.findUnique({ where: { clubId_slug: { clubId, slug } } });
+  const row = await db.person.findUnique({
+    where: { clubId_slug: { clubId, slug } },
+    include: PERSON_INCLUDE,
+  });
   return row !== null && isPublicPerson(row) ? personRecord(row) : null;
 }
 
@@ -134,6 +138,7 @@ export async function findPublicPerson(
 export async function listPublicPeople(db: Db, clubId: string): Promise<PersonRecord[]> {
   const rows = await db.person.findMany({
     where: { clubId, active: true, consent: true },
+    include: PERSON_INCLUDE,
     orderBy: { slug: "asc" },
   });
   return rows.map(personRecord);

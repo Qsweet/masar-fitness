@@ -134,6 +134,22 @@ describe("المقال من سجل القاعدة", () => {
     ).toBeNull();
   });
 
+  it("النص كما حُفظ حرفًا بحرف: مسافة طرف المقطع بين النص والرابط لا تُقص", () => {
+    const segments = [
+      { type: "text", text: "انظر " },
+      { type: "link", text: "الاشتراكات", href: "/memberships" },
+      { type: "text", text: " قبل الدفع." },
+    ];
+    const block = { type: "paragraph", segments };
+    const doc = {
+      translations: {
+        ar: { ...DOC.translations.ar, sections: [{ id: "s", heading: "س؟", blocks: [block] }] },
+      },
+    };
+    const article = articleFromRecord(record({ version: { ...record().version, doc } }), TZ);
+    expect(article?.translations.ar?.sections[0]?.blocks[0]).toEqual(block);
+  });
+
   it("الناشر الواحد للغتين بلغة المرجع، والمكتوب بكل لغة بلغة الصفحة", () => {
     expect(sourcesFor("ar", [REFERENCE])[0]).toMatchObject({ lang: "en", publisherLang: "en" });
     const split = { ...REFERENCE, publisher: { ar: "ناشر", en: "Publisher" } };

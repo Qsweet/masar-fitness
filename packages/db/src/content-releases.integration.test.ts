@@ -66,8 +66,9 @@ describe("content_releases", () => {
     await expect(db.$executeRaw`TRUNCATE content_releases, content_release_media`).rejects.toThrow(
       /content_release(_media)?_immutable/,
     );
+    // التتالي يبلغ كل جدول إلحاقي يشير إلى الحسابات؛ أيّ محفّز منها يرفضه (منذ القرار 129 قد يسبق محفّزُ المراجعات)
     await expect(db.$executeRaw`TRUNCATE staff_users CASCADE`).rejects.toThrow(
-      "content_release_immutable",
+      /content_release(_media)?_immutable|article_review_append_only|blog_\w+_immutable/,
     );
   });
 

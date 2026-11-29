@@ -61,6 +61,9 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
     TEXT.nav.contentSettings,
     TEXT.nav.contentMedia,
     TEXT.nav.contentPublishing,
+    TEXT.nav.blog,
+    TEXT.nav.blogPeople,
+    TEXT.nav.blogGeneration,
     TEXT.nav.audit,
     TEXT.nav.integrations,
     TEXT.nav.account,
@@ -92,7 +95,7 @@ test("المحرر لا يرى شيئًا من المبيعات: لا تنقل،
   await signIn(page, editor);
   const nav = TEXT.nav;
   const content = [nav.contentTexts, nav.contentSlider, nav.contentSettings, nav.contentMedia];
-  expect(await navLinks(page)).toEqual([...content, nav.contentPublishing, nav.account]);
+  expect(await navLinks(page)).toEqual([...content, nav.contentPublishing, nav.blog, nav.account]);
   for (const path of [
     "/admin/sales",
     ORDERS,

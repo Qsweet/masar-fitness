@@ -42,7 +42,7 @@ function Checklist({ form, text }: { readonly form: FieldForm; readonly text: Te
 
 function Decision({ form, text }: { readonly form: FieldForm; readonly text: Text }) {
   return (
-    <FieldGroup legend={text.decisionTitle}>
+    <FieldGroup legend={text.decisionTitle} error={form.errorOf("decision")}>
       {REVIEW_DECISIONS.map((decision) => (
         <label key={`${String(form.state.stamp)}-${decision}`} className={uiStyles.checkbox}>
           <input
@@ -70,7 +70,8 @@ export function ReviewDecisionForm({
   readonly dictionary: AdminDictionary;
 }) {
   const text = dictionary.blog.review;
-  const form = useFieldForm(action, { decision: "approved" }, dictionary.errors);
+  // بلا قرار مختار مسبقًا: الموافقة فعل صريح من المراجع
+  const form = useFieldForm(action, {}, dictionary.errors);
   return (
     <form action={form.formAction} className={formStyles.form} noValidate data-testid="review-form">
       <FormTop form={form} />

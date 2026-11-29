@@ -3,7 +3,7 @@
 import { recordReview, verifyReference } from "@masar/db";
 import { isReviewCheck, isReviewDecision } from "@masar/domain";
 import { redirect } from "next/navigation";
-import { blogReviewPath } from "@/config/admin";
+import { blogReviewPath } from "@/config/admin-blog";
 import { getDb } from "../../db";
 import { withNotice } from "../blog/notice-path";
 import {
@@ -64,8 +64,15 @@ export async function recordReviewAction(
   const articleId = idField(formData, "id");
   const versionId = idField(formData, "versionId");
   const decision = values.decision ?? "";
-  if (articleId === null || versionId === null || !isReviewDecision(decision)) {
+  if (articleId === null || versionId === null) {
     return rejectedForm(values, { error: "staff.invalid_request", fields: {} });
+  }
+  // لا قرار افتراضي: المراجع يختار الموافقة أو طلب التعديل صراحةً (القرار 129)
+  if (!isReviewDecision(decision)) {
+    return rejectedForm(values, {
+      error: null,
+      fields: { decision: "blog.review.decision_required" },
+    });
   }
   const reviewed = await recordReview(getDb(), {
     clubId: context.staff.clubId,

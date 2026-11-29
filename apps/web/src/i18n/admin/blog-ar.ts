@@ -151,6 +151,8 @@ export const blogAr = {
     excerptHint: "كما في المصدر حرفيًا، ليقارنه المراجع.",
     verified: "تحقق منه المراجع",
     unverified: "لم يُتحقق منه",
+    moveUp: "انقل لأعلى",
+    remove: "احذف المرجع",
     save: "احفظ المراجع",
   },
   preview: {

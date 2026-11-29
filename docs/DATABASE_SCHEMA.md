@@ -416,3 +416,5 @@ Refund:     requested → approved → processing → completed
 - `audit_logs_entity_type_known` يقبل `blog_article` و`person` و`content_generation`؛ والأحداث في `BLOG_AUDIT_ACTIONS` بلا نصوص ولا أسماء.
 - `assetUsage` يعدّ استعمال الصورة في نسخ المقالات وصور الأشخاص، فلا تُحذف من المكتبة.
 - `resetCommerceTables` يفرّغ جداول المدونة (ومنها مقالات النادي التجريبي، تعيدها البذرة).
+
+**ترحيل `20261210090000_blog_review_integrity` (القرارات 127–129):** `blog_article_versions.topic` (CHECK الموضوعات الأربعة) و`author_id` (FK إلى `people`) من النسخة نفسها؛ محفّز `people_staff_link_guard` (لا يتغير `staff_user_id` لشخص له مراجعة: `person_staff_link_locked`)؛ ومحفّزات `*_forbid_truncate` على النسخ والمراجع وصور النسخ والمراجعات.

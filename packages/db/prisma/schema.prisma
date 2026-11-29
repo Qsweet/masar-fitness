@@ -49,6 +49,13 @@ model Club {
   orderTracking        OrderTracking[]
   trackingOutbox       TrackingOutbox[]
   showcaseOffers       ShowcaseOffer[]
+  people               Person[]
+  blogArticles         BlogArticle[]
+  blogVersions         BlogArticleVersion[]
+  blogReferences       BlogReference[]
+  articleReviews       ArticleReview[]
+  generationRuns       ContentGenerationRun[]
+  generationSettings   ContentGenerationSettings?
 
   @@map("clubs")
 }
@@ -664,16 +671,22 @@ model StaffUser {
   lastLoginAt        DateTime?   @map("last_login_at") @db.Timestamptz(3)
   createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  club            Club                    @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  club            Club                        @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   sessions        StaffSession[]
   recoveryCodes   StaffRecoveryCode[]
   manualPayments  ManualPayment[]
   contentReleases ContentRelease[]
   contentDrafts   ContentDraftEntry[]
   mediaAssets     MediaAsset[]
-  slidesCreated   ContentSlide[]          @relation("SlideCreatedBy")
-  slidesUpdated   ContentSlide[]          @relation("SlideUpdatedBy")
+  slidesCreated   ContentSlide[]              @relation("SlideCreatedBy")
+  slidesUpdated   ContentSlide[]              @relation("SlideUpdatedBy")
   sliderSettings  ContentSliderSettings[]
+  person          Person?                     @relation("PersonStaffAccount")
+  consentsLogged  Person[]                    @relation("PersonConsentRecordedBy")
+  blogVersions    BlogArticleVersion[]
+  referencesSeen  BlogReference[]
+  articleReviews  ArticleReview[]
+  generationSets  ContentGenerationSettings[]
 
   @@index([clubId, role, status])
   @@map("staff_users")
@@ -817,6 +830,9 @@ model MediaAsset {
   mobileSlides  ContentSlide[]        @relation("SlideMobileImage")
   releases      ContentReleaseMedia[]
   showcases     ShowcaseOffer[]
+  people        Person[]
+  blogCovers    BlogArticleVersion[]
+  blogMedia     BlogVersionMedia[]
 
   @@unique([clubId, sha256])
   @@map("media_assets")
@@ -1036,4 +1052,233 @@ model ShowcaseOffer {
   @@index([productId])
   @@index([promotionId])
   @@map("showcase_offers")
+}
+
+/// حالة نسخة العمل في المقال (القرار 121). النسخة الظاهرة في الموقع `published_version_id` منفصلة عنها.
+enum BlogArticleStatus {
+  draft
+  in_review
+  approved
+  published
+  archived
+
+  @@map("blog_article_status")
+}
+
+/// المؤلفون والمراجعون الحقيقيون (القرار 123). لا اسم ولا مؤهل مخترع: يرسلها المالك. يظهر للعامة
+/// (صفحته واسمه على المقال) نشطًا وموافقًا على النشر فقط. لا حذف: البديل التعطيل.
+model Person {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  clubId            String    @map("club_id") @db.Uuid
+  slug              String
+  nameAr            String    @map("name_ar")
+  nameEn            String    @default("") @map("name_en")
+  roleAr            String    @map("role_ar")
+  roleEn            String    @default("") @map("role_en")
+  credentialsAr     String    @default("") @map("credentials_ar")
+  credentialsEn     String    @default("") @map("credentials_en")
+  bioAr             String    @default("") @map("bio_ar")
+  bioEn             String    @default("") @map("bio_en")
+  photoAssetId      String?   @map("photo_asset_id") @db.Uuid
+  canAuthor         Boolean   @default(false) @map("can_author")
+  canReview         Boolean   @default(false) @map("can_review")
+  active            Boolean   @default(false)
+  /// موافقة الشخص على نشر اسمه وصورته ومؤهله، ومن سجّلها ومتى (CHECK: الموافقة بتاريخها)
+  consent           Boolean   @default(false)
+  consentRecordedAt DateTime? @map("consent_recorded_at") @db.Timestamptz(3)
+  consentRecordedBy String?   @map("consent_recorded_by") @db.Uuid
+  /// حساب اللوحة الذي يوقّع به المراجع مراجعاته: الموافقة باسمه لا تُسجَّل من حساب غيره
+  staffUserId       String?   @map("staff_user_id") @db.Uuid
+  createdAt         DateTime  @map("created_at") @db.Timestamptz(3)
+  /// رمز القفل المتفائل
+  updatedAt         DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  club      Club            @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  photo     MediaAsset?     @relation(fields: [photoAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  staff     StaffUser?      @relation("PersonStaffAccount", fields: [staffUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  consentBy StaffUser?      @relation("PersonConsentRecordedBy", fields: [consentRecordedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  authored  BlogArticle[]
+  reviews   ArticleReview[]
+
+  @@unique([clubId, slug])
+  @@unique([staffUserId])
+  @@index([photoAssetId])
+  @@map("people")
+}
+
+/// مقال المدونة (القرار 121): المعرّف واحد للغتين، والمحتوى في نسخ لا تتغير. لا حذف: البديل الأرشفة.
+model BlogArticle {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  clubId             String            @map("club_id") @db.Uuid
+  slug               String
+  /// choosing أو training أو recovery أو nutrition (CHECK)
+  topic              String
+  status             BlogArticleStatus
+  /// manual أو import أو pipeline (CHECK)
+  origin             String
+  /// مؤلف بشري حقيقي إن وُجد؛ وإلا فالنادي هو المؤلف
+  authorId           String?           @map("author_id") @db.Uuid
+  /// نسخة العمل الأخيرة (تُضبط بعد إدراجها في المعاملة نفسها)
+  currentVersionId   String?           @unique @map("current_version_id") @db.Uuid
+  /// النسخة الظاهرة في الموقع، أو null ما لم يُنشر
+  publishedVersionId String?           @map("published_version_id") @db.Uuid
+  firstPublishedAt   DateTime?         @map("first_published_at") @db.Timestamptz(3)
+  publishedAt        DateTime?         @map("published_at") @db.Timestamptz(3)
+  createdAt          DateTime          @map("created_at") @db.Timestamptz(3)
+  /// رمز القفل المتفائل
+  updatedAt          DateTime          @map("updated_at") @db.Timestamptz(3)
+
+  club      Club                   @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  author    Person?                @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  current   BlogArticleVersion?    @relation("ArticleCurrentVersion", fields: [currentVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  published BlogArticleVersion?    @relation("ArticlePublishedVersion", fields: [publishedVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  versions  BlogArticleVersion[]   @relation("ArticleVersions")
+  reviews   ArticleReview[]
+  runs      ContentGenerationRun[]
+
+  @@unique([clubId, slug])
+  @@index([clubId, status])
+  @@index([publishedVersionId])
+  @@map("blog_articles")
+}
+
+/// نسخة مقال لا تتغير بعد إدراجها (trigger): `doc` بشكل مخطط zod في الموقع (بلا HTML خام)، باللغتين.
+/// المراجع في `blog_references` لكل نسخة.
+model BlogArticleVersion {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  clubId        String   @map("club_id") @db.Uuid
+  articleId     String   @map("article_id") @db.Uuid
+  /// رقم النسخة في المقال: 1، 2…
+  seq           Int
+  doc           Json
+  schemaVersion Int      @map("schema_version") @db.SmallInt
+  /// SHA-256 للمحتوى والمراجع بشكلهما القانوني: حفظ بلا تغيير لا يُنشئ نسخة
+  digest        String   @db.Char(64)
+  /// اللغات المكتوبة في هذه النسخة (ar، en)
+  locales       String[]
+  coverAssetId  String?  @map("cover_asset_id") @db.Uuid
+  /// staff أو import أو pipeline (CHECK)
+  origin        String
+  createdBy     String?  @map("created_by") @db.Uuid
+  createdAt     DateTime @map("created_at") @db.Timestamptz(3)
+
+  club        Club               @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article     BlogArticle        @relation("ArticleVersions", fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cover       MediaAsset?        @relation(fields: [coverAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  creator     StaffUser?         @relation(fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  currentOf   BlogArticle?       @relation("ArticleCurrentVersion")
+  publishedOf BlogArticle[]      @relation("ArticlePublishedVersion")
+  references  BlogReference[]
+  media       BlogVersionMedia[]
+  reviews     ArticleReview[]
+
+  @@unique([articleId, seq])
+  @@index([coverAssetId])
+  @@map("blog_article_versions")
+}
+
+/// مرجع في نسخة مقال: نصه لا يتغير، والتحقق البشري يُسجَّل مرة واحدة (trigger). مراجع النسخة الجديدة
+/// منسوخة من سابقتها، فالمرجع الذي لم يتغير يبقى محققًا.
+model BlogReference {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  clubId      String    @map("club_id") @db.Uuid
+  versionId   String    @map("version_id") @db.Uuid
+  /// ترتيبه = رقم الإحالة [n] في النص، من 1
+  position    Int       @db.SmallInt
+  url         String
+  title       String
+  publisherAr String    @map("publisher_ar")
+  publisherEn String    @map("publisher_en")
+  year        Int       @db.SmallInt
+  /// لغة المرجع (وسم BCP 47) حين تختلف عن لغة الصفحة
+  lang        String?
+  accessedOn  DateTime  @map("accessed_on") @db.Date
+  /// المقطع المقتبس الذي يسند الادعاء، كما في المصدر
+  excerpt     String    @default("")
+  verifiedAt  DateTime? @map("verified_at") @db.Timestamptz(3)
+  verifiedBy  String?   @map("verified_by") @db.Uuid
+
+  club     Club               @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  version  BlogArticleVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  verifier StaffUser?         @relation(fields: [verifiedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([versionId, position])
+  @@map("blog_references")
+}
+
+/// الصور التي تستعملها نسخة مقال (الغلاف وكتل الصور): للإلحاق فقط مع FK RESTRICT، فصورة في مقال لا
+/// تُحذف من المكتبة، وتُخدَّم للعامة حين نسختها منشورة.
+model BlogVersionMedia {
+  versionId String @map("version_id") @db.Uuid
+  assetId   String @map("asset_id") @db.Uuid
+
+  version BlogArticleVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  asset   MediaAsset         @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([versionId, assetId])
+  @@index([assetId])
+  @@map("blog_version_media")
+}
+
+/// مراجعة نسخة بعينها (القرار 122): للإلحاق فقط. المراجع شخص في `people`، والموقّع حسابه المربوط به.
+model ArticleReview {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  clubId      String   @map("club_id") @db.Uuid
+  articleId   String   @map("article_id") @db.Uuid
+  versionId   String   @map("version_id") @db.Uuid
+  reviewerId  String   @map("reviewer_id") @db.Uuid
+  staffUserId String   @map("staff_user_id") @db.Uuid
+  /// approved أو changes_requested (CHECK)
+  decision    String
+  /// بنود القائمة التي أقرّ بها
+  checks      String[]
+  notes       String   @default("")
+  createdAt   DateTime @map("created_at") @db.Timestamptz(3)
+
+  club     Club               @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article  BlogArticle        @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  version  BlogArticleVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reviewer Person             @relation(fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  staff    StaffUser          @relation(fields: [staffUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([articleId, createdAt])
+  @@map("article_reviews")
+}
+
+/// دورة توليد مقال (القرار 125): الحالة والتكلفة بسنتات الدولار والرموز وسجل المراحل بلا بيانات شخصية
+/// ولا نص مطالبة، والمقال الناتج. خامل حتى المرحلة التالية: لا شيء يكتب فيه اليوم.
+model ContentGenerationRun {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  clubId        String    @map("club_id") @db.Uuid
+  /// queued أو running أو succeeded أو failed أو stopped (CHECK)
+  status        String
+  costCents     Int       @default(0) @map("cost_cents")
+  inputTokens   Int       @default(0) @map("input_tokens")
+  outputTokens  Int       @default(0) @map("output_tokens")
+  /// [{ stage, status, at, costCents }] بلا نصوص
+  stageLog      Json      @default("[]") @map("stage_log")
+  articleId     String?   @map("article_id") @db.Uuid
+  failureReason String?   @map("failure_reason")
+  startedAt     DateTime  @map("started_at") @db.Timestamptz(3)
+  finishedAt    DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  club    Club         @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article BlogArticle? @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([clubId, startedAt])
+  @@map("content_generation_runs")
+}
+
+/// سقف الإنفاق الشهري ووتيرة المسودات لنادٍ؛ غياب الصف = الافتراضي (150 دولارًا، 3 أسبوعيًا).
+model ContentGenerationSettings {
+  clubId          String   @id @map("club_id") @db.Uuid
+  monthlyCapCents Int      @map("monthly_cap_cents")
+  weeklyCadence   Int      @map("weekly_cadence") @db.SmallInt
+  updatedBy       String   @map("updated_by") @db.Uuid
+  updatedAt       DateTime @map("updated_at") @db.Timestamptz(3)
+
+  club  Club      @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  staff StaffUser @relation(fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("content_generation_settings")
 }

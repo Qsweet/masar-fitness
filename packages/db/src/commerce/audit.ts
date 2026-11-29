@@ -19,7 +19,10 @@ export type AuditEntityType =
   | "content_slide"
   | "media_asset"
   | "tracking_integration"
-  | "showcase_offer";
+  | "showcase_offer"
+  | "blog_article"
+  | "person"
+  | "content_generation";
 export type AuditActor = "system" | "customer" | "staff" | "provider";
 /** موظف اللوحة بمعرّفه: `staff:<uuid>` (قيد `audit_logs_actor_known`). */
 export type StaffAuditActor = `staff:${string}`;

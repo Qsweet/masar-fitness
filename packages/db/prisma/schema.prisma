@@ -55,6 +55,7 @@ model Club {
   blogReferences       BlogReference[]
   articleReviews       ArticleReview[]
   generationRuns       ContentGenerationRun[]
+  contentTopics        ContentTopic[]
   generationSettings   ContentGenerationSettings?
 
   @@map("clubs")
@@ -687,6 +688,8 @@ model StaffUser {
   referencesSeen  BlogReference[]
   articleReviews  ArticleReview[]
   generationSets  ContentGenerationSettings[]
+  contentTopics   ContentTopic[]
+  generationRuns  ContentGenerationRun[]      @relation("GenerationRunRequester")
 
   @@index([clubId, role, status])
   @@map("staff_users")
@@ -823,6 +826,10 @@ model MediaAsset {
   originalName  String   @map("original_name")
   createdBy     String   @map("created_by") @db.Uuid
   createdAt     DateTime @map("created_at") @db.Timestamptz(3)
+  /// وسوم لاختيار غلاف مقال من خط التوليد (القرار 135): كلمات قصيرة، 12 على الأكثر
+  tags          String[] @default([])
+  /// النص البديل العربي للصورة حين تُختار غلافًا آليًا (200 حرف)
+  altAr         String   @default("") @map("alt_ar")
 
   club          Club                  @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   staff         StaffUser             @relation(fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1136,6 +1143,7 @@ model BlogArticle {
   versions  BlogArticleVersion[]   @relation("ArticleVersions")
   reviews   ArticleReview[]
   runs      ContentGenerationRun[]
+  topics    ContentTopic[]
 
   @@unique([clubId, slug])
   @@index([clubId, status])
@@ -1165,6 +1173,8 @@ model BlogArticleVersion {
   /// موضوع النسخة ومؤلفها (القرار 127): يُراجَعان معها، والموقع يقرأ ما في النسخة المنشورة
   topic         String
   authorId      String?  @map("author_id") @db.Uuid
+  /// كُتبت بمساعدة الذكاء الاصطناعي (القرار 134): يُفصَح عنه في المقال، وإلزامي لنسخ خط التوليد (CHECK)
+  aiAssisted    Boolean  @default(false) @map("ai_assisted")
 
   club        Club               @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   author      Person?            @relation("VersionAuthor", fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1186,23 +1196,25 @@ model BlogArticleVersion {
 /// مرجع في نسخة مقال: نصه لا يتغير، والتحقق البشري يُسجَّل مرة واحدة (trigger). مراجع النسخة الجديدة
 /// منسوخة من سابقتها، فالمرجع الذي لم يتغير يبقى محققًا.
 model BlogReference {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  clubId      String    @map("club_id") @db.Uuid
-  versionId   String    @map("version_id") @db.Uuid
+  id               String    @id @default(uuid(7)) @db.Uuid
+  clubId           String    @map("club_id") @db.Uuid
+  versionId        String    @map("version_id") @db.Uuid
   /// ترتيبه = رقم الإحالة [n] في النص، من 1
-  position    Int       @db.SmallInt
-  url         String
-  title       String
-  publisherAr String    @map("publisher_ar")
-  publisherEn String    @map("publisher_en")
-  year        Int       @db.SmallInt
+  position         Int       @db.SmallInt
+  url              String
+  title            String
+  publisherAr      String    @map("publisher_ar")
+  publisherEn      String    @map("publisher_en")
+  year             Int       @db.SmallInt
   /// لغة المرجع (وسم BCP 47) حين تختلف عن لغة الصفحة
-  lang        String?
-  accessedOn  DateTime  @map("accessed_on") @db.Date
+  lang             String?
+  accessedOn       DateTime  @map("accessed_on") @db.Date
   /// المقطع المقتبس الذي يسند الادعاء، كما في المصدر
-  excerpt     String    @default("")
-  verifiedAt  DateTime? @map("verified_at") @db.Timestamptz(3)
-  verifiedBy  String?   @map("verified_by") @db.Uuid
+  excerpt          String    @default("")
+  verifiedAt       DateTime? @map("verified_at") @db.Timestamptz(3)
+  verifiedBy       String?   @map("verified_by") @db.Uuid
+  /// فحص آلي من خادمنا (القرار 133): الصفحة جُلبت والمقطع فيها. لا يغني عن تحقق الإنسان ولا يُحسب له
+  machineCheckedAt DateTime? @map("machine_checked_at") @db.Timestamptz(3)
 
   club     Club               @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   version  BlogArticleVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1267,11 +1279,19 @@ model ContentGenerationRun {
   failureReason String?   @map("failure_reason")
   startedAt     DateTime  @map("started_at") @db.Timestamptz(3)
   finishedAt    DateTime? @map("finished_at") @db.Timestamptz(3)
+  /// الموضوع الذي كُتب منه (القرار 131)
+  topicId       String?   @map("topic_id") @db.Uuid
+  /// timer أو manual (CHECK)؛ اليدوية بمن طلبها
+  trigger       String    @default("timer")
+  requestedBy   String?   @map("requested_by") @db.Uuid
 
-  club    Club         @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  article BlogArticle? @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  club      Club          @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article   BlogArticle?  @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  topic     ContentTopic? @relation(fields: [topicId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requester StaffUser?    @relation("GenerationRunRequester", fields: [requestedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([clubId, startedAt])
+  @@index([topicId])
   @@map("content_generation_runs")
 }
 
@@ -1280,6 +1300,8 @@ model ContentGenerationSettings {
   clubId          String   @id @map("club_id") @db.Uuid
   monthlyCapCents Int      @map("monthly_cap_cents")
   weeklyCadence   Int      @map("weekly_cadence") @db.SmallInt
+  /// ترجمة إنجليزية مع العربية (القرار 132)؛ الافتراضي العربية وحدها
+  includeEnglish  Boolean  @default(false) @map("include_english")
   updatedBy       String   @map("updated_by") @db.Uuid
   updatedAt       DateTime @map("updated_at") @db.Timestamptz(3)
 
@@ -1287,4 +1309,37 @@ model ContentGenerationSettings {
   staff StaffUser @relation(fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("content_generation_settings")
+}
+
+/// قائمة موضوعات خط التوليد (القرار 131): فكرة العنوان والنية والكلمة المفتاحية ولغتها وموضوع المدونة
+/// والأولوية (1 أعلى). المخطِّط يأخذ أعلاها أولوية من «في الانتظار»، ولا يُحذف موضوع: يُؤرشف.
+model ContentTopic {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  clubId        String   @map("club_id") @db.Uuid
+  titleIdea     String   @map("title_idea")
+  /// informational أو decision أو local (CHECK)
+  intent        String
+  targetKeyword String   @map("target_keyword")
+  /// ar أو en: لغة الكلمة المفتاحية (CHECK)
+  locale        String   @default("ar")
+  /// choosing أو training أو recovery أو nutrition (CHECK)
+  blogTopic     String   @map("blog_topic")
+  priority      Int      @db.SmallInt
+  /// queued أو drafted أو duplicate أو failed أو archived (CHECK)
+  status        String   @default("queued")
+  /// محاولات فاشلة: الثانية تجعله failed
+  attempts      Int      @default(0) @db.SmallInt
+  articleId     String?  @map("article_id") @db.Uuid
+  createdBy     String   @map("created_by") @db.Uuid
+  createdAt     DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @map("updated_at") @db.Timestamptz(3)
+
+  club    Club                   @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article BlogArticle?           @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  staff   StaffUser              @relation(fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  runs    ContentGenerationRun[]
+
+  @@unique([clubId, targetKeyword])
+  @@index([clubId, status, priority])
+  @@map("content_topics")
 }

@@ -31,7 +31,7 @@ export async function resetCommerceTables(db: Db): Promise<void> {
   await db.$executeRaw`ALTER TABLE article_reviews DISABLE TRIGGER article_reviews_forbid_truncate`;
   try {
     await db.$executeRaw`
-      TRUNCATE content_generation_runs, content_generation_settings, article_reviews,
+      TRUNCATE content_generation_runs, content_topics, content_generation_settings, article_reviews,
         blog_version_media, blog_references, blog_articles, blog_article_versions, people,
         showcase_offers, tracking_browser_purchases, tracking_outbox, order_tracking, tracking_integrations, manual_payments, staff_recovery_codes, staff_sessions, staff_users, payment_incidents, payment_attempts, audit_logs, refunds, memberships, order_discounts, order_items, orders, assessment_requests,
         promotion_products, promotions, product_addons, customers, content_release_media, content_slides,

@@ -26,11 +26,14 @@ export type GenerationRunStatus = (typeof GENERATION_RUN_STATUSES)[number];
 export interface GenerationSettings {
   readonly monthlyCapCents: number;
   readonly weeklyCadence: number;
+  /** ترجمة إنجليزية مع العربية (القرار 132)؛ الافتراضي العربية وحدها */
+  readonly includeEnglish: boolean;
 }
 
 export const DEFAULT_GENERATION_SETTINGS: GenerationSettings = {
   monthlyCapCents: DEFAULT_MONTHLY_CAP_CENTS,
   weeklyCadence: DEFAULT_WEEKLY_CADENCE,
+  includeEnglish: false,
 };
 
 export function isCapCents(value: number): boolean {

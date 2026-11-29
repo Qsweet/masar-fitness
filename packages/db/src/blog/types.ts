@@ -18,6 +18,8 @@ export interface ReferenceInput {
   /** تاريخ فتح الرابط YYYY-MM-DD */
   readonly accessedOn: string;
   readonly excerpt: string;
+  /** فحص آلي من خادمنا (خط التوليد، القرار 133). لا يعدّ تحققًا بشريًا */
+  readonly machineCheckedAt?: Date | null;
 }
 
 export interface ReferenceRecord extends ReferenceInput {
@@ -58,6 +60,8 @@ export interface VersionRecord {
   /** موضوع النسخة ومؤلفها: يُراجَعان معها (القرار 127) */
   readonly topic: BlogTopic;
   readonly authorId: string | null;
+  /** كُتبت بمساعدة الذكاء الاصطناعي (القرار 134): يُفصَح عنه في المقال */
+  readonly aiAssisted: boolean;
   readonly author: PersonRecord | null;
   readonly references: readonly ReferenceRecord[];
   /** صور النسخة (الغلاف وكتل الصور) بنسخها */

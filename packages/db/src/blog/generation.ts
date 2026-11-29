@@ -18,12 +18,17 @@ import type { Db } from "../client";
 import { inTransaction } from "../commerce/transaction";
 import { staffActor } from "../staff/audit";
 import { writeBlogAudit } from "./audit";
+import type { StageLogEntry } from "./runs";
 
 export async function loadGenerationSettings(db: Db, clubId: string): Promise<GenerationSettings> {
   const row = await db.contentGenerationSettings.findUnique({ where: { clubId } });
   return row === null
     ? DEFAULT_GENERATION_SETTINGS
-    : { monthlyCapCents: row.monthlyCapCents, weeklyCadence: row.weeklyCadence };
+    : {
+        monthlyCapCents: row.monthlyCapCents,
+        weeklyCadence: row.weeklyCadence,
+        includeEnglish: row.includeEnglish,
+      };
 }
 
 export function saveGenerationSettings(
@@ -59,7 +64,11 @@ export function saveGenerationSettings(
       entityId: input.clubId,
       action: "generation_settings_updated",
       actor: staffActor(input.staffId),
-      data: { capCents: settings.monthlyCapCents, cadence: settings.weeklyCadence },
+      data: {
+        capCents: settings.monthlyCapCents,
+        cadence: settings.weeklyCadence,
+        english: settings.includeEnglish,
+      },
       at: input.now,
     });
     return ok(settings);
@@ -85,9 +94,42 @@ export interface GenerationRunRow {
   readonly failureReason: string | null;
   readonly startedAt: Date;
   readonly finishedAt: Date | null;
+  readonly trigger: string;
+  readonly topicTitle: string | null;
+  readonly stageLog: readonly StageLogEntry[];
 }
 
 const RUNS_LIMIT = 50;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+const OUTCOMES = new Set(["ok", "failed", "revise"]);
+
+function stageEntry(value: unknown): StageLogEntry[] {
+  if (!isRecord(value) || typeof value.stage !== "string" || !OUTCOMES.has(String(value.outcome))) {
+    return [];
+  }
+  const count = (key: string) => (typeof value[key] === "number" ? value[key] : 0);
+  return [
+    {
+      stage: value.stage,
+      outcome: value.outcome as StageLogEntry["outcome"],
+      model: typeof value.model === "string" ? value.model : null,
+      inputTokens: count("inputTokens"),
+      outputTokens: count("outputTokens"),
+      costCents: count("costCents"),
+      ...(typeof value.kept === "number" ? { kept: value.kept } : {}),
+      ...(typeof value.dropped === "number" ? { dropped: value.dropped } : {}),
+    },
+  ];
+}
+
+/** سجل المراحل كما حُفظ (أرقام ورموز)؛ ما لا يطابق الشكل يُهمل. */
+export function stageLogOf(value: unknown): StageLogEntry[] {
+  return Array.isArray(value) ? value.flatMap(stageEntry) : [];
+}
 
 function runStatus(value: string): GenerationRunStatus {
   if (!isGenerationRunStatus(value)) {
@@ -101,6 +143,7 @@ export async function listGenerationRuns(db: Db, clubId: string): Promise<Genera
     where: { clubId },
     orderBy: { startedAt: "desc" },
     take: RUNS_LIMIT,
+    include: { topic: { select: { titleIdea: true } } },
   });
   return rows.map((row) => ({
     id: row.id,
@@ -112,5 +155,8 @@ export async function listGenerationRuns(db: Db, clubId: string): Promise<Genera
     failureReason: row.failureReason,
     startedAt: row.startedAt,
     finishedAt: row.finishedAt,
+    trigger: row.trigger,
+    topicTitle: row.topic?.titleIdea ?? null,
+    stageLog: stageLogOf(row.stageLog),
   }));
 }

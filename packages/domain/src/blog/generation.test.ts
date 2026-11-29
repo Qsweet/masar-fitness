@@ -19,7 +19,11 @@ describe("عرض التكلفة", () => {
 
 describe("سقف خط التوليد ووتيرته", () => {
   it("الافتراضي ميزانية المالك: 150 دولارًا شهريًا و3 مسودات أسبوعيًا", () => {
-    expect(DEFAULT_GENERATION_SETTINGS).toEqual({ monthlyCapCents: 15_000, weeklyCadence: 3 });
+    expect(DEFAULT_GENERATION_SETTINGS).toEqual({
+      monthlyCapCents: 15_000,
+      weeklyCadence: 3,
+      includeEnglish: false,
+    });
   });
 
   it("السقف عدد صحيح لا يتجاوز الميزانية، والوتيرة 1–7", () => {

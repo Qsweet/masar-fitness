@@ -10,7 +10,11 @@ import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { ensureTransaction, inTransaction, type Tx } from "../commerce/transaction";
 import { lockContent } from "./lock";
 
-export const MEDIA_AUDIT_ACTIONS = ["media_asset_uploaded", "media_asset_deleted"] as const;
+export const MEDIA_AUDIT_ACTIONS = [
+  "media_asset_uploaded",
+  "media_asset_deleted",
+  "media_asset_tagged",
+] as const;
 
 export interface MediaAsset extends SlideImage {
   readonly bytes: number;

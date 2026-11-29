@@ -6,3 +6,4 @@ export * from "./media";
 export * from "./media-list";
 export * from "./slides";
 export * from "./slides-read";
+export * from "./media-tags";

@@ -16,6 +16,11 @@ export const BLOG_AUDIT_ACTIONS = [
   "person_created",
   "person_updated",
   "generation_settings_updated",
+  "generation_topic_added",
+  "generation_topic_archived",
+  "generation_topic_requeued",
+  "generation_run_started",
+  "generation_draft_created",
 ] as const;
 export type BlogAuditAction = (typeof BLOG_AUDIT_ACTIONS)[number];
 

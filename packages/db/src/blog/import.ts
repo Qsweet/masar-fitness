@@ -54,6 +54,7 @@ async function importOne(tx: Tx, clubId: string, timeZone: string, item: LegacyA
     },
     meta: { topic: item.topic, authorId: null },
     origin: "import",
+    aiAssisted: false,
     createdBy: null,
     createdAt: at,
     previous: [],

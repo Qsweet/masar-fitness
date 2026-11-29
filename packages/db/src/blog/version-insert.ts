@@ -23,11 +23,24 @@ export interface VersionMeta {
   readonly authorId: string | null;
 }
 
+function referenceText(reference: ReferenceInput) {
+  return {
+    url: reference.url,
+    title: reference.title,
+    publisher: reference.publisher,
+    year: reference.year,
+    lang: reference.lang,
+    accessedOn: reference.accessedOn,
+    excerpt: reference.excerpt,
+  };
+}
+
 export function contentDigest(content: VersionContent, meta: VersionMeta): string {
   return versionDigest({
     doc: content.doc,
     cover: content.coverAssetId,
-    references: content.references,
+    // الفحص الآلي حالة لا نص: لا يغيّر البصمة
+    references: content.references.map(referenceText),
     topic: meta.topic,
     author: meta.authorId,
   });
@@ -40,6 +53,8 @@ interface InsertVersion {
   readonly content: VersionContent;
   readonly meta: VersionMeta;
   readonly origin: "staff" | "import" | "pipeline";
+  /** إفصاح المساعدة الآلية: نسخ الخط دائمًا، والتعديل اليدوي يرثه من سابقته (القرار 134) */
+  readonly aiAssisted: boolean;
   readonly createdBy: string | null;
   readonly createdAt: Date;
   /** مراجع النسخة السابقة: ما لم يتغير منها يبقى محققًا */
@@ -75,6 +90,9 @@ function referenceRows(input: InsertVersion, versionId: string) {
     const kept = input.previous.find(
       (old) => old.verifiedAt !== null && sameReference(old, reference),
     );
+    const checked = input.previous.find(
+      (old) => (old.machineCheckedAt ?? null) !== null && sameReference(old, reference),
+    );
     return {
       clubId: input.clubId,
       versionId,
@@ -89,6 +107,7 @@ function referenceRows(input: InsertVersion, versionId: string) {
       excerpt: reference.excerpt,
       verifiedAt: kept?.verifiedAt ?? null,
       verifiedBy: kept?.verifiedBy ?? null,
+      machineCheckedAt: reference.machineCheckedAt ?? checked?.machineCheckedAt ?? null,
     };
   });
 }
@@ -113,6 +132,7 @@ export async function insertVersion(tx: Tx, input: InsertVersion): Promise<strin
       locales: [...content.locales],
       coverAssetId: content.coverAssetId,
       origin: input.origin,
+      aiAssisted: input.aiAssisted,
       createdBy: input.createdBy,
       createdAt: input.createdAt,
     },

@@ -36,6 +36,7 @@ export function referenceRecord(row: ReferenceRow): ReferenceRecord {
     excerpt: row.excerpt,
     verifiedAt: row.verifiedAt,
     verifiedBy: row.verifiedBy,
+    machineCheckedAt: row.machineCheckedAt,
   };
 }
 
@@ -86,6 +87,7 @@ export function versionRecord(row: VersionRow): VersionRecord {
     createdAt: row.createdAt,
     topic: topicOf(row.topic),
     authorId: row.authorId,
+    aiAssisted: row.aiAssisted,
     author: row.author === null ? null : personRecord(row.author),
     references: row.references.map(referenceRecord),
     media: row.media.map((item) => assetOf(item.asset)),

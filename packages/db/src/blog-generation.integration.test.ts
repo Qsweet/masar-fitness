@@ -39,13 +39,14 @@ describe("إعدادات خط التوليد", () => {
     const saved = await saveGenerationSettings(db, {
       clubId,
       staffId: owner.id,
-      settings: { monthlyCapCents: 9_000, weeklyCadence: 2 },
+      settings: { monthlyCapCents: 9_000, weeklyCadence: 2, includeEnglish: true },
       now: new Date(),
     });
     expect(saved.ok).toBe(true);
     expect(await loadGenerationSettings(db, clubId)).toEqual({
       monthlyCapCents: 9_000,
       weeklyCadence: 2,
+      includeEnglish: true,
     });
     expect(
       await db.auditLog.count({ where: { clubId, action: "generation_settings_updated" } }),
@@ -56,7 +57,7 @@ describe("إعدادات خط التوليد", () => {
     const over = await saveGenerationSettings(db, {
       clubId,
       staffId: owner.id,
-      settings: { monthlyCapCents: 15_001, weeklyCadence: 3 },
+      settings: { monthlyCapCents: 15_001, weeklyCadence: 3, includeEnglish: false },
       now: new Date(),
     });
     expect(over.ok ? null : over.error.field).toBe("cap");

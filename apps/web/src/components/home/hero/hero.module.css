@@ -180,8 +180,35 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .place {
+    animation: heroGlide 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .title {
+    animation: heroGlide 640ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  }
+
+  .lead {
+    animation: heroGlide 640ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+  }
+
+  .actions {
+    animation: heroGlide 640ms cubic-bezier(0.22, 1, 0.36, 1) 230ms both;
+  }
+
   .scroll svg {
     animation: nudge 1.8s var(--ease) 3;
+  }
+}
+
+@keyframes heroGlide {
+  from {
+    opacity: 0;
+    transform: translateY(0.85rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

@@ -2,6 +2,7 @@ import { visibleSections } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
+import { ScrollProgressBar, SectionReveal } from "@/components/ui/section-reveal";
 import { JsonLd } from "@/components/json-ld";
 import { faqEntries } from "@/components/home/faq";
 import { Hero } from "@/components/home/hero/hero";
@@ -73,10 +74,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   return (
     <PageShell locale={locale} path={PATH} hasPlans={plans.length > 0}>
+      <ScrollProgressBar />
       <Hero dictionary={dictionary} />
       <HomeSlider slider={slider} locale={locale} dictionary={dictionary} now={now} />
       {order.map((id) => (
-        <Fragment key={id}>{sections[id]}</Fragment>
+        <Fragment key={id}>
+          {id === "highlights" ? sections[id] : <SectionReveal>{sections[id]}</SectionReveal>}
+        </Fragment>
       ))}
       <JsonLd
         data={homeGraph(siteIdentity(locale, dictionary.club.name), {

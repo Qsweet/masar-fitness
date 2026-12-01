@@ -1,0 +1,65 @@
+/* كشف الأقسام السلس عند التمرير (60fps GPU-composited) + شريط التقدم الذهبي الرفيع في أعلى الصفحة. */
+.reveal {
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.hidden {
+  opacity: 0;
+  transform: translateY(1.35rem);
+}
+
+.shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .hidden,
+  .shown {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+}
+
+/* شريط التقدم الذهبي الرفيع جداً في أعلى الشاشة — يعمل بـ CSS Scroll Timeline بدون JavaScript */
+.scrollBar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scrollBar {
+      display: block;
+      position: fixed;
+      top: 0;
+      inset-inline: 0;
+      z-index: 40;
+      height: 2px;
+      background: linear-gradient(90deg, var(--yellow) 0%, var(--yellow-hover) 100%);
+      transform-origin: right center;
+      transform: scaleX(0);
+      pointer-events: none;
+      animation: scrollProgress linear both;
+      animation-timeline: scroll(root);
+    }
+
+    .scrollBar:dir(ltr) {
+      transform-origin: left center;
+    }
+  }
+}
+
+@keyframes scrollProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

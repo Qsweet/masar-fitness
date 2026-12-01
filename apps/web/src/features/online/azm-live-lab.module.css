@@ -138,15 +138,61 @@
   position: relative;
   overflow: hidden;
   display: grid;
-  justify-items: center;
-  gap: 0.85rem;
-  padding: 1.25rem;
-  border: 1px solid var(--mo-line);
-  border-radius: 1.25rem;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid rgb(245 197 24 / 24%);
+  border-radius: 1.35rem;
   background:
-    linear-gradient(rgb(56 189 248 / 5%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(56 189 248 / 5%) 1px, transparent 1px), #07090d;
-  background-size: 22px 22px;
+    radial-gradient(circle at 50% 44%, rgb(56 189 248 / 9%) 0%, transparent 58%),
+    linear-gradient(180deg, #06080d 0%, #020305 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 24px 60px -24px rgb(0 0 0 / 85%);
+}
+
+.scanHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.scanBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #e2e8f0;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: var(--weight-heading);
+}
+
+.scanLiveDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: var(--radius-pill);
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+}
+
+.scanViewport {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 18.5rem;
+  margin-inline: auto;
+  aspect-ratio: 3 / 4;
+  border-radius: 1rem;
+  background: #020305;
+}
+
+.scanImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  filter: contrast(1.06) brightness(1.04);
 }
 
 .scanLine {
@@ -154,48 +200,135 @@
   inset-inline: 0;
   top: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #38bdf8, #f5c518, transparent);
-  opacity: 0.7;
-  animation: labScan 4.2s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent 5%, #38bdf8 38%, #f5c518 62%, transparent 95%);
+  box-shadow: 0 0 18px rgb(56 189 248 / 75%);
+  opacity: 0.85;
+  pointer-events: none;
+  animation: labScan 4.6s ease-in-out infinite;
 }
 
-.figureSvg {
-  width: min(100%, 11.5rem);
-  height: auto;
-  display: block;
-}
-
-.skeletonStroke {
-  stroke: rgb(255 255 255 / 34%);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
-.zoneBase {
-  stroke-width: 1.8;
+.hotspot {
+  position: absolute;
+  left: 50%;
+  border-radius: var(--radius-pill);
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  pointer-events: none;
   transition:
-    fill 280ms var(--ease),
-    stroke 280ms var(--ease);
+    opacity 320ms var(--ease),
+    transform 320ms var(--ease),
+    background 320ms var(--ease);
 }
 
-.zonePrimary {
-  fill: rgb(245 197 24 / 36%);
-  stroke: #f5c518;
+.hotspot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: var(--radius-pill);
+  transform: translate(-50%, -50%);
 }
 
-.zoneSecondary {
-  fill: rgb(56 189 248 / 26%);
-  stroke: #38bdf8;
+.hotspotUpper {
+  top: 30%;
+  width: 58%;
+  height: 18%;
 }
 
-.zoneIdle {
-  fill: rgb(255 255 255 / 6%);
-  stroke: rgb(255 255 255 / 20%);
+.hotspotCore {
+  top: 45%;
+  width: 34%;
+  height: 16%;
+}
+
+.hotspotPosterior {
+  top: 56%;
+  width: 38%;
+  height: 12%;
+}
+
+.hotspotQuads {
+  top: 69%;
+  width: 46%;
+  height: 20%;
+}
+
+.hotspotPrimary {
+  opacity: 1;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(245 197 24 / 62%) 0%,
+    rgb(245 197 24 / 22%) 46%,
+    transparent 74%
+  );
+}
+
+.hotspotPrimary::after {
+  border: 1.5px solid #f5c518;
+  background: rgb(245 197 24 / 85%);
+  box-shadow: 0 0 14px #f5c518;
+}
+
+.hotspotSecondary {
+  opacity: 0.9;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(56 189 248 / 52%) 0%,
+    rgb(56 189 248 / 18%) 48%,
+    transparent 74%
+  );
+}
+
+.hotspotSecondary::after {
+  border: 1.5px solid #38bdf8;
+  background: rgb(56 189 248 / 80%);
+  box-shadow: 0 0 12px #38bdf8;
+}
+
+.hotspotIdle {
+  opacity: 0;
+}
+
+.zoneChips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.zoneChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 0.65rem;
+  background: rgb(255 255 255 / 4%);
+  color: #cbd5e1;
+  font-size: 0.875rem;
+  font-weight: var(--weight-medium);
+  transition:
+    border-color 240ms var(--ease),
+    background-color 240ms var(--ease),
+    color 240ms var(--ease);
+}
+
+.chipPrimary {
+  border-color: rgb(245 197 24 / 52%);
+  background: rgb(245 197 24 / 14%);
+  color: #fde047;
+}
+
+.chipSecondary {
+  border-color: rgb(56 189 248 / 46%);
+  background: rgb(56 189 248 / 12%);
+  color: #7dd3fc;
 }
 
 .legend {
   display: flex;
-  gap: 1rem;
+  gap: 0.75rem;
   color: #cbd5e1;
   font-size: 0.875rem;
 }
@@ -322,10 +455,10 @@
 @keyframes labScan {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(1rem);
   }
   50% {
-    transform: translateY(15.5rem);
+    transform: translateY(22.5rem);
   }
 }
 

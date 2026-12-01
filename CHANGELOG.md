@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.3.2] — 2026-12-01 (AZM 3D LiDAR Holographic Bio-Scan Upgrade)
+
+### Changed
+- **Upgraded `AzmLiveLab` Anatomical Scanner (`public/online/azm-lab-scan.jpg`, `azm-live-lab.tsx`, `azm-live-lab-data.ts`, `azm-live-lab.module.css`):** Replaced the geometric SVG figure with a studio-grade **3D LiDAR holographic athletic body scan**, volumetric `mix-blend-mode: screen` muscle activation hotspots (Gold primary / Ice-Cyan secondary), live targeting reticles, animated vertical LiDAR laser scan sweep, and interactive anatomical zone telemetry chips.
+
+---
+
 ## [2.3.1] — 2026-12-01 (Production Build Fix, Mobile Zero-Overflow Header & High-Contrast Burger Menu)
 
 ### Fixed

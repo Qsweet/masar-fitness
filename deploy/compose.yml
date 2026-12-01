@@ -50,9 +50,15 @@ services:
       PAYMENTS_PUBLIC_SANDBOX: ${PAYMENTS_PUBLIC_SANDBOX:-}
       # لوحة التحكم مغلقة (404) ما لم يُكتب مفتاحها في deploy/.env على الخادم (docs/DEPLOYMENT.md)
       ADMIN_SECRET_KEY: ${ADMIN_SECRET_KEY:-}
-      # منظومة عَزْم الرقمي (/online): مفتاح التشفير (64 hex) ووضع المعاينة
+      # منظومة عَزْم الرقمي (/online): التفعيل والبيع والبريد ومفتاح التشفير (64 hex) ووضع المعاينة
+      ONLINE_ENABLED: ${ONLINE_ENABLED:-}
+      ONLINE_SALES_ENABLED: ${ONLINE_SALES_ENABLED:-}
+      ONLINE_MAIL_URL: ${ONLINE_MAIL_URL:-}
+      ONLINE_MAIL_TOKEN: ${ONLINE_MAIL_TOKEN:-}
+      ONLINE_SUPPORT_EMAIL: ${ONLINE_SUPPORT_EMAIL:-}
       ONLINE_PREVIEW: ${ONLINE_PREVIEW:-}
       ONLINE_DATA_KEY: ${ONLINE_DATA_KEY:-}
+      DB_POOL_MAX: ${DB_POOL_MAX:-20}
       # مكتبة الصور على وحدة media-data (docs/ADMIN_A3_SLIDER.md §6.4). الرفع مطفأ ما لم يُكتب
       # MEDIA_UPLOADS=yes في deploy/.env. BACKUP_CONFIGURED قديم: سجل النسخ الآلي يغني عنه (docs/BACKUP.md §9)
       MEDIA_DIR: /var/lib/masar/media
@@ -80,10 +86,17 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on:
-      - app
+      app:
+        condition: service_healthy
     ports:
       - "80:80"
       - "443:443"
+      - "443:443/udp"
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     environment:
       SITE_HOST: ${SITE_HOST:?SITE_HOST is required}
     volumes:

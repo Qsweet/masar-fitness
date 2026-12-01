@@ -9,34 +9,47 @@ import styles from "./payment-method-picker.module.css";
 
 type PaymentMethodKey = "mada" | "applePay" | "tabby" | "tamara";
 
-const METHODS: readonly {
+interface MethodMeta {
   readonly key: PaymentMethodKey;
-  readonly hint: string;
-  readonly note: string;
+  readonly hintAr: string;
+  readonly hintEn: string;
+  readonly noteAr: string;
+  readonly noteEn: string;
   readonly logo: () => ReactElement;
-}[] = [
+}
+
+const METHODS: readonly MethodMeta[] = [
   {
     key: "mada",
-    hint: "مدى، فيزا، أو ماستركارد — خصم فوري آمن",
-    note: "تُدخَل بيانات البطاقة في صفحة بوابة الدفع المشفّرة مباشرة دون حفظها لدينا.",
+    hintAr: "مدى، فيزا، أو ماستركارد — دفع فوري عبر بوابة الدفع المعتمدة",
+    hintEn: "mada, Visa, or Mastercard — instant hosted gateway payment",
+    noteAr: "تُدخَل بيانات البطاقة مباشرة على صفحة بوابة الدفع المشفّرة دون حفظها لدينا.",
+    noteEn:
+      "Card details are entered directly on the encrypted payment gateway and never stored here.",
     logo: MadaLogo,
   },
   {
     key: "applePay",
-    hint: "دفع سريع بلمسة واحدة عبر Safari أو أجهزة Apple",
-    note: "لا حاجة لإدخال أرقام البطاقة — تأكيد فوري عبر Face ID أو Touch ID.",
+    hintAr: "دفع سريع بلمسة واحدة عبر Safari أو أجهزة Apple المدعومة",
+    hintEn: "Fast one-tap checkout on Safari and supported Apple devices",
+    noteAr: "تأكيد فوري عبر Face ID أو Touch ID من خلال بوابة الدفع المعتمدة.",
+    noteEn: "Instant confirmation with Face ID or Touch ID via the hosted payment gateway.",
     logo: ApplePayLogo,
   },
   {
     key: "tabby",
-    hint: "قسّم المبلغ على 4 دفعات شهرية بدون فوائد أو رسوم",
-    note: "ادفع 25% فقط اليوم، والباقي على 3 دفعات شهرية ميسّرة بدون فوائد.",
+    hintAr: "تقسيط عبر تابي (يخضع لموافقة وشروط المزوّد عند التفعيل)",
+    hintEn: "Split payments with Tabby (subject to provider eligibility & terms)",
+    noteAr: "خيارات التقسيط متاحة وفق شروط الأهلية والموافقة المعتمدة من مزوّد الخدمة.",
+    noteEn: "Instalment options apply subject to Tabby eligibility approval and terms.",
     logo: TabbyLogo,
   },
   {
     key: "tamara",
-    hint: "اشتر الآن وادفع لاحقاً على 4 دفعات متوافقة مع الشريعة",
-    note: "موافقة فورية في ثوانٍ مع تفعيل عضويتك بالكامل من اليوم الأول.",
+    hintAr: "تقسيط عبر تمارا (يخضع لموافقة وشروط المزوّد عند التفعيل)",
+    hintEn: "Split payments with Tamara (subject to provider eligibility & terms)",
+    noteAr: "خيارات التقسيط متاحة وفق شروط الأهلية والموافقة المعتمدة من مزوّد الخدمة.",
+    noteEn: "Instalment options apply subject to Tamara eligibility approval and terms.",
     logo: TamaraLogo,
   },
 ];
@@ -45,12 +58,17 @@ interface PaymentMethodPickerProps {
   readonly labels: Dictionary["paymentSelector"];
 }
 
+function isArabicLabel(text: string): boolean {
+  return /[\u0600-\u06FF]/u.test(text);
+}
+
 /**
- * قائمة اختيار وسيلة الدفع بأسلوب Stripe / Amazon Checkout: صفوف أفقية واضحة
- * بشعارات رسمية متناسقة (مدى + Visa/Mastercard، Apple Pay، تابي، تمارا).
+ * قائمة اختيار وسيلة الدفع بأسلوب Stripe / Amazon Checkout: ثنائية اللغة (عربي/إنجليزي)،
+ * بشعارات متجهة رسمية وإفصاحات دقيقة متوافقة مع أنظمة التجارة الإلكترونية وساما.
  */
 export function PaymentMethodPicker({ labels }: PaymentMethodPickerProps) {
   const [selected, setSelected] = useState<PaymentMethodKey>("mada");
+  const arabic = isArabicLabel(labels.title);
   return (
     <section className={styles.panel} aria-labelledby="payment-method-heading">
       <div className={styles.headRow}>
@@ -64,13 +82,15 @@ export function PaymentMethodPicker({ labels }: PaymentMethodPickerProps) {
         </div>
         <span className={styles.pciTag}>
           <Icon name="lock" />
-          <span>SSL · PCI-DSS</span>
+          <span dir="ltr">TLS 1.3 · Hosted Gateway</span>
         </span>
       </div>
 
       <div className={styles.list} role="radiogroup" aria-label={labels.title}>
-        {METHODS.map(({ key, hint, note, logo: BrandLogo }) => {
+        {METHODS.map(({ key, hintAr, hintEn, noteAr, noteEn, logo: BrandLogo }) => {
           const active = key === selected;
+          const hint = arabic ? hintAr : hintEn;
+          const note = arabic ? noteAr : noteEn;
           return (
             <button
               key={key}

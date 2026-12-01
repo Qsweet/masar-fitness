@@ -1,12 +1,12 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getDb } from "../db";
 import { getEnv } from "../env";
+import { onlineEnabled } from "./config";
 import { digestToken, randomToken } from "./vault";
 
-const SESSION = "masar_online_session";
-const PURCHASE = "masar_online_purchase";
 const VALID_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
 export const CLAIM_MINUTES = 15;
 const SESSION_HOURS = 12;
@@ -16,6 +16,18 @@ const MS_PER_SECOND = 1000;
 const SESSION_SECONDS = SESSION_HOURS * SECONDS_PER_HOUR;
 const SESSION_MS = SESSION_SECONDS * MS_PER_SECOND;
 const ACTIVE_STATES = ["fulfilled", "paid", "partially_refunded"] as const;
+
+function isSecureOrigin(): boolean {
+  return getEnv().SITE_URL.startsWith("https:");
+}
+
+function sessionCookieName(): string {
+  return isSecureOrigin() ? "__Host-masar_online_session" : "masar_online_session";
+}
+
+function purchaseCookieName(): string {
+  return isSecureOrigin() ? "__Host-masar_online_purchase" : "masar_online_purchase";
+}
 
 function activeAt(now: Date) {
   return {
@@ -28,7 +40,7 @@ function activeAt(now: Date) {
 function cookieOptions(seconds: number) {
   return {
     httpOnly: true,
-    secure: getEnv().SITE_URL.startsWith("https:"),
+    secure: isSecureOrigin(),
     sameSite: "lax" as const,
     path: "/",
     maxAge: seconds,
@@ -36,11 +48,11 @@ function cookieOptions(seconds: number) {
 }
 
 export async function setPurchase(token: string) {
-  (await cookies()).set(PURCHASE, token, cookieOptions(SESSION_SECONDS));
+  (await cookies()).set(purchaseCookieName(), token, cookieOptions(SESSION_SECONDS));
 }
 
 export async function readPurchase() {
-  const token = (await cookies()).get(PURCHASE)?.value;
+  const token = (await cookies()).get(purchaseCookieName())?.value;
   if (!token || !VALID_TOKEN.test(token)) return null;
   return getDb().digitalEnrollment.findFirst({
     where: { order: { publicToken: token } },
@@ -55,7 +67,7 @@ function sessionData(orderId: string, digest: string) {
 export async function setPreviewSession(orderId: string) {
   const token = randomToken();
   await getDb().digitalAuthProof.create({ data: sessionData(orderId, digestToken(token)) });
-  (await cookies()).set(SESSION, token, cookieOptions(SESSION_SECONDS));
+  (await cookies()).set(sessionCookieName(), token, cookieOptions(SESSION_SECONDS));
 }
 
 export async function claimSession(token: string): Promise<boolean> {
@@ -82,32 +94,39 @@ export async function claimSession(token: string): Promise<boolean> {
     await tx.digitalAuthProof.create({ data: sessionData(claim.orderId, digestToken(session)) });
     return true;
   });
-  if (linked) (await cookies()).set(SESSION, session, cookieOptions(SESSION_SECONDS));
+  if (linked) (await cookies()).set(sessionCookieName(), session, cookieOptions(SESSION_SECONDS));
   return linked;
 }
 
 export async function issueClaim(email: string) {
   const now = new Date();
   const enrollment = await getDb().digitalEnrollment.findFirst({
-    where: { email, ...activeAt(now) },
+    where: { email: email.trim().toLowerCase(), ...activeAt(now) },
     orderBy: { grantedAt: "desc" },
     select: { orderId: true },
   });
   if (!enrollment) return null;
   const token = randomToken();
-  await getDb().digitalAuthProof.create({
-    data: {
-      digest: digestToken(token),
-      orderId: enrollment.orderId,
-      purpose: "claim",
-      expiresAt: new Date(now.getTime() + CLAIM_MINUTES * MINUTE_MS),
-    },
-  });
+  await getDb().$transaction([
+    getDb().digitalAuthProof.updateMany({
+      where: { orderId: enrollment.orderId, purpose: "claim", consumedAt: null },
+      data: { consumedAt: now },
+    }),
+    getDb().digitalAuthProof.create({
+      data: {
+        digest: digestToken(token),
+        orderId: enrollment.orderId,
+        purpose: "claim",
+        expiresAt: new Date(now.getTime() + CLAIM_MINUTES * MINUTE_MS),
+      },
+    }),
+  ]);
   return token;
 }
 
-export async function currentEnrollment() {
-  const token = (await cookies()).get(SESSION)?.value;
+/** استعلام الاشتراك النشط مع memoization عبر React cache() لمنع تكرار الانضمام الرباعي في نفس الطلب. */
+export const currentEnrollment = cache(async () => {
+  const token = (await cookies()).get(sessionCookieName())?.value;
   if (!token || !VALID_TOKEN.test(token)) return null;
   const now = new Date();
   const proof = await getDb().digitalAuthProof.findFirst({
@@ -128,20 +147,23 @@ export async function currentEnrollment() {
     },
   });
   return proof?.enrollment ?? null;
-}
+});
 
+/** حارس إلزامي لكل صفحة وإجراء محمي في عَزْم: يغلق المسار تلقائياً عند إيقاف ONLINE_ENABLED. */
 export async function requireEnrollment() {
+  if (!onlineEnabled()) notFound();
   return (await currentEnrollment()) ?? redirect("/online/sign-in");
 }
 
 export async function clearSession() {
   const jar = await cookies();
-  const token = jar.get(SESSION)?.value;
+  const name = sessionCookieName();
+  const token = jar.get(name)?.value;
   if (token && VALID_TOKEN.test(token)) {
     await getDb().digitalAuthProof.deleteMany({
       where: { digest: digestToken(token), purpose: "session" },
     });
   }
-  jar.delete(SESSION);
-  jar.delete(PURCHASE);
+  jar.delete(name);
+  jar.delete(purchaseCookieName());
 }

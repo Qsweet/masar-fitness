@@ -24,9 +24,16 @@ const SECURITY_HEADERS = [
  */
 const NON_REWRITTEN_PREFIXES = [...LOCALES, "api", "admin", "sitemaps"].join("|");
 
+const ONLINE_CAMERA_HEADERS = [
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
   // الحزم الداخلية تُصدَّر كمصدر TypeScript وتُترجَم هنا
   transpilePackages: ["@masar/db", "@masar/domain", "@masar/payments", "@masar/tracking"],
   // العنوان والوصف في <head> قبل الجسم لكل زائر وزاحف (القرار 72): منذ صار الوصف يُقرأ من المحتوى
@@ -34,7 +41,11 @@ const nextConfig: NextConfig = {
   // ومعاينات الروابط التي لا تنفّذ JavaScript وليست في قائمته الافتراضية
   htmlLimitedBots: /.*/,
   headers() {
-    return Promise.resolve([{ source: "/:path*", headers: SECURITY_HEADERS }]);
+    return Promise.resolve([
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      { source: "/online/:path*", headers: ONLINE_CAMERA_HEADERS },
+      { source: "/:locale(ar|en)/online/:path*", headers: ONLINE_CAMERA_HEADERS },
+    ]);
   },
   // رابط واحد معتمد لكل صفحة عربية: البادئة ‎/ar تُحوَّل تحويلًا دائمًا إلى الرابط بلا بادئة
   redirects() {

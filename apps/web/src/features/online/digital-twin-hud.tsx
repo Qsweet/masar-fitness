@@ -15,10 +15,6 @@ const MAX_LOAD = 1000;
 const FULL_PERCENT = 100;
 const SEGMENT_COUNT = 5;
 const SEGMENT_INDICES = Array.from({ length: SEGMENT_COUNT }, (_, idx) => idx + 1);
-const BASE_HR = 112;
-const HR_LOAD_DIVISOR = 24;
-const CAL_PER_SET = 42;
-const BASE_CAL = 280;
 
 const LOAD_LABELS: Record<LoadBand, string> = {
   low: "منخفض",
@@ -39,18 +35,16 @@ function TelemetryColumn({
   readonly metrics: DigitalTwinMetrics;
   readonly todaySetsCount: number;
 }) {
-  const estHr = Math.round(BASE_HR + metrics.acuteLoad / HR_LOAD_DIVISOR);
-  const estCalories = BASE_CAL + todaySetsCount * CAL_PER_SET;
   const rows: readonly {
     readonly icon: IconName;
     readonly label: string;
     readonly val: string;
     readonly gold?: boolean;
   }[] = [
-    { icon: "flame", label: "النبض التقديري", val: `${String(estHr)} bpm` },
+    { icon: "flame", label: "حمل التمرين الحالي", val: `${String(metrics.acuteLoad)} نقطة` },
     { icon: "dumbbell", label: "جولات اليوم", val: `${String(todaySetsCount)} جولة`, gold: true },
     { icon: "chart", label: "أثر التدريب", val: `${String(metrics.trainingImpact)} / 5` },
-    { icon: "spark", label: "السعرات التقديرية", val: `${String(estCalories)} kcal`, gold: true },
+    { icon: "spark", label: "مؤشر الجاهزية", val: `${String(metrics.recoveryScore)}%`, gold: true },
     { icon: "clock", label: "ساعات النوم", val: `${String(metrics.sleepHours)} س` },
   ];
   return (
@@ -123,7 +117,7 @@ function TwinStage({
       <div className={styles.stageFooter}>
         <span className={styles.livePill}>
           <span className={styles.liveDot} aria-hidden="true" />
-          <span>مزامنة حية · {todaySetsCount} جولات اليوم</span>
+          <span>تحديث فوري · {todaySetsCount} جولات اليوم</span>
         </span>
         {sessionTitle !== undefined && <span className={styles.focusTag}>{sessionTitle}</span>}
       </div>
@@ -202,8 +196,8 @@ function RecoveryHudPanel({ metrics }: { readonly metrics: DigitalTwinMetrics })
       </div>
       <div className={styles.statList}>
         <div className={styles.statRow}>
-          <span className={styles.statLabel}>توازن الاستشفاء (HRV)</span>
-          <span className={styles.bandGreen}>متوازن</span>
+          <span className={styles.statLabel}>حالة التعافي اليومي</span>
+          <span className={styles.bandGreen}>{RECOVERY_LABELS[metrics.recoveryBand]}</span>
         </div>
         <div className={styles.hrvTrack} aria-hidden="true">
           <span className={styles.hrvThumb} />

@@ -9,16 +9,18 @@
   height: 3.5rem;
   border-radius: var(--radius-pill);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   font-size: 1.35rem;
   box-shadow: var(--glow);
   transition: transform var(--press) var(--ease);
 }
 
-/* على الهاتف: واتساب في شريط التبويب بدله */
+/* على الهاتف: يطفو زر واتساب بوضوح فوق شريط التبويب السفلي بلا اختفاء */
 @media (width < 48rem) {
   .besideBar {
-    display: none;
+    bottom: calc(var(--tabbar-height) + 0.9rem + env(safe-area-inset-bottom, 0px));
+    width: 3.15rem;
+    height: 3.15rem;
   }
 }
 

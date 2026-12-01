@@ -29,6 +29,12 @@ function useLocalCamera() {
   const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
+    if (cameraOn && videoRef.current !== null && streamRef.current !== null) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [cameraOn]);
+
+  useEffect(() => {
     return () => {
       streamRef.current?.getTracks().forEach((track) => {
         track.stop();
@@ -50,9 +56,6 @@ function useLocalCamera() {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
       streamRef.current = stream;
       setCameraOn(true);
-      if (videoRef.current !== null) {
-        videoRef.current.srcObject = stream;
-      }
     } catch {
       setCameraError(true);
     }

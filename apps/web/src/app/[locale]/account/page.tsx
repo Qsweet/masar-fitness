@@ -6,12 +6,10 @@ import { PageShell } from "@/components/page-shell";
 import { ACCOUNT_PATH, ROUTES } from "@/config/routes";
 import { whatsappUrl } from "@/content/site/club-links";
 import { isLocale, localizedPath } from "@/i18n/locales";
+import { DEMO_MEMBER_PHONE } from "@/server/account/actions";
 import { loadMemberSnapshot } from "@/server/account/lookup";
 import { getMembershipPlans } from "@/server/catalog";
 import { getSiteContent } from "@/server/content/site-content";
-
-/** رقم الجوال التجريبي المبذور في قاعدة التطوير فقط (`seed:demo-member`). */
-const DEMO_MEMBER_PHONE = "0550123456";
 
 export async function generateMetadata({
   params,
@@ -27,8 +25,11 @@ export async function generateMetadata({
   };
 }
 
-/** صفحة حساب المشترك (/account): غير مفهرسة، تعرض بيانات العضو الحقيقية من قاعدة البيانات. */
+/** صفحة حساب المشترك (/account): مغلقة في الإنتاج العام حتى تفعيل OTP، وتعرض الحساب التجريبي في المعاينة فقط. */
 export default async function AccountPage({ params }: PageProps<"/[locale]/account">) {
+  if (process.env.SITE_INDEXABLE === "true") {
+    notFound();
+  }
   const { locale } = await params;
   if (!isLocale(locale)) {
     notFound();

@@ -1,5 +1,6 @@
 "use server";
 
+import { staffActor } from "@masar/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -15,6 +16,7 @@ const WATER_MAX = 24;
 const PROTEIN_MIN = 40;
 const PROTEIN_MAX = 350;
 const REPLY_MAX_LEN = 1500;
+const CONTENT_JSON_MAX_BYTES = 100_000;
 
 const replySchema = z.object({
   caseId: z.uuid(),
@@ -27,7 +29,7 @@ const offerUpdateSchema = z.object({
   accessDays: z.coerce.number().int().min(ACCESS_MIN_DAYS).max(ACCESS_MAX_DAYS),
   waterCups: z.coerce.number().int().min(WATER_MIN).max(WATER_MAX),
   proteinGrams: z.coerce.number().int().min(PROTEIN_MIN).max(PROTEIN_MAX),
-  contentJson: z.string().min(2),
+  contentJson: z.string().min(2).max(CONTENT_JSON_MAX_BYTES),
 });
 
 function readStr(formData: FormData, key: string): string {
@@ -39,7 +41,7 @@ function readStr(formData: FormData, key: string): string {
  * رد المدرب/المشرف على تذكرة مشترك عَزْم مع فحص ملكية النادي وتسجيل التدقيق (AuditLog).
  */
 export async function replySupportCaseAction(formData: FormData): Promise<void> {
-  const { staff } = await requireStaff("customers.read");
+  const { staff } = await requireStaff("catalog.write");
   const parsed = replySchema.safeParse({
     caseId: readStr(formData, "caseId"),
     answer: readStr(formData, "answer"),
@@ -73,7 +75,7 @@ export async function replySupportCaseAction(formData: FormData): Promise<void> 
         action: "online.case.replied",
         fromState: existing.status,
         toState: parsed.data.status,
-        actor: staff.email,
+        actor: staffActor(staff.id),
         data: { staffId: staff.id },
         createdAt: now,
       },
@@ -131,10 +133,8 @@ export async function updateDigitalOfferContentAction(formData: FormData): Promi
     db.digitalOffer.update({
       where: { versionId: existing.versionId },
       data: {
-        accessDays: parsed.data.accessDays,
         content: nextContent,
         approvedById: staff.id,
-        approvedAt: now,
       },
     }),
     db.auditLog.create({
@@ -143,8 +143,12 @@ export async function updateDigitalOfferContentAction(formData: FormData): Promi
         entityType: "digital_offer",
         entityId: existing.versionId,
         action: "online.offer.updated",
-        actor: staff.email,
-        data: { staffId: staff.id, accessDays: parsed.data.accessDays },
+        actor: staffActor(staff.id),
+        data: {
+          staffId: staff.id,
+          waterCups: parsed.data.waterCups,
+          proteinGrams: parsed.data.proteinGrams,
+        },
         createdAt: now,
       },
     }),

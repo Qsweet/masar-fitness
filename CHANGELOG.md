@@ -5,6 +5,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.1.0] — 2026-12-01 (Sprint 0 Unicorn Hardening, UX Polish & Full Architecture ADR)
+
+### Added
+- **Engineering Architecture Decision Record ([docs/engineering/SPRINT_0_HARDENING_ADR.md](docs/engineering/SPRINT_0_HARDENING_ADR.md)):** Full line-by-line technical reference covering every security, database, CAPI, UX, and DevOps invariant for onboarding and audit teams.
+- **Database Migration `#36` (`20261215090000_sprint0_db_hardening`):**
+  - Updated `protect_digital_offer()` trigger so commercial contract fields (`version_id`, `access_days`, `terms_version`, `approved_at`) remain strictly immutable while active club staff can safely update editorial `content` JSONB from `/admin/online/programs`.
+  - Added 9 composite & partial PostgreSQL indexes (`digital_delivery_pending_idx`, `digital_support_cases_status_created_idx`, `digital_enrollments_version_idx`, `digital_enrollments_terms_accepted_idx`, `digital_enrollments_expires_idx`, `orders_club_status_created_idx`, `audit_logs_club_action_created_idx`, `staff_sessions_expires_idx`, `payment_incidents_open_idx`).
+- **Signature Kinetic Duotone Icons & Symmetric Bento Grids:**
+  - Bespoke 60fps GPU-only kinetic duotone icons for the 5-pillar Trust Bar (`highlight-icons.tsx`) and symmetric `3×2` In-Club Facilities grid (`facility-icons.tsx`, `facility-list.tsx`).
+- **Unified Official Vector SVG Payment Badges (`payment-logos.tsx`, `payment-logos.module.css`):**
+  - Standardized Footer, Checkout, and Cart onto official vector SVGs (`mada.svg`, official Visa path, 3-path Mastercard, zero-double-box Apple Pay paths, `tabby.svg`, `tamara.svg`, and dark-glass Bank Transfer badge).
+- **Root `.gitattributes`:** Enforced LF line endings for `*.sh`, `Dockerfile`, and `*.sql` across Windows/Linux workflows.
+- **AZM Editorial Hero (`public/online/azm-hero-pro.jpg`):** Upgraded `/online` landing hero visual with frosted glass caption and smooth responsive framing.
+
+### Security & Compliance
+- **Locked down `/account` PII exposure (`SEC-01`):** Gated `/account` (`404` when `SITE_INDEXABLE=true`) and restricted preview `lookupMemberAction` strictly to `DEMO_MEMBER_PHONE` until SMS/WhatsApp OTP ships.
+- **Hardened AZM Auth & Preview Guards (`SEC-02`):** Blocked `onlinePreview()` when `ONLINE_SALES_ENABLED=yes`; enforced `onlineEnabled()` in `requireEnrollment()`; wrapped `currentEnrollment()` in React `cache()`; upgraded HTTPS AZM cookies to `__Host-`; revoked prior unused claim tokens on `issueClaim()`.
+- **Fixed Admin RBAC & Audit Normalization (`SEC-03`):** Upgraded `replySupportCaseAction` from `customers.read` to `catalog.write`, capped `contentJson` at `100,000` bytes, and normalized `audit_logs.actor` to `staffActor(staff.id)`.
+- **Transparent Telemetry & 18+ Alignment (`PDPL-01`):** Replaced static fabricated HR (`112+ bpm`) and hardcoded `HRV: متوازن` in `DigitalTwinHud` with real logged workload & dynamic recovery status; raised `MASAR FIT AI` `MIN_AGE` to `18`; removed internal `(AZM-09)` code from customer copy; made `PaymentMethodPicker` fully bilingual (`ar`/`en`) with SAMA-compliant BNPL disclosures.
+
+### Fixed
+- **CI AST Guard (`QA-01`):** Removed `"use client"` dictionary import from `FoodPicker`, passing `FoodPickerCopy` from Server Component `survey-fields.tsx` (`content-consumers.test.ts` restored to `830/830`).
+- **AZM PoseCoach Camera (`WEB-01`):** Allowed `Permissions-Policy: camera=(self)` strictly on `/online/:path*` and bound `videoRef.current.srcObject` in `useEffect([cameraOn])`.
+- **AZM Server-Side CAPI Blindspot (`CAPI-01`):** Wired `stampOrderTracking()` into `buyOnline()` and enforced global payment-start throttling in `startOnlinePayment()`.
+- **SEO & Broken Links (`SEO-01`):** Enabled dynamic `generateMetadata` on `/online` (indexable public storefront when `SITE_INDEXABLE=true`), pointed header AZM link to canonical `/online` (fixing `/en/online` 404), and fixed `/contact` fallback to `/#contact`.
+- **Mobile Hero, Arabic Typography & Light Mode (`UX-01`):** Fixed mobile Hero athlete portrait cropping (`60svh`, `object-position: 26% 14%`), eliminated Arabic Hamza/descender line collisions site-wide (`line-height: 1.36–1.42`, `row-gap: 0.22em`), added `viewportFit: "cover"` + `overflow-x: clip`, fixed `CtaBand` & `ChatButton` Light Mode contrast, and restored mobile WhatsApp floating access.
+- **DevOps Production Readiness (`DEVOPS-01`):** Forwarded all `ONLINE_*` & `DB_POOL_MAX` env vars in `deploy/compose.yml`, added `caddy` `service_healthy` dependency + HTTP/3 + log rotation, tuned `packages/db/src/client.ts` `pg.Pool` timeouts, and upgraded `deploy/update.sh` with `masar-app:previous` image preservation, pre-migration backup hook, and 60s healthcheck verification.
+
+---
+
 ## [2.0.0] — 2026-12-01
 
 ### Added

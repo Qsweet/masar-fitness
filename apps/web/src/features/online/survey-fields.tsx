@@ -1,8 +1,22 @@
 import { surveyText } from "@/i18n/dictionaries/online-ar";
+import { surveyFlowCopy } from "@/i18n/dictionaries/survey-flow-ar";
 import type { FoodOption } from "./food-catalog";
-import { FoodPicker } from "./food-picker";
+import { FoodPicker, type FoodPickerCopy } from "./food-picker";
 import { multipleQuestions, timeQuestions, type Answers, type QuestionKey } from "./model";
 import { stageAnswerName } from "./survey-flow";
+
+const FOOD_PICKER_COPY: FoodPickerCopy = {
+  search: surveyFlowCopy.search,
+  searchHint: surveyFlowCopy.searchHint,
+  categories: surveyFlowCopy.categories,
+  allFoods: surveyFlowCopy.allFoods,
+  selected: surveyFlowCopy.selected,
+  remove: surveyFlowCopy.remove,
+  otherAvoid: surveyFlowCopy.otherAvoid,
+  excludeHelp: surveyFlowCopy.excludeHelp,
+  favoritesHelp: surveyFlowCopy.favoritesHelp,
+  noResults: surveyFlowCopy.noResults,
+};
 
 interface SurveyFieldProps {
   readonly question: QuestionKey;
@@ -54,6 +68,7 @@ export function SurveyField({ question, answer, food }: SurveyFieldProps) {
           question={question}
           initial={Array.isArray(answer) ? answer : []}
           options={food}
+          copy={FOOD_PICKER_COPY}
         />
       ) : (
         <ChoiceAnswers question={question} answer={answer} />

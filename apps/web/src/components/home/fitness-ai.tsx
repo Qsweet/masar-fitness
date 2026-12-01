@@ -19,7 +19,7 @@ const DEFAULT_WEIGHT_KG = 80;
 const DEFAULT_HEIGHT_CM = 175;
 const DEFAULT_GOAL: FitnessGoal = "weight_loss";
 
-const MIN_AGE = 14;
+const MIN_AGE = 18;
 const MAX_AGE = 90;
 const MIN_WEIGHT = 30;
 const MAX_WEIGHT = 250;

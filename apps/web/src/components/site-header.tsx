@@ -36,7 +36,7 @@ function navLinks({ locale, showBlog, dictionary }: NavProps) {
   return [
     { href: home, label: nav.home },
     { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships },
-    { href: localizedPath(locale, ONLINE_PATH), label: nav.online },
+    { href: ONLINE_PATH, label: nav.online },
     { href: `${home}#facilities`, label: nav.facilities },
     { href: `${home}#services`, label: nav.services },
     ...(showBlog ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav }] : []),

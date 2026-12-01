@@ -15,7 +15,8 @@ export function onlinePreview(): boolean {
     !ALLOWED_PREVIEW_DBS.has(db.pathname) ||
     !ALLOWED_PREVIEW_HOSTS.has(db.hostname) ||
     env.PAYMENTS.mode !== "off" ||
-    process.env.SITE_INDEXABLE === "true"
+    process.env.SITE_INDEXABLE === "true" ||
+    process.env.ONLINE_SALES_ENABLED === "yes"
   ) {
     throw new Error("Invalid isolated online preview configuration");
   }

@@ -1,4 +1,9 @@
 .band {
+  --ink: #09090b;
+  --white: #ffffff;
+  --grey-on-ink: #d4d4d8;
+  --yellow: #f5c518;
+  --yellow-hover: #ffd335;
   position: relative;
   isolation: isolate;
   padding-block: clamp(5rem, 10vw, 8rem);
@@ -60,10 +65,10 @@
 }
 
 .title {
-  font-size: clamp(2.25rem, 3vw + 1.5rem, 3.75rem);
+  font-size: clamp(2rem, 3vw + 1.35rem, 3.75rem);
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
-  line-height: 1.2;
+  line-height: 1.35;
 }
 
 .lead {

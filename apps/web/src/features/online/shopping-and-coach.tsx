@@ -6,19 +6,44 @@ import type { SupportCaseItem } from "@/server/online/engagement";
 import { submitCoachQuestionAction } from "@/server/online/engagement-actions";
 import styles from "./shopping-and-coach.module.css";
 
+const SHOPPING_STORAGE_KEY = "azm_shopping_checked_v1";
+
 interface ShoppingItem {
   readonly item: string;
   readonly count: number;
 }
 
+function readStoredShopping(): ReadonlySet<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(SHOPPING_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((v): v is string => typeof v === "string"))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function persistShopping(next: ReadonlySet<string>) {
+  try {
+    window.localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify([...next]));
+  } catch {
+    // تجاهل أخطاء مساحة التخزين في وضع التصفح الخاص
+  }
+}
+
 function ShoppingChecklist({ items }: { readonly items: readonly ShoppingItem[] }) {
-  const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
+  const [checked, setChecked] = useState<ReadonlySet<string>>(readStoredShopping);
 
   function toggle(item: string) {
     setChecked((prev) => {
       const next = new Set(prev);
       if (next.has(item)) next.delete(item);
       else next.add(item);
+      persistShopping(next);
       return next;
     });
   }
@@ -55,7 +80,7 @@ function ShoppingChecklist({ items }: { readonly items: readonly ShoppingItem[] 
 }
 
 /**
- * قائمة التسوق الذكية + مكتب طرح الأسئلة خارج المكتبة (AZM-09) مع عزل الحالات الخاصة.
+ * قائمة التسوق الذكية (محفوظة محليًا في المتصفح) + مكتب طرح الأسئلة الخاصة للمدرب المختص.
  */
 export function ShoppingAndCoachPanel({
   shoppingItems,
@@ -68,9 +93,9 @@ export function ShoppingAndCoachPanel({
     <div className={styles.grid}>
       <ShoppingChecklist items={shoppingItems} />
       <section className={styles.card} aria-label="اسأل المدرب المختص">
-        <h2 className={styles.title}>سؤال خارج المكتبة للمدرب المختص</h2>
+        <h2 className={styles.title}>سؤال خاص للمدرب المختص</h2>
         <p className="mo-meta">
-          يُفتح لسؤالك ملف خاص معزول داخل حسابك حتى يعتمده المدرب أو المختص (AZM-09).
+          يُحفظ سؤالك بملف خاص داخل حسابك ويصلك رد المدرب المختص مباشرة بعد المراجعة.
         </p>
         <form action={submitCoachQuestionAction} className="mo-stack">
           <textarea

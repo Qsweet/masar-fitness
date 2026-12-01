@@ -194,7 +194,7 @@ export function SupportLink() {
       {t.help}
     </a>
   ) : (
-    <Link className="mo-link" href="/contact">
+    <Link className="mo-link" href="/#contact">
       {t.help}
     </Link>
   );

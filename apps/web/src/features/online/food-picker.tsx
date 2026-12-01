@@ -1,25 +1,39 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
-import { surveyFlowCopy as copy } from "@/i18n/dictionaries/survey-flow-ar";
 import { normalizeFoodSearch, OTHER_FOOD_OPTION, type FoodOption } from "./food-catalog";
 import { stageAnswerName } from "./survey-flow";
+
+export interface FoodPickerCopy {
+  readonly search: string;
+  readonly searchHint: string;
+  readonly categories: string;
+  readonly allFoods: string;
+  readonly selected: string;
+  readonly remove: string;
+  readonly otherAvoid: string;
+  readonly excludeHelp: string;
+  readonly favoritesHelp: string;
+  readonly noResults: string;
+}
 
 interface FoodPickerProps {
   readonly question: "foods" | "avoid";
   readonly options: readonly FoodOption[];
   readonly initial: readonly string[];
+  readonly copy: FoodPickerCopy;
 }
 
 interface SearchProps {
   readonly categories: readonly string[];
   readonly category: string;
   readonly search: string;
+  readonly copy: FoodPickerCopy;
   readonly setCategory: (value: string) => void;
   readonly onSearch: (event: ChangeEvent<HTMLInputElement>) => void;
 }
 
-function FoodSearch({ categories, category, search, setCategory, onSearch }: SearchProps) {
+function FoodSearch({ categories, category, search, copy, setCategory, onSearch }: SearchProps) {
   return (
     <>
       <label className="azm-food-search">
@@ -88,10 +102,12 @@ function FoodChoice({
 function ChosenFoods({
   values,
   labels,
+  copy,
   toggle,
 }: {
   readonly values: readonly string[];
   readonly labels: ReadonlyMap<string, string>;
+  readonly copy: FoodPickerCopy;
   readonly toggle: (value: string) => void;
 }) {
   return (
@@ -135,7 +151,7 @@ function useFoodSelection(initial: readonly string[]) {
   return { values, toggle };
 }
 
-export function FoodPicker({ question, options, initial }: FoodPickerProps) {
+export function FoodPicker({ question, options, initial, copy }: FoodPickerProps) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const { values, toggle } = useFoodSelection(initial);
@@ -149,10 +165,8 @@ export function FoodPicker({ question, options, initial }: FoodPickerProps) {
     (option) =>
       (!category || option.category === category) && option.searchText.includes(searchKey),
   );
-  const controls = excluding ? [...visible, other] : visible;
-  const visibleValues = new Set(controls.map(({ value }) => value));
+  const visibleValues = new Set((excluding ? [...visible, other] : visible).map((o) => o.value));
   const labels = new Map([...foods, other].map(({ value, label }) => [value, label]));
-
   function onSearch(event: ChangeEvent<HTMLInputElement>) {
     setSearch(event.currentTarget.value);
     setCategory("");
@@ -165,6 +179,7 @@ export function FoodPicker({ question, options, initial }: FoodPickerProps) {
         categories={categories}
         category={category}
         search={search}
+        copy={copy}
         setCategory={setCategory}
         onSearch={onSearch}
       />
@@ -193,7 +208,7 @@ export function FoodPicker({ question, options, initial }: FoodPickerProps) {
         .map((value) => (
           <input key={value} type="hidden" name={name} value={value} />
         ))}
-      <ChosenFoods values={values} labels={labels} toggle={toggle} />
+      <ChosenFoods values={values} labels={labels} copy={copy} toggle={toggle} />
     </div>
   );
 }

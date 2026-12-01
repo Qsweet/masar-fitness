@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Activation } from "@/features/online/activation";
 import { Card, Notice, OnlineFrame } from "@/features/online/frame";
@@ -14,7 +15,18 @@ import { readDigitalTwin, readSessionSets } from "@/server/online/twin";
 import "./online.css";
 import "./landing.css";
 
-export const metadata = { title: t.brand, robots: { index: false, follow: false } };
+const PUBLIC_INDEXABLE_SCREENS = new Set(["store", "program"]);
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { screen: parts = [] } = await params;
+  const screen = parts[0] ?? "store";
+  const allowIndex = process.env.SITE_INDEXABLE === "true" && PUBLIC_INDEXABLE_SCREENS.has(screen);
+  return {
+    title: t.brand,
+    description: t.intro,
+    robots: allowIndex ? { index: true, follow: true } : { index: false, follow: false },
+  };
+}
 
 type Params = PageProps<"/[locale]/online/[[...screen]]">;
 

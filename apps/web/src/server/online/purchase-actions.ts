@@ -15,6 +15,8 @@ import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/
 import { getDb } from "../db";
 import { getEnv } from "../env";
 import { getPayments } from "../payments/runtime";
+import { allowPaymentStart, allowPaymentStartGlobally } from "../payments/throttle";
+import { stampOrderTracking } from "../tracking/stamp-order";
 import { readPurchase, setPreviewSession, setPurchase } from "./auth";
 import { onlineSalesOpen, onlinePreview } from "./config";
 import { onlineOffer } from "./offers";
@@ -104,12 +106,22 @@ export async function buyOnline(form: FormData): Promise<void> {
     digital: { versionId: data.version, email: data.email.toLowerCase(), termsVersion: data.terms },
   });
   if (!result.ok) redirect("/online?notice=conflict");
+  // وسم طلب عَزْم ببيانات الإسناد والموافقة لضمان وصوله الكامل إلى CAPI (Meta/Snap/TikTok/OpenAI/GA4)
+  await stampOrderTracking(result.value.orderId, `/online/program/${data.slug}`);
   await setPurchase(result.value.publicToken);
   redirect("/online/payment");
 }
 
 export async function startOnlinePayment(): Promise<void> {
-  if (!onlineSalesOpen() || onlinePreview() || !allowSubmitFromIp(await requestIp())) notFound();
+  const ip = await requestIp();
+  if (
+    !onlineSalesOpen() ||
+    onlinePreview() ||
+    !allowPaymentStart(ip) ||
+    !allowPaymentStartGlobally()
+  ) {
+    notFound();
+  }
   const purchase = await readPurchase();
   const payment = getPayments();
   if (!purchase || !payment) notFound();

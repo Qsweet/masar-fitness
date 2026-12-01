@@ -2,10 +2,9 @@
 
 import { parseSaudiMobile } from "@masar/domain";
 import type { Locale } from "@/i18n/locales";
+import { DEMO_MEMBER_PHONE } from "./demo";
 import { loadMemberSnapshot, type MemberSnapshot } from "./lookup";
 
-/** الرقم التجريبي الوحيد المسموح بالاستعلام عنه في بيئة المعاينة قبل تفعيل مصادقة OTP. */
-export const DEMO_MEMBER_PHONE = "0550123456";
 const DEMO_MEMBER_RESULT = parseSaudiMobile(DEMO_MEMBER_PHONE);
 
 export interface MemberLookupResult {

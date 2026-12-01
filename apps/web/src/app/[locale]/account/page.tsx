@@ -6,7 +6,7 @@ import { PageShell } from "@/components/page-shell";
 import { ACCOUNT_PATH, ROUTES } from "@/config/routes";
 import { whatsappUrl } from "@/content/site/club-links";
 import { isLocale, localizedPath } from "@/i18n/locales";
-import { DEMO_MEMBER_PHONE } from "@/server/account/actions";
+import { DEMO_MEMBER_PHONE } from "@/server/account/demo";
 import { loadMemberSnapshot } from "@/server/account/lookup";
 import { getMembershipPlans } from "@/server/catalog";
 import { getSiteContent } from "@/server/content/site-content";

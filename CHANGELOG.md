@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.3.1] — 2026-12-01 (Production Build Fix, Mobile Zero-Overflow Header & High-Contrast Burger Menu)
+
+### Fixed
+- **Next.js 16 Turbopack Production Build (`server/account/demo.ts`, `actions.ts`, `account/page.tsx`):** Extracted `DEMO_MEMBER_PHONE` out of `"use server"` file `actions.ts` into `demo.ts` (Next.js Turbopack strictly forbids non-async exports in `"use server"` modules, which had blocked VPS Docker builds since `v2.1.0`). Verified full `next build` exits cleanly (`29/29` static pages + `0` errors).
+- **Mobile Horizontal Overflow (`globals.css`, `site-header.module.css`):** Eliminated the `99px` horizontal overflow on `375px–390px` viewports by sizing the mobile header lockup logo (`--logo-height: 2rem`, `max-width: 9.25rem`), tightening mobile header gaps, and enforcing `overflow-x: clip` on `html` as well as `body`.
+- **High-Contrast Mobile Burger Menu (`site-header.module.css`):** Styled `.menu summary` as a crisp bordered obsidian-glass button (`border: 1px solid var(--line-hover); background: var(--card)`) and upgraded `.menuPanel` to a viewport-clamped (`min(18.5rem, calc(100vw - 2rem))`), high-contrast layered drawer (`z-index: 50`) with bordered link cards and a full-width golden-rimmed **`عَزْم`** portal row.
+
+---
+
 ## [2.3.0] — 2026-12-01 (AZM Unicorn Sports-Tech Portal, Kinetic Emblem & Interactive Lab)
 
 ### Added

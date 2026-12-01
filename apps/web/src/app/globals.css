@@ -177,6 +177,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  overflow-x: clip;
   scroll-behavior: smooth;
   /* الانتقال إلى قسم أو عنصر لا يختبئ تحت الترويسة الثابتة أو شريط الشراء (WCAG 2.4.11) */
   scroll-padding-top: calc(var(--header-height) + 1rem);
@@ -185,6 +186,10 @@ html {
 
 /* على الهاتف شريط التبويب ثابت، وفوقه شريط فعل الصفحة أحيانًا: التمرير إلى العنصر المركَّز يتركهما تحته */
 @media (width < 48rem) {
+  :root {
+    --logo-height: 2rem;
+  }
+
   html {
     scroll-padding-bottom: calc(var(--tabbar-height) + 6rem + env(safe-area-inset-bottom, 0px));
   }

@@ -1,11 +1,13 @@
 # 🧭 Project Status & Engineering Handoff Log (`masar-fitness`)
 
-> **Current Release Version:** `v2.1.0` (Sprint 0 Hardening Complete)  
+> **Current Release Version:** `v2.2.0` (Sprint 0 + Sprint 1 Complete)  
 > **Last Updated:** `2026-12-01`  
 > **Active Preview Branch:** `preview-v2` → Auto-deploying to `https://srv2195572.hstgr.cloud`  
 > **Database Schema Level:** `36 Prisma Migrations` (PostgreSQL 16 + Prisma 7.10.1 + Tuned `pg.Pool`)  
-> **Quality Status:** `975 / 975` Critical AST/Font/Guard/Settings Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings  
-> **Engineering Reference:** See [docs/engineering/SPRINT_0_HARDENING_ADR.md](docs/engineering/SPRINT_0_HARDENING_ADR.md) for every Sprint 0 security, DB, CAPI, UX, and DevOps invariant.
+> **Quality Status:** `975 / 975` Critical AST/Font/Guard/SEO/GEO Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings  
+> **Engineering References:**
+> - [docs/engineering/SPRINT_0_HARDENING_ADR.md](docs/engineering/SPRINT_0_HARDENING_ADR.md) (ADR-001 — Security, DB #36, CAPI & DevOps)
+> - [docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md](docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md) (ADR-002 — Revenue, QR Pass, PDPL Vault, PWA & GEO 2.0)
 
 ---
 
@@ -76,13 +78,13 @@ pnpm --filter @masar/web exec vitest run src/app/text-font.test.ts src/server/ad
 
 ## 5. Prioritized Roadmap (Post-Sprint 0)
 
-### Sprint 1 — Revenue Multiplier & Full Hardening (Weeks 1–2)
-- [ ] **Tabby & Tamara BNPL Integration:** Wire real BNPL providers into `@masar/payments` and surface 4-installment pricing on `PlanGrid`.
-- [ ] **Club × AZM Order Bump & Hybrid Bundling:** Add 1-click AZM bundle in Cart/Checkout and enable coupons/add-ons inside `buyOnline()`.
-- [ ] **Member Portal OTP Auth (`/account`):** Add SMS/WhatsApp OTP + `__Host-` session + live **QR Club Gate Pass** (using installed `uqr`).
-- [ ] **PDPL Deep Compliance:** Encrypt `DigitalSupportCase` fields, add DSAR JSON export, gate pre-consent `masar_attr`, and add mandatory Terms/18+ checkboxes to Club Checkout.
-- [ ] **AZM E2E & Integration Test Suite:** Add Playwright E2E + real-DB Server Action integration tests for `/online/*` & `/admin/online/*`.
-- [ ] **Multi-Stage `Dockerfile` (`output: "standalone"`):** Slim production image + pin base image digests + add `orders:expire` & session-purge systemd timers.
+### Sprint 1 — Completed (`v2.2.0`) & Remaining External-Credential Integrations
+- [x] **BNPL 4× Anchoring, Club × AZM Cross-Sell & AZM Coupons:** Shipped in `v2.2.0`.
+- [x] **Digital QR Club Gate Pass (`uqr`), Gym-Floor RestTimer Audio/Haptics, Wake Lock & AZM Mobile Tab Bar:** Shipped in `v2.2.0`.
+- [x] **AES-256-GCM Support Case Vault, Atomic SQL Hydration, PDPL Activity Erasure, PWA Manifest & GEO 2.0:** Shipped in `v2.2.0`.
+- [ ] **Live Tabby & Tamara Gateway Adapters:** Requires merchant API keys from Tabby/Tamara accounts.
+- [ ] **SMS/WhatsApp OTP Provider for `/account`:** Requires approved KSA SMS/WhatsApp Business sender ID before un-gating `/account` in production.
+- [ ] **AZM Playwright E2E Suite & Multi-Stage `Dockerfile` (`output: "standalone"`):** Next engineering hardening batch.
 
 ### Sprint 2 — Uncopyable Competitive Moat (Weeks 3–6)
 - [ ] **`PoseCoach 2.0` (On-Device MediaPipe NPU Vision):** Real-time 30–60fps local joint tracking, automatic rep counting, Web Audio cues, and Screen Wake Lock API.

@@ -1,14 +1,17 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { getDb } from "../db";
 import { requireEnrollment } from "./auth";
 import { riyadhDay } from "./twin";
+import { sealText, supportCasePurpose } from "./vault";
 
 const MAX_WATER_CUPS = 30;
 const MAX_PROTEIN_GRAMS = 400;
 const MIN_QUESTION_LEN = 4;
 const MAX_QUESTION_LEN = 500;
+const MAX_OPEN_CASES = 5;
 
 function parseDelta(raw: FormDataEntryValue | null, min: number, max: number): number {
   if (typeof raw !== "string") return 0;
@@ -16,35 +19,32 @@ function parseDelta(raw: FormDataEntryValue | null, min: number, max: number): n
   return Number.isInteger(value) && value >= min && value <= max ? value : 0;
 }
 
-/** يحدّث عدّاد الماء أو البروتين اليومي في PostgreSQL بحدود آمنة. */
+/**
+ * يحدّث عدّاد الماء أو البروتين اليومي في PostgreSQL بعملية SQL ذرية (`ON CONFLICT DO UPDATE`)
+ * لمنع فقدان النقرات المتسارعة (Race Condition).
+ */
 export async function updateHydrationAction(form: FormData): Promise<void> {
   const enrollment = await requireEnrollment();
   const today = riyadhDay();
   const waterDelta = parseDelta(form.get("waterDelta"), -MAX_WATER_CUPS, MAX_WATER_CUPS);
   const proteinDelta = parseDelta(form.get("proteinDelta"), -MAX_PROTEIN_GRAMS, MAX_PROTEIN_GRAMS);
   const returnTo = form.get("returnTo") === "/online/plan" ? "/online/plan" : "/online/today";
+  const initialWater = Math.max(0, Math.min(MAX_WATER_CUPS, waterDelta));
+  const initialProtein = Math.max(0, Math.min(MAX_PROTEIN_GRAMS, proteinDelta));
 
-  const db = getDb();
-  const existing = await db.digitalHydration.findUnique({
-    where: { orderId_recordedOn: { orderId: enrollment.orderId, recordedOn: today } },
-  });
-  const waterCups = Math.max(0, Math.min(MAX_WATER_CUPS, (existing?.waterCups ?? 0) + waterDelta));
-  const proteinGrams = Math.max(
-    0,
-    Math.min(MAX_PROTEIN_GRAMS, (existing?.proteinGrams ?? 0) + proteinDelta),
-  );
-
-  await db.digitalHydration.upsert({
-    where: { orderId_recordedOn: { orderId: enrollment.orderId, recordedOn: today } },
-    create: { orderId: enrollment.orderId, recordedOn: today, waterCups, proteinGrams },
-    update: { waterCups, proteinGrams },
-  });
+  await getDb().$executeRaw`
+    INSERT INTO digital_hydration (id, order_id, recorded_on, water_cups, protein_grams, updated_at)
+    VALUES (${randomUUID()}::uuid, ${enrollment.orderId}::uuid, ${today}, ${initialWater}, ${initialProtein}, NOW())
+    ON CONFLICT (order_id, recorded_on) DO UPDATE SET
+      water_cups = LEAST(${MAX_WATER_CUPS}, GREATEST(0, digital_hydration.water_cups + ${waterDelta})),
+      protein_grams = LEAST(${MAX_PROTEIN_GRAMS}, GREATEST(0, digital_hydration.protein_grams + ${proteinDelta})),
+      updated_at = NOW()
+  `;
   redirect(`${returnTo}?notice=saved`);
 }
 
 /**
- * AZM-09: يفتح حالة سؤال خاص واحدة بلا تكرار للمشترك عند طرح سؤال خارج المكتبة المعتمدة،
- * ويُبقي نطاقها معزولًا (`scope: 'private'`) حتى مراجعة المدرب أو المختص.
+ * يفتح حالة سؤال خاص مشفّرة بـ AES-256-GCM للمشترك مع سقف 5 تذاكر مفتوحة لمنع الإغراق.
  */
 export async function submitCoachQuestionAction(form: FormData): Promise<void> {
   const enrollment = await requireEnrollment();
@@ -55,19 +55,19 @@ export async function submitCoachQuestionAction(form: FormData): Promise<void> {
   }
 
   const db = getDb();
-  const duplicate = await db.digitalSupportCase.findFirst({
-    where: { orderId: enrollment.orderId, status: "open", question },
-    select: { id: true },
+  const openCount = await db.digitalSupportCase.count({
+    where: { orderId: enrollment.orderId, status: "open" },
   });
-  if (duplicate === null) {
-    await db.digitalSupportCase.create({
-      data: {
-        orderId: enrollment.orderId,
-        question,
-        status: "open",
-        scope: "private",
-      },
-    });
+  if (openCount >= MAX_OPEN_CASES) {
+    redirect("/online/plan?notice=unavailable");
   }
+  await db.digitalSupportCase.create({
+    data: {
+      orderId: enrollment.orderId,
+      question: sealText(question, supportCasePurpose(enrollment.orderId)),
+      status: "open",
+      scope: "private",
+    },
+  });
   redirect("/online/plan?notice=saved");
 }

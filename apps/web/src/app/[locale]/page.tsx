@@ -54,11 +54,14 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   if (!isLocale(locale)) {
     notFound();
   }
-  const { dictionary, slider, settings } = await getSiteContent(locale);
+  const [{ dictionary, slider, settings }, rawPlans] = await Promise.all([
+    getSiteContent(locale),
+    getMembershipPlans(),
+  ]);
   const now = new Date();
   const today = clubToday(now);
   const contact = settings["club.contact"];
-  const plans = toPlanViews(await getMembershipPlans(), locale, isCheckoutEnabled(), contact);
+  const plans = toPlanViews(rawPlans, locale, isCheckoutEnabled(), contact);
   const order = visibleSections(settings["home.sections"]);
   const faq = order.includes("faq") ? faqEntries(settings["home.faq"], locale) : [];
   const sections = homeSections({

@@ -104,7 +104,14 @@ function TwinStage({
         recoveryBand === "caution" && styles.stageCaution,
       )}
     >
-      <Image src={src} alt="" width={1200} height={800} className={styles.stageImg} unoptimized />
+      <Image
+        src={src}
+        alt=""
+        width={1200}
+        height={800}
+        sizes="(min-width: 64rem) 44vw, 100vw"
+        className={styles.stageImg}
+      />
       <div className={styles.stageOverlay} aria-hidden="true" />
       <div className={styles.splitBeam} aria-hidden="true" />
       <div className={styles.scanBar} aria-hidden="true" />

@@ -6,7 +6,7 @@ import type { PlanView } from "@/components/plans/plan-view";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
-import { ROUTES } from "@/config/routes";
+import { ONLINE_PATH, ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -138,18 +138,47 @@ function CartBar({ quote, checkoutHref, dictionary }: Omit<CartContentsProps, "p
   );
 }
 
+/** بطاقة البيع المتقاطع الهجينة: ربط عضوية النادي ببرنامج عَزْم الرقمي لتعزيز القيمة والالتزام. */
+function AzmCrossSellCard({ locale }: { readonly locale: Locale }) {
+  const isAr = locale === "ar";
+  return (
+    <aside className={styles.azmCrossSell} aria-label={isAr ? "عَزْم أونلاين" : "AZM Online"}>
+      <div className={styles.azmCopy}>
+        <span className={styles.azmBadge}>
+          <Icon name="spark" />
+          <span>{isAr ? "رفيقك الرقمي من مسار الأبطال" : "Masar Digital Companion"}</span>
+        </span>
+        <strong className={styles.azmTitle}>
+          {isAr
+            ? "هل تريد خطة وجبات وتمارين منزلية معك في جوالك أيضاً؟"
+            : "Want guided home workouts & meal plans in your pocket too?"}
+        </strong>
+        <p className={styles.muted}>
+          {isAr
+            ? "اكتشف برنامج عَزْم أونلاين: توأم رقمي لمتابعة التعافي، قائمة مقاضي ذكية، ومتابعة مدرب مختص."
+            : "Explore AZM Online: daily readiness tracking, personalized meals, and smart coach support."}
+        </p>
+      </div>
+      <Link href={ONLINE_PATH} className={styles.azmAction}>
+        <span>{isAr ? "اكتشف عَزْم أونلاين" : "Explore AZM Online"}</span>
+        <Icon name="arrow" />
+      </Link>
+    </aside>
+  );
+}
+
 /**
- * السلة الاحترافية: بطاقة الباقة الكاملة + شريط بوابات الدفع المعتمدة + ملخص الطلب الثابت
- * وزر إكمال الطلب الرئيسي.
+ * السلة الاحترافية: بطاقة الباقة الكاملة + شريط بوابات الدفع المعتمدة + بطاقة عَزْم الرقمية + ملخص الطلب.
  */
 export function CartContents(props: CartContentsProps) {
-  const { quote, checkoutHref, dictionary } = props;
+  const { quote, checkoutHref, dictionary, locale } = props;
   const { cart } = dictionary;
   return (
     <div className={cx("container", styles.layout)}>
       <div className={styles.mainCol}>
         <CartLine {...props} />
         <PaymentPreviewStrip title={dictionary.paymentSelector.title} />
+        <AzmCrossSellCard locale={locale} />
       </div>
       <div className={styles.aside}>
         <QuoteSummary view={quote} labels={dictionary.checkout.summary} />

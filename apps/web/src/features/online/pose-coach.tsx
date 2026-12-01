@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Icon } from "@/components/ui/icon";
 import styles from "./pose-coach.module.css";
 
@@ -96,11 +96,25 @@ function PoseControls({
  * مدرب الإيقاع والحركة الذكي على الجهاز (100% محلي في المتصفح بلا رفع أي صورة أو فيديو).
  * يوفّر إيقاع 3-1-1 التفاعلي وعدّاد تكرارات حي مع خيار تفعيل كاميرا محاذاة محلية.
  */
-export function PoseCoach() {
-  const [pacing, setPacing] = useState(false);
-  const [tick, setTick] = useState(0);
-  const { cameraOn, cameraError, videoRef, toggleCamera } = useLocalCamera();
+function useScreenWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !("wakeLock" in navigator)) return;
+    let sentinel: WakeLockSentinel | null = null;
+    void navigator.wakeLock
+      .request("screen")
+      .then((lock) => {
+        sentinel = lock;
+      })
+      .catch(() => {
+        // تجاهل رفض قفل الشاشة في البيئات غير المدعومة
+      });
+    return () => {
+      void sentinel?.release();
+    };
+  }, [active]);
+}
 
+function usePacer(pacing: boolean, setTick: Dispatch<SetStateAction<number>>) {
   useEffect(() => {
     if (!pacing) return;
     const id = setInterval(() => {
@@ -109,7 +123,15 @@ export function PoseCoach() {
     return () => {
       clearInterval(id);
     };
-  }, [pacing]);
+  }, [pacing, setTick]);
+}
+
+export function PoseCoach() {
+  const [pacing, setPacing] = useState(false);
+  const [tick, setTick] = useState(0);
+  const { cameraOn, cameraError, videoRef, toggleCamera } = useLocalCamera();
+  useScreenWakeLock(pacing || cameraOn);
+  usePacer(pacing, setTick);
 
   const repsDone = Math.floor(tick / CYCLE_SECONDS);
 
@@ -122,7 +144,6 @@ export function PoseCoach() {
         </h3>
         <span className={styles.privacyTag}>معالجة 100% على جهازك — لا يُرفع أي فيديو</span>
       </div>
-
       <div className={styles.pacerRow} aria-live="polite">
         <div>
           <p className={styles.cue}>{pacing ? cueForTick(tick) : "جاهز لإيقاع الأداء 3-1-1"}</p>
@@ -132,7 +153,6 @@ export function PoseCoach() {
           <span>{repsDone}</span>
         </div>
       </div>
-
       {cameraOn && (
         <div className={styles.cameraStage}>
           <video ref={videoRef} autoPlay playsInline muted className={styles.video} />

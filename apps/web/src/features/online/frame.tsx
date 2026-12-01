@@ -63,6 +63,30 @@ function OnlineHeaderActions({
   );
 }
 
+const mobileTabs = [
+  ["today", "اليوم"],
+  ["workout", "التمرين"],
+  ["plan", "خطتي"],
+  ["week", "تقدمي"],
+  ["account", "حسابي"],
+] as const;
+
+function OnlineMobileBar({ screen }: { readonly screen: string }) {
+  return (
+    <nav className="mo-mobile-bar" aria-label={t.brand}>
+      {mobileTabs.map(([href, label]) => (
+        <Link
+          key={href}
+          href={`/online/${href}`}
+          aria-current={screen === href ? "page" : undefined}
+        >
+          <span>{label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function OnlineFrame({
   children,
   preview,
@@ -74,8 +98,13 @@ export function OnlineFrame({
   screen: string;
   member: boolean;
 }) {
+  const showMobileBar = member && screen !== "store";
   return (
-    <div className={screen === "store" ? "mo mo-landing" : "mo"} lang="ar" dir="rtl">
+    <div
+      className={screen === "store" ? "mo mo-landing" : showMobileBar ? "mo mo-has-bar" : "mo"}
+      lang="ar"
+      dir="rtl"
+    >
       <header className="mo-header">
         <div className="mo-width mo-nav">
           <Link className="mo-brand" href="/online">
@@ -96,6 +125,7 @@ export function OnlineFrame({
         {children}
       </main>
       <OnlineParentFooter />
+      {showMobileBar && <OnlineMobileBar screen={screen} />}
     </div>
   );
 }

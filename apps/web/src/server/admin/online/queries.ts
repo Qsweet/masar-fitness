@@ -1,6 +1,7 @@
 import "server-only";
 import { programSchema, type Program } from "@/features/online/model";
 import { getDb } from "@/server/db";
+import { revealText, supportCasePurpose } from "@/server/online/vault";
 
 const MAX_LIST_ROWS = 100;
 
@@ -93,29 +94,42 @@ export async function listAdminDigitalOffers(clubId: string): Promise<AdminDigit
   }));
 }
 
-/** صندوق تذاكر وأسئلة المشتركين للمدربين مع تصفية النادي. */
+/** صندوق تذاكر وأسئلة المشتركين للمدربين مع تصفية النادي وفك تشفير النصوص الحساسة. */
 export async function listAdminSupportCases(clubId: string): Promise<AdminSupportCaseRow[]> {
   const rows = await getDb().digitalSupportCase.findMany({
     where: { enrollment: { offer: { version: { product: { clubId } } } } },
-    include: {
+    select: {
+      id: true,
+      orderId: true,
+      question: true,
+      answer: true,
+      status: true,
+      createdAt: true,
+      resolvedAt: true,
       enrollment: {
-        include: { offer: { include: { version: { include: { product: true } } } } },
+        select: {
+          email: true,
+          offer: { select: { version: { select: { product: { select: { nameAr: true } } } } } },
+        },
       },
     },
     orderBy: [{ status: "desc" }, { createdAt: "desc" }],
     take: MAX_LIST_ROWS,
   });
-  return rows.map((row) => ({
-    id: row.id,
-    orderId: row.orderId,
-    subscriberEmail: row.enrollment.email,
-    programNameAr: row.enrollment.offer.version.product.nameAr,
-    question: row.question,
-    answer: row.answer,
-    status: row.status,
-    createdAt: row.createdAt,
-    resolvedAt: row.resolvedAt,
-  }));
+  return rows.map((row) => {
+    const purpose = supportCasePurpose(row.orderId);
+    return {
+      id: row.id,
+      orderId: row.orderId,
+      subscriberEmail: row.enrollment.email,
+      programNameAr: row.enrollment.offer.version.product.nameAr,
+      question: revealText(row.question, purpose),
+      answer: row.answer === null ? null : revealText(row.answer, purpose),
+      status: row.status,
+      createdAt: row.createdAt,
+      resolvedAt: row.resolvedAt,
+    };
+  });
 }
 
 /** قائمة مشتركي عَزْم وحالات تفعيلهم وإنجازهم. */

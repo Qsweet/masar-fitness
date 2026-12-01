@@ -156,8 +156,8 @@ function HeroVisualStage({ imageUrl }: { readonly imageUrl?: string | undefined 
         alt=""
         width={1200}
         height={800}
+        sizes="(min-width: 64rem) 46vw, 100vw"
         className={styles.visualImg}
-        unoptimized
       />
       <div className={styles.visualVignette} aria-hidden="true" />
       <div className={styles.radarRing} aria-hidden="true" />

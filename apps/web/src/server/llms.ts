@@ -1,5 +1,5 @@
 import { PROGRAM_IDS, type SettingValues } from "@masar/domain";
-import { articlePath, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
+import { articlePath, ONLINE_PATH, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
 import { addressLine } from "@/content/site/club-links";
 import type { Article } from "@/content/blog/types";
 import { articlesInLocale, isPublished } from "@/content/blog/visibility";
@@ -34,6 +34,7 @@ function localeSection(input: LlmsInput, locale: Locale, depth: string) {
     "",
     link(dictionary.nav.home, url(ROUTES.home)),
     link(dictionary.nav.memberships, url(ROUTES.memberships)),
+    link(dictionary.nav.online, `${origin}${ONLINE_PATH}`),
     link(dictionary.tools.footerLink, url(ROUTES.costPerVisit)),
     link(dictionary.locationPage.title, url(ROUTES.location)),
     ...PROGRAM_IDS.map((id) => link(dictionary.services.items[id].name, url(PROGRAM_ROUTES[id]))),

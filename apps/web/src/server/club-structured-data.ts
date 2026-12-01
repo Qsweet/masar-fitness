@@ -65,6 +65,13 @@ export function openingHours({ settings, today }: ClubData): JsonObject[] {
 export function gymFacts({ settings }: ClubData, locale: Locale): JsonObject {
   const contact = settings["club.contact"];
   const social = settings["club.social"];
+  const amenities = settings["home.facilities"].items
+    .filter((item) => item.visible && !item.pending)
+    .map((item) => ({
+      "@type": "LocationFeatureSpecification",
+      name: item.name[locale],
+      value: true,
+    }));
   return {
     telephone: contact.phone,
     ...(contact.email === "" ? {} : { email: contact.email }),
@@ -83,6 +90,7 @@ export function gymFacts({ settings }: ClubData, locale: Locale): JsonObject {
     },
     hasMap: contact.mapUrl,
     sameAs: SOCIAL_IDS.map((id) => social[id]).filter((url) => url !== ""),
+    ...(amenities.length > 0 ? { amenityFeature: amenities } : {}),
   };
 }
 

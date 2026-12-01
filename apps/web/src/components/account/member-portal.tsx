@@ -9,6 +9,7 @@ import type { Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import type { MemberOrderRow, MemberSnapshot } from "@/server/account/lookup";
 import { LoginGate } from "./login-gate";
+import { MemberQrPass } from "./member-qr-pass";
 import styles from "./member-portal.module.css";
 
 type PortalTab = "overview" | "program" | "bookings" | "metrics" | "coach" | "settings";
@@ -97,6 +98,8 @@ function OverviewPanel({
 }) {
   const planTitle = member.membership?.planName ?? featuredPlanName;
   const days = member.membership?.daysRemaining ?? FALLBACK_DAYS;
+  const passCode = member.orders[0]?.reference ?? "MASAR-MEMBER";
+  const isArabic = /[\u0600-\u06FF]/u.test(copy.currentMembership);
   return (
     <>
       <div className={styles.membershipCard}>
@@ -120,6 +123,14 @@ function OverviewPanel({
           <div className={styles.progressFill} />
         </div>
       </div>
+      {member.membership === null ? null : (
+        <MemberQrPass
+          code={`MASAR:${passCode}`}
+          memberName={member.customerName}
+          expiresOn={member.membership.endsOn}
+          isArabic={isArabic}
+        />
+      )}
       <QuickActions copy={copy} onSelectTab={onSelectTab} />
     </>
   );

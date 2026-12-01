@@ -7,6 +7,7 @@ import { z } from "zod";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { programSchema } from "@/features/online/model";
 import { getDb } from "@/server/db";
+import { sealText, supportCasePurpose } from "@/server/online/vault";
 import { requireStaff } from "../guard";
 
 const ACCESS_MIN_DAYS = 7;
@@ -56,16 +57,17 @@ export async function replySupportCaseAction(formData: FormData): Promise<void> 
       id: parsed.data.caseId,
       enrollment: { offer: { version: { product: { clubId: staff.clubId } } } },
     },
-    select: { id: true, status: true },
+    select: { id: true, orderId: true, status: true },
   });
   if (existing === null) {
     redirect(`${ADMIN_ROUTES.onlineCases}?error=not_found`);
   }
   const now = new Date();
+  const sealedAnswer = sealText(parsed.data.answer, supportCasePurpose(existing.orderId));
   await db.$transaction([
     db.digitalSupportCase.update({
       where: { id: existing.id },
-      data: { answer: parsed.data.answer, status: parsed.data.status, resolvedAt: now },
+      data: { answer: sealedAnswer, status: parsed.data.status, resolvedAt: now },
     }),
     db.auditLog.create({
       data: {

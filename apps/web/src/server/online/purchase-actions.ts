@@ -1,7 +1,7 @@
 "use server";
 
 import { createOrder, markOrderPaid } from "@masar/db";
-import { parseBuyer } from "@masar/domain";
+import { parseBuyer, parseCouponCode } from "@masar/domain";
 import { startPayment } from "@masar/payments";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -23,6 +23,7 @@ import { onlineOffer } from "./offers";
 import { randomToken } from "./vault";
 
 const TERMS_VERSION_MAX = 80;
+const COUPON_MAX = 32;
 const PREVIEW_PHONE_MIN = 10_000_000;
 const PREVIEW_PHONE_RANGE = 90_000_000;
 const UUID_FIRST_GROUP_LENGTH = 8;
@@ -39,6 +40,7 @@ const formSchema = z.object({
   email: z.email().max(EMAIL_LENGTH_MAX),
   name: z.string().max(MAX_NAME_INPUT_LENGTH),
   mobile: z.string().max(MAX_MOBILE_INPUT_LENGTH),
+  coupon: z.string().trim().max(COUPON_MAX).optional(),
   agreement: z.literal("yes"),
   adult: z.literal("yes"),
 });
@@ -68,6 +70,7 @@ function purchaseForm(form: FormData) {
     idem: idem.data,
     amount: form.get("amount"),
     terms: form.get("terms"),
+    coupon: typeof form.get("coupon") === "string" ? form.get("coupon") : undefined,
     agreement: form.get("agreement"),
     ...contact,
   });
@@ -92,10 +95,12 @@ export async function buyOnline(form: FormData): Promise<void> {
   const buyer = parseBuyer({ name: data.name, mobile: data.mobile });
   if (!buyer.ok || !allowSubmitForMobile(buyer.value.mobile))
     redirect("/online?notice=unavailable");
+  const parsedCoupon = parseCouponCode(data.coupon ?? "");
+  if (!parsedCoupon.ok) redirect("/online?notice=unavailable");
   const result = await createOrder(getDb(), {
     planSlug: data.slug,
     addonSlugs: [],
-    couponCode: null,
+    couponCode: parsedCoupon.value,
     locale: "ar",
     buyer: buyer.value,
     quotedTotalMinor: data.amount,

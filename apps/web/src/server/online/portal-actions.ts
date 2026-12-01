@@ -112,6 +112,7 @@ export async function eraseProfile(form: FormData): Promise<void> {
     db.digitalWorkoutSet.deleteMany({ where: { orderId: profile.orderId } }),
     db.digitalHydration.deleteMany({ where: { orderId: profile.orderId } }),
     db.digitalSupportCase.deleteMany({ where: { orderId: profile.orderId } }),
+    db.digitalActivity.deleteMany({ where: { orderId: profile.orderId } }),
   ]);
   redirect("/online/account?notice=saved");
 }

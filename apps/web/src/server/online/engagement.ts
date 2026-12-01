@@ -2,6 +2,7 @@ import "server-only";
 import { computeGamification, type GamificationSummary } from "@masar/domain";
 import { getDb } from "../db";
 import { riyadhDay } from "./twin";
+import { revealText, supportCasePurpose } from "./vault";
 
 const MAX_CASES = 10;
 
@@ -69,14 +70,15 @@ export async function readEngagementSnapshot(
     waterCupsToday: hydration.waterCups,
   });
 
+  const casePurpose = supportCasePurpose(orderId);
   return {
     gamification,
     hydration,
     cases: caseRows.map((row) => ({
       id: row.id,
-      question: row.question,
+      question: revealText(row.question, casePurpose),
       status: row.status,
-      answer: row.answer,
+      answer: row.answer === null ? null : revealText(row.answer, casePurpose),
       createdOn: riyadhDay(row.createdAt),
     })),
   };

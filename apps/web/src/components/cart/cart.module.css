@@ -260,6 +260,64 @@
   gap: 0.6rem;
 }
 
+.azmCrossSell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.2rem 1.35rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, var(--yellow-soft) 0%, var(--card) 68%);
+}
+
+.azmCopy {
+  display: grid;
+  gap: 0.3rem;
+  max-width: 34rem;
+}
+
+.azmBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--accent-fg);
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
+}
+
+.azmTitle {
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: var(--weight-heading);
+}
+
+.azmAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: var(--target);
+  padding: 0.55rem 1.05rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  color: var(--accent-fg);
+  font-size: var(--text-secondary);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
+}
+
+.azmAction:hover {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
 .aside {
   display: grid;
   gap: 1rem;

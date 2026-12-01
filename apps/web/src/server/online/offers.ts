@@ -1,10 +1,43 @@
 import "server-only";
+import { cache } from "react";
 import { quoteCart } from "@masar/db";
 import { programSchema } from "@/features/online/model";
 import { getDb } from "../db";
 import { DEMO_SLUG, onlinePreview } from "./config";
 
-export async function onlineOffers(now = new Date()) {
+const cachedOnlineOffers = cache(async () => {
+  const now = new Date();
+  const demo = onlinePreview();
+  return getDb().digitalOffer.findMany({
+    where: {
+      approvedAt: { lte: now },
+      version: {
+        validFrom: { lte: now },
+        OR: [{ validUntil: null }, { validUntil: { gt: now } }],
+        product: {
+          kind: "digital_program",
+          status: "active",
+          slug: demo ? DEMO_SLUG : { not: DEMO_SLUG },
+        },
+      },
+    },
+    select: {
+      versionId: true,
+      accessDays: true,
+      version: {
+        select: {
+          priceMinor: true,
+          currency: true,
+          product: { select: { slug: true, nameAr: true, summaryAr: true } },
+        },
+      },
+    },
+    orderBy: { approvedAt: "desc" },
+  });
+});
+
+export async function onlineOffers(now?: Date) {
+  if (now === undefined) return cachedOnlineOffers();
   const demo = onlinePreview();
   return getDb().digitalOffer.findMany({
     where: {

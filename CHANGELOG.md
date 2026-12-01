@@ -5,6 +5,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.2.0] — 2026-12-01 (Sprint 1 Revenue Multipliers, QR Gate Pass, PDPL Vault & GEO 2.0)
+
+### Added
+- **Engineering ADR-002 ([docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md](docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md)):** Full decision & invariant ledger for Sprint 1.
+- **Digital Club Gate QR Pass (`components/account/member-qr-pass.tsx`):** Pure React SVG QR entry pass powered by `uqr` (`encode`) with zero `dangerouslySetInnerHTML` and strict CSP compliance.
+- **Club × AZM Cross-Sell & BNPL Anchoring:** Added bilingual 4-installment BNPL hints on `PlanGrid` cards, `AzmCrossSellCard` inside `CartContents`, and optional coupon code support (`parseCouponCode`) on `/online` checkout.
+- **AZM Native Mobile Bottom Tab Bar (`features/online/frame.tsx` & `online.css`):** Fixed 5-tab mobile bottom navigation (`اليوم · التمرين · خطتي · تقدّمي · حسابي`) with `safe-area-inset-bottom` ergonomics.
+- **PWA Web App Manifest (`apps/web/src/app/manifest.ts`):** Standalone Arabic RTL home-screen installability for iOS & Android.
+- **GEO 2.0 Signals:** Added `/online` to `/llms.txt` and dynamic confirmed `amenityFeature` (`LocationFeatureSpecification`) to `ExerciseGym` JSON-LD.
+
+### Security & Reliability
+- **Encrypted Support Cases at Rest (`vault.ts`):** Version-prefixed `AES-256-GCM` (`enc:v1:`) encryption for `DigitalSupportCase.question` and `answer` (backward compatible with legacy rows) + buffer length guard in `reveal()` + max 5 open cases cap.
+- **Atomic Hydration SQL Upsert (`engagement-actions.ts`):** Eliminated concurrent read-modify-write race conditions on water/protein tracking via single PostgreSQL `ON CONFLICT DO UPDATE`.
+- **Complete PDPL Erasure (`portal-actions.ts`):** Extended `eraseProfile()` to also delete `digital_activity` records.
+
+### Changed & Optimized
+- **Gym-Floor Workout Player (`workout-tools.tsx`, `pose-coach.tsx`):** Added Web Audio 880Hz chime + haptic vibration + clean auto-stop on `RestTimer`, auto-incrementing `SetInputs` (`key={nextSet}`), and Screen Wake Lock API during pacing/camera sessions.
+- **Performance & RSC:** Parallelized `HomePage` DB reads (`Promise.all`), wrapped `onlineOffers()` in React `cache()`, switched `listAdminSupportCases` to minimal `select`, and enabled Next.js AVIF/WebP optimization on all AZM hero/twin images.
+
+---
+
 ## [2.1.0] — 2026-12-01 (Sprint 0 Unicorn Hardening, UX Polish & Full Architecture ADR)
 
 ### Added

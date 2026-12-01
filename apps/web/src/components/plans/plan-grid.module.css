@@ -166,10 +166,17 @@
 }
 
 .daily {
-  color: var(--yellow);
+  color: var(--accent-fg);
   font-size: 0.9375rem;
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
+}
+
+.bnplHint {
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: var(--weight-medium);
 }
 
 .perks {

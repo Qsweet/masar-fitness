@@ -50,7 +50,7 @@ export async function Store({ preview }: { preview: boolean }) {
         {...labels}
         sessions={offer.program.sessions}
         offerHref={`/online/program/${slug}`}
-        heroImage={<Image {...landingPhoto} unoptimized />}
+        heroImage={<Image {...landingPhoto} sizes="(min-width: 54rem) 50vw, 100vw" />}
         firstSession={firstSession}
         preview={preview}
       />
@@ -68,6 +68,32 @@ export async function Store({ preview }: { preview: boolean }) {
         </section>
       )}
     </>
+  );
+}
+
+function OfferCheckoutForm({
+  slug,
+  versionId,
+  termsVersion,
+  amountMinor,
+  preview,
+}: {
+  readonly slug: string;
+  readonly versionId: string;
+  readonly termsVersion: string;
+  readonly amountMinor: number;
+  readonly preview: boolean;
+}) {
+  return (
+    <form className="mo-form" action={buyOnline}>
+      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="version" value={versionId} />
+      <input type="hidden" name="terms" value={termsVersion} />
+      <input type="hidden" name="idem" value={randomUUID()} />
+      <input type="hidden" name="amount" value={amountMinor} />
+      {preview ? <input type="hidden" name="agreement" value="yes" /> : <BuyerFields />}
+      <button className="mo-primary">{preview ? t.demoBuy : t.buy}</button>
+    </form>
   );
 }
 
@@ -112,15 +138,13 @@ export async function Offer({ slug, preview }: { slug: string; preview: boolean 
             <p>{program.terms}</p>
           </details>
           {onlineSalesOpen() ? (
-            <form className="mo-form" action={buyOnline}>
-              <input type="hidden" name="slug" value={slug} />
-              <input type="hidden" name="version" value={offer.versionId} />
-              <input type="hidden" name="terms" value={termsVersion} />
-              <input type="hidden" name="idem" value={randomUUID()} />
-              <input type="hidden" name="amount" value={quote.total.amountMinor} />
-              {preview ? <input type="hidden" name="agreement" value="yes" /> : <BuyerFields />}
-              <button className="mo-primary">{preview ? t.demoBuy : t.buy}</button>
-            </form>
+            <OfferCheckoutForm
+              slug={slug}
+              versionId={offer.versionId}
+              termsVersion={termsVersion}
+              amountMinor={quote.total.amountMinor}
+              preview={preview}
+            />
           ) : (
             <p>{t.soldOut}</p>
           )}
@@ -136,6 +160,10 @@ function BuyerFields() {
       <label>
         {t.name}
         <input name="name" autoComplete="name" maxLength={120} required />
+      </label>
+      <label>
+        كوبون خصم (اختياري)
+        <input name="coupon" autoComplete="off" maxLength={32} placeholder="AZM20" dir="ltr" />
       </label>
       <label>
         {t.email}

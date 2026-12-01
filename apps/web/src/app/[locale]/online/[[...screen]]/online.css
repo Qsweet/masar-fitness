@@ -15,12 +15,23 @@
   --mo-input: var(--surface-input);
   min-height: 100svh;
   color: var(--mo-text);
-  background: var(--mo-bg);
+  background:
+    radial-gradient(ellipse 68% 36% at 50% 0%, rgb(56 189 248 / 7%) 0%, transparent 70%),
+    radial-gradient(ellipse 52% 28% at 80% 4%, rgb(245 197 24 / 7%) 0%, transparent 65%),
+    linear-gradient(rgb(255 255 255 / 2.2%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 2.2%) 1px, transparent 1px), var(--mo-bg);
+  background-size:
+    100% 100%,
+    100% 100%,
+    44px 44px,
+    44px 44px,
+    100% 100%;
   color-scheme: dark;
   line-height: var(--leading-body);
 }
 :root[data-theme="light"] .mo {
   color-scheme: light;
+  background: var(--mo-bg);
 }
 .mo :is(h1, h2, h3, p, ul, ol) {
   margin: 0;

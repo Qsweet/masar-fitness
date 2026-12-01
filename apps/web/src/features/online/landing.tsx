@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { landing as copy } from "@/i18n/dictionaries/online-landing-ar";
+import { AzmLiveLab } from "./azm-live-lab";
 import { Journey, Subscribe, type LandingOfferProps } from "./landing-journey";
 import type { Program } from "./model";
 
@@ -212,6 +213,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
         accessDays={props.accessDays}
         heroImage={props.heroImage}
       />
+      <AzmLiveLab offerHref="#subscribe" />
       <Studio session={props.firstSession} />
       <Journey />
       <Subscribe {...props} />

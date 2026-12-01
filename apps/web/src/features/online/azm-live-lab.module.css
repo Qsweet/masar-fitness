@@ -1,0 +1,343 @@
+/* مختبر الأداء التفاعلي لعَزْم: شريط التوجيه ثلاثي الخطوات + قمرة التفاعل الحي قبل الاشتراك */
+.wrap {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.stepsStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.stepCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid var(--mo-line);
+  border-radius: 1.15rem;
+  background: var(--mo-card);
+}
+
+.stepNum {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--yellow-line);
+  background: var(--yellow-soft);
+  color: var(--mo-accent-text);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepCopy {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.stepCopy strong {
+  color: var(--mo-text);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: var(--weight-heading);
+  line-height: 1.35;
+}
+
+.stepCopy p {
+  margin: 0;
+  color: var(--mo-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.labCard {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.35rem, 3.5vw, 2.5rem);
+  border: 1px solid var(--yellow-line);
+  border-radius: 1.7rem;
+  background:
+    radial-gradient(circle at 12% 16%, rgb(56 189 248 / 10%) 0%, transparent 45%),
+    radial-gradient(circle at 88% 12%, rgb(245 197 24 / 12%) 0%, transparent 46%), var(--mo-card);
+}
+
+.labHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.kicker {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  color: var(--mo-accent-text);
+  font-size: 0.875rem;
+  font-weight: var(--weight-heading);
+}
+
+.heading {
+  margin: 0;
+  color: var(--mo-text);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: var(--weight-heading);
+  line-height: 1.36;
+}
+
+.goalTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.goalTab {
+  min-height: 2.75rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--mo-control);
+  border-radius: var(--radius-pill);
+  background: var(--mo-surface);
+  color: var(--mo-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+  transition:
+    border-color 180ms var(--ease),
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
+}
+
+.goalTab:hover {
+  border-color: var(--yellow-line);
+  color: var(--mo-text);
+}
+
+.goalTabActive {
+  border-color: var(--mo-accent);
+  background: var(--mo-accent);
+  color: var(--mo-ink);
+}
+
+.labGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.figureStage {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border: 1px solid var(--mo-line);
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(rgb(56 189 248 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(56 189 248 / 5%) 1px, transparent 1px), #07090d;
+  background-size: 22px 22px;
+}
+
+.scanLine {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #38bdf8, #f5c518, transparent);
+  opacity: 0.7;
+  animation: labScan 4.2s ease-in-out infinite;
+}
+
+.figureSvg {
+  width: min(100%, 11.5rem);
+  height: auto;
+  display: block;
+}
+
+.skeletonStroke {
+  stroke: rgb(255 255 255 / 34%);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.zoneBase {
+  stroke-width: 1.8;
+  transition:
+    fill 280ms var(--ease),
+    stroke 280ms var(--ease);
+}
+
+.zonePrimary {
+  fill: rgb(245 197 24 / 36%);
+  stroke: #f5c518;
+}
+
+.zoneSecondary {
+  fill: rgb(56 189 248 / 26%);
+  stroke: #38bdf8;
+}
+
+.zoneIdle {
+  fill: rgb(255 255 255 / 6%);
+  stroke: rgb(255 255 255 / 20%);
+}
+
+.legend {
+  display: flex;
+  gap: 1rem;
+  color: #cbd5e1;
+  font-size: 0.875rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dotGold,
+.dotCyan {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: var(--radius-pill);
+}
+
+.dotGold {
+  background: #f5c518;
+}
+
+.dotCyan {
+  background: #38bdf8;
+}
+
+.telemetry {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--mo-muted);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+}
+
+.metrics > div {
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--mo-line);
+  border-radius: 0.9rem;
+  background: var(--mo-surface);
+}
+
+.metrics dt {
+  color: var(--mo-muted);
+  font-size: 0.875rem;
+}
+
+.metrics dd {
+  margin: 0.2rem 0 0;
+  color: var(--mo-text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: var(--weight-heading);
+}
+
+.curveBox {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--mo-line);
+  border-radius: 0.9rem;
+  background: var(--mo-surface);
+  color: var(--mo-muted);
+  font-size: 0.875rem;
+}
+
+.curveSvg {
+  width: 100%;
+  height: 3.75rem;
+  display: block;
+}
+
+.curveLine {
+  fill: none;
+  stroke: #f5c518;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.pacerBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--mo-line);
+  border-radius: 0.9rem;
+  background: var(--mo-surface);
+}
+
+.pacerBtn {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-sm);
+  background: var(--yellow-soft);
+  color: var(--mo-accent-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+}
+
+.pacerStatus {
+  color: var(--mo-text);
+  font-size: 0.9rem;
+  font-weight: var(--weight-medium);
+}
+
+@keyframes labScan {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(15.5rem);
+  }
+}
+
+@media (max-width: 850px) {
+  .stepsStrip,
+  .labGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanLine {
+    animation: none;
+  }
+}

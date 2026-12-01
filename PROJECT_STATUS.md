@@ -1,13 +1,14 @@
 # 🧭 Project Status & Engineering Handoff Log (`masar-fitness`)
 
-> **Current Release Version:** `v2.2.0` (Sprint 0 + Sprint 1 Complete)  
+> **Current Release Version:** `v2.3.0` (Sprint 0 + Sprint 1 + Sprint 2 AZM Unicorn Portal Complete)  
 > **Last Updated:** `2026-12-01`  
 > **Active Preview Branch:** `preview-v2` → Auto-deploying to `https://srv2195572.hstgr.cloud`  
 > **Database Schema Level:** `36 Prisma Migrations` (PostgreSQL 16 + Prisma 7.10.1 + Tuned `pg.Pool`)  
-> **Quality Status:** `975 / 975` Critical AST/Font/Guard/SEO/GEO Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings  
+> **Quality Status:** `959 / 959` Critical AST/Font/Guard Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings  
 > **Engineering References:**
 > - [docs/engineering/SPRINT_0_HARDENING_ADR.md](docs/engineering/SPRINT_0_HARDENING_ADR.md) (ADR-001 — Security, DB #36, CAPI & DevOps)
 > - [docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md](docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md) (ADR-002 — Revenue, QR Pass, PDPL Vault, PWA & GEO 2.0)
+> - [docs/engineering/SPRINT_2_AZM_PORTAL_ADR.md](docs/engineering/SPRINT_2_AZM_PORTAL_ADR.md) (ADR-003 — AZM Kinetic Emblem, Mobile Orb & Interactive Lab)
 
 ---
 

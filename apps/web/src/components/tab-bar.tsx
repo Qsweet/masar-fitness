@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { AzmPortalGlyph } from "@/components/ui/azm-portal-glyph";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { ACCOUNT_PATH, ROUTES } from "@/config/routes";
+import { ACCOUNT_PATH, ONLINE_PATH, ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -23,6 +24,7 @@ interface Tab {
   /** المسار الذي يجعله نشطًا (هو أو ما تحته)؛ غائب لما لا صفحة له */
   readonly section?: string;
   readonly external?: boolean;
+  readonly centerOrb?: boolean;
 }
 
 function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
@@ -37,7 +39,14 @@ function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
       label: labels.memberships,
       section: ROUTES.memberships,
     },
-    { key: "ai", href: `${home}#masar-fit-ai`, icon: "spark", label: labels.ai },
+    {
+      key: "azm",
+      href: ONLINE_PATH,
+      icon: "spark",
+      label: locale === "ar" ? "عَزْم" : "AZM",
+      section: ONLINE_PATH,
+      centerOrb: true,
+    },
     { key: "bookings", href: `${home}#services`, icon: "calendar", label: labels.bookings },
     {
       key: "account",
@@ -59,8 +68,7 @@ function isActive(tab: Tab, path: string): boolean {
 }
 
 /**
- * شريط التبويب السفلي على الهاتف كتطبيق: الرئيسية والعضويات والخدمات والمدونة وواتساب، والتبويب
- * النشط بالأصفر (aria-current). لا «سلة» ولا «حسابي» قبل وجودهما فعلًا. يعمل بلا JavaScript.
+ * شريط التبويب السفلي على الهاتف: يتوسّطه زر «عَزْم» المرتفع والمضيء كبوابة مباشرة لعالم التدريب الذكي.
  */
 export function TabBar(props: TabBarProps) {
   return (
@@ -68,6 +76,23 @@ export function TabBar(props: TabBarProps) {
       <ul className={styles.list}>
         {tabs(props).map((tab) => {
           const active = isActive(tab, props.path);
+          if (tab.centerOrb === true) {
+            return (
+              <li key={tab.key} className={styles.centerSlot}>
+                <Link
+                  href={tab.href}
+                  aria-current={active ? "page" : undefined}
+                  className={styles.centerOrbLink}
+                >
+                  <span className={styles.centerOrb} aria-hidden="true">
+                    <AzmPortalGlyph className={styles.centerOrbGlyph} />
+                    <span className={styles.centerOrbPulse} />
+                  </span>
+                  <span className={styles.centerOrbLabel}>{tab.label}</span>
+                </Link>
+              </li>
+            );
+          }
           const content = (
             <>
               <Icon name={tab.icon} />
@@ -76,19 +101,13 @@ export function TabBar(props: TabBarProps) {
           );
           return (
             <li key={tab.key}>
-              {tab.external === true ? (
-                <a href={tab.href} rel="noopener noreferrer" className={styles.tab}>
-                  {content}
-                </a>
-              ) : (
-                <Link
-                  href={tab.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cx(styles.tab, active && styles.active)}
-                >
-                  {content}
-                </Link>
-              )}
+              <Link
+                href={tab.href}
+                aria-current={active ? "page" : undefined}
+                className={cx(styles.tab, active && styles.active)}
+              >
+                {content}
+              </Link>
             </li>
           );
         })}

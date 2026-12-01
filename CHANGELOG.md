@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.3.0] — 2026-12-01 (AZM Unicorn Sports-Tech Portal, Kinetic Emblem & Interactive Lab)
+
+### Added
+- **Engineering ADR-003 ([docs/engineering/SPRINT_2_AZM_PORTAL_ADR.md](docs/engineering/SPRINT_2_AZM_PORTAL_ADR.md)):** Full architecture & UX decision ledger for the AZM Portal World.
+- **Bespoke AZM Kinetic Emblem (`components/ui/azm-portal-glyph.tsx`):** Zero-dependency vector double-chevron AZM mark with full Dark/Light mode support.
+- **Sculpted Header Portal Pill (`components/site-header.tsx`, `site-header.module.css`):** Kinetic obsidian-gold portal pill labeled cleanly **`عَزْم`** / **`AZM`** with GPU specular sheen sweep and live cyan pulse dot.
+- **Mobile Bottom TabBar Centerpiece Orb (`components/tab-bar.tsx`, `tab-bar.module.css`):** Elevated glowing AZM Orb in the center of the mobile tab bar linking directly to `/online`, with Day-Mode safe `var(--accent-fg)` active contrast.
+- **Interactive Touch-Before-You-Buy `AzmLiveLab` (`features/online/azm-live-lab.tsx`, `azm-live-lab.module.css`, `landing.tsx`):**
+  - Clear 3-step `GuidedJourneyStrip` explaining the AZM experience in 3 seconds.
+  - 4 interactive sports-science goals (`حرق الدهون`, `بناء العضل`, `القوة والأداء`, `الاستشفاء والمرونة`) driving a live illuminated anatomical SVG heatmap, telemetry readouts, 42-day progression SVG curve, and a 1-tap Web Audio `3-1-1` live tempo pacer.
+
+### Changed
+- **Carbon-Obsidian Performance Lab Atmosphere (`app/[locale]/online/[[...screen]]/online.css`):** Added subtle telemetry grid and gold/cyan ambient horizon to `.mo` on `/online` while keeping Light Mode (`data-theme="light"`) crisp and daylight-safe.
+
+---
+
 ## [2.2.0] — 2026-12-01 (Sprint 1 Revenue Multipliers, QR Gate Pass, PDPL Vault & GEO 2.0)
 
 ### Added

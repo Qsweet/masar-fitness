@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CartLink, type CartLinkView } from "@/components/cart/cart-link";
+import { AzmPortalGlyph } from "@/components/ui/azm-portal-glyph";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { ACCOUNT_PATH, ONLINE_PATH, ROUTES } from "@/config/routes";
@@ -33,25 +34,38 @@ type NavProps = Pick<SiteHeaderProps, "locale" | "showBlog" | "dictionary">;
 function navLinks({ locale, showBlog, dictionary }: NavProps) {
   const home = localizedPath(locale);
   const { nav } = dictionary;
+  const azmLabel = locale === "ar" ? "عَزْم" : "AZM";
   return [
-    { href: home, label: nav.home },
-    { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships },
-    { href: ONLINE_PATH, label: nav.online },
-    { href: `${home}#facilities`, label: nav.facilities },
-    { href: `${home}#services`, label: nav.services },
-    ...(showBlog ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav }] : []),
-    { href: `${home}#contact`, label: nav.contact },
+    { href: home, label: nav.home, isAzm: false },
+    { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships, isAzm: false },
+    { href: ONLINE_PATH, label: azmLabel, isAzm: true },
+    { href: `${home}#facilities`, label: nav.facilities, isAzm: false },
+    { href: `${home}#services`, label: nav.services, isAzm: false },
+    ...(showBlog
+      ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav, isAzm: false }]
+      : []),
+    { href: `${home}#contact`, label: nav.contact, isAzm: false },
   ];
 }
 
 function NavLinks(props: NavProps) {
   return (
     <>
-      {navLinks(props).map((link) => (
-        <Link key={link.href} href={link.href} className={styles.link}>
-          {link.label}
-        </Link>
-      ))}
+      {navLinks(props).map((link) =>
+        link.isAzm ? (
+          <Link key={link.href} href={link.href} className={styles.azmPortal}>
+            <span className={styles.azmIconWrap} aria-hidden="true">
+              <AzmPortalGlyph className={styles.azmGlyph} />
+            </span>
+            <span className={styles.azmLabel}>{link.label}</span>
+            <span className={styles.azmPulse} aria-hidden="true" />
+          </Link>
+        ) : (
+          <Link key={link.href} href={link.href} className={styles.link}>
+            {link.label}
+          </Link>
+        ),
+      )}
     </>
   );
 }

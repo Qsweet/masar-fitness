@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.3.3] — 2026-12-01 (Hero Biomechanical Silhouette Laser Contour Trace)
+
+### Added
+- **Pixel-Locked Hero Laser Contour (`components/home/hero/hero-laser-contour.tsx`, `hero.tsx`, `hero.module.css`):** Added a zero-JS, GPU-composited (`60/120fps`) slow-gliding champagne-gold laser trace along the athlete's real front profile contour (`1376×768` matched via `preserveAspectRatio="xMinYMid slice"`) paired with a calm ice-cyan counter-trace along the outer shoulder & arm, honoring `prefers-reduced-motion: reduce`.
+
+---
+
 ## [2.3.2] — 2026-12-01 (AZM 3D LiDAR Holographic Bio-Scan Upgrade)
 
 ### Changed

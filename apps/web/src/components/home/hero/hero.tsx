@@ -5,6 +5,7 @@ import { GENERATED_MEDIA } from "@/config/generated-media";
 import { HERO_VIDEO } from "@/config/media";
 import { cx } from "@/lib/cx";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { HeroLaserContour } from "./hero-laser-contour";
 import { VideoDialog } from "./video-dialog";
 import styles from "./hero.module.css";
 
@@ -31,6 +32,7 @@ export function Hero({ dictionary }: { readonly dictionary: Dictionary }) {
         sizes="100vw"
       />
       <div className={styles.scrim} aria-hidden="true" />
+      <HeroLaserContour />
       <div className={cx("container", styles.inner)}>
         <h1 id="hero-title" className={styles.title}>
           <span>{hero.title}</span> <span className={styles.slogan}>{hero.slogan}</span>

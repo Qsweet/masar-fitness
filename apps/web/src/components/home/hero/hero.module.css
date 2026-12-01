@@ -101,8 +101,8 @@
   font-size: clamp(2.5rem, 5.2vw + 0.85rem, 4.75rem);
   font-weight: var(--weight-display);
   letter-spacing: var(--display-tracking);
-  line-height: 1.25;
-  row-gap: 0.08em;
+  line-height: 1.42;
+  row-gap: 0.24em;
   text-wrap: balance;
 }
 
@@ -116,7 +116,8 @@
 .title:dir(ltr) {
   max-width: 14ch;
   font-style: var(--slant);
-  line-height: 1;
+  line-height: 1.08;
+  row-gap: 0.08em;
 }
 
 .lead {
@@ -271,6 +272,13 @@
   font-size: var(--text-secondary);
 }
 
+@media (48rem <= width < 64rem) {
+  .poster,
+  .poster:dir(ltr) {
+    object-position: 24% center;
+  }
+}
+
 @media (width < 48rem) {
   .hero {
     min-height: 100svh;
@@ -281,7 +289,7 @@
   .poster,
   .poster:dir(ltr) {
     bottom: auto !important;
-    height: 62svh !important;
+    height: 60svh !important;
     object-position: 26% 14%;
   }
 
@@ -291,29 +299,34 @@
       to bottom,
       rgb(9 9 11 / 62%) 0%,
       rgb(9 9 11 / 12%) 18%,
-      rgb(9 9 11 / 14%) 38%,
-      rgb(9 9 11 / 82%) 55%,
-      var(--ink) 64%
+      rgb(9 9 11 / 14%) 36%,
+      rgb(9 9 11 / 84%) 53%,
+      var(--ink) 62%
     );
   }
 
   .inner {
-    gap: 0.9rem;
+    gap: 1rem;
     width: 100%;
   }
 
   .title {
     max-width: none;
-    font-size: clamp(2.15rem, 9.2vw, 2.85rem);
-    line-height: 1.15;
-    row-gap: 0.06em;
+    font-size: clamp(2rem, 8.6vw, 2.75rem);
+    line-height: 1.38;
+    row-gap: 0.22em;
+  }
+
+  .title:dir(ltr) {
+    line-height: 1.1;
+    row-gap: 0.08em;
   }
 
   .lead {
     max-width: 32ch;
     color: rgb(255 255 255 / 84%);
     font-size: 0.95rem;
-    line-height: 1.65;
+    line-height: 1.7;
   }
 
   .actions {

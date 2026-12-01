@@ -88,10 +88,10 @@
   background: var(--bs-accent);
 }
 .bs-hero h1 {
-  font-size: clamp(2.8rem, 5vw, 5.05rem);
+  font-size: clamp(2.15rem, 5vw, 4.75rem);
   text-wrap: initial;
   font-weight: var(--weight-heading);
-  line-height: 1.24;
+  line-height: 1.42;
 }
 .bs-hero h1 em {
   font-style: normal;
@@ -219,7 +219,7 @@
   padding: 0.8rem 1.05rem;
   background: rgba(10, 10, 12, 0.72);
   backdrop-filter: blur(12px);
-  color: var(--bs-white);
+  color: #ffffff;
 }
 .bs-hero-photo figcaption span {
   font-size: 0.9rem;
@@ -250,8 +250,8 @@
 .bs-studio-outline h2,
 .bs-journey h2,
 .bs-faq h2 {
-  font-size: clamp(1.9rem, 4.3vw, 3.7rem);
-  line-height: 1.17;
+  font-size: clamp(1.85rem, 4.3vw, 3.5rem);
+  line-height: 1.36;
   margin-block: 0.55rem 0.85rem;
 }
 .bs-studio-outline p,
@@ -574,7 +574,8 @@
     padding: 1.3rem 1.05rem 1.15rem;
   }
   .bs-hero h1 {
-    font-size: clamp(2.35rem, 10.7vw, 4.05rem);
+    font-size: clamp(2rem, 8.8vw, 3.1rem);
+    line-height: 1.38;
   }
   .bs-hero .bs-description {
     margin-block: 0.6rem 1rem;

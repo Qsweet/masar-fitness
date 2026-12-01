@@ -45,9 +45,9 @@
   max-width: 20ch;
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
-  font-size: clamp(2.25rem, 3vw + 1.25rem, 3.75rem);
+  font-size: clamp(2rem, 3vw + 1.15rem, 3.75rem);
   overflow-wrap: break-word;
-  line-height: 1.25;
+  line-height: 1.38;
 }
 
 /* عنوان المقال سؤال طويل: أصغر، وتتباعد الأسطر حتى لا تتداخل نازلات العربية (ي، ج) مع السطر التالي. */

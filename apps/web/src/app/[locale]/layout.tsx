@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export const dynamicParams = false;
 
 // لون شريط المتصفح على الجوال: أسود الترويسة (--ink في globals.css)
-export const viewport: Viewport = { themeColor: "#0a0a0a" };
+export const viewport: Viewport = { themeColor: "#0a0a0a", viewportFit: "cover" };
 
 export function generateStaticParams(): { locale: string }[] {
   return LOCALES.map((locale) => ({ locale }));

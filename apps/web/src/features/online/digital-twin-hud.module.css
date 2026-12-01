@@ -61,7 +61,7 @@
   font-family: var(--font-display);
   font-size: clamp(1.65rem, 2.6vw + 1rem, 2.65rem);
   font-weight: var(--weight-heading);
-  line-height: 1.15;
+  line-height: 1.36;
 }
 
 .titleAccent {

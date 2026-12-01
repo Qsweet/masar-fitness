@@ -44,7 +44,7 @@
   font-family: var(--font-display);
   font-size: clamp(1.85rem, 3vw + 1rem, 3rem);
   font-weight: var(--weight-heading);
-  line-height: 1.1;
+  line-height: 1.36;
 }
 
 .heroSubRow {

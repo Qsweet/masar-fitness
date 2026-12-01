@@ -198,6 +198,7 @@ body {
   font-family: var(--font);
   font-size: var(--text-body);
   font-weight: var(--weight-regular);
+  font-synthesis-weight: none;
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
 }

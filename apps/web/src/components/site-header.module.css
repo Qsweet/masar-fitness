@@ -61,10 +61,11 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
-  padding-inline: 0.85rem;
+  padding-inline: 0.75rem;
   border-radius: var(--radius-sm);
-  font-size: 0.975rem;
-  font-weight: var(--weight-regular);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
   text-decoration: none;
   transition: color var(--press) ease;
 }

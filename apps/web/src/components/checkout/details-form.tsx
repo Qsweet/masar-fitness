@@ -142,7 +142,7 @@ function BuyerFields({ state, dictionary }: { state: CheckoutFormState; dictiona
   const { form } = dictionary.checkout;
   const shared = { state, dictionary };
   return (
-    <>
+    <div className={styles.twoCol}>
       <Field field="name" label={form.name} {...shared}>
         <input
           id={FIELD_IDS.name}
@@ -175,7 +175,7 @@ function BuyerFields({ state, dictionary }: { state: CheckoutFormState; dictiona
           {...fieldAria("mobile", state, MOBILE_HINT_ID)}
         />
       </Field>
-    </>
+    </div>
   );
 }
 
@@ -204,8 +204,15 @@ export function DetailsForm(props: DetailsFormProps) {
   const { form } = dictionary.checkout;
   return (
     <form action={formAction} className={styles.panel} noValidate>
-      <h2 className={styles.title}>{form.title}</h2>
-      <p className={styles.lead}>{form.lead}</p>
+      <div className={styles.stepHead}>
+        <span className={styles.stepNum} aria-hidden="true">
+          2
+        </span>
+        <div>
+          <h2 className={styles.title}>{form.title}</h2>
+          <p className={styles.lead}>{form.lead}</p>
+        </div>
+      </div>
       <Summary
         state={state}
         dictionary={dictionary}

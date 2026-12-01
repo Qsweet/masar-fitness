@@ -34,7 +34,7 @@
 @font-face {
   font-family: "Masar Text";
   font-style: normal;
-  font-weight: 600;
+  font-weight: 600 700;
   font-display: swap;
   src: url("../assets/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");
   unicode-range:

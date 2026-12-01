@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { QuoteView } from "./quote-view";
 import { LineList, Totals } from "./totals";
@@ -28,6 +29,16 @@ export function QuoteSummary({ view, labels }: QuoteSummaryProps) {
           ))}
         </ul>
       )}
+      <ul className={styles.trustList} aria-label="ضمانات الأمان">
+        <li>
+          <Icon name="lock" />
+          <span>تشفير SSL 256-bit آمن</span>
+        </li>
+        <li>
+          <Icon name="shield" />
+          <span>معالجة بطاقات معتمدة PCI-DSS</span>
+        </li>
+      </ul>
     </section>
   );
 }

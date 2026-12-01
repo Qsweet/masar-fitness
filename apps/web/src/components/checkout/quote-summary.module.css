@@ -115,6 +115,28 @@
   font-size: var(--text-secondary);
 }
 
+.trustList {
+  display: grid;
+  gap: 0.45rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.trustList li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.trustList svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--accent-fg);
+  flex-shrink: 0;
+}
+
 @media (forced-colors: active) {
   .summary {
     border: 2px solid CanvasText;

@@ -1,47 +1,38 @@
 import styles from "./payment-method-picker.module.css";
 
-/** شعار مدى الرسمي + أيقونة البطاقات */
+/** شعارات مدى + Visa + Mastercard محاذاة LTR صارمة بلا أي تداخل نصي */
 export function MadaLogo() {
   return (
-    <span className={styles.brandBadgeMada} aria-hidden="true">
-      <svg className={styles.brandSvg} viewBox="0 0 112 36" fill="none">
-        <rect x="4" y="8" width="22" height="8" rx="2" fill="#00A6E0" />
-        <rect x="4" y="20" width="22" height="8" rx="2" fill="#8CC63F" />
-        <text
-          x="33"
-          y="25"
-          fill="#0F172A"
-          fontFamily="system-ui, -apple-system, sans-serif"
-          fontSize="19"
-          fontWeight="800"
-        >
-          mada
-        </text>
-      </svg>
+    <span className={styles.logoGroup} dir="ltr" aria-hidden="true">
+      <span className={styles.badgeMada}>
+        <svg className={styles.madaBars} viewBox="0 0 24 20" fill="none">
+          <rect x="0" y="2" width="22" height="6.5" rx="1.5" fill="#00A6E0" />
+          <rect x="0" y="11.5" width="22" height="6.5" rx="1.5" fill="#8CC63F" />
+        </svg>
+        <span className={styles.madaWord}>mada</span>
+      </span>
+      <span className={styles.badgeVisa}>VISA</span>
+      <span className={styles.badgeMc}>
+        <svg className={styles.mcSvg} viewBox="0 0 28 18" fill="none">
+          <circle cx="10" cy="9" r="7.5" fill="#EB001B" />
+          <circle cx="18" cy="9" r="7.5" fill="#F79E1B" fillOpacity="0.88" />
+        </svg>
+      </span>
     </span>
   );
 }
 
-/** شعار Apple Pay الرسمي (أبيض ناصع على أسود ثابت في الوضعين الليلي والنهاري) */
+/** شعار Apple Pay الرسمي (أيقونة متجهة + نص Pay بـ flexbox LTR بدون أي تداخل) */
 export function ApplePayLogo() {
   return (
-    <span className={styles.brandBadgeApple} aria-hidden="true">
-      <svg className={styles.brandSvg} viewBox="0 0 96 36" fill="none">
+    <span className={styles.badgeApple} dir="ltr" aria-hidden="true">
+      <svg className={styles.appleSvg} viewBox="0 0 18 22" fill="none">
         <path
-          d="M27.3 12.7c.8-1 1.3-2.3 1.2-3.7-1.2.1-2.6.8-3.4 1.8-.7.8-1.4 2.2-1.2 3.5 1.3.1 2.6-.6 3.4-1.6Zm1.2 1.9c-1.9-.1-3.5 1.1-4.4 1.1-.9 0-2.3-1-3.8-1-2 0-3.8 1.1-4.8 2.9-2.1 3.5-.5 8.8 1.5 11.7 1 1.4 2.1 3 3.6 2.9 1.5-.1 2-.9 3.8-.9 1.7 0 2.2.9 3.8.9 1.6 0 2.5-1.4 3.5-2.8 1.1-1.6 1.6-3.2 1.6-3.3 0-.1-3.1-1.2-3.1-4.7 0-2.9 2.4-4.3 2.5-4.4-1.4-2-3.5-2.3-4.2-2.4Z"
+          d="M14.9 11.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.9-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.4-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7 1.4 0 1.8.7 3 .7 1.2 0 2-1.1 2.8-2.2.9-1.3 1.2-2.5 1.3-2.6 0-.1-2.4-.9-2.4-3.9ZM12.5 4.7c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 2.1-.5 2.6-1.3Z"
           fill="#FFFFFF"
         />
-        <text
-          x="39"
-          y="25"
-          fill="#FFFFFF"
-          fontFamily="system-ui, -apple-system, sans-serif"
-          fontSize="18"
-          fontWeight="600"
-        >
-          Pay
-        </text>
       </svg>
+      <span className={styles.appleWord}>Pay</span>
     </span>
   );
 }
@@ -49,20 +40,8 @@ export function ApplePayLogo() {
 /** شعار Tabby الرسمي باللون النعناعي المعتمد */
 export function TabbyLogo() {
   return (
-    <span className={styles.brandBadgeTabby} aria-hidden="true">
-      <svg className={styles.brandSvg} viewBox="0 0 96 36" fill="none">
-        <text
-          x="48"
-          y="24"
-          textAnchor="middle"
-          fill="#0F172A"
-          fontFamily="system-ui, -apple-system, sans-serif"
-          fontSize="20"
-          fontWeight="800"
-        >
-          tabby
-        </text>
-      </svg>
+    <span className={styles.badgeTabby} dir="ltr" aria-hidden="true">
+      <span className={styles.tabbyWord}>tabby</span>
     </span>
   );
 }
@@ -70,20 +49,8 @@ export function TabbyLogo() {
 /** شعار Tamara الرسمي بالتدرج المعتمد */
 export function TamaraLogo() {
   return (
-    <span className={styles.brandBadgeTamara} aria-hidden="true">
-      <svg className={styles.brandSvg} viewBox="0 0 106 36" fill="none">
-        <text
-          x="53"
-          y="24"
-          textAnchor="middle"
-          fill="#1F1616"
-          fontFamily="system-ui, -apple-system, sans-serif"
-          fontSize="19"
-          fontWeight="800"
-        >
-          tamara
-        </text>
-      </svg>
+    <span className={styles.badgeTamara} dir="ltr" aria-hidden="true">
+      <span className={styles.tamaraWord}>tamara</span>
     </span>
   );
 }

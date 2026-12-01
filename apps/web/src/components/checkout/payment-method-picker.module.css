@@ -1,8 +1,8 @@
-/* بطاقة اختيار وسيلة الدفع الاحترافية (مدى، Apple Pay، تابي، تمارا) متناسقة في الوضعين الليلي والنهاري. */
+/* قائمة اختيار وسيلة الدفع بأسلوب Amazon / Stripe Checkout: صفوف أفقية متقنة وشعارات رسمية LTR. */
 .panel {
   display: grid;
   gap: 1.15rem;
-  padding: 1.5rem;
+  padding: clamp(1.25rem, 2.5vw, 1.75rem);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -11,139 +11,278 @@
 
 .headRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
+.stepHeading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.stepNum {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: var(--weight-heading);
+}
+
 .heading {
   color: var(--white);
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: var(--weight-heading);
 }
 
 .pciTag {
-  padding: 0.2rem 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--surface-panel);
   color: var(--muted);
-  font-size: var(--text-small);
-  font-weight: var(--weight-strong);
-  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  font-weight: var(--weight-medium);
 }
 
-.grid {
+.pciTag svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--accent-fg);
+}
+
+.list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.row {
+  display: grid;
   gap: 0.75rem;
-}
-
-.tile {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 0.45rem;
-  min-height: 7.25rem;
-  padding: 1rem 0.75rem;
-  border: 2px solid var(--line);
+  width: 100%;
+  padding: 0.95rem 1.1rem;
+  border: 1.5px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface-panel);
   color: var(--white);
-  text-align: center;
+  text-align: start;
   cursor: pointer;
   transition:
     border-color 180ms var(--ease),
     background-color 180ms var(--ease),
-    transform 180ms var(--ease),
     box-shadow 180ms var(--ease);
 }
 
-.tile:hover {
+.row:hover {
   border-color: var(--yellow-line);
-  transform: translateY(-2px);
 }
 
 .selected {
   border-color: var(--yellow);
   background: var(--yellow-soft);
-  box-shadow: 0 0 0 3px var(--yellow-glow);
+  box-shadow: 0 0 0 2px var(--yellow-glow);
 }
 
-.radioDot {
-  position: absolute;
-  top: 0.6rem;
-  inset-inline-end: 0.6rem;
+.rowMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rowStart {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.radioRing {
   display: grid;
   place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
   border: 2px solid var(--line-hover);
   border-radius: var(--radius-pill);
   background: var(--card);
-  color: var(--on-yellow);
 }
 
-.selected .radioDot {
+.selected .radioRing {
   border-color: var(--yellow);
+}
+
+.radioCore {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: var(--radius-pill);
   background: var(--yellow);
 }
 
-.radioDot svg {
-  width: 0.85rem;
-  height: 0.85rem;
+.rowText {
+  display: grid;
+  gap: 0.15rem;
 }
 
-/* شارات الشعارات الرسمية الموحدة الأبعاد */
-.brandBadgeMada,
-.brandBadgeApple,
-.brandBadgeTabby,
-.brandBadgeTamara {
+.rowTitle {
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 0.975rem;
+  font-weight: var(--weight-strong);
+  line-height: 1.35;
+}
+
+.rowHint {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: var(--weight-regular);
+  line-height: 1.4;
+}
+
+.activeNote {
+  margin: 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* شارات الشعارات الرسمية الموحدة (LTR بالكامل بدون أي تداخل) */
+.logoGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.badgeMada,
+.badgeVisa,
+.badgeMc,
+.badgeApple,
+.badgeTabby,
+.badgeTamara {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 6.5rem;
-  height: 2.35rem;
-  border-radius: 0.55rem;
-  padding-inline: 0.4rem;
+  height: 2rem;
+  border-radius: 0.45rem;
+  line-height: 1;
+  user-select: none;
 }
 
-.brandBadgeMada {
+.badgeMada {
+  gap: 0.3rem;
+  padding-inline: 0.55rem;
   background: #ffffff;
   border: 1px solid rgb(15 23 42 / 14%);
 }
 
-.brandBadgeApple {
-  background: #000000;
-  border: 1px solid rgb(255 255 255 / 18%);
-}
-
-.brandBadgeTabby {
-  background: #3bffc0;
-}
-
-.brandBadgeTamara {
-  background: linear-gradient(135deg, #ffd8c2 0%, #f9c6d3 55%, #d6e4ff 100%);
-}
-
-.brandSvg {
-  width: 100%;
-  height: 1.65rem;
+.madaBars {
+  width: 1.2rem;
+  height: 1rem;
   display: block;
 }
 
-.tileTitle {
-  color: var(--white);
-  font-family: var(--font-display);
+.madaWord {
+  color: #0f172a;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 0.9375rem;
-  font-weight: var(--weight-heading);
+  font-weight: 700;
 }
 
-.tileHint {
-  color: var(--muted);
-  font-size: var(--text-small);
+.badgeVisa {
+  padding-inline: 0.5rem;
+  background: #ffffff;
+  border: 1px solid rgb(15 23 42 / 14%);
+  color: #1434cb;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.badgeMc {
+  padding-inline: 0.35rem;
+  background: #ffffff;
+  border: 1px solid rgb(15 23 42 / 14%);
+}
+
+.mcSvg {
+  width: 1.55rem;
+  height: 1rem;
+  display: block;
+}
+
+.badgeApple {
+  gap: 0.22rem;
+  padding-inline: 0.75rem;
+  background: #000000;
+  border: 1px solid rgb(255 255 255 / 22%);
+}
+
+.appleSvg {
+  width: 0.85rem;
+  height: 1rem;
+  display: block;
+}
+
+.appleWord {
+  color: #ffffff;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.badgeTabby {
+  padding-inline: 0.85rem;
+  background: #3bffc0;
+}
+
+.tabbyWord {
+  color: #0f172a;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.badgeTamara {
+  padding-inline: 0.8rem;
+  background: linear-gradient(135deg, #ffd8c2 0%, #f9c6d3 55%, #d6e4ff 100%);
+}
+
+.tamaraWord {
+  color: #1f1616;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
 
 .secureNote {
@@ -151,7 +290,7 @@
   align-items: center;
   gap: 0.45rem;
   color: var(--muted);
-  font-size: var(--text-small);
+  font-size: 0.875rem;
 }
 
 .secureNote svg {

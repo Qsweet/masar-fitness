@@ -1,77 +1,263 @@
 /*
- * صفحة السلة: سطر الاشتراك ثم الملخص على الهاتف، وعمودان على الشاشة الواسعة (الملخص ثابت بجانبه
- * كصفحة البيانات). على الهاتف شريط الإجمالي والمتابعة ثابت أسفل الشاشة.
+ * صفحة السلة الاحترافية: متناسقة مع مستوى Amazon / Stripe Checkout في الوضعين الليلي والنهاري.
  */
 .layout {
   display: grid;
   gap: 1.5rem;
-  padding-block: var(--section-space);
+  padding-block: clamp(1.5rem, 3vw, 2.75rem) var(--section-space);
+}
+
+.mainCol {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+  min-width: 0;
 }
 
 .line,
-.empty {
+.empty,
+.paymentsCard {
   display: grid;
-  gap: 0.5rem;
+  gap: 1.15rem;
   align-content: start;
-  padding: 1.5rem;
-  border: 1px solid var(--yellow-line);
+  padding: clamp(1.25rem, 2.6vw, 1.75rem);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.line {
+  border-color: var(--yellow-line);
+}
+
+.lineTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lineIdentity {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.planEmblem {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  flex-shrink: 0;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius);
+  background: var(--yellow-soft);
+  color: var(--accent-fg);
+}
+
+.lineTitles {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .tier {
-  color: var(--yellow);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.65rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-pill);
+  background: var(--yellow-soft);
+  color: var(--accent-fg);
   font-size: 0.875rem;
   font-weight: var(--weight-strong);
 }
 
+.metaPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-panel);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 .lineName {
-  font-size: clamp(1.375rem, 1vw + 1.1rem, 1.75rem);
+  color: var(--white);
+  font-size: clamp(1.3rem, 1vw + 1rem, 1.65rem);
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
+  line-height: 1.25;
 }
 
 .lineName a {
   text-decoration: none;
 }
 
+.priceCol {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+}
+
 .linePrice {
-  margin-top: 0.5rem;
-  font-size: 1.5rem;
+  color: var(--white);
+  font-size: 1.6rem;
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.monthlyHint {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.detailsBox {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-panel);
+}
+
+.savings {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--accent-fg);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.savings svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.benefits {
+  display: grid;
+  gap: 0.5rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  font-size: var(--text-secondary);
+  color: var(--text);
+}
+
+.benefits li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.benefits svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--accent-fg);
+  flex-shrink: 0;
+}
+
+.lineFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.lineActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.changeLink {
+  color: var(--accent-fg);
+  font-size: var(--text-secondary);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.changeLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
 .muted {
   color: var(--muted);
+  font-size: var(--text-secondary);
 }
 
 .hint {
   color: var(--muted);
-  font-size: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .remove {
   display: flex;
 }
 
-/* زر الحذف رابط نصي (الفعل الثالث): لا يزاحم «أكمل الطلب» */
 .textButton {
   min-height: var(--target);
   padding: 0;
   border: 0;
   background: none;
-  color: var(--fg);
+  color: var(--muted);
   font: inherit;
-  font-weight: var(--weight-strong);
+  font-size: var(--text-secondary);
+  font-weight: var(--weight-medium);
   text-decoration: underline;
-  text-underline-offset: 0.3em;
+  text-underline-offset: 0.25em;
   cursor: pointer;
 }
 
 .textButton:hover {
-  color: var(--yellow);
+  color: var(--white);
+}
+
+/* شريط وسائل الدفع المتاحة */
+.paymentsCard {
+  gap: 0.85rem;
+  padding: 1.15rem 1.35rem;
+}
+
+.paymentsTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.paymentsTitle svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--accent-fg);
+}
+
+.paymentsLogos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .aside {
@@ -83,15 +269,23 @@
 .help {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   min-height: var(--target);
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--white);
+  font-size: var(--text-secondary);
   font-weight: var(--weight-strong);
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
+  text-decoration: none;
+  transition: border-color var(--press) var(--ease);
 }
 
 .help:hover {
-  color: var(--yellow);
+  border-color: var(--yellow-line);
+  color: var(--accent-fg);
 }
 
 .empty {
@@ -107,11 +301,15 @@
 }
 
 .note {
-  margin-top: 1.5rem;
-  padding: 0.9rem 1.25rem;
-  border-inline-start: 3px solid var(--yellow);
-  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-pill);
   background: var(--yellow-soft);
+  color: var(--accent-fg);
+  font-size: var(--text-secondary);
   font-weight: var(--weight-strong);
 }
 
@@ -149,13 +347,12 @@
   min-height: 3rem;
   border-radius: var(--radius-sm);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   font-weight: var(--weight-strong);
   text-decoration: none;
 }
 
 @media (width < 48rem) {
-  /* مكان الشريط الثابت حتى لا يحجب آخر المحتوى */
   .layout {
     padding-bottom: calc(var(--section-space) + 5rem);
   }

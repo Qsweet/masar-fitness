@@ -1,16 +1,20 @@
 import Link from "next/link";
+import { ApplePayLogo, MadaLogo, TabbyLogo, TamaraLogo } from "@/components/checkout/payment-logos";
 import { QuoteSummary } from "@/components/checkout/quote-summary";
 import type { QuoteView } from "@/components/checkout/quote-view";
 import type { PlanView } from "@/components/plans/plan-view";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
+import { ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { Locale } from "@/i18n/locales";
+import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { removeFromCart } from "@/server/cart/actions";
 import { CartHelp } from "./cart-help";
 import styles from "./cart.module.css";
+
+const MAX_CART_BENEFITS = 4;
 
 interface CartContentsProps {
   readonly plan: PlanView;
@@ -23,29 +27,98 @@ interface CartContentsProps {
   readonly helpHref: string;
 }
 
-/** سطر الاشتراك: الاسم التسويقي والاسم والمدة والتجميد، وزر حذف حقيقي (نموذج POST). */
+function PlanBenefits({ plan }: { readonly plan: PlanView }) {
+  const items = plan.benefits.slice(0, MAX_CART_BENEFITS);
+  if (items.length === 0 && plan.savingsText === undefined) return null;
+  return (
+    <div className={styles.detailsBox}>
+      {plan.savingsText === undefined ? null : (
+        <p className={styles.savings}>
+          <Icon name="spark" />
+          <span>{plan.savingsText}</span>
+        </p>
+      )}
+      {items.length > 0 && (
+        <ul className={styles.benefits}>
+          {items.map((benefit) => (
+            <li key={benefit}>
+              <Icon name="check" />
+              <span>{benefit}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** بطاقة الاشتراك الاحترافية في السلة: الهوية، المدة، التجميد، المزايا، وتغيير أو حذف الباقة. */
 function CartLine({ plan, locale, dictionary }: Omit<CartContentsProps, "quote" | "checkoutHref">) {
   const { cart } = dictionary;
   return (
     <article aria-labelledby="cart-line-name" className={styles.line}>
-      {plan.tier === undefined ? null : <p className={styles.tier}>{plan.tier}</p>}
-      <h2 id="cart-line-name" className={styles.lineName}>
-        <Link href={plan.href}>{plan.name}</Link>
-      </h2>
-      <p className={styles.muted}>{plan.durationText}</p>
-      <p className={styles.muted}>{plan.freezeText}</p>
-      <p className={styles.linePrice}>
-        <Price parts={plan.price} />
-      </p>
-      <form action={removeFromCart} className={styles.remove}>
-        <input type="hidden" name="slug" value={plan.slug} />
-        <input type="hidden" name="locale" value={locale} />
-        <button type="submit" className={styles.textButton}>
-          {cart.remove}
-        </button>
-      </form>
-      <p className={styles.hint}>{cart.oneMembership}</p>
+      <div className={styles.lineTop}>
+        <div className={styles.lineIdentity}>
+          <span className={styles.planEmblem} aria-hidden="true">
+            <Icon name="award" />
+          </span>
+          <div className={styles.lineTitles}>
+            <div className={styles.tagRow}>
+              {plan.tier === undefined ? null : <span className={styles.tier}>{plan.tier}</span>}
+              <span className={styles.metaPill}>{plan.freezeText}</span>
+            </div>
+            <h2 id="cart-line-name" className={styles.lineName}>
+              <Link href={plan.href}>{plan.name}</Link>
+            </h2>
+            <p className={styles.muted}>{plan.durationText}</p>
+          </div>
+        </div>
+        <div className={styles.priceCol}>
+          <p className={styles.linePrice}>
+            <Price parts={plan.price} />
+          </p>
+          {plan.monthlyText === undefined ? null : (
+            <p className={styles.monthlyHint}>{plan.monthlyText}</p>
+          )}
+        </div>
+      </div>
+
+      <PlanBenefits plan={plan} />
+
+      <div className={styles.lineFooter}>
+        <div className={styles.lineActions}>
+          <Link href={localizedPath(locale, ROUTES.memberships)} className={styles.changeLink}>
+            {dictionary.nav.memberships}
+          </Link>
+          <form action={removeFromCart} className={styles.remove}>
+            <input type="hidden" name="slug" value={plan.slug} />
+            <input type="hidden" name="locale" value={locale} />
+            <button type="submit" className={styles.textButton}>
+              {cart.remove}
+            </button>
+          </form>
+        </div>
+        <p className={styles.hint}>{cart.oneMembership}</p>
+      </div>
     </article>
+  );
+}
+
+/** شريط وسائل الدفع المعتمدة في الخطوة التالية لتعزيز الثقة الفورية داخل السلة. */
+function PaymentPreviewStrip({ title }: { readonly title: string }) {
+  return (
+    <section className={styles.paymentsCard} aria-label={title}>
+      <p className={styles.paymentsTitle}>
+        <Icon name="lock" />
+        <span>{title}</span>
+      </p>
+      <div className={styles.paymentsLogos}>
+        <MadaLogo />
+        <ApplePayLogo />
+        <TabbyLogo />
+        <TamaraLogo />
+      </div>
+    </section>
   );
 }
 
@@ -66,15 +139,18 @@ function CartBar({ quote, checkoutHref, dictionary }: Omit<CartContentsProps, "p
 }
 
 /**
- * السلة بسطرها: الاشتراك وزر الحذف، ثم الملخص المسعَّر على الخادم بمحرك الطلب نفسه وزر «أكمل الطلب»
- * (الفعل الأساسي الوحيد في الصفحة) ومساعدة واتساب. على الهاتف الإجمالي والزر في شريط ثابت.
+ * السلة الاحترافية: بطاقة الباقة الكاملة + شريط بوابات الدفع المعتمدة + ملخص الطلب الثابت
+ * وزر إكمال الطلب الرئيسي.
  */
 export function CartContents(props: CartContentsProps) {
   const { quote, checkoutHref, dictionary } = props;
   const { cart } = dictionary;
   return (
     <div className={cx("container", styles.layout)}>
-      <CartLine {...props} />
+      <div className={styles.mainCol}>
+        <CartLine {...props} />
+        <PaymentPreviewStrip title={dictionary.paymentSelector.title} />
+      </div>
       <div className={styles.aside}>
         <QuoteSummary view={quote} labels={dictionary.checkout.summary} />
         <Link href={checkoutHref} className={buttonClass("primary", true)}>

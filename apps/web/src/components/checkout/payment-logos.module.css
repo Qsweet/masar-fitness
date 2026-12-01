@@ -1,0 +1,122 @@
+/* شارات بوابات الدفع الرسمية الموحدة (100% متجهات SVG أصلية بلا تداخل نصي أو إطارات مزدوجة) */
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.125rem;
+  padding-inline: 0.65rem;
+  border-radius: 0.45rem;
+  line-height: 1;
+  user-select: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 16%);
+  transition:
+    transform 180ms var(--ease),
+    box-shadow 180ms var(--ease),
+    border-color 180ms var(--ease);
+}
+
+.badge:hover {
+  transform: translateY(-1px);
+}
+
+.lightCard {
+  background: #ffffff;
+  border: 1px solid rgb(15 23 42 / 14%);
+}
+
+.appleCard {
+  padding-inline: 0.72rem;
+  background: #000000;
+  border: 1px solid rgb(255 255 255 / 24%);
+}
+
+.tabbyCard {
+  padding-inline: 0.72rem;
+  background: #3bffc0;
+  border: 1px solid rgb(0 0 0 / 10%);
+}
+
+.tamaraCard {
+  padding-inline: 0.72rem;
+  background: linear-gradient(135deg, #ffd4c2 0%, #f7c5e8 50%, #c8dcff 100%);
+  border: 1px solid rgb(22 24 29 / 10%);
+}
+
+.bankCard {
+  gap: 0.42rem;
+  padding-inline: 0.75rem;
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  color: var(--white);
+  font-size: 0.875rem;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.bankCard svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--yellow);
+  flex-shrink: 0;
+}
+
+:root[data-theme="light"] .bankCard {
+  background: var(--card);
+  border-color: var(--line-strong);
+  color: var(--white);
+}
+
+.madaImg {
+  display: block;
+  width: auto;
+  height: 1.15rem;
+  object-fit: contain;
+}
+
+.visaSvg {
+  display: block;
+  width: 2.35rem;
+  height: 0.85rem;
+}
+
+.mcSvg {
+  display: block;
+  width: 1.85rem;
+  height: 1.15rem;
+}
+
+.appleSvg {
+  display: block;
+  width: 2.95rem;
+  height: 1.25rem;
+}
+
+.tabbyImg {
+  display: block;
+  width: auto;
+  height: 1.05rem;
+  object-fit: contain;
+}
+
+.tamaraImg {
+  display: block;
+  width: auto;
+  height: 0.85rem;
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge,
+  .badge:hover {
+    transition: none;
+    transform: none;
+  }
+}

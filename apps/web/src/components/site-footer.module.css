@@ -178,35 +178,27 @@
 .payments {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
-/* بلاطات بيضاء متساوية كعلامات القبول عند الدفع؛ الشعار بألوانه الرسمية داخلها */
-.mark {
-  display: grid;
-  place-items: center;
-  width: 4.25rem;
-  height: 2.5rem;
-  padding: 0.4rem 0.5rem;
-  border-radius: 0.4rem;
-  background: var(--white);
+.markItem {
+  display: inline-flex;
+  align-items: center;
 }
 
-.markLogo {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.bank {
-  display: flex;
-  gap: 0.35rem;
-  width: auto;
-  padding-inline: 0.7rem;
-  color: var(--ink);
-  font-size: var(--text-small);
-  font-weight: var(--weight-strong);
+.fallbackMark {
+  display: inline-flex;
+  align-items: center;
+  height: 2.125rem;
+  padding-inline: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 0.45rem;
+  background: rgb(255 255 255 / 6%);
+  color: var(--white);
+  font-size: 0.875rem;
+  font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 

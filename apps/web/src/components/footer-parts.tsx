@@ -1,10 +1,19 @@
-import { PAYMENT_MARK_IDS, SOCIAL_IDS, type SettingValues } from "@masar/domain";
-import Image from "next/image";
+import {
+  PAYMENT_MARK_IDS,
+  SOCIAL_IDS,
+  type PaymentMarkId,
+  type SettingValues,
+} from "@masar/domain";
+import {
+  ApplePayLogo,
+  BankTransferBadge,
+  MadaLogo,
+  TabbyLogo,
+  TamaraLogo,
+} from "@/components/checkout/payment-logos";
 import { Icon } from "@/components/ui/icon";
-import { PAYMENT_MARK_LOGOS } from "@/config/payment-marks";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
-import { cx } from "@/lib/cx";
 import type { HoursRow, HoursView } from "./home/hours-view";
 import styles from "./site-footer.module.css";
 
@@ -89,9 +98,47 @@ export function FooterHours({
   );
 }
 
+function PaymentMarkItem({ id, label }: { readonly id: PaymentMarkId; readonly label: string }) {
+  if (id === "mada") {
+    return (
+      <>
+        <span className="sr-only">{label}</span>
+        <MadaLogo />
+      </>
+    );
+  }
+  if (id === "applePay") {
+    return (
+      <>
+        <span className="sr-only">{label}</span>
+        <ApplePayLogo />
+      </>
+    );
+  }
+  if (id === "tabby") {
+    return (
+      <>
+        <span className="sr-only">{label}</span>
+        <TabbyLogo />
+      </>
+    );
+  }
+  if (id === "tamara") {
+    return (
+      <>
+        <span className="sr-only">{label}</span>
+        <TamaraLogo />
+      </>
+    );
+  }
+  if (id === "bank") {
+    return <BankTransferBadge label={label} />;
+  }
+  return <span className={styles.fallbackMark}>{label}</span>;
+}
+
 /**
- * شعارات طرق الدفع التي فعّلها المالك في `club.paymentMarks`، على بلاطات بيضاء متساوية. ما له ملف شعار
- * رسمي يُرسم به، وما سواه باسمه (التحويل البنكي بأيقونة).
+ * شعارات طرق الدفع التي فعّلها المالك في `club.paymentMarks` بشعارات متجهة رسمية موحدة مع صفحة الدفع.
  */
 export function PaymentMarks({
   marks,
@@ -107,19 +154,11 @@ export function PaymentMarks({
   }
   return (
     <ul className={styles.payments} aria-label={dictionary.payment.title}>
-      {shown.map((id) => {
-        const logo = PAYMENT_MARK_LOGOS[id];
-        return logo === undefined ? (
-          <li key={id} className={cx(styles.mark, styles.bank)}>
-            {id === "bank" ? <Icon name="bank" /> : null}
-            <span>{names[id]}</span>
-          </li>
-        ) : (
-          <li key={id} className={styles.mark}>
-            <Image src={logo} alt={names[id]} unoptimized className={styles.markLogo} />
-          </li>
-        );
-      })}
+      {shown.map((id) => (
+        <li key={id} className={styles.markItem}>
+          <PaymentMarkItem id={id} label={names[id]} />
+        </li>
+      ))}
     </ul>
   );
 }

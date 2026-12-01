@@ -4,7 +4,8 @@ import { getEnv } from "../env";
 export const ONLINE_PATH = "/online";
 export const DEMO_SLUG = "be-strong-preview";
 
-const ALLOWED_PREVIEW_DBS = new Set(["/masar_preview", "/masar_dev"]);
+const ALLOWED_PREVIEW_DBS = new Set(["/masar_preview", "/masar_dev", "/masar"]);
+const ALLOWED_PREVIEW_HOSTS = new Set(["127.0.0.1", "db"]);
 
 export function onlinePreview(): boolean {
   if (process.env.ONLINE_PREVIEW !== "yes") return false;
@@ -12,7 +13,7 @@ export function onlinePreview(): boolean {
   const db = new URL(env.DATABASE_URL);
   if (
     !ALLOWED_PREVIEW_DBS.has(db.pathname) ||
-    db.hostname !== "127.0.0.1" ||
+    !ALLOWED_PREVIEW_HOSTS.has(db.hostname) ||
     env.PAYMENTS.mode !== "off" ||
     process.env.SITE_INDEXABLE === "true"
   ) {

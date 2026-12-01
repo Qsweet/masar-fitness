@@ -274,10 +274,58 @@
 @media (width < 48rem) {
   .hero {
     min-height: 100svh;
-    padding-bottom: 7rem;
+    align-items: end;
+    padding-block: calc(var(--header-height) + 1.5rem) 6.75rem;
+  }
+
+  .poster,
+  .poster:dir(ltr) {
+    bottom: auto !important;
+    height: 62svh !important;
+    object-position: 26% 14%;
+  }
+
+  .scrim,
+  .scrim:dir(ltr) {
+    background: linear-gradient(
+      to bottom,
+      rgb(9 9 11 / 62%) 0%,
+      rgb(9 9 11 / 12%) 18%,
+      rgb(9 9 11 / 14%) 38%,
+      rgb(9 9 11 / 82%) 55%,
+      var(--ink) 64%
+    );
+  }
+
+  .inner {
+    gap: 0.9rem;
+    width: 100%;
+  }
+
+  .title {
+    max-width: none;
+    font-size: clamp(2.15rem, 9.2vw, 2.85rem);
+    line-height: 1.15;
+    row-gap: 0.06em;
+  }
+
+  .lead {
+    max-width: 32ch;
+    color: rgb(255 255 255 / 84%);
+    font-size: 0.95rem;
+    line-height: 1.65;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+    gap: 0.65rem;
+    margin-top: 0.45rem;
   }
 
   .actions > * {
-    flex: 1 1 100%;
+    width: 100%;
+    justify-content: center;
   }
 }

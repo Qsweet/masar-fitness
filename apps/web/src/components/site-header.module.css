@@ -42,6 +42,7 @@
 .brand {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   min-height: var(--target);
   margin-inline-end: auto;
   text-decoration: none;
@@ -95,7 +96,7 @@
 }
 
 .account {
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 0.4rem;
   min-height: var(--target);
@@ -193,6 +194,12 @@
 
 @media (width >= 30rem) {
   .cta {
+    display: inline-flex;
+  }
+}
+
+@media (width >= 48rem) {
+  .account {
     display: inline-flex;
   }
 }

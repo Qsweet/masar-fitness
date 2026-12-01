@@ -5,12 +5,14 @@ import { onlineBrand } from "../src/i18n/dictionaries/online-brand-ar";
 
 const UNUSABLE_SECRET_BYTES = 32;
 const connection = process.env.DATABASE_URL;
-const ALLOWED_PREVIEW_DBS = new Set(["/masar_preview", "/masar_dev"]);
+const ALLOWED_PREVIEW_DBS = new Set(["/masar_preview", "/masar_dev", "/masar"]);
+const ALLOWED_PREVIEW_HOSTS = new Set(["127.0.0.1", "db"]);
 if (
   !connection ||
-  new URL(connection).hostname !== "127.0.0.1" ||
+  !ALLOWED_PREVIEW_HOSTS.has(new URL(connection).hostname) ||
   !ALLOWED_PREVIEW_DBS.has(new URL(connection).pathname) ||
-  process.env.ONLINE_PREVIEW !== "yes"
+  process.env.ONLINE_PREVIEW !== "yes" ||
+  process.env.SITE_INDEXABLE === "true"
 ) {
   throw new Error("This seed is restricted to the isolated preview database");
 }

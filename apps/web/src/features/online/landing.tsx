@@ -10,10 +10,10 @@ export interface ProgramLandingProps extends LandingOfferProps {
 }
 
 export const landingPhoto = {
-  src: "/online/masar-studio.webp",
+  src: "/online/azm-hero-pro.jpg",
   alt: "",
-  width: 1536,
-  height: 1024,
+  width: 1200,
+  height: 896,
   loading: "eager",
   fetchPriority: "high",
 } as const;

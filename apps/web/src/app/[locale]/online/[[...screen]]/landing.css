@@ -170,7 +170,17 @@
   overflow: hidden;
   margin: 0;
   min-height: clamp(28rem, 44vw, 38rem);
-  background-color: var(--mo-raised);
+  background-color: var(--ink);
+}
+.bs-hero-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgba(10, 10, 12, 0.82) 0%, rgba(10, 10, 12, 0.16) 38%, transparent 72%),
+    linear-gradient(to left, rgba(10, 10, 12, 0.28) 0%, transparent 24%);
 }
 .bs-hero-photo > :is(picture, img) {
   position: absolute;
@@ -181,20 +191,34 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% center;
+  object-position: 50% 42%;
   display: block;
+  transition: transform 700ms var(--ease);
+}
+.bs-hero-photo:hover img {
+  transform: scale(1.03);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bs-hero-photo img,
+  .bs-hero-photo:hover img {
+    transition: none;
+    transform: none;
+  }
 }
 .bs-hero-photo figcaption {
   position: absolute;
+  z-index: 2;
   inset-inline: clamp(0.65rem, 2vw, 1.4rem);
   inset-block-end: clamp(0.65rem, 2vw, 1.4rem);
   display: grid;
   gap: 0.15rem;
   justify-content: start;
   justify-items: start;
-  border-radius: 0.8rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--yellow-line);
   padding: 0.8rem 1.05rem;
-  background: var(--header-bg);
+  background: rgba(10, 10, 12, 0.72);
+  backdrop-filter: blur(12px);
   color: var(--bs-white);
 }
 .bs-hero-photo figcaption span {

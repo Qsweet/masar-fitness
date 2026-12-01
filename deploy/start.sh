@@ -10,6 +10,10 @@ pnpm --filter @masar/db blog:import || echo '{"event":"blog.import_failed"}' >&2
 # البيانات التجريبية للمعاينة فقط، ولا تعمل إلا بالقيمة yes صراحةً (لا تُضبط على قاعدة إنتاج أبدًا)
 if [ "${SEED_DEMO_DATA:-}" = "yes" ]; then
   pnpm --filter @masar/db seed:demo
+  pnpm --filter @masar/db seed:demo-member || true
+fi
+if [ "${ONLINE_PREVIEW:-}" = "yes" ]; then
+  pnpm --filter @masar/web exec tsx scripts/seed-online-preview.ts || true
 fi
 
 cd apps/web

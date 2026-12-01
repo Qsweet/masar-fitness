@@ -1,36 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { cx } from "@/lib/cx";
+import { useEffect, useRef, type ReactNode } from "react";
 import styles from "./section-reveal.module.css";
 
 const VIEWPORT_TRIGGER = 0.94;
 const OBSERVER_THRESHOLD = 0.08;
 
 /**
- * كشف سلس للأقسام عند التمرير بـ IntersectionObserver خفيف وخصائص GPU فقط (transform + opacity).
- * آمن تماماً لـ SSR و LCP: العناصر الظاهرة فوق الطيّة لا تُخفى أبداً، ويحترم prefers-reduced-motion.
+ * كشف سلس للأقسام عند التمرير بـ IntersectionObserver بدون أي إعادة رسم React (Zero Re-renders)
+ * وبخصائص GPU فقط (transform + opacity). آمن لـ SSR و LCP ويحترم prefers-reduced-motion.
  */
 export function SectionReveal({ children }: { readonly children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"idle" | "hidden" | "shown">("idle");
 
   useEffect(() => {
     const el = ref.current;
     if (el === null) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setState("shown");
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      el.getBoundingClientRect().top < window.innerHeight * VIEWPORT_TRIGGER
+    ) {
+      el.dataset.reveal = "shown";
       return;
     }
-    if (el.getBoundingClientRect().top < window.innerHeight * VIEWPORT_TRIGGER) {
-      setState("shown");
-      return;
-    }
-    setState("hidden");
+    el.dataset.reveal = "hidden";
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setState("shown");
+          el.dataset.reveal = "shown";
           observer.disconnect();
         }
       },
@@ -43,14 +40,7 @@ export function SectionReveal({ children }: { readonly children: ReactNode }) {
   }, []);
 
   return (
-    <div
-      ref={ref}
-      className={cx(
-        styles.reveal,
-        state === "hidden" && styles.hidden,
-        state === "shown" && styles.shown,
-      )}
-    >
+    <div ref={ref} className={styles.reveal}>
       {children}
     </div>
   );

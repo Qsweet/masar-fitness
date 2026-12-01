@@ -6,20 +6,20 @@
   will-change: opacity, transform;
 }
 
-.hidden {
+.reveal[data-reveal="hidden"] {
   opacity: 0;
   transform: translateY(1.35rem);
 }
 
-.shown {
+.reveal[data-reveal="shown"] {
   opacity: 1;
   transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal,
-  .hidden,
-  .shown {
+  .reveal[data-reveal="hidden"],
+  .reveal[data-reveal="shown"] {
     opacity: 1;
     transform: none;
     transition: none;

@@ -1,44 +1,318 @@
-/* قائمة المرافق المختصرة: شرائح بأيقونة، تلتف على الهاتف بلا تمرير أفقي. */
+/* قائمة «في النادي»: شبكة معمارية متماثلة 3×2 ببطاقات زجاجية منحوتة وأيقونات حركية راقية 60fps */
 .block {
-  margin-top: 2.5rem;
+  margin-top: 3rem;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.35rem;
 }
 
 .title {
-  margin-bottom: 1rem;
-  font-size: 1.125rem;
-  font-weight: var(--weight-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: var(--weight-heading);
+  white-space: nowrap;
+}
+
+.titleDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--yellow);
+  box-shadow: 0 0 12px rgb(255 213 0 / 65%);
+}
+
+.headRule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to left, var(--line-strong), transparent);
+}
+
+:global([dir="ltr"]) .headRule {
+  background: linear-gradient(to right, var(--line-strong), transparent);
 }
 
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0.75rem;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+@media (width >= 38rem) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 60rem) {
+  .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
 }
 
 .item {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 1rem;
   min-width: 0;
-  padding: 0.875rem 1rem;
+  min-height: 5.5rem;
+  padding: 1.05rem 1.2rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 4%) 0%, rgb(255 255 255 / 1%) 100%), var(--card);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 8px 22px -14px rgb(0 0 0 / 75%);
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms var(--ease),
+    box-shadow 280ms var(--ease);
 }
 
-.item > :global(svg) {
-  flex: none;
-  margin-top: 0.15rem;
+.item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 85% 20%, rgb(255 213 0 / 11%) 0%, transparent 62%);
+  opacity: 0;
+  transition: opacity 320ms var(--ease);
+}
+
+.item:hover {
+  transform: translateY(-3px);
+  border-color: var(--yellow-line);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 14px 30px -14px rgb(255 213 0 / 22%);
+}
+
+.item:hover::before {
+  opacity: 1;
+}
+
+:root[data-theme="light"] .item {
+  background: linear-gradient(155deg, var(--card) 0%, var(--bg-alt) 100%);
+  border-color: var(--line);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    0 4px 14px -8px rgb(15 23 42 / 12%);
+}
+
+:root[data-theme="light"] .item:hover {
+  border-color: var(--accent-fg);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    0 12px 24px -10px rgb(161 98 7 / 18%);
+}
+
+.medallion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3.15rem;
+  height: 3.15rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgb(255 213 0 / 22%);
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgb(255 213 0 / 14%) 0%,
+    rgb(255 255 255 / 2%) 75%
+  );
   color: var(--yellow);
+  transition:
+    border-color 280ms var(--ease),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms var(--ease);
 }
 
-.item strong {
+.item:hover .medallion {
+  border-color: rgb(255 213 0 / 56%);
+  box-shadow: 0 0 18px -4px rgb(255 213 0 / 32%);
+}
+
+:root[data-theme="light"] .medallion {
+  border-color: var(--yellow-line);
+  background: var(--yellow-soft);
+  color: var(--accent-fg);
+}
+
+.svg {
+  width: 1.95rem;
+  height: 1.95rem;
   display: block;
+  overflow: visible;
+}
+
+.copy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  display: block;
+  color: var(--white);
+  font-size: 1rem;
   font-weight: var(--weight-strong);
+  line-height: 1.35;
+  transition: color 240ms var(--ease);
+}
+
+.item:hover .name {
+  color: var(--accent-fg);
 }
 
 .detail {
   display: block;
   color: var(--muted);
   font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.indexTag {
+  align-self: flex-start;
+  color: var(--muted);
+  opacity: 0.42;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition:
+    color 240ms var(--ease),
+    opacity 240ms var(--ease);
+}
+
+.item:hover .indexTag {
+  color: var(--accent-fg);
+  opacity: 0.95;
+}
+
+/* حركات الأيقونات المخصّصة لكل مرفق (60fps GPU-only) */
+.barbellGroup,
+.plateLeft,
+.plateRight,
+.functionalCore,
+.orbitRing,
+.flameOuter,
+.flameInner {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.item:hover .barbellGroup {
+  transform: translateY(-2px) scale(1.05);
+}
+
+.item:hover .plateLeft {
+  transform: translateX(-1px);
+}
+
+.item:hover .plateRight {
+  transform: translateX(1px);
+}
+
+.orbitRing {
+  animation: orbitSpin 16s linear infinite;
+}
+
+.item:hover .functionalCore {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+.waveTop {
+  animation: aquaDriftRight 3.6s ease-in-out infinite;
+}
+
+.waveMid {
+  animation: aquaDriftLeft 4.2s ease-in-out infinite;
+}
+
+.waveBot {
+  animation: aquaDriftRight 3.9s ease-in-out infinite reverse;
+}
+
+.flameInner {
+  animation: thermalPulse 2.8s ease-in-out infinite;
+}
+
+.item:hover .flameOuter {
+  transform: scale(1.07) translateY(-1.5px);
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes aquaDriftRight {
+  0%,
+  100% {
+    transform: translateX(-1px);
+  }
+  50% {
+    transform: translateX(1px);
+  }
+}
+
+@keyframes aquaDriftLeft {
+  0%,
+  100% {
+    transform: translateX(1px);
+  }
+  50% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes thermalPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .medallion,
+  .barbellGroup,
+  .plateLeft,
+  .plateRight,
+  .functionalCore,
+  .orbitRing,
+  .waveTop,
+  .waveMid,
+  .waveBot,
+  .flameOuter,
+  .flameInner {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
 }

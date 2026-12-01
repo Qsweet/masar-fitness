@@ -40,39 +40,48 @@ function AddonChoices({ addons, legend }: { addons: readonly AddonChoice[]; lege
  */
 export function OptionsForm({ action, addons, coupon, couponMessage, labels }: OptionsFormProps) {
   const describedBy = cx(COUPON_HINT_ID, couponMessage !== undefined && COUPON_MESSAGE_ID);
+  const openByDefault =
+    coupon !== "" || couponMessage !== undefined || addons.some((addon) => addon.checked);
   return (
-    <form method="get" action={action} className={styles.panel}>
-      <h2 className={styles.title}>{labels.title}</h2>
-      {addons.length > 0 ? <AddonChoices addons={addons} legend={labels.addonsLegend} /> : null}
-      <div className={styles.field}>
-        <label htmlFor={FIELD_IDS.coupon} className={styles.label}>
-          {labels.coupon}
-        </label>
-        <p id={COUPON_HINT_ID} className={styles.hint}>
-          {labels.couponHint}
-        </p>
-        <input
-          id={FIELD_IDS.coupon}
-          name="coupon"
-          defaultValue={coupon}
-          maxLength={MAX_COUPON_INPUT_LENGTH}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          dir="ltr"
-          aria-describedby={describedBy}
-          aria-invalid={couponMessage?.blocking === true ? true : undefined}
-          className={styles.input}
-        />
-        {couponMessage === undefined ? null : (
-          <p id={COUPON_MESSAGE_ID} className={couponMessage.blocking ? styles.error : styles.info}>
-            {couponMessage.text}
+    <details className={styles.panel} open={openByDefault}>
+      <summary className={styles.collapseSummary}>
+        <h2 className={styles.title}>{labels.title}</h2>
+      </summary>
+      <form method="get" action={action} className={styles.collapseBody}>
+        {addons.length > 0 ? <AddonChoices addons={addons} legend={labels.addonsLegend} /> : null}
+        <div className={styles.field}>
+          <label htmlFor={FIELD_IDS.coupon} className={styles.label}>
+            {labels.coupon}
+          </label>
+          <p id={COUPON_HINT_ID} className={styles.hint}>
+            {labels.couponHint}
           </p>
-        )}
-      </div>
-      <button type="submit" className={buttonClass("outline", true)}>
-        {labels.apply}
-      </button>
-    </form>
+          <input
+            id={FIELD_IDS.coupon}
+            name="coupon"
+            defaultValue={coupon}
+            maxLength={MAX_COUPON_INPUT_LENGTH}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            dir="ltr"
+            aria-describedby={describedBy}
+            aria-invalid={couponMessage?.blocking === true ? true : undefined}
+            className={styles.input}
+          />
+          {couponMessage === undefined ? null : (
+            <p
+              id={COUPON_MESSAGE_ID}
+              className={couponMessage.blocking ? styles.error : styles.info}
+            >
+              {couponMessage.text}
+            </p>
+          )}
+        </div>
+        <button type="submit" className={buttonClass("outline", true)}>
+          {labels.apply}
+        </button>
+      </form>
+    </details>
   );
 }

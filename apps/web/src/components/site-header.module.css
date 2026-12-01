@@ -45,6 +45,12 @@
   min-height: var(--target);
   margin-inline-end: auto;
   text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+:global([data-theme="light"]) .brand {
+  background: #09090b;
+  padding: 0.25rem 0.7rem;
 }
 
 .nav {

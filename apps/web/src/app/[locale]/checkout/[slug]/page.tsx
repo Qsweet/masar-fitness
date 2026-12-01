@@ -104,13 +104,6 @@ async function CheckoutForms({ locale, slug, options, data }: BodyProps & { data
         <QuoteSummary view={toQuoteView(quote, locale)} labels={checkout.summary} />
       </div>
       <div className={styles.forms}>
-        <OptionsForm
-          action={localizedPath(locale, `/checkout/${slug}`)}
-          addons={addonChoices(data.addons, options.addonSlugs, locale)}
-          coupon={options.couponInput}
-          couponMessage={coupon}
-          labels={checkout.options}
-        />
         <PaymentMethodPicker labels={defaultDictionary(locale).paymentSelector} />
         {coupon?.blocking === true ? (
           <p className={styles.blocked}>{checkout.options.fixCoupon}</p>
@@ -126,6 +119,13 @@ async function CheckoutForms({ locale, slug, options, data }: BodyProps & { data
             plansHref={localizedPath(locale, "/memberships")}
           />
         )}
+        <OptionsForm
+          action={localizedPath(locale, `/checkout/${slug}`)}
+          addons={addonChoices(data.addons, options.addonSlugs, locale)}
+          coupon={options.couponInput}
+          couponMessage={coupon}
+          labels={checkout.options}
+        />
       </div>
     </div>
   );

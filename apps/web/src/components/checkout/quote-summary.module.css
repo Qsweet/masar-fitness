@@ -7,16 +7,17 @@
   gap: 1rem;
   align-content: start;
   padding: 1.75rem 1.5rem;
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: var(--ink);
-  box-shadow: var(--shadow-lg);
+  background: var(--card);
+  box-shadow: var(--shadow);
   color: var(--white);
 }
 
 .title {
-  color: var(--yellow);
+  color: var(--accent-fg);
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: var(--weight-heading);
   line-height: 1.2;
 }

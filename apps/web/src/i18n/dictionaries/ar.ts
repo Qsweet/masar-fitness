@@ -43,11 +43,15 @@ export const ar = {
     about: "من نحن",
     facilities: "المرافق",
     memberships: "العضويات",
+    online: "عَزْم أونلاين",
     services: "البرامج",
     contact: "تواصل",
     /** فعل الترويسة القصير؛ ينقل إلى محدِّد المدة. */
     join: "اشترك الآن",
+    account: "حسابي",
     switchLanguage: "English",
+    themeToLight: "التبديل إلى الوضع النهاري",
+    themeToDark: "التبديل إلى الوضع الليلي",
   },
   staging: "نسخة معاينة: الأسعار والمحتوى للمراجعة وليست نهائية.",
   plans: {

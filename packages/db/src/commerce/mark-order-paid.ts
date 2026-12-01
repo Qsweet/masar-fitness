@@ -1,3 +1,4 @@
+import { grantDigitalEnrollment } from "./digital";
 /**
  * تسجيل دفعة متحقق منها على طلب: نقطة تسليم المرحلة 4. لا استدعاء خارجي داخل المعاملة.
  * مستدعيها في مسار الدفع `applyProviderSnapshot` (payments/apply-snapshot.ts)، بعد قراءة الدفعة من
@@ -162,12 +163,12 @@ async function recordPayment(tx: Tx, order: LockedOrder, input: MarkOrderPaidInp
   });
 }
 
-/** الخطوة 6: الطلب بلا برنامج رقمي يُسلَّم فورًا؛ البرنامج الرقمي يبقى `paid` (تسليمه بلا مستدعٍ). */
-async function fulfilIfNoDigital(tx: Tx, order: LockedOrder, input: MarkOrderPaidInput) {
+/** الخطوة 6: حق البرنامج يُثبّت مع الدفع. الطلب الرقمي التاريخي بلا شروط يبقى مدفوعًا. */
+async function fulfilOrder(tx: Tx, order: LockedOrder, input: MarkOrderPaidInput) {
   const digital = await tx.orderItem.count({
     where: { orderId: order.id, kind: "digital_program" },
   });
-  if (digital > 0) {
+  if (digital > 0 && !(await grantDigitalEnrollment(tx, order.id, input.now))) {
     return "paid" as const;
   }
   await tx.$executeRaw`
@@ -222,7 +223,7 @@ export async function settleInTransaction(
     paidAt: input.now,
   });
   const membershipId = await createMembershipForOrder(tx, order, input.now);
-  const status = await fulfilIfNoDigital(tx, order, input);
+  const status = await fulfilOrder(tx, order, input);
   return ok({
     orderId: order.id,
     reference: order.reference,

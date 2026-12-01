@@ -1,0 +1,74 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { parseAnswer, type Answers } from "@/features/online/model";
+import {
+  resolveSurveyStage,
+  resumeSurveyStage,
+  stageAllowed,
+  stageAnswerName,
+  surveyStageHref,
+  type SurveyStage,
+} from "@/features/online/survey-flow";
+import type { FoodOption } from "@/features/online/food-catalog";
+import { getDb } from "../db";
+import { requireEnrollment } from "./auth";
+import { readAnswers } from "./portal";
+import { getSurveyFoodCatalog } from "./survey-content";
+import { protect } from "./vault";
+
+const PROFILE_REVISION = /^\d{1,9}$/u;
+
+function parseStage(form: FormData, stage: SurveyStage, food: readonly FoodOption[]) {
+  const values: Answers = {};
+  for (const question of stage.fields) {
+    const entries = form.getAll(stageAnswerName(question));
+    if (!entries.every((entry) => typeof entry === "string")) return undefined;
+    const answer = parseAnswer(question, entries, food);
+    if (answer === undefined) return undefined;
+    values[question] = answer;
+  }
+  return values;
+}
+
+function submittedStage(value: FormDataEntryValue | null) {
+  if (typeof value !== "string") redirect("/online/survey");
+  const stage = resolveSurveyStage(value);
+  if (stage?.id !== value) redirect("/online/survey");
+  return stage;
+}
+
+function unavailableHref(stage: SurveyStage, fromReview: boolean) {
+  const query = new URLSearchParams({ notice: "unavailable" });
+  if (fromReview) query.set("from", "review");
+  return `${surveyStageHref(stage)}?${query.toString()}`;
+}
+
+export async function saveSurveyStage(form: FormData) {
+  const profile = await requireEnrollment();
+  const stage = submittedStage(form.get("stage"));
+
+  const answers = readAnswers(profile.orderId, profile.profile);
+  if (!stageAllowed(stage, answers)) redirect("/online/survey");
+  const unavailable = unavailableHref(stage, form.get("return") === "review");
+  if (profile.profile === null && form.get("consent") !== "yes") redirect(unavailable);
+
+  const food = getSurveyFoodCatalog(stage, profile.offer.content, answers);
+  const changes = parseStage(form, stage, food);
+  if (changes === undefined) redirect(unavailable);
+  const revision = form.get("revision");
+  if (typeof revision !== "string" || !PROFILE_REVISION.test(revision)) redirect(unavailable);
+
+  const next = { ...answers, ...changes };
+  const saved = await getDb().digitalEnrollment.updateMany({
+    where: { orderId: profile.orderId, profileRevision: Number(revision) },
+    data: {
+      profile: protect(next, `profile:${profile.orderId}`),
+      profileRevision: { increment: 1 },
+      surveyCompletedAt: null,
+    },
+  });
+  if (saved.count !== 1) redirect("/online/survey?notice=conflict");
+  if (form.get("intent") === "exit") redirect("/online/today?notice=saved");
+  redirect(surveyStageHref(resumeSurveyStage(next)));
+}

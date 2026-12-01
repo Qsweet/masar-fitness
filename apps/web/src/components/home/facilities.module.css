@@ -1,27 +1,29 @@
-/* شبكة المرافق: عمود على الهاتف، عمودان على اللوح، وعلى الشاشة الواسعة أربعة أعمدة والأولى كبيرة بصفين. */
+/* شبكة المرافق الخمس في صف أفقي واحد متوازن على سطح المكتب كما في التصميم المعتمد. */
 .grid {
   display: grid;
-  gap: 1rem;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+.grid > * > * {
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
 }
 
 @media (width >= 40rem) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .lead {
-    grid-column: span 2;
-  }
 }
 
 @media (width >= 64rem) {
   .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-rows: minmax(20rem, auto);
-    gap: 1.25rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
   }
+}
 
-  .lead {
-    grid-row: span 2;
-  }
+.lead {
+  min-width: 0;
 }

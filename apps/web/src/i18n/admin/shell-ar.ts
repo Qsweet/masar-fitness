@@ -62,6 +62,10 @@ export const shellAr = {
     blog: "blog articles review مدونة مقال مقالات مراجعة",
     blogPeople: "people authors reviewers coach أشخاص مؤلف مراجع مدرب",
     blogGeneration: "generation pipeline ai budget توليد ميزانية سقف",
+    online: "azm online digital twin عزم رقمي توأم",
+    onlinePrograms: "azm programs workouts meals عزم برامج تمارين وجبات",
+    onlineCases: "coach support tickets questions تذاكر مدرب أسئلة",
+    onlineEnrollments: "azm subscribers enrollments مشتركين عزم",
     staff: "staff team users موظف فريق",
     audit: "audit log سجل تدقيق",
     integrations:

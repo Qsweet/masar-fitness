@@ -1,0 +1,201 @@
+import { buildDailyCoachingBrief, buildShoppingList } from "@masar/domain";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { online as t } from "@/i18n/dictionaries/online-ar";
+import { foodText } from "@/i18n/dictionaries/online-food-ar";
+import type { EngagementSnapshot } from "@/server/online/engagement";
+import { type readPortal } from "@/server/online/portal";
+import { activityAction } from "@/server/online/portal-actions";
+import type { DigitalTwinSnapshot, LoggedSetSummary } from "@/server/online/twin";
+import { DigitalTwinHud } from "./digital-twin-hud";
+import { Card } from "./frame";
+import { GamificationBar } from "./gamification-bar";
+import { MealPlan } from "./meal-plan";
+import { chooseMeals, trainingNeedsReview } from "./model";
+import { NextActionHero } from "./next-action-hero";
+import { ShoppingAndCoachPanel } from "./shopping-and-coach";
+import { WorkoutPlayer } from "./workout-player";
+
+export type Portal = Awaited<ReturnType<typeof readPortal>>;
+
+function buildTodayBrief(
+  portal: Portal,
+  twin: DigitalTwinSnapshot,
+  engagement: EngagementSnapshot,
+  started: boolean,
+  completed: number,
+) {
+  return buildDailyCoachingBrief({
+    metrics: twin.metrics,
+    hasSurvey: portal.enrollment.surveyCompletedAt !== null,
+    hasReadiness: twin.hasTodayCheckIn,
+    hasLoggedWorkoutToday: twin.todaySetsCount > 0 || started,
+    hasHydrationToday: engagement.hydration.waterCups > 0 || engagement.hydration.proteinGrams > 0,
+    completedSessions: completed,
+    totalSessions: portal.program.sessions.length,
+  });
+}
+
+export function Today({
+  portal,
+  preview,
+  twin,
+  engagement,
+}: {
+  portal: Portal;
+  preview: boolean;
+  twin: DigitalTwinSnapshot;
+  engagement: EngagementSnapshot;
+}) {
+  const { active, activity, answers } = portal;
+  const blocked = trainingNeedsReview(answers);
+  const started = active !== undefined && activity.some((row) => row.activityKey === active.key);
+  const completed = activity.filter((entry) => entry.completedAt !== null).length;
+  const brief = buildTodayBrief(portal, twin, engagement, started, completed);
+  return (
+    <>
+      <NextActionHero
+        portal={portal}
+        twin={twin}
+        engagement={engagement}
+        brief={brief}
+        blocked={blocked}
+        started={started}
+        completed={completed}
+      />
+      <DigitalTwinHud
+        snapshot={twin}
+        rank={engagement.gamification.rank}
+        activeSessionKey={active?.key}
+        activeSessionTitle={active?.title}
+        activeSessionImageUrl={active?.imageUrl}
+      />
+      <GamificationBar
+        snapshot={engagement}
+        waterGoal={portal.program.goals?.waterCups}
+        proteinGoal={portal.program.goals?.proteinGrams}
+      />
+      {preview && <p className="mo-meta">{t.demoWorkout}</p>}
+    </>
+  );
+}
+
+export function Workout({
+  portal,
+  loggedSets,
+}: {
+  portal: Portal;
+  loggedSets: readonly LoggedSetSummary[];
+}) {
+  const { active, activity, answers } = portal;
+  if (
+    !active ||
+    trainingNeedsReview(answers) ||
+    !activity.some((row) => row.activityKey === active.key)
+  ) {
+    redirect("/online/today");
+  }
+  return (
+    <div className="mo-stack">
+      <Link className="mo-link" href="/online/today">
+        ← العودة إلى شاشة اليوم
+      </Link>
+      <WorkoutPlayer
+        title={active.title}
+        activityKey={active.key}
+        loggedSets={loggedSets}
+        imageUrl={active.imageUrl}
+        customBio={active.biomechanics}
+      />
+      <Card title={`${t.todayLabel} · ${String(active.minutes)} ${t.minute}`}>
+        <ol className="mo-workout-list">
+          {active.blocks.map((block, index) => (
+            <li key={`${String(index)}-${block.title}`}>
+              <strong>{block.title}</strong>
+              <p>{block.detail}</p>
+            </li>
+          ))}
+        </ol>
+        <form action={activityAction}>
+          <input type="hidden" name="key" value={active.key} />
+          <input type="hidden" name="mode" value="finish" />
+          <button className="mo-primary">{t.finish}</button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+export function Plan({
+  portal,
+  alternate,
+  engagement,
+}: {
+  portal: Portal;
+  alternate: boolean;
+  engagement: EngagementSnapshot;
+}) {
+  const { enrollment, answers, program } = portal;
+  const ready = enrollment.surveyCompletedAt !== null;
+  const foods = ready ? chooseMeals(program.meals, answers, alternate) : [];
+  const selectedMeals = foods.flatMap((choice) => (choice.meal ? [choice.meal] : []));
+  const shoppingItems = buildShoppingList(selectedMeals);
+  const days = Array.isArray(answers.days) ? answers.days : [];
+  return (
+    <>
+      <header className="mo-heading">
+        <h1>{t.plan}</h1>
+        <p>{t.planIntro}</p>
+      </header>
+      <div className="mo-grid">
+        <Card title={foodText.mealsTitle}>
+          {!ready ? (
+            <p>{t.profileIntro}</p>
+          ) : foods.length === 0 ? (
+            <p role="status">{t.blockedFood}</p>
+          ) : (
+            <MealPlan choices={foods} answers={answers} alternate={alternate} />
+          )}
+          <Link className="mo-link" href="/online/survey">
+            {ready ? t.edit : t.personalize}
+          </Link>
+        </Card>
+        <TrainingPlan answers={answers} days={days} />
+      </div>
+      <ShoppingAndCoachPanel shoppingItems={shoppingItems} cases={engagement.cases} />
+    </>
+  );
+}
+
+function TrainingPlan({ answers, days }: { answers: Portal["answers"]; days: string[] }) {
+  return (
+    <Card title={t.todayLabel}>
+      {trainingNeedsReview(answers) ? (
+        <p>{t.blockedTraining}</p>
+      ) : (
+        <>
+          <p>
+            {days.join("، ")} {answers.training}
+          </p>
+          <Link className="mo-secondary" href="/online/today">
+            {t.today}
+          </Link>
+        </>
+      )}
+      <SupportLink />
+    </Card>
+  );
+}
+
+export function SupportLink() {
+  const support = process.env.ONLINE_SUPPORT_EMAIL;
+  return support && /^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(support) ? (
+    <a className="mo-link" href={`mailto:${support}`}>
+      {t.help}
+    </a>
+  ) : (
+    <Link className="mo-link" href="/contact">
+      {t.help}
+    </Link>
+  );
+}

@@ -12,6 +12,7 @@ import { CtaBand } from "./cta-band";
 import { Facilities } from "./facilities";
 import { facilityEntries } from "./facility-list";
 import { Faq, type FaqEntry } from "./faq";
+import { FitnessAiSection } from "./fitness-ai";
 import { Goals } from "./goals";
 import { Highlights } from "./highlights";
 import { offerView, type RatingView } from "./home-view";
@@ -58,7 +59,12 @@ export function homeSections(context: HomeContext): Readonly<Record<HomeSectionI
   const facts = settings["club.facts"];
   return {
     highlights: <Highlights dictionary={dictionary} />,
-    goals: <Goals dictionary={dictionary} />,
+    goals: (
+      <>
+        <Goals dictionary={dictionary} />
+        <FitnessAiSection dictionary={dictionary} />
+      </>
+    ),
     facilities: (
       <Facilities
         dictionary={dictionary}

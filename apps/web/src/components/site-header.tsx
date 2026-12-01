@@ -2,10 +2,12 @@ import Link from "next/link";
 import { CartLink, type CartLinkView } from "@/components/cart/cart-link";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
-import { ROUTES } from "@/config/routes";
+import { ACCOUNT_PATH, ONLINE_PATH, ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { LOCALES, localizedPath, type Locale } from "@/i18n/locales";
+import { cx } from "@/lib/cx";
 import { MobileMenu } from "./mobile-menu";
+import { ThemeToggle } from "./theme-toggle";
 import styles from "./site-header.module.css";
 
 interface SiteHeaderProps {
@@ -34,6 +36,7 @@ function navLinks({ locale, showBlog, dictionary }: NavProps) {
   return [
     { href: home, label: nav.home },
     { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships },
+    { href: localizedPath(locale, ONLINE_PATH), label: nav.online },
     { href: `${home}#facilities`, label: nav.facilities },
     { href: `${home}#services`, label: nav.services },
     ...(showBlog ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav }] : []),
@@ -84,9 +87,21 @@ export function SiteHeader(props: SiteHeaderProps) {
           >
             {dictionary.nav.switchLanguage}
           </Link>
+          <ThemeToggle
+            toLightLabel={dictionary.nav.themeToLight}
+            toDarkLabel={dictionary.nav.themeToDark}
+          />
+          <Link
+            href={localizedPath(locale, ACCOUNT_PATH)}
+            className={cx(styles.account, path === ACCOUNT_PATH && styles.accountActive)}
+          >
+            <Icon name="user" />
+            <span>{dictionary.nav.account}</span>
+          </Link>
           {cart === null ? null : <CartLink {...cart} />}
           <Link href={joinHref} className={styles.cta}>
-            {dictionary.nav.join}
+            <span>{dictionary.nav.join}</span>
+            <Icon name="arrow" />
           </Link>
           <MobileMenu
             label={dictionary.nav.menu}

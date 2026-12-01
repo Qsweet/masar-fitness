@@ -1,0 +1,82 @@
+import type { Metadata } from "next";
+import { ButtonLink, PageHeader } from "@/components/admin/ui/kit";
+import { ADMIN_ROUTES } from "@/config/admin";
+import { formatNumber } from "@/i18n/format";
+import { requireStaff } from "@/server/admin/guard";
+import { readAdminOnlineOverview } from "@/server/admin/online/queries";
+import styles from "./online-admin.module.css";
+
+export const metadata: Metadata = { title: "لوحة عَزْم الرقمي" };
+
+function OnlineQuickCards() {
+  return (
+    <div className={styles.kpiGrid}>
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>برامج عَزْم والبيوميكانيك</h2>
+        <p className={styles.meta}>
+          تعديل الجلسات، الوجبات، العضلات المستهدفة، وأهداف الماء والبروتين لكل برنامج.
+        </p>
+        <ButtonLink href={ADMIN_ROUTES.onlinePrograms} variant="secondary">
+          فتح محرر البرامج
+        </ButtonLink>
+      </div>
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>صندوق تذاكر المدرب</h2>
+        <p className={styles.meta}>
+          قراءة أسئلة المشتركين الواردة من التطبيق والرد عليها مباشرة مع سجل تدقيق كامل.
+        </p>
+        <ButtonLink href={ADMIN_ROUTES.onlineCases} variant="secondary">
+          فتح التذاكر
+        </ButtonLink>
+      </div>
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>مشتركو عَزْم</h2>
+        <p className={styles.meta}>
+          متابعة حالة التفعيل، الاستبيان، الجلسات المكتملة، وتواريخ الانتهاء.
+        </p>
+        <ButtonLink href={ADMIN_ROUTES.onlineEnrollments} variant="secondary">
+          عرض المشتركين
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
+export default async function AdminOnlineOverviewPage() {
+  const { staff } = await requireStaff("catalog.read");
+  const overview = await readAdminOnlineOverview(staff.clubId);
+
+  return (
+    <>
+      <PageHeader
+        title="منظومة عَزْم الرقمي"
+        description="إدارة البرامج التدريبية والغذائية، الرد على تذاكر المدرب، ومتابعة المشتركين لحظياً."
+      >
+        <ButtonLink href={ADMIN_ROUTES.onlinePrograms} variant="primary">
+          إدارة البرامج
+        </ButtonLink>
+      </PageHeader>
+
+      <section className={styles.kpiGrid} aria-label="مؤشرات عَزْم">
+        <div className={styles.kpiCard}>
+          <span className={styles.kpiLabel}>البرامج الرقمية المنشورة</span>
+          <strong className={styles.kpiVal}>{formatNumber(overview.offersCount)}</strong>
+        </div>
+        <div className={styles.kpiCard}>
+          <span className={styles.kpiLabel}>المشتركون المفعّلون</span>
+          <strong className={styles.kpiVal}>{formatNumber(overview.activeEnrollments)}</strong>
+        </div>
+        <div className={styles.kpiCard}>
+          <span className={styles.kpiLabel}>تذاكر المدرب المفتوحة</span>
+          <strong className={styles.kpiVal}>{formatNumber(overview.openCases)}</strong>
+        </div>
+        <div className={styles.kpiCard}>
+          <span className={styles.kpiLabel}>إجمالي الجولات المسجّلة</span>
+          <strong className={styles.kpiVal}>{formatNumber(overview.totalSetsLogged)}</strong>
+        </div>
+      </section>
+
+      <OnlineQuickCards />
+    </>
+  );
+}

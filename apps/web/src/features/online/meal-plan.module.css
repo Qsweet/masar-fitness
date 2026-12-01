@@ -1,0 +1,124 @@
+.schedule {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+
+.meal {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--mo-line);
+  border-radius: 1rem;
+  background: var(--mo-surface);
+}
+
+.mealHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  color: var(--mo-text);
+  font-weight: var(--weight-strong);
+}
+
+.clock {
+  border-radius: 0.6rem;
+  padding: 0.23rem 0.56rem;
+  background: var(--mo-lift);
+  color: var(--mo-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.meal h3 {
+  font-size: clamp(1.12rem, 3vw, 1.36rem);
+  font-weight: var(--weight-heading);
+}
+
+.choiceReasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--mo-text);
+  font-size: 0.9rem;
+}
+
+.choiceReasons > span {
+  border: 1px solid var(--mo-control);
+  border-radius: 999px;
+  padding: 0.24rem 0.65rem;
+}
+
+.choiceReasons b {
+  color: var(--mo-accent);
+  font-weight: var(--weight-strong);
+}
+
+.alternatives {
+  border-top: 1px solid var(--mo-line);
+  margin-top: 0.25rem;
+}
+
+.alternatives summary {
+  min-height: 2.75rem;
+  padding-block: 0.53rem;
+  cursor: pointer;
+  color: var(--mo-text);
+}
+
+.alternatives ul {
+  list-style: none;
+  padding: 0;
+}
+
+.alternatives li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 0.65rem;
+  border-top: 1px solid var(--mo-line);
+  padding-block: 0.7rem;
+}
+
+.alternatives li div {
+  display: grid;
+  flex: 1 1 10rem;
+}
+
+.alternatives li small {
+  color: var(--mo-muted);
+}
+
+.alternatives li span {
+  color: var(--mo-text);
+}
+
+.meter {
+  width: 100%;
+}
+
+.meter progress {
+  appearance: none;
+  overflow: hidden;
+  margin-block-start: 0.6rem;
+  height: 0.65rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: var(--mo-line);
+}
+
+.meter progress::-webkit-progress-bar {
+  background: var(--mo-line);
+}
+
+.meter progress::-webkit-progress-value {
+  background: var(--mo-accent);
+}
+
+.meter progress::-moz-progress-bar {
+  background: var(--mo-accent);
+}

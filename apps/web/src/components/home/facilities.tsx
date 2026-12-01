@@ -76,9 +76,8 @@ export function Facilities({
                 photo={{ src: PHOTOS[photo], alt: photos[photo] }}
                 sizes={index === 0 ? LEAD_SIZES : CARD_SIZES}
                 title={item.name}
-                line={fill(item.line, values)}
+                line=""
                 meta={{ icon: view.meta, text: fill(item.meta, values) }}
-                badge={facilities.included}
               />
             );
           })}

@@ -31,7 +31,7 @@
 
 .primary {
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   box-shadow: var(--glow-sm);
 }
 
@@ -47,6 +47,8 @@
 }
 
 .outline:hover {
+  background: var(--yellow-soft);
+  color: var(--yellow);
   box-shadow: inset 0 0 0 1px var(--yellow);
 }
 

@@ -1,0 +1,53 @@
+"use client";
+
+import { useState } from "react";
+import { Icon } from "@/components/ui/icon";
+import styles from "./theme-toggle.module.css";
+
+export type ThemeMode = "dark" | "light";
+
+export const THEME_COOKIE = "masar_theme";
+const ONE_YEAR_SECONDS = 31_536_000;
+
+interface ThemeToggleProps {
+  readonly toLightLabel: string;
+  readonly toDarkLabel: string;
+}
+
+function readDomTheme(): ThemeMode {
+  if (typeof document === "undefined") {
+    return "dark";
+  }
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
+/**
+ * زر التبديل الفوري بين الوضع الليلي والنهاري: يحدّث `data-theme` على الجذر ويحفظ الاختيار
+ * في كوكي طرف أول (`masar_theme`) ليُقرأ على الخادم بلا وميض ولا سكربت مضمَّن (CSP).
+ */
+export function ThemeToggle({ toLightLabel, toDarkLabel }: ThemeToggleProps) {
+  const [theme, setTheme] = useState<ThemeMode>(readDomTheme);
+
+  function toggle() {
+    const next: ThemeMode = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=${String(ONE_YEAR_SECONDS)}; SameSite=Lax`;
+    setTheme(next);
+  }
+
+  const isDark = theme === "dark";
+  const label = isDark ? toLightLabel : toDarkLabel;
+
+  return (
+    <button
+      type="button"
+      className={styles.toggle}
+      onClick={toggle}
+      aria-label={label}
+      title={label}
+      aria-pressed={!isDark}
+    >
+      <Icon name={isDark ? "sun" : "moon"} />
+    </button>
+  );
+}

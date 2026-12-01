@@ -1,0 +1,100 @@
+import { notFound } from "next/navigation";
+import { Activation } from "@/features/online/activation";
+import { Card, Notice, OnlineFrame } from "@/features/online/frame";
+import { Account, Progress } from "@/features/online/account";
+import { Plan, Today, Workout } from "@/features/online/member";
+import { Offer, Payment, SignIn, Store } from "@/features/online/store";
+import { Survey } from "@/features/online/survey";
+import { online as t } from "@/i18n/dictionaries/online-ar";
+import { currentEnrollment } from "@/server/online/auth";
+import { onlineEnabled, onlinePreview } from "@/server/online/config";
+import { readEngagementSnapshot } from "@/server/online/engagement";
+import { readPortal } from "@/server/online/portal";
+import { readDigitalTwin, readSessionSets } from "@/server/online/twin";
+import "./online.css";
+import "./landing.css";
+
+export const metadata = { title: t.brand, robots: { index: false, follow: false } };
+
+type Params = PageProps<"/[locale]/online/[[...screen]]">;
+
+function publicView(
+  screen: string,
+  step: string | undefined,
+  preview: boolean,
+  search: Awaited<Params["searchParams"]>,
+) {
+  switch (screen) {
+    case "store":
+      return <Store preview={preview} />;
+    case "program":
+      return step ? <Offer slug={step} preview={preview} /> : notFound();
+    case "payment":
+    case "status":
+      return <Payment preview={preview} status={screen === "status"} />;
+    case "sign-in":
+      return <SignIn preview={preview} />;
+    case "activate":
+      return preview ? (
+        notFound()
+      ) : (
+        <div className="mo-narrow">
+          <Card title={t.authHeading}>
+            <Activation label={t.enter} />
+          </Card>
+        </div>
+      );
+    case "survey":
+      return <Survey step={step} fromReview={search.from === "review"} />;
+    default:
+      return undefined;
+  }
+}
+
+async function memberView(screen: string, preview: boolean, alternate: boolean) {
+  if (!["today", "workout", "plan", "week", "account"].includes(screen)) notFound();
+  const portal = await readPortal();
+  const completedCount = portal.activity.filter((row) => row.completedAt !== null).length;
+  if (screen === "today") {
+    const [twin, engagement] = await Promise.all([
+      readDigitalTwin(portal.enrollment.orderId),
+      readEngagementSnapshot(portal.enrollment.orderId, completedCount),
+    ]);
+    return <Today portal={portal} preview={preview} twin={twin} engagement={engagement} />;
+  }
+  if (screen === "workout") {
+    const loggedSets = portal.active
+      ? await readSessionSets(portal.enrollment.orderId, portal.active.key)
+      : [];
+    return <Workout portal={portal} loggedSets={loggedSets} />;
+  }
+  if (screen === "plan") {
+    const engagement = await readEngagementSnapshot(portal.enrollment.orderId, completedCount);
+    return <Plan portal={portal} alternate={alternate} engagement={engagement} />;
+  }
+  if (screen === "week") return <Progress portal={portal} />;
+  return <Account portal={portal} preview={preview} />;
+}
+
+function onlineRoute(params: Awaited<Params["params"]>) {
+  const { locale, screen: parts = [] } = params;
+  if (locale !== "ar" || !onlineEnabled() || parts.length > 2) notFound();
+  const [screen = "store", step] = parts;
+  if (step !== undefined && screen !== "survey" && screen !== "program") notFound();
+  return { screen, step };
+}
+
+export default async function OnlinePage({ params, searchParams }: Params) {
+  const { screen, step } = onlineRoute(await params);
+  const preview = onlinePreview();
+  const [search, member] = await Promise.all([searchParams, currentEnrollment()]);
+  const content =
+    publicView(screen, step, preview, search) ??
+    (await memberView(screen, preview, search.alternate === "1"));
+  return (
+    <OnlineFrame preview={preview} screen={screen} member={member !== null}>
+      <Notice value={typeof search.notice === "string" ? search.notice : undefined} />
+      {content}
+    </OnlineFrame>
+  );
+}

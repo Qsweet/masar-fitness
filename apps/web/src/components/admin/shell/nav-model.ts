@@ -37,6 +37,10 @@ export type NavKey =
   | "blog"
   | "blogPeople"
   | "blogGeneration"
+  | "online"
+  | "onlinePrograms"
+  | "onlineCases"
+  | "onlineEnrollments"
   | "staff"
   | "audit"
   | "integrations"
@@ -85,6 +89,30 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         href: ADMIN_ROUTES.salesSettings,
         icon: "settings",
         permission: "sales.settings",
+      },
+    ],
+  },
+  {
+    id: "online",
+    sections: [
+      { key: "online", href: ADMIN_ROUTES.online, icon: "overview", permission: "catalog.read" },
+      {
+        key: "onlinePrograms",
+        href: ADMIN_ROUTES.onlinePrograms,
+        icon: "plans",
+        permission: "catalog.read",
+      },
+      {
+        key: "onlineCases",
+        href: ADMIN_ROUTES.onlineCases,
+        icon: "customers",
+        permission: "customers.read",
+      },
+      {
+        key: "onlineEnrollments",
+        href: ADMIN_ROUTES.onlineEnrollments,
+        icon: "orders",
+        permission: "customers.read",
       },
     ],
   },
@@ -184,6 +212,7 @@ const isUnderPath = (pathname: string, href: string) =>
  */
 const OWNED_PATHS: Readonly<Record<string, readonly string[]>> = {
   [ADMIN_ROUTES.home]: [],
+  [ADMIN_ROUTES.online]: [],
   [ADMIN_ROUTES.content]: [
     ADMIN_ROUTES.contentPublish,
     ADMIN_ROUTES.contentHistory,

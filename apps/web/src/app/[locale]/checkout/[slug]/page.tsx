@@ -6,6 +6,7 @@ import { CheckoutSteps } from "@/components/checkout/checkout-steps";
 import { DetailsForm } from "@/components/checkout/details-form";
 import { errorText } from "@/components/checkout/error-text";
 import { OptionsForm } from "@/components/checkout/options-form";
+import { PaymentMethodPicker } from "@/components/checkout/payment-method-picker";
 import { QuoteSummary } from "@/components/checkout/quote-summary";
 import { addonChoices, couponMessage, toQuoteView } from "@/components/checkout/quote-view";
 import { UnavailableNotice } from "@/components/checkout/unavailable-notice";
@@ -110,6 +111,7 @@ async function CheckoutForms({ locale, slug, options, data }: BodyProps & { data
           couponMessage={coupon}
           labels={checkout.options}
         />
+        <PaymentMethodPicker labels={defaultDictionary(locale).paymentSelector} />
         {coupon?.blocking === true ? (
           <p className={styles.blocked}>{checkout.options.fixCoupon}</p>
         ) : (

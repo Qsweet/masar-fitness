@@ -31,6 +31,10 @@ export const adminAr = {
     blog: blogAr.title,
     blogPeople: blogReviewAr.people.title,
     blogGeneration: blogReviewAr.generation.title,
+    online: "لوحة عَزْم",
+    onlinePrograms: "برامج عَزْم",
+    onlineCases: "تذاكر المدرب",
+    onlineEnrollments: "مشتركو عَزْم",
     staff: "الموظفون",
     audit: "سجل التدقيق",
     integrations: integrationsAr.nav,
@@ -41,6 +45,7 @@ export const adminAr = {
     groups: {
       general: "عام",
       sales: salesAr.breadcrumbs.group,
+      online: "عَزْم الرقمي",
       content: contentAr.breadcrumbs.group,
       blog: blogAr.title,
       management: "الإدارة",

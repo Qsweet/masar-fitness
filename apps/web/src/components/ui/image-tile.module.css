@@ -4,14 +4,17 @@
 }
 
 .frame {
+  --ink: #09090b;
+  --white: #ffffff;
+  --yellow: #f5c518;
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   height: 100%;
-  min-height: 22rem;
+  min-height: 12rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   overflow: hidden;
   isolation: isolate;
   container-type: inline-size;
@@ -20,7 +23,8 @@
   text-decoration: none;
   transition:
     border-color 240ms var(--ease),
-    box-shadow 240ms var(--ease);
+    box-shadow 240ms var(--ease),
+    transform 240ms var(--ease);
 }
 
 a.frame:hover,
@@ -92,6 +96,9 @@ a.frame:focus-visible {
 
 .meta {
   color: var(--muted);
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
 }
 
 .meta svg,

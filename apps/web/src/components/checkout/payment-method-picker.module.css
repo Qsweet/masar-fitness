@@ -1,0 +1,88 @@
+/* بطاقات اختيار وسيلة الدفع (تمارا، تابي، Apple Pay، مدى) بتصميم مطابق للشاشة المعتمدة. */
+.wrap {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.heading {
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: var(--weight-strong);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+@media (width >= 36rem) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 3.5rem;
+  padding: 0.65rem 0.5rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+  transition:
+    border-color var(--press) var(--ease),
+    transform var(--press) var(--ease),
+    box-shadow var(--press) var(--ease);
+}
+
+.tile:hover {
+  transform: translateY(-1px);
+}
+
+.selected {
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 2px var(--yellow-glow);
+}
+
+.tamara {
+  background: #f9d7d4;
+  color: #1f1616;
+}
+
+.tabby {
+  background: #3bffc0;
+  color: #091d17;
+}
+
+.applePay {
+  background: var(--white);
+  color: #09090b;
+}
+
+.mada {
+  background: #f4f4f6;
+  color: #111827;
+}
+
+.secureNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.secureNote svg {
+  color: var(--yellow);
+  flex-shrink: 0;
+}

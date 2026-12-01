@@ -1,0 +1,82 @@
+/* قائمة التسوق التفاعلية ومكتب أسئلة المدرب المختص (AZM-09) */
+.grid {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+@media (width >= 56rem) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.title {
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: var(--weight-heading);
+}
+
+.list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.itemBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--target);
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  color: var(--white);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: border-color var(--press) ease;
+}
+
+.itemDone {
+  border-color: var(--yellow-line);
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-sm);
+  background: var(--surface-input);
+  color: var(--white);
+  resize: vertical;
+}
+
+.caseRow {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  font-size: var(--text-small);
+}
+
+.caseStatus {
+  color: var(--accent-fg);
+  font-weight: var(--weight-strong);
+}

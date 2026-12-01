@@ -1,0 +1,236 @@
+/* بطاقة "خطوتك الآن" الواضحة في أعلى شاشة اليوم — إجراء واحد أساسي بدون أي تشتيت. */
+.mission {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid rgb(245 197 24 / 42%);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(ellipse 65% 70% at 15% 20%, rgb(245 197 24 / 14%), transparent 65%),
+    linear-gradient(155deg, #0c1220 0%, #070a10 100%);
+  box-shadow:
+    0 20px 48px rgb(0 0 0 / 48%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+  color: #f8fafc;
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.85rem;
+  border: 1px solid rgb(245 197 24 / 45%);
+  border-radius: var(--radius-pill);
+  background: rgb(245 197 24 / 12%);
+  color: #f5c518;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: var(--weight-heading);
+}
+
+.quickStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.statPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.75rem;
+  border: 1px solid rgb(148 163 184 / 22%);
+  border-radius: var(--radius-pill);
+  background: rgb(15 23 42 / 75%);
+  color: #e2e8f0;
+  font-size: 0.875rem;
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.statPill svg {
+  color: #f5c518;
+}
+
+.bodyRow {
+  display: grid;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+@media (width >= 54rem) {
+  .bodyRow {
+    grid-template-columns: 1.35fr auto;
+  }
+}
+
+.heading {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.title {
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.2vw + 0.9rem, 2.25rem);
+  font-weight: var(--weight-heading);
+  line-height: 1.18;
+}
+
+.coachTip {
+  color: #cbd5e1;
+  font-size: 0.9375rem;
+  max-width: 46ch;
+}
+
+.ctaGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bigCta {
+  min-height: 3.35rem;
+  padding: 0.75rem 1.75rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #f5c518 0%, #eab308 100%);
+  color: #06090f;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-shadow: 0 0 28px rgb(245 197 24 / 35%);
+  transition: transform 180ms var(--ease);
+}
+
+.bigCta:hover {
+  transform: translateY(-2px);
+}
+
+/* شريط الخطوات الثلاث المبسّط جداً */
+.stepsRow {
+  display: grid;
+  gap: 0.65rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(148 163 184 / 16%);
+  list-style: none;
+  padding-inline: 0;
+}
+
+@media (width >= 44rem) {
+  .stepsRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.stepItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid rgb(148 163 184 / 18%);
+  border-radius: 0.85rem;
+  background: rgb(15 23 42 / 55%);
+  color: #e2e8f0;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-strong);
+  transition: border-color 180ms var(--ease);
+}
+
+.stepItem:hover {
+  border-color: rgb(245 197 24 / 55%);
+}
+
+.stepDone {
+  border-color: rgb(74 222 128 / 42%);
+  color: #4ade80;
+}
+
+.stepActive {
+  border-color: #f5c518;
+  background: rgb(245 197 24 / 10%);
+  color: #ffffff;
+}
+
+.stepBadge {
+  font-size: 0.875rem;
+  color: #94a3b8;
+}
+
+.stepActive .stepBadge {
+  color: #f5c518;
+}
+
+.stepDone .stepBadge {
+  color: #4ade80;
+}
+
+/* الوضع النهاري (Day Mode) لبطاقة خطوتك الآن */
+:global([data-theme="light"]) .mission {
+  border-color: rgb(217 160 0 / 42%);
+  background:
+    radial-gradient(ellipse 65% 70% at 15% 20%, rgb(240 185 11 / 14%), transparent 65%),
+    linear-gradient(155deg, #ffffff 0%, #f4f4f8 100%);
+  box-shadow: var(--shadow);
+  color: #09090b;
+}
+
+:global([data-theme="light"]) .kicker {
+  color: #9a6d00;
+  background: rgb(240 185 11 / 16%);
+}
+
+:global([data-theme="light"]) .statPill {
+  background: #ffffff;
+  border-color: rgb(9 9 11 / 14%);
+  color: #18181b;
+}
+
+:global([data-theme="light"]) .title {
+  color: #09090b;
+}
+
+:global([data-theme="light"]) .coachTip {
+  color: #52525b;
+}
+
+:global([data-theme="light"]) .stepItem {
+  background: #ffffff;
+  border-color: rgb(9 9 11 / 12%);
+  color: #18181b;
+}
+
+:global([data-theme="light"]) .stepActive {
+  background: rgb(240 185 11 / 14%);
+  border-color: #d9a000;
+  color: #09090b;
+}
+
+:global([data-theme="light"]) .stepActive .stepBadge {
+  color: #9a6d00;
+}
+
+:global([data-theme="light"]) .stepDone {
+  color: #15803d;
+  border-color: rgb(21 128 61 / 38%);
+}
+
+:global([data-theme="light"]) .stepDone .stepBadge {
+  color: #15803d;
+}

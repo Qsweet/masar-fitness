@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { ROUTES } from "@/config/routes";
+import { ACCOUNT_PATH, ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -25,7 +25,7 @@ interface Tab {
   readonly external?: boolean;
 }
 
-function tabs({ locale, showBlog, whatsappHref, dictionary }: Omit<TabBarProps, "path">): Tab[] {
+function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
   const { tabs: labels } = dictionary;
   const home = localizedPath(locale);
   return [
@@ -37,19 +37,15 @@ function tabs({ locale, showBlog, whatsappHref, dictionary }: Omit<TabBarProps, 
       label: labels.memberships,
       section: ROUTES.memberships,
     },
-    { key: "services", href: `${home}#services`, icon: "grid", label: labels.services },
-    ...(showBlog
-      ? [
-          {
-            key: "blog",
-            href: localizedPath(locale, ROUTES.blog),
-            icon: "book" as const,
-            label: labels.blog,
-            section: ROUTES.blog,
-          },
-        ]
-      : []),
-    { key: "whatsapp", href: whatsappHref, icon: "chat", label: labels.whatsapp, external: true },
+    { key: "ai", href: `${home}#masar-fit-ai`, icon: "spark", label: labels.ai },
+    { key: "bookings", href: `${home}#services`, icon: "calendar", label: labels.bookings },
+    {
+      key: "account",
+      href: localizedPath(locale, ACCOUNT_PATH),
+      icon: "user",
+      label: labels.account,
+      section: ACCOUNT_PATH,
+    },
   ];
 }
 

@@ -45,6 +45,10 @@ export const ADMIN_ROUTES = {
   blogPeopleNew: `${ADMIN_PATH}/content/people/new`,
   blogGeneration: `${ADMIN_PATH}/content/generation`,
   integrations: `${ADMIN_PATH}/integrations`,
+  online: `${ADMIN_PATH}/online`,
+  onlinePrograms: `${ADMIN_PATH}/online/programs`,
+  onlineCases: `${ADMIN_PATH}/online/cases`,
+  onlineEnrollments: `${ADMIN_PATH}/online/enrollments`,
 } as const;
 
 /** صفحة منصة ربط واحدة (‎/admin/integrations/meta‎). */

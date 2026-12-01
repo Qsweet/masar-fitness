@@ -1,0 +1,756 @@
+/* لوحة التوأم الرقمي السينمائية (AZM Digital Twin Cockpit) بهوية مسار الأبطال: أوبسيديان + ذهبي البطولة + سيان بيومتري. */
+.hud {
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+  margin-bottom: 1.75rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border: 1px solid rgb(245 197 24 / 28%);
+  border-radius: 1.5rem;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 35%, rgb(56 189 248 / 12%), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 85% 15%, rgb(245 197 24 / 12%), transparent 65%),
+    linear-gradient(180deg, #06090f 0%, #0b111b 52%, #070a10 100%);
+  box-shadow:
+    0 24px 64px rgb(0 0 0 / 60%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+  color: #f8fafc;
+}
+
+.hud::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(56 189 248 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(56 189 248 / 5%) 1px, transparent 1px);
+  background-size: 36px 36px;
+  pointer-events: none;
+  mask-image: radial-gradient(circle at 50% 45%, #000 35%, transparent 82%);
+}
+
+.hud > * {
+  position: relative;
+  z-index: 1;
+}
+
+.header {
+  display: grid;
+  gap: 0.45rem;
+  text-align: center;
+  justify-items: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.95rem;
+  border: 1px solid rgb(245 197 24 / 40%);
+  border-radius: var(--radius-pill);
+  background: rgb(245 197 24 / 12%);
+  color: #f5c518;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: var(--weight-heading);
+}
+
+.title {
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 2.6vw + 1rem, 2.65rem);
+  font-weight: var(--weight-heading);
+  line-height: 1.15;
+}
+
+.titleAccent {
+  background: linear-gradient(90deg, #f5c518 0%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.subtitle {
+  color: #94a3b8;
+  font-size: 0.9375rem;
+}
+
+.cockpit {
+  display: grid;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+@media (width >= 64rem) {
+  .cockpit {
+    grid-template-columns: 14rem 1fr 18.5rem;
+    gap: 1.5rem;
+  }
+}
+
+/* العمود الأيمن: قراءات بيومترية بأيقونات دائرية متوهجة */
+.telemetryCol {
+  display: grid;
+  gap: 0.85rem;
+  align-content: center;
+}
+
+.telemetryItem {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgb(148 163 184 / 16%);
+  border-radius: 1rem;
+  background: rgb(15 23 42 / 55%);
+  backdrop-filter: blur(10px);
+  transition:
+    border-color 220ms var(--ease),
+    transform 220ms var(--ease);
+}
+
+.telemetryItem:hover {
+  border-color: rgb(56 189 248 / 50%);
+  transform: translateY(-2px);
+}
+
+.iconOrb {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(56 189 248 / 42%);
+  background: radial-gradient(circle at 35% 30%, rgb(56 189 248 / 28%), rgb(15 23 42 / 90%));
+  color: #7dd3fc;
+  box-shadow: 0 0 18px rgb(56 189 248 / 22%);
+}
+
+.iconOrbGold {
+  border-color: rgb(245 197 24 / 50%);
+  background: radial-gradient(circle at 35% 30%, rgb(245 197 24 / 28%), rgb(15 23 42 / 90%));
+  color: #f5c518;
+  box-shadow: 0 0 18px rgb(245 197 24 / 24%);
+}
+
+.telemetryText {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.telemetryLabel {
+  color: #94a3b8;
+  font-size: 0.875rem;
+}
+
+.telemetryVal {
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+/* العمود الأوسط: مسرح التوأم الرقمي الهولوغرامي المتفاعل مع التعافي والرتبة والتمرين */
+.stage {
+  position: relative;
+  min-height: 25rem;
+  border: 1px solid rgb(56 189 248 / 38%);
+  border-radius: 1.25rem;
+  overflow: hidden;
+  background: #04070d;
+  box-shadow:
+    0 0 42px rgb(56 189 248 / 16%),
+    inset 0 0 36px rgb(0 0 0 / 70%);
+  transition:
+    border-color 300ms var(--ease),
+    box-shadow 300ms var(--ease);
+}
+
+.stageReady {
+  border-color: rgb(74 222 128 / 55%);
+  box-shadow:
+    0 0 48px rgb(34 197 94 / 22%),
+    inset 0 0 36px rgb(0 0 0 / 70%);
+}
+
+.stageCaution {
+  border-color: rgb(245 158 11 / 60%);
+  box-shadow:
+    0 0 48px rgb(245 158 11 / 22%),
+    inset 0 0 36px rgb(0 0 0 / 70%);
+}
+
+.stageImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  filter: contrast(1.06) saturate(1.1);
+}
+
+.stageOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(6 9 15 / 62%) 0%,
+    transparent 24%,
+    transparent 68%,
+    rgb(6 9 15 / 92%) 100%
+  );
+  pointer-events: none;
+}
+
+.splitBeam {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    #38bdf8 25%,
+    #f5c518 55%,
+    #38bdf8 85%,
+    transparent 100%
+  );
+  box-shadow: 0 0 16px #38bdf8;
+  pointer-events: none;
+  animation: beamGlow 3.2s ease-in-out infinite;
+}
+
+.stageReady .splitBeam {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    #4ade80 25%,
+    #f5c518 55%,
+    #4ade80 85%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px #4ade80;
+}
+
+.stageCaution .splitBeam {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    #f59e0b 25%,
+    #ef4444 55%,
+    #f59e0b 85%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px #f59e0b;
+}
+
+.scanBar {
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, rgb(56 189 248 / 72%) 50%, transparent 100%);
+  box-shadow: 0 0 18px rgb(56 189 248 / 80%);
+  pointer-events: none;
+  animation: scanSweep 4.8s linear infinite;
+}
+
+.stageReady .scanBar {
+  background: linear-gradient(90deg, transparent 0%, rgb(74 222 128 / 75%) 50%, transparent 100%);
+  box-shadow: 0 0 18px rgb(74 222 128 / 80%);
+}
+
+.stageCaution .scanBar {
+  background: linear-gradient(90deg, transparent 0%, rgb(245 158 11 / 75%) 50%, transparent 100%);
+  box-shadow: 0 0 18px rgb(245 158 11 / 80%);
+}
+
+.stageTopLabels {
+  position: absolute;
+  top: 0.9rem;
+  left: 1rem;
+  right: 1rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.stageTag {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: var(--radius-pill);
+  background: rgb(6 9 15 / 80%);
+  color: #e2e8f0;
+  font-size: 0.875rem;
+  font-weight: var(--weight-strong);
+  backdrop-filter: blur(8px);
+}
+
+.stageTagGold {
+  border-color: rgb(245 197 24 / 55%);
+  color: #f5c518;
+}
+
+.stageFooter {
+  position: absolute;
+  bottom: 0.9rem;
+  inset-inline: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.focusTag {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid rgb(56 189 248 / 45%);
+  border-radius: var(--radius-pill);
+  background: rgb(6 9 15 / 84%);
+  color: #7dd3fc;
+  font-size: 0.875rem;
+  font-weight: var(--weight-strong);
+  backdrop-filter: blur(8px);
+}
+
+.livePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.85rem;
+  border: 1px solid rgb(245 197 24 / 45%);
+  border-radius: var(--radius-pill);
+  background: rgb(6 9 15 / 84%);
+  color: #f5c518;
+  font-size: 0.875rem;
+  font-weight: var(--weight-strong);
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: #22c55e;
+  box-shadow: 0 0 10px #22c55e;
+  animation: nodePulse 1.6s ease-in-out infinite;
+}
+
+/* العمود الأيسر: لوحات الحمل التدريبي والتعافي */
+.hudCol {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.panel {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.15rem;
+  border: 1px solid rgb(56 189 248 / 22%);
+  border-radius: 1.15rem;
+  background: linear-gradient(160deg, rgb(15 23 42 / 78%) 0%, rgb(9 13 22 / 90%) 100%);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+.panelTitle {
+  color: #cbd5e1;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: var(--weight-heading);
+  text-align: center;
+}
+
+.arcWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.arcSvg {
+  width: 11.5rem;
+  height: 6.25rem;
+  overflow: visible;
+}
+
+.arcTrack {
+  fill: none;
+  stroke: rgb(148 163 184 / 20%);
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+
+.arcFill {
+  fill: none;
+  stroke: url(#azmLoadGrad);
+  stroke-width: 11;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgb(245 197 24 / 45%));
+}
+
+.arcValue {
+  margin-top: -2.4rem;
+  text-align: center;
+}
+
+.ringWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.ring {
+  width: 6.75rem;
+  height: 6.75rem;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: rgb(148 163 184 / 20%);
+  stroke-width: 8;
+}
+
+.ringGreen {
+  fill: none;
+  stroke: #22c55e;
+  stroke-width: 8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 10px rgb(34 197 94 / 55%));
+}
+
+.ringCenter {
+  position: absolute;
+  text-align: center;
+}
+
+.bigNum {
+  display: block;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: var(--weight-heading);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.bandGold {
+  color: #f5c518;
+  font-size: 0.875rem;
+  font-weight: var(--weight-strong);
+}
+
+.bandGreen {
+  color: #4ade80;
+  font-size: 0.875rem;
+  font-weight: var(--weight-strong);
+}
+
+.statList {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgb(148 163 184 / 16%);
+}
+
+.statRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.statLabel {
+  color: #94a3b8;
+}
+
+.statVal {
+  color: #ffffff;
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.hrvTrack {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #ef4444 0%, #f5c518 45%, #22c55e 100%);
+}
+
+.hrvThumb {
+  position: absolute;
+  top: 50%;
+  left: 68%;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #06090f;
+  border-radius: var(--radius-pill);
+  background: #4ade80;
+  box-shadow: 0 0 10px #4ade80;
+  transform: translate(-50%, -50%);
+}
+
+.segments {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+}
+
+.seg {
+  height: 0.5rem;
+  border-radius: 4px;
+  background: rgb(148 163 184 / 20%);
+}
+
+.segOn {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+  box-shadow: 0 0 10px rgb(34 197 94 / 45%);
+}
+
+/* شريط خطوات العمل السفلي: 1. الجمع -> 2. التحليل -> 3. التحسين */
+.pipeline {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid rgb(56 189 248 / 20%);
+  border-radius: 1.15rem;
+  background: rgb(15 23 42 / 48%);
+}
+
+@media (width >= 48rem) {
+  .pipeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pipeStep {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pipeTitle {
+  display: block;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-heading);
+}
+
+.pipeDesc {
+  color: #94a3b8;
+  font-size: 0.875rem;
+}
+
+/* درج التقييم الصباحي القابل للفتح لإبقاء اللوحة نظيفة */
+.checkinDetails {
+  border: 1px solid rgb(245 197 24 / 26%);
+  border-radius: 1rem;
+  background: rgb(15 23 42 / 60%);
+  padding: 0.9rem 1.15rem;
+}
+
+.checkinSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  color: #f5c518;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-heading);
+  list-style: none;
+}
+
+.checkinForm {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(148 163 184 / 16%);
+}
+
+.checkinFields {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  color: #cbd5e1;
+}
+
+.input {
+  min-height: var(--target);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgb(148 163 184 / 28%);
+  border-radius: var(--radius-sm);
+  background: rgb(6 9 15 / 85%);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.consentRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: #94a3b8;
+}
+
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.shield {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgb(148 163 184 / 16%);
+  border-radius: 0.85rem;
+  background: rgb(6 9 15 / 60%);
+  color: #94a3b8;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.shield svg {
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+
+@keyframes nodePulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.28);
+    opacity: 0.72;
+  }
+}
+
+@keyframes beamGlow {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes scanSweep {
+  0% {
+    top: 4%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    top: 96%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splitBeam,
+  .scanBar,
+  .hotspot,
+  .liveDot {
+    animation: none;
+  }
+}
+
+/* الوضع النهاري (Day Mode) لقمرة التوأم الرقمي — تبقى الصورة الهولوغرامية داكنة وتتحول اللوحات للأبيض البلاتيني */
+:global([data-theme="light"]) .hud {
+  border-color: rgb(217 160 0 / 35%);
+  background: linear-gradient(180deg, #ffffff 0%, #f4f4f8 100%);
+  box-shadow: var(--shadow);
+  color: #09090b;
+}
+
+:global([data-theme="light"]) .eyebrow {
+  color: #9a6d00;
+  background: rgb(240 185 11 / 16%);
+}
+
+:global([data-theme="light"]) .title,
+:global([data-theme="light"]) .telemetryVal,
+:global([data-theme="light"]) .bigNum,
+:global([data-theme="light"]) .statVal {
+  color: #09090b;
+}
+
+:global([data-theme="light"]) .titleAccent {
+  background: linear-gradient(90deg, #9a6d00 0%, #0284c7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:global([data-theme="light"]) .telemetryItem,
+:global([data-theme="light"]) .panel,
+:global([data-theme="light"]) .checkinDetails,
+:global([data-theme="light"]) .shield {
+  background: #ffffff;
+  border-color: rgb(9 9 11 / 12%);
+  box-shadow: var(--shadow-sm);
+}
+
+:global([data-theme="light"]) .telemetryLabel,
+:global([data-theme="light"]) .panelTitle,
+:global([data-theme="light"]) .statLabel,
+:global([data-theme="light"]) .field,
+:global([data-theme="light"]) .consentRow,
+:global([data-theme="light"]) .shield {
+  color: #52525b;
+}
+
+:global([data-theme="light"]) .iconOrb {
+  background: rgb(2 132 199 / 10%);
+  border-color: rgb(2 132 199 / 35%);
+  color: #0284c7;
+  box-shadow: none;
+}
+
+:global([data-theme="light"]) .iconOrbGold {
+  background: rgb(240 185 11 / 16%);
+  border-color: rgb(217 160 0 / 45%);
+  color: #9a6d00;
+}
+
+:global([data-theme="light"]) .bandGold,
+:global([data-theme="light"]) .checkinSummary {
+  color: #9a6d00;
+}
+
+:global([data-theme="light"]) .bandGreen {
+  color: #15803d;
+}
+
+:global([data-theme="light"]) .input {
+  background: #ffffff;
+  border-color: rgb(9 9 11 / 20%);
+  color: #09090b;
+}

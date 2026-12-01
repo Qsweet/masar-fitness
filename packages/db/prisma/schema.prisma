@@ -130,8 +130,9 @@ model ProductVersion {
   validUntil     DateTime? @map("valid_until") @db.Timestamptz(3)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  product  Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
-  benefits ProductBenefit[]
+  product      Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  benefits     ProductBenefit[]
+  digitalOffer DigitalOffer?
 
   orderItemsByPrice    OrderItem[] @relation("OrderItemVersionPrice")
   orderItemsByDuration OrderItem[] @relation("OrderItemVersionDuration")
@@ -350,18 +351,19 @@ model Order {
   expiredAt             DateTime?   @map("expired_at") @db.Timestamptz(3)
   cancelledAt           DateTime?   @map("cancelled_at") @db.Timestamptz(3)
 
-  club             Club                     @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  customer         Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  items            OrderItem[]
-  discounts        OrderDiscount[]
-  memberships      Membership[]
-  refunds          Refund[]
-  paymentAttempts  PaymentAttempt[]
-  paymentIncidents PaymentIncident[]
-  manualPayment    ManualPayment?
-  tracking         OrderTracking?
-  trackingOutbox   TrackingOutbox[]
-  browserPurchase  TrackingBrowserPurchase?
+  club              Club                     @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customer          Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  items             OrderItem[]
+  discounts         OrderDiscount[]
+  memberships       Membership[]
+  refunds           Refund[]
+  paymentAttempts   PaymentAttempt[]
+  paymentIncidents  PaymentIncident[]
+  manualPayment     ManualPayment?
+  tracking          OrderTracking?
+  trackingOutbox    TrackingOutbox[]
+  browserPurchase   TrackingBrowserPurchase?
+  digitalEnrollment DigitalEnrollment?
 
   /// دفعة المزوّد تسوّي طلبًا واحدًا فقط
   @@unique([paidProvider, paidProviderPaymentId])
@@ -403,17 +405,19 @@ model OrderItem {
   totalMinor          Int                  @map("total_minor")
   vatMinor            Int                  @map("vat_minor")
 
-  order           Order           @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order             Order              @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   /// FK1: السعر والعملة والأشهر المجانية لا تخالف النسخة المباعة
-  versionPrice    ProductVersion  @relation("OrderItemVersionPrice", fields: [productVersionId, productId, listPriceMinor, currency, bonusMonths], references: [id, productId, priceMinor, currency, bonusMonths], onDelete: Restrict, onUpdate: Restrict)
+  versionPrice      ProductVersion     @relation("OrderItemVersionPrice", fields: [productVersionId, productId, listPriceMinor, currency, bonusMonths], references: [id, productId, priceMinor, currency, bonusMonths], onDelete: Restrict, onUpdate: Restrict)
   /// FK2: مدة سطر الاشتراك لا تخالف النسخة (MATCH SIMPLE: لا يُفحص إن كانت المدة فارغة)
-  versionDuration ProductVersion? @relation("OrderItemVersionDuration", fields: [productVersionId, durationMonths], references: [id, durationMonths], onDelete: Restrict, onUpdate: Restrict)
+  versionDuration   ProductVersion?    @relation("OrderItemVersionDuration", fields: [productVersionId, durationMonths], references: [id, durationMonths], onDelete: Restrict, onUpdate: Restrict)
   /// FK3: نوع السطر هو نوع المنتج
-  product         Product         @relation("OrderItemProductKind", fields: [productId, kind], references: [id, kind], onDelete: Restrict, onUpdate: Restrict)
+  product           Product            @relation("OrderItemProductKind", fields: [productId, kind], references: [id, kind], onDelete: Restrict, onUpdate: Restrict)
   /// واحد على الأكثر فعليًا: UNIQUE(memberships.order_item_id)
-  memberships     Membership[]
+  memberships       Membership[]
+  digitalEnrollment DigitalEnrollment?
 
   @@unique([orderId, position])
+  @@unique([orderId, productVersionId])
   @@unique([orderId, productId])
   /// هدف FK5: الاشتراك لسطر اشتراك من الطلب نفسه
   @@unique([id, orderId, kind])
@@ -674,6 +678,7 @@ model StaffUser {
   club            Club                        @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   sessions        StaffSession[]
   recoveryCodes   StaffRecoveryCode[]
+  digitalOffers   DigitalOffer[]
   manualPayments  ManualPayment[]
   contentReleases ContentRelease[]
   contentDrafts   ContentDraftEntry[]
@@ -1287,4 +1292,157 @@ model ContentGenerationSettings {
   staff StaffUser @relation(fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("content_generation_settings")
+}
+
+model DigitalOffer {
+  versionId    String   @id @map("version_id") @db.Uuid
+  accessDays   Int      @map("access_days") @db.SmallInt
+  termsVersion String   @map("terms_version")
+  content      Json
+  approvedById String   @map("approved_by_id") @db.Uuid
+  approvedAt   DateTime @map("approved_at") @db.Timestamptz(3)
+
+  version     ProductVersion      @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  approvedBy  StaffUser           @relation(fields: [approvedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  enrollments DigitalEnrollment[]
+
+  @@map("digital_offers")
+}
+
+model DigitalEnrollment {
+  orderId           String    @id @map("order_id") @db.Uuid
+  versionId         String    @map("version_id") @db.Uuid
+  email             String
+  termsAcceptedAt   DateTime  @map("terms_accepted_at") @db.Timestamptz(3)
+  grantedAt         DateTime? @map("granted_at") @db.Timestamptz(3)
+  expiresAt         DateTime? @map("expires_at") @db.Timestamptz(3)
+  profile           Json?
+  profileRevision   Int       @default(0) @map("profile_revision")
+  surveyCompletedAt DateTime? @map("survey_completed_at") @db.Timestamptz(3)
+  reminderTime      String?   @map("reminder_time")
+
+  order        Order              @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item         OrderItem          @relation(fields: [orderId, versionId], references: [orderId, productVersionId], onDelete: Restrict, onUpdate: Restrict)
+  offer        DigitalOffer       @relation(fields: [versionId], references: [versionId], onDelete: Restrict, onUpdate: Restrict)
+  proofs       DigitalAuthProof[]
+  activity     DigitalActivity[]
+  measurements DigitalMeasure[]
+  readiness    DigitalReadiness[]
+  workoutSets  DigitalWorkoutSet[]
+  hydration    DigitalHydration[]
+  supportCases DigitalSupportCase[]
+  delivery     DigitalDelivery[]
+
+  @@unique([orderId, versionId])
+  @@index([email, grantedAt])
+  @@map("digital_enrollments")
+}
+
+model DigitalAuthProof {
+  digest     String    @id @db.Char(64)
+  orderId    String    @map("order_id") @db.Uuid
+  purpose    String
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+
+  enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([expiresAt])
+  @@map("digital_auth_proofs")
+}
+
+model DigitalActivity {
+  orderId     String    @map("order_id") @db.Uuid
+  activityKey String    @map("activity_key")
+  startedAt   DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+
+  enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+
+  @@id([orderId, activityKey])
+  @@map("digital_activity")
+}
+
+model DigitalMeasure {
+  orderId     String @map("order_id") @db.Uuid
+  recordedOn  String @map("recorded_on")
+  sealedValue String @map("sealed_value")
+
+  enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+
+  @@id([orderId, recordedOn])
+  @@map("digital_measures")
+}
+
+model DigitalDelivery {
+  orderId     String   @map("order_id") @db.Uuid
+  target      String
+  state       String   @default("pending")
+  externalRef String?  @map("external_ref")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+
+  @@id([orderId, target])
+  @@index([target, state, updatedAt])
+  @@map("digital_delivery")
+}
+
+model DigitalReadiness {
+  orderId       String   @map("order_id") @db.Uuid
+  recordedOn    String   @map("recorded_on")
+  sealedPayload String   @map("sealed_payload")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+
+  @@id([orderId, recordedOn])
+  @@map("digital_readiness")
+}
+
+model DigitalWorkoutSet {
+  orderId      String   @map("order_id") @db.Uuid
+  activityKey  String   @map("activity_key")
+  blockIndex   Int      @map("block_index") @db.SmallInt
+  setNumber    Int      @map("set_number") @db.SmallInt
+  reps         Int      @db.SmallInt
+  weightTenths Int      @map("weight_tenths")
+  rpe          Int      @db.SmallInt
+  completedAt  DateTime @default(now()) @map("completed_at") @db.Timestamptz(3)
+
+  enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+
+  @@id([orderId, activityKey, blockIndex, setNumber])
+  @@index([orderId, completedAt])
+  @@map("digital_workout_sets")
+}
+
+model DigitalHydration {
+  orderId      String   @map("order_id") @db.Uuid
+  recordedOn   String   @map("recorded_on")
+  waterCups    Int      @default(0) @map("water_cups") @db.SmallInt
+  proteinGrams Int      @default(0) @map("protein_grams") @db.SmallInt
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+
+  @@id([orderId, recordedOn])
+  @@map("digital_hydration")
+}
+
+model DigitalSupportCase {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  orderId    String    @map("order_id") @db.Uuid
+  question   String
+  status     String    @default("open")
+  answer     String?
+  scope      String    @default("private")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+
+  enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("digital_support_cases")
 }

@@ -1,0 +1,161 @@
+"use server";
+
+import { createOrder, markOrderPaid } from "@masar/db";
+import { parseBuyer } from "@masar/domain";
+import { startPayment } from "@masar/payments";
+import { notFound, redirect } from "next/navigation";
+import { z } from "zod";
+import {
+  MAX_MOBILE_INPUT_LENGTH,
+  MAX_NAME_INPUT_LENGTH,
+  MAX_PENDING_ORDERS_PER_CUSTOMER,
+} from "@/config/checkout";
+import { EMAIL_LENGTH_MAX } from "@/features/online/model";
+import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
+import { getDb } from "../db";
+import { getEnv } from "../env";
+import { getPayments } from "../payments/runtime";
+import { readPurchase, setPreviewSession, setPurchase } from "./auth";
+import { onlineSalesOpen, onlinePreview } from "./config";
+import { onlineOffer } from "./offers";
+import { randomToken } from "./vault";
+
+const TERMS_VERSION_MAX = 80;
+const PREVIEW_PHONE_MIN = 10_000_000;
+const PREVIEW_PHONE_RANGE = 90_000_000;
+const UUID_FIRST_GROUP_LENGTH = 8;
+const HEX = 16;
+const formSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]{1,80}$/u),
+  version: z.uuid(),
+  idem: z.uuid(),
+  amount: z
+    .string()
+    .regex(/^\d{1,10}$/u)
+    .transform(Number),
+  terms: z.string().min(1).max(TERMS_VERSION_MAX),
+  email: z.email().max(EMAIL_LENGTH_MAX),
+  name: z.string().max(MAX_NAME_INPUT_LENGTH),
+  mobile: z.string().max(MAX_MOBILE_INPUT_LENGTH),
+  agreement: z.literal("yes"),
+  adult: z.literal("yes"),
+});
+
+function purchaseForm(form: FormData) {
+  const idem = z.uuid().safeParse(form.get("idem"));
+  if (!idem.success) redirect("/online?notice=unavailable");
+  const suffix =
+    PREVIEW_PHONE_MIN +
+    (Number.parseInt(idem.data.slice(0, UUID_FIRST_GROUP_LENGTH), HEX) % PREVIEW_PHONE_RANGE);
+  const contact = onlinePreview()
+    ? {
+        email: `${idem.data}@preview.invalid`,
+        name: "مشترك تجريبي",
+        mobile: `05${String(suffix)}`,
+        adult: "yes",
+      }
+    : {
+        email: form.get("email"),
+        name: form.get("name"),
+        mobile: form.get("mobile"),
+        adult: form.get("adult"),
+      };
+  const parsed = formSchema.safeParse({
+    slug: form.get("slug"),
+    version: form.get("version"),
+    idem: idem.data,
+    amount: form.get("amount"),
+    terms: form.get("terms"),
+    agreement: form.get("agreement"),
+    ...contact,
+  });
+  if (!parsed.success) redirect("/online?notice=unavailable");
+  return parsed.data;
+}
+
+async function quoteStillApplies(data: z.infer<typeof formSchema>) {
+  const offer = await onlineOffer(data.slug);
+  return (
+    offer?.versionId === data.version &&
+    offer.termsVersion === data.terms &&
+    offer.quote.total.amountMinor === data.amount
+  );
+}
+
+export async function buyOnline(form: FormData): Promise<void> {
+  if (!onlineSalesOpen()) notFound();
+  if (!allowSubmitFromIp(await requestIp())) redirect("/online?notice=unavailable");
+  const data = purchaseForm(form);
+  if (!(await quoteStillApplies(data))) redirect("/online?notice=conflict");
+  const buyer = parseBuyer({ name: data.name, mobile: data.mobile });
+  if (!buyer.ok || !allowSubmitForMobile(buyer.value.mobile))
+    redirect("/online?notice=unavailable");
+  const result = await createOrder(getDb(), {
+    planSlug: data.slug,
+    addonSlugs: [],
+    couponCode: null,
+    locale: "ar",
+    buyer: buyer.value,
+    quotedTotalMinor: data.amount,
+    idempotencyKey: data.idem,
+    publicToken: randomToken(),
+    maxPendingOrders: MAX_PENDING_ORDERS_PER_CUSTOMER,
+    now: new Date(),
+    digital: { versionId: data.version, email: data.email.toLowerCase(), termsVersion: data.terms },
+  });
+  if (!result.ok) redirect("/online?notice=conflict");
+  await setPurchase(result.value.publicToken);
+  redirect("/online/payment");
+}
+
+export async function startOnlinePayment(): Promise<void> {
+  if (!onlineSalesOpen() || onlinePreview() || !allowSubmitFromIp(await requestIp())) notFound();
+  const purchase = await readPurchase();
+  const payment = getPayments();
+  if (!purchase || !payment) notFound();
+  const status = `${getEnv().SITE_URL}/online/status`;
+  const started = await startPayment(payment.deps, {
+    orderId: purchase.orderId,
+    describe: (reference) => reference,
+    successUrl: status,
+    backUrl: status,
+  });
+  if (started.ok && started.value.kind === "redirect") redirect(started.value.url);
+  redirect("/online/status");
+}
+
+export async function settlePreview(form: FormData): Promise<void> {
+  if (!onlinePreview() || !allowSubmitFromIp(await requestIp())) notFound();
+  const purchase = await readPurchase();
+  if (!purchase?.email.endsWith("@preview.invalid")) notFound();
+  if (form.get("outcome") !== "paid") redirect("/online/status?notice=failed");
+  const result = await markOrderPaid(getDb(), {
+    orderId: purchase.orderId,
+    now: new Date(),
+    actor: "provider",
+    payment: {
+      provider: "preview",
+      providerPaymentId: purchase.orderId,
+      amountMinor: purchase.order.totalMinor,
+      currency: purchase.order.currency,
+    },
+  });
+  if (!result.ok) redirect("/online/status?notice=failed");
+  redirect("/online/status");
+}
+
+export async function enterPreview(): Promise<void> {
+  if (!onlinePreview()) notFound();
+  const purchase = await readPurchase();
+  if (
+    !purchase?.email.endsWith("@preview.invalid") ||
+    purchase.grantedAt === null ||
+    purchase.expiresAt === null ||
+    purchase.expiresAt <= new Date() ||
+    purchase.order.status !== "fulfilled"
+  ) {
+    notFound();
+  }
+  await setPreviewSession(purchase.orderId);
+  redirect("/online/today");
+}

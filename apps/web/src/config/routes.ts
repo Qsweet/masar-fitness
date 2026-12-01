@@ -48,3 +48,9 @@ export function planPath(slug: string): string {
 
 /** السلة: خلف علم الشراء وغير مفهرسة، فليست في ROUTES (خريطة الموقع وروابط المحتوى). */
 export const CART_PATH = "/cart";
+
+/** بوابة حساب المشترك (غير مفهرسة). */
+export const ACCOUNT_PATH = "/account";
+
+/** منصة عَزْم للاشتراكات الرقمية أونلاين. */
+export const ONLINE_PATH = "/online";

@@ -87,15 +87,41 @@
   color: var(--yellow);
 }
 
+.account {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--target);
+  padding-inline: 0.85rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  color: var(--white);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    border-color var(--press) ease,
+    color var(--press) ease;
+}
+
+.account:hover,
+.accountActive {
+  border-color: var(--yellow-line);
+  color: var(--yellow);
+}
+
 /* زر الفعل حبة صفراء بنص أسود؛ يُخفى على أضيق الشاشات (شريط الشراء الثابت يقوم مقامه) */
 .cta {
   display: none;
   align-items: center;
+  gap: 0.45rem;
   min-height: var(--target);
   padding-inline: 1.25rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   font-size: 0.95rem;
   font-weight: var(--weight-strong);
   text-decoration: none;

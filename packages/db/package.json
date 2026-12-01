@@ -15,6 +15,7 @@
     "migrate:deploy": "prisma migrate deploy",
     "migrate:status": "prisma migrate status",
     "seed:demo": "tsx prisma/seed-demo.ts",
+    "seed:demo-member": "tsx prisma/seed-demo-member.ts",
     "orders:expire": "tsx prisma/expire-orders.ts",
     "admin:create-owner": "tsx scripts/admin/create-owner.ts",
     "admin:reset-owner-mfa": "tsx scripts/admin/reset-owner-mfa.ts",

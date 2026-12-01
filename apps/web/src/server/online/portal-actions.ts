@@ -1,0 +1,117 @@
+"use server";
+
+import { Prisma } from "@masar/db";
+import { redirect } from "next/navigation";
+import { online } from "@/i18n/dictionaries/online-ar";
+import {
+  MEASURE_RANGE,
+  completedSurvey,
+  timePattern,
+  trainingNeedsReview,
+} from "@/features/online/model";
+import { getDb } from "../db";
+import { requireEnrollment } from "./auth";
+import { readAnswers, readPortal } from "./portal";
+import { protect } from "./vault";
+
+function integer(value: FormDataEntryValue | null): number {
+  return typeof value === "string" && /^\d{1,9}$/u.test(value) ? Number(value) : -1;
+}
+
+export async function applyAnswers(form: FormData): Promise<void> {
+  const profile = await requireEnrollment();
+  if (!completedSurvey(readAnswers(profile.orderId, profile.profile))) redirect("/online/survey");
+  const changed = await getDb().digitalEnrollment.updateMany({
+    where: { orderId: profile.orderId, profileRevision: integer(form.get("revision")) },
+    data: { surveyCompletedAt: new Date(), profileRevision: { increment: 1 } },
+  });
+  if (changed.count !== 1) redirect("/online/survey?notice=conflict");
+  redirect("/online/plan");
+}
+
+export async function activityAction(form: FormData): Promise<void> {
+  const { enrollment, active, answers } = await readPortal();
+  if (!active) redirect("/online/today");
+  if (active.key !== form.get("key") || trainingNeedsReview(answers)) redirect("/online/today");
+  const db = getDb();
+  if (form.get("mode") === "finish") {
+    await db.digitalActivity.updateMany({
+      where: { orderId: enrollment.orderId, activityKey: active.key, completedAt: null },
+      data: { completedAt: new Date() },
+    });
+    redirect("/online/today?notice=saved");
+  }
+  await db.digitalActivity.upsert({
+    where: { orderId_activityKey: { orderId: enrollment.orderId, activityKey: active.key } },
+    create: { orderId: enrollment.orderId, activityKey: active.key },
+    update: {},
+  });
+  redirect("/online/workout");
+}
+
+export async function recordWeight(form: FormData): Promise<void> {
+  const profile = await requireEnrollment();
+  const input = form.get("weight");
+  const kg = Number(input);
+  if (
+    typeof input !== "string" ||
+    !/^\d{2,3}(?:\.\d{1,2})?$/u.test(input) ||
+    kg < MEASURE_RANGE.minKg ||
+    kg > MEASURE_RANGE.maxKg ||
+    form.get("consent") !== "yes"
+  )
+    redirect("/online/week?notice=unavailable");
+  const day = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Riyadh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const sealedValue = protect(kg, `weight:${profile.orderId}:${day}`);
+  await getDb().digitalMeasure.upsert({
+    where: { orderId_recordedOn: { orderId: profile.orderId, recordedOn: day } },
+    create: { orderId: profile.orderId, recordedOn: day, sealedValue },
+    update: { sealedValue },
+  });
+  redirect("/online/week?notice=saved");
+}
+
+export async function updateReminder(form: FormData): Promise<void> {
+  const profile = await requireEnrollment();
+  const time = form.get("time");
+  const reminderTime = form.get("mode") === "off" ? null : time;
+  if (
+    reminderTime !== null &&
+    (typeof reminderTime !== "string" || !timePattern.test(reminderTime))
+  ) {
+    redirect("/online/account?notice=unavailable");
+  }
+  await getDb().digitalEnrollment.update({
+    where: { orderId: profile.orderId },
+    data: { reminderTime },
+  });
+  redirect("/online/account?notice=saved");
+}
+
+export async function eraseProfile(form: FormData): Promise<void> {
+  const profile = await requireEnrollment();
+  if (form.get("confirm") !== online.deleteProfile) redirect("/online/account");
+  const db = getDb();
+  await db.$transaction([
+    db.digitalEnrollment.update({
+      where: { orderId: profile.orderId },
+      data: {
+        profile: Prisma.DbNull,
+        profileRevision: { increment: 1 },
+        surveyCompletedAt: null,
+        reminderTime: null,
+      },
+    }),
+    db.digitalMeasure.deleteMany({ where: { orderId: profile.orderId } }),
+    db.digitalReadiness.deleteMany({ where: { orderId: profile.orderId } }),
+    db.digitalWorkoutSet.deleteMany({ where: { orderId: profile.orderId } }),
+    db.digitalHydration.deleteMany({ where: { orderId: profile.orderId } }),
+    db.digitalSupportCase.deleteMany({ where: { orderId: profile.orderId } }),
+  ]);
+  redirect("/online/account?notice=saved");
+}

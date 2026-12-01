@@ -1,0 +1,661 @@
+/* مسرح تمرين اليوم السينمائي (Reference 2): أوبسيديان + ذهبي البطولة + سيان وإيميرالد بيومتري. */
+.arena {
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+  margin-bottom: 1.75rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border: 1px solid rgb(245 197 24 / 30%);
+  border-radius: 1.5rem;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 50% at 22% 20%, rgb(34 197 94 / 14%), transparent 68%),
+    radial-gradient(ellipse 55% 45% at 80% 75%, rgb(56 189 248 / 12%), transparent 68%),
+    linear-gradient(175deg, #060b0e 0%, #091318 55%, #06090e 100%);
+  box-shadow:
+    0 24px 64px rgb(0 0 0 / 62%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+  color: #f8fafc;
+}
+
+.arena::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(56 189 248 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(56 189 248 / 4%) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+}
+
+.arena > * {
+  position: relative;
+  z-index: 1;
+}
+
+.heroHeader {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.heroTitle {
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 3vw + 1rem, 3rem);
+  font-weight: var(--weight-heading);
+  line-height: 1.1;
+}
+
+.heroSubRow {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.heroKicker {
+  color: #f5c518;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: var(--weight-heading);
+  white-space: nowrap;
+}
+
+.heroAccentLine {
+  flex: 1;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, transparent 0%, #22c55e 45%, #f5c518 100%);
+  box-shadow: 0 0 14px rgb(245 197 24 / 45%);
+}
+
+.heroGrid {
+  display: grid;
+  gap: 1.35rem;
+}
+
+@media (width >= 60rem) {
+  .heroGrid {
+    grid-template-columns: 1.35fr 0.65fr;
+    align-items: stretch;
+  }
+}
+
+.visualCard {
+  position: relative;
+  min-height: 26rem;
+  border: 1px solid rgb(56 189 248 / 32%);
+  border-radius: 1.35rem;
+  overflow: hidden;
+  background: #04080c;
+  box-shadow:
+    0 0 42px rgb(34 197 94 / 12%),
+    inset 0 0 36px rgb(0 0 0 / 70%);
+}
+
+.visualImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: contrast(1.06) saturate(1.1);
+}
+
+.visualVignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(6 11 14 / 30%) 0%,
+    transparent 40%,
+    rgb(6 11 14 / 82%) 100%
+  );
+  pointer-events: none;
+}
+
+/* نقاط المفاصل الهولوغرامية النابضة فوق صورة التمرين */
+.jointNode {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-pill);
+  background: #38bdf8;
+  box-shadow:
+    0 0 0 5px rgb(56 189 248 / 28%),
+    0 0 22px #38bdf8;
+  pointer-events: none;
+  animation: jointPulse 2s ease-in-out infinite;
+}
+
+.jnHip {
+  top: 56%;
+  left: 44%;
+}
+
+.jnKnee {
+  top: 58%;
+  left: 53%;
+  background: #f5c518;
+  box-shadow:
+    0 0 0 5px rgb(245 197 24 / 30%),
+    0 0 22px #f5c518;
+  animation-delay: 0.45s;
+}
+
+.jnAnkle {
+  top: 76%;
+  left: 46%;
+  animation-delay: 0.9s;
+}
+
+.radarRing {
+  position: absolute;
+  bottom: 8%;
+  left: 48%;
+  width: 13rem;
+  height: 3.2rem;
+  border: 2px solid rgb(56 189 248 / 55%);
+  border-radius: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 0 24px rgb(56 189 248 / 38%);
+  pointer-events: none;
+  animation: radarPulse 2.8s ease-in-out infinite;
+}
+
+.hudStack {
+  display: grid;
+  gap: 0.9rem;
+  align-content: space-between;
+}
+
+.hudCard {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid rgb(148 163 184 / 22%);
+  border-radius: 1.05rem;
+  background: linear-gradient(155deg, rgb(15 23 42 / 78%) 0%, rgb(6 14 20 / 90%) 100%);
+  backdrop-filter: blur(12px);
+}
+
+.muscleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.miniAnatomy {
+  width: 3.35rem;
+  height: 4.5rem;
+  flex-shrink: 0;
+  border-radius: 0.65rem;
+  background: rgb(6 11 14 / 85%);
+  padding: 0.25rem;
+  border: 1px solid rgb(148 163 184 / 16%);
+}
+
+.bodyBase {
+  fill: #334155;
+}
+
+.musclePrimary {
+  fill: #4ade80;
+  filter: drop-shadow(0 0 6px rgb(74 222 128 / 65%));
+  animation: musclePulse 2.2s ease-in-out infinite;
+}
+
+.muscleSecondary {
+  fill: #f5c518;
+  filter: drop-shadow(0 0 6px rgb(245 197 24 / 55%));
+}
+
+.muscleLabel {
+  display: block;
+  color: #94a3b8;
+  font-size: 0.875rem;
+  font-weight: var(--weight-strong);
+}
+
+.muscleList {
+  display: block;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: var(--weight-heading);
+}
+
+.cueList {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+}
+
+.cueItem {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #e2e8f0;
+  font-size: 0.9375rem;
+}
+
+.cueCheck {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(34 197 94 / 18%);
+  border: 1px solid rgb(74 222 128 / 55%);
+  color: #4ade80;
+}
+
+.prescriptionPill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1.25rem;
+  border: 1px solid rgb(245 197 24 / 70%);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #16a34a 0%, #f5c518 100%);
+  color: #06090f;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: var(--weight-heading);
+  box-shadow:
+    0 0 28px rgb(245 197 24 / 38%),
+    0 8px 24px rgb(0 0 0 / 45%);
+}
+
+/* الصف السفلي: شريط المراحل التفاعلي + مربع تحليل الحركة بالذكاء الاصطناعي */
+.bottomShowcase {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (width >= 60rem) {
+  .bottomShowcase {
+    grid-template-columns: 1.3fr 0.7fr;
+    align-items: stretch;
+  }
+}
+
+.phasesStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  list-style: none;
+  padding: 0;
+}
+
+@media (width < 40rem) {
+  .phasesStrip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.phaseCard {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  padding: 1rem;
+  border: 1px solid rgb(148 163 184 / 22%);
+  border-radius: 1.15rem;
+  background: linear-gradient(180deg, rgb(15 23 42 / 72%) 0%, rgb(6 11 14 / 92%) 100%);
+  text-align: center;
+  justify-items: center;
+  cursor: pointer;
+  transition:
+    border-color 220ms var(--ease),
+    box-shadow 220ms var(--ease),
+    transform 220ms var(--ease);
+}
+
+.phaseCardActive {
+  border-color: #f5c518;
+  box-shadow:
+    0 0 24px rgb(245 197 24 / 26%),
+    inset 0 0 18px rgb(245 197 24 / 8%);
+  transform: translateY(-3px);
+}
+
+.phaseSvg {
+  width: 4.5rem;
+  height: 5.5rem;
+}
+
+.phaseStroke {
+  fill: none;
+  stroke: #7dd3fc;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.phaseCardActive .phaseStroke {
+  stroke: #f5c518;
+  filter: drop-shadow(0 0 6px rgb(245 197 24 / 65%));
+}
+
+.phasePill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: rgb(34 197 94 / 20%);
+  border: 1px solid rgb(74 222 128 / 45%);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-heading);
+}
+
+.phaseCardActive .phasePill {
+  background: #f5c518;
+  border-color: #f5c518;
+  color: #06090f;
+}
+
+.phaseHint {
+  color: #94a3b8;
+  font-size: 0.875rem;
+}
+
+/* بطاقة تحليل الحركة بالذكاء الاصطناعي (AI Reticle HUD) */
+.aiBox {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.15rem;
+  border: 1px solid rgb(56 189 248 / 45%);
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(circle at 25% 50%, rgb(56 189 248 / 16%), transparent 70%),
+    linear-gradient(160deg, rgb(10 22 32 / 90%) 0%, rgb(6 11 16 / 95%) 100%);
+  box-shadow: 0 0 28px rgb(56 189 248 / 16%);
+}
+
+.aiMeta {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.aiChip {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(245 197 24 / 55%);
+  background: rgb(245 197 24 / 14%);
+  color: #f5c518;
+  box-shadow: 0 0 18px rgb(245 197 24 / 28%);
+}
+
+.aiTitle {
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: var(--weight-heading);
+}
+
+.aiSub {
+  color: #7dd3fc;
+  font-size: 0.875rem;
+}
+
+.reticle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  border: 1px solid rgb(56 189 248 / 38%);
+  border-radius: 1rem;
+  background:
+    linear-gradient(rgb(56 189 248 / 10%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(56 189 248 / 10%) 1px, transparent 1px), rgb(4 10 16 / 90%);
+  background-size: 16px 16px;
+}
+
+.skeletonSvg {
+  width: 5.5rem;
+  height: 5.5rem;
+  animation: squatBounce 2.6s ease-in-out infinite;
+}
+
+.skelLine {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px #38bdf8);
+}
+
+.skelJoint {
+  fill: #f5c518;
+  filter: drop-shadow(0 0 6px #f5c518);
+}
+
+/* أدوات التمرين: مؤقت الراحة + مسجل الجولات */
+.toolsGrid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (width >= 56rem) {
+  .toolsGrid {
+    grid-template-columns: 0.9fr 1.1fr;
+    align-items: start;
+  }
+}
+
+.timerCard,
+.loggerCard {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid rgb(148 163 184 / 20%);
+  border-radius: 1.25rem;
+  background: linear-gradient(160deg, rgb(15 23 42 / 78%) 0%, rgb(6 11 16 / 92%) 100%);
+}
+
+.timerReadout {
+  color: #f5c518;
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-shadow: 0 0 24px rgb(245 197 24 / 35%);
+}
+
+.timerButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.presetBtn {
+  min-height: var(--target);
+  padding: 0.4rem 0.95rem;
+  border: 1px solid rgb(148 163 184 / 28%);
+  border-radius: var(--radius-sm);
+  background: rgb(6 11 16 / 80%);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.presetBtn:hover {
+  border-color: #f5c518;
+  color: #f5c518;
+}
+
+.setFields {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  color: #cbd5e1;
+  font-size: 0.875rem;
+}
+
+.input {
+  min-height: var(--target);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgb(148 163 184 / 28%);
+  border-radius: var(--radius-sm);
+  background: rgb(6 11 16 / 85%);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.loggedList {
+  display: grid;
+  gap: 0.45rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgb(148 163 184 / 16%);
+}
+
+.loggedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: rgb(6 11 16 / 72%);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes jointPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.32);
+    opacity: 0.72;
+  }
+}
+
+@keyframes radarPulse {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+@keyframes musclePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes squatBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jointNode,
+  .radarRing,
+  .musclePrimary,
+  .skeletonSvg {
+    animation: none;
+  }
+}
+
+/* الوضع النهاري (Day Mode) لمسرح التمرين — تبقى صورة التمرين داكنة وتتحول بطاقات التحكم للأبيض الواضح */
+:global([data-theme="light"]) .arena {
+  border-color: rgb(217 160 0 / 38%);
+  background: linear-gradient(175deg, #ffffff 0%, #f4f4f8 100%);
+  box-shadow: var(--shadow);
+  color: #09090b;
+}
+
+:global([data-theme="light"]) .heroTitle,
+:global([data-theme="light"]) .muscleList,
+:global([data-theme="light"]) .aiTitle,
+:global([data-theme="light"]) .loggedRow {
+  color: #09090b;
+}
+
+:global([data-theme="light"]) .heroKicker,
+:global([data-theme="light"]) .timerReadout {
+  color: #9a6d00;
+  text-shadow: none;
+}
+
+:global([data-theme="light"]) .hudCard,
+:global([data-theme="light"]) .phaseCard,
+:global([data-theme="light"]) .aiBox,
+:global([data-theme="light"]) .timerCard,
+:global([data-theme="light"]) .loggerCard {
+  background: #ffffff;
+  border-color: rgb(9 9 11 / 14%);
+  box-shadow: var(--shadow-sm);
+}
+
+:global([data-theme="light"]) .muscleLabel,
+:global([data-theme="light"]) .phaseHint,
+:global([data-theme="light"]) .field {
+  color: #52525b;
+}
+
+:global([data-theme="light"]) .cueItem {
+  color: #18181b;
+}
+
+:global([data-theme="light"]) .aiSub {
+  color: #0284c7;
+}
+
+:global([data-theme="light"]) .phasePill {
+  background: rgb(21 128 61 / 12%);
+  border-color: rgb(21 128 61 / 35%);
+  color: #15803d;
+}
+
+:global([data-theme="light"]) .phaseCardActive .phasePill {
+  background: #f0b90b;
+  color: #09090b;
+}
+
+:global([data-theme="light"]) .presetBtn,
+:global([data-theme="light"]) .input,
+:global([data-theme="light"]) .loggedRow {
+  background: #f4f4f8;
+  border-color: rgb(9 9 11 / 18%);
+  color: #09090b;
+}

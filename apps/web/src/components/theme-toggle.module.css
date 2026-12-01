@@ -1,0 +1,21 @@
+/* زر التبديل بين الوضع الليلي والنهاري في الترويسة */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target);
+  height: var(--target);
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  color: var(--white);
+  cursor: pointer;
+  transition:
+    border-color var(--press) ease,
+    color var(--press) ease;
+}
+
+.toggle:hover {
+  border-color: var(--yellow-line);
+  color: var(--yellow);
+}

@@ -9,7 +9,7 @@ import { ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
-import { PlanPicker } from "./plan-picker";
+import { PlanGrid } from "./plan-grid";
 import { initialPlanSlug, type PlanView } from "./plan-view";
 import styles from "./plans-section.module.css";
 
@@ -98,19 +98,12 @@ export function PlansSection(props: PlansSectionProps) {
         {initialSlug === undefined ? (
           <EmptyPlans dictionary={dictionary} chatHref={chatHref} />
         ) : (
-          <PlanPicker
-            plans={plans}
-            initialSlug={initialSlug}
-            labels={dictionary.plans}
-            planLabels={dictionary.plan}
-            revealAfterId={props.revealAfterId}
-            chat={{ href: chatHref, label: dictionary.chat }}
-            more={
-              showCompare && plans.length > 1 ? (
-                <MoreLinks locale={locale} dictionary={dictionary} />
-              ) : undefined
-            }
-          />
+          <>
+            <PlanGrid plans={plans} labels={dictionary.plans} planLabels={dictionary.plan} />
+            {showCompare && plans.length > 1 ? (
+              <MoreLinks locale={locale} dictionary={dictionary} />
+            ) : null}
+          </>
         )}
         {props.children}
       </div>

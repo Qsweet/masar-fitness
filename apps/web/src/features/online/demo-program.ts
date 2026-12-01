@@ -1,0 +1,156 @@
+import type { Program } from "./model";
+
+export const demoProgram = {
+  terms:
+    "عرض لبيئة الاختبار فقط. لا تُحصّل مدفوعات فعلية ولا تمنح هذه العملية دخول النادي. استخدم البيانات التجريبية التي يولدها الموقع.",
+  sessions: [
+    {
+      key: "foundations",
+      title: "قوة الجسم بالكامل",
+      minutes: 18,
+      blocks: [
+        { title: "تهيئة الحركة", detail: "مشي في المكان، ثم حركة هادئة للكتفين والوركين." },
+        {
+          title: "الجزء الأساسي",
+          detail: "الجلوس والوقوف من كرسي ثابت، دفع الحائط، ورفع الكعبين. اختر مدى حركة مريحًا.",
+        },
+        { title: "التهدئة", detail: "خفّف سرعتك تدريجيًا وخذ وقتك في التنفس." },
+      ],
+    },
+    {
+      key: "balance",
+      title: "ثبات وتوازن",
+      minutes: 15,
+      blocks: [
+        { title: "تهيئة", detail: "ابدأ بمشي خفيف في مساحة خالية." },
+        { title: "توازن مدعوم", detail: "جرّب الوقوف على قدم واحدة قرب حائط ثابت ثم بدّل الجهة." },
+        { title: "استرخاء", detail: "أنهِ الجلسة بمشي هادئ." },
+      ],
+    },
+    {
+      key: "mobility",
+      title: "حركة واستشفاء",
+      minutes: 12,
+      blocks: [
+        { title: "حركة هادئة", detail: "حرّك مفاصل الكتفين والكاحلين ضمن مدى مريح." },
+        { title: "تنفس", detail: "اجلس لإكمال الجلسة بتنفس طبيعي وهادئ." },
+      ],
+    },
+  ],
+  meals: [
+    {
+      key: "oat",
+      slot: "breakfast",
+      title: "شوفان وتمر",
+      ingredients: ["شوفان", "تمر", "لبن"],
+      minutes: 10,
+    },
+    {
+      key: "egg",
+      slot: "breakfast",
+      title: "بيض وطماطم",
+      ingredients: ["بيض", "طماطم"],
+      minutes: 12,
+    },
+    {
+      key: "labneh-zaatar",
+      slot: "breakfast",
+      title: "لبنة وزعتر على خبز أسمر",
+      ingredients: ["لبنة", "زعتر", "خبز أسمر", "زيت زيتون"],
+      minutes: 10,
+    },
+    {
+      key: "yogurt-berries",
+      slot: "breakfast",
+      title: "زبادي وفراولة ولوز",
+      ingredients: ["زبادي", "فراولة", "لوز", "عسل"],
+      minutes: 8,
+    },
+    {
+      key: "avocado-toast",
+      slot: "breakfast",
+      title: "خبز أسمر بالأفوكادو",
+      ingredients: ["خبز أسمر", "أفوكادو", "طماطم", "ليمون"],
+      minutes: 12,
+    },
+    {
+      key: "lemon-fava",
+      slot: "breakfast",
+      title: "فول بالليمون والبقدونس",
+      ingredients: ["فول", "ليمون", "بقدونس", "زيت زيتون", "بصل"],
+      minutes: 20,
+    },
+    {
+      key: "kabsah",
+      slot: "lunch",
+      title: "أرز بالدجاج",
+      ingredients: ["رز", "دجاج", "طماطم"],
+      minutes: 30,
+    },
+    { key: "lentils", slot: "lunch", title: "أرز وعدس", ingredients: ["رز", "عدس"], minutes: 30 },
+    {
+      key: "salmon-quinoa",
+      slot: "lunch",
+      title: "سلمون مع كينوا وبروكلي",
+      ingredients: ["سلمون", "كينوا", "بروكلي", "ليمون"],
+      minutes: 25,
+    },
+    {
+      key: "beef-bulgur",
+      slot: "lunch",
+      title: "لحم وبرغل بالخضار",
+      ingredients: ["لحم", "برغل", "جزر", "فلفل رومي", "بصل"],
+      minutes: 40,
+    },
+    {
+      key: "chickpea-salad",
+      slot: "lunch",
+      title: "سلطة حمص ورمان",
+      ingredients: ["حمص", "رمان", "خس", "خيار", "طحينة", "ليمون"],
+      minutes: 15,
+    },
+    {
+      key: "tuna-pasta",
+      slot: "lunch",
+      title: "معكرونة بالتونة والسبانخ",
+      ingredients: ["معكرونة", "تونة", "سبانخ", "طماطم"],
+      minutes: 25,
+    },
+    { key: "soup", slot: "dinner", title: "شوربة عدس", ingredients: ["عدس", "طماطم"], minutes: 30 },
+    {
+      key: "yogurt",
+      slot: "dinner",
+      title: "لبن وخيار",
+      ingredients: ["لبن", "خيار"],
+      minutes: 10,
+    },
+    {
+      key: "green-salad",
+      slot: "dinner",
+      title: "سلطة سبانخ وجزر وتفاح",
+      ingredients: ["سبانخ", "جزر", "تفاح", "زيت زيتون"],
+      minutes: 15,
+    },
+    {
+      key: "zucchini-soup",
+      slot: "dinner",
+      title: "شوربة كوسا وكرفس",
+      ingredients: ["كوسا", "كرفس", "بصل", "جزر"],
+      minutes: 25,
+    },
+    {
+      key: "fresh-cheese-toast",
+      slot: "dinner",
+      title: "خبز أسمر وجبن قريش",
+      ingredients: ["خبز أسمر", "جبن قريش", "خيار", "نعناع"],
+      minutes: 12,
+    },
+    {
+      key: "potato-tuna",
+      slot: "dinner",
+      title: "بطاطس مع التونة والبقدونس",
+      ingredients: ["بطاطس", "تونة", "بقدونس", "ليمون"],
+      minutes: 30,
+    },
+  ],
+} satisfies Program;

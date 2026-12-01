@@ -20,6 +20,7 @@ import {
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
+import { attachDigitalEnrollment, type DigitalCheckout } from "./digital";
 import { EXPIRE_BATCH_SIZE, expireAllDueOrders } from "./expire-orders";
 import {
   cartVersionIds,
@@ -58,6 +59,8 @@ export interface CreateOrderInput {
   readonly publicToken: string;
   /** الإجمالي الذي رآه العميل؛ أي فرق ⇒ `cart.price_changed` بلا كتابة. */
   readonly quotedTotalMinor: number;
+  readonly digital?: DigitalCheckout;
+  readonly membershipOnly?: boolean;
   readonly maxPendingOrders: number;
   readonly now: Date;
 }
@@ -85,7 +88,12 @@ export function orderFingerprint(input: CreateOrderInput): string {
     buyer: input.buyer,
     locale: input.locale,
   });
-  return createHash("sha256").update(canonical).digest("hex");
+  const checkout = input.digital;
+  const payload =
+    checkout === undefined
+      ? canonical
+      : JSON.stringify([canonical, checkout.versionId, checkout.termsVersion, checkout.email]);
+  return createHash("sha256").update(payload).digest("hex");
 }
 
 function findByKey(client: Tx, idempotencyKey: string): Promise<StoredOrder | null> {
@@ -182,6 +190,9 @@ async function loadCartAndCustomer(tx: Tx, input: CreateOrderInput): Promise<Fac
   if (!cart.ok) {
     abort(cart.error);
   }
+  if (input.membershipOnly && cart.value.primary.kind !== "membership") {
+    abort(new DomainError("not_found", "cart.product_unavailable"));
+  }
   const policy = await loadCommercePolicy(tx, cart.value.clubId);
   const blockers = checkoutBlockers(policy, cart.value.primary.kind);
   if (blockers.length > 0) {
@@ -217,6 +228,13 @@ async function createInTransaction(
     fingerprint,
     publicToken: input.publicToken,
   });
+  await attachDigitalEnrollment(
+    tx,
+    written.orderId,
+    draft.value.items[0],
+    input.digital,
+    input.now,
+  );
   return ok({ ...written, publicToken: input.publicToken, replayed: false });
 }
 

@@ -54,6 +54,9 @@ export const contentNamespacesAr = {
   legal: "عناوين الصفحتين القانونيتين",
   locationPage: "صفحة الموقع والاتجاهات",
   programs: "صفحات البرامج",
+  fitnessAi: "التقييم الرياضي الذكي",
+  paymentSelector: "اختيار طريقة الدفع",
+  memberPortal: "بوابة حساب المشترك",
 } as const satisfies Record<keyof Dictionary, string>;
 
 /** لماذا يبقى النص قراءةً. */

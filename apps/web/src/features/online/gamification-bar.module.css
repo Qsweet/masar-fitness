@@ -1,0 +1,176 @@
+/* لوحة التحفيز وسلسلة الالتزام والترطيب بحركات ناعمة 60fps */
+.bar {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+@media (width >= 56rem) {
+  .bar {
+    grid-template-columns: 1.2fr 0.8fr;
+    align-items: stretch;
+  }
+}
+
+.card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: linear-gradient(155deg, var(--card-2) 0%, var(--card) 100%);
+  box-shadow: var(--shadow);
+  align-content: start;
+}
+
+.topRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.streakPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-pill);
+  background: var(--yellow-soft);
+  color: var(--accent-fg);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-heading);
+}
+
+.streakPill svg {
+  color: var(--yellow);
+  animation: flameBeat 1.8s var(--ease) infinite;
+}
+
+@keyframes flameBeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.16);
+  }
+}
+
+.rankTitle {
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: var(--weight-heading);
+}
+
+.xpMeta {
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--yellow);
+}
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+@media (width < 32rem) {
+  .badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  color: var(--muted);
+  font-size: var(--text-small);
+  opacity: 0.55;
+  transition:
+    border-color 240ms var(--ease),
+    transform 240ms var(--ease),
+    opacity 240ms var(--ease);
+}
+
+.badgeUnlocked {
+  border-color: var(--yellow-line);
+  background: var(--yellow-soft);
+  color: var(--white);
+  opacity: 1;
+}
+
+.badgeUnlocked svg {
+  color: var(--yellow);
+}
+
+.hydrationRow {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.trackerBox {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-panel);
+}
+
+.trackerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--white);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.trackerBtns {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.stepBtn {
+  min-height: var(--target);
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-sm);
+  background: var(--yellow-soft);
+  color: var(--accent-fg);
+  font-family: var(--font-display);
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+  transition: transform var(--press) var(--ease);
+}
+
+.stepBtn:hover {
+  transform: translateY(-1px);
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streakPill svg {
+    animation: none;
+  }
+}

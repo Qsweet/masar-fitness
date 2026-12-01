@@ -1,0 +1,208 @@
+/* شبكة بطاقات العضويات الثلاث المتجاورة مع تبويبات المدة بتصميم Obsidian & Championship Gold. */
+.wrap {
+  display: grid;
+  gap: 2rem;
+}
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  justify-self: center;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+}
+
+.tab {
+  min-height: var(--target);
+  padding: 0.45rem 1.35rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+  transition:
+    background var(--press) var(--ease),
+    color var(--press) var(--ease);
+}
+
+.tab:hover {
+  color: var(--white);
+}
+
+.tabActive {
+  background: var(--yellow);
+  color: var(--on-yellow);
+  box-shadow: var(--glow-sm);
+}
+
+.tabActive:hover {
+  color: var(--on-yellow);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  max-width: 68rem;
+  width: 100%;
+  margin-inline: auto;
+}
+
+@media (width >= 48rem) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 2rem 1.5rem 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, var(--card-2) 0%, var(--card) 100%);
+  box-shadow: var(--shadow);
+  transition:
+    border-color 240ms var(--ease),
+    transform 240ms var(--ease),
+    box-shadow 240ms var(--ease);
+}
+
+.card:hover {
+  border-color: var(--line-hover);
+  transform: translateY(-4px);
+}
+
+.featured {
+  border-color: var(--yellow);
+  background:
+    radial-gradient(circle at 50% 0%, var(--yellow-glow), transparent 60%),
+    linear-gradient(160deg, var(--card-2) 0%, var(--card) 100%);
+  box-shadow: var(--halo);
+}
+
+.featured:hover {
+  border-color: var(--yellow-hover);
+}
+
+.badge {
+  position: absolute;
+  top: -0.85rem;
+  inset-inline-start: 50%;
+  transform: translateX(50%);
+  padding: 0.25rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font-family: var(--font-display);
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
+  white-space: nowrap;
+}
+
+.badge:dir(ltr) {
+  transform: translateX(-50%);
+}
+
+.head {
+  display: grid;
+  gap: 0.35rem;
+  text-align: center;
+}
+
+.tier {
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: var(--weight-heading);
+  line-height: 1.3;
+}
+
+.term {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+}
+
+.bonus {
+  color: var(--yellow);
+  font-weight: var(--weight-strong);
+}
+
+.priceWrap {
+  display: grid;
+  gap: 0.35rem;
+  text-align: center;
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.price {
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 2.5vw + 1.25rem, 3rem);
+  font-weight: var(--weight-heading);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  color: var(--muted);
+  font-size: 0.42em;
+  font-weight: var(--weight-strong);
+  margin-inline-start: 0.25rem;
+}
+
+.daily {
+  color: var(--yellow);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.perks {
+  display: grid;
+  gap: 0.55rem;
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+
+.perk {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.perk svg {
+  color: var(--yellow);
+  flex-shrink: 0;
+}
+
+.actions {
+  display: grid;
+  gap: 0.65rem;
+  text-align: center;
+}
+
+.details {
+  color: var(--muted);
+  font-size: var(--text-small);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.details:hover {
+  color: var(--yellow);
+}

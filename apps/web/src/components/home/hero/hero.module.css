@@ -4,12 +4,16 @@
  * فوق أفتح إطار (أرضية الصالة الخضراء اللامعة): أسود 80% في جهة النص و92% في الأسفل.
  */
 .hero {
+  --ink: #09090b;
+  --white: #ffffff;
+  --yellow: #f5c518;
+  --yellow-hover: #ffd335;
   position: relative;
   display: grid;
-  align-items: end;
-  min-height: min(100svh, 56.25rem);
+  align-items: center;
+  min-height: min(86svh, 46rem);
   margin-top: calc(var(--header-height) * -1);
-  padding-block: calc(var(--header-height) + 3rem) 6.5rem;
+  padding-block: calc(var(--header-height) + 3.5rem) 4rem;
   overflow: hidden;
   isolation: isolate;
   background: var(--ink);
@@ -19,6 +23,11 @@
 .video {
   z-index: -3;
   object-fit: cover;
+  object-position: left center;
+}
+
+.poster:dir(ltr) {
+  object-position: right center;
 }
 
 .video {
@@ -88,32 +97,19 @@
 
 .title {
   display: grid;
-  max-width: 15ch;
-  font-size: clamp(2.25rem, 6.5vw + 0.75rem, 6.25rem);
+  max-width: 14ch;
+  font-size: clamp(2.5rem, 5.2vw + 0.85rem, 4.75rem);
   font-weight: var(--weight-display);
   letter-spacing: var(--display-tracking);
-  /* حروف العربية بوزن 900 لها همزات عالية ونقاط تحت السطر: سطور أوسع وفراغ بين السطرين لا يتلامسان */
-  line-height: 1.4;
+  line-height: 1.25;
   row-gap: 0.08em;
   text-wrap: balance;
 }
 
-/* السطر الأصفر تحته خط المضمار المتقطع من الشعار، بعرض الكلمات لا بعرض العمود */
+/* السطر الثاني بالذهبي الصريح بلا خط متقطع */
 .slogan {
   justify-self: start;
-  /* الخط المتقطع تحت نقاط الحروف السفلية (ب، ي) لا فوقها */
-  padding-bottom: 0.18em;
-  background: var(--track-dash) 0 100% / calc(var(--dash) * 2 + var(--dash-gap) * 2) 0.09em repeat-x;
   color: var(--yellow);
-}
-
-/*
- * العربية: ميل خفيف إلى الأمام كحروف الشعار المائلة (لا خط مائل عربي في الخط المستعمل)، على العنوان
- * وحده. الإنجليزية مائلة بالخط نفسه.
- */
-.title:dir(rtl) {
-  transform: skewX(-6deg);
-  transform-origin: center;
 }
 
 /* الإنجليزية مائلة كحروف الشعار، وسطورها أضيق */

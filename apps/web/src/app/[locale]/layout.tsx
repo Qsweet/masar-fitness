@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { RevealRoot } from "@/components/motion/reveal-root";
 import { MAIN_CONTENT_ID } from "@/components/page-shell";
 import { PreviewBar } from "@/components/preview-bar";
 import { ScrollReset } from "@/components/scroll-reset";
 import { StagingNote } from "@/components/staging-note";
+import { THEME_COOKIE } from "@/components/theme-toggle";
 import { TrackingRoot } from "@/components/tracking/tracking-root";
 import { directionOf, isLocale, LOCALES } from "@/i18n/locales";
 import { getSiteContent } from "@/server/content/site-content";
@@ -40,13 +42,18 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   if (!isLocale(locale)) {
     notFound();
   }
-  const { dictionary, preview } = await getSiteContent(locale);
+  const [{ dictionary, preview }, cookieStore] = await Promise.all([
+    getSiteContent(locale),
+    cookies(),
+  ]);
+  const theme = cookieStore.get(THEME_COOKIE)?.value === "light" ? "light" : "dark";
   return (
     // data-scroll-behavior: الانتقال بين الصفحات فوري، والتمرير الناعم للروابط داخل الصفحة فقط
     <html
       lang={locale}
       dir={directionOf(locale)}
       className={fontVariables}
+      data-theme={theme}
       data-scroll-behavior="smooth"
     >
       <head>

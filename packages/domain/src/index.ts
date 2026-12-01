@@ -40,6 +40,39 @@ export {
   MIN_VISITS_PER_WEEK,
   parseVisitsPerWeek,
 } from "./tools/cost-per-visit";
+export {
+  computeFitnessAssessment,
+  type FitnessAssessmentInput,
+  type FitnessAssessmentResult,
+  type FitnessGoal,
+  type FitnessLevel,
+} from "./tools/fitness-assessment";
+export {
+  computeDigitalTwin,
+  type DigitalTwinMetrics,
+  type LoadBand,
+  type LoggedSetMetric,
+  type ReadinessInput,
+  type RecoveryBand,
+} from "./online/digital-twin";
+export {
+  buildDailyCoachingBrief,
+  getSessionBiomechanics,
+  type CoachingBrief,
+  type CoachingBriefInput,
+  type DayMode,
+  type JourneyStep,
+  type SessionBiomechanics,
+} from "./online/coaching-engine";
+export {
+  buildShoppingList,
+  computeGamification,
+  type AthleteRank,
+  type BadgeId,
+  type GamificationBadge,
+  type GamificationInput,
+  type GamificationSummary,
+} from "./online/gamification";
 export * from "./backup";
 export * from "./overview";
 export * from "./tracking";

@@ -1,80 +1,59 @@
-/* شريط المزايا: خمس خانات بفواصل رفيعة، وحد علوي وسفلي، وخط المضمار المتقطع في أعلاه. */
+/* شريط المزايا الخمس السلس أسفل الواجهة: أيقونة ذهبية علوية وعنوان أبيض صريح بلا إطارات مزدحمة. */
 .band {
   position: relative;
   border-bottom: 1px solid var(--line);
   background: var(--ink);
 }
 
-.band::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 2px;
-  background: var(--track-dash) 0 0 / calc(var(--dash) + var(--dash-gap)) 100% repeat-x;
-  opacity: 0.6;
-}
-
 .list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-block: 1.25rem;
 }
 
 .item {
   display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.5rem;
   min-width: 0;
-  padding: 1.5rem 0.75rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.item:nth-child(odd) {
-  padding-inline-start: 0;
-  border-inline-end: 1px solid var(--line);
+  padding: 0.85rem 0.5rem;
 }
 
 .item:last-child {
   grid-column: 1 / -1;
-  border-bottom: 0;
-  border-inline-end: 0;
 }
 
 .icon {
-  margin-top: 0.15rem;
   color: var(--yellow);
-  font-size: 1.5rem;
+  font-size: 1.6rem;
 }
 
 .title {
   display: block;
+  color: var(--white);
   font-size: 0.9375rem;
   font-weight: var(--weight-strong);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .line {
-  display: block;
-  margin-top: 0.2rem;
-  color: var(--muted);
-  font-size: var(--text-small);
-  line-height: 1.6;
+  display: none;
 }
 
 @media (width >= 64rem) {
   .list {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    padding-block: 1.5rem;
   }
 
-  .item,
-  .item:nth-child(odd) {
-    padding: 2rem 1.5rem;
-    border-bottom: 0;
+  .item {
     border-inline-end: 1px solid var(--line);
-  }
-
-  .item:first-child {
-    padding-inline-start: 0;
+    padding: 0.5rem 1rem;
   }
 
   .item:last-child {
@@ -83,6 +62,6 @@
   }
 
   .title {
-    font-size: 1rem;
+    font-size: 0.9375rem;
   }
 }

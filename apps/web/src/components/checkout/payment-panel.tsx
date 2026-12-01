@@ -1,5 +1,8 @@
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
+import { Icon } from "@/components/ui/icon";
+import { defaultDictionary } from "@/i18n/dictionaries";
 import { payOrder } from "@/server/payments/actions";
+import { PaymentMethodPicker } from "./payment-method-picker";
 import type { PaymentPanelView } from "./payment-view";
 import reviewStyles from "./order-review.module.css";
 import styles from "./payment-panel.module.css";
@@ -14,6 +17,7 @@ interface PaymentPanelProps {
  * «حدّث حالة الدفع» رابط عادي (بلا جلب مسبق) إلى صفحة العودة التي تتحقق من المزوّد.
  */
 export function PaymentPanel({ view }: PaymentPanelProps) {
+  const selectorLabels = defaultDictionary(view.locale).paymentSelector;
   return (
     <section aria-labelledby="payment-title" className={reviewStyles.panel}>
       <h2 id="payment-title" className={reviewStyles.panelTitle}>
@@ -26,13 +30,16 @@ export function PaymentPanel({ view }: PaymentPanelProps) {
         </p>
       )}
       <p>{view.lead}</p>
+      {view.payLabel === null ? null : <PaymentMethodPicker labels={selectorLabels} />}
       <div className={styles.actions}>
         {view.payLabel === null ? null : (
           <form action={payOrder}>
             <input type="hidden" name="token" value={view.token} />
             <input type="hidden" name="locale" value={view.locale} />
             <button type="submit" className={buttonClass("primary", true)} data-testid="pay-now">
-              {view.payLabel}
+              <Icon name="lock" />
+              <span>{view.payLabel}</span>
+              <Icon name="arrow" />
             </button>
           </form>
         )}

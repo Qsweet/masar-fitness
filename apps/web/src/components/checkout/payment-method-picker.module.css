@@ -203,7 +203,7 @@
     -apple-system,
     sans-serif;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 
 .badgeVisa {
@@ -216,7 +216,7 @@
     -apple-system,
     sans-serif;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   font-style: italic;
 }
 
@@ -252,7 +252,7 @@
     -apple-system,
     sans-serif;
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .badgeTabby {
@@ -267,7 +267,7 @@
     -apple-system,
     sans-serif;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 
 .badgeTamara {
@@ -282,7 +282,7 @@
     -apple-system,
     sans-serif;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 
 .secureNote {

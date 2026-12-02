@@ -16,6 +16,8 @@
     "migrate:status": "prisma migrate status",
     "seed:demo": "tsx prisma/seed-demo.ts",
     "seed:demo-member": "tsx prisma/seed-demo-member.ts",
+    "seed:eval": "tsx prisma/seed-eval.ts",
+    "seed:eval:clean": "tsx prisma/clean-eval.ts",
     "orders:expire": "tsx prisma/expire-orders.ts",
     "digital:dispatch": "tsx prisma/dispatch-digital-delivery.ts",
     "admin:create-owner": "tsx scripts/admin/create-owner.ts",

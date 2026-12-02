@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.3.1] — 2026-12-02 (Reversible Evaluation Demo Seed & Clean Wipe Scripts)
+
+### Added
+- **Reversible Evaluation Seed & Wipe (`packages/db/prisma/{eval-fixtures,seed-eval,clean-eval}.ts`):** Added `pnpm db:seed:eval` (6 realistic Saudi customers with paid/pending orders across 10 days, an expiring-soon membership for the 14-day radar, funded SAR wallets, and 6 Saudi partners with live offers, 25 unique CSV codes, portal PINs, and GMV redemptions) and `pnpm db:seed:eval:clean` for 100% clean removal before production launch. Guarded against `SITE_INDEXABLE=true`.
+
+---
+
 ## [3.3.0] — 2026-12-02 (Admin Panel Wave 2 — Unified Empire Pulse, Customer Wallet Management & Audited CSV Exports)
 
 ### Added

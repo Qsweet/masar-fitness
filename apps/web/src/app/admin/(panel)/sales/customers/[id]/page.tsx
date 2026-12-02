@@ -1,4 +1,10 @@
-import { getCustomerDetail, listOrders, type CustomerDetail, type OrderListPage } from "@masar/db";
+import {
+  getCustomerDetail,
+  listOrders,
+  readWalletSummary,
+  type CustomerDetail,
+  type OrderListPage,
+} from "@masar/db";
 import { hasPermission } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -7,6 +13,7 @@ import {
   CustomerAssessments,
   CustomerMemberships,
 } from "@/components/admin/sales/customer-sections";
+import { CustomerWalletCard } from "@/components/admin/sales/customer-wallet-card";
 import { OrdersTable } from "@/components/admin/sales/orders-table";
 import { RevealPhone } from "@/components/admin/sales/reveal-phone";
 import salesStyles from "@/components/admin/sales/sales.module.css";
@@ -84,16 +91,20 @@ export default async function CustomerPage(props: PageProps<"/admin/sales/custom
   if (customer === undefined) {
     notFound();
   }
-  const orders = await listOrders(db, {
-    clubId: staff.clubId,
-    customerId: customer.id,
-    tab: "all",
-    page: 1,
-    pageSize: CUSTOMER_ORDERS_SHOWN,
-    now,
-  });
+  const [orders, wallet] = await Promise.all([
+    listOrders(db, {
+      clubId: staff.clubId,
+      customerId: customer.id,
+      tab: "all",
+      page: 1,
+      pageSize: CUSTOMER_ORDERS_SHOWN,
+      now,
+    }),
+    readWalletSummary(db, customer.id),
+  ]);
   const { sales, errors } = getAdminDictionary();
   const text = sales.customers.detail;
+  const canCreditWallet = hasPermission(staff.role, "orders.settle");
   const reveal = hasPermission(staff.role, "customers.reveal_phone") ? (
     <RevealPhone
       source="customer"
@@ -118,6 +129,7 @@ export default async function CustomerPage(props: PageProps<"/admin/sales/custom
         }
         main={
           <>
+            <CustomerWalletCard customerId={customer.id} wallet={wallet} canCredit={canCreditWallet} />
             <CustomerOrders orders={orders} sales={sales} now={now} timezone={customer.timeZone} />
             <CustomerMemberships customer={customer} sales={sales} />
             <CustomerAssessments customer={customer} sales={sales} />

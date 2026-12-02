@@ -2,6 +2,7 @@ import { clubToday, hasPermission, parseRange } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { EmpirePulseSection } from "@/components/admin/overview/empire-pulse";
 import { OverviewHeader, RangeControl } from "@/components/admin/overview/header";
 import { KpiCards, KpiStrip } from "@/components/admin/overview/kpis";
 import {
@@ -57,30 +58,28 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
   const dictionary = getAdminDictionary();
   const { overview } = dictionary;
   const section = { club, range, role: staff.role, now, dictionary };
-  const today = clubToday(now, club.timezone);
   const days = { from: formatCalendarDay(range.from), to: formatCalendarDay(range.to) };
   return (
     <>
       <OverviewHeader
         eyebrow={fill(overview.today, { date: formatDay(now, club.timezone) })}
         title={fill(overview.greeting, { name: staff.displayName })}
-        lead={
-          <Suspense fallback={null}>
-            <LeadText {...section} hasOrders={hasOrders} />
-          </Suspense>
-        }
+        lead={<Suspense fallback={null}><LeadText {...section} hasOrders={hasOrders} /></Suspense>}
       >
         <RangeControl
           range={range}
           text={overview.range}
           customLabel={fill(overview.range.describe.custom, days)}
-          today={today}
+          today={clubToday(now, club.timezone)}
         />
       </OverviewHeader>
       {issue === null ? null : <Alert tone="info">{overview.range.issues[issue]}</Alert>}
       <Suspense fallback={null}>
         <BackupAlertSection {...section} />
       </Suspense>
+      <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
+        <EmpirePulseSection clubId={staff.clubId} />
+      </Slot>
       {hasPermission(staff.role, "system.read") || !hasOrders ? (
         <Slot fallback={<CardSkeleton kind="chart" />} dictionary={dictionary}>
           <LaunchSection {...section} hasOrders={hasOrders} />
@@ -90,9 +89,7 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
         <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
           <KpiCards club={club} range={range} text={overview.kpis} />
         </Slot>
-      ) : (
-        <KpiStrip currency={club.currency} text={overview.kpis} />
-      )}
+      ) : <KpiStrip currency={club.currency} text={overview.kpis} />}
       {hasOrders ? <PeriodSections {...section} /> : null}
       <SidePanels {...section} />
     </>

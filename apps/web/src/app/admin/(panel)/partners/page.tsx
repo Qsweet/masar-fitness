@@ -113,6 +113,9 @@ export default async function AdminPartnersPage() {
         title="شركاء متجر مسار"
         description="إدارة الشركاء السعوديين، نشر العروض والقسائم الحصرية، ورفع ملفات أكواد الخصم (CSV)."
       >
+        <ButtonLink href="/admin/partners/export" variant="secondary">
+          تصدير تسوية CSV
+        </ButtonLink>
         <ButtonLink href="/ar/store" variant="secondary">
           معاينة المتجر
         </ButtonLink>

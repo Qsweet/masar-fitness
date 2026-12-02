@@ -137,7 +137,11 @@ export default async function OrdersPage(props: PageProps<"/admin/sales/orders">
   const text = sales.orders;
   return (
     <>
-      <PageHeader title={text.title} description={text.lead} />
+      <PageHeader title={text.title} description={text.lead}>
+        <ButtonLink href="/admin/sales/orders/export" variant="secondary">
+          تصدير CSV
+        </ButtonLink>
+      </PageHeader>
       <Tabs
         label={text.tabsLabel}
         current={filter.tab}

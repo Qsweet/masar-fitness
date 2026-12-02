@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.3.0] — 2026-12-02 (Admin Panel Wave 2 — Unified Empire Pulse, Customer Wallet Management & Audited CSV Exports)
+
+### Added
+- **Unified Empire Pulse & Action Queue (`/admin`):** Added `EmpirePulseSection` (`server/admin/overview/empire-pulse.ts`, `components/admin/overview/empire-pulse.tsx`) streaming live parallel aggregations for **Wallet Float & Bonus Liability**, **Partner Ecosystem GMV**, **Active AZM Enrollments & Open Coach Tickets**, and **14-Day Expiring Memberships Radar**, plus a clickable Action Queue Strip (`ما يحتاج قرارًا الآن`).
+- **Customer Wallet Management in `/admin/sales/customers/[id]`:** Integrated `CustomerWalletCard` showing real-time SAR balance, bonus balance, and recent `WalletLedgerEntry` history, plus an audited `creditCustomerWalletAction` (`server/admin/actions/sales-wallet.ts`) guarded by `orders.settle` with `idempotencyKey` and `audit_log` tracking.
+- **Audited Financial CSV Exports:** Added formula-injection-safe UTF-8 BOM CSV exports at `/admin/sales/orders/export` (`orders.read`, PDPL-safe without raw phones) and `/admin/partners/export` (`promotions.read`, partner GMV settlement report), each recording an `audit_log` entry and sending `Cache-Control: private, no-store`.
+
+---
+
 ## [3.2.0] — 2026-12-02 (Admin Panel Wave 1 — Obsidian-Gold Luxury Upgrade, Security/PDPL & Performance Hardening)
 
 ### Changed

@@ -1,0 +1,116 @@
+/* تنسيقات شريط النبض التنفيذي الموحّد وطابور القرارات في /admin (ملتزم 100% برموز --a-*). */
+.wrap {
+  display: grid;
+  gap: var(--a-4);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--a-2);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--a-font-display);
+  font-size: var(--a-fs-section);
+  font-weight: 700;
+}
+
+.sectionHint {
+  color: var(--a-muted);
+  font-size: var(--a-fs-caption);
+}
+
+.pulseGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: var(--a-3);
+}
+
+.pulseCard {
+  display: grid;
+  align-content: start;
+  gap: var(--a-2);
+  padding: var(--a-4);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-lg);
+  background: var(--a-surface);
+  color: var(--a-text);
+  text-decoration: none;
+  box-shadow: var(--a-shadow-1);
+  transition:
+    border-color var(--a-fast) var(--a-ease),
+    background-color var(--a-fast) var(--a-ease);
+}
+
+.pulseCard:hover {
+  border-color: var(--a-accent-line);
+  background: var(--a-raised);
+}
+
+.pulseLabel {
+  color: var(--a-muted);
+  font-size: var(--a-fs-small);
+  font-weight: 500;
+}
+
+.pulseValue {
+  margin: 0;
+  font-family: var(--a-font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.pulseMeta {
+  margin: 0;
+  color: var(--a-subtle);
+  font-size: var(--a-fs-caption);
+}
+
+.queueBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a-2);
+  padding: var(--a-3) var(--a-4);
+  border: 1px solid var(--a-accent-line);
+  border-radius: var(--a-radius-lg);
+  background: var(--a-accent-soft);
+}
+
+.queueTitle {
+  color: var(--a-accent-text);
+  font-size: var(--a-fs-small);
+  font-weight: 700;
+  margin-inline-end: var(--a-2);
+}
+
+.queueChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--a-2);
+  min-height: 2rem;
+  padding: 0 var(--a-3);
+  border: 1px solid var(--a-border-strong);
+  border-radius: var(--a-radius-pill);
+  background: var(--a-surface);
+  color: var(--a-text);
+  font-size: var(--a-fs-caption);
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--a-fast) var(--a-ease);
+}
+
+.queueChip:hover {
+  border-color: var(--a-accent-line);
+}
+
+.chipCount {
+  color: var(--a-accent-text);
+  font-variant-numeric: tabular-nums;
+}

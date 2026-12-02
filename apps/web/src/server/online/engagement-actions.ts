@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "../db";
 import { requireEnrollment } from "./auth";
@@ -33,13 +33,14 @@ export async function updateHydrationAction(form: FormData): Promise<void> {
   const initialProtein = Math.max(0, Math.min(MAX_PROTEIN_GRAMS, proteinDelta));
 
   await getDb().$executeRaw`
-    INSERT INTO digital_hydration (id, order_id, recorded_on, water_cups, protein_grams, updated_at)
-    VALUES (${randomUUID()}::uuid, ${enrollment.orderId}::uuid, ${today}, ${initialWater}, ${initialProtein}, NOW())
+    INSERT INTO digital_hydration (order_id, recorded_on, water_cups, protein_grams, updated_at)
+    VALUES (${enrollment.orderId}::uuid, ${today}, ${initialWater}, ${initialProtein}, NOW())
     ON CONFLICT (order_id, recorded_on) DO UPDATE SET
       water_cups = LEAST(${MAX_WATER_CUPS}, GREATEST(0, digital_hydration.water_cups + ${waterDelta})),
       protein_grams = LEAST(${MAX_PROTEIN_GRAMS}, GREATEST(0, digital_hydration.protein_grams + ${proteinDelta})),
       updated_at = NOW()
   `;
+  revalidatePath(returnTo);
   redirect(`${returnTo}?notice=saved`);
 }
 

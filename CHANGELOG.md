@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.3.2] — 2026-12-02 (Fix AZM Hydration +1 Water / Protein Crash + Monorepo Raw SQL Audit)
+
+### Fixed
+- **AZM Daily Hydration Action (`apps/web/src/server/online/engagement-actions.ts`):** Removed non-existent `id` column from `INSERT INTO digital_hydration` (table uses composite primary key `(order_id, recorded_on)`), added `revalidatePath(returnTo)`, and added regression guard `engagement-actions.test.ts`. Audited all raw SQL queries and `/online` redirects across the monorepo — zero other schema mismatches found.
+
+---
+
 ## [3.3.1] — 2026-12-02 (Reversible Evaluation Demo Seed & Clean Wipe Scripts)
 
 ### Added

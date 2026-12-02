@@ -10,6 +10,7 @@ import { cx } from "@/lib/cx";
 import type { MemberOrderRow, MemberSnapshot } from "@/server/account/lookup";
 import { LoginGate } from "./login-gate";
 import { MemberQrPass } from "./member-qr-pass";
+import { MemberWalletCard } from "./member-wallet-card";
 import styles from "./member-portal.module.css";
 
 type PortalTab = "overview" | "program" | "bookings" | "metrics" | "coach" | "settings";
@@ -131,6 +132,7 @@ function OverviewPanel({
           isArabic={isArabic}
         />
       )}
+      <MemberWalletCard wallet={member.wallet} isArabic={isArabic} />
       <QuickActions copy={copy} onSelectTab={onSelectTab} />
     </>
   );

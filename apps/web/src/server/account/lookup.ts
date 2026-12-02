@@ -23,11 +23,28 @@ export interface MemberMembershipSnapshot {
   readonly daysRemaining: number;
 }
 
+export interface MemberWalletEntryRow {
+  readonly id: string;
+  readonly kind: string;
+  readonly amount: string;
+  readonly balanceAfter: string;
+  readonly date: string;
+}
+
+export interface MemberWalletSnapshot {
+  readonly balanceMinor: number;
+  readonly bonusBalanceMinor: number;
+  readonly totalFormatted: string;
+  readonly bonusFormatted: string;
+  readonly entries: readonly MemberWalletEntryRow[];
+}
+
 export interface MemberSnapshot {
   readonly customerName: string;
   readonly maskedPhone: string;
   readonly membership: MemberMembershipSnapshot | null;
   readonly orders: readonly MemberOrderRow[];
+  readonly wallet: MemberWalletSnapshot;
 }
 
 function formatIsoDate(date: Date | null): string {
@@ -53,8 +70,43 @@ function formatSarMinor(amountMinor: number, locale: Locale): string {
   return `${formatted} ${locale === "ar" ? "ر.س" : "SAR"}`;
 }
 
+interface RawWalletAccount {
+  readonly balanceMinor: number;
+  readonly bonusBalanceMinor: number;
+  readonly entries: readonly {
+    readonly id: string;
+    readonly entryKind: string;
+    readonly amountMinor: number;
+    readonly bonusAmountMinor: number;
+    readonly balanceAfterMinor: number;
+    readonly bonusBalanceAfterMinor: number;
+    readonly createdAt: Date;
+  }[];
+}
+
+function buildWalletSnapshot(
+  account: RawWalletAccount | null,
+  locale: Locale,
+): MemberWalletSnapshot {
+  const balanceMinor = account?.balanceMinor ?? 0;
+  const bonusBalanceMinor = account?.bonusBalanceMinor ?? 0;
+  return {
+    balanceMinor,
+    bonusBalanceMinor,
+    totalFormatted: formatSarMinor(balanceMinor + bonusBalanceMinor, locale),
+    bonusFormatted: formatSarMinor(bonusBalanceMinor, locale),
+    entries: (account?.entries ?? []).map((entry) => ({
+      id: entry.id,
+      kind: entry.entryKind,
+      amount: formatSarMinor(entry.amountMinor + entry.bonusAmountMinor, locale),
+      balanceAfter: formatSarMinor(entry.balanceAfterMinor + entry.bonusBalanceAfterMinor, locale),
+      date: formatIsoDate(entry.createdAt),
+    })),
+  };
+}
+
 /**
- * يقرأ بيانات المشترك الحقيقية من PostgreSQL (الاسم من آخر طلب، العضوية النشطة، وسجل الطلبات)
+ * يقرأ بيانات المشترك الحقيقية من PostgreSQL (الاسم من آخر طلب، العضوية النشطة، سجل الطلبات، والمحفظة)
  * مع إخفاء رقم الجوال عبر maskSaudiMobile قبل إرجاعه للواجهة.
  */
 export async function loadMemberSnapshot(
@@ -70,29 +122,25 @@ export async function loadMemberSnapshot(
     include: {
       memberships: { orderBy: { createdAt: "desc" }, take: 1, include: { orderItem: true } },
       orders: { orderBy: { createdAt: "desc" }, take: MAX_ORDERS },
+      walletAccount: { include: { entries: { orderBy: { createdAt: "desc" }, take: MAX_ORDERS } } },
     },
   });
   if (customer === null) {
     return null;
   }
   const now = new Date();
-  const latestOrder = customer.orders[0];
   const latestMembership = customer.memberships[0];
-  const planName =
-    latestMembership === undefined
-      ? ""
-      : locale === "ar"
-        ? latestMembership.orderItem.nameAr
-        : latestMembership.orderItem.nameEn;
-
   return {
-    customerName: latestOrder?.customerName ?? "",
+    customerName: customer.orders[0]?.customerName ?? "",
     maskedPhone: maskSaudiMobile(customer.phoneE164, VISIBLE_PHONE_DIGITS),
     membership:
       latestMembership === undefined
         ? null
         : {
-            planName,
+            planName:
+              locale === "ar"
+                ? latestMembership.orderItem.nameAr
+                : latestMembership.orderItem.nameEn,
             status: latestMembership.status,
             startsOn: formatIsoDate(latestMembership.startsOn),
             endsOn: formatIsoDate(latestMembership.endsOn),
@@ -104,5 +152,6 @@ export async function loadMemberSnapshot(
       status: order.status,
       date: formatIsoDate(order.createdAt),
     })),
+    wallet: buildWalletSnapshot(customer.walletAccount, locale),
   };
 }

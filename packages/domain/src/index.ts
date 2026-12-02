@@ -83,3 +83,17 @@ export * from "./overview";
 export * from "./tracking";
 export * from "./showcase";
 export * from "./blog";
+export {
+  CUSTOMER_OTP_MAX_ATTEMPTS,
+  CUSTOMER_OTP_TTL_MINUTES,
+  WALLET_ENTRY_KINDS,
+  WALLET_MAX_TOPUP_MINOR,
+  WALLET_MIN_TOPUP_MINOR,
+  WALLET_TOPUP_PRESETS_MINOR,
+  decideWalletDebit,
+  totalSpendableMinor,
+  validateWalletTopupAmount,
+  type WalletBalanceSnapshot,
+  type WalletDebitPlan,
+  type WalletEntryKind,
+} from "./wallet/wallet";

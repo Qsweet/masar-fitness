@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.7.0] — 2026-12-02 (Customer OTP Auth & Closed-Loop Wallet Ledger Foundation — Migration #38)
+
+### Added
+- **Engineering ADR-007 ([docs/engineering/WALLET_AND_CUSTOMER_OTP_ADR.md](docs/engineering/WALLET_AND_CUSTOMER_OTP_ADR.md)):** Full SAMA/ZATCA regulatory & bank-grade ledger blueprint.
+- **Database Migration `#38` (`20261217090000_customer_otp_and_wallet_ledger`):** Added `customer_otp_challenges`, `customer_sessions`, `wallet_accounts`, `wallet_ledger_entries`, and `wallet_topups` with non-negative `CHECK` constraints, `UNIQUE` idempotency/payment guards, and PostgreSQL immutability triggers (`wallet_accounts_forbid_delete`, `wallet_ledger_forbid_mutation`).
+- **Pure Wallet Domain (`packages/domain/src/wallet/wallet.ts`, `wallet.test.ts`):** Closed-loop SAR top-up bounds (`50–5,000 SAR`), preset tiers, and bonus-first atomic debit planner.
+- **Transactional DB Adapters (`packages/db/src/wallet/ledger.ts`, `packages/db/src/account/otp-session.ts`):** Atomic `FOR UPDATE` credit/debit with `idempotencyKey` replay + SHA-256 constant-time OTP challenge & 30-day customer session management.
+- **Unified `/account` Wallet Card (`components/account/member-wallet-card.tsx`, `member-portal.tsx`, `server/account/lookup.ts`):** Live SAR balance, closed-loop badge, quick top-up presets, and append-only ledger history inside `/account`.
+
+---
+
 ## [2.6.0] — 2026-12-02 (Wave 3: Unified AZM Domain State, /online Tests, Log PII Scrubbing, Moyasar Host Allowlist & Outbox Dispatcher)
 
 ### Added

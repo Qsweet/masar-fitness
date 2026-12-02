@@ -1,0 +1,163 @@
+"use client";
+
+import { useState } from "react";
+import { WALLET_TOPUP_PRESETS_MINOR } from "@masar/domain";
+import type { MemberWalletEntryRow, MemberWalletSnapshot } from "@/server/account/lookup";
+import styles from "./member-wallet-card.module.css";
+
+const HALALA_PER_SAR = 100;
+
+function formatPreset(minor: number, isArabic: boolean): string {
+  const sar = minor / HALALA_PER_SAR;
+  return isArabic ? `${String(sar)} ر.س` : `${String(sar)} SAR`;
+}
+
+function kindLabel(kind: string, isArabic: boolean): string {
+  const ar: Record<string, string> = {
+    topup_settled: "شحن محفظة",
+    order_debit: "سداد اشتراك / طلب",
+    order_refund_credit: "استرداد رصيد",
+    bonus_credit: "رصيد مكافأة",
+    admin_adjustment: "تسوية إدارية",
+  };
+  const en: Record<string, string> = {
+    topup_settled: "Wallet Top-up",
+    order_debit: "Order Payment",
+    order_refund_credit: "Refund Credit",
+    bonus_credit: "Bonus Credit",
+    admin_adjustment: "Admin Adjustment",
+  };
+  return (isArabic ? ar[kind] : en[kind]) ?? kind;
+}
+
+function WalletTopupControls({
+  selectedPreset,
+  isArabic,
+  onSelect,
+  onTopup,
+}: {
+  readonly selectedPreset: number;
+  readonly isArabic: boolean;
+  readonly onSelect: (minor: number) => void;
+  readonly onTopup: () => void;
+}) {
+  return (
+    <div className={styles.topupRow}>
+      <div
+        className={styles.presets}
+        role="radiogroup"
+        aria-label={isArabic ? "مبلغ الشحن" : "Top-up amount"}
+      >
+        {WALLET_TOPUP_PRESETS_MINOR.map((minor) => (
+          <button
+            key={minor}
+            type="button"
+            role="radio"
+            aria-checked={selectedPreset === minor}
+            className={selectedPreset === minor ? styles.presetActive : styles.preset}
+            onClick={() => {
+              onSelect(minor);
+            }}
+          >
+            {formatPreset(minor, isArabic)}
+          </button>
+        ))}
+      </div>
+      <button type="button" className={styles.topupBtn} onClick={onTopup}>
+        {isArabic
+          ? `شحن ${formatPreset(selectedPreset, true)}`
+          : `Top up ${formatPreset(selectedPreset, false)}`}
+      </button>
+    </div>
+  );
+}
+
+function WalletLedgerList({
+  entries,
+  isArabic,
+}: {
+  readonly entries: readonly MemberWalletEntryRow[];
+  readonly isArabic: boolean;
+}) {
+  if (entries.length === 0) {
+    return (
+      <p className={styles.empty}>
+        {isArabic
+          ? "لا توجد حركات في محفظتك بعد — يمكنك استخدام الرصيد لدفع اشتراكات النادي وعَزْم ومتجر النادي."
+          : "No wallet transactions yet — use balance for club memberships, AZM, and the upcoming store."}
+      </p>
+    );
+  }
+  return (
+    <ul className={styles.ledger}>
+      {entries.map((entry) => (
+        <li key={entry.id} className={styles.ledgerRow}>
+          <div>
+            <strong>{kindLabel(entry.kind, isArabic)}</strong>
+            <span dir="ltr">{entry.date}</span>
+          </div>
+          <span className={styles.ledgerAmount} dir="ltr">
+            {entry.amount}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * بطاقة محفظة العميل مغلقة النطاق (Closed-Loop Store Credit) داخل /account:
+ * تعرض الرصيد القابل للإنفاق، باقات الشحن السريع، وسجل حركات دفتر الأستاذ غير القابل للتعديل.
+ */
+export function MemberWalletCard({
+  wallet,
+  isArabic,
+}: {
+  readonly wallet: MemberWalletSnapshot;
+  readonly isArabic: boolean;
+}) {
+  const [selectedPreset, setSelectedPreset] = useState<number>(WALLET_TOPUP_PRESETS_MINOR[1]);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+
+  return (
+    <section className={styles.card} aria-label={isArabic ? "محفظة مسار الأبطال" : "Masar Wallet"}>
+      <div className={styles.head}>
+        <div>
+          <span className={styles.kicker}>
+            {isArabic ? "محفظة مسار الأبطال — رصيد مغلق النطاق" : "MASAR WALLET · CLOSED-LOOP"}
+          </span>
+          <strong className={styles.balance}>{wallet.totalFormatted}</strong>
+          {wallet.bonusBalanceMinor > 0 ? (
+            <span className={styles.bonus}>
+              {isArabic
+                ? `يشمل رصيد مكافأة: ${wallet.bonusFormatted}`
+                : `Includes bonus: ${wallet.bonusFormatted}`}
+            </span>
+          ) : null}
+        </div>
+        <span className={styles.badge}>
+          {isArabic ? "للنادي · عَزْم · المتجر" : "Club · AZM · Store"}
+        </span>
+      </div>
+      <WalletTopupControls
+        selectedPreset={selectedPreset}
+        isArabic={isArabic}
+        onSelect={(minor) => {
+          setSelectedPreset(minor);
+          setNoticeOpen(false);
+        }}
+        onTopup={() => {
+          setNoticeOpen(true);
+        }}
+      />
+      {noticeOpen ? (
+        <p className={styles.notice} role="status">
+          {isArabic
+            ? "بنية الشحن الفوري عبر مدى و Apple Pay و Visa جاهزة، وتُفعَّل مباشرة فور ربط مفتاح بوابة الدفع."
+            : "Instant top-up via mada, Apple Pay, and Visa activates automatically once the payment gateway key is live."}
+        </p>
+      ) : null}
+      <WalletLedgerList entries={wallet.entries} isArabic={isArabic} />
+    </section>
+  );
+}

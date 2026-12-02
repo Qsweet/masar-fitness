@@ -376,6 +376,7 @@ model Order {
   @@index([clubId, createdAt])
   /// «نظرة عامة»: الإيراد والمدفوع بيوم الدفع لكل نادٍ في فترة
   @@index([clubId, paidAt])
+  @@index([clubId, status, createdAt(sort: Desc)], map: "orders_club_status_created_idx")
   @@map("orders")
 }
 
@@ -421,6 +422,7 @@ model OrderItem {
   @@unique([orderId, productId])
   /// هدف FK5: الاشتراك لسطر اشتراك من الطلب نفسه
   @@unique([id, orderId, kind])
+  @@index([productVersionId], map: "order_items_product_version_idx")
   @@map("order_items")
 }
 
@@ -545,6 +547,7 @@ model AuditLog {
 
   @@index([entityType, entityId, createdAt])
   @@index([clubId, createdAt])
+  @@index([clubId, action, createdAt(sort: Desc)], map: "audit_logs_club_action_created_idx")
   @@map("audit_logs")
 }
 
@@ -608,6 +611,7 @@ model PaymentAttempt {
   @@unique([provider, providerPaymentId])
   @@index([orderId])
   @@index([status, deadlineAt])
+  @@index([provider, status, settledAt], map: "payment_attempts_reconcile_settled_idx")
   @@map("payment_attempts")
 }
 
@@ -714,6 +718,7 @@ model StaffSession {
   staffUser StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([staffUserId, revokedAt])
+  @@index([expiresAt], map: "staff_sessions_expires_idx")
   @@map("staff_sessions")
 }
 
@@ -1335,6 +1340,9 @@ model DigitalEnrollment {
 
   @@unique([orderId, versionId])
   @@index([email, grantedAt])
+  @@index([versionId], map: "digital_enrollments_version_idx")
+  @@index([termsAcceptedAt(sort: Desc)], map: "digital_enrollments_terms_accepted_idx")
+  @@index([expiresAt], map: "digital_enrollments_expires_idx")
   @@map("digital_enrollments")
 }
 
@@ -1444,5 +1452,6 @@ model DigitalSupportCase {
   enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
 
   @@index([orderId, createdAt])
+  @@index([status, createdAt(sort: Desc)], map: "digital_support_cases_status_created_idx")
   @@map("digital_support_cases")
 }

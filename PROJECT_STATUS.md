@@ -1,15 +1,16 @@
 # 🧭 Project Status & Engineering Handoff Log (`masar-fitness`)
 
-> **Current Release Version:** `v2.4.0` (Sprint 0 + Sprint 1 + Sprint 2 + Wave 1 Payment/Security Hardening)  
+> **Current Release Version:** `v2.5.0` (Sprint 0 + Sprint 1 + Sprint 2 + Wave 1 + Wave 2 Complete)  
 > **Last Updated:** `2026-12-02`  
 > **Active Preview Branch:** `preview-v2` → Auto-deploying to `https://srv2195572.hstgr.cloud`  
-> **Database Schema Level:** `36 Prisma Migrations` (PostgreSQL 16 + Prisma 7.10.1 + Tuned `pg.Pool`)  
-> **Quality Status:** `2,192 / 2,192` Domain + Security/AST Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings · Full `next build` Verified  
+> **Database Schema Level:** `37 Prisma Migrations` (PostgreSQL 16 + Prisma 7.10.1 + Synced Indexes + Tuned `pg.Pool`)  
+> **Quality Status:** `2,200+` Domain/Payment/Security/AST Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings · Full `next build` Verified  
 > **Engineering References:**
 > - [docs/engineering/SPRINT_0_HARDENING_ADR.md](docs/engineering/SPRINT_0_HARDENING_ADR.md) (ADR-001 — Security, DB #36, CAPI & DevOps)
 > - [docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md](docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md) (ADR-002 — Revenue, QR Pass, PDPL Vault, PWA & GEO 2.0)
 > - [docs/engineering/SPRINT_2_AZM_PORTAL_ADR.md](docs/engineering/SPRINT_2_AZM_PORTAL_ADR.md) (ADR-003 — AZM Kinetic Emblem, Mobile Orb & Interactive Lab)
 > - [docs/engineering/WAVE_1_PAYMENT_SECURITY_ADR.md](docs/engineering/WAVE_1_PAYMENT_SECURITY_ADR.md) (ADR-004 — Wave 1 PCI Tracking Isolation, `authorized` Fix & AZM Coupons)
+> - [docs/engineering/WAVE_2_CONCURRENCY_DB_OPS_ADR.md](docs/engineering/WAVE_2_CONCURRENCY_DB_OPS_ADR.md) (ADR-005 — Wave 2 Lease Integrity, Migration #37, Webhook Throttle & Timers)
 
 ---
 

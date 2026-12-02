@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.5.0] — 2026-12-02 (Wave 2: Payment Lease Integrity, Migration #37 Indexes, Webhook Rate Limit & Systemd Timers)
+
+### Added
+- **Engineering ADR-005 ([docs/engineering/WAVE_2_CONCURRENCY_DB_OPS_ADR.md](docs/engineering/WAVE_2_CONCURRENCY_DB_OPS_ADR.md)):** Full decision ledger for Wave 2 concurrency, database, webhook, and ops hardening.
+- **Database Migration `#37` (`20261216090000_wave2_db_indexes`):** Added `order_items_product_version_idx`, `payment_attempts_reconcile_settled_idx`, and partial unique `payment_incidents_null_attempt_unique_idx` (`WHERE attempt_id IS NULL`), and synced all 7 Sprint 0 non-partial indexes into `schema.prisma`.
+- **Scheduled Payment & Expiry Workers (`deploy/payments/systemd/`):** Added `masar-payments-reconcile.{service,timer}` (every 2m) and `masar-orders-expire.{service,timer}` (every 5m).
+- **Regression Tests & CI Gate:** Added `apps/web/src/server/account/actions.test.ts` (SEC-01 `/account` fail-closed tests) and `migrate:status` check in `.github/workflows/ci.yml`.
+
+### Security & Reliability
+- **Payment Settlement Lease & `23505` Race Guard (`packages/db/src/payments/snapshot-plan.ts`, `apply-snapshot.ts`):** Kept `sync_lease_until` held across `markOrderPaid` until `recordSettlement` completes atomically, and mapped `23505` on `payment_attempts_provider_provider_payment_id_key` to `payment.already_used`.
+- **Webhook Rate Limiting (`apps/web/src/server/payments/throttle.ts`, `webhook.ts`):** Added per-IP `allowWebhookFromIp()` (`429 Too Many Requests`) protecting `POST /api/payments/webhooks/[provider]` from burst abuse.
+
+---
+
 ## [2.4.0] — 2026-12-02 (Wave 1: PCI v4.0.1 Tracking Isolation, Payment State Machine & AZM Coupon Fix)
 
 ### Added

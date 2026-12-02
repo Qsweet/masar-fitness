@@ -89,7 +89,7 @@ jobs:
         run: pg_dump --version && pg_restore --version && psql --version
 
       - name: Apply migrations
-        run: pnpm db:migrate
+        run: pnpm db:migrate && pnpm --filter @masar/db migrate:status
 
       - name: Integration tests (real PostgreSQL)
         run: pnpm test:integration

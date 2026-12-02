@@ -4,12 +4,23 @@ import { after } from "next/server";
 import { WEBHOOK_MAX_BODY_BYTES } from "@/config/payments";
 import { logCheckoutFailure } from "../checkout/failure";
 import { getPayments, type PaymentRuntime } from "./runtime";
+import { allowWebhookFromIp } from "./throttle";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_NOT_FOUND = 404;
 const HTTP_TOO_LARGE = 413;
+const HTTP_TOO_MANY = 429;
+
+function webhookIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (forwarded !== undefined && forwarded !== "") {
+    return forwarded;
+  }
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  return realIp !== undefined && realIp !== "" ? realIp : "unknown";
+}
 
 function reply(status: number, body: Readonly<Record<string, unknown>> = {}): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -94,6 +105,9 @@ export async function handleWebhook(request: Request, providerId: string): Promi
   const payments = getPayments();
   if (payments?.deps.provider.id !== providerId) {
     return reply(HTTP_NOT_FOUND);
+  }
+  if (!allowWebhookFromIp(webhookIp(request))) {
+    return reply(HTTP_TOO_MANY);
   }
   const body = await readLimitedText(request, WEBHOOK_MAX_BODY_BYTES);
   if (body === null) {

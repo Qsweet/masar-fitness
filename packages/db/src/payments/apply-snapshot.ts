@@ -10,6 +10,7 @@
 import {
   DomainError,
   decideVerification,
+  err,
   incidentKindForRejection,
   ok,
   type AttemptStatus,
@@ -23,6 +24,7 @@ import {
 import type { Db } from "../client";
 import { writeAudit } from "../commerce/audit";
 import { markOrderPaid, type PaidOrder } from "../commerce/mark-order-paid";
+import { isUniqueViolation } from "../commerce/sql-errors";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
 import { openIncidents } from "./incidents";
 import { lockAttempt, toAttemptFacts, toAttemptRecord, type PaymentAttemptRecord } from "./records";
@@ -128,7 +130,8 @@ async function recordSettlement(
 ): Promise<IncidentKind[]> {
   const label = settlementLabel(result);
   const written = await tx.$executeRaw`
-    UPDATE payment_attempts SET settled_at = ${now}, settlement_result = ${label}, updated_at = ${now}
+    UPDATE payment_attempts
+    SET settled_at = ${now}, settlement_result = ${label}, sync_lease_until = NULL, updated_at = ${now}
     WHERE id = ${attempt.id}::uuid AND settled_at IS NULL`;
   if (written === 1) {
     await writeAudit(tx, {
@@ -172,11 +175,21 @@ function outcome(
  * بقيم الدفعة الخام (هي التي تطابق المبلغ والعملة بالهللة)، ومرة واحدة لكل طلب مهما تكرر النداء أو
  * تزامن. كل رفض يُكتب نتيجةً على المحاولة ويفتح حادثة، ولا يُفعَّل به شيء.
  */
+const PAYMENT_ID_UNIQUE = "payment_attempts_provider_provider_payment_id_key";
+
 export async function applyProviderSnapshot(
   db: Db,
   input: ApplySnapshotInput,
 ): Promise<Result<SyncOutcome, DomainError>> {
-  const observed = await inTransaction(db, async (tx) => ok(await observe(tx, input)));
+  let observed: Result<Observation, DomainError>;
+  try {
+    observed = await inTransaction(db, async (tx) => ok(await observe(tx, input)));
+  } catch (error) {
+    if (isUniqueViolation(error, PAYMENT_ID_UNIQUE)) {
+      return err(new DomainError("conflict", "payment.already_used"));
+    }
+    throw error;
+  }
   if (!observed.ok) {
     return observed;
   }

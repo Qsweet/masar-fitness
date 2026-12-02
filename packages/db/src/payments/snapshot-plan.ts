@@ -133,7 +133,8 @@ export function observedData(
   const data: Prisma.PaymentAttemptUpdateInput = {
     lastCheckedAt: now,
     checkCount: { increment: 1 },
-    syncLeaseUntil: null,
+    // نُبقي قفل المزامنة (`syncLeaseUntil`) حيًا عندما تكون هناك دفعة بانتظار `markOrderPaid` و`recordSettlement`
+    ...(plan.payment === null ? { syncLeaseUntil: null } : {}),
     updatedAt: now,
   };
   if (plan.trusted) {

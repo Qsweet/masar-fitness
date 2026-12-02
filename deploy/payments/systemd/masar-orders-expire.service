@@ -1,0 +1,10 @@
+[Unit]
+Description=Masar expire overdue pending orders worker
+Documentation=file:///opt/masar/docs/PAYMENTS.md
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app pnpm --filter @masar/db orders:expire
+TimeoutStartSec=10min

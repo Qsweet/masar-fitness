@@ -19,8 +19,9 @@
 
 .greeting {
   margin: 0;
+  font-family: var(--a-font-display);
   font-size: var(--a-fs-title);
-  font-weight: 650;
+  font-weight: 700;
   line-height: var(--a-lh-tight);
 }
 

@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.2.0] — 2026-12-02 (Admin Panel Wave 1 — Obsidian-Gold Luxury Upgrade, Security/PDPL & Performance Hardening)
+
+### Changed
+- **Obsidian-Gold Design System (`app/admin/admin.css` & `components/admin/**`):** Aligned `/admin` dark tokens to Championship Gold (`#f5c518`) and obsidian surfaces (`#09090b / #131317 / #1a1a21`), applied `Alexandria` (`--a-font-display`) to executive greetings, KPI values, and chart totals, softened input focus rings, added `--a-sunken` table headers, and raised mobile touch controls to `2.75rem` (`44px`).
+- **Unified CSS Tokens & Instant Skeleton (`online-admin.module.css`, `partner-admin.module.css`, `app/admin/(panel)/loading.tsx`):** Eliminated all undefined `--admin-*` variables and raw hex/rgba colors across `/admin/online` and `/admin/partners` for full Light/Dark WCAG AA compliance, and added a global panel `loading.tsx` skeleton.
+
+### Fixed & Hardened
+- **Partner Admin Security & Performance (`packages/db/src/partners/admin.ts`, `server/admin/actions/partners.ts`):** Moved partner actions under `server/admin/actions/`, added atomic `audit_log` writes for all 5 partner mutations, enforced `UUID`, `https://` URL, `<= 512KB` CSV size and `<= 5,000` batch limits, and replaced unbounded row fetches with SQL `_count` + `groupBy`.
+- **AZM Admin Correctness & Saudi PDPL (`server/admin/actions/online.ts`, `server/admin/online/queries.ts`):** Fixed silent drop of `accessDays` on offer updates, masked subscriber emails by default (PDPL Art. 11), and memoized `programSchema.safeParse` + `_count` queries.
+- **Expanded Automated Guards (`guard-coverage.test.ts`, `admin-tokens.test.ts`):** Closed blind spots so stray `"use server"` files in `server/admin/**` and raw colors in `app/admin/**/*.module.css` are automatically blocked in CI.
+
+---
+
 ## [3.1.0] — 2026-12-02 (Partner Admin Console `/admin/partners`, CSV Code Uploader & Live DB Wiring for `/store` & `/partner`)
 
 ### Added

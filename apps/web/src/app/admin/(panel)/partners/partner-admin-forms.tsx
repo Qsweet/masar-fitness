@@ -6,7 +6,7 @@ import {
   createPartnerOfferAction,
   uploadOfferCodesAction,
   type PartnerActionFeedback,
-} from "@/server/admin/partners/actions";
+} from "@/server/admin/actions/partners";
 import styles from "./partner-admin.module.css";
 
 export interface PartnerOption {

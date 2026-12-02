@@ -41,11 +41,11 @@
   z-index: 2;
   height: 2.5rem;
   padding: 0 var(--a-4);
-  border-bottom: 1px solid var(--a-border);
-  background: var(--a-surface);
+  border-bottom: 1px solid var(--a-border-strong);
+  background: var(--a-sunken);
   color: var(--a-muted);
   font-size: var(--a-fs-caption);
-  font-weight: 500;
+  font-weight: 600;
   text-align: start;
   white-space: nowrap;
 }

@@ -94,7 +94,16 @@ export async function listAdminDigitalOffers(clubId: string): Promise<AdminDigit
   }));
 }
 
-/** صندوق تذاكر وأسئلة المشتركين للمدربين مع تصفية النادي وفك تشفير النصوص الحساسة. */
+/** تقنيع البريد الإلكتروني للامتثال لنظام حماية البيانات الشخصية السعودي (PDPL المادة 11). */
+function maskEmail(email: string): string {
+  const atIndex = email.indexOf("@");
+  if (atIndex <= 1) return "***";
+  const local = email.slice(0, atIndex);
+  const domain = email.slice(atIndex);
+  return `${local.slice(0, 2)}***${domain}`;
+}
+
+/** صندوق تذاكر وأسئلة المشتركين للمدربين مع تصفية النادي وفك تشفير النصوص الحساسة وتقنيع البريد. */
 export async function listAdminSupportCases(clubId: string): Promise<AdminSupportCaseRow[]> {
   const rows = await getDb().digitalSupportCase.findMany({
     where: { enrollment: { offer: { version: { product: { clubId } } } } },
@@ -121,7 +130,7 @@ export async function listAdminSupportCases(clubId: string): Promise<AdminSuppor
     return {
       id: row.id,
       orderId: row.orderId,
-      subscriberEmail: row.enrollment.email,
+      subscriberEmail: maskEmail(row.enrollment.email),
       programNameAr: row.enrollment.offer.version.product.nameAr,
       question: revealText(row.question, purpose),
       answer: row.answer === null ? null : revealText(row.answer, purpose),
@@ -132,29 +141,50 @@ export async function listAdminSupportCases(clubId: string): Promise<AdminSuppor
   });
 }
 
-/** قائمة مشتركي عَزْم وحالات تفعيلهم وإنجازهم. */
+/** قائمة مشتركي عَزْم وحالات تفعيلهم وإنجازهم (بتحليل مخزّن مؤقتًا وتقنيع بريد PDPL). */
 export async function listAdminDigitalEnrollments(clubId: string): Promise<AdminEnrollmentRow[]> {
   const rows = await getDb().digitalEnrollment.findMany({
     where: { offer: { version: { product: { clubId } } } },
-    include: {
-      offer: { include: { version: { include: { product: true } } } },
-      activity: { select: { completedAt: true } },
-      _count: { select: { workoutSets: true } },
+    select: {
+      orderId: true,
+      versionId: true,
+      email: true,
+      grantedAt: true,
+      expiresAt: true,
+      surveyCompletedAt: true,
+      offer: {
+        select: {
+          content: true,
+          version: { select: { product: { select: { nameAr: true } } } },
+        },
+      },
+      _count: {
+        select: {
+          activity: { where: { completedAt: { not: null } } },
+          workoutSets: true,
+        },
+      },
     },
     orderBy: { termsAcceptedAt: "desc" },
     take: MAX_LIST_ROWS,
   });
+  const sessionCounts = new Map<string, number>();
   return rows.map((row) => {
-    const program = programSchema.parse(row.offer.content);
+    let totalSessions = sessionCounts.get(row.versionId);
+    if (totalSessions === undefined) {
+      const parsed = programSchema.safeParse(row.offer.content);
+      totalSessions = parsed.success ? parsed.data.sessions.length : 0;
+      sessionCounts.set(row.versionId, totalSessions);
+    }
     return {
       orderId: row.orderId,
-      email: row.email,
+      email: maskEmail(row.email),
       programNameAr: row.offer.version.product.nameAr,
       grantedAt: row.grantedAt,
       expiresAt: row.expiresAt,
       surveyCompleted: row.surveyCompletedAt !== null,
-      completedSessions: row.activity.filter((a) => a.completedAt !== null).length,
-      totalSessions: program.sessions.length,
+      completedSessions: row._count.activity,
+      totalSessions,
       loggedSets: row._count.workoutSets,
     };
   });

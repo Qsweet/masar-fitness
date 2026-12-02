@@ -135,6 +135,7 @@ export async function updateDigitalOfferContentAction(formData: FormData): Promi
     db.digitalOffer.update({
       where: { versionId: existing.versionId },
       data: {
+        accessDays: parsed.data.accessDays,
         content: nextContent,
         approvedById: staff.id,
       },
@@ -148,6 +149,7 @@ export async function updateDigitalOfferContentAction(formData: FormData): Promi
         actor: staffActor(staff.id),
         data: {
           staffId: staff.id,
+          accessDays: parsed.data.accessDays,
           waterCups: parsed.data.waterCups,
           proteinGrams: parsed.data.proteinGrams,
         },

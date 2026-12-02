@@ -54,6 +54,9 @@
   color: var(--a-text);
   font: inherit;
   font-size: var(--a-text-body);
+  transition:
+    border-color var(--a-fast) var(--a-ease),
+    box-shadow var(--a-fast) var(--a-ease);
 }
 
 .input:hover {
@@ -62,8 +65,8 @@
 
 .input:focus-visible {
   border-color: var(--a-focus);
-  outline: 2px solid var(--a-focus);
-  outline-offset: 0;
+  box-shadow: 0 0 0 3px var(--a-accent-soft);
+  outline: none;
 }
 
 .code {

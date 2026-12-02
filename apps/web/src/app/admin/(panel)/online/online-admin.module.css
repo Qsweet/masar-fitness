@@ -1,43 +1,46 @@
-/* تنسيقات لوحة إدارة عَزْم الرقمي (/admin/online) متوافقة مع مظهر لوحة التحكم الداكن والفاتح. */
+/* تنسيقات لوحة إدارة عَزْم الرقمي (/admin/online) ملتزمة كليًا برموز --a-* في المظهرين الداكن والفاتح. */
 .kpiGrid {
   display: grid;
-  gap: 1rem;
+  gap: var(--a-4);
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--a-5);
 }
 
 .kpiCard {
   display: grid;
-  gap: 0.35rem;
-  padding: 1.15rem;
-  border: 1px solid var(--admin-border, var(--line));
-  border-radius: 0.9rem;
-  background: var(--admin-surface, var(--card));
+  gap: var(--a-2);
+  padding: var(--a-4h);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-lg);
+  background: var(--a-surface);
+  box-shadow: var(--a-shadow-1);
 }
 
 .kpiLabel {
-  color: var(--admin-muted, var(--muted));
-  font-size: 0.875rem;
+  color: var(--a-muted);
+  font-size: var(--a-fs-small);
 }
 
 .kpiVal {
-  font-size: 1.75rem;
+  font-family: var(--a-font-display);
+  font-size: var(--a-fs-display);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .stack {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--a-4h);
 }
 
 .card {
   display: grid;
-  gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--admin-border, var(--line));
-  border-radius: 1rem;
-  background: var(--admin-surface, var(--card));
+  gap: var(--a-4);
+  padding: var(--a-4h);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-lg);
+  background: var(--a-surface);
+  box-shadow: var(--a-shadow-1);
 }
 
 .cardHead {
@@ -45,55 +48,74 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--a-3);
 }
 
 .cardTitle {
-  font-size: 1.1rem;
-  font-weight: 700;
   margin: 0;
+  font-family: var(--a-font-display);
+  font-size: var(--a-fs-section);
+  font-weight: 700;
 }
 
 .meta {
-  color: var(--admin-muted, var(--muted));
-  font-size: 0.875rem;
+  color: var(--a-muted);
+  font-size: var(--a-fs-small);
 }
 
 .fieldsRow {
   display: grid;
-  gap: 0.85rem;
+  gap: var(--a-3);
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 }
 
 .field {
   display: grid;
-  gap: 0.35rem;
-  font-size: 0.875rem;
+  gap: var(--a-2);
+  font-size: var(--a-fs-label);
+  font-weight: var(--a-fw-label);
 }
 
 .input,
 .textarea,
 .select {
   width: 100%;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--admin-border, var(--line-hover));
-  border-radius: 0.55rem;
-  background: var(--admin-bg, var(--surface-input));
-  color: inherit;
+  min-height: var(--a-control);
+  padding: 0 var(--a-3);
+  border: 1px solid var(--a-field-border);
+  border-radius: var(--a-radius);
+  background: var(--a-sunken);
+  color: var(--a-text);
   font-family: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--a-fs-body);
+  transition:
+    border-color var(--a-fast) var(--a-ease),
+    box-shadow var(--a-fast) var(--a-ease);
+}
+
+.textarea {
+  padding-block: var(--a-2);
+}
+
+.input:focus-visible,
+.textarea:focus-visible,
+.select:focus-visible,
+.codeArea:focus-visible {
+  border-color: var(--a-focus);
+  box-shadow: 0 0 0 3px var(--a-accent-soft);
+  outline: none;
 }
 
 .codeArea {
   width: 100%;
   min-height: 15rem;
-  padding: 0.75rem;
-  border: 1px solid var(--admin-border, var(--line-hover));
-  border-radius: 0.65rem;
-  background: var(--admin-bg, var(--surface-input));
-  color: inherit;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.875rem;
+  padding: var(--a-3);
+  border: 1px solid var(--a-field-border);
+  border-radius: var(--a-radius);
+  background: var(--a-sunken);
+  color: var(--a-text);
+  font-family: var(--a-mono);
+  font-size: var(--a-fs-body);
   line-height: 1.5;
 }
 
@@ -101,54 +123,68 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--a-3);
 }
 
 .submitBtn {
-  min-height: 2.65rem;
-  padding: 0.5rem 1.25rem;
+  min-height: var(--a-control);
+  padding: 0 var(--a-4h);
   border: 0;
-  border-radius: 0.6rem;
-  background: var(--yellow, #f5c518);
-  color: #06090f;
+  border-radius: var(--a-radius);
+  background: var(--a-accent);
+  color: var(--a-on-accent);
   font-weight: 700;
   cursor: pointer;
+  transition:
+    background-color var(--a-fast) var(--a-ease),
+    box-shadow var(--a-fast) var(--a-ease);
+}
+
+.submitBtn:hover {
+  background: var(--a-accent-hover);
+  box-shadow: 0 0 16px var(--a-accent-glow);
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
+  padding: var(--a-1) var(--a-3);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-pill);
+  font-size: var(--a-fs-caption);
   font-weight: 600;
-  border: 1px solid var(--admin-border, var(--line));
 }
 
 .badgeOpen {
-  border-color: #f5c518;
-  color: #f5c518;
+  border-color: var(--a-accent-line);
+  background: var(--a-accent-soft);
+  color: var(--a-accent-text);
 }
 
 .badgeDone {
-  border-color: #22c55e;
-  color: #22c55e;
+  border-color: var(--a-success);
+  background: var(--a-success-soft);
+  color: var(--a-success);
 }
 
 .notice {
-  padding: 0.75rem 1rem;
-  border: 1px solid #22c55e;
-  border-radius: 0.75rem;
-  margin-bottom: 1rem;
-  font-size: 0.9375rem;
+  margin-bottom: var(--a-4);
+  padding: var(--a-3) var(--a-4);
+  border: 1px solid var(--a-success);
+  border-radius: var(--a-radius);
+  background: var(--a-success-soft);
+  color: var(--a-success);
+  font-size: var(--a-fs-body);
 }
 
 .error {
-  padding: 0.75rem 1rem;
-  border: 1px solid #ef4444;
-  border-radius: 0.75rem;
-  margin-bottom: 1rem;
-  font-size: 0.9375rem;
+  margin-bottom: var(--a-4);
+  padding: var(--a-3) var(--a-4);
+  border: 1px solid var(--a-danger);
+  border-radius: var(--a-radius);
+  background: var(--a-danger-soft);
+  color: var(--a-danger);
+  font-size: var(--a-fs-body);
 }
 
 .tableWrap {
@@ -158,12 +194,21 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9375rem;
+  font-size: var(--a-fs-table);
 }
 
-.table th,
+.table th {
+  padding: var(--a-3);
+  border-bottom: 1px solid var(--a-border-strong);
+  background: var(--a-sunken);
+  color: var(--a-muted);
+  font-size: var(--a-fs-caption);
+  font-weight: 600;
+  text-align: start;
+}
+
 .table td {
-  padding: 0.75rem;
-  border-bottom: 1px solid var(--admin-border, var(--line));
+  padding: var(--a-3);
+  border-bottom: 1px solid var(--a-border);
   text-align: start;
 }

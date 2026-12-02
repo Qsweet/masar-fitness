@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
  * في وحدات CSS اللوحة. اللون الشفاف يُمزج فوق سطحه قبل الحساب، كما يراه المستخدم.
  */
 const CSS = readFileSync(fileURLToPath(new URL("./admin.css", import.meta.url)), "utf8");
+const ADMIN_APP_DIR = fileURLToPath(new URL(".", import.meta.url));
 const COMPONENTS = fileURLToPath(new URL("../../components/admin", import.meta.url));
 
 type Rgb = readonly [number, number, number];
@@ -121,6 +122,9 @@ function cssFiles(directory: string): string[] {
 
 it("لا لون خام في وحدات CSS اللوحة: الرموز وحدها", () => {
   const raw = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(/i;
-  const offenders = cssFiles(COMPONENTS).filter((path) => raw.test(readFileSync(path, "utf8")));
+  const appModuleCss = cssFiles(ADMIN_APP_DIR).filter((path) => path.endsWith(".module.css"));
+  const offenders = [...cssFiles(COMPONENTS), ...appModuleCss].filter((path) =>
+    raw.test(readFileSync(path, "utf8")),
+  );
   expect(offenders).toEqual([]);
 });

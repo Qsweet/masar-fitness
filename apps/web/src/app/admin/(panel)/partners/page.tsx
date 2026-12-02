@@ -6,7 +6,7 @@ import { requireStaff } from "@/server/admin/guard";
 import {
   toggleOfferStatusAction,
   togglePartnerStatusAction,
-} from "@/server/admin/partners/actions";
+} from "@/server/admin/actions/partners";
 import { getDb } from "@/server/db";
 import { CreateOfferForm, CreatePartnerForm, UploadCodesForm } from "./partner-admin-forms";
 import styles from "./partner-admin.module.css";

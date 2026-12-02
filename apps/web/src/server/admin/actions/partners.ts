@@ -24,15 +24,45 @@ import { getDb } from "@/server/db";
 
 const MAX_COMMISSION_BPS = 10_000;
 const MIN_LABEL_LEN = 2;
+const MAX_CSV_BYTES = 512_000;
+const MAX_CODES_BATCH = 5_000;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function readField(formData: FormData, key: string): string {
   const val = formData.get(key);
   return typeof val === "string" ? val.trim() : "";
 }
 
+function readFieldOr(formData: FormData, key: string, fallback: string): string {
+  const value = readField(formData, key);
+  return value.length > 0 ? value : fallback;
+}
+
+function readOptionalField(formData: FormData, key: string): string | null {
+  const value = readField(formData, key);
+  return value.length > 0 ? value : null;
+}
+
+function readSafeHttpsUrl(formData: FormData, key: string): string | null {
+  const raw = readField(formData, key);
+  if (raw.length === 0) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function isOneOf<T extends string>(list: readonly T[], value: string): value is T {
   return (list as readonly string[]).includes(value);
+}
+
+function parseCommissionBps(raw: string): number {
+  const parsed = Number(raw);
+  const valid = Number.isFinite(parsed) && parsed >= 0 && parsed <= MAX_COMMISSION_BPS;
+  return valid ? Math.round(parsed) : 0;
 }
 
 function revalidatePartnerPages(): void {
@@ -48,23 +78,11 @@ export interface PartnerActionFeedback {
   readonly message: string;
 }
 
-function readFieldOr(formData: FormData, key: string, fallback: string): string {
-  const value = readField(formData, key);
-  return value.length > 0 ? value : fallback;
-}
-
-function readOptionalField(formData: FormData, key: string): string | null {
-  const value = readField(formData, key);
-  return value.length > 0 ? value : null;
-}
-
-function parseCommissionBps(raw: string): number {
-  const parsed = Number(raw);
-  const valid = Number.isFinite(parsed) && parsed >= 0 && parsed <= MAX_COMMISSION_BPS;
-  return valid ? Math.round(parsed) : 0;
-}
-
-function parsePartnerForm(clubId: string, formData: FormData): CreateAdminPartnerInput | null {
+function parsePartnerForm(
+  clubId: string,
+  actorStaffId: string,
+  formData: FormData,
+): CreateAdminPartnerInput | null {
   const slug = readField(formData, "slug").toLowerCase();
   const nameAr = readField(formData, "nameAr");
   const category = readField(formData, "category");
@@ -73,13 +91,14 @@ function parsePartnerForm(clubId: string, formData: FormData): CreateAdminPartne
   }
   return {
     clubId,
+    actorStaffId,
     slug,
     nameAr,
     nameEn: readFieldOr(formData, "nameEn", nameAr),
     category,
     cityAr: readFieldOr(formData, "cityAr", "الرياض"),
     cityEn: readFieldOr(formData, "cityEn", "Riyadh"),
-    websiteUrl: readOptionalField(formData, "websiteUrl"),
+    websiteUrl: readSafeHttpsUrl(formData, "websiteUrl"),
     commissionBps: parseCommissionBps(readFieldOr(formData, "commissionBps", "0")),
     portalPin: readOptionalField(formData, "portalPin"),
   };
@@ -88,7 +107,7 @@ function parsePartnerForm(clubId: string, formData: FormData): CreateAdminPartne
 /** ينشئ شريكًا سعوديًا جديدًا في متجر مسار من لوحة الإدارة (`/admin/partners`). */
 export async function createPartnerAction(formData: FormData): Promise<PartnerActionFeedback> {
   const { staff } = await requireStaff("promotions.write");
-  const input = parsePartnerForm(staff.clubId, formData);
+  const input = parsePartnerForm(staff.clubId, staff.id, formData);
   if (input === null) {
     return {
       ok: false,
@@ -109,12 +128,16 @@ export async function togglePartnerStatusAction(formData: FormData): Promise<voi
   const { staff } = await requireStaff("promotions.write");
   const partnerId = readField(formData, "partnerId");
   const nextActive = readField(formData, "nextActive") === "true";
-  if (partnerId.length === 0) return;
-  await toggleAdminPartnerActive(getDb(), staff.clubId, partnerId, nextActive);
+  if (!UUID_PATTERN.test(partnerId)) return;
+  await toggleAdminPartnerActive(getDb(), staff.clubId, staff.id, partnerId, nextActive);
   revalidatePartnerPages();
 }
 
-function parseOfferForm(clubId: string, formData: FormData): CreateAdminPartnerOfferInput | null {
+function parseOfferForm(
+  clubId: string,
+  actorStaffId: string,
+  formData: FormData,
+): CreateAdminPartnerOfferInput | null {
   const partnerId = readField(formData, "partnerId");
   const titleAr = readField(formData, "titleAr");
   const benefitLabelAr = readField(formData, "benefitLabelAr");
@@ -123,7 +146,9 @@ function parseOfferForm(clubId: string, formData: FormData): CreateAdminPartnerO
   const eligibilityTier = readField(formData, "eligibilityTier");
   const quotaPeriod = readField(formData, "quotaPeriod");
   const hasStrings =
-    partnerId.length > 0 && titleAr.length >= MIN_LABEL_LEN && benefitLabelAr.length >= MIN_LABEL_LEN;
+    UUID_PATTERN.test(partnerId) &&
+    titleAr.length >= MIN_LABEL_LEN &&
+    benefitLabelAr.length >= MIN_LABEL_LEN;
   if (
     !hasStrings ||
     !isOneOf(OFFER_BENEFIT_KINDS, benefitKind) ||
@@ -136,6 +161,7 @@ function parseOfferForm(clubId: string, formData: FormData): CreateAdminPartnerO
   const subtitleAr = readFieldOr(formData, "subtitleAr", titleAr);
   return {
     clubId,
+    actorStaffId,
     partnerId,
     titleAr,
     titleEn: readFieldOr(formData, "titleEn", titleAr),
@@ -154,7 +180,7 @@ function parseOfferForm(clubId: string, formData: FormData): CreateAdminPartnerO
 /** ينشئ عرضًا أو قسيمة جديدة تحت شريك موجود. */
 export async function createPartnerOfferAction(formData: FormData): Promise<PartnerActionFeedback> {
   const { staff } = await requireStaff("promotions.write");
-  const input = parseOfferForm(staff.clubId, formData);
+  const input = parseOfferForm(staff.clubId, staff.id, formData);
   if (input === null) {
     return { ok: false, message: "أكمل بيانات العرض المطلوبة (الشريك، العنوان، الشارة، والنوع)." };
   }
@@ -171,26 +197,32 @@ export async function toggleOfferStatusAction(formData: FormData): Promise<void>
   const { staff } = await requireStaff("promotions.write");
   const offerId = readField(formData, "offerId");
   const nextActive = readField(formData, "nextActive") === "true";
-  if (offerId.length === 0) return;
-  await toggleAdminPartnerOfferActive(getDb(), staff.clubId, offerId, nextActive);
+  if (!UUID_PATTERN.test(offerId)) return;
+  await toggleAdminPartnerOfferActive(getDb(), staff.clubId, staff.id, offerId, nextActive);
   revalidatePartnerPages();
 }
 
-/** يستورد دفعة أكواد خصم فريدة من ملف CSV أو لصق مباشر إلى مخزون العرض. */
+/** يستورد دفعة أكواد خصم فريدة من ملف CSV أو لصق مباشر بحد أمان للحجم والعدد. */
 export async function uploadOfferCodesAction(formData: FormData): Promise<PartnerActionFeedback> {
   const { staff } = await requireStaff("promotions.write");
   const offerId = readField(formData, "offerId");
-  const pasted = readField(formData, "codesText");
+  if (!UUID_PATTERN.test(offerId)) {
+    return { ok: false, message: "معرّف العرض غير صالح." };
+  }
   const fileEntry = formData.get("codesFile");
+  if (fileEntry instanceof File && fileEntry.size > MAX_CSV_BYTES) {
+    return { ok: false, message: "حجم الملف يتجاوز الحد المسموح (512 كيلوبايت)." };
+  }
   const fileText = fileEntry instanceof File && fileEntry.size > 0 ? await fileEntry.text() : "";
-  const codes = parsePartnerCodesCsv(`${fileText}\n${pasted}`);
-  if (offerId.length === 0 || codes.length === 0) {
-    return { ok: false, message: "اختر العرض وأدخل كودًا واحدًا صالحًا على الأقل (أو ارفع ملف CSV)." };
+  const codes = parsePartnerCodesCsv(`${fileText}\n${readField(formData, "codesText")}`);
+  if (codes.length === 0 || codes.length > MAX_CODES_BATCH) {
+    return {
+      ok: false,
+      message: `أدخل بين كود واحد و${String(MAX_CODES_BATCH)} كود صالح في الدفعة الواحدة.`,
+    };
   }
-  const res = await importPartnerOfferCodes(getDb(), staff.clubId, offerId, codes);
-  if (res === null) {
-    return { ok: false, message: "العرض غير موجود." };
-  }
+  const res = await importPartnerOfferCodes(getDb(), staff.clubId, staff.id, offerId, codes);
+  if (res === null) return { ok: false, message: "العرض غير موجود." };
   revalidatePartnerPages();
   return {
     ok: true,

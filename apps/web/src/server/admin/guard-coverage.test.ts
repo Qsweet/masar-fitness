@@ -134,7 +134,15 @@ describe("كل Server Action تحت اللوحة يبدأ بالحارس", () =>
   });
 
   it("لا إجراء خادم للوحة خارج مجلد الإجراءات", () => {
-    const stray = [...filesUnder(ADMIN_APP), ...filesUnder(join(SRC, "components/admin"))]
+    const actionsDir = join(SRC, "server/admin/actions");
+    const serverAdminOutsideActions = filesUnder(join(SRC, "server/admin")).filter(
+      (path) => !path.startsWith(actionsDir),
+    );
+    const stray = [
+      ...filesUnder(ADMIN_APP),
+      ...filesUnder(join(SRC, "components/admin")),
+      ...serverAdminOutsideActions,
+    ]
       .filter((path) => /\.tsx?$/.test(path))
       .filter((path) => /^\s*["']use server["']/m.test(readFileSync(path, "utf8")));
     expect(stray.map(name)).toEqual([]);

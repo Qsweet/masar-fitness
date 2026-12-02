@@ -36,12 +36,32 @@ export {
 } from "./wallet/ledger";
 export {
   claimPartnerOffer,
+  listActiveStoreOffers,
   readPartnerDashboardMetrics,
   redeemPartnerVoucher,
+  type ActiveStoreOfferRow,
   type ClaimPartnerOfferInput,
   type ClaimedPartnerPerk,
   type PartnerDashboardMetrics,
 } from "./partners/store";
+export {
+  authenticatePartnerByPin,
+  listPartnerRedemptions,
+  type AuthenticatedPartner,
+  type PartnerRedemptionLogRow,
+} from "./partners/portal";
+export {
+  createAdminPartner,
+  createAdminPartnerOffer,
+  importPartnerOfferCodes,
+  listAdminPartners,
+  toggleAdminPartnerActive,
+  toggleAdminPartnerOfferActive,
+  type AdminPartnerOfferRow,
+  type AdminPartnerRow,
+  type CreateAdminPartnerInput,
+  type CreateAdminPartnerOfferInput,
+} from "./partners/admin";
 export { ensureTransaction, inTransaction } from "./commerce/transaction";
 export type { Tx } from "./commerce/transaction";
 export { Prisma } from "./generated/prisma/client";

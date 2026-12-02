@@ -1,15 +1,13 @@
 "use client";
 
-import { useState, type SyntheticEvent } from "react";
+import { useState, useTransition, type SyntheticEvent } from "react";
+import {
+  verifyPartnerVoucherAction,
+  type PartnerPortalLiveData,
+  type PartnerPortalLogView,
+} from "@/server/partner/actions";
+import { PartnerAuthBar } from "./partner-auth-bar";
 import styles from "./partner-portal.module.css";
-
-interface RedemptionLogItem {
-  readonly id: string;
-  readonly code: string;
-  readonly offerTitle: string;
-  readonly billSar: number;
-  readonly time: string;
-}
 
 const SAMPLE_BILL_1 = 145;
 const SAMPLE_BILL_2 = 210;
@@ -19,7 +17,7 @@ const INITIAL_VISITS = 128;
 const ACTIVE_OFFERS = 3;
 const MIN_CODE_LEN = 4;
 
-const INITIAL_REDEMPTIONS: readonly RedemptionLogItem[] = [
+const INITIAL_REDEMPTIONS: readonly PartnerPortalLogView[] = [
   {
     id: "r1",
     code: "MASAR-MEAL-25",
@@ -46,10 +44,12 @@ const INITIAL_REDEMPTIONS: readonly RedemptionLogItem[] = [
 function KpiRow({
   visits,
   gmvSar,
+  activeOffers,
   isArabic,
 }: {
   readonly visits: number;
   readonly gmvSar: number;
+  readonly activeOffers: number;
   readonly isArabic: boolean;
 }) {
   const avg = visits > 0 ? Math.round(gmvSar / visits) : 0;
@@ -70,7 +70,7 @@ function KpiRow({
       </div>
       <div className={styles.kpiCard}>
         <dt>{isArabic ? "العروض النشطة المعتمدة" : "Active Approved Offers"}</dt>
-        <dd>{String(ACTIVE_OFFERS)}</dd>
+        <dd>{String(activeOffers)}</dd>
       </div>
     </dl>
   );
@@ -124,20 +124,26 @@ function CashierFields({
   );
 }
 
+function cashierButtonLabel(pending: boolean, isArabic: boolean): string {
+  if (pending) return isArabic ? "جارٍ التحقق..." : "Verifying...";
+  return isArabic ? "تأكيد الاستفادة وتسجيل المبيعة" : "Verify & Log Sale";
+}
+
 function CashierForm({
   isArabic,
   onVerified,
 }: {
   readonly isArabic: boolean;
-  readonly onVerified: (code: string, billSar: number) => void;
+  readonly onVerified: (code: string, billSar: number, offerTitle: string) => void;
 }) {
   const [code, setCode] = useState("");
   const [bill, setBill] = useState("120");
   const [status, setStatus] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   function handleSubmit(event: SyntheticEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const trimmed = code.trim().toUpperCase();
+    const trimmed = code.trim();
     const amount = Number(bill);
     if (trimmed.length < MIN_CODE_LEN || !Number.isFinite(amount) || amount < 0) {
       setStatus(
@@ -148,13 +154,14 @@ function CashierForm({
       return;
     }
     const rounded = Math.round(amount);
-    onVerified(trimmed, rounded);
-    setCode("");
-    setStatus(
-      isArabic
-        ? `تم تأكيد القسيمة ${trimmed} بنجاح وإضافة ${String(rounded)} ر.س إلى إجمالي مبيعاتك.`
-        : `Voucher ${trimmed} verified and ${String(rounded)} SAR logged to your GMV.`,
-    );
+    startTransition(async () => {
+      const outcome = await verifyPartnerVoucherAction(trimmed, rounded, isArabic);
+      setStatus(outcome.message);
+      if (outcome.ok) {
+        onVerified(trimmed, rounded, outcome.offerTitle);
+        setCode("");
+      }
+    });
   }
 
   return (
@@ -167,15 +174,9 @@ function CashierForm({
           ? "امسح رمز QR من جوال عضو مسار أو أدخل رمز القسيمة وسجّل قيمة الفاتورة لتحديث مبيعاتك."
           : "Scan or enter the member QR voucher code and record the bill total."}
       </p>
-      <CashierFields
-        code={code}
-        bill={bill}
-        isArabic={isArabic}
-        onCode={setCode}
-        onBill={setBill}
-      />
-      <button type="submit" className={styles.submitBtn}>
-        {isArabic ? "تأكيد الاستفادة وتسجيل المبيعة" : "Verify & Log Sale"}
+      <CashierFields code={code} bill={bill} isArabic={isArabic} onCode={setCode} onBill={setBill} />
+      <button type="submit" disabled={pending} className={styles.submitBtn}>
+        {cashierButtonLabel(pending, isArabic)}
       </button>
       {status === null ? null : (
         <p className={styles.statusMsg} role="status">
@@ -186,53 +187,101 @@ function CashierForm({
   );
 }
 
+function RedemptionsList({
+  logs,
+  isArabic,
+}: {
+  readonly logs: readonly PartnerPortalLogView[];
+  readonly isArabic: boolean;
+}) {
+  return (
+    <section className={styles.panel}>
+      <h3 className={styles.panelTitle}>
+        {isArabic ? "آخر مبيعات واستفادات أعضاء مسار" : "Recent Member Redemptions"}
+      </h3>
+      <ul className={styles.logList}>
+        {logs.map((item) => (
+          <li key={item.id} className={styles.logRow}>
+            <div>
+              <strong>{item.offerTitle}</strong>
+              <span dir="ltr">
+                {item.code} · {item.time}
+              </span>
+            </div>
+            <span className={styles.logAmount} dir="ltr">
+              {`${String(item.billSar)} ${isArabic ? "ر.س" : "SAR"}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const PREVIEW_PORTAL_DATA: PartnerPortalLiveData = {
+  partnerName: "",
+  partnerSlug: "",
+  visits: INITIAL_VISITS,
+  gmvSar: INITIAL_GMV,
+  activeOffers: ACTIVE_OFFERS,
+  logs: INITIAL_REDEMPTIONS,
+};
+
 /**
  * بوابة الشركاء (`/partner`): تمكّن صاحب المطعم أو المتجر من التحقق من قسائم QR للأعضاء
  * وتسجيل قيمة الفاتورة ومتابعة إجمالي مبيعاته من أعضاء مسار الأبطال وعَزْم لحظة بلحظة.
  */
-export function PartnerPortal({ isArabic }: { readonly isArabic: boolean }) {
-  const [logs, setLogs] = useState<readonly RedemptionLogItem[]>(INITIAL_REDEMPTIONS);
-  const [visits, setVisits] = useState(INITIAL_VISITS);
-  const [gmv, setGmv] = useState(INITIAL_GMV);
+export function PartnerPortal({
+  isArabic,
+  initialLiveData,
+}: {
+  readonly isArabic: boolean;
+  readonly initialLiveData: PartnerPortalLiveData | null;
+}) {
+  const [live, setLive] = useState<PartnerPortalLiveData | null>(initialLiveData);
+  const [preview, setPreview] = useState<PartnerPortalLiveData>(PREVIEW_PORTAL_DATA);
+  const current = live ?? preview;
 
-  function recordSale(verifiedCode: string, billSar: number): void {
-    const entry: RedemptionLogItem = {
+  function recordSale(verifiedCode: string, billSar: number, offerTitle: string): void {
+    const entry: PartnerPortalLogView = {
       id: `r-${String(Date.now())}`,
       code: verifiedCode,
-      offerTitle: isArabic ? "استفادة مؤكدة عبر الكاشير" : "Cashier Verified Redemption",
+      offerTitle,
       billSar,
       time: isArabic ? "الآن" : "Just now",
     };
-    setLogs((prev) => [entry, ...prev]);
-    setVisits((prev) => prev + 1);
-    setGmv((prev) => prev + billSar);
+    const update = (prev: PartnerPortalLiveData): PartnerPortalLiveData => ({
+      ...prev,
+      logs: [entry, ...prev.logs],
+      visits: prev.visits + 1,
+      gmvSar: prev.gmvSar + billSar,
+    });
+    if (live !== null) {
+      setLive(update(live));
+    } else {
+      setPreview(update);
+    }
   }
 
   return (
     <div className={styles.wrap}>
-      <KpiRow visits={visits} gmvSar={gmv} isArabic={isArabic} />
+      <PartnerAuthBar
+        isArabic={isArabic}
+        livePartnerName={live?.partnerName ?? null}
+        onSignedIn={setLive}
+        onSignedOut={() => {
+          setLive(null);
+        }}
+      />
+      <KpiRow
+        visits={current.visits}
+        gmvSar={current.gmvSar}
+        activeOffers={current.activeOffers}
+        isArabic={isArabic}
+      />
       <div className={styles.grid}>
         <CashierForm isArabic={isArabic} onVerified={recordSale} />
-        <section className={styles.panel}>
-          <h3 className={styles.panelTitle}>
-            {isArabic ? "آخر مبيعات واستفادات أعضاء مسار" : "Recent Member Redemptions"}
-          </h3>
-          <ul className={styles.logList}>
-            {logs.map((item) => (
-              <li key={item.id} className={styles.logRow}>
-                <div>
-                  <strong>{item.offerTitle}</strong>
-                  <span dir="ltr">
-                    {item.code} · {item.time}
-                  </span>
-                </div>
-                <span className={styles.logAmount} dir="ltr">
-                  {`${String(item.billSar)} ${isArabic ? "ر.س" : "SAR"}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <RedemptionsList logs={current.logs} isArabic={isArabic} />
       </div>
     </div>
   );

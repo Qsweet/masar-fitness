@@ -1,0 +1,183 @@
+/* تنسيقات لوحة إدارة شركاء متجر مسار (/admin/partners) متوافقة مع مظهر اللوحة الداكن والفاتح. */
+.kpiGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin-bottom: 1.5rem;
+}
+
+.kpiCard {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.1rem;
+  border: 1px solid var(--admin-border, var(--line));
+  border-radius: 0.9rem;
+  background: var(--admin-surface, var(--card));
+}
+
+.kpiLabel {
+  color: var(--admin-muted, var(--muted));
+  font-size: 0.875rem;
+}
+
+.kpiVal {
+  font-size: 1.6rem;
+  font-weight: var(--fw-bold, 700);
+  font-variant-numeric: tabular-nums;
+}
+
+.formsGrid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  margin-bottom: 1.75rem;
+}
+
+.card {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+  padding: 1.25rem;
+  border: 1px solid var(--admin-border, var(--line));
+  border-radius: 1rem;
+  background: var(--admin-surface, var(--card));
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: var(--fw-bold, 700);
+}
+
+.meta {
+  margin: 0;
+  color: var(--admin-muted, var(--muted));
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.fieldsRow {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--admin-border, var(--line-hover));
+  border-radius: 0.55rem;
+  background: var(--admin-bg, var(--surface-input));
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.9375rem;
+}
+
+.textarea {
+  min-height: 6rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.submitBtn {
+  min-height: 2.6rem;
+  padding: 0.5rem 1.15rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--yellow, #f5c518);
+  color: #06090f;
+  font-weight: var(--fw-bold, 700);
+  cursor: pointer;
+}
+
+.ghostBtn {
+  min-height: 2.15rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--admin-border, var(--line-hover));
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.noticeOk,
+.noticeErr {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.55rem;
+  font-size: 0.875rem;
+}
+
+.noticeOk {
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.noticeErr {
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.partnerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.badgeActive,
+.badgePaused {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.badgeActive {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+}
+
+.badgePaused {
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--admin-muted, var(--muted));
+}
+
+.offerList {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offerItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--admin-border, var(--line));
+  border-radius: 0.7rem;
+}
+
+.offerInfo {
+  display: grid;
+  gap: 0.2rem;
+}

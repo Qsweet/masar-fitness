@@ -66,6 +66,7 @@ export const shellAr = {
     onlinePrograms: "azm programs workouts meals عزم برامج تمارين وجبات",
     onlineCases: "coach support tickets questions تذاكر مدرب أسئلة",
     onlineEnrollments: "azm subscribers enrollments مشتركين عزم",
+    partners: "partners store perks coupons qr csv شركاء متجر مزايا كوبونات",
     staff: "staff team users موظف فريق",
     audit: "audit log سجل تدقيق",
     integrations:

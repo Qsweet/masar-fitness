@@ -64,6 +64,34 @@ const MS_PER_DAY = 86_400_000;
 const DAYS_PER_WEEK = 7;
 const MONTH_PAD = 2;
 const ISO_WEEK_THURSDAY_OFFSET = 4;
+const MIN_COUPON_CODE_LEN = 3;
+const MAX_COUPON_CODE_LEN = 48;
+const CSV_HEADER_TOKENS = new Set(["CODE", "COUPON", "VOUCHER", "PROMO", "الكود", "الرمز"]);
+const CODE_SAFE_PATTERN = /^[A-Z0-9_-]+$/;
+
+/** يحوّل نص ملف CSV أو قائمة أكواد ملصقة إلى مصفوفة أكواد فريدة صالحة للاستيراد. */
+export function parsePartnerCodesCsv(rawText: string): readonly string[] {
+  const seen = new Set<string>();
+  const tokens = rawText.split(/[\r\n,;]+/);
+  for (const raw of tokens) {
+    const cleaned = raw.replace(/^["'\s]+|["'\s]+$/g, "").toUpperCase();
+    if (
+      cleaned.length < MIN_COUPON_CODE_LEN ||
+      cleaned.length > MAX_COUPON_CODE_LEN ||
+      CSV_HEADER_TOKENS.has(cleaned) ||
+      !CODE_SAFE_PATTERN.test(cleaned)
+    ) {
+      continue;
+    }
+    seen.add(cleaned);
+  }
+  return [...seen];
+}
+
+/** يرجع المسار القياسي لصورة استوديو الفئة في `/store` عند عدم تحديد صورة مخصصة. */
+export function partnerCategoryImageSrc(category: PartnerCategory): string {
+  return `/store/perk-${category}.jpg`;
+}
 
 /** يحسب مفتاح الفترة الزمنية لحماية سقف الاستفادة لكل عضو (`UNIQUE(offer_id, customer_id, period_key)`). */
 export function computePartnerPeriodKey(period: OfferQuotaPeriod, now: Date): string {

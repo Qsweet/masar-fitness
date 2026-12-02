@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { computePartnerPeriodKey, isMemberEligibleForPerk } from "./perks";
+import {
+  computePartnerPeriodKey,
+  isMemberEligibleForPerk,
+  parsePartnerCodesCsv,
+  partnerCategoryImageSrc,
+} from "./perks";
 
 const NOW = new Date("2026-12-02T12:00:00Z");
 const START = new Date("2026-11-01T00:00:00Z");
@@ -91,5 +96,11 @@ describe("partner perks eligibility & quota keys", () => {
         NOW,
       ),
     ).toEqual({ eligible: true });
+  });
+
+  it("ينظّف ملف CSV للأكواد ويستبعد الترويسات والمكررات والرموز القصيرة", () => {
+    const csv = `code\n"msr-pro-01", MSR-PRO-02\nmsr-pro-01;ab;INVALID SPACE\nMSR_999\n`;
+    expect(parsePartnerCodesCsv(csv)).toEqual(["MSR-PRO-01", "MSR-PRO-02", "MSR_999"]);
+    expect(partnerCategoryImageSrc("meals")).toBe("/store/perk-meals.jpg");
   });
 });

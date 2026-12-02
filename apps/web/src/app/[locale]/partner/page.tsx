@@ -4,6 +4,7 @@ import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PartnerPortal } from "@/components/partner/partner-portal";
 import { isLocale } from "@/i18n/locales";
+import { loadPartnerPortalData } from "@/server/partner/actions";
 
 export async function generateMetadata({
   params,
@@ -22,6 +23,7 @@ export default async function PartnerPortalPage({ params }: PageProps<"/[locale]
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const isArabic = locale === "ar";
+  const initialLiveData = await loadPartnerPortalData(isArabic);
 
   return (
     <PageShell locale={locale} path="/partner">
@@ -38,7 +40,7 @@ export default async function PartnerPortalPage({ params }: PageProps<"/[locale]
         }
       />
       <section className="container section">
-        <PartnerPortal isArabic={isArabic} />
+        <PartnerPortal isArabic={isArabic} initialLiveData={initialLiveData} />
       </section>
     </PageShell>
   );

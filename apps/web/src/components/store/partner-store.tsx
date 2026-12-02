@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import type { PartnerCategory } from "@masar/domain";
 import { buttonClass } from "@/components/ui/button-link";
+import { claimStorePerkAction, type ClaimStorePerkOutcome } from "@/server/store/actions";
 import { STORE_CATEGORY_LABELS, type StoreOfferCardItem } from "./store-showcase-data";
 import styles from "./partner-store.module.css";
 
@@ -19,12 +20,32 @@ const CATEGORIES: readonly CategoryFilter[] = [
   "apparel",
 ];
 
+function drawerNoteText(
+  pending: boolean,
+  outcome: ClaimStorePerkOutcome | null,
+  isArabic: boolean,
+): string {
+  if (pending) {
+    return isArabic
+      ? "جارٍ التحقق من أهليتك وإصدار القسيمة..."
+      : "Verifying membership and issuing voucher...";
+  }
+  if (outcome !== null) return outcome.message;
+  return isArabic
+    ? "تُفتح الأكواد الحقيقية وقسائم QR الحية تلقائيًا عند تسجيل الدخول بعضوية مسار الأبطال أو عَزْم."
+    : "Live codes and single-use QR vouchers unlock automatically with an active Masar or AZM membership.";
+}
+
 function ClaimDrawer({
   offer,
   isArabic,
+  outcome,
+  pending,
 }: {
   readonly offer: StoreOfferCardItem;
   readonly isArabic: boolean;
+  readonly outcome: ClaimStorePerkOutcome | null;
+  readonly pending: boolean;
 }) {
   const isQr = offer.redemptionMode === "qr_voucher";
   const label = isQr
@@ -34,17 +55,14 @@ function ClaimDrawer({
     : isArabic
       ? "كود الخصم الحصري للأعضاء النشطين"
       : "Exclusive Active Member Code";
+  const liveCode = outcome?.qrToken ?? outcome?.code ?? offer.sampleCode;
   return (
     <div className={styles.claimDrawer}>
       <span className={styles.drawerLabel}>{label}</span>
       <code className={styles.codeBox} dir="ltr">
-        {offer.sampleCode}
+        {liveCode}
       </code>
-      <p className={styles.drawerNote}>
-        {isArabic
-          ? "تُفتح الأكواد الحقيقية وقسائم QR الحية تلقائيًا عند تسجيل الدخول بعضوية مسار الأبطال أو عَزْم."
-          : "Live codes and single-use QR vouchers unlock automatically with an active Masar or AZM membership."}
-      </p>
+      <p className={styles.drawerNote}>{drawerNoteText(pending, outcome, isArabic)}</p>
     </div>
   );
 }
@@ -53,11 +71,15 @@ function OfferCard({
   offer,
   isArabic,
   selected,
+  outcome,
+  pending,
   onSelect,
 }: {
   readonly offer: StoreOfferCardItem;
   readonly isArabic: boolean;
   readonly selected: boolean;
+  readonly outcome: ClaimStorePerkOutcome | null;
+  readonly pending: boolean;
   readonly onSelect: () => void;
 }) {
   const btnText = selected
@@ -96,7 +118,9 @@ function OfferCard({
         <button type="button" className={styles.claimBtn} onClick={onSelect}>
           {btnText}
         </button>
-        {selected ? <ClaimDrawer offer={offer} isArabic={isArabic} /> : null}
+        {selected ? (
+          <ClaimDrawer offer={offer} isArabic={isArabic} outcome={outcome} pending={pending} />
+        ) : null}
       </div>
     </article>
   );
@@ -137,6 +161,39 @@ function PartnerJoinBanner({
   );
 }
 
+function CategoryTabs({
+  category,
+  isArabic,
+  onChange,
+}: {
+  readonly category: CategoryFilter;
+  readonly isArabic: boolean;
+  readonly onChange: (cat: CategoryFilter) => void;
+}) {
+  return (
+    <div
+      className={styles.filterBar}
+      role="tablist"
+      aria-label={isArabic ? "تصنيفات الشركاء" : "Categories"}
+    >
+      {CATEGORIES.map((cat) => (
+        <button
+          key={cat}
+          type="button"
+          role="tab"
+          aria-selected={category === cat}
+          className={category === cat ? styles.pillActive : styles.pill}
+          onClick={() => {
+            onChange(cat);
+          }}
+        >
+          {isArabic ? STORE_CATEGORY_LABELS[cat].ar : STORE_CATEGORY_LABELS[cat].en}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * متجر ومزايا مسار (`/store`): يعرض شراكات المطاعم والمكملات والاستشفاء والمقاهي
  * بتصنيفات فورية ومغناطيس تحويل لغير المشتركين.
@@ -154,30 +211,27 @@ export function PartnerStore({
 }) {
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [outcomes, setOutcomes] = useState<Readonly<Record<string, ClaimStorePerkOutcome>>>({});
+  const [pending, startTransition] = useTransition();
   const visible = category === "all" ? offers : offers.filter((o) => o.category === category);
+
+  function handleSelect(offer: StoreOfferCardItem): void {
+    if (selectedId === offer.id) {
+      setSelectedId(null);
+      return;
+    }
+    setSelectedId(offer.id);
+    if (offer.isLiveDb && outcomes[offer.id] === undefined) {
+      startTransition(async () => {
+        const res = await claimStorePerkAction(offer.id, isArabic);
+        setOutcomes((prev) => ({ ...prev, [offer.id]: res }));
+      });
+    }
+  }
 
   return (
     <div className={styles.wrap}>
-      <div
-        className={styles.filterBar}
-        role="tablist"
-        aria-label={isArabic ? "تصنيفات الشركاء" : "Categories"}
-      >
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            role="tab"
-            aria-selected={category === cat}
-            className={category === cat ? styles.pillActive : styles.pill}
-            onClick={() => {
-              setCategory(cat);
-            }}
-          >
-            {isArabic ? STORE_CATEGORY_LABELS[cat].ar : STORE_CATEGORY_LABELS[cat].en}
-          </button>
-        ))}
-      </div>
+      <CategoryTabs category={category} isArabic={isArabic} onChange={setCategory} />
       <div className={styles.grid}>
         {visible.map((offer) => (
           <OfferCard
@@ -185,8 +239,10 @@ export function PartnerStore({
             offer={offer}
             isArabic={isArabic}
             selected={selectedId === offer.id}
+            outcome={outcomes[offer.id] ?? null}
+            pending={pending && selectedId === offer.id}
             onSelect={() => {
-              setSelectedId((prev) => (prev === offer.id ? null : offer.id));
+              handleSelect(offer);
             }}
           />
         ))}

@@ -160,3 +160,49 @@
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
 }
+
+.authBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.35rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.authIntro {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.authInputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.authInputs .input {
+  width: 9.5rem;
+  min-height: 2.6rem;
+}
+
+.authInputs .submitBtn {
+  min-height: 2.6rem;
+  padding-inline: 1rem;
+}
+
+.signOutBtn {
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}

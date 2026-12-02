@@ -90,6 +90,7 @@ export function crumbLabels(dictionary: AdminDictionary): Record<string, string>
     [ADMIN_ROUTES.onlinePrograms]: nav.onlinePrograms,
     [ADMIN_ROUTES.onlineCases]: nav.onlineCases,
     [ADMIN_ROUTES.onlineEnrollments]: nav.onlineEnrollments,
+    [ADMIN_ROUTES.partners]: nav.partners,
     [ADMIN_ROUTES.staff]: nav.staff,
     [ADMIN_ROUTES.staffNew]: staffNew.title,
     [staffMemberPath("*")]: breadcrumbs.staffMember,

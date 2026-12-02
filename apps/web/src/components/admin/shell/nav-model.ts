@@ -41,6 +41,7 @@ export type NavKey =
   | "onlinePrograms"
   | "onlineCases"
   | "onlineEnrollments"
+  | "partners"
   | "staff"
   | "audit"
   | "integrations"
@@ -82,6 +83,12 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         key: "showcase",
         href: ADMIN_ROUTES.showcase,
         icon: "clock",
+        permission: "promotions.read",
+      },
+      {
+        key: "partners",
+        href: ADMIN_ROUTES.partners,
+        icon: "promotions",
         permission: "promotions.read",
       },
       {

@@ -105,6 +105,8 @@ export {
   PARTNER_CATEGORIES,
   computePartnerPeriodKey,
   isMemberEligibleForPerk,
+  parsePartnerCodesCsv,
+  partnerCategoryImageSrc,
   type EligibilityOutcome,
   type MemberPerkStatus,
   type OfferBenefitKind,

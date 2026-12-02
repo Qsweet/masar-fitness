@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PartnerStore } from "@/components/store/partner-store";
-import { curatedShowcaseOffers } from "@/components/store/store-showcase-data";
 import { ROUTES } from "@/config/routes";
 import { isLocale, localizedPath } from "@/i18n/locales";
+import { loadStoreOfferCards } from "@/server/store/queries";
 
 export async function generateMetadata({
   params,
@@ -26,6 +26,7 @@ export default async function StorePage({ params }: PageProps<"/[locale]/store">
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const isArabic = locale === "ar";
+  const offers = await loadStoreOfferCards(isArabic);
 
   return (
     <PageShell locale={locale} path="/store">
@@ -41,7 +42,7 @@ export default async function StorePage({ params }: PageProps<"/[locale]/store">
       />
       <section className="container section">
         <PartnerStore
-          offers={curatedShowcaseOffers(isArabic)}
+          offers={offers}
           isArabic={isArabic}
           membershipsHref={localizedPath(locale, ROUTES.memberships)}
           partnerPortalHref={localizedPath(locale, "/partner")}

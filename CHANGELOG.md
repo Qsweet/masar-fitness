@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.1.0] — 2026-12-02 (Partner Admin Console `/admin/partners`, CSV Code Uploader & Live DB Wiring for `/store` & `/partner`)
+
+### Added
+- **Admin Partner Management (`/admin/partners`):** Full CRUD for Saudi partners (`createPartnerAction`, `togglePartnerStatusAction`), exclusive offers (`createPartnerOfferAction`, `toggleOfferStatusAction`), and bulk CSV/paste unique-code uploader (`uploadOfferCodesAction` + `parsePartnerCodesCsv` into `partner_code_pool`), integrated into the Admin sidebar (`شركاء المتجر`) and guarded by `requireStaff`.
+- **Live DB Storefront & Claim Engine (`/store`):** `loadStoreOfferCards` automatically renders active DB partner offers with category studio photography (gracefully falling back to the 6 curated showcase cards when no partner offers exist yet), and `claimStorePerkAction` verifies membership eligibility and issues atomic unique codes (`FOR UPDATE SKIP LOCKED`) or single-use `MASAR-PERK-...` QR vouchers.
+- **Authenticated Partner Sales Portal (`/partner`):** Added HMAC-SHA256 `HttpOnly` partner session (`partner/session.ts`), `slug` + `PIN` sign-in (`signInPartnerAction`, `authenticatePartnerByPin`), live isolated GMV & redemptions (`loadPartnerPortalData`), and live PostgreSQL QR voucher redemption (`verifyPartnerVoucherAction`).
+
+---
+
 ## [3.0.1] — 2026-12-02 (Studio-Grade Partner Perk Photography in `/store`)
 
 ### Added

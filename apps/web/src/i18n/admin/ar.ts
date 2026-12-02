@@ -35,6 +35,7 @@ export const adminAr = {
     onlinePrograms: "برامج عَزْم",
     onlineCases: "تذاكر المدرب",
     onlineEnrollments: "مشتركو عَزْم",
+    partners: "شركاء المتجر",
     staff: "الموظفون",
     audit: "سجل التدقيق",
     integrations: integrationsAr.nav,

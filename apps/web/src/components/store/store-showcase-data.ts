@@ -13,6 +13,7 @@ export interface StoreOfferCardItem {
   readonly eligibilityLabel: string;
   readonly sampleCode: string;
   readonly isFreeGift: boolean;
+  readonly isLiveDb?: boolean;
 }
 
 export const STORE_CATEGORY_LABELS: Readonly<

@@ -49,6 +49,7 @@ export const ADMIN_ROUTES = {
   onlinePrograms: `${ADMIN_PATH}/online/programs`,
   onlineCases: `${ADMIN_PATH}/online/cases`,
   onlineEnrollments: `${ADMIN_PATH}/online/enrollments`,
+  partners: `${ADMIN_PATH}/partners`,
 } as const;
 
 /** صفحة منصة ربط واحدة (‎/admin/integrations/meta‎). */

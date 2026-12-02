@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.8.0] — 2026-12-02 (Equinox × Apple Wallet Member Portal Redesign — `/account`)
+
+### Changed
+- **Executive Member Cockpit (`/account` — `member-portal.tsx`, `member-portal.module.css`, `member-wallet-card.module.css`):** Replaced the flat vertical stack and awkward sidebar with a full-width Executive Identity Header (gold monogram avatar, masked phone, inline preview pill, direct **`عَزْم`** portal shortcut), horizontal segmented glass Nav Dock, asymmetric 2-column Luxury Bento Hero combining a Black-Titanium VIP Membership + integrated **Digital QR Gate Pass** side-by-side with the **Obsidian-Gold Masar Wallet Card**, and a 3-column interactive Command Deck.
+
+---
+
 ## [2.7.0] — 2026-12-02 (Customer OTP Auth & Closed-Loop Wallet Ledger Foundation — Migration #38)
 
 ### Added

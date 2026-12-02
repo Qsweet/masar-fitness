@@ -1,0 +1,52 @@
+"use client";
+
+import { buttonClass } from "@/components/ui/button-link";
+import { Icon } from "@/components/ui/icon";
+import type { Dictionary } from "@/i18n/dictionaries";
+import { fill } from "@/i18n/fill";
+import type { Locale } from "@/i18n/locales";
+import styles from "./member-portal.module.css";
+
+interface PortalHeaderProps {
+  readonly locale: Locale;
+  readonly copy: Dictionary["memberPortal"];
+  readonly displayName: string;
+  readonly maskedPhone: string;
+  readonly onLogout: () => void;
+}
+
+/** شريط الهوية التنفيذي العلوي لصفحة حسابي: الأفاتار الذهبي، الجوال المقنّع، اختصار عَزْم، وتسجيل الخروج. */
+export function PortalHeader({
+  locale,
+  copy,
+  displayName,
+  maskedPhone,
+  onLogout,
+}: PortalHeaderProps) {
+  const initial = displayName.trim().charAt(0) || "م";
+  return (
+    <header className={styles.identityBar}>
+      <div className={styles.identityMain}>
+        <span className={styles.avatar} aria-hidden="true">
+          {initial}
+        </span>
+        <div className={styles.identityMeta}>
+          <h2 className={styles.greeting}>{fill(copy.greeting, { name: displayName })}</h2>
+          <div className={styles.metaRow}>
+            <span dir="ltr">{maskedPhone}</span>
+            <span className={styles.previewPill}>{copy.previewBadge}</span>
+          </div>
+        </div>
+      </div>
+      <div className={styles.identityActions}>
+        <a href="/online" className={styles.azmShortcut}>
+          <span>{locale === "ar" ? "بوابة عَزْم" : "AZM Portal"}</span>
+          <Icon name="arrow" />
+        </a>
+        <button type="button" className={buttonClass("outline")} onClick={onLogout}>
+          {copy.logout}
+        </button>
+      </div>
+    </header>
+  );
+}

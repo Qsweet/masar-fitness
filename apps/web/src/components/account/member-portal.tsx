@@ -11,6 +11,7 @@ import type { MemberOrderRow, MemberSnapshot } from "@/server/account/lookup";
 import { LoginGate } from "./login-gate";
 import { MemberQrPass } from "./member-qr-pass";
 import { MemberWalletCard } from "./member-wallet-card";
+import { PortalHeader } from "./portal-header";
 import styles from "./member-portal.module.css";
 
 type PortalTab = "overview" | "program" | "bookings" | "metrics" | "coach" | "settings";
@@ -77,9 +78,13 @@ function QuickActions({
             onSelectTab(tile.target);
           }}
         >
-          <Icon name={tile.icon} />
-          <span className={styles.quickTitle}>{tile.title}</span>
-          <span className={styles.quickSub}>{tile.sub}</span>
+          <span className={styles.quickIconWell} aria-hidden="true">
+            <Icon name={tile.icon} />
+          </span>
+          <div className={styles.quickCopy}>
+            <span className={styles.quickTitle}>{tile.title}</span>
+            <span className={styles.quickSub}>{tile.sub}</span>
+          </div>
         </button>
       ))}
     </div>
@@ -103,36 +108,41 @@ function OverviewPanel({
   const isArabic = /[\u0600-\u06FF]/u.test(copy.currentMembership);
   return (
     <>
-      <div className={styles.membershipCard}>
-        <div className={styles.membershipHead}>
-          <div>
-            <p className={styles.membershipLabel}>{copy.currentMembership}</p>
-            <h3 className={styles.membershipName}>{planTitle}</h3>
+      <div className={styles.bentoHero}>
+        <div className={styles.membershipCard}>
+          <div className={styles.membershipHead}>
+            <div>
+              <p className={styles.membershipLabel}>{copy.currentMembership}</p>
+              <h3 className={styles.membershipName}>{planTitle}</h3>
+            </div>
+            <span className={styles.daysBadge}>
+              <i className={styles.liveDot} aria-hidden="true" />
+              {fill(copy.daysRemaining, { days: String(days) })}
+            </span>
           </div>
-          <span className={styles.daysBadge}>
-            {fill(copy.daysRemaining, { days: String(days) })}
-          </span>
-        </div>
-        {member.membership === null ? null : (
-          <div className={styles.datesRow} dir="ltr">
-            <span>{member.membership.startsOn}</span>
-            <span>→</span>
-            <span>{member.membership.endsOn}</span>
+          <div className={styles.progressBlock}>
+            {member.membership === null ? null : (
+              <div className={styles.datesRow} dir="ltr">
+                <span>{member.membership.startsOn}</span>
+                <span>→</span>
+                <span>{member.membership.endsOn}</span>
+              </div>
+            )}
+            <div className={styles.progressTrack} aria-hidden="true">
+              <div className={styles.progressFill} />
+            </div>
           </div>
-        )}
-        <div className={styles.progressTrack} aria-hidden="true">
-          <div className={styles.progressFill} />
+          {member.membership === null ? null : (
+            <MemberQrPass
+              code={`MASAR:${passCode}`}
+              memberName={member.customerName}
+              expiresOn={member.membership.endsOn}
+              isArabic={isArabic}
+            />
+          )}
         </div>
+        <MemberWalletCard wallet={member.wallet} isArabic={isArabic} />
       </div>
-      {member.membership === null ? null : (
-        <MemberQrPass
-          code={`MASAR:${passCode}`}
-          memberName={member.customerName}
-          expiresOn={member.membership.endsOn}
-          isArabic={isArabic}
-        />
-      )}
-      <MemberWalletCard wallet={member.wallet} isArabic={isArabic} />
       <QuickActions copy={copy} onSelectTab={onSelectTab} />
     </>
   );
@@ -205,7 +215,7 @@ function DetailPanel({
   );
 }
 
-function PortalSidebar({
+function PortalNavDock({
   copy,
   tab,
   onSelect,
@@ -215,7 +225,7 @@ function PortalSidebar({
   readonly onSelect: (next: PortalTab) => void;
 }) {
   return (
-    <nav className={styles.sidebar} aria-label={copy.title}>
+    <nav className={styles.navDock} aria-label={copy.title}>
       {NAV_ITEMS.map((item) => (
         <button
           key={item.key}
@@ -255,21 +265,17 @@ export function MemberPortal(props: MemberPortalProps) {
 
   return (
     <div className={styles.shell}>
-      <PortalSidebar copy={copy} tab={tab} onSelect={setTab} />
+      <PortalHeader
+        locale={props.locale}
+        copy={copy}
+        displayName={displayName}
+        maskedPhone={member.maskedPhone}
+        onLogout={() => {
+          setMember(null);
+        }}
+      />
+      <PortalNavDock copy={copy} tab={tab} onSelect={setTab} />
       <div className={styles.main}>
-        <div className={styles.topBar}>
-          <h2 className={styles.greeting}>{fill(copy.greeting, { name: displayName })}</h2>
-          <button
-            type="button"
-            className={buttonClass("outline")}
-            onClick={() => {
-              setMember(null);
-            }}
-          >
-            {copy.logout}
-          </button>
-        </div>
-        <p className={styles.previewBanner}>{copy.previewBadge}</p>
         {tab === "overview" ? (
           <OverviewPanel
             copy={copy}

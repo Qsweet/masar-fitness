@@ -1,10 +1,17 @@
-/* خطوات الاشتراك في صف واحد: دائرة برقم الخطوة وتسميتها، وخط مضمار متقطع بين الخطوات. */
+/* خطوات الاشتراك في شريط زجاجي مصقول: دائرة برقم الخطوة وتسميتها، وخط مضمار متقطع بين الخطوات. */
 .steps {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 0;
-  margin-top: 1.5rem;
+  gap: 0.65rem 0;
+  margin-top: 1.35rem;
+  padding: 0.6rem 1.05rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    var(--shadow-sm);
   font-size: 0.875rem;
   font-weight: var(--weight-strong);
 }
@@ -18,18 +25,18 @@
 
 .step + .step::before {
   content: "";
-  width: clamp(1.25rem, 4vw, 3rem);
+  width: clamp(1.25rem, 3.5vw, 2.5rem);
   height: 2px;
-  margin-inline: 0.75rem;
+  margin-inline: 0.65rem;
   background: var(--track-dash) 0 0 / calc(var(--dash) + var(--dash-gap)) 2px repeat-x;
-  opacity: 0.5;
+  opacity: 0.55;
 }
 
 .dot {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 1.95rem;
+  height: 1.95rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
   font-style: var(--slant);
@@ -42,15 +49,16 @@
 .done .dot {
   border-color: var(--yellow-line);
   background: var(--yellow-soft);
-  color: var(--yellow);
+  color: var(--accent-fg);
 }
 
 .current {
-  color: var(--yellow);
+  color: var(--accent-fg);
 }
 
 .current .dot {
   border-color: var(--yellow);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
+  box-shadow: 0 0 14px -2px rgb(245 197 24 / 65%);
 }

@@ -5,12 +5,12 @@
 .layout {
   display: grid;
   gap: 1.5rem;
-  padding-block: var(--section-space);
+  padding-block: clamp(1.75rem, 3.5vw, 3rem) var(--section-space);
 }
 
 .forms {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.35rem;
   min-width: 0;
 }
 

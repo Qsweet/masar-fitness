@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.9.0] — 2026-12-02 (Stripe × Apple Luxury Checkout Polish — `/checkout/[slug]`)
+
+### Changed
+- **Checkout Visual & Conversion Architecture (`checkout/[slug]/page.module.css`, `checkout-steps.module.css`, `quote-summary.module.css`, `payment-method-picker.module.css`, `fields.module.css`):** Upgraded the checkout flow with a sculpted glass Stepper Rail (glowing active step dot), Sticky Obsidian-Gold Executive Receipt Card with top horizon glow & specular hairline, layered tactile Payment Method cards with hover lift, and luminous focus-ring inputs with tighter above-the-fold layout balance.
+
+---
+
 ## [2.8.0] — 2026-12-02 (Equinox × Apple Wallet Member Portal Redesign — `/account`)
 
 ### Changed

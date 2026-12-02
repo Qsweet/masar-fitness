@@ -1,0 +1,188 @@
+"use client";
+
+import { useState } from "react";
+import type { PartnerCategory } from "@masar/domain";
+import { buttonClass } from "@/components/ui/button-link";
+import { STORE_CATEGORY_LABELS, type StoreOfferCardItem } from "./store-showcase-data";
+import styles from "./partner-store.module.css";
+
+type CategoryFilter = "all" | PartnerCategory;
+
+const CATEGORIES: readonly CategoryFilter[] = [
+  "all",
+  "meals",
+  "nutrition",
+  "recovery",
+  "coffee",
+  "labs",
+  "apparel",
+];
+
+function ClaimDrawer({
+  offer,
+  isArabic,
+}: {
+  readonly offer: StoreOfferCardItem;
+  readonly isArabic: boolean;
+}) {
+  const isQr = offer.redemptionMode === "qr_voucher";
+  const label = isQr
+    ? isArabic
+      ? "قسيمة فرع فورية (QR للأعضاء النشطين)"
+      : "In-Store QR Voucher (Active Members)"
+    : isArabic
+      ? "كود الخصم الحصري للأعضاء النشطين"
+      : "Exclusive Active Member Code";
+  return (
+    <div className={styles.claimDrawer}>
+      <span className={styles.drawerLabel}>{label}</span>
+      <code className={styles.codeBox} dir="ltr">
+        {offer.sampleCode}
+      </code>
+      <p className={styles.drawerNote}>
+        {isArabic
+          ? "تُفتح الأكواد الحقيقية وقسائم QR الحية تلقائيًا عند تسجيل الدخول بعضوية مسار الأبطال أو عَزْم."
+          : "Live codes and single-use QR vouchers unlock automatically with an active Masar or AZM membership."}
+      </p>
+    </div>
+  );
+}
+
+function OfferCard({
+  offer,
+  isArabic,
+  selected,
+  onSelect,
+}: {
+  readonly offer: StoreOfferCardItem;
+  readonly isArabic: boolean;
+  readonly selected: boolean;
+  readonly onSelect: () => void;
+}) {
+  const btnText = selected
+    ? isArabic
+      ? "إخفاء التفاصيل"
+      : "Hide Details"
+    : isArabic
+      ? "احصل على الميزة"
+      : "Claim Perk";
+  return (
+    <article className={selected ? styles.cardActive : styles.card}>
+      <div className={styles.cardTop}>
+        <span className={offer.isFreeGift ? styles.badgeFree : styles.badgeGold}>
+          {offer.benefitLabel}
+        </span>
+        <span className={styles.eligTag}>{offer.eligibilityLabel}</span>
+      </div>
+      <div className={styles.cardBody}>
+        <span className={styles.partnerName}>
+          {offer.partnerName} · {offer.city}
+        </span>
+        <h3 className={styles.cardTitle}>{offer.title}</h3>
+        <p className={styles.cardSub}>{offer.subtitle}</p>
+      </div>
+      <button type="button" className={styles.claimBtn} onClick={onSelect}>
+        {btnText}
+      </button>
+      {selected ? <ClaimDrawer offer={offer} isArabic={isArabic} /> : null}
+    </article>
+  );
+}
+
+function PartnerJoinBanner({
+  isArabic,
+  membershipsHref,
+  partnerPortalHref,
+}: {
+  readonly isArabic: boolean;
+  readonly membershipsHref: string;
+  readonly partnerPortalHref: string;
+}) {
+  return (
+    <aside className={styles.partnerBanner}>
+      <div>
+        <h3>
+          {isArabic
+            ? "هل تمثّل مطعمًا صحيًا أو متجرًا أو عيادة في السعودية؟"
+            : "Represent a healthy restaurant, clinic, or sports brand in KSA?"}
+        </h3>
+        <p>
+          {isArabic
+            ? "انضم لشبكة شركاء مسار الأبطال وتابع مبيعات وزيارات الأعضاء لحظة بلحظة من بوابة الشركاء."
+            : "Join Masar Partner Network and track real member redemptions and GMV live."}
+        </p>
+      </div>
+      <div className={styles.bannerActions}>
+        <a href={membershipsHref} className={buttonClass("primary")}>
+          {isArabic ? "اشترك لفتح كل المزايا" : "Join to Unlock All Perks"}
+        </a>
+        <a href={partnerPortalHref} className={buttonClass("outline")}>
+          {isArabic ? "بوابة الشركاء" : "Partner Portal"}
+        </a>
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * متجر ومزايا مسار (`/store`): يعرض شراكات المطاعم والمكملات والاستشفاء والمقاهي
+ * بتصنيفات فورية ومغناطيس تحويل لغير المشتركين.
+ */
+export function PartnerStore({
+  offers,
+  isArabic,
+  membershipsHref,
+  partnerPortalHref,
+}: {
+  readonly offers: readonly StoreOfferCardItem[];
+  readonly isArabic: boolean;
+  readonly membershipsHref: string;
+  readonly partnerPortalHref: string;
+}) {
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const visible = category === "all" ? offers : offers.filter((o) => o.category === category);
+
+  return (
+    <div className={styles.wrap}>
+      <div
+        className={styles.filterBar}
+        role="tablist"
+        aria-label={isArabic ? "تصنيفات الشركاء" : "Categories"}
+      >
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            role="tab"
+            aria-selected={category === cat}
+            className={category === cat ? styles.pillActive : styles.pill}
+            onClick={() => {
+              setCategory(cat);
+            }}
+          >
+            {isArabic ? STORE_CATEGORY_LABELS[cat].ar : STORE_CATEGORY_LABELS[cat].en}
+          </button>
+        ))}
+      </div>
+      <div className={styles.grid}>
+        {visible.map((offer) => (
+          <OfferCard
+            key={offer.id}
+            offer={offer}
+            isArabic={isArabic}
+            selected={selectedId === offer.id}
+            onSelect={() => {
+              setSelectedId((prev) => (prev === offer.id ? null : offer.id));
+            }}
+          />
+        ))}
+      </div>
+      <PartnerJoinBanner
+        isArabic={isArabic}
+        membershipsHref={membershipsHref}
+        partnerPortalHref={partnerPortalHref}
+      />
+    </div>
+  );
+}

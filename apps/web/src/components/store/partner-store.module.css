@@ -1,0 +1,231 @@
+.wrap {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pill,
+.pillActive {
+  min-height: 2.65rem;
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+  transition:
+    background var(--press) var(--ease),
+    border-color var(--press) var(--ease),
+    color var(--press) var(--ease);
+}
+
+.pill {
+  border: 1px solid var(--line-hover);
+  background: var(--card);
+  color: var(--muted);
+}
+
+.pill:hover {
+  border-color: var(--yellow-line);
+  color: var(--white);
+}
+
+.pillActive {
+  border: 1px solid var(--yellow);
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (width >= 44rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 68rem) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.card,
+.cardActive {
+  display: grid;
+  align-content: space-between;
+  gap: 1rem;
+  padding: 1.45rem;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  transition:
+    border-color 200ms var(--ease),
+    transform 200ms var(--ease);
+}
+
+.card {
+  border: 1px solid var(--line);
+}
+
+.card:hover {
+  border-color: var(--yellow-line);
+  transform: translateY(-2px);
+}
+
+.cardActive {
+  border: 1px solid var(--yellow);
+  background:
+    radial-gradient(circle at 90% 0%, rgb(245 197 24 / 12%) 0%, transparent 48%), var(--card);
+}
+
+.cardTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.badgeGold,
+.badgeFree {
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
+}
+
+.badgeGold {
+  border: 1px solid var(--yellow-line);
+  background: var(--yellow-soft);
+  color: var(--accent-fg);
+}
+
+.badgeFree {
+  border: 1px solid rgb(56 189 248 / 45%);
+  background: rgb(56 189 248 / 14%);
+  color: #38bdf8;
+}
+
+.eligTag {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.cardBody {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.partnerName {
+  color: var(--accent-fg);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
+.cardTitle {
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 1.1rem;
+  font-weight: var(--weight-heading);
+  line-height: 1.4;
+}
+
+.cardSub {
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+
+.claimBtn {
+  min-height: 2.75rem;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+  color: var(--white);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.claimBtn:hover {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.claimDrawer {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  border: 1px dashed var(--yellow-line);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+}
+
+.drawerLabel {
+  color: var(--accent-fg);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.codeBox {
+  display: block;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+  color: var(--white);
+  font-size: 1rem;
+  font-weight: var(--weight-heading);
+  text-align: center;
+}
+
+.drawerNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.partnerBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.65rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 12% 0%, rgb(245 197 24 / 10%) 0%, transparent 48%), var(--card);
+}
+
+.partnerBanner h3 {
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 1.15rem;
+  font-weight: var(--weight-heading);
+}
+
+.partnerBanner p {
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

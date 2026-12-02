@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.0.0] — 2026-12-02 (Masar Partner Perks Store `/store`, Partner Sales Portal `/partner` & Migration #39)
+
+### Added
+- **Engineering ADR-008 ([docs/engineering/MASAR_PARTNER_STORE_ADR.md](docs/engineering/MASAR_PARTNER_STORE_ADR.md)):** Full architecture for Masar Partner Perks, GMV tracking, and Prepaid Voucher readiness.
+- **Database Migration `#39` (`20261218090000_masar_partner_store`):** Added `partners`, `partner_offers`, `partner_code_pool`, and `partner_redemptions` with quota uniqueness (`offer_id, customer_id, period_key`) and GMV reporting (`reported_order_minor`).
+- **Pure Partner Eligibility Engine (`packages/domain/src/partners/perks.ts`, `perks.test.ts`):** Deterministic eligibility checks (`any_active_member`, `active_club_member`, `active_azm_member`, `vip_annual`) and ISO weekly/monthly quota keys.
+- **Transactional Partner DB Adapters (`packages/db/src/partners/store.ts`):** Atomic `FOR UPDATE SKIP LOCKED` unique-code claims, single-use SHA-256 QR voucher redemption, and isolated partner GMV metrics.
+- **Masar Store (`/store`) & Partner Portal (`/partner`):** Luxury category-filtered partner perks storefront (`components/store/partner-store.tsx`), header navigation link (`المتجر`), and Partner Sales & Cashier QR Verification portal (`components/partner/partner-portal.tsx`).
+
+---
+
 ## [2.9.2] — 2026-12-02 (Checkout Typographic Harmony & Input Baseline Alignment)
 
 ### Fixed

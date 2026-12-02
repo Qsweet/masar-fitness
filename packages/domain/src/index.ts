@@ -97,3 +97,20 @@ export {
   type WalletDebitPlan,
   type WalletEntryKind,
 } from "./wallet/wallet";
+export {
+  OFFER_BENEFIT_KINDS,
+  OFFER_ELIGIBILITY_TIERS,
+  OFFER_QUOTA_PERIODS,
+  OFFER_REDEMPTION_MODES,
+  PARTNER_CATEGORIES,
+  computePartnerPeriodKey,
+  isMemberEligibleForPerk,
+  type EligibilityOutcome,
+  type MemberPerkStatus,
+  type OfferBenefitKind,
+  type OfferEligibilityTier,
+  type OfferQuotaPeriod,
+  type OfferRedemptionMode,
+  type PartnerCategory,
+  type PerkOfferFacts,
+} from "./partners/perks";

@@ -34,6 +34,14 @@ export {
   type WalletEntryView,
   type WalletSummaryView,
 } from "./wallet/ledger";
+export {
+  claimPartnerOffer,
+  readPartnerDashboardMetrics,
+  redeemPartnerVoucher,
+  type ClaimPartnerOfferInput,
+  type ClaimedPartnerPerk,
+  type PartnerDashboardMetrics,
+} from "./partners/store";
 export { ensureTransaction, inTransaction } from "./commerce/transaction";
 export type { Tx } from "./commerce/transaction";
 export { Prisma } from "./generated/prisma/client";

@@ -39,6 +39,7 @@ model Club {
   walletTopups         WalletTopup[]
   customerOtpChallenges CustomerOtpChallenge[]
   customerSessions     CustomerSession[]
+  partners             Partner[]
   auditLogs            AuditLog[]
   paymentAttempts      PaymentAttempt[]
   paymentIncidents     PaymentIncident[]
@@ -275,6 +276,7 @@ model Customer {
   walletAccount      WalletAccount?
   walletTopups       WalletTopup[]
   sessions           CustomerSession[]
+  partnerRedemptions PartnerRedemption[]
 
   @@unique([clubId, phoneE164])
   @@map("customers")
@@ -1566,4 +1568,96 @@ model WalletTopup {
   @@unique([provider, providerPaymentId])
   @@index([walletId, createdAt(sort: Desc)], map: "wallet_topups_wallet_created_idx")
   @@map("wallet_topups")
+}
+
+/// شريك تجاري في متجر ومزايا مسار (مطعم صحي، عيادة استشفاء، متجر مكملات، مقهى، ملابس رياضية).
+model Partner {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  clubId          String   @map("club_id") @db.Uuid
+  slug            String
+  nameAr          String   @map("name_ar")
+  nameEn          String   @map("name_en")
+  category        String
+  cityAr          String   @default("الرياض") @map("city_ar")
+  cityEn          String   @default("Riyadh") @map("city_en")
+  websiteUrl      String?  @map("website_url")
+  portalPinDigest String?  @map("portal_pin_digest") @db.Char(64)
+  commissionBps   Int      @default(0) @map("commission_bps")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  club   Club           @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  offers PartnerOffer[]
+
+  @@unique([clubId, slug])
+  @@index([clubId, active, category], map: "partners_club_active_category_idx")
+  @@map("partners")
+}
+
+/// عرض أو خصم أو منتج مجاني حصري لأعضاء مسار الأبطال وعَزْم.
+model PartnerOffer {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  partnerId             String    @map("partner_id") @db.Uuid
+  titleAr               String    @map("title_ar")
+  titleEn               String    @map("title_en")
+  subtitleAr            String    @map("subtitle_ar")
+  subtitleEn            String    @map("subtitle_en")
+  benefitKind           String    @map("benefit_kind")
+  benefitLabelAr        String    @map("benefit_label_ar")
+  benefitLabelEn        String    @map("benefit_label_en")
+  redemptionMode        String    @map("redemption_mode")
+  sharedCode            String?   @map("shared_code")
+  eligibilityTier       String    @default("any_active_member") @map("eligibility_tier")
+  quotaPeriod           String    @default("monthly") @map("quota_period")
+  maxRedemptions        Int?      @map("max_redemptions")
+  estimatedSavingsMinor Int       @default(0) @map("estimated_savings_minor")
+  startsAt              DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  endsAt                DateTime? @map("ends_at") @db.Timestamptz(3)
+  active                Boolean   @default(true)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  partner     Partner             @relation(fields: [partnerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  codePool    PartnerCodePool[]
+  redemptions PartnerRedemption[]
+
+  @@index([partnerId, active], map: "partner_offers_partner_active_idx")
+  @@map("partner_offers")
+}
+
+/// مخزون الأكواد الفريدة أحادية الاستخدام المرفوعة من الشريك (`FOR UPDATE SKIP LOCKED`).
+model PartnerCodePool {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  offerId             String    @map("offer_id") @db.Uuid
+  code                String
+  claimedByCustomerId String?   @map("claimed_by_customer_id") @db.Uuid
+  claimedAt           DateTime? @map("claimed_at") @db.Timestamptz(3)
+
+  offer PartnerOffer @relation(fields: [offerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([offerId, code])
+  @@index([offerId, claimedAt], map: "partner_code_pool_available_idx")
+  @@map("partner_code_pool")
+}
+
+/// سجل استفادة العضو من عرض الشريك + قسيمة QR + قيمة المبيعة المبلَّغة من الشريك (`GMV`).
+model PartnerRedemption {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  offerId            String    @map("offer_id") @db.Uuid
+  customerId         String    @map("customer_id") @db.Uuid
+  periodKey          String    @map("period_key")
+  codeIssued         String?   @map("code_issued")
+  qrTokenDigest      String?   @unique @map("qr_token_digest") @db.Char(64)
+  reportedOrderMinor Int?      @map("reported_order_minor")
+  status             String    @default("claimed")
+  claimedAt          DateTime  @default(now()) @map("claimed_at") @db.Timestamptz(3)
+  redeemedAt         DateTime? @map("redeemed_at") @db.Timestamptz(3)
+
+  offer    PartnerOffer @relation(fields: [offerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customer Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([offerId, customerId, periodKey])
+  @@index([offerId, status, claimedAt(sort: Desc)], map: "partner_redemptions_offer_status_idx")
+  @@map("partner_redemptions")
 }

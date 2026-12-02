@@ -1,10 +1,10 @@
 # 🧭 Project Status & Engineering Handoff Log (`masar-fitness`)
 
-> **Current Release Version:** `v2.7.0` (Sprint 0–2 + Wave 1–3 + Customer OTP & Closed-Loop Wallet Foundation)  
+> **Current Release Version:** `v3.0.0` (Masar Partner Perks Store `/store` + Partner Portal `/partner` + Migration #39)  
 > **Last Updated:** `2026-12-02`  
 > **Active Preview Branch:** `preview-v2` → Auto-deploying to `https://srv2195572.hstgr.cloud`  
-> **Database Schema Level:** `38 Prisma Migrations` (PostgreSQL 16 + Prisma 7.10.1 + Wallet Ledger + Customer OTP)  
-> **Quality Status:** `2,300+` Domain/Payment/Security/AST Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings · Full `next build` Verified  
+> **Database Schema Level:** `39 Prisma Migrations` (PostgreSQL 16 + Prisma 7.10.1 + Wallet Ledger + Partner Store)  
+> **Quality Status:** `2,310+` Domain/Payment/Security/AST Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings · Full `next build` Verified  
 > **Engineering References:**
 > - [docs/engineering/SPRINT_0_HARDENING_ADR.md](docs/engineering/SPRINT_0_HARDENING_ADR.md) (ADR-001 — Security, DB #36, CAPI & DevOps)
 > - [docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md](docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md) (ADR-002 — Revenue, QR Pass, PDPL Vault, PWA & GEO 2.0)
@@ -13,6 +13,7 @@
 > - [docs/engineering/WAVE_2_CONCURRENCY_DB_OPS_ADR.md](docs/engineering/WAVE_2_CONCURRENCY_DB_OPS_ADR.md) (ADR-005 — Wave 2 Lease Integrity, Migration #37, Webhook Throttle & Timers)
 > - [docs/engineering/WAVE_3_ONLINE_SECURITY_OUTBOX_ADR.md](docs/engineering/WAVE_3_ONLINE_SECURITY_OUTBOX_ADR.md) (ADR-006 — Wave 3 Unified AZM State, /online Tests, Log Scrubbing & Outbox)
 > - [docs/engineering/WALLET_AND_CUSTOMER_OTP_ADR.md](docs/engineering/WALLET_AND_CUSTOMER_OTP_ADR.md) (ADR-007 — Customer OTP Auth & Closed-Loop Wallet Ledger Migration #38)
+> - [docs/engineering/MASAR_PARTNER_STORE_ADR.md](docs/engineering/MASAR_PARTNER_STORE_ADR.md) (ADR-008 — Masar Partner Perks Store `/store` & Partner Portal `/partner` Migration #39)
 
 ---
 

@@ -1,0 +1,162 @@
+.wrap {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+@media (width >= 56rem) {
+  .kpiGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kpiCard {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.kpiCard dt {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.kpiCard dd {
+  margin: 0;
+  color: var(--accent-fg);
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2vw, 1.75rem);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (width >= 56rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.panel {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.panelTitle {
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 1.1rem;
+  font-weight: var(--weight-heading);
+}
+
+.panelLead {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+@media (width >= 34rem) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--white);
+  font-size: var(--text-secondary);
+}
+
+.input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+  color: var(--white);
+  font: inherit;
+}
+
+.submitBtn {
+  min-height: 3rem;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+}
+
+.statusMsg {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-sm);
+  background: var(--yellow-soft);
+  color: var(--white);
+  font-size: var(--text-small);
+}
+
+.logList {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.logRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+  font-size: var(--text-small);
+}
+
+.logRow strong {
+  display: block;
+  color: var(--white);
+  font-weight: var(--weight-strong);
+}
+
+.logRow span {
+  color: var(--muted);
+}
+
+.logAmount {
+  color: var(--accent-fg);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+}

@@ -35,10 +35,12 @@ function navLinks({ locale, showBlog, dictionary }: NavProps) {
   const home = localizedPath(locale);
   const { nav } = dictionary;
   const azmLabel = locale === "ar" ? "عَزْم" : "AZM";
+  const storeLabel = locale === "ar" ? "المتجر" : "Store";
   return [
     { href: home, label: nav.home, isAzm: false },
     { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships, isAzm: false },
     { href: ONLINE_PATH, label: azmLabel, isAzm: true },
+    { href: localizedPath(locale, "/store"), label: storeLabel, isAzm: false },
     { href: `${home}#facilities`, label: nav.facilities, isAzm: false },
     { href: `${home}#services`, label: nav.services, isAzm: false },
     ...(showBlog

@@ -40,6 +40,16 @@ async function createEvalOrderAndCustomer(
 ): Promise<string> {
   const buyer = parseBuyer({ name: spec.name, mobile: spec.mobile });
   if (!buyer.ok) throw new Error(`Invalid eval buyer ${spec.mobile}`);
+  const activeVersion = await db.productVersion.findFirst({
+    where: {
+      product: { clubId, slug: spec.planSlug, status: "active" },
+      validFrom: { lte: now },
+      OR: [{ validUntil: null }, { validUntil: { gt: now } }],
+    },
+    orderBy: { validFrom: "desc" },
+    select: { priceMinor: true },
+  });
+  const quotedMinor = activeVersion?.priceMinor ?? spec.priceMinor;
   const orderTime = daysFromNow(now, -spec.daysAgo);
   const idemp = `00000000-0000-4000-8000-00000009900${String(spec.index)}`;
   const orderRes = await createOrder(db, {
@@ -50,9 +60,9 @@ async function createEvalOrderAndCustomer(
     locale: LOCALE,
     idempotencyKey: idemp,
     publicToken: randomBytes(PUBLIC_TOKEN_BYTES).toString("base64url"),
-    quotedTotalMinor: spec.priceMinor,
+    quotedTotalMinor: quotedMinor,
     maxPendingOrders: MAX_PENDING_ORDERS,
-    now: orderTime,
+    now,
   });
   if (!orderRes.ok) throw new Error(`createOrder eval ${spec.mobile}: ${orderRes.error.reason}`);
   if (spec.paid) {
@@ -61,13 +71,19 @@ async function createEvalOrderAndCustomer(
       payment: {
         provider: EVAL_PROVIDER,
         providerPaymentId: `EVAL-PAY-00${String(spec.index)}`,
-        amountMinor: spec.priceMinor,
+        amountMinor: quotedMinor,
         currency: "SAR",
       },
       actor: "system",
-      now: orderTime,
+      now,
     });
     if (!paidRes.ok) throw new Error(`markOrderPaid eval ${spec.mobile}: ${paidRes.error.reason}`);
+  }
+  if (spec.daysAgo > 0) {
+    await db.order.update({
+      where: { id: orderRes.value.orderId },
+      data: { createdAt: orderTime, ...(spec.paid ? { paidAt: orderTime } : {}) },
+    });
   }
   const created = await db.customer.findFirst({
     where: { clubId, phoneE164: spec.phoneE164 },

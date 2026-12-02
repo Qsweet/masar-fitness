@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.9.2] — 2026-12-02 (Checkout Typographic Harmony & Input Baseline Alignment)
+
+### Fixed
+- **Checkout Input Baseline & Typography (`details-form.tsx`, `fields.module.css`, `payment-method-picker.module.css`):** Moved field hint text below `<input>` so the 2-column Name & Mobile inputs align on the exact same horizontal baseline; harmonized step headings (`1.0625rem` IBM Plex Sans Arabic semi-bold), field labels (`0.9375rem`), hints (`0.875rem`), and inline confirmation total (`1.35rem`) to eliminate oversized/mismatched weights.
+
+---
+
 ## [2.9.1] — 2026-12-02 (iOS Safari / Mobile Viewport Horizontal Lock & `/account` 3×2 Mobile Nav Grid)
 
 ### Fixed

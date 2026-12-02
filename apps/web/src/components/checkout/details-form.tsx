@@ -123,12 +123,12 @@ function Field({ field, label, hint, state, dictionary, children }: FieldProps) 
       <label htmlFor={FIELD_IDS[field]} className={styles.label}>
         {label}
       </label>
+      {children}
       {hint === undefined ? null : (
         <p id={hint.id} className={styles.hint}>
           {hint.text}
         </p>
       )}
-      {children}
       {reason === undefined ? null : (
         <p id={errorId(field)} className={styles.error}>
           {errorText(reason, dictionary)}

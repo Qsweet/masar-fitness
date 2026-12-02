@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.9.1] — 2026-12-02 (iOS Safari / Mobile Viewport Horizontal Lock & `/account` 3×2 Mobile Nav Grid)
+
+### Fixed
+- **iOS Safari & Android Horizontal Wobble Lock (`globals.css`):** Enforced `max-width: 100%`, `overflow-x: clip`, `overscroll-behavior-x: none` on `html` & `body`, `touch-action: pan-y` on `body`, and `overflow-x: clip` on `main` to permanently eliminate horizontal touch rubber-banding on real phones.
+- **`/account` Mobile Nav Grid (`member-portal.module.css`):** Converted `.navDock` to a clean `3×2` grid below `44rem`, eliminating the `-12px` horizontal overflow on `375px` viewports (`0` overflowing elements across `/`, `/online`, `/checkout/one-year`, and `/account`).
+
+---
+
 ## [2.9.0] — 2026-12-02 (Stripe × Apple Luxury Checkout Polish — `/checkout/[slug]`)
 
 ### Changed

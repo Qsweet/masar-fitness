@@ -177,7 +177,9 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  max-width: 100%;
   overflow-x: clip;
+  overscroll-behavior-x: none;
   scroll-behavior: smooth;
   /* الانتقال إلى قسم أو عنصر لا يختبئ تحت الترويسة الثابتة أو شريط الشراء (WCAG 2.4.11) */
   scroll-padding-top: calc(var(--header-height) + 1rem);
@@ -197,8 +199,12 @@ html {
 
 body {
   margin: 0;
+  width: 100%;
+  max-width: 100%;
   min-height: 100dvh;
   overflow-x: clip;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
   background: var(--ink);
   color: var(--text);
   font-family: var(--font);
@@ -207,6 +213,12 @@ body {
   font-synthesis-weight: none;
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
+}
+
+main {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 /* النص اللاتيني يحتاج سطورًا أضيق من العربي، وعناوينه الكبيرة تضييقًا خفيفًا */

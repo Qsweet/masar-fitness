@@ -111,16 +111,25 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  overflow-x: auto;
-  scrollbar-width: none;
+  max-width: 100%;
   padding: 0.45rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--card);
 }
 
-.navDock::-webkit-scrollbar {
-  display: none;
+@media (width < 44rem) {
+  .navDock {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: var(--radius);
+  }
+
+  .navBtn {
+    justify-content: center;
+    padding: 0.45rem 0.5rem;
+    font-size: 0.875rem;
+  }
 }
 
 .navBtn {

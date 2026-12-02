@@ -73,6 +73,11 @@ export {
   type GamificationInput,
   type GamificationSummary,
 } from "./online/gamification";
+export {
+  DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES,
+  isDigitalEnrollmentActive,
+  type DigitalEnrollmentAccessFacts,
+} from "./online/enrollment-state";
 export * from "./backup";
 export * from "./overview";
 export * from "./tracking";

@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.6.0] — 2026-12-02 (Wave 3: Unified AZM Domain State, /online Tests, Log PII Scrubbing, Moyasar Host Allowlist & Outbox Dispatcher)
+
+### Added
+- **Engineering ADR-006 ([docs/engineering/WAVE_3_ONLINE_SECURITY_OUTBOX_ADR.md](docs/engineering/WAVE_3_ONLINE_SECURITY_OUTBOX_ADR.md)):** Full decision ledger for Wave 3.
+- **Canonical AZM Enrollment Rule (`packages/domain/src/online/enrollment-state.ts`, `enrollment-state.test.ts`):** Unified `isDigitalEnrollmentActive()` and `DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES` in `@masar/domain`, consumed by `auth.ts` and `store.tsx`.
+- **`/online` Regression Tests (`apps/web/src/server/online/vault.test.ts`, `config.test.ts`):** Covered AES-256-GCM AAD sealing/tamper rejection, legacy plaintext compatibility, and `ONLINE_SALES_ENABLED=yes` preview lockout.
+- **Digital Delivery Script (`packages/db/package.json`):** Added `digital:dispatch` script and upgraded `prisma/dispatch-digital-delivery.ts` with `pending → sending → received | review` state transitions and `Idempotency-Key` dispatch.
+
+### Security
+- **Non-Prisma Log PII/Secret Redaction (`apps/web/src/server/log-entry.ts`):** Scrubs Saudi mobile numbers, `sk_test_`/`sk_live_` keys, and 40+ char bearer tokens from non-Prisma `error.message` and `error.stack`.
+- **Moyasar Redirect Host Allowlist (`packages/payments/src/moyasar/adapter.ts`):** Enforced `https:` + `*.moyasar.com` (or `MOYASAR_HOSTED_PAGE_ORIGIN`) on hosted invoice URLs.
+- **Vault Decryption Alerting (`apps/web/src/server/online/vault.ts`):** Emits sanitized `online.vault_decrypt_failed` warning to `stderr` without plaintext/ciphertext on `enc:v1:` decryption failure.
+
+---
+
 ## [2.5.0] — 2026-12-02 (Wave 2: Payment Lease Integrity, Migration #37 Indexes, Webhook Rate Limit & Systemd Timers)
 
 ### Added

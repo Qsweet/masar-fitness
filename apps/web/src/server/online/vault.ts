@@ -59,6 +59,14 @@ export function revealText(stored: string, purpose: string): string {
     const decoded = reveal(stored.slice(SEALED_TEXT_PREFIX.length), purpose);
     return typeof decoded === "string" ? decoded : "";
   } catch {
+    process.stderr.write(
+      `${JSON.stringify({
+        level: "warn",
+        event: "online.vault_decrypt_failed",
+        purposePrefix: purpose.split(":")[0] ?? "unknown",
+        time: new Date().toISOString(),
+      })}\n`,
+    );
     return "";
   }
 }

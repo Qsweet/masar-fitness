@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isDigitalEnrollmentActive } from "@masar/domain";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -198,12 +199,11 @@ async function purchaseStatus(verify: boolean) {
 }
 
 function isReady(purchase: NonNullable<Awaited<ReturnType<typeof readPurchase>>>) {
-  return (
-    purchase.grantedAt !== null &&
-    purchase.expiresAt !== null &&
-    purchase.expiresAt > new Date() &&
-    (purchase.order.status === "fulfilled" || purchase.order.status === "paid")
-  );
+  return isDigitalEnrollmentActive({
+    grantedAt: purchase.grantedAt,
+    expiresAt: purchase.expiresAt,
+    orderStatus: purchase.order.status,
+  });
 }
 
 export async function Payment({ preview, status }: { preview: boolean; status: boolean }) {

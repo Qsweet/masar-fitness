@@ -2,6 +2,20 @@ export type LogLevel = "info" | "warn" | "error";
 export type LogFields = Readonly<Record<string, unknown>>;
 
 const MAX_CAUSE_DEPTH = 3;
+const SECRET_KEY_PATTERN = /\b(?:sk|pk)_(?:test|live)_[A-Za-z0-9_-]{8,}\b/gu;
+const SAUDI_MOBILE_PATTERN = /(?:\+?966|0)5\d{8}\b/gu;
+const BEARER_TOKEN_PATTERN = /\b[A-Za-z0-9_-]{40,}\b/gu;
+
+/** ينقّح النصوص من أرقام الجوال ومفاتيح المزوّد والرموز السرية قبل كتابتها في السجلات. */
+function scrubSensitiveText(input: string | undefined): string | undefined {
+  if (input === undefined) {
+    return undefined;
+  }
+  return input
+    .replace(SECRET_KEY_PATTERN, "[REDACTED_KEY]")
+    .replace(SAUDI_MOBILE_PATTERN, "[REDACTED_MOBILE]")
+    .replace(BEARER_TOKEN_PATTERN, "[REDACTED_TOKEN]");
+}
 
 /**
  * أخطاء Prisma تضع قيم الاستعلام (قد تكون جوال عميل) داخل `message` و`stack`،
@@ -20,7 +34,13 @@ function serializeError(error: Error, depth: number): Record<string, unknown> {
     error.cause instanceof Error && depth < MAX_CAUSE_DEPTH
       ? serializeError(error.cause, depth + 1)
       : undefined;
-  return { name: error.name, message: error.message, code, stack: error.stack, cause };
+  return {
+    name: error.name,
+    message: scrubSensitiveText(error.message),
+    code,
+    stack: scrubSensitiveText(error.stack),
+    cause,
+  };
 }
 
 function replacer(_key: string, value: unknown): unknown {

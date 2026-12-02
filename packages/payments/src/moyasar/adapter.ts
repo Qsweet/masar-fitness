@@ -53,11 +53,23 @@ function invalidId(): Result<never, ProviderError> {
   return err(new ProviderError("malformed_response", { code: "id_not_uuid" }));
 }
 
-function isHttpsUrl(value: string | null): value is string {
-  return value !== null && URL.canParse(value) && new URL(value).protocol === HOSTED_PAGE_PROTOCOL;
+function isTrustedHostedUrl(value: string | null): value is string {
+  if (value === null || !URL.canParse(value)) {
+    return false;
+  }
+  const parsed = new URL(value);
+  if (parsed.protocol !== HOSTED_PAGE_PROTOCOL) {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  const configuredOrigin = process.env.MOYASAR_HOSTED_PAGE_ORIGIN?.trim();
+  if (configuredOrigin && URL.canParse(configuredOrigin)) {
+    return parsed.origin === new URL(configuredOrigin).origin;
+  }
+  return host === "moyasar.com" || host.endsWith(".moyasar.com");
 }
 
-/** الفاتورة المنشأة يجب أن تعيد ما أرسلناه: المبلغ والعملة ومعرّف المحاولة، وصفحة دفع https. */
+/** الفاتورة المنشأة يجب أن تعيد ما أرسلناه: المبلغ والعملة ومعرّف المحاولة، وصفحة دفع موثوقة من Moyasar. */
 function hostedProblem(invoice: MoyasarInvoice, request: HostedPaymentRequest): string | null {
   if (invoice.amount !== request.amountMinor || invoice.currency !== request.currency) {
     return "invoice_amount_echo";
@@ -68,7 +80,7 @@ function hostedProblem(invoice: MoyasarInvoice, request: HostedPaymentRequest): 
   if (invoice.status !== "initiated") {
     return "invoice_not_initiated";
   }
-  return isHttpsUrl(invoice.url) ? null : "hosted_url_not_https";
+  return isTrustedHostedUrl(invoice.url) ? null : "hosted_url_not_https";
 }
 
 function invoiceBody(request: HostedPaymentRequest): Readonly<Record<string, unknown>> {
@@ -173,7 +185,10 @@ async function fetchSession(
     attemptId,
     payments,
   };
-  return ok({ snapshot, redirectUrl: status === "initiated" && isHttpsUrl(url) ? url : null });
+  return ok({
+    snapshot,
+    redirectUrl: status === "initiated" && isTrustedHostedUrl(url) ? url : null,
+  });
 }
 
 async function cancelSession(

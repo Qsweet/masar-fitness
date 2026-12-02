@@ -17,6 +17,7 @@
     "seed:demo": "tsx prisma/seed-demo.ts",
     "seed:demo-member": "tsx prisma/seed-demo-member.ts",
     "orders:expire": "tsx prisma/expire-orders.ts",
+    "digital:dispatch": "tsx prisma/dispatch-digital-delivery.ts",
     "admin:create-owner": "tsx scripts/admin/create-owner.ts",
     "admin:reset-owner-mfa": "tsx scripts/admin/reset-owner-mfa.ts",
     "admin:reset-owner-password": "tsx scripts/admin/reset-owner-password.ts",

@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES } from "@masar/domain";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getDb } from "../db";
@@ -15,7 +16,7 @@ const SECONDS_PER_HOUR = 3600;
 const MS_PER_SECOND = 1000;
 const SESSION_SECONDS = SESSION_HOURS * SECONDS_PER_HOUR;
 const SESSION_MS = SESSION_SECONDS * MS_PER_SECOND;
-const ACTIVE_STATES = ["fulfilled", "paid", "partially_refunded"] as const;
+const ACTIVE_STATES = DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES;
 
 function isSecureOrigin(): boolean {
   return getEnv().SITE_URL.startsWith("https:");

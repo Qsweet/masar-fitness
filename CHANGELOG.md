@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.0.1] — 2026-12-02 (Studio-Grade Partner Perk Photography in `/store`)
+
+### Added
+- **6 Commercial Studio Perk Photographs (`apps/web/public/store/perk-{meals,coffee,nutrition,recovery,labs,apparel}.jpg`):** Wired optimized 16:9 Next.js `<Image>` headers with hover zoom, gradient scrim, and frosted obsidian-gold/cyan floating badges onto every partner perk card in `partner-store.tsx`.
+
+---
+
 ## [3.0.0] — 2026-12-02 (Masar Partner Perks Store `/store`, Partner Sales Portal `/partner` & Migration #39)
 
 ### Added

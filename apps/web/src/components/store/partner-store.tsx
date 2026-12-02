@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import type { PartnerCategory } from "@masar/domain";
 import { buttonClass } from "@/components/ui/button-link";
@@ -68,23 +69,35 @@ function OfferCard({
       : "Claim Perk";
   return (
     <article className={selected ? styles.cardActive : styles.card}>
-      <div className={styles.cardTop}>
-        <span className={offer.isFreeGift ? styles.badgeFree : styles.badgeGold}>
-          {offer.benefitLabel}
-        </span>
-        <span className={styles.eligTag}>{offer.eligibilityLabel}</span>
+      <div className={styles.mediaWrap}>
+        <Image
+          src={offer.imageSrc}
+          alt={offer.title}
+          fill
+          sizes="(max-width: 704px) 92vw, (max-width: 1088px) 46vw, 31vw"
+          className={styles.mediaImg}
+        />
+        <span className={styles.mediaScrim} aria-hidden="true" />
+        <div className={styles.mediaOverlay}>
+          <span className={offer.isFreeGift ? styles.badgeFree : styles.badgeGold}>
+            {offer.benefitLabel}
+          </span>
+          <span className={styles.eligTag}>{offer.eligibilityLabel}</span>
+        </div>
       </div>
-      <div className={styles.cardBody}>
-        <span className={styles.partnerName}>
-          {offer.partnerName} · {offer.city}
-        </span>
-        <h3 className={styles.cardTitle}>{offer.title}</h3>
-        <p className={styles.cardSub}>{offer.subtitle}</p>
+      <div className={styles.cardInner}>
+        <div className={styles.cardBody}>
+          <span className={styles.partnerName}>
+            {offer.partnerName} · {offer.city}
+          </span>
+          <h3 className={styles.cardTitle}>{offer.title}</h3>
+          <p className={styles.cardSub}>{offer.subtitle}</p>
+        </div>
+        <button type="button" className={styles.claimBtn} onClick={onSelect}>
+          {btnText}
+        </button>
+        {selected ? <ClaimDrawer offer={offer} isArabic={isArabic} /> : null}
       </div>
-      <button type="button" className={styles.claimBtn} onClick={onSelect}>
-        {btnText}
-      </button>
-      {selected ? <ClaimDrawer offer={offer} isArabic={isArabic} /> : null}
     </article>
   );
 }

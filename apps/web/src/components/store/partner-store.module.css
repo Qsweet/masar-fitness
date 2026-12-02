@@ -61,15 +61,64 @@
 
 .card,
 .cardActive {
+  overflow: hidden;
   display: grid;
-  align-content: space-between;
-  gap: 1rem;
-  padding: 1.45rem;
+  grid-template-rows: auto 1fr;
   border-radius: var(--radius-lg);
   background: var(--card);
   transition:
     border-color 200ms var(--ease),
     transform 200ms var(--ease);
+}
+
+.mediaWrap {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #09090b;
+}
+
+.mediaImg {
+  object-fit: cover;
+  object-position: center;
+  transition: transform 420ms var(--ease);
+}
+
+.card:hover .mediaImg,
+.cardActive:hover .mediaImg {
+  transform: scale(1.04);
+}
+
+.mediaScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgb(9 9 11 / 82%) 0%,
+    rgb(9 9 11 / 18%) 48%,
+    rgb(9 9 11 / 42%) 100%
+  );
+  pointer-events: none;
+}
+
+.mediaOverlay {
+  position: absolute;
+  inset-inline: 0.9rem;
+  top: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  z-index: 1;
+}
+
+.cardInner {
+  display: grid;
+  align-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.35rem 1.4rem;
 }
 
 .card {
@@ -105,18 +154,25 @@
 
 .badgeGold {
   border: 1px solid var(--yellow-line);
-  background: var(--yellow-soft);
-  color: var(--accent-fg);
+  background: rgb(9 9 11 / 78%);
+  backdrop-filter: blur(8px);
+  color: #f5c518;
 }
 
 .badgeFree {
-  border: 1px solid rgb(56 189 248 / 45%);
-  background: rgb(56 189 248 / 14%);
-  color: #38bdf8;
+  border: 1px solid rgb(56 189 248 / 55%);
+  background: rgb(9 9 11 / 78%);
+  backdrop-filter: blur(8px);
+  color: #7dd3fc;
 }
 
 .eligTag {
-  color: var(--muted);
+  padding: 0.22rem 0.65rem;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: var(--radius-pill);
+  background: rgb(9 9 11 / 72%);
+  backdrop-filter: blur(8px);
+  color: #e4e4e7;
   font-size: var(--text-small);
 }
 

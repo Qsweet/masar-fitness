@@ -5,6 +5,7 @@ export interface StoreOfferCardItem {
   readonly partnerName: string;
   readonly city: string;
   readonly category: PartnerCategory;
+  readonly imageSrc: string;
   readonly title: string;
   readonly subtitle: string;
   readonly benefitLabel: string;
@@ -32,6 +33,7 @@ const SHOWCASE_AR: readonly StoreOfferCardItem[] = [
     partnerName: "مطاعم التغذية الصحية",
     city: "الرياض",
     category: "meals",
+    imageSrc: "/store/perk-meals.jpg",
     title: "خصم 25% على باقات الوجبات عالية البروتين",
     subtitle: "صالح للطلب من الفرع بمسح QR أو عبر تطبيق الشريك لأعضاء مسار وعَزْم.",
     benefitLabel: "خصم 25%",
@@ -45,6 +47,7 @@ const SHOWCASE_AR: readonly StoreOfferCardItem[] = [
     partnerName: "محمصة القهوة المختصة",
     city: "الرياض",
     category: "coffee",
+    imageSrc: "/store/perk-coffee.jpg",
     title: "مشروب قهوة مختصة مجاني أسبوعيًا",
     subtitle: "هدية أسبوعية حصرية لمشتركي باقة السنة — يُمسح رمز QR عند الكاشير.",
     benefitLabel: "مجاني أسبوعيًا",
@@ -58,6 +61,7 @@ const SHOWCASE_AR: readonly StoreOfferCardItem[] = [
     partnerName: "متاجر المكملات الرياضية",
     city: "جميع مناطق المملكة",
     category: "nutrition",
+    imageSrc: "/store/perk-nutrition.jpg",
     title: "خصم 20% على الواي بروتين والكرياتين",
     subtitle: "كوبون فريد أحادي الاستخدام يُنسخ فورًا للتسوق من متجر الشريك الإلكتروني.",
     benefitLabel: "خصم 20%",
@@ -71,6 +75,7 @@ const SHOWCASE_AR: readonly StoreOfferCardItem[] = [
     partnerName: "عيادات الاستشفاء الرياضي",
     city: "الرياض",
     category: "recovery",
+    imageSrc: "/store/perk-recovery.jpg",
     title: "جلسة استشفاء بالتبريد مجانية + خصم 30%",
     subtitle: "جلسة تعافٍ عضلي مجانية عند تفعيل العضوية وخصم مستمر طوال الاشتراك.",
     benefitLabel: "جلسة مجانية",
@@ -84,6 +89,7 @@ const SHOWCASE_AR: readonly StoreOfferCardItem[] = [
     partnerName: "المختبرات الطبية الشريكة",
     city: "الرياض",
     category: "labs",
+    imageSrc: "/store/perk-labs.jpg",
     title: "باقة فحص الفيتامينات والرياضيين بخصم 35%",
     subtitle: "فحص فيتامين د، الحديد، والمؤشرات الحيوية لرفع دقة برنامجك في عَزْم.",
     benefitLabel: "خصم 35%",
@@ -97,6 +103,7 @@ const SHOWCASE_AR: readonly StoreOfferCardItem[] = [
     partnerName: "علامات الملابس الرياضية",
     city: "جميع مناطق المملكة",
     category: "apparel",
+    imageSrc: "/store/perk-apparel.jpg",
     title: "خصم 15% على ملابس التدريب والأحذية",
     subtitle: "كود خصم حصري للأعضاء النشطين مع توصيل مجاني داخل المملكة.",
     benefitLabel: "خصم 15%",
@@ -113,6 +120,7 @@ const SHOWCASE_EN: readonly StoreOfferCardItem[] = [
     partnerName: "Clean Fuel Kitchen",
     city: "Riyadh",
     category: "meals",
+    imageSrc: "/store/perk-meals.jpg",
     title: "25% Off High-Protein Meal Plans",
     subtitle: "Valid in-store via QR scan or partner app for active Masar & AZM members.",
     benefitLabel: "25% OFF",
@@ -126,6 +134,7 @@ const SHOWCASE_EN: readonly StoreOfferCardItem[] = [
     partnerName: "Roast Lab Specialty",
     city: "Riyadh",
     category: "coffee",
+    imageSrc: "/store/perk-coffee.jpg",
     title: "Weekly Complimentary Specialty Coffee",
     subtitle: "Exclusive weekly perk for annual club members via single-use QR voucher.",
     benefitLabel: "FREE WEEKLY",
@@ -139,6 +148,7 @@ const SHOWCASE_EN: readonly StoreOfferCardItem[] = [
     partnerName: "Apex Nutrition KSA",
     city: "Nationwide KSA",
     category: "nutrition",
+    imageSrc: "/store/perk-nutrition.jpg",
     title: "20% Off Whey Protein & Creatine",
     subtitle: "Single-use unique code for instant redemption on the partner store.",
     benefitLabel: "20% OFF",
@@ -152,6 +162,7 @@ const SHOWCASE_EN: readonly StoreOfferCardItem[] = [
     partnerName: "Cryo & Physio Lab",
     city: "Riyadh",
     category: "recovery",
+    imageSrc: "/store/perk-recovery.jpg",
     title: "1 Free Cryo Session + 30% Off",
     subtitle: "Complimentary first recovery session plus 30% ongoing member rate.",
     benefitLabel: "FREE SESSION",
@@ -165,6 +176,7 @@ const SHOWCASE_EN: readonly StoreOfferCardItem[] = [
     partnerName: "Vitality Sports Labs",
     city: "Riyadh",
     category: "labs",
+    imageSrc: "/store/perk-labs.jpg",
     title: "35% Off Athlete Blood Panel",
     subtitle: "Vitamin D, iron, and performance biomarkers synced to your training goals.",
     benefitLabel: "35% OFF",
@@ -178,6 +190,7 @@ const SHOWCASE_EN: readonly StoreOfferCardItem[] = [
     partnerName: "Kinetic Athletics",
     city: "Nationwide KSA",
     category: "apparel",
+    imageSrc: "/store/perk-apparel.jpg",
     title: "15% Off Training Apparel & Footwear",
     subtitle: "Exclusive active-member code with complimentary KSA delivery.",
     benefitLabel: "15% OFF",

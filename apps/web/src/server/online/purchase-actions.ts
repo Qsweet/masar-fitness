@@ -1,7 +1,7 @@
 "use server";
 
-import { createOrder, markOrderPaid } from "@masar/db";
-import { parseBuyer, parseCouponCode } from "@masar/domain";
+import { createOrder, markOrderPaid, quoteCart } from "@masar/db";
+import { parseBuyer, parseCouponCode, type CouponCode } from "@masar/domain";
 import { startPayment } from "@masar/payments";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -24,6 +24,8 @@ import { randomToken } from "./vault";
 
 const TERMS_VERSION_MAX = 80;
 const COUPON_MAX = 32;
+/** الحد الأدنى لفاتورة Moyasar (1 ريال = 100 هللة). */
+const MIN_ONLINE_TOTAL_MINOR = 100;
 const PREVIEW_PHONE_MIN = 10_000_000;
 const PREVIEW_PHONE_RANGE = 90_000_000;
 const UUID_FIRST_GROUP_LENGTH = 8;
@@ -87,6 +89,21 @@ async function quoteStillApplies(data: z.infer<typeof formSchema>) {
   );
 }
 
+async function resolveQuotedTotal(
+  slug: string,
+  baseAmount: number,
+  couponCode: CouponCode | null,
+  now: Date,
+): Promise<number | null> {
+  if (couponCode === null) {
+    return baseAmount >= MIN_ONLINE_TOTAL_MINOR ? baseAmount : null;
+  }
+  const quoted = await quoteCart(getDb(), { planSlug: slug, addonSlugs: [], couponCode }, now);
+  if (!quoted.ok || quoted.value.blockers.length > 0) return null;
+  const total = quoted.value.total.amountMinor;
+  return total >= MIN_ONLINE_TOTAL_MINOR ? total : null;
+}
+
 export async function buyOnline(form: FormData): Promise<void> {
   if (!onlineSalesOpen()) notFound();
   if (!allowSubmitFromIp(await requestIp())) redirect("/online?notice=unavailable");
@@ -97,17 +114,25 @@ export async function buyOnline(form: FormData): Promise<void> {
     redirect("/online?notice=unavailable");
   const parsedCoupon = parseCouponCode(data.coupon ?? "");
   if (!parsedCoupon.ok) redirect("/online?notice=unavailable");
+  const now = new Date();
+  const quotedTotalMinor = await resolveQuotedTotal(
+    data.slug,
+    data.amount,
+    parsedCoupon.value,
+    now,
+  );
+  if (quotedTotalMinor === null) redirect("/online?notice=conflict");
   const result = await createOrder(getDb(), {
     planSlug: data.slug,
     addonSlugs: [],
     couponCode: parsedCoupon.value,
     locale: "ar",
     buyer: buyer.value,
-    quotedTotalMinor: data.amount,
+    quotedTotalMinor,
     idempotencyKey: data.idem,
     publicToken: randomToken(),
     maxPendingOrders: MAX_PENDING_ORDERS_PER_CUSTOMER,
-    now: new Date(),
+    now,
     digital: { versionId: data.version, email: data.email.toLowerCase(), termsVersion: data.terms },
   });
   if (!result.ok) redirect("/online?notice=conflict");

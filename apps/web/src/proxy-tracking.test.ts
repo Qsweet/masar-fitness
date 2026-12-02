@@ -40,6 +40,30 @@ describe("CSP مع منصات مفعّلة", () => {
     expect(csp).not.toMatch(/https:/);
     vi.unstubAllEnvs();
   });
+
+  it.each([
+    "https://example.com/checkout/orders/secret_bearer_token_43chars",
+    "https://example.com/en/checkout/orders/secret_bearer_token_43chars",
+    "https://example.com/online/activate",
+    "https://example.com/online/today",
+    "https://example.com/online/status",
+    "https://example.com/account",
+  ])("المسارات الحساسة (%s) بلا وسوم تتبع ومع Cache-Control: private, no-store", async (url) => {
+    const response = await proxy(new NextRequest(url));
+    const csp = response.headers.get("content-security-policy") ?? "";
+    expect(csp).not.toContain("google-analytics.com");
+    expect(csp).not.toContain("facebook.com");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("cache-control")).toContain("private");
+    expect(response.headers.get("x-robots-tag")).toContain("noindex");
+  });
+
+  it("صفحة عَزْم العامة (/online و /online/program/*) تحتفظ بوسوم التتبع", async () => {
+    const landing = await proxy(new NextRequest("https://example.com/online"));
+    const program = await proxy(new NextRequest("https://example.com/online/program/be-strong"));
+    expect(landing.headers.get("content-security-policy")).toContain("google-analytics.com");
+    expect(program.headers.get("content-security-policy")).toContain("facebook.com");
+  });
 });
 
 describe("كوكي الإسناد", () => {

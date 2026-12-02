@@ -60,12 +60,35 @@ function isMalformedPath(pathname: string): boolean {
   }
 }
 
+const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
+
 /**
- * منصات القياس المفعّلة لصفحات الموقع وحدها (اللوحة بلا وسوم): مضيفاتها في CSP، وأسماؤها في ترويسة
- * طلب داخلية تقرؤها الصفحة فلا ترسم وسمًا لم تفتحه السياسة نفسها (ADMIN_A5_TRACKING §6).
+ * المسارات الحساسة للعميل (روابط الطلبات بالتوكن السري، صفحات الدفع والتفعيل، وحسابات الأعضاء/عَزْم):
+ * يُحجب عنها تحميل سكربتات التتبع الخارجية وتُفرض عليها `Cache-Control: private, no-store` و `noindex`
+ * لمنع تسرب التوكنات أو البيانات الصحية ولتعزيز امتثال PCI DSS v4.0.1 SAQ A.
+ */
+function isSensitiveUserPath(pathname: string): boolean {
+  const path = pathname.replace(LOCALE_PREFIX, "") || "/";
+  if (
+    path === "/account" ||
+    path.startsWith("/account/") ||
+    path.startsWith("/checkout/orders/") ||
+    path.startsWith("/checkout/demo-pay/")
+  ) {
+    return true;
+  }
+  if (path.startsWith("/online/")) {
+    return !path.startsWith("/online/program/");
+  }
+  return false;
+}
+
+/**
+ * منصات القياس المفعّلة لصفحات الموقع العامة وحدها (اللوحة والمسارات الحساسة بلا وسوم): مضيفاتها
+ * في CSP، وأسماؤها في ترويسة طلب داخلية تقرؤها الصفحة فلا ترسم وسمًا لم تفتحه السياسة (ADMIN_A5_TRACKING §6).
  */
 async function trackingFor(pathname: string): Promise<{ csp: CspExtension; names: string }> {
-  if (isAdminPath(pathname)) {
+  if (isAdminPath(pathname) || isSensitiveUserPath(pathname)) {
     return { csp: EMPTY_CSP_EXTENSION, names: "" };
   }
   const providers = enabledProviders(await siteTracking());
@@ -89,6 +112,28 @@ function indexNowKeyFile(pathname: string): NextResponse | null {
 /** رد يسبق الصفحة: ملف مفتاح IndexNow (القرار 106)، ثم تحويل رابط من الموقع القديم (القرار 100). */
 async function earlyResponse(request: NextRequest): Promise<NextResponse | null> {
   return indexNowKeyFile(request.nextUrl.pathname) ?? (await legacyRedirect(request));
+}
+
+function applySecurityHeaders(
+  request: NextRequest,
+  response: NextResponse,
+  openAdmin: boolean,
+  hasTracking: boolean,
+): void {
+  const previewing = PREVIEW_COOKIE_NAMES.some((name) => request.cookies.has(name));
+  const sensitive = isSensitiveUserPath(request.nextUrl.pathname);
+  if (previewing || sensitive) {
+    response.headers.set(PREVIEW_NO_STORE_HEADER.name, PREVIEW_NO_STORE_HEADER.value);
+  }
+  if (openAdmin) {
+    response.headers.set(NO_STORE_HEADER.name, NO_STORE_HEADER.value);
+  }
+  if (previewing || sensitive || openAdmin || !isSiteIndexable(process.env.SITE_INDEXABLE)) {
+    response.headers.set(NOINDEX_HEADER.name, NOINDEX_HEADER.value);
+  }
+  if (!isAdminPath(request.nextUrl.pathname) && !sensitive) {
+    captureAttribution(request, response, hasTracking);
+  }
 }
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
@@ -121,20 +166,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
 
   response.headers.set(CSP_HEADER, csp);
-  // كوكي المعاينة (صحيحًا كان أو لا): الرد قد يحمل مسودة، فلا يُخزَّن في أي ذاكرة ولا يُفهرس
-  const previewing = PREVIEW_COOKIE_NAMES.some((name) => request.cookies.has(name));
-  if (previewing) {
-    response.headers.set(PREVIEW_NO_STORE_HEADER.name, PREVIEW_NO_STORE_HEADER.value);
-  }
-  if (openAdmin) {
-    response.headers.set(NO_STORE_HEADER.name, NO_STORE_HEADER.value);
-  }
-  if (previewing || openAdmin || !isSiteIndexable(process.env.SITE_INDEXABLE)) {
-    response.headers.set(NOINDEX_HEADER.name, NOINDEX_HEADER.value);
-  }
-  if (!isAdminPath(request.nextUrl.pathname)) {
-    captureAttribution(request, response, tracking.names !== "");
-  }
+  applySecurityHeaders(request, response, openAdmin, tracking.names !== "");
   return response;
 }
 

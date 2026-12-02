@@ -153,27 +153,47 @@ function stuckIncidents(
   return [{ kind: "stuck_pending", data }];
 }
 
+function decidePreCaptureTransition(
+  attempt: AttemptFacts,
+  snapshot: ProviderSessionSnapshot,
+  inFlight: boolean,
+): VerificationDecision | null {
+  const { payments } = snapshot;
+  const reversed = payments.find((payment) => REVERSED.includes(payment.state));
+  if (attempt.status === "captured" && reversed !== undefined) {
+    const incidents: IncidentNote[] = [{ kind: "provider_reversed", data: paymentData(reversed) }];
+    const event = reversed.state === "voided" ? "void" : null;
+    return { action: "update", event, failureReason: null, incidents };
+  }
+  if (attempt.status === "pending" && payments.some((payment) => payment.state === "authorized")) {
+    return { action: "update", event: "authorize", failureReason: null, incidents: [] };
+  }
+  if (
+    attempt.status === "authorized" &&
+    !inFlight &&
+    (reversed !== undefined || snapshot.state === "closed")
+  ) {
+    return { action: "update", event: "void", failureReason: null, incidents: [] };
+  }
+  return null;
+}
+
 /** لا دفعة مدفوعة: هل ما زال الدفع ممكنًا أو جاريًا، أم انتهت الجلسة بلا مال؟ */
 function decideUnpaid(
   attempt: AttemptFacts,
   snapshot: ProviderSessionSnapshot,
   context: VerificationContext,
 ): VerificationDecision {
-  const { payments } = snapshot;
-  const reversed = payments.find((payment) => REVERSED.includes(payment.state));
-  if (attempt.status === "captured" && reversed !== undefined) {
-    const incidents: IncidentNote[] = [{ kind: "provider_reversed", data: paymentData(reversed) }];
-    return { action: "update", event: "void", failureReason: null, incidents };
+  const inFlight = snapshot.payments.some((payment) => IN_FLIGHT.includes(payment.state));
+  const early = decidePreCaptureTransition(attempt, snapshot, inFlight);
+  if (early !== null) {
+    return early;
   }
-  if (attempt.status === "pending" && payments.some((payment) => payment.state === "authorized")) {
-    return { action: "update", event: "authorize", failureReason: null, incidents: [] };
-  }
-  const inFlight = payments.some((payment) => IN_FLIGHT.includes(payment.state));
   if (attempt.status !== "pending" || inFlight || snapshot.state !== "closed") {
     const incidents = stuckIncidents(attempt, snapshot, context);
     return { action: "update", event: null, failureReason: null, incidents };
   }
-  if (payments.length > 0) {
+  if (snapshot.payments.length > 0) {
     return { action: "update", event: "fail", failureReason: "payment_failed", incidents: [] };
   }
   return { action: "update", event: "expire", failureReason: null, incidents: [] };

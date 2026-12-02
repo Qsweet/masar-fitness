@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [2.4.0] — 2026-12-02 (Wave 1: PCI v4.0.1 Tracking Isolation, Payment State Machine & AZM Coupon Fix)
+
+### Added
+- **Engineering ADR-004 ([docs/engineering/WAVE_1_PAYMENT_SECURITY_ADR.md](docs/engineering/WAVE_1_PAYMENT_SECURITY_ADR.md)):** Full decision ledger for Wave 1 of the 5-specialist site-engineering audit.
+- **Site-Engineering Governance Pack (`.agents/` + `docs/engineering/SITE_ENGINEERING_AGENTS_GUIDE.md`):** Added 6 separation-of-duties agents, 6 domain skills, and `always_on` financial engineering rules.
+
+### Security & Payments
+- **PCI v4.0.1 & Bearer-Token Isolation (`proxy.ts`, `proxy-tracking.test.ts`):** Disabled third-party tracking scripts and enforced `Cache-Control: private, no-store` + `X-Robots-Tag: noindex` on `/checkout/orders/*`, `/checkout/demo-pay/*`, `/account`, and private `/online/*` member/activation routes (preserving tracking on public `/online` & `/online/program/*`).
+- **Payment State Machine Fixes (`packages/domain/src/payments/verify.ts`, `verify.test.ts`):** Closed the `authorized` attempt dead-end (now exits cleanly via `void` when reversed or session closes without capture) and stopped misclassifying unsettled `captured` + `refunded` payments as `void`.
+- **`/online/status` Rate Limiting (`features/online/store.tsx`):** Guarded outbound `verifyOrderPayment()` calls with `allowPaymentCheck(await requestIp())`.
+- **Club Checkout Guard (`server/checkout/place-order.ts`):** Passed `membershipOnly: true` to `createOrder()`.
+
+### Fixed
+- **AZM `/online` Coupons & 1 SAR Minimum (`server/online/purchase-actions.ts`):** Re-quoted discounted totals via `quoteCart()` when a valid coupon is submitted (fixing `cart.price_changed` failures) and enforced the `100` halala Moyasar invoice minimum.
+
+---
+
 ## [2.3.3] — 2026-12-01 (Hero Biomechanical Silhouette Laser Contour Trace)
 
 ### Added

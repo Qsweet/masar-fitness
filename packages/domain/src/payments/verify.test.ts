@@ -245,7 +245,7 @@ describe("decideVerification: بلا دفعة مدفوعة", () => {
     expect(kinds(decision)).toEqual(["stuck_pending"]);
   });
 
-  it("محاولة captured لم تُسوَّ ثم عكسها المزوّد ⇒ voided وحادثة", () => {
+  it("محاولة captured لم تُسوَّ ثم عكسها المزوّد (voided) ⇒ voided وحادثة", () => {
     const decision = decideVerification(
       attempt({ status: "captured", providerPaymentId: "pay-voided" }),
       session([payment("voided")]),
@@ -253,6 +253,31 @@ describe("decideVerification: بلا دفعة مدفوعة", () => {
     );
     expect(decision).toMatchObject({ action: "update", event: "void" });
     expect(kinds(decision)).toEqual(["provider_reversed"]);
+  });
+
+  it("محاولة captured لم تُسوَّ ثم استُردت (refunded) ⇒ حادثة بلا تصنيفها voided", () => {
+    const decision = decideVerification(
+      attempt({ status: "captured", providerPaymentId: "pay-refunded" }),
+      session([payment("refunded")]),
+      BEFORE,
+    );
+    expect(decision).toMatchObject({ action: "update", event: null });
+    expect(kinds(decision)).toEqual(["provider_reversed"]);
+  });
+
+  it("محاولة authorized أُبطلت أو أُغلقت الجلسة بلا تحصيل ⇒ voided ولا تعلق للأبد", () => {
+    const voidedDecision = decideVerification(
+      attempt({ status: "authorized" }),
+      session([payment("voided")], { state: "open" }),
+      BEFORE,
+    );
+    expect(voidedDecision).toMatchObject({ action: "update", event: "void", incidents: [] });
+    const closedDecision = decideVerification(
+      attempt({ status: "authorized" }),
+      session([payment("failed")], { state: "closed" }),
+      BEFORE,
+    );
+    expect(closedDecision).toMatchObject({ action: "update", event: "void", incidents: [] });
   });
 
   it.each(["failed", "expired", "voided", "refunded"] as AttemptStatus[])(

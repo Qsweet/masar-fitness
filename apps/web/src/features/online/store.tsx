@@ -13,6 +13,8 @@ import {
   settlePreview,
   startOnlinePayment,
 } from "@/server/online/purchase-actions";
+import { requestIp } from "@/server/checkout/throttle";
+import { allowPaymentCheck } from "@/server/payments/throttle";
 import { verifyOrderPayment } from "@/server/payments/verify";
 import { Card, moneyLabel } from "./frame";
 import { ProgramLanding, landingPhoto } from "./landing";
@@ -189,7 +191,9 @@ async function purchaseStatus(verify: boolean) {
   const purchase = await readPurchase();
   if (!purchase) notFound();
   if (!verify || purchase.order.status !== "pending_payment") return purchase;
-  await verifyOrderPayment(purchase.orderId);
+  if (allowPaymentCheck(await requestIp())) {
+    await verifyOrderPayment(purchase.orderId);
+  }
   return (await readPurchase()) ?? purchase;
 }
 

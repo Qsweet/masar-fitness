@@ -40,7 +40,11 @@ export default async function PartnerPortalPage({ params }: PageProps<"/[locale]
         }
       />
       <section className="container section">
-        <PartnerPortal isArabic={isArabic} initialLiveData={initialLiveData} />
+        <PartnerPortal
+          isArabic={isArabic}
+          initialLiveData={initialLiveData}
+          isProduction={process.env.SITE_INDEXABLE === "true"}
+        />
       </section>
     </PageShell>
   );

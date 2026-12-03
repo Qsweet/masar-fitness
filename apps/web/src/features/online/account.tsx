@@ -155,7 +155,7 @@ function ReminderCard({ time }: { time: string | null }) {
           {t.reminder}
           <input type="time" name="time" defaultValue={time ?? undefined} />
         </label>
-        <p>{t.reminderStatus}</p>
+        <p>يُحفظ وقت التذكير المفضّل ضمن تفضيلاتك التدريبية داخل حساب عَزْم.</p>
         <div className="mo-actions">
           <button className="mo-primary">{t.save}</button>
           <button name="mode" value="off" className="mo-secondary">

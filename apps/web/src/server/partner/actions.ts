@@ -137,6 +137,16 @@ export async function verifyPartnerVoucherAction(
   const session = await readPartnerSessionCookie();
   const rounded = Math.max(0, Math.round(billSar));
   if (session === null) {
+    if (process.env.SITE_INDEXABLE === "true") {
+      return {
+        ok: false,
+        mode: "live",
+        offerTitle: "",
+        message: isArabic
+          ? "يرجى تسجيل الدخول بحساب الشريك (PIN) أولًا للتحقق من القسائم."
+          : "Please sign in with your partner PIN first to verify vouchers.",
+      };
+    }
     return {
       ok: true,
       mode: "preview",

@@ -24,6 +24,7 @@ export interface NavGroup {
 export type NavKey =
   | "overview"
   | "orders"
+  | "abandoned"
   | "customers"
   | "plans"
   | "promotions"
@@ -66,6 +67,12 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
     id: "sales",
     sections: [
       { key: "orders", href: ADMIN_ROUTES.orders, icon: "orders", permission: "orders.read" },
+      {
+        key: "abandoned",
+        href: ADMIN_ROUTES.abandoned,
+        icon: "clock",
+        permission: "orders.read",
+      },
       {
         key: "customers",
         href: ADMIN_ROUTES.customers,

@@ -19,6 +19,7 @@ export const ADMIN_ROUTES = {
   search: `${ADMIN_PATH}/search`,
   sales: `${ADMIN_PATH}/sales`,
   orders: `${ADMIN_PATH}/sales/orders`,
+  abandoned: `${ADMIN_PATH}/sales/abandoned`,
   customers: `${ADMIN_PATH}/sales/customers`,
   plans: `${ADMIN_PATH}/sales/plans`,
   plansNew: `${ADMIN_PATH}/sales/plans/new`,

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MemberQrPass } from "@/components/account/member-qr-pass";
 import { ButtonLink } from "@/components/ui/button-link";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
@@ -107,9 +108,10 @@ function Lines({ view, labels }: OrderReviewProps) {
   );
 }
 
-/** مراجعة الطلب من لقطته: رقم الطلب أولًا، ثم البيانات والخطوة التالية، والتفاصيل بجانبها. */
+/** مراجعة الطلب من لقطته: رقم الطلب أولًا، ثم بطاقة الدخول بالـ QR للطلب المدفوع، ثم البيانات والخطوة التالية. */
 export function OrderReview(props: OrderReviewProps) {
   const { view, labels } = props;
+  const isArabic = /[\u0600-\u06FF]/u.test(labels.review.reference);
   return (
     <div className={cx("container", styles.review)}>
       <div className={styles.main}>
@@ -119,6 +121,14 @@ export function OrderReview(props: OrderReviewProps) {
             {view.reference}
           </span>
         </p>
+        {view.state === "paid" ? (
+          <MemberQrPass
+            code={`MASAR:${view.reference}`}
+            memberName={view.customerName}
+            expiresOn={view.statusText}
+            isArabic={isArabic}
+          />
+        ) : null}
         <Buyer {...props} />
         {props.payment ?? <NextStep {...props} />}
       </div>

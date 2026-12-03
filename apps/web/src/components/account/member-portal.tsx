@@ -7,6 +7,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import type { Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
+import { signOutMemberAction } from "@/server/account/actions";
 import type { MemberOrderRow, MemberSnapshot } from "@/server/account/lookup";
 import { LoginGate } from "./login-gate";
 import { MemberQrPass } from "./member-qr-pass";
@@ -15,8 +16,6 @@ import { PortalHeader } from "./portal-header";
 import styles from "./member-portal.module.css";
 
 type PortalTab = "overview" | "program" | "bookings" | "metrics" | "coach" | "settings";
-
-const FALLBACK_DAYS = 247;
 
 const NAV_ITEMS: readonly { key: PortalTab; icon: IconName }[] = [
   { key: "overview", icon: "home" },
@@ -34,6 +33,7 @@ interface MemberPortalProps {
   readonly copy: PortalCopy;
   readonly initialMember: MemberSnapshot | null;
   readonly demoPhone: string;
+  readonly isProduction: boolean;
   readonly featuredPlanName: string;
   readonly membershipsHref: string;
   readonly aiHref: string;
@@ -103,7 +103,7 @@ function OverviewPanel({
   readonly onSelectTab: (tab: PortalTab) => void;
 }) {
   const planTitle = member.membership?.planName ?? featuredPlanName;
-  const days = member.membership?.daysRemaining ?? FALLBACK_DAYS;
+  const days = member.membership?.daysRemaining ?? 0;
   const passCode = member.orders[0]?.reference ?? "MASAR-MEMBER";
   const isArabic = /[\u0600-\u06FF]/u.test(copy.currentMembership);
   return (
@@ -256,6 +256,7 @@ export function MemberPortal(props: MemberPortalProps) {
         locale={props.locale}
         copy={copy}
         demoPhone={props.demoPhone}
+        isProduction={props.isProduction}
         onSignedIn={setMember}
       />
     );
@@ -271,6 +272,7 @@ export function MemberPortal(props: MemberPortalProps) {
         displayName={displayName}
         maskedPhone={member.maskedPhone}
         onLogout={() => {
+          void signOutMemberAction();
           setMember(null);
         }}
       />

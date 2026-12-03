@@ -234,13 +234,15 @@ const PREVIEW_PORTAL_DATA: PartnerPortalLiveData = {
 export function PartnerPortal({
   isArabic,
   initialLiveData,
+  isProduction,
 }: {
   readonly isArabic: boolean;
   readonly initialLiveData: PartnerPortalLiveData | null;
+  readonly isProduction: boolean;
 }) {
   const [live, setLive] = useState<PartnerPortalLiveData | null>(initialLiveData);
   const [preview, setPreview] = useState<PartnerPortalLiveData>(PREVIEW_PORTAL_DATA);
-  const current = live ?? preview;
+  const current = live ?? (isProduction ? null : preview);
 
   function recordSale(verifiedCode: string, billSar: number, offerTitle: string): void {
     const entry: PartnerPortalLogView = {
@@ -273,16 +275,20 @@ export function PartnerPortal({
           setLive(null);
         }}
       />
-      <KpiRow
-        visits={current.visits}
-        gmvSar={current.gmvSar}
-        activeOffers={current.activeOffers}
-        isArabic={isArabic}
-      />
-      <div className={styles.grid}>
-        <CashierForm isArabic={isArabic} onVerified={recordSale} />
-        <RedemptionsList logs={current.logs} isArabic={isArabic} />
-      </div>
+      {current === null ? null : (
+        <>
+          <KpiRow
+            visits={current.visits}
+            gmvSar={current.gmvSar}
+            activeOffers={current.activeOffers}
+            isArabic={isArabic}
+          />
+          <div className={styles.grid}>
+            <CashierForm isArabic={isArabic} onVerified={recordSale} />
+            <RedemptionsList logs={current.logs} isArabic={isArabic} />
+          </div>
+        </>
+      )}
     </div>
   );
 }

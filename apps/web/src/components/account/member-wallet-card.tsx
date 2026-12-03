@@ -153,8 +153,8 @@ export function MemberWalletCard({
       {noticeOpen ? (
         <p className={styles.notice} role="status">
           {isArabic
-            ? "بنية الشحن الفوري عبر مدى و Apple Pay و Visa جاهزة، وتُفعَّل مباشرة فور ربط مفتاح بوابة الدفع."
-            : "Instant top-up via mada, Apple Pay, and Visa activates automatically once the payment gateway key is live."}
+            ? "يمكنك شحن رصيد محفظتك مباشرة عبر استقبال النادي، وسيُتاح الشحن الفوري أونلاين قريبًا."
+            : "Top up your Masar Wallet directly at club reception; instant online top-up is launching soon."}
         </p>
       ) : null}
       <WalletLedgerList entries={wallet.entries} isArabic={isArabic} />

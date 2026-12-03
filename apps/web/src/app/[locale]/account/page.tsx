@@ -8,6 +8,7 @@ import { whatsappUrl } from "@/content/site/club-links";
 import { isLocale, localizedPath } from "@/i18n/locales";
 import { DEMO_MEMBER_PHONE } from "@/server/account/demo";
 import { loadMemberSnapshot } from "@/server/account/lookup";
+import { readAuthenticatedCustomer } from "@/server/account/session";
 import { getMembershipPlans } from "@/server/catalog";
 import { getSiteContent } from "@/server/content/site-content";
 
@@ -25,19 +26,26 @@ export async function generateMetadata({
   };
 }
 
-/** صفحة حساب المشترك (/account): مغلقة في الإنتاج العام حتى تفعيل OTP، وتعرض الحساب التجريبي في المعاينة فقط. */
+async function resolveInitialMember(isProduction: boolean, locale: "ar" | "en") {
+  const auth = await readAuthenticatedCustomer();
+  const targetPhone = auth?.phoneE164 ?? (isProduction ? null : DEMO_MEMBER_PHONE);
+  return targetPhone === null ? null : loadMemberSnapshot(targetPhone, locale);
+}
+
+/**
+ * صفحة حساب المشترك (/account): تعمل في الإنتاج عبر جلسة OTP الموثّقة (`masar_customer_session`)،
+ * وتعرض بوابة التحقق لغير المسجّلين. في بيئة المعاينة فقط تعرض الحساب التجريبي لتسهيل المراجعة.
+ */
 export default async function AccountPage({ params }: PageProps<"/[locale]/account">) {
-  if (process.env.SITE_INDEXABLE === "true") {
-    notFound();
-  }
   const { locale } = await params;
   if (!isLocale(locale)) {
     notFound();
   }
+  const isProduction = process.env.SITE_INDEXABLE === "true";
   const [{ dictionary, settings }, plans, initialMember] = await Promise.all([
     getSiteContent(locale),
     getMembershipPlans(),
-    loadMemberSnapshot(DEMO_MEMBER_PHONE, locale),
+    resolveInitialMember(isProduction, locale),
   ]);
   const featured = plans.at(-1);
   const featuredPlanName =
@@ -55,6 +63,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
             copy={dictionary.memberPortal}
             initialMember={initialMember}
             demoPhone={DEMO_MEMBER_PHONE}
+            isProduction={isProduction}
             featuredPlanName={featuredPlanName}
             membershipsHref={localizedPath(locale, ROUTES.memberships)}
             aiHref={`${home}#masar-fit-ai`}

@@ -4,10 +4,10 @@ import { useState, type ReactElement } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
-import { ApplePayLogo, MadaLogo, TabbyLogo, TamaraLogo } from "./payment-logos";
+import { ApplePayLogo, MadaLogo } from "./payment-logos";
 import styles from "./payment-method-picker.module.css";
 
-type PaymentMethodKey = "mada" | "applePay" | "tabby" | "tamara";
+type PaymentMethodKey = "mada" | "applePay";
 
 interface MethodMeta {
   readonly key: PaymentMethodKey;
@@ -35,22 +35,6 @@ const METHODS: readonly MethodMeta[] = [
     noteAr: "تأكيد فوري عبر Face ID أو Touch ID من خلال بوابة الدفع المعتمدة.",
     noteEn: "Instant confirmation with Face ID or Touch ID via the hosted payment gateway.",
     logo: ApplePayLogo,
-  },
-  {
-    key: "tabby",
-    hintAr: "تقسيط عبر تابي (يخضع لموافقة وشروط المزوّد عند التفعيل)",
-    hintEn: "Split payments with Tabby (subject to provider eligibility & terms)",
-    noteAr: "خيارات التقسيط متاحة وفق شروط الأهلية والموافقة المعتمدة من مزوّد الخدمة.",
-    noteEn: "Instalment options apply subject to Tabby eligibility approval and terms.",
-    logo: TabbyLogo,
-  },
-  {
-    key: "tamara",
-    hintAr: "تقسيط عبر تمارا (يخضع لموافقة وشروط المزوّد عند التفعيل)",
-    hintEn: "Split payments with Tamara (subject to provider eligibility & terms)",
-    noteAr: "خيارات التقسيط متاحة وفق شروط الأهلية والموافقة المعتمدة من مزوّد الخدمة.",
-    noteEn: "Instalment options apply subject to Tamara eligibility approval and terms.",
-    logo: TamaraLogo,
   },
 ];
 

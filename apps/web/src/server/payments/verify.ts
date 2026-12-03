@@ -2,6 +2,7 @@ import "server-only";
 import { findLatestAttemptForOrder } from "@masar/db";
 import { syncAttempt } from "@masar/payments";
 import { logCheckoutFailure } from "../checkout/failure";
+import { dispatchOrderReceiptIfNeeded } from "../messaging/order-receipt";
 import { getPayments } from "./runtime";
 
 /**
@@ -18,6 +19,7 @@ export async function verifyOrderPayment(orderId: string): Promise<void> {
     const attempt = await findLatestAttemptForOrder(payments.deps.db, orderId);
     if (attempt !== undefined) {
       await syncAttempt(payments.deps, attempt.id, "return");
+      await dispatchOrderReceiptIfNeeded(orderId);
     }
   } catch (error) {
     logCheckoutFailure("payment.return_verify_failed", error);

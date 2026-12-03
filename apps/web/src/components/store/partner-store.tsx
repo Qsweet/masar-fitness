@@ -55,13 +55,15 @@ function ClaimDrawer({
     : isArabic
       ? "كود الخصم الحصري للأعضاء النشطين"
       : "Exclusive Active Member Code";
-  const liveCode = outcome?.qrToken ?? outcome?.code ?? offer.sampleCode;
+  const liveCode = outcome?.ok === true ? (outcome.qrToken ?? outcome.code) : null;
   return (
     <div className={styles.claimDrawer}>
       <span className={styles.drawerLabel}>{label}</span>
-      <code className={styles.codeBox} dir="ltr">
-        {liveCode}
-      </code>
+      {liveCode === null ? null : (
+        <code className={styles.codeBox} dir="ltr">
+          {liveCode}
+        </code>
+      )}
       <p className={styles.drawerNote}>{drawerNoteText(pending, outcome, isArabic)}</p>
     </div>
   );

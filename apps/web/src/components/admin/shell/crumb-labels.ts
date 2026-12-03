@@ -35,6 +35,7 @@ function salesCrumbs({ nav, sales }: AdminDictionary): Record<string, string> {
   return {
     [ADMIN_ROUTES.sales]: sales.breadcrumbs.group,
     [ADMIN_ROUTES.orders]: nav.orders,
+    [ADMIN_ROUTES.abandoned]: nav.abandoned,
     [orderPath("*")]: sales.breadcrumbs.order,
     [orderCancelPath("*")]: sales.breadcrumbs.cancel,
     [orderSettlePath("*")]: sales.breadcrumbs.settle,

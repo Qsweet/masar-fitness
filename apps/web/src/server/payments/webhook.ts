@@ -1,8 +1,10 @@
 import "server-only";
+import { findAttemptByPayment, findAttemptBySession } from "@masar/db";
 import { handlePaymentNotification, type ProviderNotification } from "@masar/payments";
 import { after } from "next/server";
 import { WEBHOOK_MAX_BODY_BYTES } from "@/config/payments";
 import { logCheckoutFailure } from "../checkout/failure";
+import { dispatchOrderReceiptIfNeeded } from "../messaging/order-receipt";
 import { getPayments, type PaymentRuntime } from "./runtime";
 import { allowWebhookFromIp } from "./throttle";
 
@@ -55,10 +57,32 @@ export async function readLimitedText(request: Request, maxBytes: number): Promi
 
 type PaymentUpdate = Extract<ProviderNotification, { kind: "payment_update" }>;
 
+async function resolveAttemptOrderId(
+  payments: PaymentRuntime,
+  update: PaymentUpdate,
+): Promise<string | null> {
+  const { db, provider } = payments.deps;
+  if (update.sessionId !== null) {
+    const bySession = await findAttemptBySession(db, provider.id, update.sessionId);
+    if (bySession !== undefined) return bySession.orderId;
+  }
+  if (update.paymentId !== null) {
+    const byPayment = await findAttemptByPayment(db, provider.id, update.paymentId);
+    if (byPayment !== undefined) return byPayment.orderId;
+  }
+  return null;
+}
+
 /** يعمل بعد إرسال الرد: القراءة من المزوّد والتسوية لا تؤخّران 2xx. أي عطل يُسجَّل، والمطابقة تعيد. */
 async function process(payments: PaymentRuntime, update: PaymentUpdate): Promise<void> {
   try {
     const result = await handlePaymentNotification(payments.deps, update);
+    if (result.kind !== "unknown_reference") {
+      const orderId = await resolveAttemptOrderId(payments, update);
+      if (orderId !== null) {
+        await dispatchOrderReceiptIfNeeded(orderId);
+      }
+    }
     // النتيجة تُسجَّل دائمًا: busy و skipped و unknown_reference و provider_error ليست تسوية، والمطابقة تحسمها
     payments.deps.logger.info("payment.webhook_processed", {
       provider: payments.deps.provider.id,

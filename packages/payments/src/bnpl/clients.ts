@@ -1,0 +1,115 @@
+import type { TabbyConfig, TamaraConfig } from "./config";
+
+const HALALA_PER_SAR = 100;
+const REQUEST_TIMEOUT_MS = 8_000;
+const INSTALMENTS_COUNT = 4;
+
+export interface BnplCheckoutRequest {
+  readonly orderReference: string;
+  readonly amountMinor: number;
+  readonly currency: "SAR";
+  readonly locale: "ar" | "en";
+  readonly buyerName: string;
+  readonly buyerPhoneE164: string;
+  readonly itemTitle: string;
+  readonly successUrl: string;
+  readonly cancelUrl: string;
+  readonly failureUrl: string;
+  readonly webhookUrl: string;
+}
+
+export type BnplSessionResult =
+  | { readonly ok: true; readonly sessionId: string; readonly checkoutUrl: string }
+  | { readonly ok: false; readonly reason: string };
+
+function sarAmountString(minor: number): string {
+  return (minor / HALALA_PER_SAR).toFixed(2);
+}
+
+/** ينشئ جلسة دفع مقسّط عبر Tabby API v2 (4 دفعات بدون فوائد بالريال السعودي). */
+export async function createTabbyCheckout(
+  config: TabbyConfig,
+  req: BnplCheckoutRequest,
+  fetcher: typeof fetch = fetch,
+): Promise<BnplSessionResult> {
+  const payload = {
+    payment: {
+      amount: sarAmountString(req.amountMinor),
+      currency: req.currency,
+      description: req.itemTitle,
+      buyer: { name: req.buyerName, phone: req.buyerPhoneE164 },
+      order: { reference_id: req.orderReference },
+    },
+    lang: req.locale,
+    merchant_code: config.merchantCode,
+    merchant_urls: {
+      success: req.successUrl,
+      cancel: req.cancelUrl,
+      failure: req.failureUrl,
+    },
+  };
+  try {
+    const res = await fetcher("https://api.tabby.ai/api/v2/checkout", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.secretKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!res.ok) return { ok: false, reason: `tabby_http_${String(res.status)}` };
+    const json = (await res.json()) as {
+      id?: string;
+      configuration?: { available_products?: { installments?: { web_url?: string }[] } };
+    };
+    const url = json.configuration?.available_products?.installments?.[0]?.web_url;
+    if (!json.id || !url) return { ok: false, reason: "tabby_unavailable" };
+    return { ok: true, sessionId: json.id, checkoutUrl: url };
+  } catch {
+    return { ok: false, reason: "tabby_network_error" };
+  }
+}
+
+/** ينشئ جلسة دفع مقسّط عبر Tamara Checkout API (4 دفعات بالريال السعودي). */
+export async function createTamaraCheckout(
+  config: TamaraConfig,
+  req: BnplCheckoutRequest,
+  fetcher: typeof fetch = fetch,
+): Promise<BnplSessionResult> {
+  const base = config.sandbox ? "https://api-sandbox.tamara.co" : "https://api.tamara.co";
+  const major = Number(sarAmountString(req.amountMinor));
+  const payload = {
+    order_reference_id: req.orderReference,
+    total_amount: { amount: major, currency: req.currency },
+    description: req.itemTitle,
+    country_code: "SA",
+    payment_type: "PAY_BY_INSTALMENTS",
+    instalments: INSTALMENTS_COUNT,
+    locale: req.locale === "ar" ? "ar_SA" : "en_US",
+    consumer: { first_name: req.buyerName, last_name: ".", phone_number: req.buyerPhoneE164 },
+    merchant_url: {
+      success: req.successUrl,
+      cancel: req.cancelUrl,
+      failure: req.failureUrl,
+      notification: req.webhookUrl,
+    },
+  };
+  try {
+    const res = await fetcher(`${base}/checkout`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.apiToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!res.ok) return { ok: false, reason: `tamara_http_${String(res.status)}` };
+    const json = (await res.json()) as { order_id?: string; checkout_url?: string };
+    if (!json.order_id || !json.checkout_url) return { ok: false, reason: "tamara_unavailable" };
+    return { ok: true, sessionId: json.order_id, checkoutUrl: json.checkout_url };
+  } catch {
+    return { ok: false, reason: "tamara_network_error" };
+  }
+}

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { WALLET_TOPUP_PRESETS_MINOR } from "@masar/domain";
 import type { MemberWalletEntryRow, MemberWalletSnapshot } from "@/server/account/lookup";
+import { createWalletTopupAction } from "@/server/wallet/actions";
 import styles from "./member-wallet-card.module.css";
 
 const HALALA_PER_SAR = 100;
@@ -33,11 +35,13 @@ function kindLabel(kind: string, isArabic: boolean): string {
 function WalletTopupControls({
   selectedPreset,
   isArabic,
+  pending,
   onSelect,
   onTopup,
 }: {
   readonly selectedPreset: number;
   readonly isArabic: boolean;
+  readonly pending: boolean;
   readonly onSelect: (minor: number) => void;
   readonly onTopup: () => void;
 }) {
@@ -63,10 +67,14 @@ function WalletTopupControls({
           </button>
         ))}
       </div>
-      <button type="button" className={styles.topupBtn} onClick={onTopup}>
-        {isArabic
-          ? `شحن ${formatPreset(selectedPreset, true)}`
-          : `Top up ${formatPreset(selectedPreset, false)}`}
+      <button type="button" disabled={pending} className={styles.topupBtn} onClick={onTopup}>
+        {pending
+          ? isArabic
+            ? "جارٍ التجهيز..."
+            : "Processing..."
+          : isArabic
+            ? `شحن ${formatPreset(selectedPreset, true)}`
+            : `Top up ${formatPreset(selectedPreset, false)}`}
       </button>
     </div>
   );
@@ -84,7 +92,7 @@ function WalletLedgerList({
       <p className={styles.empty}>
         {isArabic
           ? "لا توجد حركات في محفظتك بعد — يمكنك استخدام الرصيد لدفع اشتراكات النادي وعَزْم ومتجر النادي."
-          : "No wallet transactions yet — use balance for club memberships, AZM, and the upcoming store."}
+          : "No wallet transactions yet — use balance for club memberships, AZM, and the store."}
       </p>
     );
   }
@@ -107,7 +115,7 @@ function WalletLedgerList({
 
 /**
  * بطاقة محفظة العميل مغلقة النطاق (Closed-Loop Store Credit) داخل /account:
- * تعرض الرصيد القابل للإنفاق، باقات الشحن السريع، وسجل حركات دفتر الأستاذ غير القابل للتعديل.
+ * تعرض الرصيد القابل للإنفاق، الشحن المباشر عبر بوابة الدفع، وسجل حركات دفتر الأستاذ.
  */
 export function MemberWalletCard({
   wallet,
@@ -116,8 +124,25 @@ export function MemberWalletCard({
   readonly wallet: MemberWalletSnapshot;
   readonly isArabic: boolean;
 }) {
+  const router = useRouter();
   const [selectedPreset, setSelectedPreset] = useState<number>(WALLET_TOPUP_PRESETS_MINOR[1]);
-  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function handleTopup() {
+    setNotice(null);
+    startTransition(async () => {
+      const res = await createWalletTopupAction(selectedPreset, isArabic);
+      if (res.redirectUrl !== null) {
+        window.location.assign(res.redirectUrl);
+        return;
+      }
+      setNotice(res.message);
+      if (res.ok) {
+        router.refresh();
+      }
+    });
+  }
 
   return (
     <section className={styles.card} aria-label={isArabic ? "محفظة مسار الأبطال" : "Masar Wallet"}>
@@ -129,9 +154,7 @@ export function MemberWalletCard({
           <strong className={styles.balance}>{wallet.totalFormatted}</strong>
           {wallet.bonusBalanceMinor > 0 ? (
             <span className={styles.bonus}>
-              {isArabic
-                ? `يشمل رصيد مكافأة: ${wallet.bonusFormatted}`
-                : `Includes bonus: ${wallet.bonusFormatted}`}
+              {isArabic ? `يشمل مكافأة: ${wallet.bonusFormatted}` : `Bonus: ${wallet.bonusFormatted}`}
             </span>
           ) : null}
         </div>
@@ -142,21 +165,14 @@ export function MemberWalletCard({
       <WalletTopupControls
         selectedPreset={selectedPreset}
         isArabic={isArabic}
+        pending={pending}
         onSelect={(minor) => {
           setSelectedPreset(minor);
-          setNoticeOpen(false);
+          setNotice(null);
         }}
-        onTopup={() => {
-          setNoticeOpen(true);
-        }}
+        onTopup={handleTopup}
       />
-      {noticeOpen ? (
-        <p className={styles.notice} role="status">
-          {isArabic
-            ? "يمكنك شحن رصيد محفظتك مباشرة عبر استقبال النادي، وسيُتاح الشحن الفوري أونلاين قريبًا."
-            : "Top up your Masar Wallet directly at club reception; instant online top-up is launching soon."}
-        </p>
-      ) : null}
+      {notice === null ? null : <p className={styles.notice} role="status">{notice}</p>}
       <WalletLedgerList entries={wallet.entries} isArabic={isArabic} />
     </section>
   );

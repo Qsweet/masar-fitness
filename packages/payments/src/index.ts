@@ -30,3 +30,7 @@ export { startPayment } from "./start";
 export type { StartPaymentInput, StartPaymentResult } from "./start";
 export { syncAttempt } from "./sync";
 export type { SyncResult, SyncTrigger } from "./sync";
+export { bnplAvailability, parseBnplConfig } from "./bnpl/config";
+export type { BnplAvailability, BnplConfig, TabbyConfig, TamaraConfig } from "./bnpl/config";
+export { createTabbyCheckout, createTamaraCheckout } from "./bnpl/clients";
+export type { BnplCheckoutRequest, BnplSessionResult } from "./bnpl/clients";

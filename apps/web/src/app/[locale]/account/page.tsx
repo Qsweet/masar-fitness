@@ -11,6 +11,7 @@ import { loadMemberSnapshot } from "@/server/account/lookup";
 import { readAuthenticatedCustomer } from "@/server/account/session";
 import { getMembershipPlans } from "@/server/catalog";
 import { getSiteContent } from "@/server/content/site-content";
+import { verifyPendingWalletTopupsForCustomer } from "@/server/payments/wallet-topup-settlement";
 
 export async function generateMetadata({
   params,
@@ -28,6 +29,9 @@ export async function generateMetadata({
 
 async function resolveInitialMember(isProduction: boolean, locale: "ar" | "en") {
   const auth = await readAuthenticatedCustomer();
+  if (auth !== null) {
+    await verifyPendingWalletTopupsForCustomer(auth.customerId);
+  }
   const targetPhone = auth?.phoneE164 ?? (isProduction ? null : DEMO_MEMBER_PHONE);
   return targetPhone === null ? null : loadMemberSnapshot(targetPhone, locale);
 }

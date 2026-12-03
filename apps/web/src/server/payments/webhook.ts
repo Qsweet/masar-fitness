@@ -7,6 +7,7 @@ import { logCheckoutFailure } from "../checkout/failure";
 import { dispatchOrderReceiptIfNeeded } from "../messaging/order-receipt";
 import { getPayments, type PaymentRuntime } from "./runtime";
 import { allowWebhookFromIp } from "./throttle";
+import { settleWalletTopupFromProvider } from "./wallet-topup-settlement";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -73,22 +74,47 @@ async function resolveAttemptOrderId(
   return null;
 }
 
-/** يعمل بعد إرسال الرد: القراءة من المزوّد والتسوية لا تؤخّران 2xx. أي عطل يُسجَّل، والمطابقة تعيد. */
-async function process(payments: PaymentRuntime, update: PaymentUpdate): Promise<void> {
+async function trySideEffects(
+  payments: PaymentRuntime,
+  update: PaymentUpdate,
+  resultKind: string,
+): Promise<boolean> {
   try {
-    const result = await handlePaymentNotification(payments.deps, update);
-    if (result.kind !== "unknown_reference") {
+    if (resultKind === "unknown_reference") {
+      const topupResult = await settleWalletTopupFromProvider(
+        payments,
+        update.sessionId,
+        update.paymentId,
+      );
+      return topupResult.kind === "settled";
+    }
+    if (resultKind === "synced") {
       const orderId = await resolveAttemptOrderId(payments, update);
       if (orderId !== null) {
         await dispatchOrderReceiptIfNeeded(orderId);
       }
     }
+  } catch (error) {
+    logCheckoutFailure("payment.webhook_side_effect_failed", error);
+  }
+  return false;
+}
+
+/** يعمل بعد إرسال الرد: القراءة من المزوّد والتسوية لا تؤخّران 2xx. أي عطل يُسجَّل، والمطابقة تعيد. */
+async function process(payments: PaymentRuntime, update: PaymentUpdate): Promise<void> {
+  try {
+    const result = await handlePaymentNotification(payments.deps, update);
+    const walletSettled = await trySideEffects(payments, update, result.kind);
     // النتيجة تُسجَّل دائمًا: busy و skipped و unknown_reference و provider_error ليست تسوية، والمطابقة تحسمها
     payments.deps.logger.info("payment.webhook_processed", {
       provider: payments.deps.provider.id,
       eventId: update.eventId,
       eventType: update.eventType,
-      reason: result.kind === "skipped" ? `skipped:${result.reason}` : result.kind,
+      reason: walletSettled
+        ? "wallet_topup_settled"
+        : result.kind === "skipped"
+          ? `skipped:${result.reason}`
+          : result.kind,
       ...(result.kind === "provider_error"
         ? { errorKind: result.error.kind, errorCode: result.error.code }
         : {}),

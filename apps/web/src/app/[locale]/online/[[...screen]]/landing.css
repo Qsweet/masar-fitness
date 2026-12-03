@@ -600,4 +600,41 @@
   .bs .bs-journey-path {
     grid-template-columns: 1fr;
   }
+  .bs {
+    padding-bottom: 5.5rem;
+  }
+}
+
+.bs-mobile-cta {
+  display: none;
+}
+
+@media (max-width: 660px) {
+  .bs-mobile-cta {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+    border-top: 1px solid rgb(245 197 24 / 28%);
+    background: rgb(9 9 11 / 92%);
+    backdrop-filter: blur(16px);
+  }
+  .bs-mobile-cta-meta {
+    display: grid;
+    gap: 0.1rem;
+    font-size: 0.875rem;
+  }
+  .bs-mobile-cta-meta strong {
+    color: var(--white);
+    font-family: var(--font-display);
+  }
+  .bs-mobile-cta-meta span {
+    color: var(--accent-fg);
+    font-weight: var(--weight-heading);
+  }
 }

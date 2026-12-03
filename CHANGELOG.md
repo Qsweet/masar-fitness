@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.6.0] — 2026-12-03 (AZM UX Wave 3 — Sticky Mobile Subscribe CTA, Real Recovery Progress Bar & Upgraded Weight Chart)
+
+### Added & Improved
+- **Sticky Mobile Subscribe Bar (`features/online/landing.tsx`, `landing.css`):** Added a safe-area-aware Obsidian-Gold sticky bottom CTA bar on mobile (`<= 660px`) for instant 1-tap conversion on `/online`.
+- **Real Data-Bound Recovery Bar (`digital-twin-hud.tsx`, `digital-twin-hud.module.css`):** Replaced the static `68%` `.hrvThumb` with a semantic, CSP-clean `<progress>` bar directly bound to `metrics.recoveryScore` (or `0` when awaiting morning check-in).
+- **Upgraded Weight Trend Chart (`weight-chart.tsx`, `weight-chart.module.css`):** Added min/max kg range header, total weight-change delta badge, upper/lower reference gridlines, point tooltips, and start/end date axis labels.
+
+---
+
 ## [3.5.0] — 2026-12-03 (AZM UX Wave 2 — Smart Survey Defaults, Non-Blocking Exit, Elevated Hydration & Coach Quick Chips)
 
 ### Changed & Improved

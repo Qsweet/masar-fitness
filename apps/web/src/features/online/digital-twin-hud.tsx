@@ -189,9 +189,12 @@ function RecoveryStats({
           {hasTodayCheckIn ? RECOVERY_LABELS[metrics.recoveryBand] : "سجّل نومك صباحًا"}
         </span>
       </div>
-      <div className={styles.hrvTrack} aria-hidden="true">
-        <span className={styles.hrvThumb} />
-      </div>
+      <progress
+        className={styles.recoveryBar}
+        max={FULL_PERCENT}
+        value={hasTodayCheckIn ? metrics.recoveryScore : 0}
+        aria-label="نسبة التعافي اليومي"
+      />
       <div className={styles.statRow}>
         <span className={styles.statLabel}>جاهزية العضلات</span>
         <span className={styles.statVal}>

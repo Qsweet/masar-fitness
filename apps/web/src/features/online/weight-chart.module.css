@@ -38,3 +38,27 @@
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
+
+.head,
+.axisDates {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.rangeMeta,
+.axisDates {
+  color: var(--muted);
+}
+
+.deltaBadge {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-pill);
+  background: var(--yellow-soft);
+  color: var(--accent-fg);
+  font-weight: var(--weight-heading);
+}

@@ -44,9 +44,18 @@ function ChoiceAnswers({ question, answer }: Omit<SurveyFieldProps, "food">) {
   );
 }
 
+const DEFAULT_TIME_VALUES: Readonly<Partial<Record<QuestionKey, string>>> = {
+  wake: "07:00",
+  sleep: "23:00",
+  breakfast: "08:00",
+  lunch: "14:00",
+  dinner: "20:00",
+};
+
 export function SurveyField({ question, answer, food }: SurveyFieldProps) {
   const [title] = surveyText[question];
   if (timeQuestions.has(question)) {
+    const initialTime = typeof answer === "string" ? answer : DEFAULT_TIME_VALUES[question];
     return (
       <label className="azm-time-field">
         <span>{title}</span>
@@ -54,7 +63,7 @@ export function SurveyField({ question, answer, food }: SurveyFieldProps) {
           type="time"
           name={stageAnswerName(question)}
           required
-          defaultValue={typeof answer === "string" ? answer : undefined}
+          defaultValue={initialTime}
         />
       </label>
     );

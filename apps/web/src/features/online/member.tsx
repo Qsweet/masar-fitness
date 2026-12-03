@@ -10,6 +10,7 @@ import type { DigitalTwinSnapshot, LoggedSetSummary } from "@/server/online/twin
 import { DigitalTwinHud } from "./digital-twin-hud";
 import { Card } from "./frame";
 import { GamificationBar } from "./gamification-bar";
+import { HydrationTracker } from "./hydration-tracker";
 import { MealPlan } from "./meal-plan";
 import { chooseMeals, trainingNeedsReview } from "./model";
 import { NextActionHero } from "./next-action-hero";
@@ -63,17 +64,17 @@ export function Today({
         started={started}
         completed={completed}
       />
+      <GamificationBar
+        snapshot={engagement}
+        waterGoal={portal.program.goals?.waterCups}
+        proteinGoal={portal.program.goals?.proteinGrams}
+      />
       <DigitalTwinHud
         snapshot={twin}
         rank={engagement.gamification.rank}
         activeSessionKey={active?.key}
         activeSessionTitle={active?.title}
         activeSessionImageUrl={active?.imageUrl}
-      />
-      <GamificationBar
-        snapshot={engagement}
-        waterGoal={portal.program.goals?.waterCups}
-        proteinGoal={portal.program.goals?.proteinGrams}
       />
       {preview && <p className="mo-meta">{t.demoWorkout}</p>}
     </>
@@ -157,6 +158,9 @@ export function Workout({
   );
 }
 
+const DEFAULT_WATER_GOAL = 8;
+const DEFAULT_PROTEIN_GOAL = 140;
+
 export function Plan({
   portal,
   alternate,
@@ -178,6 +182,12 @@ export function Plan({
         <h1>{t.plan}</h1>
         <p>{t.planIntro}</p>
       </header>
+      <HydrationTracker
+        initialWater={engagement.hydration.waterCups}
+        initialProtein={engagement.hydration.proteinGrams}
+        waterGoal={program.goals?.waterCups ?? DEFAULT_WATER_GOAL}
+        proteinGoal={program.goals?.proteinGrams ?? DEFAULT_PROTEIN_GOAL}
+      />
       <div className="mo-grid">
         <Card title={foodText.mealsTitle}>
           {!ready ? (

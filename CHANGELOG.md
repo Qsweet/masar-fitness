@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.5.0] — 2026-12-03 (AZM UX Wave 2 — Smart Survey Defaults, Non-Blocking Exit, Elevated Hydration & Coach Quick Chips)
+
+### Changed & Improved
+- **Frictionless Survey Defaults & Safe Editing (`survey-fields.tsx`, `survey.tsx`, `survey-actions.ts`):** Pre-filled smart Saudi daily time defaults (`07:00`, `23:00`, `08:00`, `14:00`, `20:00`), converted «أكمل لاحقًا» into a direct link so required fields never trap users, and preserved `surveyCompletedAt` when editing an already-completed profile so meal plans never disappear.
+- **Zero-Scroll Hydration & Coach Quick Prompts (`member.tsx`, `shopping-and-coach.tsx`):** Elevated `GamificationBar` + instant `HydrationTracker` right after `NextActionHero` on `/online/today`, added `HydrationTracker` to `/online/plan`, anchored `#coach-desk`, and added 1-tap quick-question chips for the coach.
+
+---
+
 ## [3.4.0] — 2026-12-03 (AZM UX Wave 1 — 30-Day Sessions, Optimistic Hydration & One-Thumb Gym-Floor Logger)
 
 ### Changed & Improved

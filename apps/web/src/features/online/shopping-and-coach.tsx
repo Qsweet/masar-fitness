@@ -79,6 +79,68 @@ function ShoppingChecklist({ items }: { readonly items: readonly ShoppingItem[] 
   );
 }
 
+const QUICK_PROMPTS = [
+  "أشعر بألم أثناء التمرين وأحتاج بديلاً آمناً: ",
+  "أحتاج بديلاً لتمرين أو جهاز غير متوفر: ",
+  "أحتاج بديلاً لوجبة في خطتي الغذائية: ",
+] as const;
+
+function CoachQuestionCard({ cases }: { readonly cases: readonly SupportCaseItem[] }) {
+  const [question, setQuestion] = useState("");
+  return (
+    <section id="coach-desk" className={styles.card} aria-label="اسأل المدرب المختص">
+      <h2 className={styles.title}>سؤال خاص للمدرب المختص</h2>
+      <p className="mo-meta">
+        يُحفظ سؤالك بملف خاص داخل حسابك ويصلك رد المدرب المختص مباشرة بعد المراجعة.
+      </p>
+      <div className={styles.list}>
+        {QUICK_PROMPTS.map((prompt) => (
+          <button
+            key={prompt}
+            type="button"
+            className={styles.itemBtn}
+            onClick={() => {
+              setQuestion(prompt);
+            }}
+          >
+            <span>+ {prompt.replace(": ", "")}</span>
+          </button>
+        ))}
+      </div>
+      <form action={submitCoachQuestionAction} className="mo-stack">
+        <textarea
+          name="question"
+          required
+          minLength={4}
+          maxLength={500}
+          value={question}
+          onChange={(e) => {
+            setQuestion(e.target.value);
+          }}
+          placeholder="اكتب سؤالك حول التمرين أو بدائل الوجبات أو التوقيت..."
+          className={styles.textarea}
+        />
+        <button type="submit" className="mo-primary">
+          إرسال للمدرب للمراجعة
+        </button>
+      </form>
+      {cases.length > 0 && (
+        <ul className={styles.list}>
+          {cases.map((item) => (
+            <li key={item.id} className={styles.caseRow}>
+              <strong>{item.question}</strong>
+              <span className={styles.caseStatus}>
+                {item.status === "answered" ? item.answer : "قيد المراجعة الخاصة من المدرب"} ·{" "}
+                <span dir="ltr">{item.createdOn}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /**
  * قائمة التسوق الذكية (محفوظة محليًا في المتصفح) + مكتب طرح الأسئلة الخاصة للمدرب المختص.
  */
@@ -92,38 +154,7 @@ export function ShoppingAndCoachPanel({
   return (
     <div className={styles.grid}>
       <ShoppingChecklist items={shoppingItems} />
-      <section className={styles.card} aria-label="اسأل المدرب المختص">
-        <h2 className={styles.title}>سؤال خاص للمدرب المختص</h2>
-        <p className="mo-meta">
-          يُحفظ سؤالك بملف خاص داخل حسابك ويصلك رد المدرب المختص مباشرة بعد المراجعة.
-        </p>
-        <form action={submitCoachQuestionAction} className="mo-stack">
-          <textarea
-            name="question"
-            required
-            minLength={4}
-            maxLength={500}
-            placeholder="اكتب سؤالك حول التمرين أو بدائل الوجبات أو التوقيت..."
-            className={styles.textarea}
-          />
-          <button type="submit" className="mo-primary">
-            إرسال للمدرب للمراجعة
-          </button>
-        </form>
-        {cases.length > 0 && (
-          <ul className={styles.list}>
-            {cases.map((item) => (
-              <li key={item.id} className={styles.caseRow}>
-                <strong>{item.question}</strong>
-                <span className={styles.caseStatus}>
-                  {item.status === "answered" ? item.answer : "قيد المراجعة الخاصة من المدرب"} ·{" "}
-                  <span dir="ltr">{item.createdOn}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <CoachQuestionCard cases={cases} />
     </div>
   );
 }

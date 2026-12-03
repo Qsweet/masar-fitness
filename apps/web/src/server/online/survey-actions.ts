@@ -65,7 +65,7 @@ export async function saveSurveyStage(form: FormData) {
     data: {
       profile: protect(next, `profile:${profile.orderId}`),
       profileRevision: { increment: 1 },
-      surveyCompletedAt: null,
+      surveyCompletedAt: profile.surveyCompletedAt,
     },
   });
   if (saved.count !== 1) redirect("/online/survey?notice=conflict");

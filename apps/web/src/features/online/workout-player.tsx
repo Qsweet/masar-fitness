@@ -224,6 +224,7 @@ export function WorkoutPlayer({
     | undefined;
 }) {
   const [activePhase, setActivePhase] = useState(2);
+  const [restSignal, setRestSignal] = useState(0);
   const baseBio = getSessionBiomechanics(activityKey);
   const bio: SessionBiomechanics = customBio === undefined ? baseBio : { ...baseBio, ...customBio };
 
@@ -237,17 +238,23 @@ export function WorkoutPlayer({
         </div>
       </header>
 
+      <div className={styles.toolsGrid}>
+        <SetLogger
+          activityKey={activityKey}
+          loggedSets={loggedSets}
+          onSetSaved={() => {
+            setRestSignal((n) => n + 1);
+          }}
+        />
+        <RestTimer defaultSeconds={bio.defaultRestSeconds} autoStartSignal={restSignal} />
+      </div>
+
       <div className={styles.heroGrid}>
         <HeroVisualStage imageUrl={imageUrl} />
         <SideHudStack bio={bio} />
       </div>
 
       <PhasesShowcase bio={bio} activePhase={activePhase} onSelect={setActivePhase} />
-
-      <div className={styles.toolsGrid}>
-        <RestTimer defaultSeconds={bio.defaultRestSeconds} />
-        <SetLogger activityKey={activityKey} loggedSets={loggedSets} />
-      </div>
 
       <details className={styles.hudCard}>
         <summary className={styles.muscleList}>

@@ -174,54 +174,73 @@ function WorkloadHudPanel({ metrics }: { readonly metrics: DigitalTwinMetrics })
   );
 }
 
-function RecoveryHudPanel({ metrics }: { readonly metrics: DigitalTwinMetrics }) {
-  const ratio = Math.max(0, Math.min(1, metrics.recoveryScore / FULL_PERCENT));
+function RecoveryStats({
+  metrics,
+  hasTodayCheckIn,
+}: {
+  readonly metrics: DigitalTwinMetrics;
+  readonly hasTodayCheckIn: boolean;
+}) {
+  return (
+    <div className={styles.statList}>
+      <div className={styles.statRow}>
+        <span className={styles.statLabel}>حالة التعافي اليومي</span>
+        <span className={styles.bandGreen}>
+          {hasTodayCheckIn ? RECOVERY_LABELS[metrics.recoveryBand] : "سجّل نومك صباحًا"}
+        </span>
+      </div>
+      <div className={styles.hrvTrack} aria-hidden="true">
+        <span className={styles.hrvThumb} />
+      </div>
+      <div className={styles.statRow}>
+        <span className={styles.statLabel}>جاهزية العضلات</span>
+        <span className={styles.statVal}>
+          {hasTodayCheckIn ? `${String(metrics.muscleSegments)} / 5` : "—"}
+        </span>
+      </div>
+      <div className={styles.segments} aria-hidden="true">
+        {SEGMENT_INDICES.map((index) => (
+          <span
+            key={index}
+            className={cx(
+              styles.seg,
+              hasTodayCheckIn && index <= metrics.muscleSegments && styles.segOn,
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RecoveryHudPanel({
+  metrics,
+  hasTodayCheckIn,
+}: {
+  readonly metrics: DigitalTwinMetrics;
+  readonly hasTodayCheckIn: boolean;
+}) {
+  const effectiveScore = hasTodayCheckIn ? metrics.recoveryScore : 0;
+  const ratio = Math.max(0, Math.min(1, effectiveScore / FULL_PERCENT));
   const ringOffset = RING_CIRC * (1 - ratio);
   return (
     <div className={styles.panel}>
       <p className={styles.panelTitle}>التعافي والاستشفاء — RECOVERY</p>
       <div className={styles.ringWrap}>
-        <svg
-          className={styles.ring}
-          viewBox={`0 0 ${String(RING_SIZE)} ${String(RING_SIZE)}`}
-          aria-hidden="true"
-        >
+        <svg className={styles.ring} viewBox={`0 0 ${String(RING_SIZE)} ${String(RING_SIZE)}`} aria-hidden="true">
           <circle className={styles.ringTrack} cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} />
-          <circle
-            className={styles.ringGreen}
-            cx={RING_CENTER}
-            cy={RING_CENTER}
-            r={RING_RADIUS}
-            strokeDasharray={RING_CIRC}
-            strokeDashoffset={ringOffset}
-          />
+          <circle className={styles.ringGreen} cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} strokeDasharray={RING_CIRC} strokeDashoffset={ringOffset} />
         </svg>
         <div className={styles.ringCenter}>
-          <strong className={styles.bigNum}>{metrics.recoveryScore}%</strong>
-          <span className={styles.bandGreen}>{RECOVERY_LABELS[metrics.recoveryBand]}</span>
+          <strong className={styles.bigNum}>
+            {hasTodayCheckIn ? `${String(metrics.recoveryScore)}%` : "—"}
+          </strong>
+          <span className={styles.bandGreen}>
+            {hasTodayCheckIn ? RECOVERY_LABELS[metrics.recoveryBand] : "بانتظار فحص اليوم"}
+          </span>
         </div>
       </div>
-      <div className={styles.statList}>
-        <div className={styles.statRow}>
-          <span className={styles.statLabel}>حالة التعافي اليومي</span>
-          <span className={styles.bandGreen}>{RECOVERY_LABELS[metrics.recoveryBand]}</span>
-        </div>
-        <div className={styles.hrvTrack} aria-hidden="true">
-          <span className={styles.hrvThumb} />
-        </div>
-        <div className={styles.statRow}>
-          <span className={styles.statLabel}>جاهزية العضلات</span>
-          <span className={styles.statVal}>{metrics.muscleSegments} / 5</span>
-        </div>
-        <div className={styles.segments} aria-hidden="true">
-          {SEGMENT_INDICES.map((index) => (
-            <span
-              key={index}
-              className={cx(styles.seg, index <= metrics.muscleSegments && styles.segOn)}
-            />
-          ))}
-        </div>
-      </div>
+      <RecoveryStats metrics={metrics} hasTodayCheckIn={hasTodayCheckIn} />
     </div>
   );
 }
@@ -267,7 +286,10 @@ export function DigitalTwinHud({
         />
         <div className={styles.hudCol}>
           <WorkloadHudPanel metrics={snapshot.metrics} />
-          <RecoveryHudPanel metrics={snapshot.metrics} />
+          <RecoveryHudPanel
+            metrics={snapshot.metrics}
+            hasTodayCheckIn={snapshot.hasTodayCheckIn}
+          />
         </div>
       </div>
 

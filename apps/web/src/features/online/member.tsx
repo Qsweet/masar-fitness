@@ -80,6 +80,38 @@ export function Today({
   );
 }
 
+function WorkoutPreviewStart({
+  active,
+}: {
+  readonly active: NonNullable<Portal["active"]>;
+}) {
+  return (
+    <div className="mo-stack">
+      <Link className="mo-link" href="/online/today">
+        → العودة إلى شاشة اليوم
+      </Link>
+      <Card title={`تمرين اليوم: ${active.title} (${String(active.minutes)} ${t.minute})`}>
+        <p className="mo-meta">
+          اضغط «ابدأ تمرين اليوم الآن» لفتح مسجّل الجولات بيد واحدة ومؤقّت الراحة التلقائي.
+        </p>
+        <ol className="mo-workout-list">
+          {active.blocks.map((block, index) => (
+            <li key={`${String(index)}-${block.title}`}>
+              <strong>{block.title}</strong>
+              <p>{block.detail}</p>
+            </li>
+          ))}
+        </ol>
+        <form action={activityAction}>
+          <input type="hidden" name="key" value={active.key} />
+          <input type="hidden" name="mode" value="start" />
+          <button className="mo-primary">ابدأ تمرين اليوم الآن</button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
 export function Workout({
   portal,
   loggedSets,
@@ -88,17 +120,16 @@ export function Workout({
   loggedSets: readonly LoggedSetSummary[];
 }) {
   const { active, activity, answers } = portal;
-  if (
-    !active ||
-    trainingNeedsReview(answers) ||
-    !activity.some((row) => row.activityKey === active.key)
-  ) {
+  if (!active || trainingNeedsReview(answers)) {
     redirect("/online/today");
+  }
+  if (!activity.some((row) => row.activityKey === active.key)) {
+    return <WorkoutPreviewStart active={active} />;
   }
   return (
     <div className="mo-stack">
       <Link className="mo-link" href="/online/today">
-        ← العودة إلى شاشة اليوم
+        → العودة إلى شاشة اليوم
       </Link>
       <WorkoutPlayer
         title={active.title}

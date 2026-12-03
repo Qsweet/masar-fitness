@@ -136,12 +136,12 @@ function MissionTopBar({
   targetRpe,
   streakDays,
   rank,
-  recoveryScore,
+  recoveryLabel,
 }: {
   readonly targetRpe: string;
   readonly streakDays: number;
   readonly rank: AthleteRank;
-  readonly recoveryScore: number;
+  readonly recoveryLabel: string;
 }) {
   return (
     <div className={styles.topBar}>
@@ -159,11 +159,32 @@ function MissionTopBar({
           <span>{RANK_LABELS[rank]}</span>
         </span>
         <span className={styles.statPill}>
-          <span>التعافي {recoveryScore}%</span>
+          <span>{recoveryLabel}</span>
         </span>
       </div>
     </div>
   );
+}
+
+function missionCopy(
+  blocked: boolean,
+  hasSurvey: boolean,
+  active: Portal["active"],
+  brief: CoachingBrief,
+): { readonly headline: string; readonly coachNote: string; readonly topTargetRpe: string } {
+  if (blocked) {
+    return {
+      headline: "سلامتك أولاً — بانتظار مراجعة المدرب قبل بدء التمرين",
+      coachNote: "سجّلنا ملاحظة السلامة في ملفك؛ تواصل مع المدرب مباشرة من صفحة الخطة لتعديل التمارين بما يناسبك.",
+      topTargetRpe: "مراجعة السلامة",
+    };
+  }
+  const headline = !hasSurvey
+    ? "الخطوة الأولى: خصّص برنامجك الرياضي والغذائي"
+    : active
+      ? `تمرينك اليوم: ${active.title} (${String(active.minutes)} دقيقة)`
+      : t.completeAll;
+  return { headline, coachNote: brief.volumeNote, topTargetRpe: brief.targetRpe };
 }
 
 /**
@@ -188,11 +209,10 @@ export function NextActionHero({
 }) {
   const { enrollment, program, active } = portal;
   const hasSurvey = enrollment.surveyCompletedAt !== null;
-  const headline = !hasSurvey
-    ? "الخطوة الأولى: خصّص برنامجك الرياضي والغذائي"
-    : active
-      ? `تمرينك اليوم: ${active.title} (${String(active.minutes)} دقيقة)`
-      : t.completeAll;
+  const { headline, coachNote, topTargetRpe } = missionCopy(blocked, hasSurvey, active, brief);
+  const recoveryLabel = twin.hasTodayCheckIn
+    ? `التعافي ${String(twin.metrics.recoveryScore)}%`
+    : "بانتظار فحص اليوم";
   const quickFlow = buildQuickSteps({
     hasSurvey,
     hasActive: active !== undefined,
@@ -205,18 +225,15 @@ export function NextActionHero({
   return (
     <section id="today-mission" className={styles.mission} aria-labelledby="mission-heading">
       <MissionTopBar
-        targetRpe={brief.targetRpe}
+        targetRpe={topTargetRpe}
         streakDays={engagement.gamification.streakDays}
         rank={engagement.gamification.rank}
-        recoveryScore={twin.metrics.recoveryScore}
+        recoveryLabel={recoveryLabel}
       />
-
       <div className={styles.bodyRow}>
         <div className={styles.heading}>
-          <h1 id="mission-heading" className={styles.title}>
-            {headline}
-          </h1>
-          <p className={styles.coachTip}>{brief.volumeNote}</p>
+          <h1 id="mission-heading" className={styles.title}>{headline}</h1>
+          <p className={styles.coachTip}>{coachNote}</p>
         </div>
         <div className={styles.ctaGroup}>
           <PrimaryAction

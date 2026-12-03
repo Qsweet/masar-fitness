@@ -2,7 +2,7 @@ import type { AthleteRank, BadgeId } from "@masar/domain";
 import { Icon } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import type { EngagementSnapshot } from "@/server/online/engagement";
-import { updateHydrationAction } from "@/server/online/engagement-actions";
+import { HydrationTracker } from "./hydration-tracker";
 import styles from "./gamification-bar.module.css";
 
 const WATER_GOAL = 8;
@@ -25,95 +25,7 @@ const BADGE_NAMES: Record<BadgeId, string> = {
   hydrated: "ارتواء كامل",
 };
 
-function MetricTracker({
-  label,
-  value,
-  goal,
-  unit,
-  field,
-  step,
-  addLabel,
-}: {
-  readonly label: string;
-  readonly value: number;
-  readonly goal: number;
-  readonly unit: string;
-  readonly field: "waterDelta" | "proteinDelta";
-  readonly step: number;
-  readonly addLabel: string;
-}) {
-  return (
-    <div className={styles.trackerBox}>
-      <div className={styles.trackerHead}>
-        <span>{label}</span>
-        <span dir="ltr">
-          {value} / {goal}
-          {unit}
-        </span>
-      </div>
-      <progress className={styles.meter} max={goal} value={Math.min(goal, value)} />
-      <div className={styles.trackerBtns}>
-        <form action={updateHydrationAction}>
-          <input type="hidden" name={field} value={String(step)} />
-          <input type="hidden" name="returnTo" value="/online/today" />
-          <button type="submit" className={styles.stepBtn}>
-            {addLabel}
-          </button>
-        </form>
-        <form action={updateHydrationAction}>
-          <input type="hidden" name={field} value={String(-step)} />
-          <input type="hidden" name="returnTo" value="/online/today" />
-          <button type="submit" className={styles.stepBtn}>
-            -{step}
-          </button>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-const WATER_STEP = 1;
-const PROTEIN_STEP = 25;
-
-function HydrationBox({
-  waterCups,
-  proteinGrams,
-  waterGoal,
-  proteinGoal,
-}: {
-  readonly waterCups: number;
-  readonly proteinGrams: number;
-  readonly waterGoal: number;
-  readonly proteinGoal: number;
-}) {
-  return (
-    <div className={styles.card}>
-      <p className={styles.rankTitle}>الترطيب والبروتين اليوم</p>
-      <div className={styles.hydrationRow}>
-        <MetricTracker
-          label="أكواب الماء"
-          value={waterCups}
-          goal={waterGoal}
-          unit=""
-          field="waterDelta"
-          step={WATER_STEP}
-          addLabel="+1 كوب ماء"
-        />
-        <MetricTracker
-          label="البروتين اليومي (جم)"
-          value={proteinGrams}
-          goal={proteinGoal}
-          unit="g"
-          field="proteinDelta"
-          step={PROTEIN_STEP}
-          addLabel="+25 جم بروتين"
-        />
-      </div>
-    </div>
-  );
-}
-
-/** شريط التحفيز التفاعلي: سلسلة الالتزام + الرتبة الرياضية + الشارات + عداد الماء والبروتين. */
+/** شريط التحفيز التفاعلي: سلسلة الالتزام + الرتبة الرياضية + الشارات + عداد الماء والبروتين الفوري. */
 export function GamificationBar({
   snapshot,
   waterGoal = WATER_GOAL,
@@ -154,9 +66,9 @@ export function GamificationBar({
           ))}
         </ul>
       </div>
-      <HydrationBox
-        waterCups={hydration.waterCups}
-        proteinGrams={hydration.proteinGrams}
+      <HydrationTracker
+        initialWater={hydration.waterCups}
+        initialProtein={hydration.proteinGrams}
         waterGoal={waterGoal}
         proteinGoal={proteinGoal}
       />

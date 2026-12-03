@@ -1,106 +1,81 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useTransition } from "react";
 import type { LoggedSetSummary } from "@/server/online/twin";
-import { logWorkoutSetAction } from "@/server/online/twin-actions";
+import { logWorkoutSetInstantAction } from "@/server/online/twin-actions";
 import styles from "./workout-player.module.css";
 
-const REST_SHORT_SEC = 45;
-const REST_MEDIUM_SEC = 60;
-const REST_LONG_SEC = 90;
-const PRESET_SECONDS = [REST_SHORT_SEC, REST_MEDIUM_SEC, REST_LONG_SEC] as const;
-const DEFAULT_REST_SECONDS = REST_MEDIUM_SEC;
-const TICK_MS = 1000;
-const SECONDS_PER_MIN = 60;
+export { RestTimer } from "./rest-timer";
+
 const TENTHS_PER_KG = 10;
-const CHIME_HZ = 880;
-const CHIME_GAIN = 0.08;
-const CHIME_DURATION_SEC = 0.22;
-const HAPTIC_PULSE_MS = 45;
+const WEIGHT_STEP_KG = 2.5;
+const DEFAULT_REPS = 12;
+const DEFAULT_RPE = 7;
+const MAX_WEIGHT_KG = 500;
+const MAX_REPS = 500;
+const RPE_6 = 6;
+const RPE_7 = 7;
+const RPE_8 = 8;
+const RPE_9 = 9;
+const RPE_10 = 10;
+const RPE_CHOICES = [RPE_6, RPE_7, RPE_8, RPE_9, RPE_10] as const;
 
-function formatClock(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / SECONDS_PER_MIN);
-  const secs = totalSeconds % SECONDS_PER_MIN;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
-
-function playRestCompleteCue() {
-  if (typeof window === "undefined") return;
-  try {
-    if ("vibrate" in navigator) {
-      navigator.vibrate([HAPTIC_PULSE_MS, HAPTIC_PULSE_MS, HAPTIC_PULSE_MS]);
-    }
-    const AudioCtx = window.AudioContext;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = CHIME_HZ;
-    gain.gain.value = CHIME_GAIN;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + CHIME_DURATION_SEC);
-  } catch {
-    // تجاهل قيود الصوت في المتصفح عند عدم وجود تفاعل مسبق
-  }
-}
-
-export function RestTimer({
-  defaultSeconds = DEFAULT_REST_SECONDS,
+function StepperControl({
+  label,
+  valueText,
+  onMinus,
+  onPlus,
+  minusLabel,
+  plusLabel,
 }: {
-  readonly defaultSeconds?: number;
+  readonly label: string;
+  readonly valueText: string;
+  readonly onMinus: () => void;
+  readonly onPlus: () => void;
+  readonly minusLabel: string;
+  readonly plusLabel: string;
 }) {
-  const [seconds, setSeconds] = useState(defaultSeconds);
-  const [running, setRunning] = useState(false);
-
-  useEffect(() => {
-    if (!running || seconds <= 0) return;
-    const id = setInterval(() => {
-      setSeconds((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          playRestCompleteCue();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [running, seconds]);
-
-  function handleToggle() {
-    if (!running && seconds === 0) {
-      setSeconds(defaultSeconds);
-      setRunning(true);
-      return;
-    }
-    setRunning((v) => !v);
-  }
-
   return (
-    <div className={styles.timerCard}>
-      <p className={styles.muscleLabel}>مؤقّت الراحة بين الجولات</p>
-      <div className={styles.timerReadout} dir="ltr" aria-live="polite">
-        {formatClock(seconds)}
-      </div>
-      <div className={styles.timerButtons}>
-        <button type="button" className="mo-primary" onClick={handleToggle}>
-          {running ? "إيقاف مؤقت" : seconds === 0 ? "إعادة المؤقّت" : "بدء المؤقّت"}
+    <div className={styles.field}>
+      <span>{label}</span>
+      <div className={styles.stepperRow}>
+        <button type="button" className={styles.stepPill} onClick={onMinus}>
+          {minusLabel}
         </button>
-        {PRESET_SECONDS.map((preset) => (
+        <strong className={styles.stepReadout} dir="ltr">
+          {valueText}
+        </strong>
+        <button type="button" className={styles.stepPill} onClick={onPlus}>
+          {plusLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RpeSelector({
+  rpe,
+  onSelect,
+}: {
+  readonly rpe: number;
+  readonly onSelect: (v: number) => void;
+}) {
+  return (
+    <div className={styles.field}>
+      <span>الجهد RPE (بلمسة واحدة)</span>
+      <div className={styles.rpePills} role="radiogroup" aria-label="مستوى الجهد RPE">
+        {RPE_CHOICES.map((val) => (
           <button
-            key={preset}
+            key={val}
             type="button"
-            className={styles.presetBtn}
+            role="radio"
+            aria-checked={rpe === val}
+            className={rpe === val ? styles.rpeBtnActive : styles.rpeBtn}
             onClick={() => {
-              setRunning(false);
-              setSeconds(preset);
+              onSelect(val);
             }}
           >
-            {preset}ث
+            {val}
           </button>
         ))}
       </div>
@@ -108,98 +83,115 @@ export function RestTimer({
   );
 }
 
-function SetInputs({ nextSet }: { readonly nextSet: number }) {
+function LoggedSetsList({ sets }: { readonly sets: readonly LoggedSetSummary[] }) {
+  if (sets.length === 0) return null;
+  return (
+    <ul className={styles.loggedList}>
+      {sets.map((row) => (
+        <li
+          key={`${String(row.blockIndex)}-${String(row.setNumber)}`}
+          className={styles.loggedRow}
+        >
+          <span>جولة {row.setNumber}</span>
+          <span dir="ltr">
+            {row.reps} reps · {row.weightTenths / TENTHS_PER_KG} kg · RPE {row.rpe}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function WeightAndRepsSteppers({
+  weightKg,
+  reps,
+  onWeight,
+  onReps,
+}: {
+  readonly weightKg: number;
+  readonly reps: number;
+  readonly onWeight: (fn: (w: number) => number) => void;
+  readonly onReps: (fn: (r: number) => number) => void;
+}) {
   return (
     <div className={styles.setFields}>
-      <label className={styles.field}>
-        <span>رقم الجولة</span>
-        <input
-          name="setNumber"
-          type="number"
-          min={1}
-          max={20}
-          defaultValue={String(nextSet)}
-          className={styles.input}
-          required
-        />
-      </label>
-      <label className={styles.field}>
-        <span>التكرارات</span>
-        <input
-          name="reps"
-          type="number"
-          min={1}
-          max={500}
-          defaultValue="12"
-          className={styles.input}
-          required
-        />
-      </label>
-      <label className={styles.field}>
-        <span>الوزن المضاف (كجم)</span>
-        <input
-          name="weightKg"
-          type="number"
-          step="0.5"
-          min={0}
-          max={500}
-          defaultValue="0"
-          className={styles.input}
-          required
-        />
-      </label>
-      <label className={styles.field}>
-        <span>الجهد RPE (1–10)</span>
-        <input
-          name="rpe"
-          type="number"
-          min={1}
-          max={10}
-          defaultValue="7"
-          className={styles.input}
-          required
-        />
-      </label>
+      <StepperControl
+        label="الوزن (كجم)"
+        valueText={`${String(weightKg)} kg`}
+        minusLabel="-2.5"
+        plusLabel="+2.5"
+        onMinus={() => { onWeight((w) => Math.max(0, Number((w - WEIGHT_STEP_KG).toFixed(1)))); }}
+        onPlus={() => { onWeight((w) => Math.min(MAX_WEIGHT_KG, Number((w + WEIGHT_STEP_KG).toFixed(1)))); }}
+      />
+      <StepperControl
+        label="التكرارات"
+        valueText={String(reps)}
+        minusLabel="-1"
+        plusLabel="+1"
+        onMinus={() => { onReps((r) => Math.max(1, r - 1)); }}
+        onPlus={() => { onReps((r) => Math.min(MAX_REPS, r + 1)); }}
+      />
     </div>
   );
 }
 
+/** مسجّل جولات ميداني بيد واحدة: يرث وزن وتكرار الجولة السابقة ويحفظ فورًا بلا إعادة تحميل. */
 export function SetLogger({
   activityKey,
   loggedSets,
   blockIndex = 0,
+  onSetSaved,
 }: {
   readonly activityKey: string;
   readonly loggedSets: readonly LoggedSetSummary[];
   readonly blockIndex?: number;
+  readonly onSetSaved?: () => void;
 }) {
-  const nextSet = loggedSets.length + 1;
+  const [sets, setSets] = useState<readonly LoggedSetSummary[]>(loggedSets);
+  const last = sets[sets.length - 1];
+  const [reps, setReps] = useState(last?.reps ?? DEFAULT_REPS);
+  const [weightKg, setWeightKg] = useState(last ? last.weightTenths / TENTHS_PER_KG : 0);
+  const [rpe, setRpe] = useState(last?.rpe ?? DEFAULT_RPE);
+  const [pending, startTransition] = useTransition();
+  const nextSet = sets.length + 1;
+
+  function handleSave(): void {
+    const optimisticRow: LoggedSetSummary = {
+      blockIndex,
+      setNumber: nextSet,
+      reps,
+      weightTenths: Math.round(weightKg * TENTHS_PER_KG),
+      rpe,
+    };
+    setSets((prev) => [...prev, optimisticRow]);
+    onSetSaved?.();
+    startTransition(async () => {
+      const res = await logWorkoutSetInstantAction({
+        activityKey,
+        blockIndex,
+        setNumber: nextSet,
+        reps,
+        weightKg,
+        rpe,
+      });
+      if (!res.ok) setSets((prev) => prev.filter((item) => item.setNumber !== nextSet));
+    });
+  }
+
   return (
     <div className={styles.loggerCard}>
-      <p className={styles.muscleLabel}>تسجيل الجولة (يحدّث التوأم الرقمي فورًا)</p>
-      <form action={logWorkoutSetAction} className="mo-stack">
-        <input type="hidden" name="activityKey" value={activityKey} />
-        <input type="hidden" name="blockIndex" value={String(blockIndex)} />
-        <SetInputs key={nextSet} nextSet={nextSet} />
-        <button type="submit" className="mo-primary">
-          حفظ الجولة
-        </button>
-      </form>
-      {loggedSets.length > 0 && (
-        <ul className={styles.loggedList}>
-          {loggedSets.map((row) => (
-            <li
-              key={`${String(row.blockIndex)}-${String(row.setNumber)}`}
-              className={styles.loggedRow}
-            >
-              <span>جولة {row.setNumber}</span>
-              <span dir="ltr">
-                {row.reps} reps · {row.weightTenths / TENTHS_PER_KG} kg · RPE {row.rpe}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <p className={styles.muscleLabel}>تسجيل الجولة {nextSet} (يرث وزن الجولة السابقة تلقائيًا)</p>
+      <WeightAndRepsSteppers
+        weightKg={weightKg}
+        reps={reps}
+        onWeight={setWeightKg}
+        onReps={setReps}
+      />
+      <RpeSelector rpe={rpe} onSelect={setRpe} />
+      <button type="button" className="mo-primary" disabled={pending} onClick={handleSave}>
+        {pending ? "جارٍ الحفظ..." : `حفظ الجولة ${String(nextSet)} وبدء الراحة`}
+      </button>
+      <LoggedSetsList sets={sets} />
     </div>
   );
 }

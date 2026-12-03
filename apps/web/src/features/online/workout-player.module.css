@@ -659,3 +659,55 @@
   border-color: rgb(9 9 11 / 18%);
   color: #09090b;
 }
+
+.stepperRow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stepPill {
+  min-width: 3rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid rgb(245 197 24 / 35%);
+  border-radius: 0.7rem;
+  background: rgb(245 197 24 / 10%);
+  color: inherit;
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+}
+
+.stepReadout {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.rpePills {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.rpeBtn,
+.rpeBtnActive {
+  min-height: 2.75rem;
+  border-radius: 0.65rem;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+}
+
+.rpeBtn {
+  border: 1px solid rgb(148 163 184 / 28%);
+  background: rgb(15 23 42 / 55%);
+  color: inherit;
+}
+
+.rpeBtnActive {
+  border: 1px solid #f5c518;
+  background: #f5c518;
+  color: #09090b;
+}

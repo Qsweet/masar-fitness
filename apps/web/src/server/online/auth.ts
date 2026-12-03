@@ -10,7 +10,7 @@ import { digestToken, randomToken } from "./vault";
 
 const VALID_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
 export const CLAIM_MINUTES = 15;
-const SESSION_HOURS = 12;
+const SESSION_HOURS = 720;
 const MINUTE_MS = 60_000;
 const SECONDS_PER_HOUR = 3600;
 const MS_PER_SECOND = 1000;

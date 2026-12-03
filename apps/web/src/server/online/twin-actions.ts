@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { trainingNeedsReview } from "@/features/online/model";
 import { getDb } from "../db";
@@ -37,12 +38,7 @@ export async function recordReadinessAction(form: FormData): Promise<void> {
   const soreness = parseBoundedNumber(form.get("soreness"), MIN_SCALE, MAX_SCALE);
   const energy = parseBoundedNumber(form.get("energy"), MIN_SCALE, MAX_SCALE);
 
-  if (
-    sleepHours === null ||
-    soreness === null ||
-    energy === null ||
-    form.get("consent") !== "yes"
-  ) {
+  if (sleepHours === null || soreness === null || energy === null) {
     redirect("/online/today?notice=unavailable");
   }
 
@@ -56,7 +52,74 @@ export async function recordReadinessAction(form: FormData): Promise<void> {
     create: { orderId: enrollment.orderId, recordedOn: day, sealedPayload },
     update: { sealedPayload },
   });
+  revalidatePath("/online/today");
   redirect("/online/today?notice=saved");
+}
+
+export interface InstantSetInput {
+  readonly activityKey: string;
+  readonly blockIndex: number;
+  readonly setNumber: number;
+  readonly reps: number;
+  readonly weightKg: number;
+  readonly rpe: number;
+}
+
+export interface InstantSetResult {
+  readonly ok: boolean;
+  readonly set: {
+    readonly blockIndex: number;
+    readonly setNumber: number;
+    readonly reps: number;
+    readonly weightTenths: number;
+    readonly rpe: number;
+  } | null;
+}
+
+/** حفظ فوري لجولة التمرين بدون إعادة تحميل أو قفزة للصفحة (لتجربة صالة رياضية بيد واحدة). */
+export async function logWorkoutSetInstantAction(
+  input: InstantSetInput,
+): Promise<InstantSetResult> {
+  const { enrollment, active, answers } = await readPortal();
+  if (!active || trainingNeedsReview(answers) || input.activityKey !== active.key) {
+    return { ok: false, set: null };
+  }
+  const blockIndex = parseBoundedNumber(String(input.blockIndex), 0, MAX_SETS);
+  const setNumber = parseBoundedNumber(String(input.setNumber), 1, MAX_SETS);
+  const reps = parseBoundedNumber(String(input.reps), 1, MAX_REPS);
+  const weightKg = parseBoundedNumber(String(input.weightKg), 0, MAX_WEIGHT_TENTHS / TENTHS_PER_KG);
+  const rpe = parseBoundedNumber(String(input.rpe), 1, MAX_RPE);
+  if (blockIndex === null || setNumber === null || reps === null || weightKg === null || rpe === null) {
+    return { ok: false, set: null };
+  }
+  const bIdx = Math.round(blockIndex);
+  const sNum = Math.round(setNumber);
+  const rVal = Math.round(reps);
+  const wTenths = Math.round(weightKg * TENTHS_PER_KG);
+  const rpeVal = Math.round(rpe);
+  await getDb().digitalWorkoutSet.upsert({
+    where: {
+      orderId_activityKey_blockIndex_setNumber: {
+        orderId: enrollment.orderId,
+        activityKey: active.key,
+        blockIndex: bIdx,
+        setNumber: sNum,
+      },
+    },
+    create: {
+      orderId: enrollment.orderId,
+      activityKey: active.key,
+      blockIndex: bIdx,
+      setNumber: sNum,
+      reps: rVal,
+      weightTenths: wTenths,
+      rpe: rpeVal,
+    },
+    update: { reps: rVal, weightTenths: wTenths, rpe: rpeVal, completedAt: new Date() },
+  });
+  revalidatePath("/online/workout");
+  revalidatePath("/online/today");
+  return { ok: true, set: { blockIndex: bIdx, setNumber: sNum, reps: rVal, weightTenths: wTenths, rpe: rpeVal } };
 }
 
 /**

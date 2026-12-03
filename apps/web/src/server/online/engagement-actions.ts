@@ -19,27 +19,59 @@ function parseDelta(raw: FormDataEntryValue | null, min: number, max: number): n
   return Number.isInteger(value) && value >= min && value <= max ? value : 0;
 }
 
+async function applyHydrationDelta(
+  orderId: string,
+  waterDelta: number,
+  proteinDelta: number,
+): Promise<{ readonly waterCups: number; readonly proteinGrams: number }> {
+  const today = riyadhDay();
+  const initialWater = Math.max(0, Math.min(MAX_WATER_CUPS, waterDelta));
+  const initialProtein = Math.max(0, Math.min(MAX_PROTEIN_GRAMS, proteinDelta));
+
+  await getDb().$executeRaw`
+    INSERT INTO digital_hydration (order_id, recorded_on, water_cups, protein_grams, updated_at)
+    VALUES (${orderId}::uuid, ${today}, ${initialWater}, ${initialProtein}, NOW())
+    ON CONFLICT (order_id, recorded_on) DO UPDATE SET
+      water_cups = LEAST(${MAX_WATER_CUPS}, GREATEST(0, digital_hydration.water_cups + ${waterDelta})),
+      protein_grams = LEAST(${MAX_PROTEIN_GRAMS}, GREATEST(0, digital_hydration.protein_grams + ${proteinDelta})),
+      updated_at = NOW()
+  `;
+  const row = await getDb().digitalHydration.findUnique({
+    where: { orderId_recordedOn: { orderId, recordedOn: today } },
+    select: { waterCups: true, proteinGrams: true },
+  });
+  return {
+    waterCups: row?.waterCups ?? initialWater,
+    proteinGrams: row?.proteinGrams ?? initialProtein,
+  };
+}
+
+/**
+ * تحديث فوري (Optimistic-ready) لعدّاد الماء والبروتين بدون إعادة تحميل أو قفزة للصفحة.
+ */
+export async function adjustHydrationAction(
+  rawWaterDelta: number,
+  rawProteinDelta: number,
+): Promise<{ readonly ok: boolean; readonly waterCups: number; readonly proteinGrams: number }> {
+  const enrollment = await requireEnrollment();
+  const waterDelta = parseDelta(String(rawWaterDelta), -MAX_WATER_CUPS, MAX_WATER_CUPS);
+  const proteinDelta = parseDelta(String(rawProteinDelta), -MAX_PROTEIN_GRAMS, MAX_PROTEIN_GRAMS);
+  const saved = await applyHydrationDelta(enrollment.orderId, waterDelta, proteinDelta);
+  revalidatePath("/online/today");
+  revalidatePath("/online/plan");
+  return { ok: true, ...saved };
+}
+
 /**
  * يحدّث عدّاد الماء أو البروتين اليومي في PostgreSQL بعملية SQL ذرية (`ON CONFLICT DO UPDATE`)
  * لمنع فقدان النقرات المتسارعة (Race Condition).
  */
 export async function updateHydrationAction(form: FormData): Promise<void> {
   const enrollment = await requireEnrollment();
-  const today = riyadhDay();
   const waterDelta = parseDelta(form.get("waterDelta"), -MAX_WATER_CUPS, MAX_WATER_CUPS);
   const proteinDelta = parseDelta(form.get("proteinDelta"), -MAX_PROTEIN_GRAMS, MAX_PROTEIN_GRAMS);
   const returnTo = form.get("returnTo") === "/online/plan" ? "/online/plan" : "/online/today";
-  const initialWater = Math.max(0, Math.min(MAX_WATER_CUPS, waterDelta));
-  const initialProtein = Math.max(0, Math.min(MAX_PROTEIN_GRAMS, proteinDelta));
-
-  await getDb().$executeRaw`
-    INSERT INTO digital_hydration (order_id, recorded_on, water_cups, protein_grams, updated_at)
-    VALUES (${enrollment.orderId}::uuid, ${today}, ${initialWater}, ${initialProtein}, NOW())
-    ON CONFLICT (order_id, recorded_on) DO UPDATE SET
-      water_cups = LEAST(${MAX_WATER_CUPS}, GREATEST(0, digital_hydration.water_cups + ${waterDelta})),
-      protein_grams = LEAST(${MAX_PROTEIN_GRAMS}, GREATEST(0, digital_hydration.protein_grams + ${proteinDelta})),
-      updated_at = NOW()
-  `;
+  await applyHydrationDelta(enrollment.orderId, waterDelta, proteinDelta);
   revalidatePath(returnTo);
   redirect(`${returnTo}?notice=saved`);
 }

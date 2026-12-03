@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [3.4.0] — 2026-12-03 (AZM UX Wave 1 — 30-Day Sessions, Optimistic Hydration & One-Thumb Gym-Floor Logger)
+
+### Changed & Improved
+- **30-Day Persistent Sessions & Activation Clarity (`server/online/auth.ts`, `features/online/activation.tsx`):** Extended AZM member session duration from 12 hours to 30 days (`720h`) to eliminate daily login friction, and added an actionable recovery message when an email client strips the activation `#token`.
+- **Instant Optimistic Hydration & Protein (`features/online/hydration-tracker.tsx`, `server/online/engagement-actions.ts`):** Added `adjustHydrationAction` + client-side optimistic updates with subtle haptic feedback so `+1 كوب ماء` and `+25 جم بروتين` update in 0ms with zero page reload or scroll jump.
+- **One-Thumb Gym-Floor SetLogger & Drift-Free Auto-Start RestTimer (`features/online/workout-tools.tsx`, `workout-player.tsx`, `server/online/twin-actions.ts`):** Upgraded `SetLogger` to optimistic instant saving, automatic weight/reps/RPE carry-forward from the previous set, `±2.5kg` / `±1 rep` steppers, and 1-tap RPE pills (`6–10`). Upgraded `RestTimer` to `Date.now()` deadline math (immune to phone screen lock) with automatic countdown start after each saved set, and elevated workout tools above phase cards.
+- **Sports Science Honesty, Clinical Safety Gate & Mobile Tab Bar (`next-action-hero.tsx`, `digital-twin-hud.tsx`, `readiness-drawer.tsx`, `frame.tsx`, `member.tsx`):** Replaced fake `86%` recovery score before morning check-in with `"بانتظار فحص اليوم"`, removed repetitive daily consent checkbox in `ReadinessDrawer`, aligned `trainingNeedsReview` safety card copy, added icons to `OnlineMobileBar`, hid mobile bar in `/online/survey`, fixed RTL back arrow (`→`), and turned `/online/workout` into a ready-to-start preview when opened before clicking Start.
+
+---
+
 ## [3.3.2] — 2026-12-02 (Fix AZM Hydration +1 Water / Protein Crash + Monorepo Raw SQL Audit)
 
 ### Fixed

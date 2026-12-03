@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
 import { landing } from "@/i18n/dictionaries/online-landing-ar";
@@ -63,23 +64,24 @@ function OnlineHeaderActions({
   );
 }
 
-const mobileTabs = [
-  ["today", "اليوم"],
-  ["workout", "التمرين"],
-  ["plan", "خطتي"],
-  ["week", "تقدمي"],
-  ["account", "حسابي"],
-] as const;
+const mobileTabs: readonly (readonly [string, string, IconName])[] = [
+  ["today", "اليوم", "spark"],
+  ["workout", "التمرين", "flame"],
+  ["plan", "خطتي", "check"],
+  ["week", "تقدمي", "award"],
+  ["account", "حسابي", "user"],
+];
 
 function OnlineMobileBar({ screen }: { readonly screen: string }) {
   return (
     <nav className="mo-mobile-bar" aria-label={t.brand}>
-      {mobileTabs.map(([href, label]) => (
+      {mobileTabs.map(([href, label, icon]) => (
         <Link
           key={href}
           href={`/online/${href}`}
           aria-current={screen === href ? "page" : undefined}
         >
+          <Icon name={icon} />
           <span>{label}</span>
         </Link>
       ))}
@@ -98,7 +100,7 @@ export function OnlineFrame({
   screen: string;
   member: boolean;
 }) {
-  const showMobileBar = member && screen !== "store";
+  const showMobileBar = member && screen !== "store" && screen !== "survey";
   return (
     <div
       className={screen === "store" ? "mo mo-landing" : showMobileBar ? "mo mo-has-bar" : "mo"}

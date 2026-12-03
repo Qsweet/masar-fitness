@@ -60,10 +60,7 @@ export function ReadinessDrawer({ hasToday }: { readonly hasToday: boolean }) {
       <form action={recordReadinessAction} className={styles.checkinForm}>
         <ReadinessFields />
         <div className={styles.consentRow}>
-          <label className={styles.checkboxLabel}>
-            <input type="checkbox" name="consent" value="yes" required />
-            <span>أوافق على حفظ تقييم الجاهزية مشفرًا داخل حسابي.</span>
-          </label>
+          <span className={styles.meta}>تُحفظ قراءاتك الصباحية مشفّرة بالكامل داخل حسابك.</span>
           <button type="submit" className="mo-primary">
             تحديث التوأم الرقمي
           </button>

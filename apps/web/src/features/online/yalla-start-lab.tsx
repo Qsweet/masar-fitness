@@ -17,10 +17,12 @@ import {
   type SimGoal,
   type SimProjection,
 } from "./yalla-start-lab-sim";
+import { TransformationTimeline } from "./yalla-start-timeline";
 import styles from "./yalla-start-lab.module.css";
 
 const IMG_W = 768;
 const IMG_H = 1024;
+const FINAL_STAGE_INDEX = 3;
 
 function SimulatorControls({
   goalId,
@@ -77,43 +79,21 @@ function SimulatorControls({
   );
 }
 
-function ProjectionChart({ proj, weightKg }: { readonly proj: SimProjection; readonly weightKg: number }) {
-  return (
-    <div className={styles.chartCard}>
-      <div className={styles.chartHead}>
-        <span>منحنى التحول المخصّص خلال 42 يومًا</span>
-        <span>بناءً على وزن {weightKg} كجم</span>
-      </div>
-      <svg viewBox="0 0 360 90" className={styles.chartSvg} aria-hidden="true">
-        <defs>
-          <linearGradient id="yallaSimGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f5c518" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="#f5c518" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d={proj.areaD} fill="url(#yallaSimGrad)" />
-        <path d={proj.pathD} fill="none" stroke="#f5c518" strokeWidth="3.5" strokeLinecap="round" />
-      </svg>
-      <div className={styles.chartMilestones}>
-        <span>{proj.startLabel}</span>
-        <span>{proj.midLabel}</span>
-        <span>{proj.endLabel}</span>
-      </div>
-    </div>
-  );
-}
-
 function ResultsPanel({
   goal,
   weightKg,
   days,
   proj,
+  activeStage,
+  onStage,
   offerHref,
 }: {
   readonly goal: SimGoal;
   readonly weightKg: number;
   readonly days: number;
   readonly proj: SimProjection;
+  readonly activeStage: number;
+  readonly onStage: (index: number) => void;
   readonly offerHref: string;
 }) {
   return (
@@ -140,7 +120,12 @@ function ResultsPanel({
           <strong className={styles.kpiValue}>{proj.waterLiters} لتر / يوم</strong>
         </div>
       </div>
-      <ProjectionChart proj={proj} weightKg={weightKg} />
+      <TransformationTimeline
+        proj={proj}
+        weightKg={weightKg}
+        activeStage={activeStage}
+        onStage={onStage}
+      />
       <div className={styles.mealTeaser}>
         <strong>مثال وجبة من خطتك:</strong>
         <span>{goal.mealSample}</span>
@@ -187,6 +172,7 @@ export function YallaStartLab({ offerHref }: { readonly offerHref: string }) {
   const [goalId, setGoalId] = useState<LabGoalId>("fat_loss");
   const [weightKg, setWeightKg] = useState(DEFAULT_WEIGHT_KG);
   const [days, setDays] = useState<number>(DEFAULT_DAYS);
+  const [activeStage, setActiveStage] = useState<number>(FINAL_STAGE_INDEX);
   const goal = SIM_GOAL_MAP[goalId];
   const proj = computeSimProjection(goal, weightKg, days);
 
@@ -222,7 +208,15 @@ export function YallaStartLab({ offerHref }: { readonly offerHref: string }) {
           onDays={setDays}
         />
         <div className={styles.labBody}>
-          <ResultsPanel goal={goal} weightKg={weightKg} days={days} proj={proj} offerHref={offerHref} />
+          <ResultsPanel
+            goal={goal}
+            weightKg={weightKg}
+            days={days}
+            proj={proj}
+            activeStage={activeStage}
+            onStage={setActiveStage}
+            offerHref={offerHref}
+          />
           <LabTwinCard goal={goal} />
         </div>
       </div>

@@ -1,8 +1,8 @@
-import Image from "next/image";
 import type { AthleteRank, DigitalTwinMetrics, LoadBand, RecoveryBand } from "@masar/domain";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import type { DigitalTwinSnapshot } from "@/server/online/twin";
+import { InteractiveTwinStage } from "./interactive-twin-stage";
 import { ReadinessDrawer } from "./readiness-drawer";
 import styles from "./digital-twin-hud.module.css";
 
@@ -59,72 +59,6 @@ function TelemetryColumn({
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-const RANK_BADGES: Record<AthleteRank, string> = {
-  starter: "مبتدئ يلا ستارت",
-  fighter: "مقاتل مثابر",
-  champion: "بطل مسار",
-  elite: "نخبة الأبطال",
-};
-
-function resolveTwinImage(sessionKey?: string, customUrl?: string): string {
-  if (customUrl !== undefined) return customUrl;
-  if (sessionKey === "foundations") return "/online/azm-digital-twin.jpg";
-  if (sessionKey === "balance") return "/online/azm-squat-twin.jpg";
-  return "/online/azm-digital-twin.jpg";
-}
-
-function TwinStage({
-  todaySetsCount,
-  recoveryBand,
-  rank,
-  sessionKey,
-  sessionTitle,
-  imageUrl,
-}: {
-  readonly todaySetsCount: number;
-  readonly recoveryBand: RecoveryBand;
-  readonly rank: AthleteRank;
-  readonly sessionKey?: string | undefined;
-  readonly sessionTitle?: string | undefined;
-  readonly imageUrl?: string | undefined;
-}) {
-  const src = resolveTwinImage(sessionKey, imageUrl);
-  return (
-    <div
-      className={cx(
-        styles.stage,
-        recoveryBand === "ready" && styles.stageReady,
-        recoveryBand === "caution" && styles.stageCaution,
-      )}
-    >
-      <Image
-        src={src}
-        alt=""
-        width={1200}
-        height={800}
-        sizes="(min-width: 64rem) 44vw, 100vw"
-        className={styles.stageImg}
-      />
-      <div className={styles.stageOverlay} aria-hidden="true" />
-      <div className={styles.splitBeam} aria-hidden="true" />
-      <div className={styles.scanBar} aria-hidden="true" />
-      <div className={styles.stageTopLabels} dir="ltr">
-        <span className={styles.stageTag}>الرياضي الحقيقي</span>
-        <span className={cx(styles.stageTag, styles.stageTagGold)}>
-          التوأم الرقمي · {RANK_BADGES[rank]}
-        </span>
-      </div>
-      <div className={styles.stageFooter}>
-        <span className={styles.livePill}>
-          <span className={styles.liveDot} aria-hidden="true" />
-          <span>تحديث فوري · {todaySetsCount} جولات اليوم</span>
-        </span>
-        {sessionTitle !== undefined && <span className={styles.focusTag}>{sessionTitle}</span>}
-      </div>
     </div>
   );
 }
@@ -252,9 +186,7 @@ function RecoveryHudPanel({
 export function DigitalTwinHud({
   snapshot,
   rank = "starter",
-  activeSessionKey,
   activeSessionTitle,
-  activeSessionImageUrl,
 }: {
   readonly snapshot: DigitalTwinSnapshot;
   readonly rank?: AthleteRank;
@@ -280,13 +212,12 @@ export function DigitalTwinHud({
           todaySetsCount={snapshot.todaySetsCount}
           hasTodayCheckIn={snapshot.hasTodayCheckIn}
         />
-        <TwinStage
+        <InteractiveTwinStage
           todaySetsCount={snapshot.todaySetsCount}
           recoveryBand={snapshot.metrics.recoveryBand}
+          hasTodayCheckIn={snapshot.hasTodayCheckIn}
           rank={rank}
-          sessionKey={activeSessionKey}
           sessionTitle={activeSessionTitle}
-          imageUrl={activeSessionImageUrl}
         />
         <div className={styles.hudCol}>
           <WorkloadHudPanel metrics={snapshot.metrics} />

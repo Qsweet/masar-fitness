@@ -1,0 +1,226 @@
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 0.75rem;
+  padding: 1rem;
+  min-height: 26rem;
+  border: 1px solid rgb(56 189 248 / 32%);
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(circle at 50% 42%, rgb(245 197 24 / 12%), transparent 56%),
+    radial-gradient(circle at 50% 80%, rgb(56 189 248 / 12%), transparent 60%),
+    linear-gradient(180deg, #0b1120 0%, #09090b 100%);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.stageReady {
+  border-color: rgb(34 197 94 / 42%);
+}
+
+.stageCaution {
+  border-color: rgb(245 158 11 / 48%);
+}
+
+.gridBg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgb(148 163 184 / 7%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 163 184 / 7%) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(circle at 50% 48%, #000 35%, transparent 82%);
+  pointer-events: none;
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rankBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgb(245 197 24 / 42%);
+  background: rgb(245 197 24 / 10%);
+  color: #f5c518;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.viewToggle {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 999px;
+  border: 1px solid rgb(148 163 184 / 24%);
+  background: rgb(15 23 42 / 75%);
+}
+
+.viewBtn {
+  padding: 0.25rem 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.viewBtnActive {
+  background: #f5c518;
+  color: #09090b;
+}
+
+.bodyWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 15.5rem;
+}
+
+.bodySvg {
+  width: 100%;
+  max-width: 14.5rem;
+  height: auto;
+  max-height: 18.5rem;
+  overflow: visible;
+  filter: drop-shadow(0 0 18px rgb(56 189 248 / 14%));
+}
+
+.silhouette {
+  fill: rgb(15 23 42 / 86%);
+  stroke: rgb(148 163 184 / 36%);
+  stroke-width: 1.4;
+}
+
+.spineLine {
+  stroke: rgb(56 189 248 / 28%);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+}
+
+.zonePath {
+  fill: rgb(56 189 248 / 20%);
+  stroke: rgb(56 189 248 / 65%);
+  stroke-width: 1.5;
+  cursor: pointer;
+  transition: fill 180ms ease, stroke 180ms ease, filter 180ms ease;
+}
+
+.zonePath:hover {
+  fill: rgb(245 197 24 / 34%);
+  stroke: #f5c518;
+}
+
+.zoneActive {
+  fill: rgb(245 197 24 / 46%);
+  stroke: #f5c518;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 8px rgb(245 197 24 / 65%));
+}
+
+.zoneCaution {
+  fill: rgb(245 158 11 / 42%);
+  stroke: #f59e0b;
+}
+
+.zonePills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.pill {
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgb(148 163 184 / 22%);
+  background: rgb(15 23 42 / 68%);
+  color: #cbd5e1;
+  font-size: 0.76rem;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.pillActive {
+  border-color: #f5c518;
+  background: rgb(245 197 24 / 16%);
+  color: #fef08a;
+  font-weight: 700;
+}
+
+.inspector {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgb(148 163 184 / 20%);
+  background: rgb(9 9 11 / 82%);
+}
+
+.inspectorHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.inspectorTitle {
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.statusChip {
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgb(34 197 94 / 16%);
+  color: #86efac;
+  border: 1px solid rgb(34 197 94 / 38%);
+}
+
+.statusCaution {
+  background: rgb(245 158 11 / 16%);
+  color: #fde68a;
+  border-color: rgb(245 158 11 / 42%);
+}
+
+.inspectorTip {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+.liveDot {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+  margin-inline-end: 0.35rem;
+}

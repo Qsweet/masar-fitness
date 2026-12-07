@@ -206,12 +206,14 @@ export function WorkoutPlayer({
   title,
   activityKey,
   loggedSets,
+  blockTitles,
   imageUrl,
   customBio,
 }: {
   readonly title: string;
   readonly activityKey: string;
   readonly loggedSets: readonly LoggedSetSummary[];
+  readonly blockTitles?: readonly string[] | undefined;
   readonly imageUrl?: string | undefined;
   readonly customBio?:
     | {
@@ -242,9 +244,8 @@ export function WorkoutPlayer({
         <SetLogger
           activityKey={activityKey}
           loggedSets={loggedSets}
-          onSetSaved={() => {
-            setRestSignal((n) => n + 1);
-          }}
+          blockTitles={blockTitles ?? []}
+          onSetSaved={() => { setRestSignal((n) => n + 1); }}
         />
         <RestTimer defaultSeconds={bio.defaultRestSeconds} autoStartSignal={restSignal} />
       </div>

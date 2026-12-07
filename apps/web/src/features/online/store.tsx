@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { online as t } from "@/i18n/dictionaries/online-ar";
-import { sendSignIn } from "@/server/online/auth-actions";
+import { enterAfterPayment, sendSignIn } from "@/server/online/auth-actions";
 import { readPurchase } from "@/server/online/auth";
 import { onlineSalesOpen } from "@/server/online/config";
 import { onlineOffer, onlineOffers } from "@/server/online/offers";
@@ -166,7 +166,7 @@ function BuyerFields() {
       </label>
       <label>
         كوبون خصم (اختياري)
-        <input name="coupon" autoComplete="off" maxLength={32} placeholder="YALLA20" dir="ltr" />
+        <input name="coupon" autoComplete="off" maxLength={32} placeholder="اختياري — إن وجد" dir="ltr" />
       </label>
       <label>
         {t.email}
@@ -243,13 +243,15 @@ function EnterAfterPayment({ preview, email }: { preview: boolean; email: string
       </form>
     );
   return (
-    <>
-      <p>{t.afterPay}</p>
+    <div className="mo-actions">
+      <form action={enterAfterPayment}>
+        <button className="mo-primary">{t.enter}</button>
+      </form>
       <form action={sendSignIn}>
         <input type="hidden" name="email" value={email} />
-        <button className="mo-primary">{t.linkRequest}</button>
+        <button className="mo-secondary">{t.linkRequest}</button>
       </form>
-    </>
+    </div>
   );
 }
 
@@ -266,14 +268,9 @@ function PayActions({ preview }: { preview: boolean }) {
       </form>
     );
   return (
-    <>
-      <form action={startOnlinePayment}>
-        <button className="mo-primary">{t.goProvider}</button>
-      </form>
-      <Link className="mo-link" href="/online/status">
-        {t.check}
-      </Link>
-    </>
+    <form action={startOnlinePayment}>
+      <button className="mo-primary">{t.goProvider}</button>
+    </form>
   );
 }
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Activation } from "@/features/online/activation";
 import { Card, Notice, OnlineFrame } from "@/features/online/frame";
 import { Account, Progress } from "@/features/online/account";
@@ -90,7 +90,11 @@ async function memberView(screen: string, preview: boolean, alternate: boolean) 
 
 function onlineRoute(params: Awaited<Params["params"]>) {
   const { locale, screen: parts = [] } = params;
-  if (locale !== "ar" || !onlineEnabled() || parts.length > 2) notFound();
+  if (!onlineEnabled() || parts.length > 2) notFound();
+  if (locale !== "ar") {
+    const suffix = parts.length > 0 ? `/${parts.join("/")}` : "";
+    redirect(`/ar/online${suffix}`);
+  }
   const [screen = "store", step] = parts;
   if (step !== undefined && screen !== "survey" && screen !== "program") notFound();
   return { screen, step };

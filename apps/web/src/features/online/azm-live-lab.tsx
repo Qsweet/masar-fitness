@@ -22,10 +22,16 @@ const TICK_HZ = 660;
 const TICK_GAIN = 0.04;
 const TICK_SEC = 0.08;
 
+let sharedLabAudioCtx: AudioContext | null = null;
+
 function pulseAudioTick() {
   if (typeof window === "undefined") return;
   try {
-    const ctx = new window.AudioContext();
+    sharedLabAudioCtx ??= new window.AudioContext();
+    if (sharedLabAudioCtx.state === "suspended") {
+      void sharedLabAudioCtx.resume();
+    }
+    const ctx = sharedLabAudioCtx;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.frequency.value = TICK_HZ;

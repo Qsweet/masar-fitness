@@ -20,7 +20,7 @@ function formatDelta(firstKg: number, latestKg: number): string {
 }
 
 function computeChartGeometry(points: readonly WeightPoint[]) {
-  const ordered = [...points].reverse();
+  const ordered = [...points];
   const values = ordered.map((p) => p.kg);
   const minVal = Math.min(...values);
   const maxVal = Math.max(...values);

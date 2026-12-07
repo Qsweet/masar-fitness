@@ -22,13 +22,19 @@ function formatClock(totalSeconds: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+let sharedRestAudioCtx: AudioContext | null = null;
+
 function playRestCompleteCue() {
   if (typeof window === "undefined") return;
   try {
     if ("vibrate" in navigator) {
       navigator.vibrate([HAPTIC_PULSE_MS, HAPTIC_PULSE_MS, HAPTIC_PULSE_MS]);
     }
-    const ctx = new window.AudioContext();
+    sharedRestAudioCtx ??= new window.AudioContext();
+    if (sharedRestAudioCtx.state === "suspended") {
+      void sharedRestAudioCtx.resume();
+    }
+    const ctx = sharedRestAudioCtx;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";

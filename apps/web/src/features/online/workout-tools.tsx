@@ -102,6 +102,90 @@ function LoggedSetsList({ sets }: { readonly sets: readonly LoggedSetSummary[] }
   );
 }
 
+function BlockPicker({
+  blockTitles,
+  selectedBlock,
+  onSelect,
+}: {
+  readonly blockTitles: readonly string[];
+  readonly selectedBlock: number;
+  readonly onSelect: (index: number) => void;
+}) {
+  if (blockTitles.length <= 1) return null;
+  return (
+    <div className={styles.field}>
+      <span>اختر التمرين</span>
+      <div className={styles.rpePills} role="radiogroup" aria-label="اختيار التمرين">
+        {blockTitles.map((title, idx) => (
+          <button
+            key={`${String(idx)}-${title}`}
+            type="button"
+            role="radio"
+            aria-checked={selectedBlock === idx}
+            className={selectedBlock === idx ? styles.rpeBtnActive : styles.rpeBtn}
+            onClick={() => {
+              onSelect(idx);
+            }}
+          >
+            {`${String(idx + 1)}. ${title}`}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function WeightInputControl({
+  weightKg,
+  onWeight,
+}: {
+  readonly weightKg: number;
+  readonly onWeight: (fn: (w: number) => number) => void;
+}) {
+  return (
+    <div className={styles.field}>
+      <span>الوزن (كجم)</span>
+      <div className={styles.stepper}>
+        <button
+          type="button"
+          className={styles.stepBtn}
+          onClick={() => {
+            onWeight((w) => Math.max(0, Number((w - WEIGHT_STEP_KG).toFixed(1))));
+          }}
+        >
+          -2.5
+        </button>
+        <input
+          type="number"
+          inputMode="decimal"
+          dir="ltr"
+          min={0}
+          max={MAX_WEIGHT_KG}
+          step="0.5"
+          aria-label="الوزن بالكيلوجرام"
+          value={weightKg}
+          onChange={(e) => {
+            const parsed = Number(e.target.value);
+            if (Number.isFinite(parsed) && parsed >= 0 && parsed <= MAX_WEIGHT_KG) {
+              onWeight(() => parsed);
+            }
+          }}
+          style={{ width: "4.5rem", textAlign: "center", fontWeight: 700 }}
+        />
+        <button
+          type="button"
+          className={styles.stepBtn}
+          onClick={() => {
+            onWeight((w) => Math.min(MAX_WEIGHT_KG, Number((w + WEIGHT_STEP_KG).toFixed(1))));
+          }}
+        >
+          +2.5
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function WeightAndRepsSteppers({
   weightKg,
   reps,
@@ -115,14 +199,7 @@ function WeightAndRepsSteppers({
 }) {
   return (
     <div className={styles.setFields}>
-      <StepperControl
-        label="الوزن (كجم)"
-        valueText={`${String(weightKg)} kg`}
-        minusLabel="-2.5"
-        plusLabel="+2.5"
-        onMinus={() => { onWeight((w) => Math.max(0, Number((w - WEIGHT_STEP_KG).toFixed(1)))); }}
-        onPlus={() => { onWeight((w) => Math.min(MAX_WEIGHT_KG, Number((w + WEIGHT_STEP_KG).toFixed(1)))); }}
-      />
+      <WeightInputControl weightKg={weightKg} onWeight={onWeight} />
       <StepperControl
         label="التكرارات"
         valueText={String(reps)}
@@ -135,29 +212,31 @@ function WeightAndRepsSteppers({
   );
 }
 
-/** مسجّل جولات ميداني بيد واحدة: يرث وزن وتكرار الجولة السابقة ويحفظ فورًا بلا إعادة تحميل. */
+/** مسجّل جولات ميداني بيد واحدة: يدعم اختيار التمرين، إدخال الوزن المباشر، ووراثة الجولة السابقة. */
 export function SetLogger({
   activityKey,
   loggedSets,
-  blockIndex = 0,
+  blockTitles = [],
   onSetSaved,
 }: {
   readonly activityKey: string;
   readonly loggedSets: readonly LoggedSetSummary[];
-  readonly blockIndex?: number;
+  readonly blockTitles?: readonly string[];
   readonly onSetSaved?: () => void;
 }) {
   const [sets, setSets] = useState<readonly LoggedSetSummary[]>(loggedSets);
-  const last = sets[sets.length - 1];
+  const [selectedBlock, setSelectedBlock] = useState(0);
+  const blockSets = sets.filter((s) => s.blockIndex === selectedBlock);
+  const last = blockSets[blockSets.length - 1];
   const [reps, setReps] = useState(last?.reps ?? DEFAULT_REPS);
   const [weightKg, setWeightKg] = useState(last ? last.weightTenths / TENTHS_PER_KG : 0);
   const [rpe, setRpe] = useState(last?.rpe ?? DEFAULT_RPE);
   const [pending, startTransition] = useTransition();
-  const nextSet = sets.length + 1;
+  const nextSet = blockSets.length + 1;
 
   function handleSave(): void {
     const optimisticRow: LoggedSetSummary = {
-      blockIndex,
+      blockIndex: selectedBlock,
       setNumber: nextSet,
       reps,
       weightTenths: Math.round(weightKg * TENTHS_PER_KG),
@@ -167,31 +246,24 @@ export function SetLogger({
     onSetSaved?.();
     startTransition(async () => {
       const res = await logWorkoutSetInstantAction({
-        activityKey,
-        blockIndex,
-        setNumber: nextSet,
-        reps,
-        weightKg,
-        rpe,
+        activityKey, blockIndex: selectedBlock, setNumber: nextSet, reps, weightKg, rpe,
       });
-      if (!res.ok) setSets((prev) => prev.filter((item) => item.setNumber !== nextSet));
+      if (!res.ok) {
+        setSets((prev) => prev.filter((item) => !(item.blockIndex === selectedBlock && item.setNumber === nextSet)));
+      }
     });
   }
 
   return (
     <div className={styles.loggerCard}>
+      <BlockPicker blockTitles={blockTitles} selectedBlock={selectedBlock} onSelect={setSelectedBlock} />
       <p className={styles.muscleLabel}>تسجيل الجولة {nextSet} (يرث وزن الجولة السابقة تلقائيًا)</p>
-      <WeightAndRepsSteppers
-        weightKg={weightKg}
-        reps={reps}
-        onWeight={setWeightKg}
-        onReps={setReps}
-      />
+      <WeightAndRepsSteppers weightKg={weightKg} reps={reps} onWeight={setWeightKg} onReps={setReps} />
       <RpeSelector rpe={rpe} onSelect={setRpe} />
       <button type="button" className="mo-primary" disabled={pending} onClick={handleSave}>
         {pending ? "جارٍ الحفظ..." : `حفظ الجولة ${String(nextSet)} وبدء الراحة`}
       </button>
-      <LoggedSetsList sets={sets} />
+      <LoggedSetsList sets={blockSets} />
     </div>
   );
 }

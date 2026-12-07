@@ -119,7 +119,10 @@ export function getSessionBiomechanics(sessionKey: string): SessionBiomechanics 
   return BIOMECHANICS_MAP[sessionKey] ?? DEFAULT_BIOMECHANICS;
 }
 
-function resolveDayMode(metrics: DigitalTwinMetrics): {
+function resolveDayMode(
+  metrics: DigitalTwinMetrics,
+  hasReadiness: boolean,
+): {
   readonly mode: DayMode;
   readonly targetRpe: string;
   readonly volumeNote: string;
@@ -129,6 +132,14 @@ function resolveDayMode(metrics: DigitalTwinMetrics): {
       mode: "deload",
       targetRpe: "RPE 5–6",
       volumeNote: "خفّض الحجم إلى جولتين وركّز على جودة التنفس والإطالة لتسريع الاستشفاء.",
+    };
+  }
+  if (!hasReadiness) {
+    return {
+      mode: "technique",
+      targetRpe: "RPE 6–7",
+      volumeNote:
+        "سجّل فحص الجاهزية الصباحي (10 ثوانٍ) ليضبط التوأم الرقمي شدة تمرينك وحملك بدقة اليوم.",
     };
   }
   if (metrics.recoveryBand === "ready") {
@@ -164,7 +175,7 @@ function stepState(done: boolean, readyToStart: boolean): JourneyStep["status"] 
  * يبني التوجيه الرياضي اليومي وتسلسل خطوات المشترك الأربع (بمعايير علوم التدريب الرياضي).
  */
 export function buildDailyCoachingBrief(input: CoachingBriefInput): CoachingBrief {
-  const prescription = resolveDayMode(input.metrics);
+  const prescription = resolveDayMode(input.metrics, input.hasReadiness);
   const readinessDone = input.hasSurvey && input.hasReadiness;
   const allSessionsDone = input.totalSessions > 0 && input.completedSessions >= input.totalSessions;
   const steps: readonly JourneyStep[] = [
@@ -178,7 +189,7 @@ export function buildDailyCoachingBrief(input: CoachingBriefInput): CoachingBrie
       id: "workout",
       stepNumber: STEP_TWO,
       status: stepState(input.hasLoggedWorkoutToday, readinessDone),
-      href: "/online/today#today-session",
+      href: "/online/workout",
     },
     {
       id: "nutrition",

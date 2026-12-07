@@ -31,21 +31,18 @@ const RECOVERY_LABELS: Record<RecoveryBand, string> = {
 function TelemetryColumn({
   metrics,
   todaySetsCount,
+  hasTodayCheckIn,
 }: {
   readonly metrics: DigitalTwinMetrics;
   readonly todaySetsCount: number;
+  readonly hasTodayCheckIn: boolean;
 }) {
-  const rows: readonly {
-    readonly icon: IconName;
-    readonly label: string;
-    readonly val: string;
-    readonly gold?: boolean;
-  }[] = [
+  const rows: readonly { icon: IconName; label: string; val: string; gold?: boolean }[] = [
     { icon: "flame", label: "حمل التمرين الحالي", val: `${String(metrics.acuteLoad)} نقطة` },
     { icon: "dumbbell", label: "جولات اليوم", val: `${String(todaySetsCount)} جولة`, gold: true },
     { icon: "chart", label: "أثر التدريب", val: `${String(metrics.trainingImpact)} / 5` },
-    { icon: "spark", label: "مؤشر الجاهزية", val: `${String(metrics.recoveryScore)}%`, gold: true },
-    { icon: "clock", label: "ساعات النوم", val: `${String(metrics.sleepHours)} س` },
+    { icon: "spark", label: "مؤشر الجاهزية", val: hasTodayCheckIn ? `${String(metrics.recoveryScore)}%` : "بانتظار الفحص", gold: true },
+    { icon: "clock", label: "ساعات النوم", val: hasTodayCheckIn ? `${String(metrics.sleepHours)} س` : "—" },
   ];
   return (
     <div className={styles.telemetryCol} aria-label="المؤشرات الحيوية">
@@ -278,7 +275,11 @@ export function DigitalTwinHud({
       </header>
 
       <div className={styles.cockpit}>
-        <TelemetryColumn metrics={snapshot.metrics} todaySetsCount={snapshot.todaySetsCount} />
+        <TelemetryColumn
+          metrics={snapshot.metrics}
+          todaySetsCount={snapshot.todaySetsCount}
+          hasTodayCheckIn={snapshot.hasTodayCheckIn}
+        />
         <TwinStage
           todaySetsCount={snapshot.todaySetsCount}
           recoveryBand={snapshot.metrics.recoveryBand}

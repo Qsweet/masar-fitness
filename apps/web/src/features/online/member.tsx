@@ -1,6 +1,5 @@
 import { buildDailyCoachingBrief, buildShoppingList } from "@masar/domain";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { foodText } from "@/i18n/dictionaries/online-food-ar";
 import type { EngagementSnapshot } from "@/server/online/engagement";
@@ -113,6 +112,46 @@ function WorkoutPreviewStart({
   );
 }
 
+function WorkoutCompletedScreen({ completedCount, totalCount }: {
+  readonly completedCount: number;
+  readonly totalCount: number;
+}) {
+  return (
+    <div className="mo-narrow">
+      <Card title="أحسنت! أتممت جلسات الأسبوع بنجاح">
+        <p>
+          أنجزت <strong>{completedCount}</strong> من <strong>{totalCount}</strong> جلسات تدريبية —
+          اليوم يوم استشفاء ونمو عضلي. ركّز على شرب الماء، هدف البروتين، ونوم 7–8 ساعات.
+        </p>
+        <div className="mo-actions">
+          <Link className="mo-primary" href="/online/plan">
+            متابعة التغذية والماء
+          </Link>
+          <Link className="mo-secondary" href="/online/today">
+            العودة لشاشة اليوم
+          </Link>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function HealthReviewScreen() {
+  return (
+    <div className="mo-narrow">
+      <Card title="مراجعة السلامة الصحية أولاً">
+        <p>
+          بناءً على إجاباتك الصحية، نوصي باستشارة مختص طبي قبل البدء بالتمارين — ويمكنك متابعة خطة
+          التغذية والماء والاتصال بالمدرب من شاشة اليوم.
+        </p>
+        <Link className="mo-primary" href="/online/today">
+          العودة إلى شاشة اليوم
+        </Link>
+      </Card>
+    </div>
+  );
+}
+
 export function Workout({
   portal,
   loggedSets,
@@ -120,9 +159,11 @@ export function Workout({
   portal: Portal;
   loggedSets: readonly LoggedSetSummary[];
 }) {
-  const { active, activity, answers } = portal;
-  if (!active || trainingNeedsReview(answers)) {
-    redirect("/online/today");
+  const { active, activity, answers, program } = portal;
+  if (trainingNeedsReview(answers)) return <HealthReviewScreen />;
+  if (!active) {
+    const doneCount = activity.filter((row) => row.completedAt !== null).length;
+    return <WorkoutCompletedScreen completedCount={doneCount} totalCount={program.sessions.length} />;
   }
   if (!activity.some((row) => row.activityKey === active.key)) {
     return <WorkoutPreviewStart active={active} />;
@@ -136,6 +177,7 @@ export function Workout({
         title={active.title}
         activityKey={active.key}
         loggedSets={loggedSets}
+        blockTitles={active.blocks.map((b) => b.title)}
         imageUrl={active.imageUrl}
         customBio={active.biomechanics}
       />

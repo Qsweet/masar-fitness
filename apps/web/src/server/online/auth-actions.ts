@@ -1,11 +1,18 @@
 "use server";
 
+import { isDigitalEnrollmentActive } from "@masar/domain";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
 import { getEnv } from "../env";
-import { claimSession, clearSession, issueClaim } from "./auth";
+import {
+  claimSession,
+  clearSession,
+  issueClaim,
+  issueSessionForOrder,
+  readPurchase,
+} from "./auth";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
 import { digestToken } from "./vault";
 
@@ -53,6 +60,26 @@ export async function activate(form: FormData): Promise<void> {
   ) {
     redirect("/online/sign-in?notice=expired");
   }
+  redirect("/online/today");
+}
+
+/**
+ * دخول فوري بضغطة واحدة بعد الدفع المؤكّد عبر كوكي الشراء الموثّق دون إجبار العميل على فتح البريد الإلكتروني.
+ */
+export async function enterAfterPayment(): Promise<void> {
+  if (!onlineEnabled()) notFound();
+  const purchase = await readPurchase();
+  if (
+    purchase === null ||
+    !isDigitalEnrollmentActive({
+      grantedAt: purchase.grantedAt,
+      expiresAt: purchase.expiresAt,
+      orderStatus: purchase.order.status,
+    })
+  ) {
+    redirect("/online/status");
+  }
+  await issueSessionForOrder(purchase.orderId);
   redirect("/online/today");
 }
 

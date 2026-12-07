@@ -57,7 +57,7 @@ export async function Progress({ portal }: { portal: Portal }) {
             <p>{t.emptyHistory}</p>
           )}
         </Card>
-        <WeightForm />
+        <WeightForm hasHistory={rows.length > 0} />
       </div>
     </>
   );
@@ -121,26 +121,29 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
   );
 }
 
-function WeightForm() {
+function WeightForm({ hasHistory }: { readonly hasHistory: boolean }) {
   return (
     <Card title={t.record}>
       <form className="mo-form" action={recordWeight}>
         <label>
           {t.weight}
           <input
-            type="number"
+            type="text"
             inputMode="decimal"
+            dir="ltr"
             name="weight"
-            min={MEASURE_RANGE.minKg}
-            max={MEASURE_RANGE.maxKg}
-            step="0.01"
+            placeholder={`${String(MEASURE_RANGE.minKg)} – ${String(MEASURE_RANGE.maxKg)}`}
             required
           />
         </label>
-        <label className="mo-tick">
-          <input type="checkbox" name="consent" value="yes" required />
-          {t.weightConsent}
-        </label>
+        {hasHistory ? (
+          <input type="hidden" name="consent" value="yes" />
+        ) : (
+          <label className="mo-tick">
+            <input type="checkbox" name="consent" value="yes" required />
+            {t.weightConsent}
+          </label>
+        )}
         <button className="mo-primary">{t.save}</button>
       </form>
     </Card>

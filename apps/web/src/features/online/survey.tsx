@@ -144,9 +144,9 @@ function StageForm({ stage, answers, revision, askConsent, fromReview, food }: S
       )}
       <div className="azm-save-row">
         <button className="mo-primary">{last || fromReview ? copy.finish : t.next}</button>
-        <Link className="mo-secondary" href="/online/today">
+        <button type="submit" name="intent" value="exit" formNoValidate className="mo-secondary">
           {copy.saveLater}
-        </Link>
+        </button>
         {fromReview && (
           <Link className="mo-link" href={surveyStageHref()}>
             {t.review}

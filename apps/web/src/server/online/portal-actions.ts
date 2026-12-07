@@ -49,13 +49,24 @@ export async function activityAction(form: FormData): Promise<void> {
   redirect("/online/workout");
 }
 
+const ARABIC_INDIC_ZERO = 0x0660;
+const EXTENDED_ARABIC_ZERO = 0x06f0;
+
+function normalizeWeightInput(raw: string): string {
+  return raw
+    .trim()
+    .replace(/[٠-٩]/gu, (d) => String(d.charCodeAt(0) - ARABIC_INDIC_ZERO))
+    .replace(/[۰-۹]/gu, (d) => String(d.charCodeAt(0) - EXTENDED_ARABIC_ZERO))
+    .replace(/[٫،,]/gu, ".");
+}
+
 export async function recordWeight(form: FormData): Promise<void> {
   const profile = await requireEnrollment();
-  const input = form.get("weight");
-  const kg = Number(input);
+  const rawInput = form.get("weight");
+  const normalized = typeof rawInput === "string" ? normalizeWeightInput(rawInput) : "";
+  const kg = Number(normalized);
   if (
-    typeof input !== "string" ||
-    !/^\d{2,3}(?:\.\d{1,2})?$/u.test(input) ||
+    !/^\d{2,3}(?:\.\d{1,2})?$/u.test(normalized) ||
     kg < MEASURE_RANGE.minKg ||
     kg > MEASURE_RANGE.maxKg ||
     form.get("consent") !== "yes"

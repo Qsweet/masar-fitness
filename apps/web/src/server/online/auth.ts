@@ -65,10 +65,15 @@ function sessionData(orderId: string, digest: string) {
   return { orderId, digest, purpose: "session", expiresAt: new Date(Date.now() + SESSION_MS) };
 }
 
-export async function setPreviewSession(orderId: string) {
+/** يصدر جلسة مشترك موثّقة لمدة 30 يومًا في كوكي HttpOnly لطلب مدفوع ومفعّل. */
+export async function issueSessionForOrder(orderId: string) {
   const token = randomToken();
   await getDb().digitalAuthProof.create({ data: sessionData(orderId, digestToken(token)) });
   (await cookies()).set(sessionCookieName(), token, cookieOptions(SESSION_SECONDS));
+}
+
+export async function setPreviewSession(orderId: string) {
+  await issueSessionForOrder(orderId);
 }
 
 export async function claimSession(token: string): Promise<boolean> {

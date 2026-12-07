@@ -91,8 +91,8 @@ function WalletLedgerList({
     return (
       <p className={styles.empty}>
         {isArabic
-          ? "لا توجد حركات في محفظتك بعد — يمكنك استخدام الرصيد لدفع اشتراكات النادي وعَزْم ومتجر النادي."
-          : "No wallet transactions yet — use balance for club memberships, AZM, and the store."}
+          ? "لا توجد حركات في محفظتك بعد — يمكنك استخدام الرصيد لدفع اشتراكات النادي ويلا ستارت ومتجر النادي."
+          : "No wallet transactions yet — use balance for club memberships, Yalla Start, and the store."}
       </p>
     );
   }
@@ -159,7 +159,7 @@ export function MemberWalletCard({
           ) : null}
         </div>
         <span className={styles.badge}>
-          {isArabic ? "للنادي · عَزْم · المتجر" : "Club · AZM · Store"}
+          {isArabic ? "للنادي · يلا ستارت · المتجر" : "Club · Yalla Start · Store"}
         </span>
       </div>
       <WalletTopupControls

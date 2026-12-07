@@ -10,7 +10,7 @@ import type { Portal } from "./member";
 import styles from "./next-action-hero.module.css";
 
 const RANK_LABELS: Record<AthleteRank, string> = {
-  starter: "مبتدئ عَزْم",
+  starter: "مبتدئ يلا ستارت",
   fighter: "مقاتل مثابر",
   champion: "بطل مسار",
   elite: "نخبة الأبطال",

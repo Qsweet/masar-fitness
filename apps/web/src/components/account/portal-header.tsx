@@ -40,7 +40,7 @@ export function PortalHeader({
       </div>
       <div className={styles.identityActions}>
         <a href="/online" className={styles.azmShortcut}>
-          <span>{locale === "ar" ? "بوابة عَزْم" : "AZM Portal"}</span>
+          <span>{locale === "ar" ? "يلا ستارت" : "Yalla Start"}</span>
           <Icon name="arrow" />
         </a>
         <button type="button" className={buttonClass("outline")} onClick={onLogout}>

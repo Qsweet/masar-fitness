@@ -163,9 +163,9 @@ function OfferRuleFields() {
         <label className={styles.field}>
           <span>فئة الأهلية</span>
           <select name="eligibilityTier" defaultValue="any_active_member" className={styles.select}>
-            <option value="any_active_member">أعضاء مسار وعَزْم</option>
+            <option value="any_active_member">أعضاء مسار ويلا ستارت</option>
             <option value="active_club_member">أعضاء النادي فقط</option>
-            <option value="active_azm_member">مشتركو عَزْم فقط</option>
+            <option value="active_azm_member">مشتركو يلا ستارت فقط</option>
             <option value="vip_annual">باقة السنة VIP</option>
           </select>
         </label>

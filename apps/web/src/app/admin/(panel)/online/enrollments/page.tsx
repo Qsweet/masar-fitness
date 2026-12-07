@@ -5,7 +5,7 @@ import { requireStaff } from "@/server/admin/guard";
 import { listAdminDigitalEnrollments } from "@/server/admin/online/queries";
 import styles from "../online-admin.module.css";
 
-export const metadata: Metadata = { title: "مشتركو عَزْم" };
+export const metadata: Metadata = { title: "مشتركو يلا ستارت" };
 
 const ISO_DATE_LEN = 10;
 
@@ -16,7 +16,7 @@ export default async function AdminOnlineEnrollmentsPage() {
   return (
     <>
       <PageHeader
-        title="مشتركو عَزْم الرقمي"
+        title="مشتركو يلا ستارت"
         description="متابعة حالة التفعيل، إتمام استبيان التخصيص، التقدم في الجلسات، والجولات المسجّلة."
       />
       {rows.length === 0 ? (

@@ -43,7 +43,7 @@ export const ar = {
     about: "من نحن",
     facilities: "المرافق",
     memberships: "العضويات",
-    online: "عَزْم أونلاين",
+    online: "يلا ستارت",
     services: "البرامج",
     contact: "تواصل",
     /** فعل الترويسة القصير؛ ينقل إلى محدِّد المدة. */

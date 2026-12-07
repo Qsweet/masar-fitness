@@ -6,7 +6,7 @@ import { requireStaff } from "@/server/admin/guard";
 import { listAdminSupportCases, type AdminSupportCaseRow } from "@/server/admin/online/queries";
 import styles from "../online-admin.module.css";
 
-export const metadata: Metadata = { title: "تذاكر المدرب — عَزْم" };
+export const metadata: Metadata = { title: "تذاكر المدرب — يلا ستارت" };
 
 const ISO_DATE_LEN = 10;
 
@@ -72,7 +72,7 @@ export default async function AdminOnlineCasesPage({
     <>
       <PageHeader
         title="تذاكر وأسئلة المدرب"
-        description="الرد المباشر على أسئلة مشتركي عَزْم مع حفظ سجل التدقيق وتحديث شاشة المشترك فوراً."
+        description="الرد المباشر على أسئلة مشتركي يلا ستارت مع حفظ سجل التدقيق وتحديث شاشة المشترك فوراً."
       />
       {query.saved === "1" && (
         <p className={styles.notice} role="status">

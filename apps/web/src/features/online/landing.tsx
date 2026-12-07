@@ -218,9 +218,9 @@ export function ProgramLanding(props: ProgramLandingProps) {
       <Journey />
       <Subscribe {...props} />
       <Questions />
-      <div className="bs-mobile-cta" role="region" aria-label="اشتراك سريع في عَزْم">
+      <div className="bs-mobile-cta" role="region" aria-label="اشتراك سريع في يلا ستارت">
         <div className="bs-mobile-cta-meta">
-          <strong>عَزْم الرقمي</strong>
+          <strong>يلا ستارت — Yalla Start</strong>
           <span>{props.priceLabel}</span>
         </div>
         <a className="mo-primary" href="#subscribe">

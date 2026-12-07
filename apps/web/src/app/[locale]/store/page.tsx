@@ -16,8 +16,8 @@ export async function generateMetadata({
   return {
     title: isArabic ? "متجر ومزايا مسار — خصومات الشركاء" : "Masar Perks & Store",
     description: isArabic
-      ? "خصومات حصرية وهدايا مجانية لأعضاء مسار الأبطال وعَزْم مع أفضل المطاعم الصحية والمتاجر وعيادات الاستشفاء في السعودية."
-      : "Exclusive partner discounts and complimentary perks for Masar Al-Abtal and AZM members across Saudi Arabia.",
+      ? "خصومات حصرية وهدايا مجانية لأعضاء مسار الأبطال ويلا ستارت مع أفضل المطاعم الصحية والمتاجر وعيادات الاستشفاء في السعودية."
+      : "Exclusive partner discounts and complimentary perks for Masar Al-Abtal and Yalla Start members across Saudi Arabia.",
   };
 }
 

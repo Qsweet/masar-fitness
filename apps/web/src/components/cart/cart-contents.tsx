@@ -142,7 +142,7 @@ function CartBar({ quote, checkoutHref, dictionary }: Omit<CartContentsProps, "p
 function AzmCrossSellCard({ locale }: { readonly locale: Locale }) {
   const isAr = locale === "ar";
   return (
-    <aside className={styles.azmCrossSell} aria-label={isAr ? "عَزْم أونلاين" : "AZM Online"}>
+    <aside className={styles.azmCrossSell} aria-label={isAr ? "يلا ستارت" : "Yalla Start"}>
       <div className={styles.azmCopy}>
         <span className={styles.azmBadge}>
           <Icon name="spark" />
@@ -155,12 +155,12 @@ function AzmCrossSellCard({ locale }: { readonly locale: Locale }) {
         </strong>
         <p className={styles.muted}>
           {isAr
-            ? "اكتشف برنامج عَزْم أونلاين: توأم رقمي لمتابعة التعافي، قائمة مقاضي ذكية، ومتابعة مدرب مختص."
-            : "Explore AZM Online: daily readiness tracking, personalized meals, and smart coach support."}
+            ? "اكتشف برنامج يلا ستارت (Yalla Start): توأم رقمي لمتابعة التعافي، قائمة مقاضي ذكية، ومتابعة مدرب مختص."
+            : "Explore Yalla Start: daily readiness tracking, personalized meals, and smart coach support."}
         </p>
       </div>
       <Link href={ONLINE_PATH} className={styles.azmAction}>
-        <span>{isAr ? "اكتشف عَزْم أونلاين" : "Explore AZM Online"}</span>
+        <span>{isAr ? "اكتشف يلا ستارت" : "Explore Yalla Start"}</span>
         <Icon name="arrow" />
       </Link>
     </aside>

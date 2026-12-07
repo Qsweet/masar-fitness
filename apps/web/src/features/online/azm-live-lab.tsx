@@ -71,7 +71,7 @@ function BiomechanicalFigure({ zones }: { readonly zones: LabGoalSpec["zones"] }
       <div className={styles.scanHeader}>
         <span className={styles.scanBadge} dir="ltr">
           <i className={styles.scanLiveDot} aria-hidden="true" />
-          AZM 3D BIO-SCAN
+          YALLA START 3D BIO-SCAN
         </span>
         <div className={styles.legend}>
           <span>
@@ -126,7 +126,7 @@ function useDemoPacer(active: boolean, setStep: Dispatch<SetStateAction<number>>
 
 function GuidedJourneyStrip() {
   return (
-    <div className={styles.stepsStrip} aria-label="رحلتك داخل عَزْم في ثلاث خطوات">
+    <div className={styles.stepsStrip} aria-label="رحلتك داخل يلا ستارت في ثلاث خطوات">
       {GUIDED_STEPS.map((step) => (
         <div key={step.num} className={styles.stepCard}>
           <span className={styles.stepNum} dir="ltr">
@@ -215,9 +215,9 @@ export function AzmLiveLab({ offerHref }: { readonly offerHref: string }) {
       <div className={styles.labCard}>
         <div className={styles.labHead}>
           <div>
-            <span className={styles.kicker}>مختبر الأداء التفاعلي — AZM LAB</span>
+            <span className={styles.kicker}>مختبر الأداء التفاعلي — YALLA START LAB</span>
             <h2 id="azm-live-lab-title" className={styles.heading}>
-              جرّب ذكاء عَزْم على هدفك قبل أن تشترك
+              جرّب ذكاء يلا ستارت على هدفك قبل أن تشترك
             </h2>
           </div>
           <div className={styles.goalTabs} role="tablist" aria-label="اختر هدفك التدريبي">

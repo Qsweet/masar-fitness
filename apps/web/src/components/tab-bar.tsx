@@ -43,7 +43,7 @@ function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
       key: "azm",
       href: ONLINE_PATH,
       icon: "spark",
-      label: locale === "ar" ? "عَزْم" : "AZM",
+      label: locale === "ar" ? "يلا ستارت" : "Yalla Start",
       section: ONLINE_PATH,
       centerOrb: true,
     },

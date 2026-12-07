@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 
-/** بيان تطبيق الويب التقدمي (PWA Manifest) لإمكانية تثبيت مسار الأبطال × عَزْم على iOS وAndroid. */
+/** بيان تطبيق الويب التقدمي (PWA Manifest) لإمكانية تثبيت مسار الأبطال × يلا ستارت على iOS وAndroid. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "مسار الأبطال الرياضي | عَزْم أونلاين",
+    name: "مسار الأبطال الرياضي | يلا ستارت",
     short_name: "مسار الأبطال",
-    description: "نادي مسار الأبطال الرياضي في بريدة ومنظومة عَزْم للتدريب الرقمي والتغذية.",
+    description: "نادي مسار الأبطال الرياضي في بريدة ومنظومة يلا ستارت للتدريب الرقمي والتغذية.",
     start_url: "/",
     display: "standalone",
     dir: "rtl",

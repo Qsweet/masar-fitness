@@ -166,7 +166,7 @@ function BuyerFields() {
       </label>
       <label>
         كوبون خصم (اختياري)
-        <input name="coupon" autoComplete="off" maxLength={32} placeholder="AZM20" dir="ltr" />
+        <input name="coupon" autoComplete="off" maxLength={32} placeholder="YALLA20" dir="ltr" />
       </label>
       <label>
         {t.email}

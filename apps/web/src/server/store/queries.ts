@@ -9,9 +9,9 @@ import { getDb } from "@/server/db";
 
 const TIER_LABELS: Readonly<Record<OfferEligibilityTier, { readonly ar: string; readonly en: string }>> =
   {
-    any_active_member: { ar: "أعضاء مسار وعَزْم", en: "Masar & AZM" },
+    any_active_member: { ar: "أعضاء مسار ويلا ستارت", en: "Masar & Yalla Start" },
     active_club_member: { ar: "أعضاء النادي", en: "Club Members" },
-    active_azm_member: { ar: "مشتركو عَزْم", en: "AZM Members" },
+    active_azm_member: { ar: "مشتركو يلا ستارت", en: "Yalla Start Members" },
     vip_annual: { ar: "باقة السنة VIP", en: "VIP Annual" },
   };
 

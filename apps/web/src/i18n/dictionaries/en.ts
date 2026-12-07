@@ -37,7 +37,7 @@ export const en: Dictionary = {
     about: "About",
     facilities: "Facilities",
     memberships: "Memberships",
-    online: "AZM Online",
+    online: "Yalla Start",
     services: "Programs",
     contact: "Contact",
     join: "Join now",

@@ -10,7 +10,7 @@ const PROTEIN_GOAL = 140;
 const FULL_PERCENT = 100;
 
 const RANK_NAMES: Record<AthleteRank, string> = {
-  starter: "مبتدئ عَزْم",
+  starter: "مبتدئ يلا ستارت",
   fighter: "مقاتل مثابر",
   champion: "بطل مسار",
   elite: "نخبة الأبطال",

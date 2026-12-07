@@ -73,7 +73,7 @@ export async function EmpirePulseSection({ clubId }: { readonly clubId: string }
     <section className={styles.wrap} aria-label="نبض المنظومة الموحّد">
       <ActionQueueStrip items={queue} />
       <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>نبض المنظومة الموحّد (المحفظة · الشركاء · عَزْم · التجديد)</h2>
+        <h2 className={styles.sectionTitle}>نبض المنظومة الموحّد (المحفظة · الشركاء · يلا ستارت · التجديد)</h2>
         <span className={styles.sectionHint}>قراءة حيّة مباشرة من قاعدة البيانات</span>
       </div>
       <div className={styles.pulseGrid}>
@@ -93,7 +93,7 @@ export async function EmpirePulseSection({ clubId }: { readonly clubId: string }
           </p>
         </Link>
         <Link href={ADMIN_ROUTES.online} className={styles.pulseCard}>
-          <span className={styles.pulseLabel}>مشتركو عَزْم الرقمي النشطون</span>
+          <span className={styles.pulseLabel}>مشتركو يلا ستارت النشطون</span>
           <p className={styles.pulseValue}>{formatNumber(data.azmActiveEnrollments)}</p>
           <p className={styles.pulseMeta}>
             تذاكر مدرب مفتوحة: {formatNumber(data.azmOpenCases)}

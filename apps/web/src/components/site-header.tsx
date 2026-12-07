@@ -34,7 +34,7 @@ type NavProps = Pick<SiteHeaderProps, "locale" | "showBlog" | "dictionary">;
 function navLinks({ locale, showBlog, dictionary }: NavProps) {
   const home = localizedPath(locale);
   const { nav } = dictionary;
-  const azmLabel = locale === "ar" ? "عَزْم" : "AZM";
+  const azmLabel = locale === "ar" ? "يلا ستارت" : "Yalla Start";
   const storeLabel = locale === "ar" ? "المتجر" : "Store";
   return [
     { href: home, label: nav.home, isAzm: false },

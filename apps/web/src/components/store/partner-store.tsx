@@ -32,8 +32,8 @@ function drawerNoteText(
   }
   if (outcome !== null) return outcome.message;
   return isArabic
-    ? "تُفتح الأكواد الحقيقية وقسائم QR الحية تلقائيًا عند تسجيل الدخول بعضوية مسار الأبطال أو عَزْم."
-    : "Live codes and single-use QR vouchers unlock automatically with an active Masar or AZM membership.";
+    ? "تُفتح الأكواد الحقيقية وقسائم QR الحية تلقائيًا عند تسجيل الدخول بعضوية مسار الأبطال أو يلا ستارت."
+    : "Live codes and single-use QR vouchers unlock automatically with an active Masar or Yalla Start membership.";
 }
 
 function ClaimDrawer({

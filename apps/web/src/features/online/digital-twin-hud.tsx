@@ -67,7 +67,7 @@ function TelemetryColumn({
 }
 
 const RANK_BADGES: Record<AthleteRank, string> = {
-  starter: "مبتدئ عَزْم",
+  starter: "مبتدئ يلا ستارت",
   fighter: "مقاتل مثابر",
   champion: "بطل مسار",
   elite: "نخبة الأبطال",
@@ -270,7 +270,7 @@ export function DigitalTwinHud({
       <header className={styles.header}>
         <span className={styles.eyebrow}>
           <Icon name="spark" />
-          AZM DIGITAL TWIN — توأمك الرقمي الحي
+          YALLA START DIGITAL TWIN — توأمك الرقمي الحي
         </span>
         <h2 id="digital-twin-title" className={styles.title}>
           الحمل التدريبي <span className={styles.titleAccent}>والتعافي اليوم</span>

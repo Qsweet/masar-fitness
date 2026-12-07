@@ -7,7 +7,7 @@ import { requireStaff } from "@/server/admin/guard";
 import { listAdminDigitalOffers, type AdminDigitalOfferRow } from "@/server/admin/online/queries";
 import styles from "../online-admin.module.css";
 
-export const metadata: Metadata = { title: "برامج عَزْم الرقمية" };
+export const metadata: Metadata = { title: "برامج يلا ستارت" };
 
 const DEFAULT_WATER = 8;
 const DEFAULT_PROTEIN = 140;
@@ -137,12 +137,12 @@ export default async function AdminOnlineProgramsPage({
   return (
     <>
       <PageHeader
-        title="برامج عَزْم الرقمية"
+        title="برامج يلا ستارت"
         description="كل تعديل يُحقق بـ Zod 4 ويُحفظ في PostgreSQL مع سجل تدقيق، وينعكس فوراً في تطبيق المشتركين."
       />
       {query.saved === "1" && (
         <p className={styles.notice} role="status">
-          تم حفظ تحديث البرنامج ونشره بنجاح في منظومة عَزْم.
+          تم حفظ تحديث البرنامج ونشره بنجاح في منظومة يلا ستارت.
         </p>
       )}
       {query.error !== undefined && (

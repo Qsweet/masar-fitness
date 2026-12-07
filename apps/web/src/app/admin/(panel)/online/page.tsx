@@ -6,13 +6,13 @@ import { requireStaff } from "@/server/admin/guard";
 import { readAdminOnlineOverview } from "@/server/admin/online/queries";
 import styles from "./online-admin.module.css";
 
-export const metadata: Metadata = { title: "لوحة عَزْم الرقمي" };
+export const metadata: Metadata = { title: "لوحة يلا ستارت الرقمي" };
 
 function OnlineQuickCards() {
   return (
     <div className={styles.kpiGrid}>
       <div className={styles.card}>
-        <h2 className={styles.cardTitle}>برامج عَزْم والبيوميكانيك</h2>
+        <h2 className={styles.cardTitle}>برامج يلا ستارت والبيوميكانيك</h2>
         <p className={styles.meta}>
           تعديل الجلسات، الوجبات، العضلات المستهدفة، وأهداف الماء والبروتين لكل برنامج.
         </p>
@@ -30,7 +30,7 @@ function OnlineQuickCards() {
         </ButtonLink>
       </div>
       <div className={styles.card}>
-        <h2 className={styles.cardTitle}>مشتركو عَزْم</h2>
+        <h2 className={styles.cardTitle}>مشتركو يلا ستارت</h2>
         <p className={styles.meta}>
           متابعة حالة التفعيل، الاستبيان، الجلسات المكتملة، وتواريخ الانتهاء.
         </p>
@@ -49,7 +49,7 @@ export default async function AdminOnlineOverviewPage() {
   return (
     <>
       <PageHeader
-        title="منظومة عَزْم الرقمي"
+        title="منظومة يلا ستارت — Yalla Start"
         description="إدارة البرامج التدريبية والغذائية، الرد على تذاكر المدرب، ومتابعة المشتركين لحظياً."
       >
         <ButtonLink href={ADMIN_ROUTES.onlinePrograms} variant="primary">
@@ -57,7 +57,7 @@ export default async function AdminOnlineOverviewPage() {
         </ButtonLink>
       </PageHeader>
 
-      <section className={styles.kpiGrid} aria-label="مؤشرات عَزْم">
+      <section className={styles.kpiGrid} aria-label="مؤشرات يلا ستارت">
         <div className={styles.kpiCard}>
           <span className={styles.kpiLabel}>البرامج الرقمية المنشورة</span>
           <strong className={styles.kpiVal}>{formatNumber(overview.offersCount)}</strong>

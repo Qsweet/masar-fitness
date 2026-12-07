@@ -156,8 +156,8 @@ export const EVAL_PARTNERS: readonly EvalPartnerSpec[] = [
     offer: {
       titleAr: "خصم 25% على باقات الوجبات عالية البروتين",
       titleEn: "25% Off High-Protein Meal Plans",
-      subtitleAr: "صالح للطلب من الفرع بمسح QR أو عبر تطبيق الشريك لأعضاء مسار وعَزْم.",
-      subtitleEn: "Valid in-store via QR scan or partner app for active Masar & AZM members.",
+      subtitleAr: "صالح للطلب من الفرع بمسح QR أو عبر تطبيق الشريك لأعضاء مسار ويلا ستارت.",
+      subtitleEn: "Valid in-store via QR scan or partner app for active Masar & Yalla Start members.",
       benefitKind: "percentage_discount",
       benefitLabelAr: "خصم 25%",
       benefitLabelEn: "25% OFF",
@@ -249,7 +249,7 @@ export const EVAL_PARTNERS: readonly EvalPartnerSpec[] = [
     offer: {
       titleAr: "باقة فحص الفيتامينات والرياضيين بخصم 35%",
       titleEn: "35% Off Athlete Blood Panel",
-      subtitleAr: "فحص فيتامين د، الحديد، والمؤشرات الحيوية لرفع دقة برنامجك في عَزْم.",
+      subtitleAr: "فحص فيتامين د، الحديد، والمؤشرات الحيوية لرفع دقة برنامجك في يلا ستارت.",
       subtitleEn: "Vitamin D, iron, and performance biomarkers synced to your training goals.",
       benefitKind: "percentage_discount",
       benefitLabelAr: "خصم 35%",

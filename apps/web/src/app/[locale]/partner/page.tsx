@@ -35,7 +35,7 @@ export default async function PartnerPortalPage({ params }: PageProps<"/[locale]
         }
         lead={
           isArabic
-            ? "تابع إجمالي مبيعاتك المحققة من أعضاء مسار الأبطال وعَزْم، وتحقّق من قسائم QR داخل الفرع بضغطة زر."
+            ? "تابع إجمالي مبيعاتك المحققة من أعضاء مسار الأبطال ويلا ستارت، وتحقّق من قسائم QR داخل الفرع بضغطة زر."
             : "Track member-driven GMV live and verify single-use QR vouchers right at checkout."
         }
       />

@@ -44,7 +44,7 @@ function Hero({
 >) {
   return (
     <section className="bs-hero" aria-labelledby="bs-title">
-      <HeroPhoto title={firstSession.title} image={heroImage} />
+      <HeroPhoto image={heroImage} />
       <div className="bs-hero-copy">
         <p className="bs-audience">{copy.programType}</p>
         <h1 id="bs-title">
@@ -62,19 +62,32 @@ function Hero({
           </a>
         </div>
         <p className="bs-trust-strip">{copy.trustStrip}</p>
-        <HeroFacts minutes={firstSession.minutes} priceLabel={priceLabel} accessDays={accessDays} />
+        <HeroFacts
+          firstTitle={firstSession.title}
+          minutes={firstSession.minutes}
+          priceLabel={priceLabel}
+          accessDays={accessDays}
+        />
       </div>
     </section>
   );
 }
 
 function HeroFacts({
+  firstTitle,
   minutes,
   priceLabel,
   accessDays,
-}: Pick<ProgramLandingProps, "priceLabel" | "accessDays"> & { minutes: number }) {
+}: Pick<ProgramLandingProps, "priceLabel" | "accessDays"> & {
+  firstTitle: string;
+  minutes: number;
+}) {
   return (
     <dl className="bs-hero-facts">
+      <div>
+        <dt>{copy.firstSession}</dt>
+        <dd>{firstTitle}</dd>
+      </div>
       <div>
         <dt>{copy.duration}</dt>
         <dd>
@@ -98,16 +111,8 @@ function HeroFacts({
   );
 }
 
-function HeroPhoto({ title, image }: { title: string; image: ReactNode }) {
-  return (
-    <figure className="bs-hero-photo">
-      {image}
-      <figcaption>
-        <span>{copy.firstSession}</span>
-        <strong>{title}</strong>
-      </figcaption>
-    </figure>
-  );
+function HeroPhoto({ image }: { image: ReactNode }) {
+  return <figure className="bs-hero-photo">{image}</figure>;
 }
 
 function StudioSlots() {

@@ -150,7 +150,7 @@ function LabTwinCard({ goal }: { readonly goal: SimGoal }) {
           alt="المجسّم التشريحي ثلاثي الأبعاد لخطة يلا ستارت"
           width={IMG_W}
           height={IMG_H}
-          sizes="260px"
+          sizes="(max-width: 780px) 240px, 380px"
           className={styles.twinImg}
         />
         <span className={styles.dot} style={{ top: goal.primaryDot.top, left: goal.primaryDot.left }} />

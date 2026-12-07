@@ -1,14 +1,58 @@
+"use client";
+
+import type {
+  AgeBracket,
+  DailyActivity,
+  FemaleStage,
+  OnlineGender,
+  OnlineGoalId,
+} from "@masar/domain";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { landing as copy } from "@/i18n/dictionaries/online-landing-ar";
 import { YallaStartLab } from "./yalla-start-lab";
+import { DEFAULT_DAYS, getGenderSpec, getGoalsForGender } from "./yalla-start-lab-sim";
+import { LandingHero } from "./landing-hero";
 import { Journey, Subscribe, type LandingOfferProps } from "./landing-journey";
 import type { Program } from "./model";
 
 export interface ProgramLandingProps extends LandingOfferProps {
   firstSession: Program["sessions"][number];
   heroImage: ReactNode;
+  initialGender?: OnlineGender;
+}
+
+const GENDER_COOKIE_MAX_AGE = 2592000;
+
+function persistGenderCookie(gender: OnlineGender) {
+  if (typeof document !== "undefined") {
+    document.cookie = `masar_online_gender=${gender}; Path=/; Max-Age=${String(GENDER_COOKIE_MAX_AGE)}; SameSite=Lax`;
+  }
+}
+
+function buildOfferHref(
+  base: string,
+  params: {
+    readonly gender: OnlineGender;
+    readonly goalId: OnlineGoalId;
+    readonly weightKg: number;
+    readonly days: number;
+    readonly ageBracket: AgeBracket;
+    readonly dailyActivity: DailyActivity;
+    readonly femaleStage: FemaleStage;
+  },
+): string {
+  const qs = new URLSearchParams({
+    gender: params.gender,
+    goal: params.goalId,
+    weight: String(params.weightKg),
+    days: String(params.days),
+    age: params.ageBracket,
+    activity: params.dailyActivity,
+  });
+  if (params.gender === "female") qs.set("stage", params.femaleStage);
+  return `${base}?${qs.toString()}`;
 }
 
 export const landingPhoto = {
@@ -31,89 +75,6 @@ const slots = [
   },
   { id: "evening", label: copy.evening, time: "20:00", shown: "٨:٠٠ م", note: copy.eveningNote },
 ] as const;
-
-function Hero({
-  firstSession,
-  priceLabel,
-  accessDays,
-  offerHref,
-  heroImage,
-}: Pick<
-  ProgramLandingProps,
-  "firstSession" | "priceLabel" | "accessDays" | "offerHref" | "heroImage"
->) {
-  return (
-    <section className="bs-hero" aria-labelledby="bs-title">
-      <HeroPhoto image={heroImage} />
-      <div className="bs-hero-copy">
-        <p className="bs-audience">{copy.programType}</p>
-        <h1 id="bs-title">
-          {copy.titleLead}
-          <br />
-          <em>{copy.titleAccent}</em>
-        </h1>
-        <p className="bs-description">{copy.description}</p>
-        <div className="bs-actions">
-          <Link className="bs-button bs-button-dark" href={offerHref}>
-            {copy.tryDay} ←
-          </Link>
-          <a className="bs-button bs-button-glass" href="#yalla-start-lab">
-            {copy.seeValue}
-          </a>
-        </div>
-        <p className="bs-trust-strip">{copy.trustStrip}</p>
-        <HeroFacts
-          firstTitle={firstSession.title}
-          minutes={firstSession.minutes}
-          priceLabel={priceLabel}
-          accessDays={accessDays}
-        />
-      </div>
-    </section>
-  );
-}
-
-function HeroFacts({
-  firstTitle,
-  minutes,
-  priceLabel,
-  accessDays,
-}: Pick<ProgramLandingProps, "priceLabel" | "accessDays"> & {
-  firstTitle: string;
-  minutes: number;
-}) {
-  return (
-    <dl className="bs-hero-facts">
-      <div>
-        <dt>{copy.firstSession}</dt>
-        <dd>{firstTitle}</dd>
-      </div>
-      <div>
-        <dt>{copy.duration}</dt>
-        <dd>
-          {minutes} {t.minute}
-        </dd>
-      </div>
-      <div>
-        <dt>{copy.home}</dt>
-        <dd>{copy.equipment}</dd>
-      </div>
-      <div>
-        <dt>{copy.total}</dt>
-        <dd className="bs-hero-price">
-          <span>{priceLabel}</span>
-          <small>
-            {accessDays} {t.days}
-          </small>
-        </dd>
-      </div>
-    </dl>
-  );
-}
-
-function HeroPhoto({ image }: { image: ReactNode }) {
-  return <figure className="bs-hero-photo">{image}</figure>;
-}
 
 function StudioSlots() {
   return (
@@ -215,30 +176,79 @@ function Questions() {
   );
 }
 
-export function ProgramLanding(props: ProgramLandingProps) {
+function MobileStickyCta({
+  goalLabel,
+  weightKg,
+  priceLabel,
+  href,
+  isF,
+}: {
+  readonly goalLabel: string;
+  readonly weightKg: number;
+  readonly priceLabel: string;
+  readonly href: string;
+  readonly isF: boolean;
+}) {
   return (
-    <div className="bs">
-      <Hero
+    <div className="bs-mobile-cta" role="region" aria-label="اشتراك سريع في يلا ستارت">
+      <div className="bs-mobile-cta-meta">
+        <strong>خطة {goalLabel} ({weightKg} كجم)</strong>
+        <span>{priceLabel} · مدى / Apple Pay</span>
+      </div>
+      <Link className="mo-primary" href={href}>
+        {isF ? "ابدئي الآن" : "ابدأ الآن"}
+      </Link>
+    </div>
+  );
+}
+
+export function ProgramLanding(props: ProgramLandingProps) {
+  const startGender: OnlineGender = props.initialGender ?? "male";
+  const [gender, setGender] = useState<OnlineGender>(startGender);
+  const [goalId, setGoalId] = useState<OnlineGoalId>("fat_loss");
+  const [weightKg, setWeightKg] = useState<number>(getGenderSpec(startGender).defaultWeightKg);
+  const [days, setDays] = useState<number>(DEFAULT_DAYS);
+  const [ageBracket, setAgeBracket] = useState<AgeBracket>("18_30");
+  const [dailyActivity, setDailyActivity] = useState<DailyActivity>("moderate");
+  const [femaleStage, setFemaleStage] = useState<FemaleStage>("standard");
+
+  const handleGender = (next: OnlineGender) => {
+    setGender(next);
+    setWeightKg(getGenderSpec(next).defaultWeightKg);
+    if (next === "male") setFemaleStage("standard");
+    persistGenderCookie(next);
+  };
+  const personalizedHref = buildOfferHref(props.offerHref, {
+    gender, goalId, weightKg, days, ageBracket, dailyActivity, femaleStage,
+  });
+  const activeGoalLabel = getGoalsForGender(gender)[goalId].label;
+
+  return (
+    <div className="bs" data-gender={gender}>
+      <LandingHero
         firstSession={props.firstSession}
         priceLabel={props.priceLabel}
         accessDays={props.accessDays}
-        offerHref={props.offerHref}
+        offerHref={personalizedHref}
         heroImage={props.heroImage}
+        gender={gender}
+        onGender={handleGender}
       />
-      <YallaStartLab offerHref={props.offerHref} />
+      <YallaStartLab
+        gender={gender} goalId={goalId} weightKg={weightKg} days={days}
+        ageBracket={ageBracket} dailyActivity={dailyActivity} femaleStage={femaleStage}
+        onGender={handleGender} onGoal={setGoalId} onWeight={setWeightKg} onDays={setDays}
+        onAge={setAgeBracket} onActivity={setDailyActivity} onFemaleStage={setFemaleStage}
+        offerHref={personalizedHref}
+      />
       <Studio session={props.firstSession} />
       <Journey />
-      <Subscribe {...props} />
+      <Subscribe {...props} offerHref={personalizedHref} />
       <Questions />
-      <div className="bs-mobile-cta" role="region" aria-label="اشتراك سريع في يلا ستارت">
-        <div className="bs-mobile-cta-meta">
-          <strong>يلا ستارت — Yalla Start</strong>
-          <span>{props.priceLabel} · مدى / Apple Pay</span>
-        </div>
-        <Link className="mo-primary" href={props.offerHref}>
-          اشترك الآن
-        </Link>
-      </div>
+      <MobileStickyCta
+        goalLabel={activeGoalLabel} weightKg={weightKg} priceLabel={props.priceLabel}
+        href={personalizedHref} isF={gender === "female"}
+      />
     </div>
   );
 }

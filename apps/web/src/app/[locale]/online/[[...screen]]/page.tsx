@@ -38,9 +38,9 @@ function publicView(
 ) {
   switch (screen) {
     case "store":
-      return <Store preview={preview} />;
+      return <Store preview={preview} search={search} />;
     case "program":
-      return step ? <Offer slug={step} preview={preview} /> : notFound();
+      return step ? <Offer slug={step} preview={preview} search={search} /> : notFound();
     case "payment":
     case "status":
       return <Payment preview={preview} status={screen === "status"} />;
@@ -64,6 +64,7 @@ function publicView(
 }
 
 async function memberView(screen: string, preview: boolean, alternate: boolean) {
+  if (screen === "meals") redirect("/online/plan");
   if (!["today", "workout", "plan", "week", "account"].includes(screen)) notFound();
   const portal = await readPortal();
   const completedCount = portal.activity.filter((row) => row.completedAt !== null).length;
@@ -88,12 +89,24 @@ async function memberView(screen: string, preview: boolean, alternate: boolean) 
   return <Account portal={portal} preview={preview} />;
 }
 
-function onlineRoute(params: Awaited<Params["params"]>) {
+function buildQuerySuffix(search: Awaited<Params["searchParams"]>): string {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(search)) {
+    if (typeof v === "string") qs.set(k, v);
+  }
+  const query = qs.toString();
+  return query ? `?${query}` : "";
+}
+
+function onlineRoute(
+  params: Awaited<Params["params"]>,
+  search: Awaited<Params["searchParams"]>,
+) {
   const { locale, screen: parts = [] } = params;
   if (!onlineEnabled() || parts.length > 2) notFound();
   if (locale !== "ar") {
     const suffix = parts.length > 0 ? `/${parts.join("/")}` : "";
-    redirect(`/ar/online${suffix}`);
+    redirect(`/ar/online${suffix}${buildQuerySuffix(search)}`);
   }
   const [screen = "store", step] = parts;
   if (step !== undefined && screen !== "survey" && screen !== "program") notFound();
@@ -101,9 +114,13 @@ function onlineRoute(params: Awaited<Params["params"]>) {
 }
 
 export default async function OnlinePage({ params, searchParams }: Params) {
-  const { screen, step } = onlineRoute(await params);
+  const [resolvedParams, search, member] = await Promise.all([
+    params,
+    searchParams,
+    currentEnrollment(),
+  ]);
+  const { screen, step } = onlineRoute(resolvedParams, search);
   const preview = onlinePreview();
-  const [search, member] = await Promise.all([searchParams, currentEnrollment()]);
   const content =
     publicView(screen, step, preview, search) ??
     (await memberView(screen, preview, search.alternate === "1"));

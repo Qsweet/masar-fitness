@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { online as t, surveyText } from "@/i18n/dictionaries/online-ar";
 import { surveyFlowCopy as copy } from "@/i18n/dictionaries/survey-flow-ar";
 import { requireEnrollment } from "@/server/online/auth";
-import { readAnswers } from "@/server/online/portal";
+import { hasSurveyConsent, readAnswers } from "@/server/online/portal";
 import { applyAnswers } from "@/server/online/portal-actions";
 import { saveSurveyStage } from "@/server/online/survey-actions";
 import { getSurveyFoodCatalog } from "@/server/online/survey-content";
@@ -47,7 +47,7 @@ export async function Survey({
       stage={stage}
       answers={answers}
       revision={revision}
-      askConsent={enrollment.profile === null}
+      askConsent={!hasSurveyConsent(answers)}
       fromReview={fromReview && resume === undefined}
       food={getSurveyFoodCatalog(stage, enrollment.offer.content, answers)}
     />

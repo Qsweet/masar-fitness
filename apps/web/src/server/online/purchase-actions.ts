@@ -1,7 +1,15 @@
 "use server";
 
 import { createOrder, markOrderPaid, quoteCart } from "@masar/db";
-import { parseBuyer, parseCouponCode, type CouponCode } from "@masar/domain";
+import {
+  parseAgeBracket,
+  parseBuyer,
+  parseCouponCode,
+  parseDailyActivity,
+  parseFemaleStage,
+  parseOnlineGender,
+  type CouponCode,
+} from "@masar/domain";
 import { startPayment } from "@masar/payments";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -20,7 +28,7 @@ import { stampOrderTracking } from "../tracking/stamp-order";
 import { readPurchase, setPreviewSession, setPurchase } from "./auth";
 import { onlineSalesOpen, onlinePreview } from "./config";
 import { onlineOffer } from "./offers";
-import { randomToken } from "./vault";
+import { protect, randomToken } from "./vault";
 
 const TERMS_VERSION_MAX = 80;
 const COUPON_MAX = 32;
@@ -104,6 +112,27 @@ async function resolveQuotedTotal(
   return total >= MIN_ONLINE_TOTAL_MINOR ? total : null;
 }
 
+function strField(form: FormData, key: string): string {
+  const val = form.get(key);
+  return typeof val === "string" ? val : "";
+}
+
+async function seedCheckoutProfile(orderId: string, form: FormData): Promise<void> {
+  const rawGender = strField(form, "gender");
+  if (rawGender !== "male" && rawGender !== "female") return;
+  const gender = parseOnlineGender(rawGender);
+  const seedProfile = {
+    gender,
+    ageBracket: parseAgeBracket(strField(form, "age")),
+    dailyActivity: parseDailyActivity(strField(form, "activity")),
+    femaleStage: gender === "female" ? parseFemaleStage(strField(form, "stage")) : "standard",
+  };
+  await getDb().digitalEnrollment.update({
+    where: { orderId },
+    data: { profile: protect(seedProfile, `profile:${orderId}`) },
+  });
+}
+
 export async function buyOnline(form: FormData): Promise<void> {
   if (!onlineSalesOpen()) notFound();
   if (!allowSubmitFromIp(await requestIp())) redirect("/online?notice=unavailable");
@@ -138,6 +167,7 @@ export async function buyOnline(form: FormData): Promise<void> {
   if (!result.ok) redirect("/online?notice=conflict");
   // وسم طلب يلا ستارت ببيانات الإسناد والموافقة لضمان وصوله الكامل إلى CAPI (Meta/Snap/TikTok/OpenAI/GA4)
   await stampOrderTracking(result.value.orderId, `/online/program/${data.slug}`);
+  await seedCheckoutProfile(result.value.orderId, form);
   await setPurchase(result.value.publicToken);
   redirect("/online/payment");
 }

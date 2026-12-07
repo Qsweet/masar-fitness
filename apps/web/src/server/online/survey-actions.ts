@@ -13,7 +13,7 @@ import {
 import type { FoodOption } from "@/features/online/food-catalog";
 import { getDb } from "../db";
 import { requireEnrollment } from "./auth";
-import { readAnswers } from "./portal";
+import { hasSurveyConsent, readAnswers, readExtendedProfile } from "./portal";
 import { getSurveyFoodCatalog } from "./survey-content";
 import { protect } from "./vault";
 
@@ -44,22 +44,30 @@ function unavailableHref(stage: SurveyStage, fromReview: boolean) {
   return `${surveyStageHref(stage)}?${query.toString()}`;
 }
 
+function redirectOnIncomplete(wantsExit: boolean, unavailable: string): never {
+  redirect(wantsExit ? "/online/today" : unavailable);
+}
+
 export async function saveSurveyStage(form: FormData) {
   const profile = await requireEnrollment();
   const stage = submittedStage(form.get("stage"));
 
   const answers = readAnswers(profile.orderId, profile.profile);
+  const meta = readExtendedProfile(profile.orderId, profile.profile);
   if (!stageAllowed(stage, answers)) redirect("/online/survey");
   const unavailable = unavailableHref(stage, form.get("return") === "review");
-  if (profile.profile === null && form.get("consent") !== "yes") redirect(unavailable);
+  const wantsExit = form.get("intent") === "exit";
+  if (!hasSurveyConsent(answers) && form.get("consent") !== "yes") {
+    redirectOnIncomplete(wantsExit, unavailable);
+  }
 
   const food = getSurveyFoodCatalog(stage, profile.offer.content, answers);
   const changes = parseStage(form, stage, food);
-  if (changes === undefined) redirect(unavailable);
+  if (changes === undefined) redirectOnIncomplete(wantsExit, unavailable);
   const revision = form.get("revision");
   if (typeof revision !== "string" || !PROFILE_REVISION.test(revision)) redirect(unavailable);
 
-  const next = { ...answers, ...changes };
+  const next = { ...meta, ...answers, ...changes };
   const saved = await getDb().digitalEnrollment.updateMany({
     where: { orderId: profile.orderId, profileRevision: Number(revision) },
     data: {

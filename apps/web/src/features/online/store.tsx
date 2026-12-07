@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { isDigitalEnrollmentActive } from "@masar/domain";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,43 +7,36 @@ import { enterAfterPayment, sendSignIn } from "@/server/online/auth-actions";
 import { readPurchase } from "@/server/online/auth";
 import { onlineSalesOpen } from "@/server/online/config";
 import { onlineOffer, onlineOffers } from "@/server/online/offers";
-import {
-  buyOnline,
-  enterPreview,
-  settlePreview,
-  startOnlinePayment,
-} from "@/server/online/purchase-actions";
+import { resolveCheckoutPreset, resolveVisitorGender } from "@/server/online/gender";
+import { enterPreview, settlePreview, startOnlinePayment } from "@/server/online/purchase-actions";
 import { requestIp } from "@/server/checkout/throttle";
 import { allowPaymentCheck } from "@/server/payments/throttle";
 import { verifyOrderPayment } from "@/server/payments/verify";
 import { Card, moneyLabel } from "./frame";
 import { ProgramLanding, landingPhoto } from "./landing";
 import { landingPriceLabels } from "./landing-price";
+import { OfferCheckoutForm, PresetRecap } from "./store-checkout";
 
-export async function Store({ preview }: { preview: boolean }) {
-  const offers = await onlineOffers();
+type SearchRecord = Readonly<Record<string, string | string[] | undefined>>;
+
+function SoldOutCard() {
+  return (
+    <Card title={t.offer}>
+      <p>{t.soldOut}</p>
+    </Card>
+  );
+}
+
+export async function Store({ preview, search = {} }: { preview: boolean; search?: SearchRecord }) {
+  const [offers, initialGender] = await Promise.all([onlineOffers(), resolveVisitorGender(search)]);
   const featured = offers.find((offer) => offer.version.product.slug === "be-strong") ?? offers[0];
-  if (!featured)
-    return (
-      <Card title={t.offer}>
-        <p>{t.soldOut}</p>
-      </Card>
-    );
+  if (!featured) return <SoldOutCard />;
   const slug = featured.version.product.slug;
   const offer = await onlineOffer(slug);
   const firstSession = offer?.program.sessions[0];
-  if (!offer || !firstSession)
-    return (
-      <Card title={t.offer}>
-        <p>{t.soldOut}</p>
-      </Card>
-    );
+  if (!offer || !firstSession) return <SoldOutCard />;
   const remaining = offers.filter((entry) => entry.version.product.slug !== slug);
-  const labels = landingPriceLabels(
-    offer.quote.total.amountMinor,
-    offer.quote.total.currency,
-    offer.accessDays,
-  );
+  const labels = landingPriceLabels(offer.quote.total.amountMinor, offer.quote.total.currency, offer.accessDays);
   return (
     <>
       <ProgramLanding
@@ -56,15 +48,14 @@ export async function Store({ preview }: { preview: boolean }) {
         heroImage={<Image {...landingPhoto} sizes="(min-width: 54rem) 50vw, 100vw" />}
         firstSession={firstSession}
         preview={preview}
+        initialGender={initialGender}
       />
       {remaining.length > 0 && (
         <section className="mo-section" aria-label={t.offer}>
           <div className="mo-grid">
             {remaining.map(({ version }) => (
               <Card key={version.product.slug} title={version.product.nameAr}>
-                <Link className="mo-link" href={`/online/program/${version.product.slug}`}>
-                  {t.shop}
-                </Link>
+                <Link className="mo-link" href={`/online/program/${version.product.slug}`}>{t.shop}</Link>
               </Card>
             ))}
           </div>
@@ -74,34 +65,8 @@ export async function Store({ preview }: { preview: boolean }) {
   );
 }
 
-function OfferCheckoutForm({
-  slug,
-  versionId,
-  termsVersion,
-  amountMinor,
-  preview,
-}: {
-  readonly slug: string;
-  readonly versionId: string;
-  readonly termsVersion: string;
-  readonly amountMinor: number;
-  readonly preview: boolean;
-}) {
-  return (
-    <form className="mo-form" action={buyOnline}>
-      <input type="hidden" name="slug" value={slug} />
-      <input type="hidden" name="version" value={versionId} />
-      <input type="hidden" name="terms" value={termsVersion} />
-      <input type="hidden" name="idem" value={randomUUID()} />
-      <input type="hidden" name="amount" value={amountMinor} />
-      {preview ? <input type="hidden" name="agreement" value="yes" /> : <BuyerFields />}
-      <button className="mo-primary">{preview ? t.demoBuy : t.buy}</button>
-    </form>
-  );
-}
-
-export async function Offer({ slug, preview }: { slug: string; preview: boolean }) {
-  const offer = await onlineOffer(slug);
+export async function Offer({ slug, preview, search = {} }: { slug: string; preview: boolean; search?: SearchRecord }) {
+  const [offer, preset] = await Promise.all([onlineOffer(slug), resolveCheckoutPreset(search)]);
   if (!offer) notFound();
   const { version, quote, termsVersion, accessDays, program } = offer;
   return (
@@ -110,6 +75,7 @@ export async function Offer({ slug, preview }: { slug: string; preview: boolean 
         <p className="mo-kicker">{t.offer}</p>
         <h1>{version.product.nameAr}</h1>
         <p>{version.product.summaryAr}</p>
+        <PresetRecap preset={preset} />
       </header>
       <div className="mo-grid mo-checkout">
         <Card title={t.ready}>
@@ -117,17 +83,13 @@ export async function Offer({ slug, preview }: { slug: string; preview: boolean 
             {program.sessions.map((session) => (
               <li key={session.key}>
                 <strong>{session.title}</strong>
-                <span>
-                  {session.minutes} {t.minute}
-                </span>
+                <span>{session.minutes} {t.minute}</span>
               </li>
             ))}
           </ul>
           <ul className="mo-pills">
-            <li>
-              {accessDays} {t.days}
-            </li>
-            <li>{t.audience}</li>
+            <li>{accessDays} {t.days}</li>
+            <li>{preset.gender === "female" ? "مخصّص للنساء" : "مخصّص للرجال"}</li>
             <li>{t.gear}</li>
           </ul>
         </Card>
@@ -141,49 +103,12 @@ export async function Offer({ slug, preview }: { slug: string; preview: boolean 
             <p>{program.terms}</p>
           </details>
           {onlineSalesOpen() ? (
-            <OfferCheckoutForm
-              slug={slug}
-              versionId={offer.versionId}
-              termsVersion={termsVersion}
-              amountMinor={quote.total.amountMinor}
-              preview={preview}
-            />
+            <OfferCheckoutForm slug={slug} versionId={offer.versionId} termsVersion={termsVersion} amountMinor={quote.total.amountMinor} preview={preview} preset={preset} />
           ) : (
             <p>{t.soldOut}</p>
           )}
         </Card>
       </div>
-    </>
-  );
-}
-
-function BuyerFields() {
-  return (
-    <>
-      <label>
-        {t.name}
-        <input name="name" autoComplete="name" maxLength={120} required />
-      </label>
-      <label>
-        كوبون خصم (اختياري)
-        <input name="coupon" autoComplete="off" maxLength={32} placeholder="اختياري — إن وجد" dir="ltr" />
-      </label>
-      <label>
-        {t.email}
-        <input name="email" type="email" autoComplete="email" maxLength={254} required />
-      </label>
-      <label>
-        {t.mobile}
-        <input name="mobile" type="tel" autoComplete="tel" maxLength={32} required />
-      </label>
-      <label className="mo-tick">
-        <input type="checkbox" name="adult" value="yes" required />
-        {t.age}
-      </label>
-      <label className="mo-tick">
-        <input type="checkbox" name="agreement" value="yes" required />
-        {t.terms}
-      </label>
     </>
   );
 }

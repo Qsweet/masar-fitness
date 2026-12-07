@@ -1,20 +1,17 @@
 "use client";
 
+import type { OnlineGender } from "@masar/domain";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { cx } from "@/lib/cx";
-import { GUIDED_STEPS, type LabGoalId } from "./yalla-start-lab-data";
+import { BioProfileRow, PrimaryControls, type LabStateProps } from "./yalla-start-lab-controls";
+import { GUIDED_STEPS } from "./yalla-start-lab-data";
 import {
   computeSimProjection,
-  DAY_CHOICES,
-  DEFAULT_DAYS,
-  DEFAULT_WEIGHT_KG,
-  MAX_WEIGHT_KG,
-  MIN_WEIGHT_KG,
-  SIM_GOAL_IDS,
-  SIM_GOAL_MAP,
-  type SimGoal,
+  getGoalsForGender,
+  getTwinImageForGender,
+  type SimGoalView,
   type SimProjection,
 } from "./yalla-start-lab-sim";
 import { TransformationTimeline } from "./yalla-start-timeline";
@@ -24,62 +21,41 @@ const IMG_W = 768;
 const IMG_H = 1024;
 const FINAL_STAGE_INDEX = 3;
 
-function SimulatorControls({
-  goalId,
-  weightKg,
+function KpiGrid({
+  isF,
+  goal,
   days,
-  onGoal,
-  onWeight,
-  onDays,
+  proj,
 }: {
-  readonly goalId: LabGoalId;
-  readonly weightKg: number;
+  readonly isF: boolean;
+  readonly goal: SimGoalView;
   readonly days: number;
-  readonly onGoal: (id: LabGoalId) => void;
-  readonly onWeight: (kg: number) => void;
-  readonly onDays: (d: number) => void;
+  readonly proj: SimProjection;
 }) {
   return (
-    <div className={styles.controlsBar}>
-      <div className={styles.controlGroup}>
-        <span className={styles.controlLabel}>1. اختر هدفك الأساسي</span>
-        <div className={styles.pillRow} role="tablist" aria-label="اختر هدفك">
-          {SIM_GOAL_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={id === goalId}
-              className={cx(styles.pill, id === goalId && styles.pillActive)}
-              onClick={() => { onGoal(id); }}
-            >
-              {SIM_GOAL_MAP[id].label}
-            </button>
-          ))}
-        </div>
+    <div className={styles.kpiGrid}>
+      <div className={styles.kpiCard}>
+        <span className={styles.kpiLabel}>{isF ? "سعراتكِ اليومية" : "سعراتك اليومية"}</span>
+        <strong className={styles.kpiValue} dir="ltr">{proj.calories.toLocaleString("en-US")} kcal</strong>
       </div>
-      <label className={styles.controlGroup}>
-        <span className={styles.controlLabel}>
-          <span>2. وزنك الحالي</span>
-          <strong className={styles.weightVal} dir="ltr">{weightKg} kg</strong>
-        </span>
-        <input type="range" min={MIN_WEIGHT_KG} max={MAX_WEIGHT_KG} value={weightKg} onChange={(e) => { onWeight(Number(e.target.value)); }} className={styles.slider} />
-      </label>
-      <div className={styles.controlGroup}>
-        <span className={styles.controlLabel}>3. أيامك بالأسبوع</span>
-        <div className={styles.pillRow}>
-          {DAY_CHOICES.map((d) => (
-            <button key={d} type="button" className={cx(styles.pill, days === d && styles.pillActive)} onClick={() => { onDays(d); }}>
-              {d} أيام
-            </button>
-          ))}
-        </div>
+      <div className={styles.kpiCard}>
+        <span className={styles.kpiLabel}>{isF ? "هدف البروتين لوزنكِ" : "هدف البروتين لوزنك"}</span>
+        <strong className={styles.kpiValue}>{proj.proteinGrams} جم / يوم</strong>
+      </div>
+      <div className={styles.kpiCard}>
+        <span className={styles.kpiLabel}>مدة وتكرار التمرين</span>
+        <strong className={styles.kpiValue}>{goal.sessionMinutes} دقيقة · {days} أيام</strong>
+      </div>
+      <div className={styles.kpiCard}>
+        <span className={styles.kpiLabel}>هدف الماء اليومي</span>
+        <strong className={styles.kpiValue}>{proj.waterLiters} لتر / يوم</strong>
       </div>
     </div>
   );
 }
 
 function ResultsPanel({
+  gender,
   goal,
   weightKg,
   days,
@@ -88,7 +64,8 @@ function ResultsPanel({
   onStage,
   offerHref,
 }: {
-  readonly goal: SimGoal;
+  readonly gender: OnlineGender;
+  readonly goal: SimGoalView;
   readonly weightKg: number;
   readonly days: number;
   readonly proj: SimProjection;
@@ -96,85 +73,93 @@ function ResultsPanel({
   readonly onStage: (index: number) => void;
   readonly offerHref: string;
 }) {
+  const isF = gender === "female";
   return (
     <div className={styles.resultsCol}>
       <div className={styles.projectionBanner}>
         <strong className={styles.projectionTitle}>{proj.headline}</strong>
         <span className={styles.projectionBadge}>{proj.badge}</span>
       </div>
-      <div className={styles.kpiGrid}>
-        <div className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>سعراتك اليومية المستهدفة</span>
-          <strong className={styles.kpiValue} dir="ltr">{proj.calories.toLocaleString("en-US")} kcal</strong>
-        </div>
-        <div className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>هدف البروتين لوزنك</span>
-          <strong className={styles.kpiValue}>{proj.proteinGrams} جم / يوم</strong>
-        </div>
-        <div className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>مدة وتكرار التمرين</span>
-          <strong className={styles.kpiValue}>{goal.sessionMinutes} دقيقة · {days} أيام</strong>
-        </div>
-        <div className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>هدف الماء اليومي</span>
-          <strong className={styles.kpiValue}>{proj.waterLiters} لتر / يوم</strong>
-        </div>
-      </div>
-      <TransformationTimeline
-        proj={proj}
-        weightKg={weightKg}
-        activeStage={activeStage}
-        onStage={onStage}
-      />
+      <p className={styles.echoBanner}>{proj.echoMessage}</p>
+      <KpiGrid isF={isF} goal={goal} days={days} proj={proj} />
+      <TransformationTimeline proj={proj} weightKg={weightKg} activeStage={activeStage} onStage={onStage} />
       <div className={styles.mealTeaser}>
-        <strong>مثال وجبة من خطتك:</strong>
+        <strong>{isF ? "مثال وجبة من خطتكِ:" : "مثال وجبة من خطتك:"}</strong>
         <span>{goal.mealSample}</span>
       </div>
       <Link className={styles.ctaBtn} href={offerHref}>
-        ابدأ خطة {goal.label} المخصّصة لوزن {weightKg} كجم الآن ←
+        {isF
+          ? `ابدئي خطة ${goal.label} المخصّصة لوزن ${String(weightKg)} كجم الآن ←`
+          : `ابدأ خطة ${goal.label} المخصّصة لوزن ${String(weightKg)} كجم الآن ←`}
       </Link>
     </div>
   );
 }
 
-function LabTwinCard({ goal }: { readonly goal: SimGoal }) {
+function LabTwinCard({ gender, goal }: { readonly gender: OnlineGender; readonly goal: SimGoalView }) {
+  const isF = gender === "female";
   return (
     <div className={styles.twinBox}>
       <div className={styles.twinTop}>
-        <span>YALLA START 3D BIO-SCAN</span>
+        <span>{isF ? "YALLA START · للنساء" : "YALLA START · للرجال"}</span>
         <span>{goal.label}</span>
       </div>
       <div className={styles.twinFrame}>
         <Image
-          src="/online/twin-front.jpg"
-          alt="المجسّم التشريحي ثلاثي الأبعاد لخطة يلا ستارت"
+          src={getTwinImageForGender(gender)}
+          alt={isF ? "المجسّم التشريحي ثلاثي الأبعاد المخصّص للنساء" : "المجسّم التشريحي ثلاثي الأبعاد المخصّص للرجال"}
           width={IMG_W}
           height={IMG_H}
           sizes="(max-width: 780px) 240px, 380px"
           className={styles.twinImg}
         />
         <span className={styles.dot} style={{ top: goal.primaryDot.top, left: goal.primaryDot.left }} />
-        <span
-          className={cx(styles.dot, styles.dotSecondary)}
-          style={{ top: goal.secondaryDot.top, left: goal.secondaryDot.left }}
-        />
+        <span className={cx(styles.dot, styles.dotSecondary)} style={{ top: goal.secondaryDot.top, left: goal.secondaryDot.left }} />
       </div>
       <p className={styles.twinFoot}>{goal.focusSummary}</p>
     </div>
   );
 }
 
-/**
- * محاكي التحول التفاعلي قبل الاشتراك (Yalla Start Lab):
- * يدخل الزائر وزنه وهدفه وأيامه ليرى فورًا خطته المخصّصة (السعرات، البروتين، منحنى 42 يومًا، والمجسّم التشريحي).
- */
-export function YallaStartLab({ offerHref }: { readonly offerHref: string }) {
-  const [goalId, setGoalId] = useState<LabGoalId>("fat_loss");
-  const [weightKg, setWeightKg] = useState(DEFAULT_WEIGHT_KG);
-  const [days, setDays] = useState<number>(DEFAULT_DAYS);
+function LabHeader({ isF, onGender }: { readonly isF: boolean; readonly onGender: (g: OnlineGender) => void }) {
+  return (
+    <div className={styles.labHeadRow}>
+      <div className={styles.labHead}>
+        <span className={styles.kicker}>محاكي التحول الفوري — YALLA START LAB</span>
+        <h2 id="lab-title" className={styles.heading}>
+          {isF ? "خصّصي ملفكِ الحيوي — وشاهدي خطتكِ الحقيقية خلال ثوانٍ" : "خصّص ملفك الحيوي — وشاهد خطتك الحقيقية خلال ثوانٍ"}
+        </h2>
+        <p className={styles.subLead}>
+          {isF
+            ? "معادلات معايرة للنساء حسب الوزن والعمر ونمط اليوم والحالة قبل أن تدفعي ريالًا واحدًا."
+            : "معادلات معايرة لوزنك وعمرك ونمط حركتك اليومي قبل أن تدفع ريالًا واحدًا."}
+        </p>
+      </div>
+      <div className={styles.genderSwitch} role="group" aria-label="تبديل وضع الرجال والنساء">
+        <button type="button" aria-pressed={!isF} className={cx(styles.genderBtn, !isF && styles.genderBtnActive)} onClick={() => { onGender("male"); }}>
+          للرجال
+        </button>
+        <button type="button" aria-pressed={isF} className={cx(styles.genderBtn, isF && styles.genderBtnActive)} onClick={() => { onGender("female"); }}>
+          للنساء
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function YallaStartLab(props: LabStateProps) {
   const [activeStage, setActiveStage] = useState<number>(FINAL_STAGE_INDEX);
-  const goal = SIM_GOAL_MAP[goalId];
-  const proj = computeSimProjection(goal, weightKg, days);
+  const isF = props.gender === "female";
+  const goal = getGoalsForGender(props.gender)[props.goalId];
+  const proj = computeSimProjection({
+    gender: props.gender,
+    femaleStage: props.femaleStage,
+    ageBracket: props.ageBracket,
+    dailyActivity: props.dailyActivity,
+    goalId: props.goalId,
+    weightKg: props.weightKg,
+    days: props.days,
+  });
 
   return (
     <section id="yalla-start-lab" className={styles.wrap} aria-labelledby="lab-title">
@@ -189,35 +174,22 @@ export function YallaStartLab({ offerHref }: { readonly offerHref: string }) {
           </div>
         ))}
       </div>
-      <div className={styles.labCard}>
-        <div className={styles.labHead}>
-          <span className={styles.kicker}>محاكي التحول الفوري — YALLA START LAB</span>
-          <h2 id="lab-title" className={styles.heading}>
-            حرّك وزنك واختر هدفك — وشاهد خطتك المخصّصة خلال ثوانٍ
-          </h2>
-          <p className={styles.subLead}>
-            أرقام حقيقية محسوبة لوزنك وهدفك قبل أن تدفع ريالًا واحدًا.
-          </p>
-        </div>
-        <SimulatorControls
-          goalId={goalId}
-          weightKg={weightKg}
-          days={days}
-          onGoal={setGoalId}
-          onWeight={setWeightKg}
-          onDays={setDays}
-        />
+      <div className={styles.labCard} data-gender={props.gender}>
+        <LabHeader isF={isF} onGender={props.onGender} />
+        <PrimaryControls {...props} />
+        <BioProfileRow {...props} />
         <div className={styles.labBody}>
           <ResultsPanel
+            gender={props.gender}
             goal={goal}
-            weightKg={weightKg}
-            days={days}
+            weightKg={props.weightKg}
+            days={props.days}
             proj={proj}
             activeStage={activeStage}
             onStage={setActiveStage}
-            offerHref={offerHref}
+            offerHref={props.offerHref}
           />
-          <LabTwinCard goal={goal} />
+          <LabTwinCard gender={props.gender} goal={goal} />
         </div>
       </div>
     </section>

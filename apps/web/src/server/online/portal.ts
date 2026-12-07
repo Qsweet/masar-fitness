@@ -10,9 +10,59 @@ const answersSchema = z.partialRecord(
   z.union([z.string(), z.array(z.string())]),
 );
 
+const extendedProfileSchema = z
+  .object({
+    gender: z.enum(["male", "female"]).optional(),
+    ageBracket: z.enum(["18_30", "31_45", "46_plus"]).optional(),
+    dailyActivity: z.enum(["desk", "moderate", "active"]).optional(),
+    femaleStage: z.enum(["standard", "pregnant", "postpartum_nursing"]).optional(),
+  })
+  .loose();
+
+export interface ExtendedProfileMeta {
+  readonly gender?: "male" | "female" | undefined;
+  readonly ageBracket?: "18_30" | "31_45" | "46_plus" | undefined;
+  readonly dailyActivity?: "desk" | "moderate" | "active" | undefined;
+  readonly femaleStage?: "standard" | "pregnant" | "postpartum_nursing" | undefined;
+}
+
+export function hasSurveyConsent(answers: Answers): boolean {
+  return questions.some((key) => Object.hasOwn(answers, key));
+}
+
+export function readExtendedProfile(orderId: string, profile: unknown): ExtendedProfileMeta {
+  if (typeof profile !== "string") return {};
+  try {
+    const parsed = extendedProfileSchema.safeParse(reveal(profile, `profile:${orderId}`));
+    return parsed.success
+      ? {
+          gender: parsed.data.gender,
+          ageBracket: parsed.data.ageBracket,
+          dailyActivity: parsed.data.dailyActivity,
+          femaleStage: parsed.data.femaleStage,
+        }
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 export function readAnswers(orderId: string, profile: unknown): Answers {
   if (typeof profile !== "string") return {};
-  return answersSchema.parse(reveal(profile, `profile:${orderId}`));
+  try {
+    const raw = reveal(profile, `profile:${orderId}`);
+    if (typeof raw !== "object" || raw === null) return {};
+    const filtered: Record<string, unknown> = {};
+    for (const key of questions) {
+      if (Object.hasOwn(raw, key)) {
+        filtered[key] = (raw as Record<string, unknown>)[key];
+      }
+    }
+    const parsed = answersSchema.safeParse(filtered);
+    return parsed.success ? parsed.data : {};
+  } catch {
+    return {};
+  }
 }
 
 export async function readPortal() {

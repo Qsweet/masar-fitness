@@ -1,0 +1,311 @@
+export type OnlineGender = "male" | "female";
+export type FemaleStage = "standard" | "pregnant" | "postpartum_nursing";
+export type AgeBracket = "18_30" | "31_45" | "46_plus";
+export type DailyActivity = "desk" | "moderate" | "active";
+export type OnlineGoalId = "fat_loss" | "muscle" | "strength" | "recovery";
+
+export const ONLINE_GENDERS: readonly OnlineGender[] = ["male", "female"];
+export const FEMALE_STAGES: readonly FemaleStage[] = ["standard", "pregnant", "postpartum_nursing"];
+export const AGE_BRACKETS: readonly AgeBracket[] = ["18_30", "31_45", "46_plus"];
+export const DAILY_ACTIVITIES: readonly DailyActivity[] = ["desk", "moderate", "active"];
+
+export interface GenderSpec {
+  readonly defaultWeightKg: number;
+  readonly minWeightKg: number;
+  readonly maxWeightKg: number;
+  readonly minKcalFloor: number;
+  readonly maxProteinCap: number;
+  readonly waterMlPerKg: number;
+  readonly minWaterMl: number;
+  readonly kcalDayBonus: number;
+}
+
+export const GENDER_SPECS: Readonly<Record<OnlineGender, GenderSpec>> = {
+  male: {
+    defaultWeightKg: 82,
+    minWeightKg: 50,
+    maxWeightKg: 130,
+    minKcalFloor: 1500,
+    maxProteinCap: 210,
+    waterMlPerKg: 35,
+    minWaterMl: 2500,
+    kcalDayBonus: 60,
+  },
+  female: {
+    defaultWeightKg: 64,
+    minWeightKg: 42,
+    maxWeightKg: 115,
+    minKcalFloor: 1250,
+    maxProteinCap: 140,
+    waterMlPerKg: 32,
+    minWaterMl: 2000,
+    kcalDayBonus: 45,
+  },
+};
+
+export interface AdaptiveProfileInput {
+  readonly gender: OnlineGender;
+  readonly femaleStage: FemaleStage;
+  readonly ageBracket: AgeBracket;
+  readonly dailyActivity: DailyActivity;
+  readonly goalId: OnlineGoalId;
+  readonly weightKg: number;
+  readonly daysPerWeek: number;
+}
+
+export interface ClinicalFlags {
+  readonly prenatalMode: boolean;
+  readonly postpartumMode: boolean;
+  readonly disableFatLossDeficit: boolean;
+  readonly lowImpactPreferred: boolean;
+  readonly deskMobilityBlock: boolean;
+  readonly jointPrepWarmup: boolean;
+}
+
+export interface AdaptiveNutrition {
+  readonly calories: number;
+  readonly proteinGrams: number;
+  readonly waterLiters: string;
+  readonly waterCups: number;
+  readonly expectedDeltaKg: number;
+  readonly clinical: ClinicalFlags;
+}
+
+interface GoalMacroSpec {
+  readonly maleKcalPerKg: number;
+  readonly femaleKcalPerKg: number;
+  readonly maleProteinPerKg: number;
+  readonly femaleProteinPerKg: number;
+}
+
+const GOAL_MACRO_SPECS: Readonly<Record<OnlineGoalId, GoalMacroSpec>> = {
+  fat_loss: {
+    maleKcalPerKg: 23,
+    femaleKcalPerKg: 21,
+    maleProteinPerKg: 1.9,
+    femaleProteinPerKg: 1.7,
+  },
+  muscle: {
+    maleKcalPerKg: 31,
+    femaleKcalPerKg: 26,
+    maleProteinPerKg: 2.05,
+    femaleProteinPerKg: 1.8,
+  },
+  strength: {
+    maleKcalPerKg: 27,
+    femaleKcalPerKg: 24,
+    maleProteinPerKg: 1.8,
+    femaleProteinPerKg: 1.6,
+  },
+  recovery: {
+    maleKcalPerKg: 26,
+    femaleKcalPerKg: 23,
+    maleProteinPerKg: 1.6,
+    femaleProteinPerKg: 1.45,
+  },
+};
+
+const AGE_KCAL_MULT: Readonly<Record<AgeBracket, number>> = {
+  "18_30": 1,
+  "31_45": 0.96,
+  "46_plus": 0.91,
+};
+
+const NEAT_KCAL_MULT: Readonly<Record<DailyActivity, number>> = {
+  desk: 0.95,
+  moderate: 1,
+  active: 1.12,
+};
+
+const DEFAULT_DAYS = 4;
+const ROUND_STEP = 10;
+const ML_PER_LITER = 1000;
+const ML_PER_CUP = 250;
+const MIN_CUPS = 8;
+const SENIOR_PROTEIN_FLOOR = 1.6;
+const PRENATAL_MAINT_KCAL_PER_KG = 24;
+const PRENATAL_KCAL_BONUS = 300;
+const PRENATAL_MIN_KCAL = 1700;
+const PRENATAL_WATER_BONUS_ML = 350;
+const PRENATAL_MIN_WATER_ML = 2400;
+const POSTPARTUM_KCAL_BONUS = 400;
+const POSTPARTUM_MIN_KCAL = 1800;
+const POSTPARTUM_WATER_BONUS_ML = 700;
+const POSTPARTUM_MIN_WATER_ML = 2800;
+const ACTIVE_WATER_BONUS_ML = 350;
+const MALE_FAT_LOSS_BASE_PCT = 0.038;
+const FEMALE_FAT_LOSS_BASE_PCT = 0.03;
+const DAY_DELTA_STEP = 0.005;
+const POSTPARTUM_MAX_DROP_KG = 2;
+const MALE_MUSCLE_GAIN_BASE_KG = 0.85;
+const FEMALE_MUSCLE_GAIN_BASE_KG = 0.45;
+const MUSCLE_DAY_STEP_KG = 0.1;
+
+export function parseOnlineGender(raw: string | null | undefined): OnlineGender {
+  return raw === "female" || raw === "أنثى" ? "female" : "male";
+}
+
+export function parseFemaleStage(raw: string | null | undefined): FemaleStage {
+  if (raw === "pregnant" || raw === "حامل") return "pregnant";
+  if (raw === "postpartum_nursing" || raw === "بعد الولادة / مرضعة") return "postpartum_nursing";
+  return "standard";
+}
+
+export function parseAgeBracket(raw: string | null | undefined): AgeBracket {
+  if (raw === "31_45" || raw === "31-45") return "31_45";
+  if (raw === "46_plus" || raw === "46+") return "46_plus";
+  return "18_30";
+}
+
+export function parseDailyActivity(raw: string | null | undefined): DailyActivity {
+  if (raw === "desk" || raw === "عمل مكتبي") return "desk";
+  if (raw === "active" || raw === "عمل نشط") return "active";
+  return "moderate";
+}
+
+export function parseOnlineGoalId(raw: string | null | undefined): OnlineGoalId {
+  if (raw === "muscle" || raw === "strength" || raw === "recovery") return raw;
+  return "fat_loss";
+}
+
+export function resolveClinicalFlags(
+  gender: OnlineGender,
+  femaleStage: FemaleStage,
+  ageBracket: AgeBracket,
+  dailyActivity: DailyActivity,
+): ClinicalFlags {
+  const effectiveStage: FemaleStage = gender === "female" ? femaleStage : "standard";
+  const prenatalMode = effectiveStage === "pregnant";
+  const postpartumMode = effectiveStage === "postpartum_nursing";
+  return {
+    prenatalMode,
+    postpartumMode,
+    disableFatLossDeficit: prenatalMode,
+    lowImpactPreferred: prenatalMode || postpartumMode || ageBracket === "46_plus",
+    deskMobilityBlock: dailyActivity === "desk",
+    jointPrepWarmup: ageBracket === "46_plus" || ageBracket === "31_45",
+  };
+}
+
+function computeDeltaKg(input: AdaptiveProfileInput, clinical: ClinicalFlags): number {
+  const dayOffset = input.daysPerWeek - DEFAULT_DAYS;
+  if (clinical.prenatalMode) return 0;
+  if (input.goalId === "fat_loss") {
+    const basePct = input.gender === "female" ? FEMALE_FAT_LOSS_BASE_PCT : MALE_FAT_LOSS_BASE_PCT;
+    const rawDrop = input.weightKg * (basePct + dayOffset * DAY_DELTA_STEP);
+    const capped = clinical.postpartumMode ? Math.min(rawDrop, POSTPARTUM_MAX_DROP_KG) : rawDrop;
+    return Number(Math.max(0, capped).toFixed(1));
+  }
+  if (input.goalId === "muscle") {
+    const baseGain =
+      input.gender === "female" ? FEMALE_MUSCLE_GAIN_BASE_KG : MALE_MUSCLE_GAIN_BASE_KG;
+    return Number(Math.max(0, baseGain + dayOffset * MUSCLE_DAY_STEP_KG).toFixed(1));
+  }
+  return 0;
+}
+
+/**
+ * المعادلة الفسيولوجية الموحّدة لـ «يلا ستارت» (ACOG / ACSM / ISSN):
+ * تعاير السعرات والبروتين والماء وتوقّع الـ 42 يومًا بناءً على الجنس والعمر ونمط الحركة والمرحلة النسائية.
+ */
+export function computeAdaptiveNutrition(input: AdaptiveProfileInput): AdaptiveNutrition {
+  const gSpec = GENDER_SPECS[input.gender];
+  const mSpec = GOAL_MACRO_SPECS[input.goalId];
+  const clinical = resolveClinicalFlags(
+    input.gender,
+    input.femaleStage,
+    input.ageBracket,
+    input.dailyActivity,
+  );
+  const baseKcalPerKg = clinical.prenatalMode
+    ? PRENATAL_MAINT_KCAL_PER_KG
+    : input.gender === "female"
+      ? mSpec.femaleKcalPerKg
+      : mSpec.maleKcalPerKg;
+
+  const stageKcalBonus = clinical.prenatalMode
+    ? PRENATAL_KCAL_BONUS
+    : clinical.postpartumMode
+      ? POSTPARTUM_KCAL_BONUS
+      : 0;
+  const minKcalFloor = clinical.postpartumMode
+    ? POSTPARTUM_MIN_KCAL
+    : clinical.prenatalMode
+      ? PRENATAL_MIN_KCAL
+      : gSpec.minKcalFloor;
+
+  const rawKcal =
+    input.weightKg *
+      baseKcalPerKg *
+      AGE_KCAL_MULT[input.ageBracket] *
+      NEAT_KCAL_MULT[input.dailyActivity] +
+    (input.daysPerWeek - DEFAULT_DAYS) * gSpec.kcalDayBonus +
+    stageKcalBonus;
+  const calories = Math.max(minKcalFloor, Math.round(rawKcal / ROUND_STEP) * ROUND_STEP);
+
+  const basePro = input.gender === "female" ? mSpec.femaleProteinPerKg : mSpec.maleProteinPerKg;
+  const effectivePro =
+    input.ageBracket === "46_plus" ? Math.max(basePro, SENIOR_PROTEIN_FLOOR) : basePro;
+  const proteinGrams = Math.min(gSpec.maxProteinCap, Math.round(input.weightKg * effectivePro));
+
+  const stageWaterBonus = clinical.postpartumMode
+    ? POSTPARTUM_WATER_BONUS_ML
+    : clinical.prenatalMode
+      ? PRENATAL_WATER_BONUS_ML
+      : 0;
+  const neatWaterBonus = input.dailyActivity === "active" ? ACTIVE_WATER_BONUS_ML : 0;
+  const minWaterMl = clinical.postpartumMode
+    ? POSTPARTUM_MIN_WATER_ML
+    : clinical.prenatalMode
+      ? PRENATAL_MIN_WATER_ML
+      : gSpec.minWaterMl;
+  const waterMl = Math.max(
+    minWaterMl,
+    input.weightKg * gSpec.waterMlPerKg + stageWaterBonus + neatWaterBonus,
+  );
+  const waterLiters = (waterMl / ML_PER_LITER).toFixed(1);
+  const waterCups = Math.max(MIN_CUPS, Math.round(waterMl / ML_PER_CUP));
+
+  return {
+    calories,
+    proteinGrams,
+    waterLiters,
+    waterCups,
+    expectedDeltaKg: computeDeltaKg(input, clinical),
+    clinical,
+  };
+}
+
+/** سطر «صدى التخصيص الحي» ليشعر الزائر والزائرة أن الخطة صُمّمت لواقع حياتهما. */
+export function buildPersonalizationEcho(
+  gender: OnlineGender,
+  femaleStage: FemaleStage,
+  ageBracket: AgeBracket,
+  dailyActivity: DailyActivity,
+): string {
+  const clinical = resolveClinicalFlags(gender, femaleStage, ageBracket, dailyActivity);
+  if (clinical.prenatalMode) {
+    return "وضع الحمل الآمن: تمارين منخفضة الشدة لثبات الحوض وتخفيف آلام الظهر + تغذية متوازنة بلا عجز حاد (مع مراعاة متابعة طبيبتكِ).";
+  }
+  if (clinical.postpartumMode) {
+    return "وضع ما بعد الولادة والرضاعة الآمن: دعم غذائي إضافي (+400 سعرة) وترطيب أعلى + شدّ تدريجي آمن لقاع الحوض والجذع.";
+  }
+  if (ageBracket === "46_plus") {
+    return gender === "female"
+      ? "مخصّص لفئة +46: إحماء مفاصل ممتد، تمارين لطيفة على الركبتين، وأرضية بروتين تحمي الكتلة العضلية والعظام."
+      : "مخصّص لفئة +46: إحماء مفاصل ممتد، تمارين صديقة للركبتين والظهر، وأرضية بروتين تحافظ على الكتلة العضلية والقوة.";
+  }
+  if (dailyActivity === "desk") {
+    return gender === "female"
+      ? "مخصّص لعملكِ المكتبي: إضافة بلوك يومي لفك تيبّس الرقبة والورك وأسفل الظهر مع ضبط السعرات لقلة الحركة."
+      : "مخصّص لعملك المكتبي: إضافة بلوك يومي لفك تيبّس الرقبة والورك وأسفل الظهر مع ضبط السعرات لقلة الحركة.";
+  }
+  if (dailyActivity === "active") {
+    return gender === "female"
+      ? "مخصّص ليومكِ النشط: رفع السعرات والترطيب لتعويض المجهود اليومي مع موازنة إجهاد الساقين."
+      : "مخصّص لعملك الميداني النشط: رفع السعرات والترطيب لتعويض المجهود اليومي مع خفض إجهاد الساقين.";
+  }
+  return gender === "female"
+    ? "خطة أنثوية متوازنة معايرة لوزنكِ وعمركِ لنتائج ملموسة في القوام والطاقة بدون حرمان."
+    : "خطة متوازنة معايرة لوزنك وعمرك لنتائج ملموسة في القوة والتكوين الجسدي بدون حرمان.";
+}

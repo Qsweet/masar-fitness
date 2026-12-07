@@ -69,9 +69,60 @@
     #0b0d12;
 }
 
+.labCard[data-gender="female"] {
+  border-color: rgb(232 168 124 / 36%);
+  background:
+    radial-gradient(circle at 12% 16%, rgb(244 114 182 / 10%) 0%, transparent 45%),
+    radial-gradient(circle at 88% 12%, rgb(232 168 124 / 14%) 0%, transparent 46%),
+    #0b0c11;
+}
+
+.labHeadRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 .labHead {
   display: grid;
   gap: 0.45rem;
+}
+
+.genderSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  border: 1px solid rgb(148 163 184 / 25%);
+  background: rgb(9 9 11 / 85%);
+}
+
+.genderBtn {
+  min-height: 2.45rem;
+  padding: 0.35rem 1.05rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.genderBtnActive {
+  background: #f5c518;
+  color: #09090b;
+  font-weight: 800;
+}
+
+.labCard[data-gender="female"] .genderBtnActive {
+  background: linear-gradient(135deg, #f3c6a5, #e8a87c);
+  color: #140c07;
 }
 
 .kicker {
@@ -161,6 +212,50 @@
   color: #ffffff;
 }
 
+.slider {
+  width: 100%;
+  accent-color: #f5c518;
+  cursor: pointer;
+  height: 0.45rem;
+}
+
+.labCard[data-gender="female"] .slider {
+  accent-color: #e8a87c;
+}
+
+.labCard[data-gender="female"] .weightVal {
+  color: #f3c6a5;
+}
+
+.bioBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.95rem 1.4rem;
+  padding: 0.9rem 1.15rem;
+  border-radius: 1rem;
+  border: 1px solid rgb(148 163 184 / 16%);
+  background: rgb(15 23 42 / 38%);
+}
+
+.pillSm {
+  min-height: 2.2rem;
+  padding: 0.28rem 0.72rem;
+  border: 1px solid rgb(148 163 184 / 22%);
+  border-radius: 999px;
+  background: rgb(9 9 11 / 72%);
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.pillSm:hover {
+  border-color: #f5c518;
+  color: #ffffff;
+}
+
 .pillActive {
   border-color: #f5c518;
   background: #f5c518;
@@ -168,11 +263,21 @@
   font-weight: 800;
 }
 
-.slider {
-  width: 100%;
-  accent-color: #f5c518;
-  cursor: pointer;
-  height: 0.45rem;
+.echoBanner {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgb(56 189 248 / 28%);
+  background: rgb(56 189 248 / 8%);
+  color: #e0f2fe;
+  font-size: 0.85rem;
+  line-height: 1.58;
+}
+
+.labCard[data-gender="female"] .echoBanner {
+  border-color: rgb(232 168 124 / 36%);
+  background: rgb(232 168 124 / 10%);
+  color: #ffedd5;
 }
 
 .labBody {
@@ -395,6 +500,21 @@
   font-weight: 700;
   color: #e2e8f0;
   line-height: 1.45;
+}
+
+.labCard[data-gender="female"] .pillActive,
+.labCard[data-gender="female"] .ctaBtn {
+  border-color: #e8a87c;
+  background: linear-gradient(135deg, #f3c6a5, #e8a87c);
+  color: #140c07;
+}
+
+.labCard[data-gender="female"] .twinBox {
+  border-color: rgb(232 168 124 / 36%);
+}
+
+.labCard[data-gender="female"] .twinTop {
+  color: #f3c6a5;
 }
 
 @media (max-width: 780px) {

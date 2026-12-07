@@ -1,4 +1,4 @@
-import type { LabGoalId } from "./azm-live-lab-data";
+import type { LabGoalId } from "./yalla-start-lab-data";
 
 export interface SimGoal {
   readonly id: LabGoalId;

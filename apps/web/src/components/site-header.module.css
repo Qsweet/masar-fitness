@@ -77,8 +77,8 @@
   color: var(--yellow);
 }
 
-/* كبسولة بوابة «عَزْم» المغناطيسية: أيقونة حركية فاخرة تبرز المنصة التكنولوجية عن الروابط العادية */
-.azmPortal {
+/* كبسولة بوابة «يلا ستارت» المغناطيسية: أيقونة حركية فاخرة تبرز المنصة التكنولوجية عن الروابط العادية */
+.yallaStartPortal {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -106,7 +106,7 @@
     box-shadow 220ms var(--ease);
 }
 
-.azmPortal::before {
+.yallaStartPortal::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -119,10 +119,10 @@
     transparent 75%
   );
   transform: translateX(120%);
-  animation: azmSheen 5.2s var(--ease) infinite;
+  animation: yallaStartSheen 5.2s var(--ease) infinite;
 }
 
-.azmPortal:hover {
+.yallaStartPortal:hover {
   transform: translateY(-1px);
   border-color: #f5c518;
   box-shadow:
@@ -130,7 +130,7 @@
     0 6px 24px -6px rgb(245 197 24 / 58%);
 }
 
-.azmIconWrap {
+.yallaStartIconWrap {
   display: grid;
   place-items: center;
   width: 1.65rem;
@@ -141,26 +141,26 @@
   box-shadow: 0 0 12px -2px rgb(245 197 24 / 65%);
 }
 
-.azmGlyph {
+.yallaStartGlyph {
   width: 0.95rem;
   height: 0.95rem;
   display: block;
 }
 
-.azmLabel {
+.yallaStartLabel {
   color: #ffffff;
 }
 
-.azmPulse {
+.yallaStartPulse {
   width: 0.42rem;
   height: 0.42rem;
   border-radius: var(--radius-pill);
   background: #38bdf8;
   box-shadow: 0 0 8px #38bdf8;
-  animation: azmPulseGlow 2.4s ease-in-out infinite;
+  animation: yallaStartPulseGlow 2.4s ease-in-out infinite;
 }
 
-@keyframes azmSheen {
+@keyframes yallaStartSheen {
   0%,
   68% {
     transform: translateX(120%);
@@ -170,7 +170,7 @@
   }
 }
 
-@keyframes azmPulseGlow {
+@keyframes yallaStartPulseGlow {
   0%,
   100% {
     opacity: 0.55;
@@ -183,8 +183,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .azmPortal::before,
-  .azmPulse {
+  .yallaStartPortal::before,
+  .yallaStartPulse {
     animation: none;
   }
 }
@@ -331,14 +331,14 @@
   color: var(--accent-fg);
 }
 
-.menuPanel .azmPortal {
+.menuPanel .yallaStartPortal {
   width: 100%;
   margin-inline: 0;
   padding: 0.65rem 0.95rem;
   justify-content: flex-start;
 }
 
-.menuPanel .azmPulse {
+.menuPanel .yallaStartPulse {
   margin-inline-start: auto;
 }
 

@@ -1,5 +1,5 @@
 /**
- * عامل تسليم طابور `digital_delivery` (AZM-04):
+ * عامل تسليم طابور `digital_delivery` (YS-04):
  * - يقرأ المهام المعلّقة (`nadaro`, `daftra`, `activation`) بقفل `FOR UPDATE SKIP LOCKED`.
  * - ينقل الصفوف التي لها موصّل مضبوط في البيئة إلى `sending`، يرسل طلبًا آمنًا بـ `Idempotency-Key`،
  *   ويحدّث الحالة إلى `received` مع `external_ref` عند النجاح، أو `review` عند الفشل.

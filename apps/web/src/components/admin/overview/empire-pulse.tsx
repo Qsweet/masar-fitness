@@ -25,11 +25,11 @@ function buildQueue(data: EmpirePulseSnapshot): readonly QueueItem[] {
       count: data.awaitingPaymentOrders,
     });
   }
-  if (data.azmOpenCases > 0) {
+  if (data.yallaStartOpenCases > 0) {
     items.push({
       href: ADMIN_ROUTES.onlineCases,
       label: "تذاكر مدرب مفتوحة",
-      count: data.azmOpenCases,
+      count: data.yallaStartOpenCases,
     });
   }
   if (data.expiringMemberships14d > 0) {
@@ -64,7 +64,7 @@ function ActionQueueStrip({ items }: { readonly items: readonly QueueItem[] }) {
   );
 }
 
-/** شريط النبض التنفيذي الموحّد في `/admin`: يجمع المحفظة + الشركاء + عَزْم + رادار التجديد. */
+/** شريط النبض التنفيذي الموحّد في `/admin`: يجمع المحفظة + الشركاء + يلا ستارت + رادار التجديد. */
 export async function EmpirePulseSection({ clubId }: { readonly clubId: string }) {
   const data = await loadEmpirePulse(clubId);
   const queue = buildQueue(data);
@@ -94,9 +94,9 @@ export async function EmpirePulseSection({ clubId }: { readonly clubId: string }
         </Link>
         <Link href={ADMIN_ROUTES.online} className={styles.pulseCard}>
           <span className={styles.pulseLabel}>مشتركو يلا ستارت النشطون</span>
-          <p className={styles.pulseValue}>{formatNumber(data.azmActiveEnrollments)}</p>
+          <p className={styles.pulseValue}>{formatNumber(data.yallaStartActiveEnrollments)}</p>
           <p className={styles.pulseMeta}>
-            تذاكر مدرب مفتوحة: {formatNumber(data.azmOpenCases)}
+            تذاكر مدرب مفتوحة: {formatNumber(data.yallaStartOpenCases)}
           </p>
         </Link>
         <Link href={ADMIN_ROUTES.orders} className={styles.pulseCard}>

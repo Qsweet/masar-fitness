@@ -152,7 +152,7 @@ function HeroVisualStage({ imageUrl }: { readonly imageUrl?: string | undefined 
   return (
     <div className={styles.visualCard}>
       <Image
-        src={imageUrl ?? "/online/azm-squat-twin.jpg"}
+        src={imageUrl ?? "/online/yalla-start-squat-twin.jpg"}
         alt=""
         width={1200}
         height={800}

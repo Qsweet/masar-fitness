@@ -1595,7 +1595,7 @@ model Partner {
   @@map("partners")
 }
 
-/// عرض أو خصم أو منتج مجاني حصري لأعضاء مسار الأبطال وعَزْم.
+/// عرض أو خصم أو منتج مجاني حصري لأعضاء مسار الأبطال ويلا ستارت.
 model PartnerOffer {
   id                    String    @id @default(uuid(7)) @db.Uuid
   partnerId             String    @map("partner_id") @db.Uuid

@@ -47,7 +47,7 @@ function computeChartGeometry(points: readonly WeightPoint[]) {
 }
 
 /**
- * مخطط بياني خطي لتطور الوزن الأسبوعي مع مؤشر التغير ومحور مرجعي وبديل نصي واضح للوصول (AZM-06).
+ * مخطط بياني خطي لتطور الوزن الأسبوعي مع مؤشر التغير ومحور مرجعي وبديل نصي واضح للوصول (YS-06).
  */
 export function WeightTrendChart({ points }: { readonly points: readonly WeightPoint[] }) {
   if (points.length === 0) return null;

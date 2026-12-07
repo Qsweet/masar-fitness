@@ -52,5 +52,5 @@ export const CART_PATH = "/cart";
 /** بوابة حساب المشترك (غير مفهرسة). */
 export const ACCOUNT_PATH = "/account";
 
-/** منصة عَزْم للاشتراكات الرقمية أونلاين. */
+/** منصة يلا ستارت للاشتراكات الرقمية أونلاين. */
 export const ONLINE_PATH = "/online";

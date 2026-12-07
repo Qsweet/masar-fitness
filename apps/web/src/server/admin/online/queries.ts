@@ -49,7 +49,7 @@ export interface AdminEnrollmentRow {
   readonly loggedSets: number;
 }
 
-/** مؤشرات لوحة عَزْم الرقمي داخل /admin/online مقصورة على النادي. */
+/** مؤشرات لوحة يلا ستارت الرقمي داخل /admin/online مقصورة على النادي. */
 export async function readAdminOnlineOverview(clubId: string): Promise<AdminOnlineOverview> {
   const db = getDb();
   const offerScope = { version: { product: { clubId } } };
@@ -69,7 +69,7 @@ export async function readAdminOnlineOverview(clubId: string): Promise<AdminOnli
   return { offersCount, activeEnrollments, openCases, totalSetsLogged };
 }
 
-/** قائمة برامج وعروض عَزْم مع محتواها المنظَّم للتحرير الفوري. */
+/** قائمة برامج وعروض يلا ستارت مع محتواها المنظَّم للتحرير الفوري. */
 export async function listAdminDigitalOffers(clubId: string): Promise<AdminDigitalOfferRow[]> {
   const rows = await getDb().digitalOffer.findMany({
     where: { version: { product: { clubId } } },
@@ -141,7 +141,7 @@ export async function listAdminSupportCases(clubId: string): Promise<AdminSuppor
   });
 }
 
-/** قائمة مشتركي عَزْم وحالات تفعيلهم وإنجازهم (بتحليل مخزّن مؤقتًا وتقنيع بريد PDPL). */
+/** قائمة مشتركي يلا ستارت وحالات تفعيلهم وإنجازهم (بتحليل مخزّن مؤقتًا وتقنيع بريد PDPL). */
 export async function listAdminDigitalEnrollments(clubId: string): Promise<AdminEnrollmentRow[]> {
   const rows = await getDb().digitalEnrollment.findMany({
     where: { offer: { version: { product: { clubId } } } },

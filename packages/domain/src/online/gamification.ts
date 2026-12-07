@@ -84,7 +84,7 @@ function classifyRank(xp: number): { rank: AthleteRank; nextRankPercent: number 
 
 /**
  * يحسب سلسلة الالتزام (Streak) ونقاط الخبرة والرتبة الرياضية والشارات المفتوحة
- * لتحفيز المشترك يوميًا داخل منصة عَزْم.
+ * لتحفيز المشترك يوميًا داخل منصة يلا ستارت.
  */
 export function computeGamification(input: GamificationInput): GamificationSummary {
   const streakDays = computeStreak(input.activeDays, input.todayIso);

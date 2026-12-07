@@ -17,7 +17,7 @@ describe("partner perks eligibility & quota keys", () => {
     expect(computePartnerPeriodKey("weekly", NOW)).toBe("2026-W49");
   });
 
-  it("يسمح لعضو النادي أو عَزْم النشط ويمنع غير المشتركين وتجاوز السقف", () => {
+  it("يسمح لعضو النادي أو يلا ستارت النشط ويمنع غير المشتركين وتجاوز السقف", () => {
     const offer = {
       active: true,
       eligibilityTier: "any_active_member" as const,
@@ -64,7 +64,7 @@ describe("partner perks eligibility & quota keys", () => {
     ).toEqual({ eligible: false, reason: "quota_reached" });
   });
 
-  it("يفرض شروط VIP السنوي وعَزْم بشكل مستقل", () => {
+  it("يفرض شروط VIP السنوي ويلا ستارت بشكل مستقل", () => {
     const vipOffer = {
       active: true,
       eligibilityTier: "vip_annual" as const,

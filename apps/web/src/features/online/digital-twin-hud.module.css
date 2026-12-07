@@ -1,4 +1,4 @@
-/* لوحة التوأم الرقمي السينمائية (AZM Digital Twin Cockpit) بهوية مسار الأبطال: أوبسيديان + ذهبي البطولة + سيان بيومتري. */
+/* لوحة التوأم الرقمي السينمائية (Yalla Start Digital Twin Cockpit) بهوية مسار الأبطال: أوبسيديان + ذهبي البطولة + سيان بيومتري. */
 .hud {
   position: relative;
   display: grid;
@@ -385,7 +385,7 @@
 
 .arcFill {
   fill: none;
-  stroke: url(#azmLoadGrad);
+  stroke: url(#ysLoadGrad);
   stroke-width: 11;
   stroke-linecap: round;
   filter: drop-shadow(0 0 8px rgb(245 197 24 / 45%));

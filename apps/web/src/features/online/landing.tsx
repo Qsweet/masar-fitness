@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { landing as copy } from "@/i18n/dictionaries/online-landing-ar";
-import { AzmLiveLab } from "./azm-live-lab";
+import { YallaStartLab } from "./yalla-start-lab";
 import { Journey, Subscribe, type LandingOfferProps } from "./landing-journey";
 import type { Program } from "./model";
 
@@ -12,7 +12,7 @@ export interface ProgramLandingProps extends LandingOfferProps {
 }
 
 export const landingPhoto = {
-  src: "/online/azm-hero-pro.jpg",
+  src: "/online/yalla-start-hero-pro.jpg",
   alt: "",
   width: 1200,
   height: 896,
@@ -57,7 +57,7 @@ function Hero({
           <Link className="bs-button bs-button-dark" href={offerHref}>
             {copy.tryDay} ←
           </Link>
-          <a className="bs-button bs-button-glass" href="#studio">
+          <a className="bs-button bs-button-glass" href="#yalla-start-lab">
             {copy.seeValue}
           </a>
         </div>
@@ -225,7 +225,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
         offerHref={props.offerHref}
         heroImage={props.heroImage}
       />
-      <AzmLiveLab offerHref={props.offerHref} />
+      <YallaStartLab offerHref={props.offerHref} />
       <Studio session={props.firstSession} />
       <Journey />
       <Subscribe {...props} />

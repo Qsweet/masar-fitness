@@ -1,11 +1,11 @@
-/* معالج التخصيص السلس (AZM Onboarding Wizard): تصميم مركزي فاخر وسلس على الموبايل والويب. */
-.azm-survey {
-  --azm-panel: linear-gradient(160deg, rgb(15 23 42 / 78%) 0%, rgb(6 11 16 / 94%) 100%);
-  --azm-surface: rgb(15 23 42 / 62%);
-  --azm-line: rgb(148 163 184 / 20%);
-  --azm-muted: #94a3b8;
-  --azm-ink: #f8fafc;
-  --azm-action: #f5c518;
+/* معالج التخصيص السلس (Yalla Start Onboarding Wizard): تصميم مركزي فاخر وسلس على الموبايل والويب. */
+.ys-survey {
+  --ys-panel: linear-gradient(160deg, rgb(15 23 42 / 78%) 0%, rgb(6 11 16 / 94%) 100%);
+  --ys-surface: rgb(15 23 42 / 62%);
+  --ys-line: rgb(148 163 184 / 20%);
+  --ys-muted: #94a3b8;
+  --ys-ink: #f8fafc;
+  --ys-action: #f5c518;
   display: grid;
   gap: clamp(1.1rem, 2.4vw, 1.5rem);
   width: min(100%, 54rem);
@@ -13,91 +13,91 @@
   min-width: 0;
 }
 
-:root[data-theme="light"] .azm-survey {
-  --azm-panel: linear-gradient(160deg, #ffffff 0%, #f4f4f8 100%);
-  --azm-surface: #ffffff;
-  --azm-line: rgb(9 9 11 / 14%);
-  --azm-muted: #52525b;
-  --azm-ink: #09090b;
-  --azm-action: #9a6d00;
+:root[data-theme="light"] .ys-survey {
+  --ys-panel: linear-gradient(160deg, #ffffff 0%, #f4f4f8 100%);
+  --ys-surface: #ffffff;
+  --ys-line: rgb(9 9 11 / 14%);
+  --ys-muted: #52525b;
+  --ys-ink: #09090b;
+  --ys-action: #9a6d00;
 }
 
-:root[data-theme="light"] .azm-survey .azm-option:has(input:checked),
-:root[data-theme="light"] .azm-survey .azm-food-option:has(input:checked) {
+:root[data-theme="light"] .ys-survey .ys-option:has(input:checked),
+:root[data-theme="light"] .ys-survey .ys-food-option:has(input:checked) {
   background: rgb(240 185 11 / 16%);
   color: #09090b;
 }
 
-:root[data-theme="light"] .azm-survey .azm-time-field > input[type="time"],
-:root[data-theme="light"] .azm-survey .azm-food-search input,
-:root[data-theme="light"] .azm-survey .azm-food-selected,
-:root[data-theme="light"] .azm-survey .azm-survey-consent {
+:root[data-theme="light"] .ys-survey .ys-time-field > input[type="time"],
+:root[data-theme="light"] .ys-survey .ys-food-search input,
+:root[data-theme="light"] .ys-survey .ys-food-selected,
+:root[data-theme="light"] .ys-survey .ys-survey-consent {
   background: #ffffff;
   color: #09090b;
 }
 
-.azm-survey-header {
+.ys-survey-header {
   display: grid;
   gap: 0.45rem;
   text-align: center;
   justify-items: center;
 }
 
-.mo .azm-survey-eyebrow {
+.mo .ys-survey-eyebrow {
   display: inline-flex;
   align-items: center;
   padding: 0.28rem 0.9rem;
   border: 1px solid rgb(245 197 24 / 42%);
   border-radius: var(--radius-pill);
   background: rgb(245 197 24 / 12%);
-  color: var(--azm-action);
+  color: var(--ys-action);
   font-size: 0.875rem;
   font-weight: var(--weight-heading);
 }
 
-.mo .azm-survey-header h1 {
-  color: var(--azm-ink);
+.mo .ys-survey-header h1 {
+  color: var(--ys-ink);
   font-size: clamp(1.65rem, 3.2vw + 0.8rem, 2.5rem);
   font-weight: var(--weight-heading);
   line-height: 1.22;
 }
 
-.mo .azm-survey-header > p:last-child {
-  color: var(--azm-muted);
+.mo .ys-survey-header > p:last-child {
+  color: var(--ys-muted);
   max-width: 38rem;
   font-size: 0.9375rem;
 }
 
 /* شريط التقدم الزجاجي */
-.azm-progress {
+.ys-progress {
   min-width: 0;
   padding: clamp(1rem, 2vw, 1.35rem);
   border: 1px solid rgb(245 197 24 / 24%);
   border-radius: 1.25rem;
-  background: var(--azm-panel);
+  background: var(--ys-panel);
   box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
 }
 
-.azm-progress-meter {
+.ys-progress-meter {
   display: grid;
   gap: 0.6rem;
   margin-block-end: 0.95rem;
 }
 
-.azm-progress-meter p {
+.ys-progress-meter p {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: var(--azm-muted);
+  color: var(--ys-muted);
   font-size: 0.9375rem;
 }
 
-.azm-progress-meter strong {
-  color: var(--azm-action);
+.ys-progress-meter strong {
+  color: var(--ys-action);
   font-family: var(--font-display);
 }
 
-.mo .azm-progress-meter progress {
+.mo .ys-progress-meter progress {
   display: block;
   width: 100%;
   height: 0.5rem;
@@ -106,24 +106,24 @@
   border-radius: var(--radius-pill);
   overflow: hidden;
   background: rgb(148 163 184 / 18%);
-  accent-color: var(--azm-action);
+  accent-color: var(--ys-action);
 }
 
-.azm-progress-meter progress::-webkit-progress-bar {
+.ys-progress-meter progress::-webkit-progress-bar {
   background: rgb(148 163 184 / 18%);
 }
 
-.azm-progress-meter progress::-webkit-progress-value {
+.ys-progress-meter progress::-webkit-progress-value {
   background: linear-gradient(90deg, #eab308, #f5c518);
   border-radius: var(--radius-pill);
 }
 
-.azm-progress-meter progress::-moz-progress-bar {
+.ys-progress-meter progress::-moz-progress-bar {
   background: linear-gradient(90deg, #eab308, #f5c518);
   border-radius: var(--radius-pill);
 }
 
-.mo .azm-progress-stages {
+.mo .ys-progress-stages {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -131,17 +131,17 @@
   padding: 0;
 }
 
-.azm-progress-stages li {
+.ys-progress-stages li {
   display: grid;
   gap: 0.35rem;
-  color: var(--azm-muted);
+  color: var(--ys-muted);
   font-size: 0.875rem;
   text-align: center;
   line-height: 1.35;
   min-width: 0;
 }
 
-.azm-progress-stages li::before {
+.ys-progress-stages li::before {
   content: "";
   display: block;
   height: 0.32rem;
@@ -150,55 +150,55 @@
   transition: background-color 220ms var(--ease);
 }
 
-.azm-progress-stages li[data-state="current"] {
-  color: var(--azm-action);
+.ys-progress-stages li[data-state="current"] {
+  color: var(--ys-action);
   font-weight: var(--weight-heading);
 }
 
-.azm-progress-stages li[data-state="current"]::before {
-  background: var(--azm-action);
+.ys-progress-stages li[data-state="current"]::before {
+  background: var(--ys-action);
   box-shadow: 0 0 10px rgb(245 197 24 / 55%);
 }
 
-.azm-progress-stages li[data-state="done"] {
+.ys-progress-stages li[data-state="done"] {
   color: #4ade80;
 }
 
-.azm-progress-stages li[data-state="done"]::before {
+.ys-progress-stages li[data-state="done"]::before {
   background: #22c55e;
 }
 
 /* تخطيط مركزي سلس بدون فراغات جانبية سوداء */
-.azm-survey-layout {
+.ys-survey-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.15rem;
 }
 
-.mo .azm-survey-form,
-.azm-review-card,
-.azm-survey-help,
-.azm-food-illustration {
+.mo .ys-survey-form,
+.ys-review-card,
+.ys-survey-help,
+.ys-food-illustration {
   min-width: 0;
   padding: clamp(1.15rem, 2.8vw, 1.85rem);
-  border: 1px solid var(--azm-line);
+  border: 1px solid var(--ys-line);
   border-radius: 1.35rem;
-  background: var(--azm-panel);
+  background: var(--ys-panel);
   box-shadow: 0 18px 44px rgb(0 0 0 / 38%);
 }
 
-.mo .azm-survey-form {
+.mo .ys-survey-form {
   display: grid;
   align-items: stretch;
   gap: 1.65rem;
 }
 
-.azm-field-grid {
+.ys-field-grid {
   display: grid;
   gap: 1.65rem;
 }
 
-.mo .azm-survey-field {
+.mo .ys-survey-field {
   min-inline-size: 0;
   width: 100%;
   border: 0;
@@ -208,28 +208,28 @@
   gap: 0.85rem;
 }
 
-.mo .azm-survey-field legend,
-.mo .azm-time-field > span {
+.mo .ys-survey-field legend,
+.mo .ys-time-field > span {
   font-family: var(--font-display);
   font-size: 1.125rem;
-  color: var(--azm-ink);
+  color: var(--ys-ink);
   font-weight: var(--weight-heading);
   margin-block-end: 0.35rem;
 }
 
-.mo .azm-time-field {
+.mo .ys-time-field {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--azm-line);
+  border: 1px solid var(--ys-line);
   border-radius: 1rem;
-  background: var(--azm-surface);
+  background: var(--ys-surface);
 }
 
-.mo .azm-time-field > input[type="time"] {
+.mo .ys-time-field > input[type="time"] {
   width: auto;
   min-inline-size: min(9.5rem, 100%);
   min-block-size: 3rem;
@@ -238,34 +238,34 @@
   border-radius: 0.75rem;
   direction: ltr;
   background: rgb(6 11 16 / 90%);
-  color: var(--azm-ink);
+  color: var(--ys-ink);
   font-size: 1rem;
 }
 
 /* بطاقات الاختيار بعرض كامل ومتجاوبة (عمودان على الويب وعمود مريح للإبهام على الموبايل) */
-.azm-survey-options {
+.ys-survey-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
   gap: 0.75rem;
   width: 100%;
 }
 
-.azm-food-grid {
+.ys-food-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: 0.65rem;
   width: 100%;
 }
 
-.mo .azm-option,
-.mo .azm-food-option {
+.mo .ys-option,
+.mo .ys-food-option {
   position: relative;
   min-block-size: 3.5rem;
   padding: 0.85rem 1.05rem;
-  border: 1px solid var(--azm-line);
+  border: 1px solid var(--ys-line);
   border-radius: 1rem;
-  background: var(--azm-surface);
-  color: var(--azm-ink);
+  background: var(--ys-surface);
+  color: var(--ys-ink);
   font-size: 1rem;
   font-weight: var(--weight-strong);
   cursor: pointer;
@@ -276,13 +276,13 @@
     box-shadow 180ms var(--ease);
 }
 
-.mo .azm-option:hover,
-.mo .azm-food-option:hover {
+.mo .ys-option:hover,
+.mo .ys-food-option:hover {
   border-color: rgb(245 197 24 / 52%);
   transform: translateY(-2px);
 }
 
-.mo .azm-option {
+.mo .ys-option {
   display: flex;
   flex-flow: row nowrap;
   align-items: center;
@@ -290,17 +290,17 @@
   width: 100%;
 }
 
-.mo .azm-option input {
+.mo .ys-option input {
   width: 1.2rem;
   height: 1.2rem;
   flex-shrink: 0;
-  accent-color: var(--azm-action);
+  accent-color: var(--ys-action);
 }
 
-.mo .azm-option:has(input:checked),
-.mo .azm-food-option:has(input:checked) {
+.mo .ys-option:has(input:checked),
+.mo .ys-food-option:has(input:checked) {
   background: rgb(245 197 24 / 14%);
-  border-color: var(--azm-action);
+  border-color: var(--ys-action);
   color: #ffffff;
   box-shadow:
     0 0 22px rgb(245 197 24 / 20%),
@@ -308,64 +308,64 @@
 }
 
 /* منتقي الأطعمة */
-.azm-food-picker {
+.ys-food-picker {
   display: grid;
   gap: 0.9rem;
 }
 
-.azm-food-picker > p {
+.ys-food-picker > p {
   font-size: 0.9375rem;
 }
 
-.mo .azm-food-search {
+.mo .ys-food-search {
   display: grid;
   gap: 0.45rem;
   font-size: 0.9375rem;
 }
 
-.mo .azm-food-search input {
+.mo .ys-food-search input {
   inline-size: 100%;
   min-block-size: 3.1rem;
   padding-inline: 1rem;
   border: 1px solid rgb(148 163 184 / 28%);
   border-radius: 0.9rem;
   background: rgb(6 11 16 / 88%);
-  color: var(--azm-ink);
+  color: var(--ys-ink);
 }
 
-.azm-food-search input::placeholder {
-  color: var(--azm-muted);
+.ys-food-search input::placeholder {
+  color: var(--ys-muted);
 }
 
-.azm-food-filters,
-.azm-food-selected ul {
+.ys-food-filters,
+.ys-food-selected ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.azm-food-filters button,
-.azm-food-selected button {
+.ys-food-filters button,
+.ys-food-selected button {
   min-height: 2.85rem;
   padding: 0.45rem 0.95rem;
   border: 1px solid rgb(148 163 184 / 26%);
   border-radius: var(--radius-pill);
-  background: var(--azm-surface);
-  color: var(--azm-ink);
+  background: var(--ys-surface);
+  color: var(--ys-ink);
   font: inherit;
   font-size: 0.875rem;
   cursor: pointer;
 }
 
-.azm-food-filters button[aria-pressed="true"],
-.azm-food-selected button:hover {
-  background: var(--azm-action);
-  border-color: var(--azm-action);
+.ys-food-filters button[aria-pressed="true"],
+.ys-food-selected button:hover {
+  background: var(--ys-action);
+  border-color: var(--ys-action);
   color: #06090f;
   font-weight: var(--weight-heading);
 }
 
-.azm-food-grid {
+.ys-food-grid {
   max-block-size: 21rem;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -374,7 +374,7 @@
   overscroll-behavior: contain;
 }
 
-.mo .azm-food-option {
+.mo .ys-food-option {
   display: flex;
   flex-flow: row nowrap;
   gap: 0.5rem;
@@ -384,30 +384,30 @@
   padding: 0.65rem 0.85rem;
 }
 
-.azm-food-option-copy {
+.ys-food-option-copy {
   min-width: 0;
   display: grid;
   gap: 0.15rem;
   overflow-wrap: anywhere;
 }
 
-.azm-food-option small {
-  color: var(--azm-muted);
+.ys-food-option small {
+  color: var(--ys-muted);
   font-size: 0.875rem;
 }
 
-.mo .azm-food-option > input {
+.mo .ys-food-option > input {
   position: absolute;
   opacity: 0;
 }
 
-.mo .azm-food-option:has(input:focus-visible) {
-  outline: 2px solid var(--azm-action);
+.mo .ys-food-option:has(input:focus-visible) {
+  outline: 2px solid var(--ys-action);
   outline-offset: 2px;
   z-index: 1;
 }
 
-.azm-food-mark {
+.ys-food-mark {
   display: grid;
   place-items: center;
   flex: 0 0 1.45rem;
@@ -416,70 +416,70 @@
   border-radius: 0.45rem;
 }
 
-.azm-food-option:has(input:checked) .azm-food-mark {
-  border-color: var(--azm-action);
-  background: var(--azm-action);
+.ys-food-option:has(input:checked) .ys-food-mark {
+  border-color: var(--ys-action);
+  background: var(--ys-action);
   color: #06090f;
 }
 
-.azm-food-option:has(input:checked) .azm-food-mark::after {
+.ys-food-option:has(input:checked) .ys-food-mark::after {
   content: "✓";
   font-size: 0.875rem;
   line-height: 1;
 }
 
-.azm-food-selected {
+.ys-food-selected {
   display: grid;
   gap: 0.55rem;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--azm-line);
+  border: 1px solid var(--ys-line);
   border-radius: 1rem;
   background: rgb(6 11 16 / 75%);
 }
 
-.azm-food-selected p {
+.ys-food-selected p {
   display: flex;
   gap: 0.65rem;
   align-items: center;
 }
 
-.azm-food-selected p b {
-  color: var(--azm-action);
+.ys-food-selected p b {
+  color: var(--ys-action);
 }
 
-.mo .azm-food-selected ul {
+.mo .ys-food-selected ul {
   list-style: none;
   padding: 0;
 }
 
-.azm-food-selected button {
+.ys-food-selected button {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
 }
 
 /* خانة الموافقة وأزرار الحفظ المريحة للإبهام */
-.mo .azm-survey-consent {
+.mo .ys-survey-consent {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.95rem 1.05rem;
-  border: 1px solid var(--azm-line);
+  border: 1px solid var(--ys-line);
   border-radius: 1rem;
   background: rgb(6 11 16 / 72%);
-  color: var(--azm-ink);
+  color: var(--ys-ink);
   font-size: 0.9375rem;
   cursor: pointer;
 }
 
-.mo .azm-survey-consent input {
+.mo .ys-survey-consent input {
   width: 1.2rem;
   height: 1.2rem;
   flex-shrink: 0;
-  accent-color: var(--azm-action);
+  accent-color: var(--ys-action);
 }
 
-.azm-save-row {
+.ys-save-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -487,7 +487,7 @@
   padding-top: 0.5rem;
 }
 
-.mo .azm-save-row > .mo-primary {
+.mo .ys-save-row > .mo-primary {
   flex: 1 1 13rem;
   min-height: 3.35rem;
   border-radius: var(--radius-pill);
@@ -495,29 +495,29 @@
   box-shadow: 0 0 24px rgb(245 197 24 / 28%);
 }
 
-.mo .azm-save-row > .mo-secondary {
+.mo .ys-save-row > .mo-secondary {
   min-height: 3.35rem;
   border-radius: var(--radius-pill);
   padding-inline: 1.35rem;
 }
 
-.mo .azm-save-row > .mo-link {
+.mo .ys-save-row > .mo-link {
   padding: 0.65rem 0.5rem;
 }
 
-.azm-save-note {
+.ys-save-note {
   font-size: 0.875rem;
-  color: var(--azm-muted);
+  color: var(--ys-muted);
 }
 
 /* الشريط التوجيهي السفلي النظيف */
-.azm-survey-aside {
+.ys-survey-aside {
   display: grid;
   gap: 0.9rem;
   min-width: 0;
 }
 
-.azm-survey-help {
+.ys-survey-help {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -527,7 +527,7 @@
   font-size: 0.9375rem;
 }
 
-.azm-food-illustration {
+.ys-food-illustration {
   display: grid;
   grid-template-columns: minmax(0, 12rem) 1fr;
   align-items: center;
@@ -536,14 +536,14 @@
   overflow: hidden;
 }
 
-.azm-food-illustration img {
+.ys-food-illustration img {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
 }
 
-.azm-food-illustration figcaption {
+.ys-food-illustration figcaption {
   display: grid;
   gap: 0.35rem;
   padding: 1rem 1.2rem;
@@ -551,14 +551,14 @@
 }
 
 /* شاشة المراجعة النهائية */
-.azm-review-grid {
+.ys-review-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem;
 }
 
-.azm-review-title,
-.azm-review-card dl > div {
+.ys-review-title,
+.ys-review-card dl > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -566,35 +566,35 @@
   gap: 0.3rem 0.7rem;
 }
 
-.azm-review-card h2 {
+.ys-review-card h2 {
   font-size: 1.1rem;
-  color: var(--azm-ink);
+  color: var(--ys-ink);
 }
 
-.azm-review-card dl {
+.ys-review-card dl {
   display: grid;
   gap: 0.6rem;
   margin-block: 0.8rem 0;
 }
 
-.azm-review-card dt {
-  color: var(--azm-muted);
+.ys-review-card dt {
+  color: var(--ys-muted);
 }
 
-.azm-review-card dd {
+.ys-review-card dd {
   margin: 0;
-  color: var(--azm-action);
+  color: var(--ys-action);
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 
 @media (max-width: 760px) {
-  .azm-review-grid,
-  .azm-food-illustration {
+  .ys-review-grid,
+  .ys-food-illustration {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .mo .azm-progress-stages {
+  .mo .ys-progress-stages {
     display: flex;
     overflow-x: auto;
     gap: 0.6rem;
@@ -602,17 +602,17 @@
     scroll-snap-type: x proximity;
   }
 
-  .azm-progress-stages li {
+  .ys-progress-stages li {
     flex: 0 0 5.5rem;
     scroll-snap-align: start;
   }
 
-  .azm-survey-options {
+  .ys-survey-options {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .mo .azm-save-row > .mo-primary,
-  .mo .azm-save-row > .mo-secondary {
+  .mo .ys-save-row > .mo-primary,
+  .mo .ys-save-row > .mo-secondary {
     width: 100%;
   }
 }

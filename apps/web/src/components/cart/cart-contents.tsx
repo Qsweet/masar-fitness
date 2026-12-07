@@ -138,17 +138,17 @@ function CartBar({ quote, checkoutHref, dictionary }: Omit<CartContentsProps, "p
   );
 }
 
-/** بطاقة البيع المتقاطع الهجينة: ربط عضوية النادي ببرنامج عَزْم الرقمي لتعزيز القيمة والالتزام. */
-function AzmCrossSellCard({ locale }: { readonly locale: Locale }) {
+/** بطاقة البيع المتقاطع الهجينة: ربط عضوية النادي ببرنامج يلا ستارت الرقمي لتعزيز القيمة والالتزام. */
+function YallaStartCrossSellCard({ locale }: { readonly locale: Locale }) {
   const isAr = locale === "ar";
   return (
-    <aside className={styles.azmCrossSell} aria-label={isAr ? "يلا ستارت" : "Yalla Start"}>
-      <div className={styles.azmCopy}>
-        <span className={styles.azmBadge}>
+    <aside className={styles.ysCrossSell} aria-label={isAr ? "يلا ستارت" : "Yalla Start"}>
+      <div className={styles.ysCopy}>
+        <span className={styles.ysBadge}>
           <Icon name="spark" />
           <span>{isAr ? "رفيقك الرقمي من مسار الأبطال" : "Masar Digital Companion"}</span>
         </span>
-        <strong className={styles.azmTitle}>
+        <strong className={styles.ysTitle}>
           {isAr
             ? "هل تريد خطة وجبات وتمارين منزلية معك في جوالك أيضاً؟"
             : "Want guided home workouts & meal plans in your pocket too?"}
@@ -159,7 +159,7 @@ function AzmCrossSellCard({ locale }: { readonly locale: Locale }) {
             : "Explore Yalla Start: daily readiness tracking, personalized meals, and smart coach support."}
         </p>
       </div>
-      <Link href={ONLINE_PATH} className={styles.azmAction}>
+      <Link href={ONLINE_PATH} className={styles.ysAction}>
         <span>{isAr ? "اكتشف يلا ستارت" : "Explore Yalla Start"}</span>
         <Icon name="arrow" />
       </Link>
@@ -168,7 +168,7 @@ function AzmCrossSellCard({ locale }: { readonly locale: Locale }) {
 }
 
 /**
- * السلة الاحترافية: بطاقة الباقة الكاملة + شريط بوابات الدفع المعتمدة + بطاقة عَزْم الرقمية + ملخص الطلب.
+ * السلة الاحترافية: بطاقة الباقة الكاملة + شريط بوابات الدفع المعتمدة + بطاقة يلا ستارت الرقمية + ملخص الطلب.
  */
 export function CartContents(props: CartContentsProps) {
   const { quote, checkoutHref, dictionary, locale } = props;
@@ -178,7 +178,7 @@ export function CartContents(props: CartContentsProps) {
       <div className={styles.mainCol}>
         <CartLine {...props} />
         <PaymentPreviewStrip title={dictionary.paymentSelector.title} />
-        <AzmCrossSellCard locale={locale} />
+        <YallaStartCrossSellCard locale={locale} />
       </div>
       <div className={styles.aside}>
         <QuoteSummary view={quote} labels={dictionary.checkout.summary} />

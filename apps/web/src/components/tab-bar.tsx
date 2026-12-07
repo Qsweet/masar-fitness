@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AzmPortalGlyph } from "@/components/ui/azm-portal-glyph";
+import { YallaStartPortalGlyph } from "@/components/ui/yalla-start-portal-glyph";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { ACCOUNT_PATH, ONLINE_PATH, ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -40,7 +40,7 @@ function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
       section: ROUTES.memberships,
     },
     {
-      key: "azm",
+      key: "yalla-start",
       href: ONLINE_PATH,
       icon: "spark",
       label: locale === "ar" ? "يلا ستارت" : "Yalla Start",
@@ -68,7 +68,7 @@ function isActive(tab: Tab, path: string): boolean {
 }
 
 /**
- * شريط التبويب السفلي على الهاتف: يتوسّطه زر «عَزْم» المرتفع والمضيء كبوابة مباشرة لعالم التدريب الذكي.
+ * شريط التبويب السفلي على الهاتف: يتوسّطه زر «يلا ستارت» المرتفع والمضيء كبوابة مباشرة لعالم التدريب الذكي.
  */
 export function TabBar(props: TabBarProps) {
   return (
@@ -85,7 +85,7 @@ export function TabBar(props: TabBarProps) {
                   className={styles.centerOrbLink}
                 >
                   <span className={styles.centerOrb} aria-hidden="true">
-                    <AzmPortalGlyph className={styles.centerOrbGlyph} />
+                    <YallaStartPortalGlyph className={styles.centerOrbGlyph} />
                     <span className={styles.centerOrbPulse} />
                   </span>
                   <span className={styles.centerOrbLabel}>{tab.label}</span>

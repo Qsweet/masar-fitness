@@ -12,8 +12,8 @@ export interface EmpirePulseSnapshot {
   readonly partnerGmvMinor: number;
   readonly partnerRedeemedCount: number;
   readonly lowCodeOffersCount: number;
-  readonly azmActiveEnrollments: number;
-  readonly azmOpenCases: number;
+  readonly yallaStartActiveEnrollments: number;
+  readonly yallaStartOpenCases: number;
   readonly expiringMemberships14d: number;
   readonly awaitingPaymentOrders: number;
 }
@@ -46,7 +46,7 @@ async function queryWalletAndPartner(clubId: string) {
   };
 }
 
-/** يقرأ نبض الإمبراطورية الموحّد (المحفظة + الشركاء + عَزْم + رادار التجديد) في استعلامات متوازية خفيفة. */
+/** يقرأ نبض الإمبراطورية الموحّد (المحفظة + الشركاء + يلا ستارت + رادار التجديد) في استعلامات متوازية خفيفة. */
 export async function loadEmpirePulse(
   clubId: string,
   now: Date = new Date(),
@@ -55,7 +55,7 @@ export async function loadEmpirePulse(
   const horizon = new Date(now.getTime() + DAYS_RADAR * MS_PER_DAY);
   const clubOfferFilter = { offer: { version: { product: { clubId } } } };
 
-  const [financial, azmActiveEnrollments, azmOpenCases, expiringClub, expiringAzm, awaitingOrders] =
+  const [financial, yallaStartActiveEnrollments, yallaStartOpenCases, expiringClub, expiringYallaStart, awaitingOrders] =
     await Promise.all([
       queryWalletAndPartner(clubId),
       db.digitalEnrollment.count({
@@ -71,9 +71,9 @@ export async function loadEmpirePulse(
 
   return {
     ...financial,
-    azmActiveEnrollments,
-    azmOpenCases,
-    expiringMemberships14d: expiringClub + expiringAzm,
+    yallaStartActiveEnrollments,
+    yallaStartOpenCases,
+    expiringMemberships14d: expiringClub + expiringYallaStart,
     awaitingPaymentOrders: awaitingOrders,
   };
 }

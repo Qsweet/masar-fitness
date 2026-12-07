@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { cx } from "@/lib/cx";
-import { GUIDED_STEPS, type LabGoalId } from "./azm-live-lab-data";
+import { GUIDED_STEPS, type LabGoalId } from "./yalla-start-lab-data";
 import {
   computeSimProjection,
   DAY_CHOICES,
@@ -16,8 +16,8 @@ import {
   SIM_GOAL_MAP,
   type SimGoal,
   type SimProjection,
-} from "./azm-live-lab-sim";
-import styles from "./azm-live-lab.module.css";
+} from "./yalla-start-lab-sim";
+import styles from "./yalla-start-lab.module.css";
 
 const IMG_W = 768;
 const IMG_H = 1024;
@@ -183,7 +183,7 @@ function LabTwinCard({ goal }: { readonly goal: SimGoal }) {
  * محاكي التحول التفاعلي قبل الاشتراك (Yalla Start Lab):
  * يدخل الزائر وزنه وهدفه وأيامه ليرى فورًا خطته المخصّصة (السعرات، البروتين، منحنى 42 يومًا، والمجسّم التشريحي).
  */
-export function AzmLiveLab({ offerHref }: { readonly offerHref: string }) {
+export function YallaStartLab({ offerHref }: { readonly offerHref: string }) {
   const [goalId, setGoalId] = useState<LabGoalId>("fat_loss");
   const [weightKg, setWeightKg] = useState(DEFAULT_WEIGHT_KG);
   const [days, setDays] = useState<number>(DEFAULT_DAYS);
@@ -191,7 +191,7 @@ export function AzmLiveLab({ offerHref }: { readonly offerHref: string }) {
   const proj = computeSimProjection(goal, weightKg, days);
 
   return (
-    <section id="azm-live-lab" className={styles.wrap} aria-labelledby="lab-title">
+    <section id="yalla-start-lab" className={styles.wrap} aria-labelledby="lab-title">
       <div className={styles.stepsStrip} aria-label="رحلتك داخل يلا ستارت في ثلاث خطوات">
         {GUIDED_STEPS.map((step) => (
           <div key={step.num} className={styles.stepCard}>

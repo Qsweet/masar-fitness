@@ -72,7 +72,7 @@ function WorkloadHudPanel({ metrics }: { readonly metrics: DigitalTwinMetrics })
       <div className={styles.arcWrap}>
         <svg className={styles.arcSvg} viewBox="0 0 180 100" aria-hidden="true">
           <defs>
-            <linearGradient id="azmLoadGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <linearGradient id="ysLoadGrad" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#22c55e" />
               <stop offset="52%" stopColor="#f5c518" />
               <stop offset="100%" stopColor="#ef4444" />
@@ -180,7 +180,7 @@ function RecoveryHudPanel({
 }
 
 /**
- * قمرة القيادة السينمائية للتوأم الرقمي (AZM Digital Twin Cockpit):
+ * قمرة القيادة السينمائية للتوأم الرقمي (Yalla Start Digital Twin Cockpit):
  * عرض ثلاثي الأعمدة (مؤشرات حيوية + مسرح التوأم الهولوغرامي النابض + لوحتا الحمل والتعافي).
  */
 export function DigitalTwinHud({

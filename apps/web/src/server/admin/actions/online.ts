@@ -39,7 +39,7 @@ function readStr(formData: FormData, key: string): string {
 }
 
 /**
- * رد المدرب/المشرف على تذكرة مشترك عَزْم مع فحص ملكية النادي وتسجيل التدقيق (AuditLog).
+ * رد المدرب/المشرف على تذكرة مشترك يلا ستارت مع فحص ملكية النادي وتسجيل التدقيق (AuditLog).
  */
 export async function replySupportCaseAction(formData: FormData): Promise<void> {
   const { staff } = await requireStaff("catalog.write");
@@ -103,7 +103,7 @@ function parseProgramPayload(raw: string, waterCups: number, proteinGrams: numbe
 }
 
 /**
- * تحديث محتوى برنامج عَزْم (الجلسات، الوجبات، البيوميكانيك، وأهداف الماء والبروتين) مع التحقق الصارم بـ Zod 4.
+ * تحديث محتوى برنامج يلا ستارت (الجلسات، الوجبات، البيوميكانيك، وأهداف الماء والبروتين) مع التحقق الصارم بـ Zod 4.
  */
 export async function updateDigitalOfferContentAction(formData: FormData): Promise<void> {
   const { staff } = await requireStaff("catalog.write");

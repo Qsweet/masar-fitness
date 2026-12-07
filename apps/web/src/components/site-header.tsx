@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CartLink, type CartLinkView } from "@/components/cart/cart-link";
-import { AzmPortalGlyph } from "@/components/ui/azm-portal-glyph";
+import { YallaStartPortalGlyph } from "@/components/ui/yalla-start-portal-glyph";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { ACCOUNT_PATH, ONLINE_PATH, ROUTES } from "@/config/routes";
@@ -34,19 +34,19 @@ type NavProps = Pick<SiteHeaderProps, "locale" | "showBlog" | "dictionary">;
 function navLinks({ locale, showBlog, dictionary }: NavProps) {
   const home = localizedPath(locale);
   const { nav } = dictionary;
-  const azmLabel = locale === "ar" ? "يلا ستارت" : "Yalla Start";
+  const yallaStartLabel = locale === "ar" ? "يلا ستارت" : "Yalla Start";
   const storeLabel = locale === "ar" ? "المتجر" : "Store";
   return [
-    { href: home, label: nav.home, isAzm: false },
-    { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships, isAzm: false },
-    { href: ONLINE_PATH, label: azmLabel, isAzm: true },
-    { href: localizedPath(locale, "/store"), label: storeLabel, isAzm: false },
-    { href: `${home}#facilities`, label: nav.facilities, isAzm: false },
-    { href: `${home}#services`, label: nav.services, isAzm: false },
+    { href: home, label: nav.home, isYallaStart: false },
+    { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships, isYallaStart: false },
+    { href: ONLINE_PATH, label: yallaStartLabel, isYallaStart: true },
+    { href: localizedPath(locale, "/store"), label: storeLabel, isYallaStart: false },
+    { href: `${home}#facilities`, label: nav.facilities, isYallaStart: false },
+    { href: `${home}#services`, label: nav.services, isYallaStart: false },
     ...(showBlog
-      ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav, isAzm: false }]
+      ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav, isYallaStart: false }]
       : []),
-    { href: `${home}#contact`, label: nav.contact, isAzm: false },
+    { href: `${home}#contact`, label: nav.contact, isYallaStart: false },
   ];
 }
 
@@ -54,13 +54,13 @@ function NavLinks(props: NavProps) {
   return (
     <>
       {navLinks(props).map((link) =>
-        link.isAzm ? (
-          <Link key={link.href} href={link.href} className={styles.azmPortal}>
-            <span className={styles.azmIconWrap} aria-hidden="true">
-              <AzmPortalGlyph className={styles.azmGlyph} />
+        link.isYallaStart ? (
+          <Link key={link.href} href={link.href} className={styles.yallaStartPortal}>
+            <span className={styles.yallaStartIconWrap} aria-hidden="true">
+              <YallaStartPortalGlyph className={styles.yallaStartGlyph} />
             </span>
-            <span className={styles.azmLabel}>{link.label}</span>
-            <span className={styles.azmPulse} aria-hidden="true" />
+            <span className={styles.yallaStartLabel}>{link.label}</span>
+            <span className={styles.yallaStartPulse} aria-hidden="true" />
           </Link>
         ) : (
           <Link key={link.href} href={link.href} className={styles.link}>

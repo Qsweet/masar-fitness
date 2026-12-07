@@ -58,7 +58,7 @@ describe("CSP مع منصات مفعّلة", () => {
     expect(response.headers.get("x-robots-tag")).toContain("noindex");
   });
 
-  it("صفحة عَزْم العامة (/online و /online/program/*) تحتفظ بوسوم التتبع", async () => {
+  it("صفحة يلا ستارت العامة (/online و /online/program/*) تحتفظ بوسوم التتبع", async () => {
     const landing = await proxy(new NextRequest("https://example.com/online"));
     const program = await proxy(new NextRequest("https://example.com/online/program/be-strong"));
     expect(landing.headers.get("content-security-policy")).toContain("google-analytics.com");

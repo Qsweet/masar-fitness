@@ -89,7 +89,7 @@
   gap: 0.65rem;
   white-space: nowrap;
 }
-.azm-mark {
+.ys-mark {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -99,36 +99,36 @@
   color: var(--mo-bg);
   background: var(--mo-accent);
 }
-.azm-mark-form {
+.ys-mark-form {
   display: block;
   position: relative;
   width: 67%;
   height: 67%;
 }
-.azm-mark-form::before,
-.azm-mark-form::after {
+.ys-mark-form::before,
+.ys-mark-form::after {
   content: "";
   position: absolute;
   inset: 0;
   background: currentColor;
 }
-.azm-mark-form::before {
+.ys-mark-form::before {
   clip-path: polygon(0 65%, 43% 22%, 67% 22%, 24% 65%);
 }
-.azm-mark-form::after {
+.ys-mark-form::after {
   clip-path: polygon(28% 94%, 76% 46%, 60% 46%, 79% 27%, 100% 27%, 100% 49%, 55% 94%);
 }
-.azm-wordmark {
+.ys-wordmark {
   display: grid;
   gap: 0.11rem;
   line-height: 1.1;
 }
-.azm-wordmark strong {
+.ys-wordmark strong {
   font-family: var(--font-display, inherit);
   font-size: 1.36rem;
   font-weight: var(--weight-heading, 700);
 }
-.azm-wordmark > span {
+.ys-wordmark > span {
   font-size: 0.875rem;
   font-weight: var(--weight-regular, 400);
   color: var(--mo-muted);
@@ -219,7 +219,7 @@
   border: 1px solid var(--mo-line);
   background:
     linear-gradient(to left, var(--mo-bg) 7%, var(--header-bg) 35%, transparent 82%),
-    url("/online/azm-motion.webp") 60% center/cover no-repeat,
+    url("/online/yalla-start-motion.webp") 60% center/cover no-repeat,
     var(--mo-bg);
 }
 .mo-hero-copy {
@@ -442,19 +442,19 @@
   display: grid;
   gap: 0.65rem;
   list-style: none;
-  counter-reset: azm-step;
+  counter-reset: ys-step;
   padding: 0;
 }
 .mo-workout-list li {
   position: relative;
-  counter-increment: azm-step;
+  counter-increment: ys-step;
   border-radius: var(--radius);
   border: 1px solid var(--mo-line);
   background: var(--mo-raised);
   padding: 0.9rem 3.55rem 0.9rem 0.9rem;
 }
 .mo-workout-list li::before {
-  content: counter(azm-step, arabic-indic);
+  content: counter(ys-step, arabic-indic);
   position: absolute;
   inset-block-start: 0.86rem;
   inset-inline-start: 0.85rem;
@@ -634,7 +634,7 @@
     border-radius: 1.15rem;
     background:
       var(--scrim),
-      url("/online/azm-motion-mobile.webp") center top/cover no-repeat,
+      url("/online/yalla-start-motion-mobile.webp") center top/cover no-repeat,
       var(--mo-bg);
   }
   .mo-dashboard {

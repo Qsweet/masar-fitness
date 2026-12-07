@@ -155,7 +155,7 @@ export const currentEnrollment = cache(async () => {
   return proof?.enrollment ?? null;
 });
 
-/** حارس إلزامي لكل صفحة وإجراء محمي في عَزْم: يغلق المسار تلقائياً عند إيقاف ONLINE_ENABLED. */
+/** حارس إلزامي لكل صفحة وإجراء محمي في يلا ستارت: يغلق المسار تلقائياً عند إيقاف ONLINE_ENABLED. */
 export async function requireEnrollment() {
   if (!onlineEnabled()) notFound();
   return (await currentEnrollment()) ?? redirect("/online/sign-in");

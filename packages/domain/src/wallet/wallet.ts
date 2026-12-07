@@ -43,7 +43,7 @@ export interface WalletDebitPlan {
   readonly nextBonusBalanceMinor: number;
 }
 
-/** إجمالي الرصيد القابل للإنفاق داخل النادي وعَزْم والمتجر (أساسي + مكافأة). */
+/** إجمالي الرصيد القابل للإنفاق داخل النادي ويلا ستارت والمتجر (أساسي + مكافأة). */
 export function totalSpendableMinor(wallet: WalletBalanceSnapshot): number {
   return wallet.balanceMinor + wallet.bonusBalanceMinor;
 }

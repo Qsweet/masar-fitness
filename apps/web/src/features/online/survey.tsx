@@ -58,8 +58,8 @@ function SurveyProgress({ stage, answers }: { stage?: SurveyStage; answers: Answ
   const complete = surveyStages.filter((node) => stageComplete(node, answers)).length;
   const index = stage === undefined ? surveyStages.length : surveyStages.indexOf(stage) + 1;
   return (
-    <section className="azm-progress" aria-label={copy.progress}>
-      <div className="azm-progress-meter">
+    <section className="ys-progress" aria-label={copy.progress}>
+      <div className="ys-progress-meter">
         <p>
           <strong>
             {copy.stage} {index}
@@ -68,7 +68,7 @@ function SurveyProgress({ stage, answers }: { stage?: SurveyStage; answers: Answ
         </p>
         <progress aria-label={copy.progress} value={complete} max={surveyStages.length} />
       </div>
-      <ol className="azm-progress-stages">
+      <ol className="ys-progress-stages">
         {surveyStages.map((node) => (
           <li
             key={node.id}
@@ -87,11 +87,11 @@ function SurveyProgress({ stage, answers }: { stage?: SurveyStage; answers: Answ
 
 function SurveyAside({ foodStage }: { foodStage: boolean }) {
   return (
-    <aside className="azm-survey-aside">
+    <aside className="ys-survey-aside">
       {foodStage && (
-        <figure className="azm-food-illustration">
+        <figure className="ys-food-illustration">
           <Image
-            src="/online/azm-table.webp"
+            src="/online/yalla-start-table.webp"
             alt={copy.foodPhotoAlt}
             width={528}
             height={352}
@@ -103,7 +103,7 @@ function SurveyAside({ foodStage }: { foodStage: boolean }) {
           </figcaption>
         </figure>
       )}
-      <div className="azm-survey-help">
+      <div className="ys-survey-help">
         <p>{copy.programReady}</p>
         <Link className="mo-link" href="/online/today">
           {t.today}
@@ -127,22 +127,22 @@ function StageForm({ stage, answers, revision, askConsent, fromReview, food }: S
   const previous = surveyStages[index - 1];
   const last = stage === surveyStages.at(-1);
   return (
-    <form className="mo-form azm-survey-form" action={saveSurveyStage}>
+    <form className="mo-form ys-survey-form" action={saveSurveyStage}>
       <input type="hidden" name="stage" value={stage.id} />
       <input type="hidden" name="revision" value={revision} />
       {fromReview && <input type="hidden" name="return" value="review" />}
-      <div className="azm-field-grid">
+      <div className="ys-field-grid">
         {stage.fields.map((question) => (
           <SurveyField key={question} question={question} answer={answers[question]} food={food} />
         ))}
       </div>
       {askConsent && (
-        <label className="mo-tick azm-survey-consent">
+        <label className="mo-tick ys-survey-consent">
           <input type="checkbox" name="consent" value="yes" required />
           {t.profileConsent}
         </label>
       )}
-      <div className="azm-save-row">
+      <div className="ys-save-row">
         <button className="mo-primary">{last || fromReview ? copy.finish : t.next}</button>
         <button type="submit" name="intent" value="exit" formNoValidate className="mo-secondary">
           {copy.saveLater}
@@ -158,7 +158,7 @@ function StageForm({ stage, answers, revision, askConsent, fromReview, food }: S
           </Link>
         )}
       </div>
-      <p className="azm-save-note">{copy.savedEachStage}</p>
+      <p className="ys-save-note">{copy.savedEachStage}</p>
     </form>
   );
 }
@@ -168,14 +168,14 @@ function SurveyStagePage(props: StagePageProps) {
   const current = copy.stageCopy[stage.id];
   const foodStage = stage.id === "favorites" || stage.id === "exclude";
   return (
-    <div className="azm-survey">
-      <header className="azm-survey-header">
-        <p className="azm-survey-eyebrow">{copy.eyebrow}</p>
+    <div className="ys-survey">
+      <header className="ys-survey-header">
+        <p className="ys-survey-eyebrow">{copy.eyebrow}</p>
         <h1>{current.title}</h1>
         <p>{current.description}</p>
       </header>
       <SurveyProgress stage={stage} answers={answers} />
-      <div className="azm-survey-layout">
+      <div className="ys-survey-layout">
         <StageForm {...props} />
         <SurveyAside foodStage={foodStage} />
       </div>
@@ -185,8 +185,8 @@ function SurveyStagePage(props: StagePageProps) {
 
 function ReviewStage({ stage, answers }: { stage: SurveyStage; answers: Answers }) {
   return (
-    <section className="azm-review-card" aria-label={copy.stageCopy[stage.id].short}>
-      <div className="azm-review-title">
+    <section className="ys-review-card" aria-label={copy.stageCopy[stage.id].short}>
+      <div className="ys-review-title">
         <h2>{copy.stageCopy[stage.id].short}</h2>
         <Link
           className="mo-link"
@@ -210,19 +210,19 @@ function ReviewStage({ stage, answers }: { stage: SurveyStage; answers: Answers 
 
 function SurveyReview({ answers, revision }: { answers: Answers; revision: number }) {
   return (
-    <div className="azm-survey">
-      <header className="azm-survey-header">
-        <p className="azm-survey-eyebrow">{copy.eyebrow}</p>
+    <div className="ys-survey">
+      <header className="ys-survey-header">
+        <p className="ys-survey-eyebrow">{copy.eyebrow}</p>
         <h1>{t.review}</h1>
         <p>{copy.reviewIntro}</p>
       </header>
       <SurveyProgress answers={answers} />
-      <div className="azm-review-grid">
+      <div className="ys-review-grid">
         {surveyStages.map((stage) => (
           <ReviewStage key={stage.id} stage={stage} answers={answers} />
         ))}
       </div>
-      <form action={applyAnswers} className="azm-save-row azm-review-save">
+      <form action={applyAnswers} className="ys-save-row ys-review-save">
         <input type="hidden" name="revision" value={revision} />
         <button className="mo-primary">{t.apply}</button>
       </form>

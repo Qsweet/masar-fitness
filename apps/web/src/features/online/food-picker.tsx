@@ -36,11 +36,11 @@ interface SearchProps {
 function FoodSearch({ categories, category, search, copy, setCategory, onSearch }: SearchProps) {
   return (
     <>
-      <label className="azm-food-search">
+      <label className="ys-food-search">
         <span>{copy.search}</span>
         <input type="search" value={search} onChange={onSearch} placeholder={copy.searchHint} />
       </label>
-      <div className="azm-food-filters" role="group" aria-label={copy.categories}>
+      <div className="ys-food-filters" role="group" aria-label={copy.categories}>
         <button
           type="button"
           aria-pressed={category === ""}
@@ -79,7 +79,7 @@ function FoodChoice({
   readonly toggle: (value: string) => void;
 }) {
   return (
-    <label className="azm-food-option">
+    <label className="ys-food-option">
       <input
         type="checkbox"
         name={name}
@@ -90,11 +90,11 @@ function FoodChoice({
           toggle(option.value);
         }}
       />
-      <span className="azm-food-option-copy">
+      <span className="ys-food-option-copy">
         <span>{option.label}</span>
         <small>{option.category}</small>
       </span>
-      <span className="azm-food-mark" aria-hidden="true" />
+      <span className="ys-food-mark" aria-hidden="true" />
     </label>
   );
 }
@@ -111,7 +111,7 @@ function ChosenFoods({
   readonly toggle: (value: string) => void;
 }) {
   return (
-    <div className="azm-food-selected">
+    <div className="ys-food-selected">
       <p role="status">
         <strong>{copy.selected}</strong> <b>{values.length}</b>
       </p>
@@ -173,7 +173,7 @@ export function FoodPicker({ question, options, initial, copy }: FoodPickerProps
   }
 
   return (
-    <div className="azm-food-picker">
+    <div className="ys-food-picker">
       <p>{excluding ? copy.excludeHelp : copy.favoritesHelp}</p>
       <FoodSearch
         categories={categories}
@@ -183,7 +183,7 @@ export function FoodPicker({ question, options, initial, copy }: FoodPickerProps
         setCategory={setCategory}
         onSearch={onSearch}
       />
-      <div className="azm-food-grid">
+      <div className="ys-food-grid">
         {visible.map((option) => (
           <FoodChoice
             key={option.value}

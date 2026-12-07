@@ -136,7 +136,7 @@ export async function buyOnline(form: FormData): Promise<void> {
     digital: { versionId: data.version, email: data.email.toLowerCase(), termsVersion: data.terms },
   });
   if (!result.ok) redirect("/online?notice=conflict");
-  // وسم طلب عَزْم ببيانات الإسناد والموافقة لضمان وصوله الكامل إلى CAPI (Meta/Snap/TikTok/OpenAI/GA4)
+  // وسم طلب يلا ستارت ببيانات الإسناد والموافقة لضمان وصوله الكامل إلى CAPI (Meta/Snap/TikTok/OpenAI/GA4)
   await stampOrderTracking(result.value.orderId, `/online/program/${data.slug}`);
   await setPurchase(result.value.publicToken);
   redirect("/online/payment");

@@ -1,5 +1,5 @@
-/** الشعار الهندسي المميّز لبوابة عَزْم (سهم الانطلاق المزدوج بمتجه SVG خالص). */
-export function AzmPortalGlyph({ className }: { readonly className?: string | undefined }) {
+/** الشعار الهندسي المميّز لبوابة يلا ستارت (سهم الانطلاق المزدوج بمتجه SVG خالص). */
+export function YallaStartPortalGlyph({ className }: { readonly className?: string | undefined }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M2 15.6 10.6 7h4.8L6.8 15.6H2Z" fill="currentColor" />

@@ -10,7 +10,7 @@ import {
   surveyStages,
 } from "./survey-flow";
 
-describe("رحلة تخصيص عَزْم", () => {
+describe("رحلة تخصيص يلا ستارت", () => {
   it("تدمج كل سؤال في مرحلة واحدة وتحوّل روابط الأسئلة الرقمية", () => {
     const grouped = surveyStages.flatMap(({ fields }) => fields);
     expect(grouped).toHaveLength(questions.length);

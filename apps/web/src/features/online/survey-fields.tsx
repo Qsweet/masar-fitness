@@ -27,9 +27,9 @@ interface SurveyFieldProps {
 function ChoiceAnswers({ question, answer }: Omit<SurveyFieldProps, "food">) {
   const multiple = multipleQuestions.has(question);
   return (
-    <div className="azm-survey-options">
+    <div className="ys-survey-options">
       {surveyText[question][1].map((option) => (
-        <label className="azm-option" key={option}>
+        <label className="ys-option" key={option}>
           <input
             type={multiple ? "checkbox" : "radio"}
             name={stageAnswerName(question)}
@@ -58,7 +58,7 @@ export function SurveyField({ question, answer, food }: SurveyFieldProps) {
   if (timeQuestions.has(question)) {
     const initialTime = typeof answer === "string" ? answer : DEFAULT_TIME_VALUES[question];
     return (
-      <label className="azm-time-field">
+      <label className="ys-time-field">
         <span>{title}</span>
         <input
           type="time"
@@ -70,7 +70,7 @@ export function SurveyField({ question, answer, food }: SurveyFieldProps) {
     );
   }
   return (
-    <fieldset className="azm-survey-field">
+    <fieldset className="ys-survey-field">
       <legend>{title}</legend>
       {question === "foods" || question === "avoid" ? (
         <FoodPicker

@@ -15,7 +15,7 @@ interface PortalHeaderProps {
   readonly onLogout: () => void;
 }
 
-/** شريط الهوية التنفيذي العلوي لصفحة حسابي: الأفاتار الذهبي، الجوال المقنّع، اختصار عَزْم، وتسجيل الخروج. */
+/** شريط الهوية التنفيذي العلوي لصفحة حسابي: الأفاتار الذهبي، الجوال المقنّع، اختصار يلا ستارت، وتسجيل الخروج. */
 export function PortalHeader({
   locale,
   copy,
@@ -39,7 +39,7 @@ export function PortalHeader({
         </div>
       </div>
       <div className={styles.identityActions}>
-        <a href="/online" className={styles.azmShortcut}>
+        <a href="/online" className={styles.ysShortcut}>
           <span>{locale === "ar" ? "يلا ستارت" : "Yalla Start"}</span>
           <Icon name="arrow" />
         </a>

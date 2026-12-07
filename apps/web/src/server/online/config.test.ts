@@ -12,7 +12,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("online/config (حراس بيئة عَزْم)", () => {
+describe("online/config (حراس بيئة يلا ستارت)", () => {
   it("يرفض تشغيل وضع المعاينة برمي خطأ صريح عند تفعيل المبيعات أو الفهرسة", () => {
     vi.stubEnv("ONLINE_PREVIEW", "yes");
     vi.stubEnv("ONLINE_SALES_ENABLED", "yes");

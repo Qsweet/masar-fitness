@@ -37,7 +37,7 @@ function ChoiceAnswers({ question, answer }: Omit<SurveyFieldProps, "food">) {
             defaultChecked={Array.isArray(answer) ? answer.includes(option) : option === answer}
             required={!multiple}
           />
-          <span>{option}</span>
+          <span>{question === "cooking" ? `${option} دقيقة` : option}</span>
         </label>
       ))}
     </div>
@@ -50,6 +50,7 @@ const DEFAULT_TIME_VALUES: Readonly<Partial<Record<QuestionKey, string>>> = {
   breakfast: "08:00",
   lunch: "14:00",
   dinner: "20:00",
+  training: "18:00",
 };
 
 export function SurveyField({ question, answer, food }: SurveyFieldProps) {

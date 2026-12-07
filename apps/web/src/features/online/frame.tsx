@@ -8,7 +8,8 @@ import { BrandSignature } from "./brand";
 
 const tabs = [
   ["today", "اليوم"],
-  ["plan", "التغذية والمدرب"],
+  ["workout", "التمرين"],
+  ["plan", "خطتي والمدرب"],
   ["week", "تقدمي"],
   ["account", "حسابي"],
 ] as const;

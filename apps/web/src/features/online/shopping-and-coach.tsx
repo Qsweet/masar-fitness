@@ -6,7 +6,7 @@ import type { SupportCaseItem } from "@/server/online/engagement";
 import { submitCoachQuestionAction } from "@/server/online/engagement-actions";
 import styles from "./shopping-and-coach.module.css";
 
-const SHOPPING_STORAGE_KEY = "azm_shopping_checked_v1";
+const SHOPPING_STORAGE_KEY = "yalla_shopping_checked_v1";
 
 interface ShoppingItem {
   readonly item: string;
@@ -37,6 +37,7 @@ function persistShopping(next: ReadonlySet<string>) {
 
 function ShoppingChecklist({ items }: { readonly items: readonly ShoppingItem[] }) {
   const [checked, setChecked] = useState<ReadonlySet<string>>(readStoredShopping);
+  const doneCount = items.filter((entry) => checked.has(entry.item)).length;
 
   function toggle(item: string) {
     setChecked((prev) => {
@@ -48,9 +49,24 @@ function ShoppingChecklist({ items }: { readonly items: readonly ShoppingItem[] 
     });
   }
 
+  function clearChecked() {
+    const empty = new Set<string>();
+    setChecked(empty);
+    persistShopping(empty);
+  }
+
   return (
     <section className={styles.card} aria-label="قائمة التسوق الأسبوعية">
-      <h2 className={styles.title}>قائمة التسوق الذكية من وجباتك</h2>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem" }}>
+        <h2 className={styles.title}>
+          قائمة التسوق الذكية {items.length > 0 ? `(${String(doneCount)}/${String(items.length)})` : ""}
+        </h2>
+        {doneCount > 0 && (
+          <button type="button" className="mo-link" onClick={clearChecked}>
+            مسح المحدد
+          </button>
+        )}
+      </div>
       {items.length === 0 ? (
         <p className="mo-meta">أكمل الاستبيان لتتولّد قائمة التسوق تلقائيًا من وجباتك المعتمدة.</p>
       ) : (

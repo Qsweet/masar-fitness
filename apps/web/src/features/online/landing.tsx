@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { landing as copy } from "@/i18n/dictionaries/online-landing-ar";
@@ -221,11 +222,11 @@ export function ProgramLanding(props: ProgramLandingProps) {
       <div className="bs-mobile-cta" role="region" aria-label="اشتراك سريع في يلا ستارت">
         <div className="bs-mobile-cta-meta">
           <strong>يلا ستارت — Yalla Start</strong>
-          <span>{props.priceLabel}</span>
+          <span>{props.priceLabel} · مدى / Apple Pay</span>
         </div>
-        <a className="mo-primary" href="#subscribe">
+        <Link className="mo-primary" href={props.offerHref}>
           اشترك الآن
-        </a>
+        </Link>
       </div>
     </div>
   );

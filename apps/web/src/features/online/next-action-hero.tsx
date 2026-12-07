@@ -111,7 +111,7 @@ function buildQuickSteps({
     {
       num: "1",
       label: "التمرين اليومي",
-      href: hasActive ? "#today-mission" : "/online/week",
+      href: hasActive ? "/online/workout" : "/online/week",
       done: todaySetsCount > 0,
       active: hasSurvey && todaySetsCount === 0,
     },

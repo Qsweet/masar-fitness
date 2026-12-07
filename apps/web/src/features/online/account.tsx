@@ -78,23 +78,16 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
       <div className="mo-grid">
         <Card title={t.invoice}>
           <p>
-            {t.expires}{" "}
+            <strong>الحالة: اشتراك نشط ✓</strong> · {t.expires}{" "}
             {enrollment.expiresAt &&
               new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
                 dateStyle: "long",
                 timeZone: "Asia/Riyadh",
               }).format(enrollment.expiresAt)}
           </p>
-          <p dir="ltr" className="mo-reference">
-            {enrollment.order.reference}
-          </p>
-          <p>
-            {preview
-              ? t.invoiceDemo
-              : invoice?.state === "received" && invoice.externalRef
-                ? invoice.externalRef
-                : t.invoicePending}
-          </p>
+          <Link className="mo-link" href="/online#subscribe">تجديد أو ترقية الاشتراك</Link>
+          <p dir="ltr" className="mo-reference">{enrollment.order.reference}</p>
+          <p>{preview ? t.invoiceDemo : invoice?.state === "received" && invoice.externalRef ? invoice.externalRef : t.invoicePending}</p>
           <SupportLink />
         </Card>
         <ReminderCard time={enrollment.reminderTime} />
@@ -104,6 +97,9 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
           </Link>
           <details className="mo-terms">
             <summary>{t.deleteProfile}</summary>
+            <p className="mo-meta">
+              تنبيه: سيؤدي هذا الإجراء إلى حذف إجابات الاستبيان وسجل القياسات نهائيًا ولا يمكن التراجع عنه.
+            </p>
             <form className="mo-form" action={eraseProfile}>
               <label className="mo-tick">
                 <input type="checkbox" name="confirm" value={t.deleteProfile} required />

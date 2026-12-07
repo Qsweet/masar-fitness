@@ -225,7 +225,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
         offerHref={props.offerHref}
         heroImage={props.heroImage}
       />
-      <AzmLiveLab offerHref="#subscribe" />
+      <AzmLiveLab offerHref={props.offerHref} />
       <Studio session={props.firstSession} />
       <Journey />
       <Subscribe {...props} />

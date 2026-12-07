@@ -49,64 +49,69 @@
   outline-offset: 4px;
 }
 .bs-hero {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
-  align-items: stretch;
-  gap: 0;
+  grid-template-columns: 1fr;
   overflow: hidden;
   color: var(--bs-white);
-  background: var(--mo-card);
-  border: 1px solid var(--mo-line);
-  border-radius: 1.7rem;
+  background: #09090b;
+  border: 1px solid rgb(245 197 24 / 22%);
+  border-radius: 1.75rem;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 55%);
 }
 .bs-hero-copy {
+  position: relative;
+  z-index: 3;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: start;
   justify-content: center;
-  padding: clamp(1.45rem, 4vw, 3.3rem);
+  padding: clamp(1.4rem, 3.8vw, 3.2rem);
 }
 .bs .bs-audience {
   display: inline-flex;
   align-items: center;
   gap: 0.54rem;
-  color: var(--mo-text);
-  border: 1px solid var(--mo-control);
+  color: #fef08a;
+  background: rgb(245 197 24 / 10%);
+  border: 1px solid rgb(245 197 24 / 38%);
   border-radius: 2rem;
-  padding: 0.42rem 0.8rem;
-  font-size: 0.93rem;
+  padding: 0.38rem 0.85rem;
+  font-size: 0.86rem;
   font-weight: var(--weight-strong);
-  margin-block-end: clamp(1rem, 2.8vw, 1.75rem);
+  margin-block-end: 1.1rem;
 }
 .bs-audience::before {
   content: "";
   display: inline-block;
-  flex: 0 0 0.43rem;
-  height: 0.43rem;
+  flex: 0 0 0.45rem;
+  height: 0.45rem;
   border-radius: 50%;
   background: var(--bs-accent);
+  box-shadow: 0 0 10px var(--bs-accent);
 }
 .bs-hero h1 {
-  font-size: clamp(2.15rem, 5vw, 4.75rem);
-  text-wrap: initial;
+  font-size: clamp(2rem, 4.1vw, 3.65rem);
+  text-wrap: balance;
   font-weight: var(--weight-heading);
-  line-height: 1.42;
+  line-height: 1.24;
+  letter-spacing: 0;
 }
 .bs-hero h1 em {
   font-style: normal;
   color: var(--bs-accent);
 }
 .bs-hero .bs-description {
-  font-size: clamp(1.05rem, 1.8vw, 1.28rem);
-  line-height: 1.75;
-  max-width: 37ch;
-  color: var(--mo-muted);
-  margin-block: 1rem 1.5rem;
+  font-size: clamp(0.98rem, 1.45vw, 1.14rem);
+  line-height: 1.72;
+  max-width: 44ch;
+  color: #cbd5e1;
+  margin-block: 0.9rem 1.35rem;
 }
 .bs-actions {
   display: flex;
-  gap: 0.75rem 1.35rem;
+  gap: 0.75rem 0.95rem;
   align-items: center;
   flex-wrap: wrap;
 }
@@ -115,19 +120,40 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  min-height: 3.35rem;
-  padding: 0.64rem 1.18rem;
-  border-radius: var(--radius);
-  font-weight: var(--weight-strong);
+  min-height: 3.25rem;
+  padding: 0.65rem 1.4rem;
+  border-radius: 999px;
+  font-weight: var(--weight-heading);
   border: 1px solid transparent;
+  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), background-color 180ms var(--ease);
+}
+.bs .bs-button:hover {
+  transform: translateY(-2px);
 }
 .bs .bs-button-dark {
   background: var(--bs-accent);
   color: var(--bs-ink);
-  box-shadow: var(--glow-sm);
+  box-shadow: 0 10px 28px rgb(245 197 24 / 32%);
 }
 .bs .bs-button-dark:hover {
   background: var(--mo-accent-hover);
+  box-shadow: 0 14px 34px rgb(245 197 24 / 45%);
+}
+.bs .bs-button-glass {
+  background: rgb(15 23 42 / 72%);
+  color: #ffffff;
+  border-color: rgb(148 163 184 / 34%);
+  backdrop-filter: blur(10px);
+}
+.bs .bs-button-glass:hover {
+  border-color: var(--bs-accent);
+  color: #fef08a;
+}
+.bs .bs-trust-strip {
+  margin: 0.85rem 0 0;
+  font-size: 0.82rem;
+  color: #94a3b8;
+  font-weight: 600;
 }
 .bs .bs-text-link {
   text-decoration: underline;
@@ -137,20 +163,21 @@
 .bs-hero-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.7rem 1.45rem;
-  border-block-start: 1px solid var(--mo-control);
+  gap: 0.75rem 1.5rem;
+  border-block-start: 1px solid rgb(148 163 184 / 20%);
   width: 100%;
-  margin: clamp(1.55rem, 4.2vw, 3.2rem) 0 0;
+  margin: 1.4rem 0 0;
   padding-block-start: 1rem;
 }
 .bs-hero-facts dt {
-  color: var(--mo-muted);
-  font-size: 0.875rem;
+  color: #94a3b8;
+  font-size: 0.8rem;
 }
 .bs-hero-facts dd {
   margin: 0;
   font-weight: var(--weight-heading);
   font-size: 1rem;
+  color: #ffffff;
 }
 .bs-hero-price {
   display: flex;
@@ -160,7 +187,7 @@
 }
 .bs-hero-price small {
   color: var(--mo-accent-hover);
-  font-size: 0.875rem;
+  font-size: 0.84rem;
   border-inline-start: 1px solid var(--mo-control);
   padding-inline-start: 0.5rem;
 }
@@ -169,8 +196,8 @@
   position: relative;
   overflow: hidden;
   margin: 0;
-  min-height: clamp(28rem, 44vw, 38rem);
-  background-color: var(--ink);
+  min-height: 18rem;
+  background-color: #09090b;
 }
 .bs-hero-photo::after {
   content: "";
@@ -178,9 +205,7 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background:
-    linear-gradient(to top, rgba(10, 10, 12, 0.82) 0%, rgba(10, 10, 12, 0.16) 38%, transparent 72%),
-    linear-gradient(to left, rgba(10, 10, 12, 0.28) 0%, transparent 24%);
+  background: linear-gradient(to top, #09090b 2%, rgb(9 9 11 / 38%) 45%, transparent 82%);
 }
 .bs-hero-photo > :is(picture, img) {
   position: absolute;
@@ -191,12 +216,46 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 42%;
+  object-position: 35% 24%;
   display: block;
   transition: transform 700ms var(--ease);
 }
-.bs-hero-photo:hover img {
+.bs-hero:hover .bs-hero-photo img {
   transform: scale(1.03);
+}
+@media (width >= 56rem) {
+  .bs-hero {
+    display: block;
+    min-height: clamp(33rem, 72vh, 42rem);
+  }
+  .bs-hero-photo {
+    position: absolute;
+    inset: 0;
+    min-height: 100%;
+  }
+  .bs-hero-photo img {
+    object-position: left 26%;
+  }
+  .bs-hero-photo::after {
+    background:
+      linear-gradient(
+        270deg,
+        rgb(9 9 11 / 97%) 0%,
+        rgb(9 9 11 / 90%) 36%,
+        rgb(9 9 11 / 46%) 60%,
+        rgb(9 9 11 / 10%) 100%
+      ),
+      linear-gradient(to top, rgb(9 9 11 / 78%) 0%, transparent 32%);
+  }
+  .bs-hero-copy {
+    max-width: 40rem;
+    min-height: clamp(33rem, 72vh, 42rem);
+  }
+  .bs-hero-photo figcaption {
+    inset-inline-start: auto;
+    inset-inline-end: 1.5rem;
+    max-width: 18rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .bs-hero-photo img,

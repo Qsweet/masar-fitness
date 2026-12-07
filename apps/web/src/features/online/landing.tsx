@@ -36,10 +36,15 @@ function Hero({
   firstSession,
   priceLabel,
   accessDays,
+  offerHref,
   heroImage,
-}: Pick<ProgramLandingProps, "firstSession" | "priceLabel" | "accessDays" | "heroImage">) {
+}: Pick<
+  ProgramLandingProps,
+  "firstSession" | "priceLabel" | "accessDays" | "offerHref" | "heroImage"
+>) {
   return (
     <section className="bs-hero" aria-labelledby="bs-title">
+      <HeroPhoto title={firstSession.title} image={heroImage} />
       <div className="bs-hero-copy">
         <p className="bs-audience">{copy.programType}</p>
         <h1 id="bs-title">
@@ -49,16 +54,16 @@ function Hero({
         </h1>
         <p className="bs-description">{copy.description}</p>
         <div className="bs-actions">
-          <a className="bs-button bs-button-dark" href="#studio">
-            {copy.tryDay}
-          </a>
-          <a className="bs-text-link" href="#subscribe">
+          <Link className="bs-button bs-button-dark" href={offerHref}>
+            {copy.tryDay} ←
+          </Link>
+          <a className="bs-button bs-button-glass" href="#studio">
             {copy.seeValue}
           </a>
         </div>
+        <p className="bs-trust-strip">{copy.trustStrip}</p>
         <HeroFacts minutes={firstSession.minutes} priceLabel={priceLabel} accessDays={accessDays} />
       </div>
-      <HeroPhoto title={firstSession.title} image={heroImage} />
     </section>
   );
 }
@@ -212,6 +217,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
         firstSession={props.firstSession}
         priceLabel={props.priceLabel}
         accessDays={props.accessDays}
+        offerHref={props.offerHref}
         heroImage={props.heroImage}
       />
       <AzmLiveLab offerHref="#subscribe" />

@@ -3,7 +3,9 @@ import { online as t } from "@/i18n/dictionaries/online-ar";
 import { signOut } from "@/server/online/auth-actions";
 import { getDb } from "@/server/db";
 import { readMeasurements } from "@/server/online/portal";
-import { eraseProfile, recordWeight, updatePersonalProfile, updateReminder } from "@/server/online/portal-actions";
+import { eraseProfile, recordWeight, updateReminder } from "@/server/online/portal-actions";
+import { AccountProfileEditor } from "./account-profile-editor";
+import styles from "./account-luxury.module.css";
 import { Card } from "./frame";
 import { SupportLink, type Portal } from "./member";
 import { MEASURE_RANGE } from "./model";
@@ -63,43 +65,36 @@ export async function Progress({ portal }: { portal: Portal }) {
   );
 }
 
-function PersonalProfileCard({ meta }: { readonly meta: Portal["meta"] }) {
+function displayProductName(raw: string): string {
+  return /عَ?زْ?م/u.test(raw) ? "يلا ستارت — Yalla Start" : raw;
+}
+
+function VipMembershipCard({
+  expiryText,
+  reference,
+  invoiceText,
+}: {
+  readonly expiryText: string;
+  readonly reference: string;
+  readonly invoiceText: string;
+}) {
   return (
-    <Card title="تخصيص هويتك ووضعك الشخصي">
-      <form className="mo-form" action={updatePersonalProfile}>
-        <label>
-          الوضع والهوية
-          <select name="gender" defaultValue={meta.gender ?? "male"}>
-            <option value="male">للرجال</option>
-            <option value="female">للنساء</option>
-          </select>
-        </label>
-        <label>
-          الفئة العمرية
-          <select name="ageBracket" defaultValue={meta.ageBracket ?? "18_30"}>
-            <option value="18_30">18–30 سنة</option>
-            <option value="31_45">31–45 سنة</option>
-            <option value="46_plus">+46 سنة</option>
-          </select>
-        </label>
-        <label>
-          نمط الحياة اليومي
-          <select name="dailyActivity" defaultValue={meta.dailyActivity ?? "moderate"}>
-            <option value="desk">عمل مكتبي (جلوس طويل)</option>
-            <option value="moderate">حركة متوسطة</option>
-            <option value="active">عمل ميداني / نشط</option>
-          </select>
-        </label>
-        <label>
-          المرحلة (للنساء)
-          <select name="femaleStage" defaultValue={meta.femaleStage ?? "standard"}>
-            <option value="standard">غير حامل (عادي)</option>
-            <option value="pregnant">حامل (وضع آمن)</option>
-            <option value="postpartum_nursing">بعد الولادة / مرضعة</option>
-          </select>
-        </label>
-        <button className="mo-primary">حفظ التخصيص وتحديث الواجهة</button>
-      </form>
+    <Card title="بطاقة العضوية والفاتورة">
+      <div className={styles.vipPass}>
+        <div className={styles.vipTop}>
+          <span className={styles.vipBrand}>YALLA START · VIP PASS</span>
+          <span className={styles.vipLive}>اشتراك نشط ✓</span>
+        </div>
+        <div className={styles.vipMetaRow}>
+          <span>{t.expires} {expiryText}</span>
+          <span dir="ltr" className={styles.vipRef}>{reference}</span>
+        </div>
+        <p className="mo-meta">{invoiceText}</p>
+      </div>
+      <div className={styles.actionRow}>
+        <Link className="mo-primary" href="/online#subscribe">تجديد أو ترقية الاشتراك ←</Link>
+        <SupportLink />
+      </div>
     </Card>
   );
 }
@@ -110,33 +105,34 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
     where: { orderId_target: { orderId: enrollment.orderId, target: "daftra" } },
     select: { externalRef: true, state: true },
   });
+  const expiryText = enrollment.expiresAt
+    ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { dateStyle: "long", timeZone: "Asia/Riyadh" }).format(enrollment.expiresAt)
+    : "";
+  const invoiceText = preview
+    ? t.invoiceDemo
+    : invoice?.state === "received" && invoice.externalRef
+      ? invoice.externalRef
+      : t.invoicePending;
+
   return (
     <>
       <header className="mo-heading">
         <h1>{t.account}</h1>
-        <p>{enrollment.item.nameAr}</p>
+        <p>{displayProductName(enrollment.item.nameAr)}</p>
       </header>
       <div className="mo-grid">
-        <PersonalProfileCard meta={portal.meta} />
-        <Card title={t.invoice}>
-          <p>
-            <strong>الحالة: اشتراك نشط ✓</strong> · {t.expires}{" "}
-            {enrollment.expiresAt &&
-              new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
-                dateStyle: "long",
-                timeZone: "Asia/Riyadh",
-              }).format(enrollment.expiresAt)}
-          </p>
-          <Link className="mo-link" href="/online#subscribe">تجديد أو ترقية الاشتراك</Link>
-          <p dir="ltr" className="mo-reference">{enrollment.order.reference}</p>
-          <p>{preview ? t.invoiceDemo : invoice?.state === "received" && invoice.externalRef ? invoice.externalRef : t.invoicePending}</p>
-          <SupportLink />
+        <Card title="تخصيص هويتك ووضعك الشخصي">
+          <AccountProfileEditor meta={portal.meta} />
         </Card>
+        <VipMembershipCard expiryText={expiryText} reference={enrollment.order.reference} invoiceText={invoiceText} />
         <ReminderCard time={enrollment.reminderTime} />
         <Card title={t.survey}>
-          <Link className="mo-link" href="/online/survey">
-            {t.edit}
-          </Link>
+          <div className={styles.actionRow}>
+            <Link className="mo-secondary" href="/online/survey">{t.edit}</Link>
+            <form action={signOut}>
+              <button className="mo-secondary">{t.signOut}</button>
+            </form>
+          </div>
           <details className="mo-terms">
             <summary>{t.deleteProfile}</summary>
             <p className="mo-meta">
@@ -150,9 +146,6 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
               <button className="mo-secondary">{t.deleteProfile}</button>
             </form>
           </details>
-          <form action={signOut}>
-            <button className="mo-secondary">{t.signOut}</button>
-          </form>
         </Card>
       </div>
     </>

@@ -15,6 +15,7 @@ import { YallaStartLab } from "./yalla-start-lab";
 import { DEFAULT_DAYS, getGenderSpec, getGoalsForGender } from "./yalla-start-lab-sim";
 import { LandingHero } from "./landing-hero";
 import { Journey, Subscribe, type LandingOfferProps } from "./landing-journey";
+import { LandingProof } from "./landing-proof";
 import type { Program } from "./model";
 
 export interface ProgramLandingProps extends LandingOfferProps {
@@ -243,6 +244,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
       />
       <Studio session={props.firstSession} />
       <Journey />
+      <LandingProof gender={gender} priceLabel={props.priceLabel} offerHref={personalizedHref} />
       <Subscribe {...props} offerHref={personalizedHref} />
       <Questions />
       <MobileStickyCta

@@ -1,8 +1,15 @@
-import { buildDailyCoachingBrief, buildShoppingList } from "@masar/domain";
+import {
+  buildDailyCoachingBrief,
+  buildShoppingList,
+  computeAdaptiveNutrition,
+  GENDER_SPECS,
+  type OnlineGender,
+} from "@masar/domain";
 import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { foodText } from "@/i18n/dictionaries/online-food-ar";
 import type { EngagementSnapshot } from "@/server/online/engagement";
+import type { MemberPerkSpotlight } from "@/server/online/member-perks";
 import { type readPortal } from "@/server/online/portal";
 import { activityAction } from "@/server/online/portal-actions";
 import type { DigitalTwinSnapshot, LoggedSetSummary } from "@/server/online/twin";
@@ -13,10 +20,32 @@ import { HydrationTracker } from "./hydration-tracker";
 import { MealPlan } from "./meal-plan";
 import { chooseMeals, trainingNeedsReview } from "./model";
 import { NextActionHero } from "./next-action-hero";
+import { PerkSpotlightModal } from "./perk-spotlight-modal";
 import { ShoppingAndCoachPanel } from "./shopping-and-coach";
 import { WorkoutPlayer } from "./workout-player";
 
 export type Portal = Awaited<ReturnType<typeof readPortal>>;
+
+const DEFAULT_MEMBER_DAYS = 4;
+
+function resolveMemberNutrition(portal: Portal) {
+  const gender: OnlineGender = portal.meta.gender ?? "male";
+  const base = computeAdaptiveNutrition({
+    gender,
+    femaleStage: portal.meta.femaleStage ?? "standard",
+    ageBracket: portal.meta.ageBracket ?? "18_30",
+    dailyActivity: portal.meta.dailyActivity ?? "moderate",
+    goalId: portal.answers.goal === "بناء العضل" ? "muscle" : "fat_loss",
+    weightKg: GENDER_SPECS[gender].defaultWeightKg,
+    daysPerWeek: DEFAULT_MEMBER_DAYS,
+  });
+  return {
+    gender,
+    calories: base.calories,
+    waterCups: portal.program.goals?.waterCups ?? base.waterCups,
+    proteinGrams: portal.program.goals?.proteinGrams ?? base.proteinGrams,
+  };
+}
 
 function buildTodayBrief(
   portal: Portal,
@@ -36,45 +65,21 @@ function buildTodayBrief(
   });
 }
 
-export function Today({
-  portal,
-  preview,
-  twin,
-  engagement,
-}: {
-  portal: Portal;
-  preview: boolean;
-  twin: DigitalTwinSnapshot;
-  engagement: EngagementSnapshot;
+export function Today({ portal, preview, twin, engagement, perks = [] }: {
+  portal: Portal; preview: boolean; twin: DigitalTwinSnapshot; engagement: EngagementSnapshot; perks?: readonly MemberPerkSpotlight[];
 }) {
   const { active, activity, answers } = portal;
+  const nutrition = resolveMemberNutrition(portal);
   const blocked = trainingNeedsReview(answers);
   const started = active !== undefined && activity.some((row) => row.activityKey === active.key);
   const completed = activity.filter((entry) => entry.completedAt !== null).length;
   const brief = buildTodayBrief(portal, twin, engagement, started, completed);
   return (
     <>
-      <NextActionHero
-        portal={portal}
-        twin={twin}
-        engagement={engagement}
-        brief={brief}
-        blocked={blocked}
-        started={started}
-        completed={completed}
-      />
-      <GamificationBar
-        snapshot={engagement}
-        waterGoal={portal.program.goals?.waterCups}
-        proteinGoal={portal.program.goals?.proteinGrams}
-      />
-      <DigitalTwinHud
-        snapshot={twin}
-        rank={engagement.gamification.rank}
-        activeSessionKey={active?.key}
-        activeSessionTitle={active?.title}
-        activeSessionImageUrl={active?.imageUrl}
-      />
+      <NextActionHero portal={portal} twin={twin} engagement={engagement} brief={brief} blocked={blocked} started={started} completed={completed} />
+      <GamificationBar snapshot={engagement} waterGoal={nutrition.waterCups} proteinGoal={nutrition.proteinGrams} />
+      <DigitalTwinHud snapshot={twin} rank={engagement.gamification.rank} gender={nutrition.gender} activeSessionKey={active?.key} activeSessionTitle={active?.title} activeSessionImageUrl={active?.imageUrl} />
+      <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
       {preview && <p className="mo-meta">{t.demoWorkout}</p>}
     </>
   );
@@ -200,9 +205,6 @@ export function Workout({
   );
 }
 
-const DEFAULT_WATER_GOAL = 8;
-const DEFAULT_PROTEIN_GOAL = 140;
-
 export function Plan({
   portal,
   alternate,
@@ -213,6 +215,7 @@ export function Plan({
   engagement: EngagementSnapshot;
 }) {
   const { enrollment, answers, program } = portal;
+  const nutrition = resolveMemberNutrition(portal);
   const ready = enrollment.surveyCompletedAt !== null;
   const foods = ready ? chooseMeals(program.meals, answers, alternate) : [];
   const selectedMeals = foods.flatMap((choice) => (choice.meal ? [choice.meal] : []));
@@ -227,8 +230,8 @@ export function Plan({
       <HydrationTracker
         initialWater={engagement.hydration.waterCups}
         initialProtein={engagement.hydration.proteinGrams}
-        waterGoal={program.goals?.waterCups ?? DEFAULT_WATER_GOAL}
-        proteinGoal={program.goals?.proteinGrams ?? DEFAULT_PROTEIN_GOAL}
+        waterGoal={program.goals?.waterCups ?? nutrition.waterCups}
+        proteinGoal={program.goals?.proteinGrams ?? nutrition.proteinGrams}
       />
       <div className="mo-grid">
         <Card title={foodText.mealsTitle}>
@@ -237,7 +240,13 @@ export function Plan({
           ) : foods.length === 0 ? (
             <p role="status">{t.blockedFood}</p>
           ) : (
-            <MealPlan choices={foods} answers={answers} alternate={alternate} />
+            <MealPlan
+              choices={foods}
+              answers={answers}
+              alternate={alternate}
+              dailyCalories={nutrition.calories}
+              dailyProtein={nutrition.proteinGrams}
+            />
           )}
           <Link className="mo-link" href="/online/survey">
             {ready ? t.edit : t.personalize}

@@ -1,0 +1,171 @@
+/* نافذة هدايا وخصومات متجر الشركاء الذكية — Yalla Start Perk Spotlight Modal */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(4 6 10 / 78%);
+  backdrop-filter: blur(8px);
+}
+
+.modal {
+  width: 100%;
+  max-width: 31rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.35rem 1.4rem;
+  border-radius: 1.45rem;
+  border: 1px solid rgb(245 197 24 / 36%);
+  background:
+    radial-gradient(circle at 85% 0%, rgb(245 197 24 / 14%) 0%, transparent 50%),
+    #0b0d12;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 65%);
+}
+
+.modal[data-gender="female"] {
+  border-color: rgb(232 168 124 / 42%);
+  background:
+    radial-gradient(circle at 85% 0%, rgb(232 168 124 / 16%) 0%, transparent 50%),
+    #0c0b10;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.badge {
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgb(245 197 24 / 38%);
+  background: rgb(245 197 24 / 12%);
+  color: #fde047;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.modal[data-gender="female"] .badge {
+  border-color: rgb(232 168 124 / 42%);
+  background: rgb(232 168 124 / 14%);
+  color: #f3c6a5;
+}
+
+.closeBtn {
+  flex-shrink: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 999px;
+  border: 1px solid rgb(148 163 184 / 24%);
+  background: rgb(15 23 42 / 75%);
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.title {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.42;
+  letter-spacing: 0;
+}
+
+.sub {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.88rem;
+  line-height: 1.58;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.95rem;
+  border: 1px solid rgb(148 163 184 / 18%);
+  background: rgb(15 23 42 / 60%);
+}
+
+.item strong {
+  display: block;
+  color: #ffffff;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.item > div span {
+  display: block;
+  color: #94a3b8;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.benefit {
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: rgb(34 197 94 / 16%);
+  border: 1px solid rgb(34 197 94 / 40%);
+  color: #86efac;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding-top: 0.25rem;
+}
+
+.primaryBtn {
+  flex: 1 1 13rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.95rem;
+  padding: 0.55rem 1.2rem;
+  border-radius: 999px;
+  background: #f5c518;
+  color: #09090b;
+  font-weight: 800;
+  font-size: 0.92rem;
+  text-decoration: none;
+  text-align: center;
+}
+
+.modal[data-gender="female"] .primaryBtn {
+  background: linear-gradient(135deg, #f3c6a5, #e8a87c);
+  color: #140c07;
+}
+
+.laterBtn {
+  min-height: 2.95rem;
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid rgb(148 163 184 / 24%);
+  background: transparent;
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}

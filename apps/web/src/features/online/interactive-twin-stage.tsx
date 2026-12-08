@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import type { AthleteRank, RecoveryBand } from "@masar/domain";
+import type { AthleteRank, OnlineGender, RecoveryBand } from "@masar/domain";
 import { useState } from "react";
 import { cx } from "@/lib/cx";
 import styles from "./interactive-twin-stage.module.css";
@@ -69,11 +69,18 @@ const ZONE_MAP: Readonly<Record<MuscleZoneId, ZoneInfo>> = {
   },
 };
 
-const RANK_LABELS: Record<AthleteRank, string> = {
+const MALE_RANKS: Record<AthleteRank, string> = {
   starter: "مبتدئ يلا ستارت",
   fighter: "مقاتل مثابر",
   champion: "بطل مسار",
   elite: "نخبة الأبطال",
+};
+
+const FEMALE_RANKS: Record<AthleteRank, string> = {
+  starter: "مبتدئة يلا ستارت",
+  fighter: "مقاتلة مثابرة",
+  champion: "بطلة مسار",
+  elite: "نخبة البطلات",
 };
 
 const IMG_W = 768;
@@ -92,16 +99,19 @@ function zoneStatusText(
 
 function StageTopBar({
   rank,
+  gender,
   side,
   onSide,
 }: {
   readonly rank: AthleteRank;
+  readonly gender: OnlineGender;
   readonly side: BodySide;
   readonly onSide: (next: BodySide) => void;
 }) {
+  const rankLabel = (gender === "female" ? FEMALE_RANKS : MALE_RANKS)[rank];
   return (
     <div className={styles.topBar}>
-      <span className={styles.rankBadge}>التوأم الرقمي · {RANK_LABELS[rank]}</span>
+      <span className={styles.rankBadge}>التوأم الرقمي · {rankLabel}</span>
       <div className={styles.viewToggle} role="group" aria-label="عرض الجسم">
         <button
           type="button"
@@ -160,20 +170,30 @@ function ZoneInspector({
 }
 
 function TwinFigureStage({
+  gender,
   side,
   selected,
   isCaution,
   onSelect,
 }: {
+  readonly gender: OnlineGender;
   readonly side: BodySide;
   readonly selected: MuscleZoneId;
   readonly isCaution: boolean;
   readonly onSelect: (id: MuscleZoneId) => void;
 }) {
+  const imgSrc =
+    gender === "female"
+      ? side === "front"
+        ? "/online/twin-female-front.jpg"
+        : "/online/twin-female-back.jpg"
+      : side === "front"
+        ? "/online/twin-front.jpg"
+        : "/online/twin-back.jpg";
   return (
     <div className={styles.figureFrame}>
       <Image
-        src={side === "front" ? "/online/twin-front.jpg" : "/online/twin-back.jpg"}
+        src={imgSrc}
         alt={side === "front" ? "التوأم الرقمي التشريحي — العرض الأمامي" : "التوأم الرقمي التشريحي — العرض الخلفي"}
         width={IMG_W}
         height={IMG_H}
@@ -214,12 +234,14 @@ export function InteractiveTwinStage({
   recoveryBand,
   hasTodayCheckIn,
   rank,
+  gender = "male",
   sessionTitle,
 }: {
   readonly todaySetsCount: number;
   readonly recoveryBand: RecoveryBand;
   readonly hasTodayCheckIn: boolean;
   readonly rank: AthleteRank;
+  readonly gender?: OnlineGender;
   readonly sessionTitle?: string | undefined;
 }) {
   const [selected, setSelected] = useState<MuscleZoneId>("legs");
@@ -236,8 +258,8 @@ export function InteractiveTwinStage({
         isCaution && styles.stageCaution,
       )}
     >
-      <StageTopBar rank={rank} side={side} onSide={setSide} />
-      <TwinFigureStage side={side} selected={selected} isCaution={isCaution} onSelect={setSelected} />
+      <StageTopBar rank={rank} gender={gender} side={side} onSide={setSide} />
+      <TwinFigureStage gender={gender} side={side} selected={selected} isCaution={isCaution} onSelect={setSelected} />
       <div className={styles.zonePills} role="tablist" aria-label="اختر المجموعة العضلية">
         {ZONE_IDS.map((id) => {
           const z = ZONE_MAP[id];

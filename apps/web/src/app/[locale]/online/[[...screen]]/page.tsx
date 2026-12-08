@@ -10,6 +10,7 @@ import { online as t } from "@/i18n/dictionaries/online-ar";
 import { currentEnrollment } from "@/server/online/auth";
 import { onlineEnabled, onlinePreview } from "@/server/online/config";
 import { readEngagementSnapshot } from "@/server/online/engagement";
+import { loadMemberPerkSpotlights } from "@/server/online/member-perks";
 import { readPortal } from "@/server/online/portal";
 import { readDigitalTwin, readSessionSets } from "@/server/online/twin";
 import "./online.css";
@@ -69,11 +70,20 @@ async function memberView(screen: string, preview: boolean, alternate: boolean) 
   const portal = await readPortal();
   const completedCount = portal.activity.filter((row) => row.completedAt !== null).length;
   if (screen === "today") {
-    const [twin, engagement] = await Promise.all([
+    const [twin, engagement, perks] = await Promise.all([
       readDigitalTwin(portal.enrollment.orderId),
       readEngagementSnapshot(portal.enrollment.orderId, completedCount),
+      loadMemberPerkSpotlights(portal.meta.gender ?? "male"),
     ]);
-    return <Today portal={portal} preview={preview} twin={twin} engagement={engagement} />;
+    return (
+      <Today
+        portal={portal}
+        preview={preview}
+        twin={twin}
+        engagement={engagement}
+        perks={perks}
+      />
+    );
   }
   if (screen === "workout") {
     const loggedSets = portal.active

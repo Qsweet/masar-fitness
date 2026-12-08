@@ -1,4 +1,4 @@
-import type { AthleteRank, DigitalTwinMetrics, LoadBand, RecoveryBand } from "@masar/domain";
+import type { AthleteRank, DigitalTwinMetrics, LoadBand, OnlineGender, RecoveryBand } from "@masar/domain";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import type { DigitalTwinSnapshot } from "@/server/online/twin";
@@ -186,10 +186,12 @@ function RecoveryHudPanel({
 export function DigitalTwinHud({
   snapshot,
   rank = "starter",
+  gender = "male",
   activeSessionTitle,
 }: {
   readonly snapshot: DigitalTwinSnapshot;
   readonly rank?: AthleteRank;
+  readonly gender?: OnlineGender;
   readonly activeSessionKey?: string | undefined;
   readonly activeSessionTitle?: string | undefined;
   readonly activeSessionImageUrl?: string | undefined;
@@ -217,6 +219,7 @@ export function DigitalTwinHud({
           recoveryBand={snapshot.metrics.recoveryBand}
           hasTodayCheckIn={snapshot.hasTodayCheckIn}
           rank={rank}
+          gender={gender}
           sessionTitle={activeSessionTitle}
         />
         <div className={styles.hudCol}>

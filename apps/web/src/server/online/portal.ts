@@ -1,6 +1,9 @@
 import "server-only";
 import { z } from "zod";
 import { MEASURE_RANGE, programSchema, questions, type Answers } from "@/features/online/model";
+import { cookies } from "next/headers";
+import { parseOnlineGender } from "@masar/domain";
+import { ONLINE_GENDER_COOKIE } from "./gender";
 import { getDb } from "../db";
 import { requireEnrollment } from "./auth";
 import { reveal } from "./vault";
@@ -69,17 +72,27 @@ export async function readPortal() {
   const enrollment = await requireEnrollment();
   const program = programSchema.parse(enrollment.offer.content);
   const db = getDb();
-  const activity = await db.digitalActivity.findMany({ where: { orderId: enrollment.orderId } });
+  const [activity, jar] = await Promise.all([
+    db.digitalActivity.findMany({ where: { orderId: enrollment.orderId } }),
+    cookies(),
+  ]);
   const active = program.sessions.find(
     (session) =>
       !activity.some((row) => row.activityKey === session.key && row.completedAt !== null),
   );
+  const storedMeta = readExtendedProfile(enrollment.orderId, enrollment.profile);
+  const cookieGender = jar.get(ONLINE_GENDER_COOKIE)?.value;
+  const meta: ExtendedProfileMeta = {
+    ...storedMeta,
+    gender: storedMeta.gender ?? parseOnlineGender(cookieGender),
+  };
   return {
     enrollment,
     program,
     activity,
     active,
     answers: readAnswers(enrollment.orderId, enrollment.profile),
+    meta,
   };
 }
 

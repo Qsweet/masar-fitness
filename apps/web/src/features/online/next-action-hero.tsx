@@ -9,11 +9,18 @@ import type { DigitalTwinSnapshot } from "@/server/online/twin";
 import type { Portal } from "./member";
 import styles from "./next-action-hero.module.css";
 
-const RANK_LABELS: Record<AthleteRank, string> = {
+const MALE_RANKS: Record<AthleteRank, string> = {
   starter: "مبتدئ يلا ستارت",
   fighter: "مقاتل مثابر",
   champion: "بطل مسار",
   elite: "نخبة الأبطال",
+};
+
+const FEMALE_RANKS: Record<AthleteRank, string> = {
+  starter: "مبتدئة يلا ستارت",
+  fighter: "مقاتلة مثابرة",
+  champion: "بطلة مسار",
+  elite: "نخبة البطلات",
 };
 
 function PrimaryAction({
@@ -21,16 +28,18 @@ function PrimaryAction({
   blocked,
   started,
   active,
+  isF,
 }: {
   readonly hasSurvey: boolean;
   readonly blocked: boolean;
   readonly started: boolean;
   readonly active: Portal["active"];
+  readonly isF: boolean;
 }) {
   if (!hasSurvey) {
     return (
       <Link href="/online/survey" className={styles.bigCta}>
-        <span>خصّص برنامجك أولاً (دقيقتان)</span>
+        <span>{isF ? "خصّصي برنامجكِ أولاً (دقيقتان)" : "خصّص برنامجك أولاً (دقيقتان)"}</span>
       </Link>
     );
   }
@@ -44,7 +53,7 @@ function PrimaryAction({
   if (!active) {
     return (
       <Link href="/online/week" className={styles.bigCta}>
-        <span>شاهد إنجازك الأسبوعي</span>
+        <span>{isF ? "شاهدي إنجازكِ الأسبوعي" : "شاهد إنجازك الأسبوعي"}</span>
       </Link>
     );
   }
@@ -52,7 +61,11 @@ function PrimaryAction({
     <form action={activityAction}>
       <input type="hidden" name="key" value={active.key} />
       <button type="submit" className={styles.bigCta}>
-        <span>{started ? "أكمل تمرين اليوم الآن" : "ابدأ تمرين اليوم الآن"}</span>
+        <span>
+          {started
+            ? isF ? "أكملي تمرين اليوم الآن" : "أكمل تمرين اليوم الآن"
+            : isF ? "ابدئي تمرين اليوم الآن" : "ابدأ تمرين اليوم الآن"}
+        </span>
       </button>
     </form>
   );
@@ -132,31 +145,45 @@ function buildQuickSteps({
   ];
 }
 
+function profileModeBadge(meta: Portal["meta"]): string | null {
+  if (meta.gender === "female" && meta.femaleStage === "pregnant") return "وضع الحمل الآمن";
+  if (meta.gender === "female" && meta.femaleStage === "postpartum_nursing") return "وضع ما بعد الولادة والرضاعة";
+  if (meta.ageBracket === "46_plus") return "حماية مفاصل +46";
+  if (meta.dailyActivity === "desk") return "وضع العمل المكتبي";
+  return null;
+}
+
 function MissionTopBar({
   targetRpe,
   streakDays,
   rank,
+  isF,
+  modeBadge,
   recoveryLabel,
 }: {
   readonly targetRpe: string;
   readonly streakDays: number;
   readonly rank: AthleteRank;
+  readonly isF: boolean;
+  readonly modeBadge: string | null;
   readonly recoveryLabel: string;
 }) {
+  const rankLabel = (isF ? FEMALE_RANKS : MALE_RANKS)[rank];
   return (
     <div className={styles.topBar}>
       <span className={styles.kicker}>
         <Icon name="spark" />
-        <span>خطوتك الآن · {targetRpe}</span>
+        <span>{isF ? "خطوتكِ الآن" : "خطوتك الآن"} · {targetRpe}</span>
       </span>
       <div className={styles.quickStats}>
+        {modeBadge !== null && <span className={styles.statPill}>{modeBadge}</span>}
         <span className={styles.statPill}>
           <Icon name="flame" />
           <span>سلسلة {streakDays} يوم</span>
         </span>
         <span className={styles.statPill}>
           <Icon name="award" />
-          <span>{RANK_LABELS[rank]}</span>
+          <span>{rankLabel}</span>
         </span>
         <span className={styles.statPill}>
           <span>{recoveryLabel}</span>
@@ -207,7 +234,9 @@ export function NextActionHero({
   readonly started: boolean;
   readonly completed: number;
 }) {
-  const { enrollment, program, active } = portal;
+  const { enrollment, program, active, meta } = portal;
+  const isF = meta.gender === "female";
+  const modeBadge = profileModeBadge(meta);
   const hasSurvey = enrollment.surveyCompletedAt !== null;
   const { headline, coachNote, topTargetRpe } = missionCopy(blocked, hasSurvey, active, brief);
   const recoveryLabel = twin.hasTodayCheckIn
@@ -228,6 +257,8 @@ export function NextActionHero({
         targetRpe={topTargetRpe}
         streakDays={engagement.gamification.streakDays}
         rank={engagement.gamification.rank}
+        isF={isF}
+        modeBadge={modeBadge}
         recoveryLabel={recoveryLabel}
       />
       <div className={styles.bodyRow}>
@@ -236,12 +267,7 @@ export function NextActionHero({
           <p className={styles.coachTip}>{coachNote}</p>
         </div>
         <div className={styles.ctaGroup}>
-          <PrimaryAction
-            hasSurvey={hasSurvey}
-            blocked={blocked}
-            started={started}
-            active={active}
-          />
+          <PrimaryAction hasSurvey={hasSurvey} blocked={blocked} started={started} active={active} isF={isF} />
         </div>
       </div>
 

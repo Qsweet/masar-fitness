@@ -3,16 +3,37 @@ import { foodText } from "@/i18n/dictionaries/online-food-ar";
 import type { Answers, MealChoice } from "./model";
 import styles from "./meal-plan.module.css";
 
-const SLOT_MACRO_ESTIMATE: Readonly<Record<MealChoice["slot"], { kcal: number; protein: number }>> = {
-  breakfast: { kcal: 460, protein: 32 },
-  lunch: { kcal: 640, protein: 48 },
-  dinner: { kcal: 510, protein: 38 },
+const SLOT_SHARE: Readonly<Record<MealChoice["slot"], number>> = {
+  breakfast: 0.28,
+  lunch: 0.4,
+  dinner: 0.32,
 };
+const DEFAULT_DAILY_KCAL = 1650;
+const DEFAULT_DAILY_PROTEIN = 120;
+const ROUND_TEN = 10;
 
-function MealCard({ choice, time }: { choice: MealChoice; time: Answers[MealChoice["slot"]] }) {
+function slotMacros(slot: MealChoice["slot"], dailyCalories: number, dailyProtein: number) {
+  const share = SLOT_SHARE[slot];
+  return {
+    kcal: Math.round((dailyCalories * share) / ROUND_TEN) * ROUND_TEN,
+    protein: Math.round(dailyProtein * share),
+  };
+}
+
+function MealCard({
+  choice,
+  time,
+  dailyCalories,
+  dailyProtein,
+}: {
+  choice: MealChoice;
+  time: Answers[MealChoice["slot"]];
+  dailyCalories: number;
+  dailyProtein: number;
+}) {
   const { slot, meal, matchedFavorites, alternatives } = choice;
   const clock = typeof time === "string" ? time : undefined;
-  const est = SLOT_MACRO_ESTIMATE[slot];
+  const est = slotMacros(slot, dailyCalories, dailyProtein);
   return (
     <li className={styles.meal}>
       <div className={styles.mealHeader}>
@@ -78,16 +99,26 @@ export function MealPlan({
   choices,
   answers,
   alternate,
+  dailyCalories = DEFAULT_DAILY_KCAL,
+  dailyProtein = DEFAULT_DAILY_PROTEIN,
 }: {
   choices: readonly MealChoice[];
   answers: Answers;
   alternate: boolean;
+  dailyCalories?: number;
+  dailyProtein?: number;
 }) {
   return (
     <>
       <ul className={styles.schedule}>
         {choices.map((choice) => (
-          <MealCard key={choice.slot} choice={choice} time={answers[choice.slot]} />
+          <MealCard
+            key={choice.slot}
+            choice={choice}
+            time={answers[choice.slot]}
+            dailyCalories={dailyCalories}
+            dailyProtein={dailyProtein}
+          />
         ))}
       </ul>
       {choices.some(({ alternatives }) => alternatives.length > 0) && (

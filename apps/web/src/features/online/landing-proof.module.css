@@ -1,0 +1,227 @@
+/* قسم الدليل الاجتماعي ومقارنة القيمة — Yalla Start Conversion Proof */
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 1.75rem;
+}
+
+.head {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.kicker {
+  color: var(--mo-accent-text);
+  font-size: 0.86rem;
+  font-weight: var(--weight-heading);
+}
+
+.title {
+  margin: 0;
+  color: var(--mo-text);
+  font-size: clamp(1.45rem, 2.8vw, 2.05rem);
+  font-weight: var(--weight-heading);
+  line-height: 1.42;
+  letter-spacing: 0;
+}
+
+.storiesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.storyCard {
+  display: grid;
+  gap: 0.65rem;
+  align-content: start;
+  padding: 1.2rem;
+  border-radius: 1.2rem;
+  border: 1px solid var(--mo-line);
+  background: var(--mo-card);
+}
+
+.storyTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.storyTop strong {
+  display: block;
+  color: var(--mo-text);
+  font-size: 0.96rem;
+  line-height: 1.4;
+}
+
+.storyTop > div span {
+  display: block;
+  color: var(--mo-muted);
+  font-size: 0.78rem;
+}
+
+.tag {
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgb(245 197 24 / 35%);
+  background: rgb(245 197 24 / 10%);
+  color: #fde047;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.wrap[data-gender="female"] .tag {
+  border-color: rgb(232 168 124 / 42%);
+  background: rgb(232 168 124 / 14%);
+  color: #f3c6a5;
+}
+
+.result {
+  margin: 0;
+  color: #4ade80;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.quote {
+  margin: 0;
+  color: var(--mo-muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.compareCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 1.1rem;
+  padding: clamp(1.2rem, 3vw, 1.8rem);
+  border-radius: 1.4rem;
+  border: 1px solid rgb(245 197 24 / 28%);
+  background: #0b0d12;
+}
+
+.wrap[data-gender="female"] .compareCard {
+  border-color: rgb(232 168 124 / 36%);
+}
+
+.compareHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.compareHead h3 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.42;
+  letter-spacing: 0;
+}
+
+.pricePill {
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: rgb(245 197 24 / 14%);
+  border: 1px solid rgb(245 197 24 / 38%);
+  color: #fde047;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.wrap[data-gender="female"] .pricePill {
+  background: rgb(232 168 124 / 14%);
+  border-color: rgb(232 168 124 / 42%);
+  color: #f3c6a5;
+}
+
+.tableWrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.table th,
+.table td {
+  padding: 0.8rem 0.75rem;
+  text-align: start;
+  border-bottom: 1px solid rgb(148 163 184 / 15%);
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+.table th {
+  color: #94a3b8;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.table .yallaCol {
+  color: #f5c518;
+  font-weight: 800;
+}
+
+.table .yallaCell {
+  color: #ffffff;
+  font-weight: 700;
+  background: rgb(245 197 24 / 7%);
+}
+
+.wrap[data-gender="female"] .table .yallaCol {
+  color: #f3c6a5;
+}
+
+.wrap[data-gender="female"] .table .yallaCell {
+  background: rgb(232 168 124 / 8%);
+}
+
+.assuranceBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding-top: 0.35rem;
+  font-size: 0.86rem;
+  color: #e2e8f0;
+  line-height: 1.55;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.85rem;
+  padding: 0.55rem 1.3rem;
+  border-radius: 999px;
+  background: #f5c518;
+  color: #09090b;
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.wrap[data-gender="female"] .cta {
+  background: linear-gradient(135deg, #f3c6a5, #e8a87c);
+  color: #140c07;
+}
+
+@media (max-width: 820px) {
+  .storiesGrid {
+    grid-template-columns: 1fr;
+  }
+}

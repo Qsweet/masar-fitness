@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { Activation } from "@/features/online/activation";
 import { Card, Notice, OnlineFrame } from "@/features/online/frame";
 import { Account } from "@/features/online/account";
-import { Plan, Today, Workout } from "@/features/online/member";
+import { Today, Workout } from "@/features/online/member";
+import { PlanCockpit } from "@/features/online/plan-cockpit";
 import { ProgressCockpit } from "@/features/online/progress-cockpit";
 import { Offer, Payment, SignIn, Store } from "@/features/online/store";
 import { Survey } from "@/features/online/survey";
@@ -95,7 +96,7 @@ async function memberView(screen: string, preview: boolean, alternate: boolean) 
   }
   if (screen === "plan") {
     const engagement = await readEngagementSnapshot(portal.enrollment.orderId, completedCount);
-    return <Plan portal={portal} alternate={alternate} engagement={engagement} />;
+    return <PlanCockpit portal={portal} alternate={alternate} engagement={engagement} />;
   }
   if (screen === "week") return <ProgressCockpit portal={portal} />;
   return <Account portal={portal} preview={preview} />;

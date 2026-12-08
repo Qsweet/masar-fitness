@@ -1,18 +1,23 @@
+/* بطاقات الوجبات الفاخرة — Luxury Daily Nutrition Cards */
 .schedule {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.85rem;
   list-style: none;
+  margin: 0;
   padding: 0;
 }
 
 .meal {
   display: grid;
-  gap: 0.55rem;
+  gap: 0.7rem;
   min-width: 0;
-  padding: 1rem;
-  border: 1px solid var(--mo-line);
-  border-radius: 1rem;
-  background: var(--mo-surface);
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(circle at 96% 0%, var(--mo-lift) 0%, transparent 50%),
+    linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(0 0 0 / 32%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 
 .mealHeader {
@@ -21,21 +26,47 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.55rem;
-  color: var(--mo-text);
-  font-weight: var(--weight-strong);
+  color: var(--mo-accent-text);
+  font-size: 0.82rem;
+  font-weight: 800;
 }
 
 .clock {
-  border-radius: 0.6rem;
-  padding: 0.23rem 0.56rem;
+  border-radius: 999px;
+  padding: 0.2rem 0.68rem;
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 38%);
   background: var(--mo-lift);
-  color: var(--mo-accent);
+  color: var(--mo-accent-text);
+  font-size: 0.78rem;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .meal h3 {
-  font-size: clamp(1.12rem, 3vw, 1.36rem);
-  font-weight: var(--weight-heading);
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(1.1rem, 2.5vw, 1.32rem);
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.ingredients {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ingredients li {
+  padding: 0.22rem 0.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgb(255 255 255 / 9%);
+  background: rgb(0 0 0 / 34%);
+  color: #cbd5e1;
+  font-size: 0.8rem;
 }
 
 .choiceReasons {
@@ -43,35 +74,47 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
-  color: var(--mo-text);
-  font-size: 0.9rem;
+  color: #cbd5e1;
+  font-size: 0.8rem;
 }
 
 .choiceReasons > span {
-  border: 1px solid var(--mo-control);
+  border: 1px solid rgb(255 255 255 / 12%);
   border-radius: 999px;
-  padding: 0.24rem 0.65rem;
+  padding: 0.24rem 0.68rem;
+  background: rgb(255 255 255 / 3%);
+}
+
+.choiceReasons > .macroPill {
+  border-color: rgb(var(--mo-accent-rgb, 245 197 24) / 40%);
+  background: var(--mo-lift);
+  color: var(--mo-accent-text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .choiceReasons b {
-  color: var(--mo-accent);
-  font-weight: var(--weight-strong);
+  color: var(--mo-accent-text);
+  font-weight: 800;
 }
 
 .alternatives {
-  border-top: 1px solid var(--mo-line);
-  margin-top: 0.25rem;
+  border-top: 1px solid rgb(255 255 255 / 9%);
+  margin-top: 0.2rem;
 }
 
 .alternatives summary {
-  min-height: 2.75rem;
-  padding-block: 0.53rem;
+  min-height: 2.55rem;
+  padding-block: 0.48rem;
   cursor: pointer;
-  color: var(--mo-text);
+  color: #cbd5e1;
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
 .alternatives ul {
   list-style: none;
+  margin: 0;
   padding: 0;
 }
 
@@ -80,8 +123,8 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.4rem 0.65rem;
-  border-top: 1px solid var(--mo-line);
-  padding-block: 0.7rem;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  padding-block: 0.65rem;
 }
 
 .alternatives li div {
@@ -89,36 +132,18 @@
   flex: 1 1 10rem;
 }
 
+.alternatives li b {
+  color: #ffffff;
+  font-size: 0.88rem;
+}
+
 .alternatives li small {
-  color: var(--mo-muted);
+  color: #94a3b8;
+  font-size: 0.78rem;
 }
 
 .alternatives li span {
-  color: var(--mo-text);
-}
-
-.meter {
-  width: 100%;
-}
-
-.meter progress {
-  appearance: none;
-  overflow: hidden;
-  margin-block-start: 0.6rem;
-  height: 0.65rem;
-  border: 0;
-  border-radius: 0.45rem;
-  background: var(--mo-line);
-}
-
-.meter progress::-webkit-progress-bar {
-  background: var(--mo-line);
-}
-
-.meter progress::-webkit-progress-value {
-  background: var(--mo-accent);
-}
-
-.meter progress::-moz-progress-bar {
-  background: var(--mo-accent);
+  color: var(--mo-accent-text);
+  font-size: 0.8rem;
+  font-weight: 700;
 }

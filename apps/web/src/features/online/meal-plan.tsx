@@ -47,13 +47,17 @@ function MealCard({
       {meal ? (
         <>
           <h3>{meal.title}</h3>
-          <p>{meal.ingredients.join("، ")}</p>
+          <ul className={styles.ingredients} aria-label="المكونات">
+            {meal.ingredients.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
           <div className={styles.choiceReasons}>
+            <span className={styles.macroPill} dir="ltr">
+              ~{est.kcal} kcal · {est.protein}g بروتين
+            </span>
             <span>
               {meal.minutes} {t.minute}
-            </span>
-            <span dir="ltr">
-              ~{est.kcal} kcal · {est.protein}g بروتين
             </span>
             <span>
               {matchedFavorites.length > 0 ? (
@@ -101,12 +105,14 @@ export function MealPlan({
   alternate,
   dailyCalories = DEFAULT_DAILY_KCAL,
   dailyProtein = DEFAULT_DAILY_PROTEIN,
+  hideToggle = false,
 }: {
   choices: readonly MealChoice[];
   answers: Answers;
   alternate: boolean;
   dailyCalories?: number;
   dailyProtein?: number;
+  hideToggle?: boolean;
 }) {
   return (
     <>
@@ -121,7 +127,7 @@ export function MealPlan({
           />
         ))}
       </ul>
-      {choices.some(({ alternatives }) => alternatives.length > 0) && (
+      {!hideToggle && choices.some(({ alternatives }) => alternatives.length > 0) && (
         <form method="get" action="/online/plan">
           <button
             className="mo-secondary"

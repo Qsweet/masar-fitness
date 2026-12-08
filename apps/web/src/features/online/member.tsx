@@ -18,6 +18,7 @@ import { Card } from "./frame";
 import { GamificationBar } from "./gamification-bar";
 import { HydrationTracker } from "./hydration-tracker";
 import { MealPlan } from "./meal-plan";
+import { MemberWelcomeBar } from "./member-welcome-bar";
 import { chooseMeals, trainingNeedsReview } from "./model";
 import { NextActionHero } from "./next-action-hero";
 import { PerkSpotlightModal } from "./perk-spotlight-modal";
@@ -76,6 +77,7 @@ export function Today({ portal, preview, twin, engagement, perks = [] }: {
   const brief = buildTodayBrief(portal, twin, engagement, started, completed);
   return (
     <>
+      <MemberWelcomeBar portal={portal} gender={nutrition.gender} />
       <NextActionHero portal={portal} twin={twin} engagement={engagement} brief={brief} blocked={blocked} started={started} completed={completed} />
       <GamificationBar snapshot={engagement} waterGoal={nutrition.waterCups} proteinGoal={nutrition.proteinGrams} />
       <DigitalTwinHud snapshot={twin} rank={engagement.gamification.rank} gender={nutrition.gender} activeSessionKey={active?.key} activeSessionTitle={active?.title} activeSessionImageUrl={active?.imageUrl} />

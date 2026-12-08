@@ -1,3 +1,4 @@
+import type { OnlineGender } from "@masar/domain";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -95,16 +96,19 @@ export function OnlineFrame({
   preview,
   screen,
   member,
+  gender = "male",
 }: {
   children: ReactNode;
   preview: boolean;
   screen: string;
   member: boolean;
+  gender?: OnlineGender;
 }) {
   const showMobileBar = member && screen !== "store" && screen !== "survey";
   return (
     <div
       className={screen === "store" ? "mo mo-landing" : showMobileBar ? "mo mo-has-bar" : "mo"}
+      data-gender={gender}
       lang="ar"
       dir="rtl"
     >
@@ -115,7 +119,7 @@ export function OnlineFrame({
           </Link>
           {screen === "store" && (
             <nav className="bs-nav" aria-label={t.offer}>
-              <a href="#studio">{landing.tryDay}</a>
+              <a href="#yalla-start-lab">{landing.tryDay}</a>
               <a href="#journey">{landing.journey}</a>
               <a href="#subscribe">{landing.price}</a>
             </nav>

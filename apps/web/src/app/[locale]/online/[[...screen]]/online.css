@@ -29,6 +29,18 @@
   color-scheme: dark;
   line-height: var(--leading-body);
 }
+.mo[data-gender="female"] {
+  --mo-accent: #e8a87c;
+  --mo-accent-text: #f3c6a5;
+  --mo-accent-hover: #f3c6a5;
+  --mo-lift: rgb(232 168 124 / 14%);
+  --mo-ink: #140c07;
+  background-image:
+    radial-gradient(ellipse 68% 36% at 50% 0%, rgb(244 114 182 / 7%) 0%, transparent 70%),
+    radial-gradient(ellipse 52% 28% at 80% 4%, rgb(232 168 124 / 9%) 0%, transparent 65%),
+    linear-gradient(rgb(255 255 255 / 2.2%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 2.2%) 1px, transparent 1px);
+}
 :root[data-theme="light"] .mo {
   color-scheme: light;
   background: var(--mo-bg);

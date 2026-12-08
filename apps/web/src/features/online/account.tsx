@@ -3,7 +3,7 @@ import { online as t } from "@/i18n/dictionaries/online-ar";
 import { signOut } from "@/server/online/auth-actions";
 import { getDb } from "@/server/db";
 import { readMeasurements } from "@/server/online/portal";
-import { eraseProfile, recordWeight, updateReminder } from "@/server/online/portal-actions";
+import { eraseProfile, recordWeight, updatePersonalProfile, updateReminder } from "@/server/online/portal-actions";
 import { Card } from "./frame";
 import { SupportLink, type Portal } from "./member";
 import { MEASURE_RANGE } from "./model";
@@ -63,6 +63,47 @@ export async function Progress({ portal }: { portal: Portal }) {
   );
 }
 
+function PersonalProfileCard({ meta }: { readonly meta: Portal["meta"] }) {
+  return (
+    <Card title="تخصيص هويتك ووضعك الشخصي">
+      <form className="mo-form" action={updatePersonalProfile}>
+        <label>
+          الوضع والهوية
+          <select name="gender" defaultValue={meta.gender ?? "male"}>
+            <option value="male">للرجال</option>
+            <option value="female">للنساء</option>
+          </select>
+        </label>
+        <label>
+          الفئة العمرية
+          <select name="ageBracket" defaultValue={meta.ageBracket ?? "18_30"}>
+            <option value="18_30">18–30 سنة</option>
+            <option value="31_45">31–45 سنة</option>
+            <option value="46_plus">+46 سنة</option>
+          </select>
+        </label>
+        <label>
+          نمط الحياة اليومي
+          <select name="dailyActivity" defaultValue={meta.dailyActivity ?? "moderate"}>
+            <option value="desk">عمل مكتبي (جلوس طويل)</option>
+            <option value="moderate">حركة متوسطة</option>
+            <option value="active">عمل ميداني / نشط</option>
+          </select>
+        </label>
+        <label>
+          المرحلة (للنساء)
+          <select name="femaleStage" defaultValue={meta.femaleStage ?? "standard"}>
+            <option value="standard">غير حامل (عادي)</option>
+            <option value="pregnant">حامل (وضع آمن)</option>
+            <option value="postpartum_nursing">بعد الولادة / مرضعة</option>
+          </select>
+        </label>
+        <button className="mo-primary">حفظ التخصيص وتحديث الواجهة</button>
+      </form>
+    </Card>
+  );
+}
+
 export async function Account({ portal, preview }: { portal: Portal; preview: boolean }) {
   const { enrollment } = portal;
   const invoice = await getDb().digitalDelivery.findUnique({
@@ -76,6 +117,7 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
         <p>{enrollment.item.nameAr}</p>
       </header>
       <div className="mo-grid">
+        <PersonalProfileCard meta={portal.meta} />
         <Card title={t.invoice}>
           <p>
             <strong>الحالة: اشتراك نشط ✓</strong> · {t.expires}{" "}
@@ -98,7 +140,7 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
           <details className="mo-terms">
             <summary>{t.deleteProfile}</summary>
             <p className="mo-meta">
-              تنبيه: سيؤدي هذا الإجراء إلى حذف إجابات الاستبيان وسجل القياسات نهائيًا ولا يمكن التراجع عنه.
+              تنبيه: سيؤدي هذا الإجراء إلى حذف إجابات الاستبيان وسجل القياسات والتمارين والجاهزية والترطيب وطلبات المدرب نهائيًا ولا يمكن التراجع عنه.
             </p>
             <form className="mo-form" action={eraseProfile}>
               <label className="mo-tick">

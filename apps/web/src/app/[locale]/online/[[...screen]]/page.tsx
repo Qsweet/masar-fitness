@@ -11,7 +11,8 @@ import { currentEnrollment } from "@/server/online/auth";
 import { onlineEnabled, onlinePreview } from "@/server/online/config";
 import { readEngagementSnapshot } from "@/server/online/engagement";
 import { loadMemberPerkSpotlights } from "@/server/online/member-perks";
-import { readPortal } from "@/server/online/portal";
+import { resolveVisitorGender } from "@/server/online/gender";
+import { readExtendedProfile, readPortal } from "@/server/online/portal";
 import { readDigitalTwin, readSessionSets } from "@/server/online/twin";
 import "./online.css";
 import "./landing.css";
@@ -131,11 +132,13 @@ export default async function OnlinePage({ params, searchParams }: Params) {
   ]);
   const { screen, step } = onlineRoute(resolvedParams, search);
   const preview = onlinePreview();
+  const storedGender = member ? readExtendedProfile(member.orderId, member.profile).gender : undefined;
+  const frameGender = storedGender ?? (await resolveVisitorGender(search));
   const content =
     publicView(screen, step, preview, search) ??
     (await memberView(screen, preview, search.alternate === "1"));
   return (
-    <OnlineFrame preview={preview} screen={screen} member={member !== null}>
+    <OnlineFrame preview={preview} screen={screen} member={member !== null} gender={frameGender}>
       <Notice value={typeof search.notice === "string" ? search.notice : undefined} />
       {content}
     </OnlineFrame>

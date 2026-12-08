@@ -1,0 +1,178 @@
+/* شريط الهوية الشخصية والترحيب الحي أعلى حساب المشترك — Member VIP Welcome Strip */
+.bar {
+  display: grid;
+  gap: 1rem;
+  padding: 1.05rem 1.25rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgb(245 197 24 / 26%);
+  background:
+    radial-gradient(circle at 92% 0%, rgb(245 197 24 / 12%) 0%, transparent 48%),
+    linear-gradient(135deg, rgb(15 23 42 / 80%), rgb(9 9 11 / 92%));
+}
+
+.bar[data-gender="female"] {
+  border-color: rgb(232 168 124 / 36%);
+  background:
+    radial-gradient(circle at 92% 0%, rgb(232 168 124 / 15%) 0%, transparent 48%),
+    linear-gradient(135deg, rgb(22 18 28 / 82%), rgb(10 9 12 / 94%));
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  border: 1px solid rgb(245 197 24 / 55%);
+  background: linear-gradient(135deg, rgb(245 197 24 / 26%), rgb(245 197 24 / 8%));
+  color: #fde047;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.bar[data-gender="female"] .avatar {
+  border-color: rgb(232 168 124 / 58%);
+  background: linear-gradient(135deg, rgb(232 168 124 / 28%), rgb(232 168 124 / 8%));
+  color: #f3c6a5;
+}
+
+.copy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.greeting {
+  color: #ffffff;
+  font-size: 1.06rem;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.statusBadge {
+  padding: 0.16rem 0.58rem;
+  border-radius: 999px;
+  background: rgb(34 197 94 / 16%);
+  border: 1px solid rgb(34 197 94 / 38%);
+  color: #86efac;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.bar .meta {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.rightCol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.progressWrap {
+  flex: 1 1 11rem;
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.progressHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  color: #94a3b8;
+}
+
+.progressHead strong {
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 0.4rem;
+  border-radius: 999px;
+  background: rgb(148 163 184 / 18%);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(270deg, #ca8a04, #f5c518);
+}
+
+.bar[data-gender="female"] .fill {
+  background: linear-gradient(270deg, #c6865c, #f3c6a5);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bar .perkLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.3rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: rgb(245 197 24 / 14%);
+  border: 1px solid rgb(245 197 24 / 42%);
+  color: #fde047;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.bar[data-gender="female"] .perkLink {
+  background: rgb(232 168 124 / 16%);
+  border-color: rgb(232 168 124 / 45%);
+  color: #f3c6a5;
+}
+
+.bar .profileLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.3rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgb(148 163 184 / 24%);
+  background: rgb(15 23 42 / 60%);
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (width >= 56rem) {
+  .bar {
+    grid-template-columns: 1.25fr 1fr;
+    align-items: center;
+  }
+}

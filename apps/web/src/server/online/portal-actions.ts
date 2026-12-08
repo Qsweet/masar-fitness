@@ -1,6 +1,13 @@
 "use server";
 
 import { Prisma } from "@masar/db";
+import {
+  parseAgeBracket,
+  parseDailyActivity,
+  parseFemaleStage,
+  parseOnlineGender,
+} from "@masar/domain";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { online } from "@/i18n/dictionaries/online-ar";
 import {
@@ -11,7 +18,8 @@ import {
 } from "@/features/online/model";
 import { getDb } from "../db";
 import { requireEnrollment } from "./auth";
-import { readAnswers, readPortal } from "./portal";
+import { ONLINE_GENDER_COOKIE } from "./gender";
+import { readAnswers, readExtendedProfile, readPortal } from "./portal";
 import { protect } from "./vault";
 
 function integer(value: FormDataEntryValue | null): number {
@@ -102,6 +110,40 @@ export async function updateReminder(form: FormData): Promise<void> {
     data: { reminderTime },
   });
   redirect("/online/account?notice=saved");
+}
+
+const GENDER_COOKIE_SECONDS = 2_592_000;
+
+function fieldStr(form: FormData, key: string): string {
+  const val = form.get(key);
+  return typeof val === "string" ? val : "";
+}
+
+export async function updatePersonalProfile(form: FormData): Promise<void> {
+  const enrollment = await requireEnrollment();
+  const answers = readAnswers(enrollment.orderId, enrollment.profile);
+  const existing = readExtendedProfile(enrollment.orderId, enrollment.profile);
+  const gender = parseOnlineGender(fieldStr(form, "gender"));
+  const nextMeta = {
+    ...existing,
+    gender,
+    ageBracket: parseAgeBracket(fieldStr(form, "ageBracket")),
+    dailyActivity: parseDailyActivity(fieldStr(form, "dailyActivity")),
+    femaleStage: gender === "female" ? parseFemaleStage(fieldStr(form, "femaleStage")) : "standard",
+  };
+  await getDb().digitalEnrollment.update({
+    where: { orderId: enrollment.orderId },
+    data: {
+      profile: protect({ ...nextMeta, ...answers }, `profile:${enrollment.orderId}`),
+      profileRevision: { increment: 1 },
+    },
+  });
+  (await cookies()).set(ONLINE_GENDER_COOKIE, gender, {
+    path: "/",
+    maxAge: GENDER_COOKIE_SECONDS,
+    sameSite: "lax",
+  });
+  redirect("/online/today?notice=saved");
 }
 
 export async function eraseProfile(form: FormData): Promise<void> {

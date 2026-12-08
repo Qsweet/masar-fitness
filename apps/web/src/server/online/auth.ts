@@ -145,7 +145,7 @@ export const currentEnrollment = cache(async () => {
     select: {
       enrollment: {
         include: {
-          order: { select: { reference: true } },
+          order: { select: { reference: true, customerName: true } },
           offer: { select: { content: true, accessDays: true } },
           item: { select: { nameAr: true } },
         },

@@ -1,10 +1,4 @@
-import {
-  buildDailyCoachingBrief,
-  buildShoppingList,
-  computeAdaptiveNutrition,
-  GENDER_SPECS,
-  type OnlineGender,
-} from "@masar/domain";
+import { buildDailyCoachingBrief, buildShoppingList } from "@masar/domain";
 import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { foodText } from "@/i18n/dictionaries/online-food-ar";
@@ -21,31 +15,20 @@ import { MealPlan } from "./meal-plan";
 import { MemberWelcomeBar } from "./member-welcome-bar";
 import { chooseMeals, trainingNeedsReview } from "./model";
 import { NextActionHero } from "./next-action-hero";
+import { resolveAdaptiveMemberGoals } from "./online-display";
 import { PerkSpotlightModal } from "./perk-spotlight-modal";
 import { ShoppingAndCoachPanel } from "./shopping-and-coach";
 import { WorkoutPlayer } from "./workout-player";
 
 export type Portal = Awaited<ReturnType<typeof readPortal>>;
 
-const DEFAULT_MEMBER_DAYS = 4;
-
 function resolveMemberNutrition(portal: Portal) {
-  const gender: OnlineGender = portal.meta.gender ?? "male";
-  const base = computeAdaptiveNutrition({
-    gender,
-    femaleStage: portal.meta.femaleStage ?? "standard",
-    ageBracket: portal.meta.ageBracket ?? "18_30",
-    dailyActivity: portal.meta.dailyActivity ?? "moderate",
-    goalId: portal.answers.goal === "بناء العضل" ? "muscle" : "fat_loss",
-    weightKg: GENDER_SPECS[gender].defaultWeightKg,
-    daysPerWeek: DEFAULT_MEMBER_DAYS,
+  return resolveAdaptiveMemberGoals({
+    ...portal.meta,
+    surveyGoal: portal.answers.goal,
+    programWaterCups: portal.program.goals?.waterCups,
+    programProteinGrams: portal.program.goals?.proteinGrams,
   });
-  return {
-    gender,
-    calories: base.calories,
-    waterCups: portal.program.goals?.waterCups ?? base.waterCups,
-    proteinGrams: portal.program.goals?.proteinGrams ?? base.proteinGrams,
-  };
 }
 
 function buildTodayBrief(
@@ -79,7 +62,7 @@ export function Today({ portal, preview, twin, engagement, perks = [] }: {
     <>
       <MemberWelcomeBar portal={portal} gender={nutrition.gender} />
       <NextActionHero portal={portal} twin={twin} engagement={engagement} brief={brief} blocked={blocked} started={started} completed={completed} />
-      <GamificationBar snapshot={engagement} waterGoal={nutrition.waterCups} proteinGoal={nutrition.proteinGrams} />
+      <GamificationBar snapshot={engagement} gender={nutrition.gender} waterGoal={nutrition.waterCups} proteinGoal={nutrition.proteinGrams} />
       <DigitalTwinHud snapshot={twin} rank={engagement.gamification.rank} gender={nutrition.gender} activeSessionKey={active?.key} activeSessionTitle={active?.title} activeSessionImageUrl={active?.imageUrl} />
       <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
       {preview && <p className="mo-meta">{t.demoWorkout}</p>}
@@ -268,12 +251,24 @@ function TrainingPlan({ answers, days }: { answers: Portal["answers"]; days: str
         <p>{t.blockedTraining}</p>
       ) : (
         <>
-          <p>
-            {days.join("، ")} {answers.training}
-          </p>
-          <Link className="mo-secondary" href="/online/today">
-            {t.today}
-          </Link>
+          {days.length > 0 || typeof answers.training === "string" ? (
+            <ul className="mo-pills" aria-label="جدول التمرين الأسبوعي">
+              {days.map((day) => (
+                <li key={day}>{day}</li>
+              ))}
+              {typeof answers.training === "string" && <li>الوقت المفضّل: {answers.training}</li>}
+            </ul>
+          ) : (
+            <p className="mo-meta">اختر أيام التمرين المفضّلة من الاستبيان لجدولة أسبوعك تلقائيًا.</p>
+          )}
+          <div className="mo-actions">
+            <Link className="mo-primary" href="/online/workout">
+              فتح تمرين اليوم ←
+            </Link>
+            <Link className="mo-secondary" href="/online/today">
+              {t.today}
+            </Link>
+          </div>
         </>
       )}
       <SupportLink />

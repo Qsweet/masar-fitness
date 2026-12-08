@@ -13,12 +13,20 @@ const answersSchema = z.partialRecord(
   z.union([z.string(), z.array(z.string())]),
 );
 
+const MIN_PROFILE_WEIGHT = 30;
+const MAX_PROFILE_WEIGHT = 250;
+const MIN_PROFILE_DAYS = 2;
+const MAX_PROFILE_DAYS = 7;
+
 const extendedProfileSchema = z
   .object({
     gender: z.enum(["male", "female"]).optional(),
     ageBracket: z.enum(["18_30", "31_45", "46_plus"]).optional(),
     dailyActivity: z.enum(["desk", "moderate", "active"]).optional(),
     femaleStage: z.enum(["standard", "pregnant", "postpartum_nursing"]).optional(),
+    goalId: z.enum(["fat_loss", "muscle", "strength", "recovery"]).optional(),
+    initialWeightKg: z.number().min(MIN_PROFILE_WEIGHT).max(MAX_PROFILE_WEIGHT).optional(),
+    daysPerWeek: z.number().int().min(MIN_PROFILE_DAYS).max(MAX_PROFILE_DAYS).optional(),
   })
   .loose();
 
@@ -27,6 +35,9 @@ export interface ExtendedProfileMeta {
   readonly ageBracket?: "18_30" | "31_45" | "46_plus" | undefined;
   readonly dailyActivity?: "desk" | "moderate" | "active" | undefined;
   readonly femaleStage?: "standard" | "pregnant" | "postpartum_nursing" | undefined;
+  readonly goalId?: "fat_loss" | "muscle" | "strength" | "recovery" | undefined;
+  readonly initialWeightKg?: number | undefined;
+  readonly daysPerWeek?: number | undefined;
 }
 
 export function hasSurveyConsent(answers: Answers): boolean {
@@ -43,6 +54,9 @@ export function readExtendedProfile(orderId: string, profile: unknown): Extended
           ageBracket: parsed.data.ageBracket,
           dailyActivity: parsed.data.dailyActivity,
           femaleStage: parsed.data.femaleStage,
+          goalId: parsed.data.goalId,
+          initialWeightKg: parsed.data.initialWeightKg,
+          daysPerWeek: parsed.data.daysPerWeek,
         }
       : {};
   } catch {
@@ -102,12 +116,18 @@ export async function readMeasurements(orderId: string) {
     orderBy: { recordedOn: "desc" },
     take: 12,
   });
-  return rows.reverse().map(({ recordedOn, sealedValue }) => ({
-    day: recordedOn,
-    kg: z
-      .number()
-      .min(MEASURE_RANGE.minKg)
-      .max(MEASURE_RANGE.maxKg)
-      .parse(reveal(sealedValue, `weight:${orderId}:${recordedOn}`)),
-  }));
+  const parsed: { day: string; kg: number }[] = [];
+  for (const { recordedOn, sealedValue } of rows.reverse()) {
+    try {
+      const value = z
+        .number()
+        .min(MEASURE_RANGE.minKg)
+        .max(MEASURE_RANGE.maxKg)
+        .safeParse(reveal(sealedValue, `weight:${orderId}:${recordedOn}`));
+      if (value.success) parsed.push({ day: recordedOn, kg: value.data });
+    } catch {
+      // تجاهل أي سجل تالف دون تعطيل لوحة التقدّم
+    }
+  }
+  return parsed;
 }

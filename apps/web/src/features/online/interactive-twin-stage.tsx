@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { AthleteRank, OnlineGender, RecoveryBand } from "@masar/domain";
 import { useState } from "react";
 import { cx } from "@/lib/cx";
+import { getRankLabel } from "./online-display";
 import styles from "./interactive-twin-stage.module.css";
 
 type MuscleZoneId = "upper" | "arms" | "core" | "legs" | "calves";
@@ -69,20 +70,6 @@ const ZONE_MAP: Readonly<Record<MuscleZoneId, ZoneInfo>> = {
   },
 };
 
-const MALE_RANKS: Record<AthleteRank, string> = {
-  starter: "مبتدئ يلا ستارت",
-  fighter: "مقاتل مثابر",
-  champion: "بطل مسار",
-  elite: "نخبة الأبطال",
-};
-
-const FEMALE_RANKS: Record<AthleteRank, string> = {
-  starter: "مبتدئة يلا ستارت",
-  fighter: "مقاتلة مثابرة",
-  champion: "بطلة مسار",
-  elite: "نخبة البطلات",
-};
-
 const IMG_W = 768;
 const IMG_H = 1024;
 
@@ -108,7 +95,7 @@ function StageTopBar({
   readonly side: BodySide;
   readonly onSide: (next: BodySide) => void;
 }) {
-  const rankLabel = (gender === "female" ? FEMALE_RANKS : MALE_RANKS)[rank];
+  const rankLabel = getRankLabel(rank, gender);
   return (
     <div className={styles.topBar}>
       <span className={styles.rankBadge}>التوأم الرقمي · {rankLabel}</span>

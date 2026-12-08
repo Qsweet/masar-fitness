@@ -5,7 +5,7 @@
   gap: 1.5rem;
   margin-bottom: 1.75rem;
   padding: clamp(1.25rem, 3vw, 2.25rem);
-  border: 1px solid rgb(245 197 24 / 30%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 30%);
   border-radius: 1.5rem;
   overflow: hidden;
   background:
@@ -54,7 +54,7 @@
 }
 
 .heroKicker {
-  color: #f5c518;
+  color: var(--mo-accent, #f5c518);
   font-family: var(--font-display);
   font-size: 1.1rem;
   font-weight: var(--weight-heading);
@@ -65,8 +65,8 @@
   flex: 1;
   height: 3px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, transparent 0%, #22c55e 45%, #f5c518 100%);
-  box-shadow: 0 0 14px rgb(245 197 24 / 45%);
+  background: linear-gradient(90deg, transparent 0%, #22c55e 45%, var(--mo-accent, #f5c518) 100%);
+  box-shadow: 0 0 14px rgb(var(--mo-accent-rgb, 245 197 24) / 45%);
 }
 
 .heroGrid {
@@ -135,10 +135,10 @@
 .jnKnee {
   top: 58%;
   left: 53%;
-  background: #f5c518;
+  background: var(--mo-accent, #f5c518);
   box-shadow:
-    0 0 0 5px rgb(245 197 24 / 30%),
-    0 0 22px #f5c518;
+    0 0 0 5px rgb(var(--mo-accent-rgb, 245 197 24) / 30%),
+    0 0 22px var(--mo-accent, #f5c518);
   animation-delay: 0.45s;
 }
 
@@ -205,8 +205,8 @@
 }
 
 .muscleSecondary {
-  fill: #f5c518;
-  filter: drop-shadow(0 0 6px rgb(245 197 24 / 55%));
+  fill: var(--mo-accent, #f5c518);
+  filter: drop-shadow(0 0 6px rgb(var(--mo-accent-rgb, 245 197 24) / 55%));
 }
 
 .muscleLabel {
@@ -257,15 +257,15 @@
   justify-content: center;
   gap: 0.65rem;
   padding: 0.85rem 1.25rem;
-  border: 1px solid rgb(245 197 24 / 70%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 70%);
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, #16a34a 0%, #f5c518 100%);
+  background: linear-gradient(90deg, #16a34a 0%, var(--mo-accent, #f5c518) 100%);
   color: #06090f;
   font-family: var(--font-display);
   font-size: 1.1rem;
   font-weight: var(--weight-heading);
   box-shadow:
-    0 0 28px rgb(245 197 24 / 38%),
+    0 0 28px rgb(var(--mo-accent-rgb, 245 197 24) / 38%),
     0 8px 24px rgb(0 0 0 / 45%);
 }
 
@@ -314,10 +314,10 @@
 }
 
 .phaseCardActive {
-  border-color: #f5c518;
+  border-color: var(--mo-accent, #f5c518);
   box-shadow:
-    0 0 24px rgb(245 197 24 / 26%),
-    inset 0 0 18px rgb(245 197 24 / 8%);
+    0 0 24px rgb(var(--mo-accent-rgb, 245 197 24) / 26%),
+    inset 0 0 18px rgb(var(--mo-accent-rgb, 245 197 24) / 8%);
   transform: translateY(-3px);
 }
 
@@ -335,8 +335,8 @@
 }
 
 .phaseCardActive .phaseStroke {
-  stroke: #f5c518;
-  filter: drop-shadow(0 0 6px rgb(245 197 24 / 65%));
+  stroke: var(--mo-accent, #f5c518);
+  filter: drop-shadow(0 0 6px rgb(var(--mo-accent-rgb, 245 197 24) / 65%));
 }
 
 .phasePill {
@@ -354,8 +354,8 @@
 }
 
 .phaseCardActive .phasePill {
-  background: #f5c518;
-  border-color: #f5c518;
+  background: var(--mo-accent, #f5c518);
+  border-color: var(--mo-accent, #f5c518);
   color: #06090f;
 }
 
@@ -391,10 +391,10 @@
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 0.75rem;
-  border: 1px solid rgb(245 197 24 / 55%);
-  background: rgb(245 197 24 / 14%);
-  color: #f5c518;
-  box-shadow: 0 0 18px rgb(245 197 24 / 28%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 55%);
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 14%);
+  color: var(--mo-accent, #f5c518);
+  box-shadow: 0 0 18px rgb(var(--mo-accent-rgb, 245 197 24) / 28%);
 }
 
 .aiTitle {
@@ -439,8 +439,8 @@
 }
 
 .skelJoint {
-  fill: #f5c518;
-  filter: drop-shadow(0 0 6px #f5c518);
+  fill: var(--mo-accent, #f5c518);
+  filter: drop-shadow(0 0 6px var(--mo-accent, #f5c518));
 }
 
 /* أدوات التمرين: مؤقت الراحة + مسجل الجولات */
@@ -467,13 +467,13 @@
 }
 
 .timerReadout {
-  color: #f5c518;
+  color: var(--mo-accent, #f5c518);
   font-family: var(--font-display);
   font-size: 2.75rem;
   font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   text-align: center;
-  text-shadow: 0 0 24px rgb(245 197 24 / 35%);
+  text-shadow: 0 0 24px rgb(var(--mo-accent-rgb, 245 197 24) / 35%);
 }
 
 .timerButtons {
@@ -496,8 +496,8 @@
 }
 
 .presetBtn:hover {
-  border-color: #f5c518;
-  color: #f5c518;
+  border-color: var(--mo-accent, #f5c518);
+  color: var(--mo-accent, #f5c518);
 }
 
 .setFields {
@@ -671,9 +671,9 @@
   min-width: 3rem;
   min-height: 2.75rem;
   padding: 0 0.75rem;
-  border: 1px solid rgb(245 197 24 / 35%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 35%);
   border-radius: 0.7rem;
-  background: rgb(245 197 24 / 10%);
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 10%);
   color: inherit;
   font-weight: var(--weight-heading);
   cursor: pointer;
@@ -707,7 +707,7 @@
 }
 
 .rpeBtnActive {
-  border: 1px solid #f5c518;
-  background: #f5c518;
+  border: 1px solid var(--mo-accent, #f5c518);
+  background: var(--mo-accent, #f5c518);
   color: #09090b;
 }

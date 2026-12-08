@@ -1,20 +1,14 @@
-import type { AthleteRank, BadgeId } from "@masar/domain";
+import type { BadgeId, OnlineGender } from "@masar/domain";
 import { Icon } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import type { EngagementSnapshot } from "@/server/online/engagement";
 import { HydrationTracker } from "./hydration-tracker";
+import { getRankLabel } from "./online-display";
 import styles from "./gamification-bar.module.css";
 
 const WATER_GOAL = 8;
 const PROTEIN_GOAL = 140;
 const FULL_PERCENT = 100;
-
-const RANK_NAMES: Record<AthleteRank, string> = {
-  starter: "مبتدئ يلا ستارت",
-  fighter: "مقاتل مثابر",
-  champion: "بطل مسار",
-  elite: "نخبة الأبطال",
-};
 
 const BADGE_NAMES: Record<BadgeId, string> = {
   first_step: "أول خطوة",
@@ -28,10 +22,12 @@ const BADGE_NAMES: Record<BadgeId, string> = {
 /** شريط التحفيز التفاعلي: سلسلة الالتزام + الرتبة الرياضية + الشارات + عداد الماء والبروتين الفوري. */
 export function GamificationBar({
   snapshot,
+  gender = "male",
   waterGoal = WATER_GOAL,
   proteinGoal = PROTEIN_GOAL,
 }: {
   readonly snapshot: EngagementSnapshot;
+  readonly gender?: OnlineGender;
   readonly waterGoal?: number | undefined;
   readonly proteinGoal?: number | undefined;
 }) {
@@ -41,7 +37,7 @@ export function GamificationBar({
       <div className={styles.card}>
         <div className={styles.topRow}>
           <div>
-            <h2 className={styles.rankTitle}>{RANK_NAMES[gamification.rank]}</h2>
+            <h2 className={styles.rankTitle}>{getRankLabel(gamification.rank, gender)}</h2>
             <p className={styles.xpMeta}>
               {gamification.xp} نقطة خبرة (XP) · {gamification.nextRankPercent}% نحو الرتبة التالية
             </p>

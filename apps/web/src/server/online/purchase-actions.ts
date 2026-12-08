@@ -2,12 +2,14 @@
 
 import { createOrder, markOrderPaid, quoteCart } from "@masar/db";
 import {
+  isDigitalEnrollmentActive,
   parseAgeBracket,
   parseBuyer,
   parseCouponCode,
   parseDailyActivity,
   parseFemaleStage,
   parseOnlineGender,
+  parseOnlineGoalId,
   type CouponCode,
 } from "@masar/domain";
 import { startPayment } from "@masar/payments";
@@ -117,15 +119,29 @@ function strField(form: FormData, key: string): string {
   return typeof val === "string" ? val : "";
 }
 
+const MIN_SEED_WEIGHT = 30;
+const MAX_SEED_WEIGHT = 250;
+const MIN_SEED_DAYS = 2;
+const MAX_SEED_DAYS = 7;
+
 async function seedCheckoutProfile(orderId: string, form: FormData): Promise<void> {
   const rawGender = strField(form, "gender");
   if (rawGender !== "male" && rawGender !== "female") return;
   const gender = parseOnlineGender(rawGender);
+  const rawWeight = Number(strField(form, "weight"));
+  const rawDays = Number(strField(form, "days"));
   const seedProfile = {
     gender,
     ageBracket: parseAgeBracket(strField(form, "age")),
     dailyActivity: parseDailyActivity(strField(form, "activity")),
     femaleStage: gender === "female" ? parseFemaleStage(strField(form, "stage")) : "standard",
+    goalId: parseOnlineGoalId(strField(form, "goal")),
+    ...(Number.isFinite(rawWeight) && rawWeight >= MIN_SEED_WEIGHT && rawWeight <= MAX_SEED_WEIGHT
+      ? { initialWeightKg: Math.round(rawWeight) }
+      : {}),
+    ...(Number.isFinite(rawDays) && rawDays >= MIN_SEED_DAYS && rawDays <= MAX_SEED_DAYS
+      ? { daysPerWeek: Math.round(rawDays) }
+      : {}),
   };
   await getDb().digitalEnrollment.update({
     where: { orderId },
@@ -221,10 +237,11 @@ export async function enterPreview(): Promise<void> {
   const purchase = await readPurchase();
   if (
     !purchase?.email.endsWith("@preview.invalid") ||
-    purchase.grantedAt === null ||
-    purchase.expiresAt === null ||
-    purchase.expiresAt <= new Date() ||
-    purchase.order.status !== "fulfilled"
+    !isDigitalEnrollmentActive({
+      grantedAt: purchase.grantedAt,
+      expiresAt: purchase.expiresAt,
+      orderStatus: purchase.order.status,
+    })
   ) {
     notFound();
   }

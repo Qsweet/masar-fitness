@@ -74,7 +74,7 @@ function WorkloadHudPanel({ metrics }: { readonly metrics: DigitalTwinMetrics })
           <defs>
             <linearGradient id="ysLoadGrad" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#22c55e" />
-              <stop offset="52%" stopColor="#f5c518" />
+              <stop offset="52%" stopColor="var(--mo-accent)" />
               <stop offset="100%" stopColor="#ef4444" />
             </linearGradient>
           </defs>

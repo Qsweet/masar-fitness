@@ -57,8 +57,8 @@ function TimelineSvg({
       <svg viewBox="0 0 364 98" className={styles.svg} aria-hidden="true">
         <defs>
           <linearGradient id="ysAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f5c518" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#f5c518" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="var(--mo-accent)" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="var(--mo-accent)" stopOpacity="0.02" />
           </linearGradient>
         </defs>
         {GRID_Y_LINES.map((gy) => (

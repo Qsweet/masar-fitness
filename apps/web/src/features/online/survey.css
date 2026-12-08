@@ -5,7 +5,7 @@
   --ys-line: rgb(148 163 184 / 20%);
   --ys-muted: #94a3b8;
   --ys-ink: #f8fafc;
-  --ys-action: #f5c518;
+  --ys-action: var(--mo-accent, #f5c518);
   display: grid;
   gap: clamp(1.1rem, 2.4vw, 1.5rem);
   width: min(100%, 54rem);
@@ -47,9 +47,9 @@
   display: inline-flex;
   align-items: center;
   padding: 0.28rem 0.9rem;
-  border: 1px solid rgb(245 197 24 / 42%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 42%);
   border-radius: var(--radius-pill);
-  background: rgb(245 197 24 / 12%);
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 12%);
   color: var(--ys-action);
   font-size: 0.875rem;
   font-weight: var(--weight-heading);
@@ -72,7 +72,7 @@
 .ys-progress {
   min-width: 0;
   padding: clamp(1rem, 2vw, 1.35rem);
-  border: 1px solid rgb(245 197 24 / 24%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 24%);
   border-radius: 1.25rem;
   background: var(--ys-panel);
   box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
@@ -114,12 +114,12 @@
 }
 
 .ys-progress-meter progress::-webkit-progress-value {
-  background: linear-gradient(90deg, #eab308, #f5c518);
+  background: linear-gradient(90deg, #eab308, var(--mo-accent, #f5c518));
   border-radius: var(--radius-pill);
 }
 
 .ys-progress-meter progress::-moz-progress-bar {
-  background: linear-gradient(90deg, #eab308, #f5c518);
+  background: linear-gradient(90deg, #eab308, var(--mo-accent, #f5c518));
   border-radius: var(--radius-pill);
 }
 
@@ -157,7 +157,7 @@
 
 .ys-progress-stages li[data-state="current"]::before {
   background: var(--ys-action);
-  box-shadow: 0 0 10px rgb(245 197 24 / 55%);
+  box-shadow: 0 0 10px rgb(var(--mo-accent-rgb, 245 197 24) / 55%);
 }
 
 .ys-progress-stages li[data-state="done"] {
@@ -278,7 +278,7 @@
 
 .mo .ys-option:hover,
 .mo .ys-food-option:hover {
-  border-color: rgb(245 197 24 / 52%);
+  border-color: rgb(var(--mo-accent-rgb, 245 197 24) / 52%);
   transform: translateY(-2px);
 }
 
@@ -299,12 +299,12 @@
 
 .mo .ys-option:has(input:checked),
 .mo .ys-food-option:has(input:checked) {
-  background: rgb(245 197 24 / 14%);
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 14%);
   border-color: var(--ys-action);
   color: #ffffff;
   box-shadow:
-    0 0 22px rgb(245 197 24 / 20%),
-    inset 0 0 0 1px rgb(245 197 24 / 45%);
+    0 0 22px rgb(var(--mo-accent-rgb, 245 197 24) / 20%),
+    inset 0 0 0 1px rgb(var(--mo-accent-rgb, 245 197 24) / 45%);
 }
 
 /* منتقي الأطعمة */
@@ -492,7 +492,7 @@
   min-height: 3.35rem;
   border-radius: var(--radius-pill);
   font-size: 1.05rem;
-  box-shadow: 0 0 24px rgb(245 197 24 / 28%);
+  box-shadow: 0 0 24px rgb(var(--mo-accent-rgb, 245 197 24) / 28%);
 }
 
 .mo .ys-save-row > .mo-secondary {

@@ -15,6 +15,7 @@ import { verifyOrderPayment } from "@/server/payments/verify";
 import { Card, moneyLabel } from "./frame";
 import { ProgramLanding, landingPhoto } from "./landing";
 import { landingPriceLabels } from "./landing-price";
+import { sanitizeProgramName } from "./online-display";
 import { OfferCheckoutForm, PresetRecap } from "./store-checkout";
 
 type SearchRecord = Readonly<Record<string, string | string[] | undefined>>;
@@ -40,7 +41,7 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
   return (
     <>
       <ProgramLanding
-        name={offer.version.product.nameAr}
+        name={sanitizeProgramName(offer.version.product.nameAr)}
         accessDays={offer.accessDays}
         {...labels}
         sessions={offer.program.sessions}
@@ -54,7 +55,7 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
         <section className="mo-section" aria-label={t.offer}>
           <div className="mo-grid">
             {remaining.map(({ version }) => (
-              <Card key={version.product.slug} title={version.product.nameAr}>
+              <Card key={version.product.slug} title={sanitizeProgramName(version.product.nameAr)}>
                 <Link className="mo-link" href={`/online/program/${version.product.slug}`}>{t.shop}</Link>
               </Card>
             ))}
@@ -73,7 +74,7 @@ export async function Offer({ slug, preview, search = {} }: { slug: string; prev
     <>
       <header className="mo-heading">
         <p className="mo-kicker">{t.offer}</p>
-        <h1>{version.product.nameAr}</h1>
+        <h1>{sanitizeProgramName(version.product.nameAr)}</h1>
         <p>{version.product.summaryAr}</p>
         <PresetRecap preset={preset} />
       </header>
@@ -138,7 +139,7 @@ export async function Payment({ preview, status }: { preview: boolean; status: b
   return (
     <div className="mo-narrow">
       <Card title={title}>
-        <p>{purchase.item.nameAr}</p>
+        <p>{sanitizeProgramName(purchase.item.nameAr)}</p>
         <p className="mo-reference" dir="ltr">
           {purchase.order.reference}
         </p>

@@ -8,7 +8,7 @@
   border: 1px solid rgb(56 189 248 / 30%);
   border-radius: 1.25rem;
   background:
-    radial-gradient(circle at 50% 42%, rgb(245 197 24 / 8%), transparent 56%),
+    radial-gradient(circle at 50% 42%, rgb(var(--mo-accent-rgb, 245 197 24) / 8%), transparent 56%),
     #050507;
   overflow: hidden;
   isolation: isolate;
@@ -37,9 +37,9 @@
   gap: 0.4rem;
   padding: 0.3rem 0.75rem;
   border-radius: 999px;
-  border: 1px solid rgb(245 197 24 / 42%);
-  background: rgb(245 197 24 / 10%);
-  color: #f5c518;
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 42%);
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 10%);
+  color: var(--mo-accent, #f5c518);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -65,7 +65,7 @@
 }
 
 .viewBtnActive {
-  background: #f5c518;
+  background: var(--mo-accent, #f5c518);
   color: #09090b;
 }
 
@@ -92,8 +92,8 @@
   position: absolute;
   inset-inline: 10%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgb(245 197 24 / 75%), rgb(56 189 248 / 75%), transparent);
-  box-shadow: 0 0 12px rgb(245 197 24 / 55%);
+  background: linear-gradient(90deg, transparent, rgb(var(--mo-accent-rgb, 245 197 24) / 75%), rgb(56 189 248 / 75%), transparent);
+  box-shadow: 0 0 12px rgb(var(--mo-accent-rgb, 245 197 24) / 55%);
   animation: twinScan 4.2s ease-in-out infinite;
   pointer-events: none;
 }
@@ -128,18 +128,18 @@
 
 .hotspot:hover {
   transform: translate(-50%, -50%) scale(1.18);
-  border-color: #f5c518;
+  border-color: var(--mo-accent, #f5c518);
 }
 
 .hotspotActive {
   transform: translate(-50%, -50%) scale(1.25);
-  border-color: #f5c518;
-  background: rgb(245 197 24 / 24%);
-  box-shadow: 0 0 0 6px rgb(245 197 24 / 18%), 0 0 18px rgb(245 197 24 / 75%);
+  border-color: var(--mo-accent, #f5c518);
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 24%);
+  box-shadow: 0 0 0 6px rgb(var(--mo-accent-rgb, 245 197 24) / 18%), 0 0 18px rgb(var(--mo-accent-rgb, 245 197 24) / 75%);
 }
 
 .hotspotActive::after {
-  background: #f5c518;
+  background: var(--mo-accent, #f5c518);
 }
 
 .hotspotCaution {
@@ -170,8 +170,8 @@
 }
 
 .pillActive {
-  border-color: #f5c518;
-  background: rgb(245 197 24 / 16%);
+  border-color: var(--mo-accent, #f5c518);
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 16%);
   color: #fef08a;
   font-weight: 700;
 }

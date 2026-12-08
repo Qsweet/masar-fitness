@@ -5,12 +5,12 @@
   gap: 1.5rem;
   margin-bottom: 1.75rem;
   padding: clamp(1.25rem, 3vw, 2.25rem);
-  border: 1px solid rgb(245 197 24 / 28%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 28%);
   border-radius: 1.5rem;
   overflow: hidden;
   background:
     radial-gradient(ellipse 65% 55% at 50% 35%, rgb(56 189 248 / 12%), transparent 70%),
-    radial-gradient(ellipse 55% 45% at 85% 15%, rgb(245 197 24 / 12%), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 85% 15%, rgb(var(--mo-accent-rgb, 245 197 24) / 12%), transparent 65%),
     linear-gradient(180deg, #06090f 0%, #0b111b 52%, #070a10 100%);
   box-shadow:
     0 24px 64px rgb(0 0 0 / 60%),
@@ -47,10 +47,10 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.32rem 0.95rem;
-  border: 1px solid rgb(245 197 24 / 40%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 40%);
   border-radius: var(--radius-pill);
-  background: rgb(245 197 24 / 12%);
-  color: #f5c518;
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 12%);
+  color: var(--mo-accent, #f5c518);
   font-family: var(--font-display);
   font-size: 0.875rem;
   font-weight: var(--weight-heading);
@@ -65,7 +65,7 @@
 }
 
 .titleAccent {
-  background: linear-gradient(90deg, #f5c518 0%, #38bdf8 100%);
+  background: linear-gradient(90deg, var(--mo-accent, #f5c518) 0%, #38bdf8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -129,10 +129,10 @@
 }
 
 .iconOrbGold {
-  border-color: rgb(245 197 24 / 50%);
-  background: radial-gradient(circle at 35% 30%, rgb(245 197 24 / 28%), rgb(15 23 42 / 90%));
-  color: #f5c518;
-  box-shadow: 0 0 18px rgb(245 197 24 / 24%);
+  border-color: rgb(var(--mo-accent-rgb, 245 197 24) / 50%);
+  background: radial-gradient(circle at 35% 30%, rgb(var(--mo-accent-rgb, 245 197 24) / 28%), rgb(15 23 42 / 90%));
+  color: var(--mo-accent, #f5c518);
+  box-shadow: 0 0 18px rgb(var(--mo-accent-rgb, 245 197 24) / 24%);
 }
 
 .telemetryText {
@@ -214,7 +214,7 @@
     180deg,
     transparent 0%,
     #38bdf8 25%,
-    #f5c518 55%,
+    var(--mo-accent, #f5c518) 55%,
     #38bdf8 85%,
     transparent 100%
   );
@@ -228,7 +228,7 @@
     180deg,
     transparent 0%,
     #4ade80 25%,
-    #f5c518 55%,
+    var(--mo-accent, #f5c518) 55%,
     #4ade80 85%,
     transparent 100%
   );
@@ -290,8 +290,8 @@
 }
 
 .stageTagGold {
-  border-color: rgb(245 197 24 / 55%);
-  color: #f5c518;
+  border-color: rgb(var(--mo-accent-rgb, 245 197 24) / 55%);
+  color: var(--mo-accent, #f5c518);
 }
 
 .stageFooter {
@@ -321,10 +321,10 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.32rem 0.85rem;
-  border: 1px solid rgb(245 197 24 / 45%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 45%);
   border-radius: var(--radius-pill);
   background: rgb(6 9 15 / 84%);
-  color: #f5c518;
+  color: var(--mo-accent, #f5c518);
   font-size: 0.875rem;
   font-weight: var(--weight-strong);
 }
@@ -388,7 +388,7 @@
   stroke: url(#ysLoadGrad);
   stroke-width: 11;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 8px rgb(245 197 24 / 45%));
+  filter: drop-shadow(0 0 8px rgb(var(--mo-accent-rgb, 245 197 24) / 45%));
 }
 
 .arcValue {
@@ -438,7 +438,7 @@
 }
 
 .bandGold {
-  color: #f5c518;
+  color: var(--mo-accent, #f5c518);
   font-size: 0.875rem;
   font-weight: var(--weight-strong);
 }
@@ -490,12 +490,12 @@
 }
 
 .recoveryBar::-webkit-progress-value {
-  background: linear-gradient(90deg, #f5c518 0%, #4ade80 100%);
+  background: linear-gradient(90deg, var(--mo-accent, #f5c518) 0%, #4ade80 100%);
   border-radius: var(--radius-pill);
 }
 
 .recoveryBar::-moz-progress-bar {
-  background: linear-gradient(90deg, #f5c518 0%, #4ade80 100%);
+  background: linear-gradient(90deg, var(--mo-accent, #f5c518) 0%, #4ade80 100%);
   border-radius: var(--radius-pill);
 }
 
@@ -553,7 +553,7 @@
 
 /* درج التقييم الصباحي القابل للفتح لإبقاء اللوحة نظيفة */
 .checkinDetails {
-  border: 1px solid rgb(245 197 24 / 26%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 26%);
   border-radius: 1rem;
   background: rgb(15 23 42 / 60%);
   padding: 0.9rem 1.15rem;
@@ -565,7 +565,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   cursor: pointer;
-  color: #f5c518;
+  color: var(--mo-accent, #f5c518);
   font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: var(--weight-heading);

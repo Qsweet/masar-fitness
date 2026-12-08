@@ -2,72 +2,12 @@ import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { signOut } from "@/server/online/auth-actions";
 import { getDb } from "@/server/db";
-import { readMeasurements } from "@/server/online/portal";
-import { eraseProfile, recordWeight, updateReminder } from "@/server/online/portal-actions";
+import { eraseProfile, updateReminder } from "@/server/online/portal-actions";
 import { AccountProfileEditor } from "./account-profile-editor";
 import styles from "./account-luxury.module.css";
 import { Card } from "./frame";
 import { SupportLink, type Portal } from "./member";
-import { MEASURE_RANGE } from "./model";
-import { WeightTrendChart } from "./weight-chart";
-
-export async function Progress({ portal }: { portal: Portal }) {
-  const rows = await readMeasurements(portal.enrollment.orderId);
-  const first = rows[0]?.kg;
-  const recent = rows.at(-1)?.kg;
-  const change =
-    first === undefined || recent === undefined || rows.length < 2 ? null : recent - first;
-  return (
-    <>
-      <header className="mo-heading">
-        <h1>{t.week}</h1>
-        <p>
-          {t.completed}{" "}
-          <b dir="ltr">
-            {portal.activity.filter((item) => item.completedAt).length} /{" "}
-            {portal.program.sessions.length}
-          </b>
-        </p>
-      </header>
-      <WeightTrendChart points={rows} />
-      <div className="mo-grid">
-        <Card title={t.history}>
-          {rows.length > 0 ? (
-            <>
-              {change !== null && (
-                <p>
-                  {t.trend}{" "}
-                  <strong dir="ltr">
-                    {new Intl.NumberFormat("en", {
-                      maximumFractionDigits: 2,
-                      signDisplay: "always",
-                    }).format(change)}{" "}
-                    kg
-                  </strong>
-                </p>
-              )}
-              <ol className="mo-list">
-                {rows.map(({ day, kg }) => (
-                  <li key={day}>
-                    <time dir="ltr">{day}</time>
-                    <strong dir="ltr">{kg} kg</strong>
-                  </li>
-                ))}
-              </ol>
-            </>
-          ) : (
-            <p>{t.emptyHistory}</p>
-          )}
-        </Card>
-        <WeightForm hasHistory={rows.length > 0} />
-      </div>
-    </>
-  );
-}
-
-function displayProductName(raw: string): string {
-  return /عَ?زْ?م/u.test(raw) ? "يلا ستارت — Yalla Start" : raw;
-}
+import { sanitizeProgramName } from "./online-display";
 
 function VipMembershipCard({
   expiryText,
@@ -118,7 +58,7 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
     <>
       <header className="mo-heading">
         <h1>{t.account}</h1>
-        <p>{displayProductName(enrollment.item.nameAr)}</p>
+        <p>{sanitizeProgramName(enrollment.item.nameAr)}</p>
       </header>
       <div className="mo-grid">
         <Card title="تخصيص هويتك ووضعك الشخصي">
@@ -149,35 +89,6 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
         </Card>
       </div>
     </>
-  );
-}
-
-function WeightForm({ hasHistory }: { readonly hasHistory: boolean }) {
-  return (
-    <Card title={t.record}>
-      <form className="mo-form" action={recordWeight}>
-        <label>
-          {t.weight}
-          <input
-            type="text"
-            inputMode="decimal"
-            dir="ltr"
-            name="weight"
-            placeholder={`${String(MEASURE_RANGE.minKg)} – ${String(MEASURE_RANGE.maxKg)}`}
-            required
-          />
-        </label>
-        {hasHistory ? (
-          <input type="hidden" name="consent" value="yes" />
-        ) : (
-          <label className="mo-tick">
-            <input type="checkbox" name="consent" value="yes" required />
-            {t.weightConsent}
-          </label>
-        )}
-        <button className="mo-primary">{t.save}</button>
-      </form>
-    </Card>
   );
 }
 

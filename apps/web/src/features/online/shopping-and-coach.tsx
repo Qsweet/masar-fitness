@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { cx } from "@/lib/cx";
 import type { SupportCaseItem } from "@/server/online/engagement";
 import { submitCoachQuestionAction } from "@/server/online/engagement-actions";
@@ -13,11 +13,24 @@ interface ShoppingItem {
   readonly count: number;
 }
 
-function readStoredShopping(): ReadonlySet<string> {
-  if (typeof window === "undefined") return new Set();
+const EMPTY_RAW = "[]";
+const listeners = new Set<() => void>();
+
+function subscribeShopping(cb: () => void) {
+  listeners.add(cb);
+  return () => { listeners.delete(cb); };
+}
+
+function getShoppingSnapshot(): string {
   try {
-    const raw = window.localStorage.getItem(SHOPPING_STORAGE_KEY);
-    if (!raw) return new Set();
+    return window.localStorage.getItem(SHOPPING_STORAGE_KEY) ?? EMPTY_RAW;
+  } catch {
+    return EMPTY_RAW;
+  }
+}
+
+function parseShoppingRaw(raw: string): ReadonlySet<string> {
+  try {
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed)
       ? new Set(parsed.filter((v): v is string => typeof v === "string"))
@@ -33,26 +46,23 @@ function persistShopping(next: ReadonlySet<string>) {
   } catch {
     // تجاهل أخطاء مساحة التخزين في وضع التصفح الخاص
   }
+  for (const cb of listeners) cb();
 }
 
 function ShoppingChecklist({ items }: { readonly items: readonly ShoppingItem[] }) {
-  const [checked, setChecked] = useState<ReadonlySet<string>>(readStoredShopping);
+  const raw = useSyncExternalStore(subscribeShopping, getShoppingSnapshot, () => EMPTY_RAW);
+  const checked = parseShoppingRaw(raw);
   const doneCount = items.filter((entry) => checked.has(entry.item)).length;
 
   function toggle(item: string) {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(item)) next.delete(item);
-      else next.add(item);
-      persistShopping(next);
-      return next;
-    });
+    const next = new Set(checked);
+    if (next.has(item)) next.delete(item);
+    else next.add(item);
+    persistShopping(next);
   }
 
   function clearChecked() {
-    const empty = new Set<string>();
-    setChecked(empty);
-    persistShopping(empty);
+    persistShopping(new Set());
   }
 
   return (

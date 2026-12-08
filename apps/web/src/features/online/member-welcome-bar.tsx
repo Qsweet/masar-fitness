@@ -1,28 +1,15 @@
 import type { OnlineGender } from "@masar/domain";
 import Link from "next/link";
 import type { Portal } from "./member";
+import { computeJourneyProgress } from "./online-display";
 import styles from "./member-welcome-bar.module.css";
-
-const MS_PER_DAY = 86_400_000;
-const FULL_PCT = 100;
-const MIN_PCT = 4;
 
 function firstNameOf(raw: string | null | undefined, isF: boolean): string {
   const cleaned = (raw ?? "").trim();
-  if (!cleaned || cleaned === "معاينة") return isF ? "بطلة يلا ستارت" : "بطل يلا ستارت";
+  if (!cleaned || cleaned === "معاينة" || cleaned === "مشترك تجريبي") {
+    return isF ? "بطلة يلا ستارت" : "بطل يلا ستارت";
+  }
   return cleaned.split(/\s+/u)[0] ?? cleaned;
-}
-
-function journeyNumbers(grantedAt: Date | null, expiresAt: Date | null, totalDays: number) {
-  const now = Date.now();
-  const total = Math.max(1, totalDays);
-  const elapsed = grantedAt ? Math.max(1, Math.floor((now - grantedAt.getTime()) / MS_PER_DAY) + 1) : 1;
-  const currentDay = Math.min(total, elapsed);
-  const remaining = expiresAt
-    ? Math.max(0, Math.ceil((expiresAt.getTime() - now) / MS_PER_DAY))
-    : Math.max(0, total - currentDay);
-  const pct = Math.min(FULL_PCT, Math.max(MIN_PCT, Math.round((currentDay / total) * FULL_PCT)));
-  return { currentDay, total, remaining, pct };
 }
 
 /**
@@ -40,7 +27,7 @@ export function MemberWelcomeBar({
   const { enrollment } = portal;
   const name = firstNameOf(enrollment.order.customerName, isF);
   const initial = Array.from(name)[0] ?? (isF ? "ي" : "م");
-  const { currentDay, total, remaining, pct } = journeyNumbers(
+  const { currentDay, total, remaining, pct } = computeJourneyProgress(
     enrollment.grantedAt,
     enrollment.expiresAt,
     enrollment.offer.accessDays,
@@ -80,7 +67,7 @@ export function MemberWelcomeBar({
             {isF ? "خصوماتكِ في المتجر ←" : "خصوماتك في المتجر ←"}
           </Link>
           <Link href="/online/account" className={styles.profileLink}>
-            {isF ? "تخصيص الحساب" : "تخصيص الحساب"}
+            تخصيص الحساب
           </Link>
         </div>
       </div>

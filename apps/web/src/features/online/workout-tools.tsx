@@ -145,10 +145,10 @@ function WeightInputControl({
   return (
     <div className={styles.field}>
       <span>الوزن (كجم)</span>
-      <div className={styles.stepper}>
+      <div className={styles.stepperRow}>
         <button
           type="button"
-          className={styles.stepBtn}
+          className={styles.stepPill}
           onClick={() => {
             onWeight((w) => Math.max(0, Number((w - WEIGHT_STEP_KG).toFixed(1))));
           }}
@@ -163,6 +163,7 @@ function WeightInputControl({
           max={MAX_WEIGHT_KG}
           step="0.5"
           aria-label="الوزن بالكيلوجرام"
+          className={styles.stepReadout}
           value={weightKg}
           onChange={(e) => {
             const parsed = Number(e.target.value);
@@ -170,11 +171,11 @@ function WeightInputControl({
               onWeight(() => parsed);
             }
           }}
-          style={{ width: "4.5rem", textAlign: "center", fontWeight: 700 }}
+          style={{ width: "4.6rem", textAlign: "center", background: "transparent", border: 0 }}
         />
         <button
           type="button"
-          className={styles.stepBtn}
+          className={styles.stepPill}
           onClick={() => {
             onWeight((w) => Math.min(MAX_WEIGHT_KG, Number((w + WEIGHT_STEP_KG).toFixed(1))));
           }}

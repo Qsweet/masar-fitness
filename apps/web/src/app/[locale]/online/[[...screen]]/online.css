@@ -9,6 +9,8 @@
   --mo-text: var(--text);
   --mo-muted: var(--grey-on-ink);
   --mo-accent: var(--yellow);
+  --mo-accent-rgb: 245 197 24;
+  --mo-accent-deep: #ca8a04;
   --mo-accent-text: var(--accent-fg);
   --mo-accent-hover: var(--yellow-hover);
   --mo-ink: var(--on-yellow);
@@ -31,10 +33,19 @@
 }
 .mo[data-gender="female"] {
   --mo-accent: #e8a87c;
+  --mo-accent-rgb: 232 168 124;
+  --mo-accent-deep: #c47d52;
   --mo-accent-text: #f3c6a5;
   --mo-accent-hover: #f3c6a5;
   --mo-lift: rgb(232 168 124 / 14%);
   --mo-ink: #140c07;
+  --yellow: #e8a87c;
+  --yellow-hover: #f3c6a5;
+  --yellow-soft: rgb(232 168 124 / 14%);
+  --yellow-line: rgb(232 168 124 / 38%);
+  --yellow-glow: rgb(232 168 124 / 22%);
+  --accent-fg: #f3c6a5;
+  --on-yellow: #140c07;
   background-image:
     radial-gradient(ellipse 68% 36% at 50% 0%, rgb(244 114 182 / 7%) 0%, transparent 70%),
     radial-gradient(ellipse 52% 28% at 80% 4%, rgb(232 168 124 / 9%) 0%, transparent 65%),

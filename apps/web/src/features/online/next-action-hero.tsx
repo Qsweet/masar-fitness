@@ -7,21 +7,8 @@ import type { EngagementSnapshot } from "@/server/online/engagement";
 import { activityAction } from "@/server/online/portal-actions";
 import type { DigitalTwinSnapshot } from "@/server/online/twin";
 import type { Portal } from "./member";
+import { getRankLabel } from "./online-display";
 import styles from "./next-action-hero.module.css";
-
-const MALE_RANKS: Record<AthleteRank, string> = {
-  starter: "مبتدئ يلا ستارت",
-  fighter: "مقاتل مثابر",
-  champion: "بطل مسار",
-  elite: "نخبة الأبطال",
-};
-
-const FEMALE_RANKS: Record<AthleteRank, string> = {
-  starter: "مبتدئة يلا ستارت",
-  fighter: "مقاتلة مثابرة",
-  champion: "بطلة مسار",
-  elite: "نخبة البطلات",
-};
 
 function PrimaryAction({
   hasSurvey,
@@ -168,7 +155,7 @@ function MissionTopBar({
   readonly modeBadge: string | null;
   readonly recoveryLabel: string;
 }) {
-  const rankLabel = (isF ? FEMALE_RANKS : MALE_RANKS)[rank];
+  const rankLabel = getRankLabel(rank, isF ? "female" : "male");
   return (
     <div className={styles.topBar}>
       <span className={styles.kicker}>

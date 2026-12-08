@@ -8,6 +8,7 @@ import type {
   OnlineGoalId,
 } from "@masar/domain";
 import { cx } from "@/lib/cx";
+import { ACTIVITY_OPTIONS, AGE_OPTIONS, FEMALE_STAGE_OPTIONS } from "./online-display";
 import {
   DAY_CHOICES,
   getGenderSpec,
@@ -15,24 +16,6 @@ import {
   SIM_GOAL_IDS,
 } from "./yalla-start-lab-sim";
 import styles from "./yalla-start-lab.module.css";
-
-const AGE_OPTIONS: readonly { readonly id: AgeBracket; readonly label: string }[] = [
-  { id: "18_30", label: "18–30 سنة" },
-  { id: "31_45", label: "31–45 سنة" },
-  { id: "46_plus", label: "+46 سنة" },
-];
-
-const ACTIVITY_OPTIONS: readonly { readonly id: DailyActivity; readonly label: string }[] = [
-  { id: "desk", label: "عمل مكتبي" },
-  { id: "moderate", label: "حركة متوسطة" },
-  { id: "active", label: "عمل نشط" },
-];
-
-const FEMALE_STAGE_OPTIONS: readonly { readonly id: FemaleStage; readonly label: string }[] = [
-  { id: "standard", label: "غير حامل" },
-  { id: "pregnant", label: "حامل (وضع آمن)" },
-  { id: "postpartum_nursing", label: "بعد الولادة / مرضعة" },
-];
 
 export interface LabStateProps {
   readonly gender: OnlineGender;

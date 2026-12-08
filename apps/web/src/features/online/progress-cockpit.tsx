@@ -1,16 +1,14 @@
-import { computeAdaptiveNutrition, GENDER_SPECS, type OnlineGender } from "@masar/domain";
 import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { readMeasurements } from "@/server/online/portal";
 import { recordWeight } from "@/server/online/portal-actions";
 import type { Portal } from "./member";
 import { MEASURE_RANGE } from "./model";
+import { computeJourneyProgress, resolveAdaptiveMemberGoals } from "./online-display";
 import { WeightTrendChart } from "./weight-chart";
 import styles from "./progress-cockpit.module.css";
 
-const MS_PER_DAY = 86_400_000;
 const FULL_PCT = 100;
-const DEFAULT_DAYS_PER_WEEK = 4;
 
 interface WeightPoint {
   readonly day: string;
@@ -204,7 +202,7 @@ function LuxuryWeightForm({
           <span>الوزن بالكيلوغرام</span>
           <div className={styles.inputRow}>
             <input
-              name="kg"
+              name="weight"
               inputMode="decimal"
               placeholder={`مثال: ${String(defaultWeight)}`}
               aria-label="الوزن بالكيلوغرام"
@@ -217,7 +215,9 @@ function LuxuryWeightForm({
             المدى المسموح: {MEASURE_RANGE.minKg} – {MEASURE_RANGE.maxKg} كجم
           </small>
         </label>
-        {!hasHistory && (
+        {hasHistory ? (
+          <input type="hidden" name="consent" value="yes" />
+        ) : (
           <label className="mo-tick">
             <input type="checkbox" name="consent" value="yes" required />
             {t.weightConsent}
@@ -229,12 +229,6 @@ function LuxuryWeightForm({
   );
 }
 
-function resolveCurrentDay(grantedAt: Date | null, totalDays: number): number {
-  if (!grantedAt) return 1;
-  const elapsed = Math.max(1, Math.floor((Date.now() - grantedAt.getTime()) / MS_PER_DAY) + 1);
-  return Math.min(totalDays, elapsed);
-}
-
 function resolveWeightChange(rows: readonly WeightPoint[]): number | null {
   const firstKg = rows[0]?.kg;
   const recentKg = rows.at(-1)?.kg;
@@ -242,27 +236,25 @@ function resolveWeightChange(rows: readonly WeightPoint[]): number | null {
 }
 
 function computeProgressSummary(portal: Portal, rows: readonly WeightPoint[]) {
-  const gender: OnlineGender = portal.meta.gender ?? "male";
-  const gSpec = GENDER_SPECS[gender];
   const recentKg = rows.at(-1)?.kg;
-  const totalDays = Math.max(1, portal.enrollment.offer.accessDays);
-  const nutrition = computeAdaptiveNutrition({
-    gender,
-    femaleStage: portal.meta.femaleStage ?? "standard",
-    ageBracket: portal.meta.ageBracket ?? "18_30",
-    dailyActivity: portal.meta.dailyActivity ?? "moderate",
-    goalId: portal.answers.goal === "بناء العضل" ? "muscle" : "fat_loss",
-    weightKg: recentKg ?? gSpec.defaultWeightKg,
-    daysPerWeek: DEFAULT_DAYS_PER_WEEK,
+  const journey = computeJourneyProgress(
+    portal.enrollment.grantedAt,
+    portal.enrollment.expiresAt,
+    portal.enrollment.offer.accessDays,
+  );
+  const nutrition = resolveAdaptiveMemberGoals({
+    ...portal.meta,
+    surveyGoal: portal.answers.goal,
+    latestWeightKg: recentKg,
   });
   return {
-    isF: gender === "female",
-    defaultWeight: gSpec.defaultWeightKg,
+    isF: nutrition.gender === "female",
+    defaultWeight: nutrition.weightKg,
     recentKg,
     change: resolveWeightChange(rows),
     completed: portal.activity.filter((item) => item.completedAt !== null).length,
-    totalDays,
-    currentDay: resolveCurrentDay(portal.enrollment.grantedAt, totalDays),
+    totalDays: journey.total,
+    currentDay: journey.currentDay,
     nutrition,
   };
 }

@@ -4,10 +4,10 @@
   gap: 1.25rem;
   margin-bottom: 1.5rem;
   padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid rgb(245 197 24 / 42%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 42%);
   border-radius: 1.5rem;
   background:
-    radial-gradient(ellipse 65% 70% at 15% 20%, rgb(245 197 24 / 14%), transparent 65%),
+    radial-gradient(ellipse 65% 70% at 15% 20%, rgb(var(--mo-accent-rgb, 245 197 24) / 14%), transparent 65%),
     linear-gradient(155deg, #0c1220 0%, #070a10 100%);
   box-shadow:
     0 20px 48px rgb(0 0 0 / 48%),
@@ -28,10 +28,10 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.28rem 0.85rem;
-  border: 1px solid rgb(245 197 24 / 45%);
+  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 45%);
   border-radius: var(--radius-pill);
-  background: rgb(245 197 24 / 12%);
-  color: #f5c518;
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 12%);
+  color: var(--mo-accent, #f5c518);
   font-family: var(--font-display);
   font-size: 0.875rem;
   font-weight: var(--weight-heading);
@@ -58,7 +58,7 @@
 }
 
 .statPill svg {
-  color: #f5c518;
+  color: var(--mo-accent, #f5c518);
 }
 
 .bodyRow {
@@ -104,7 +104,7 @@
   padding: 0.75rem 1.75rem;
   border: 0;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, #f5c518 0%, #eab308 100%);
+  background: linear-gradient(90deg, var(--mo-accent, #f5c518) 0%, #eab308 100%);
   color: #06090f;
   font-family: var(--font-display);
   font-size: 1.05rem;
@@ -114,7 +114,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  box-shadow: 0 0 28px rgb(245 197 24 / 35%);
+  box-shadow: 0 0 28px rgb(var(--mo-accent-rgb, 245 197 24) / 35%);
   transition: transform 180ms var(--ease);
 }
 
@@ -154,7 +154,7 @@
 }
 
 .stepItem:hover {
-  border-color: rgb(245 197 24 / 55%);
+  border-color: rgb(var(--mo-accent-rgb, 245 197 24) / 55%);
 }
 
 .stepDone {
@@ -163,8 +163,8 @@
 }
 
 .stepActive {
-  border-color: #f5c518;
-  background: rgb(245 197 24 / 10%);
+  border-color: var(--mo-accent, #f5c518);
+  background: rgb(var(--mo-accent-rgb, 245 197 24) / 10%);
   color: #ffffff;
 }
 
@@ -174,7 +174,7 @@
 }
 
 .stepActive .stepBadge {
-  color: #f5c518;
+  color: var(--mo-accent, #f5c518);
 }
 
 .stepDone .stepBadge {

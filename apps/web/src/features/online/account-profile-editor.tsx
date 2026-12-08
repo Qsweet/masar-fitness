@@ -5,29 +5,12 @@ import { useState } from "react";
 import { cx } from "@/lib/cx";
 import type { ExtendedProfileMeta } from "@/server/online/portal";
 import { updatePersonalProfile } from "@/server/online/portal-actions";
+import { ACTIVITY_OPTIONS, AGE_OPTIONS, FEMALE_STAGE_OPTIONS } from "./online-display";
 import styles from "./account-luxury.module.css";
 
 const GENDER_OPTS: readonly { readonly id: OnlineGender; readonly label: string; readonly sub: string }[] = [
   { id: "male", label: "للرجال", sub: "هوية ذهبية ومعادلات رجالية" },
   { id: "female", label: "للنساء", sub: "هوية شامبين ومعادلات أنثوية" },
-];
-
-const AGE_OPTS: readonly { readonly id: AgeBracket; readonly label: string }[] = [
-  { id: "18_30", label: "18–30 سنة" },
-  { id: "31_45", label: "31–45 سنة" },
-  { id: "46_plus", label: "+46 سنة" },
-];
-
-const ACTIVITY_OPTS: readonly { readonly id: DailyActivity; readonly label: string }[] = [
-  { id: "desk", label: "عمل مكتبي" },
-  { id: "moderate", label: "حركة متوسطة" },
-  { id: "active", label: "عمل نشط" },
-];
-
-const STAGE_OPTS: readonly { readonly id: FemaleStage; readonly label: string }[] = [
-  { id: "standard", label: "غير حامل" },
-  { id: "pregnant", label: "حامل (وضع آمن)" },
-  { id: "postpartum_nursing", label: "بعد الولادة / مرضعة" },
 ];
 
 function PillGroup<T extends string>({
@@ -104,10 +87,10 @@ export function AccountProfileEditor({ meta }: { readonly meta: ExtendedProfileM
         </div>
       </div>
 
-      <PillGroup title="الفئة العمرية" value={ageBracket} options={AGE_OPTS} onChange={setAgeBracket} />
-      <PillGroup title="نمط الحياة والحركة اليومية" value={dailyActivity} options={ACTIVITY_OPTS} onChange={setDailyActivity} />
+      <PillGroup title="الفئة العمرية" value={ageBracket} options={AGE_OPTIONS} onChange={setAgeBracket} />
+      <PillGroup title="نمط الحياة والحركة اليومية" value={dailyActivity} options={ACTIVITY_OPTIONS} onChange={setDailyActivity} />
       {gender === "female" && (
-        <PillGroup title="الحالة الحالية (لتكييف الأمان والتغذية)" value={femaleStage} options={STAGE_OPTS} onChange={setFemaleStage} />
+        <PillGroup title="الحالة الحالية (لتكييف الأمان والتغذية)" value={femaleStage} options={FEMALE_STAGE_OPTIONS} onChange={setFemaleStage} />
       )}
 
       <button type="submit" className="mo-primary">

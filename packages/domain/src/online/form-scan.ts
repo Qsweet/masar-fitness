@@ -1,3 +1,4 @@
+import { buildCoachStatusLabels, buildLiveCue, missingBodyCue } from "./form-scan-cues";
 import { gradeRep } from "./form-scan-grading";
 import {
   POSE_LANDMARK,
@@ -5,7 +6,6 @@ import {
   type ActiveRepBuffer,
   type FormExerciseSpec,
   type FormScanExerciseId,
-  type FormScanPhase,
   type FormScanSessionOptions,
   type FormScanSessionState,
   type LiveFormTelemetry,
@@ -23,7 +23,9 @@ const TEN = 10;
 const HUNDRED = 100;
 const HALF = 2;
 const MIN_LANDMARKS = 29;
-const MIN_VISIBILITY = 0.25;
+const MIN_VISIBILITY = 0.45;
+const FRAME_MIN = 0.01;
+const FRAME_MAX = 0.99;
 const FULL_STRAIGHT_DEG = 180;
 const RAD_TO_DEG = FULL_STRAIGHT_DEG / Math.PI;
 const EPSILON = 1e-5;
@@ -43,24 +45,11 @@ const INVERTED_START_OFFSET = 8;
 const STANDARD_START_OFFSET = 6;
 const RETURN_OFFSET = 4;
 const MOVE_BACK_OFFSET = 6;
-const TORSO_CUE_MARGIN = 6;
-const SYMMETRY_CUE_MARGIN = 3;
 
-function round1(value: number): number {
-  return Math.round(value * TEN) / TEN;
-}
-
-function round2(value: number): number {
-  return Math.round(value * HUNDRED) / HUNDRED;
-}
-
-function round3(value: number): number {
-  return Math.round(value * MS_PER_SEC) / MS_PER_SEC;
-}
-
-function pt(landmarks: readonly PosePoint[], idx: number): PosePoint {
-  return landmarks[idx] ?? ZERO_POINT;
-}
+function round1(value: number): number { return Math.round(value * TEN) / TEN; }
+function round2(value: number): number { return Math.round(value * HUNDRED) / HUNDRED; }
+function round3(value: number): number { return Math.round(value * MS_PER_SEC) / MS_PER_SEC; }
+function pt(landmarks: readonly PosePoint[], idx: number): PosePoint { return landmarks[idx] ?? ZERO_POINT; }
 
 export function jointAngleDeg(a: PosePoint, b: PosePoint, c: PosePoint): number {
   const bax = a.x - b.x;
@@ -90,6 +79,20 @@ export function horizontalTiltDeg(left: PosePoint, right: PosePoint): number {
 
 function pointVis(p: PosePoint): number {
   return p.visibility ?? 1;
+}
+
+function isInFrame(p: PosePoint): boolean {
+  return pointVis(p) >= MIN_VISIBILITY && p.x >= FRAME_MIN && p.x <= FRAME_MAX && p.y >= FRAME_MIN && p.y <= FRAME_MAX;
+}
+
+function requiredJointsVisible(
+  exerciseId: FormScanExerciseId,
+  joints: { shoulder: PosePoint; elbow: PosePoint; wrist: PosePoint; hip: PosePoint; knee: PosePoint; ankle: PosePoint },
+): boolean {
+  if (exerciseId === "pushup" || exerciseId === "overhead_press") {
+    return isInFrame(joints.shoulder) && isInFrame(joints.elbow) && isInFrame(joints.wrist) && isInFrame(joints.hip);
+  }
+  return isInFrame(joints.hip) && isInFrame(joints.knee) && isInFrame(joints.ankle);
 }
 
 function pickSide(landmarks: readonly PosePoint[]): "left" | "right" {
@@ -155,7 +158,7 @@ function extractMetrics(exercise: FormExerciseSpec, landmarks: readonly PosePoin
     knee: pt(landmarks, left ? POSE_LANDMARK.LEFT_KNEE : POSE_LANDMARK.RIGHT_KNEE),
     ankle: pt(landmarks, left ? POSE_LANDMARK.LEFT_ANKLE : POSE_LANDMARK.RIGHT_ANKLE),
   };
-  const valid = Math.min(pointVis(joints.shoulder), pointVis(joints.hip)) >= MIN_VISIBILITY;
+  const valid = requiredJointsVisible(exercise.id, joints);
   const shoulderTilt = horizontalTiltDeg(pt(landmarks, POSE_LANDMARK.LEFT_SHOULDER), pt(landmarks, POSE_LANDMARK.RIGHT_SHOULDER));
   const hipTilt = horizontalTiltDeg(pt(landmarks, POSE_LANDMARK.LEFT_HIP), pt(landmarks, POSE_LANDMARK.RIGHT_HIP));
   const { primaryAngleDeg, torsoLeanDeg, trackedY } = computePrimaryAngle(exercise.id, landmarks, joints);
@@ -185,18 +188,6 @@ export function createFormScanSession(options: FormScanSessionOptions): FormScan
     reps: [],
     wave: [],
   };
-}
-
-function buildLiveCue(ex: FormExerciseSpec, phase: FormScanPhase, torsoLeanDeg: number, symmetryTiltDeg: number): string {
-  if (torsoLeanDeg > ex.maxTorsoLeanDeg + TORSO_CUE_MARGIN) {
-    return ex.id === "pushup" ? "شدّ الجذع — حافظ على استقامة الجسم" : "ارفع الصدر وقلّل ميل الجذع";
-  }
-  if (symmetryTiltDeg > ex.maxSymmetryTiltDeg + SYMMETRY_CUE_MARGIN) return "وازن الكتفين والورك بالتساوي";
-  if (phase === "descending") return "انزل بتحكم وإيقاع ثابت";
-  if (phase === "bottom") return "ممتاز — ادفع للأعلى بقوة!";
-  if (phase === "ascending") return "اصعد بثبات وحافظ على المحاذاة";
-  if (phase === "lockout") return "تكرار مكتمل — استعد للتالي";
-  return `قف بوضوح أمام الكاميرا وابدأ تمرين ${ex.nameAr}`;
 }
 
 function computeInstantSpeed(session: FormScanSessionState, timestampMs: number, trackedY: number, bodyHeightNorm: number): number {
@@ -299,14 +290,18 @@ export function processFormFrame(session: FormScanSessionState, timestampMs: num
 
   const m = extractMetrics(session.exercise, landmarks);
   if (!m.valid) {
-    return { phase: session.phase, primaryAngleDeg: m.primaryAngleDeg, torsoLeanDeg: m.torsoLeanDeg, symmetryTiltDeg: m.symmetryTiltDeg, instantSpeedMs: 0, repsCompleted: session.reps.length, cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا", bodyDetected: false };
+    const missing = missingBodyCue(session.exercise.id);
+    return {
+      phase: "ready", primaryAngleDeg: null, torsoLeanDeg: null, symmetryTiltDeg: null,
+      instantSpeedMs: 0, repsCompleted: session.reps.length,
+      cueAr: missing.cueAr, voiceCueAr: missing.voiceCueAr,
+      depthStatusAr: "خارج الكادر", postureStatusAr: "خارج الكادر", bodyDetected: false,
+    };
   }
   const instantSpeedMs = computeInstantSpeed(session, timestampMs, m.trackedY, m.bodyHeightNorm);
-  if (session.activeRep === null) {
-    maybeStartRep(session, timestampMs, m, instantSpeedMs);
-  } else {
-    advanceActiveRep(session, session.activeRep, timestampMs, m, instantSpeedMs);
-  }
+  const prevReps = session.reps.length;
+  if (session.activeRep === null) maybeStartRep(session, timestampMs, m, instantSpeedMs);
+  else advanceActiveRep(session, session.activeRep, timestampMs, m, instantSpeedMs);
 
   const tSec = round1((timestampMs - session.firstTimestampMs) / MS_PER_SEC);
   const heightNorm = Math.max(0, Math.min(1, round3(1 - m.trackedY)));
@@ -316,14 +311,13 @@ export function processFormFrame(session: FormScanSessionState, timestampMs: num
     session.wave.shift();
     session.wave.push({ tSec, heightNorm, speedMs: instantSpeedMs, phase: session.phase });
   }
+  const cueAr = buildLiveCue(session.exercise, session.phase, m.torsoLeanDeg, m.symmetryTiltDeg);
+  const labels = buildCoachStatusLabels(session.exercise, m.primaryAngleDeg, m.torsoLeanDeg, m.symmetryTiltDeg, session.phase);
+  const voiceCueAr = session.reps.length > prevReps ? `كفو! تكرار ${String(session.reps.length)}` : cueAr;
   return {
-    phase: session.phase,
-    primaryAngleDeg: Math.round(m.primaryAngleDeg),
-    torsoLeanDeg: Math.round(m.torsoLeanDeg),
-    symmetryTiltDeg: Math.round(m.symmetryTiltDeg),
-    instantSpeedMs,
-    repsCompleted: session.reps.length,
-    cueAr: buildLiveCue(session.exercise, session.phase, m.torsoLeanDeg, m.symmetryTiltDeg),
-    bodyDetected: true,
+    phase: session.phase, primaryAngleDeg: Math.round(m.primaryAngleDeg),
+    torsoLeanDeg: Math.round(m.torsoLeanDeg), symmetryTiltDeg: Math.round(m.symmetryTiltDeg),
+    instantSpeedMs, repsCompleted: session.reps.length, cueAr, voiceCueAr,
+    depthStatusAr: labels.depthStatusAr, postureStatusAr: labels.postureStatusAr, bodyDetected: true,
   };
 }

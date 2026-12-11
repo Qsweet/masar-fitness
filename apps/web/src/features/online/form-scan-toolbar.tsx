@@ -55,14 +55,44 @@ export interface ScanToolbarProps {
   readonly analyzingUpload: boolean;
   readonly facingMode: "user" | "environment";
   readonly mirrored: boolean;
+  readonly voiceOn: boolean;
   readonly devices: readonly VideoInputDevice[];
   readonly selectedDeviceId: string;
   readonly onStartCamera: () => void;
   readonly onFinishCamera: () => void;
   readonly onSwitchFacing: () => void;
   readonly onToggleMirror: () => void;
+  readonly onToggleVoice: () => void;
   readonly onSelectDevice: (deviceId: string) => void;
   readonly onPickVideoFile: (file: File) => void;
+}
+
+function CameraDeviceSelect({
+  devices,
+  selectedDeviceId,
+  onSelectDevice,
+}: {
+  readonly devices: readonly VideoInputDevice[];
+  readonly selectedDeviceId: string;
+  readonly onSelectDevice: (deviceId: string) => void;
+}) {
+  if (devices.length <= 1) return null;
+  return (
+    <select
+      aria-label="اختيار الكاميرا المتصلة"
+      className={styles.deviceSelect}
+      value={selectedDeviceId}
+      onChange={(e) => {
+        onSelectDevice(e.target.value);
+      }}
+    >
+      {devices.map((dev) => (
+        <option key={dev.deviceId} value={dev.deviceId}>
+          {dev.label}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 export function ScanToolbar(props: ScanToolbarProps) {
@@ -91,6 +121,9 @@ export function ScanToolbar(props: ScanToolbarProps) {
       >
         {primaryLabel}
       </button>
+      <button type="button" className="mo-secondary" onClick={props.onToggleVoice}>
+        {props.voiceOn ? "صوت المدرب: مفعّل 🔊" : "صوت المدرب: مكتوم 🔇"}
+      </button>
       <button type="button" className="mo-secondary" onClick={props.onSwitchFacing}>
         {props.facingMode === "user" ? "الكاميرا الخلفية" : "الكاميرا الأمامية"}
       </button>
@@ -99,22 +132,11 @@ export function ScanToolbar(props: ScanToolbarProps) {
           {props.mirrored ? "إلغاء المرآة" : "وضع المرآة"}
         </button>
       )}
-      {props.devices.length > 1 && (
-        <select
-          aria-label="اختيار الكاميرا المتصلة"
-          className={styles.deviceSelect}
-          value={props.selectedDeviceId}
-          onChange={(e) => {
-            props.onSelectDevice(e.target.value);
-          }}
-        >
-          {props.devices.map((dev) => (
-            <option key={dev.deviceId} value={dev.deviceId}>
-              {dev.label}
-            </option>
-          ))}
-        </select>
-      )}
+      <CameraDeviceSelect
+        devices={props.devices}
+        selectedDeviceId={props.selectedDeviceId}
+        onSelectDevice={props.onSelectDevice}
+      />
     </div>
   );
 }

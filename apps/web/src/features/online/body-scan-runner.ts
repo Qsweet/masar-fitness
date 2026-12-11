@@ -92,7 +92,7 @@ export function commitCurrentBodyView(
     rt.activeView = "side";
     rt.readySinceMs = null;
     cb.onViewChange("side");
-    rt.voice?.speak("ممتاز! تم التقاط التقييم الأمامي. الآن استدر بزاوية جانبية", true);
+    rt.voice?.speak("كفو! التقطنا الأمامية زين. الحين لف على جنبك عشان نشوف استقامة الظهر", true);
     return true;
   }
   const front = rt.frontCapture ?? rt.latestPose;
@@ -112,7 +112,7 @@ export function commitCurrentBodyView(
   }).catch(() => {
     // تجاهل أخطاء المعاينة غير المسجلة
   });
-  rt.voice?.speak("أحسنت! اكتمل تقييم جسمك وتناسقك بنجاح", true);
+  rt.voice?.speak("يعطيك العافية يا بطل! خلصنا تقييم جسمك وتناسقك — شوف تقريرك الحين", true);
   stopBodyScanRuntime(rt, video);
   cb.onComplete(report);
   return true;
@@ -181,15 +181,20 @@ export async function startBodyScanCamera(params: {
   onActive: () => void;
   cb: BodyScanLoopCallbacks;
 }): Promise<void> {
+  params.rt.voice = createArabicVoiceDirector(params.isVoiceOn, params.gender);
+  params.rt.voice.unlock();
   const stream = await openCameraStream({ deviceId: params.deviceId, facingMode: params.facingMode });
   params.rt.stream = stream;
-  params.rt.voice = createArabicVoiceDirector(params.isVoiceOn);
   const found = await listVideoInputDevices();
   params.onDevices(found, stream.getVideoTracks()[0]?.getSettings().deviceId);
   params.video.srcObject = stream;
   await params.video.play();
   params.onActive();
-  params.rt.voice.speak("مرحباً بك في التقييم الأول. قف أمام الكاميرا ليظهر كامل جسمك", true);
+  const greeting =
+    params.gender === "female"
+      ? "حياك الله يا بطلة! ارجعي خطوتين للخلف عشان أشوف كامل جسمك زين"
+      : "حياك الله يا بطل! ارجع خطوتين للخلف عشان أشوف كامل جسمك زين";
+  params.rt.voice.speak(greeting, true);
 
   if (!params.rt.detector) {
     params.setLoading(true);

@@ -10,7 +10,9 @@ import {
   type FormScanReport,
   type FormScanSessionState,
   type LiveFormTelemetry,
+  type OnlineGender,
 } from "@masar/domain";
+import { createArabicVoiceDirector, type ArabicVoiceDirector } from "./body-scan-voice";
 import {
   createPoseDetector,
   drawPoseOverlay,
@@ -29,6 +31,7 @@ const PERCENT_IN_PROGRESS_MAX = 99;
 export interface ScanRuntime {
   stream: MediaStream | null;
   detector: PoseDetectorHandle | null;
+  voice: ArabicVoiceDirector | null;
   session: FormScanSessionState | null;
   raf: number | null;
   lastFrameTs: number;
@@ -39,6 +42,7 @@ export function createScanRuntime(): ScanRuntime {
   return {
     stream: null,
     detector: null,
+    voice: null,
     session: null,
     raf: null,
     lastFrameTs: 0,
@@ -51,6 +55,7 @@ export function stopScanRuntime(runtime: ScanRuntime, video: HTMLVideoElement | 
     cancelAnimationFrame(runtime.raf);
     runtime.raf = null;
   }
+  runtime.voice?.stop();
   runtime.stream?.getTracks().forEach((track) => {
     track.stop();
   });
@@ -113,7 +118,10 @@ export function runCameraLoop(params: {
         accentRgb: params.accentRgb,
       });
       if (landmarks) {
-        params.onFrame(processFormFrame(s, monoTs, landmarks), [...s.reps]);
+        const prevReps = s.reps.length;
+        const live = processFormFrame(s, monoTs, landmarks);
+        params.onFrame(live, [...s.reps]);
+        runtime.voice?.speak(live.voiceCueAr, s.reps.length > prevReps);
       } else {
         params.onNoBody();
       }
@@ -163,17 +171,21 @@ export async function startCameraSession(params: {
   canvas: HTMLCanvasElement;
   exerciseId: FormScanExerciseId;
   heightCm?: number | undefined;
+  gender: OnlineGender;
   femaleStage: FemaleStage;
   deviceId?: string | undefined;
   facingMode: "user" | "environment";
   mirrored: boolean;
   accentRgb: string;
+  isVoiceOn: () => boolean;
   setLoading: (v: boolean) => void;
   onDevices: (list: VideoInputDevice[], activeId?: string) => void;
   onActive: () => void;
   onFrame: (next: LiveFormTelemetry, reps: readonly FormRepAnalysis[]) => void;
   onNoBody: () => void;
 }): Promise<void> {
+  params.runtime.voice = createArabicVoiceDirector(params.isVoiceOn, params.gender);
+  params.runtime.voice.unlock();
   // 1. افتح الكاميرا أولاً ليظهر البث الحي فوراً للمشترك
   const stream = await openCameraStream({ deviceId: params.deviceId, facingMode: params.facingMode });
   params.runtime.stream = stream;
@@ -182,6 +194,11 @@ export async function startCameraSession(params: {
   params.video.srcObject = stream;
   await params.video.play();
   params.onActive();
+  const intro =
+    params.gender === "female"
+      ? "جاهزين يا بطلة! خلك واضحة قدام الكاميرا وابدئي على مهلك"
+      : "جاهزين يا بطل! خلك واضح قدام الكاميرا وابدأ على مهلك";
+  params.runtime.voice.speak(intro, true);
 
   // 2. حمّل محرك الرؤية البيوميكانيكي بعد استقرار الكاميرا
   let detector: PoseDetectorHandle;

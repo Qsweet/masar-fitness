@@ -9,6 +9,7 @@ import {
 } from "@masar/domain";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
+import { createArabicVoiceDirector } from "./body-scan-voice";
 import { FormScanHero, TelemetryHud, type ScanSourceMode } from "./form-scan-parts";
 import { FormScanReportView } from "./form-scan-report";
 import { ScanToolbar } from "./form-scan-toolbar";
@@ -121,30 +122,23 @@ function useCockpitConfig() {
   const [mode, setMode] = useState<ScanSourceMode>("camera");
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [mirrored, setMirrored] = useState(true);
+  const [voiceOn, setVoiceOn] = useState(true);
   const [devices, setDevices] = useState<VideoInputDevice[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   return {
-    exerciseId,
-    setExerciseId,
-    mode,
-    setMode,
-    facingMode,
-    setFacingMode,
-    mirrored,
-    setMirrored,
-    devices,
-    setDevices,
-    selectedDeviceId,
-    setSelectedDeviceId,
+    exerciseId, setExerciseId, mode, setMode, facingMode, setFacingMode,
+    mirrored, setMirrored, voiceOn, setVoiceOn, devices, setDevices, selectedDeviceId, setSelectedDeviceId,
   };
 }
 
 function CockpitToolbar({
   cfg,
   engine,
+  gender,
 }: {
   readonly cfg: ReturnType<typeof useCockpitConfig>;
   readonly engine: ReturnType<typeof useFormScanEngine>;
+  readonly gender: OnlineGender;
 }) {
   return (
     <ScanToolbar
@@ -154,10 +148,20 @@ function CockpitToolbar({
       analyzingUpload={engine.analyzingUpload}
       facingMode={cfg.facingMode}
       mirrored={cfg.mirrored}
+      voiceOn={cfg.voiceOn}
       devices={cfg.devices}
       selectedDeviceId={cfg.selectedDeviceId}
       onStartCamera={() => { void engine.startLiveCamera(); }}
       onFinishCamera={engine.finishLiveScan}
+      onToggleVoice={() => {
+        const next = !cfg.voiceOn;
+        cfg.setVoiceOn(next);
+        if (next) {
+          const preview = createArabicVoiceDirector(() => true, gender);
+          preview.unlock();
+          preview.speak(gender === "female" ? "صوت المدرب الذكي مفعّل، جاهزين يا بطلة" : "صوت المدرب الذكي مفعّل، جاهزين يا بطل", true);
+        }
+      }}
       onSwitchFacing={() => {
         const next = cfg.facingMode === "user" ? "environment" : "user";
         cfg.setFacingMode(next);
@@ -196,7 +200,9 @@ export function FormScanCockpit({
     canvasRef,
     exerciseId: cfg.exerciseId,
     heightCm,
+    gender,
     femaleStage,
+    voiceOn: cfg.voiceOn,
     facingMode: cfg.facingMode,
     mirrored: cfg.mirrored,
     selectedDeviceId: cfg.selectedDeviceId,
@@ -221,7 +227,7 @@ export function FormScanCockpit({
       <div className={styles.stageGrid}>
         <ViewportShell
           feedback={<ScanFeedbackBars cueAr={engine.telemetry.cueAr} phase={engine.telemetry.phase} analyzingUpload={engine.analyzingUpload} uploadProgress={engine.uploadProgress} errorMsg={engine.errorMsg} />}
-          toolbar={<CockpitToolbar cfg={cfg} engine={engine} />}
+          toolbar={<CockpitToolbar cfg={cfg} engine={engine} gender={gender} />}
         >
           <video ref={videoRef} playsInline muted className={styles.video} data-mirrored={isMirrored ? "true" : "false"} />
           <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />

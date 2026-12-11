@@ -12,7 +12,7 @@ import {
   stopBodyScanRuntime,
   type BodyScanRuntime,
 } from "./body-scan-runner";
-import { loadSavedBodyAssessment } from "./body-scan-voice";
+import { createArabicVoiceDirector, loadSavedBodyAssessment } from "./body-scan-voice";
 import type { VideoInputDevice } from "./form-scan-vision";
 import styles from "./form-scan-cockpit.module.css";
 
@@ -219,11 +219,19 @@ function useBodyScanController(params: {
   };
 }
 
+function previewCoachVoice(gender: OnlineGender) {
+  const preview = createArabicVoiceDirector(() => true, gender);
+  preview.unlock();
+  preview.speak(
+    gender === "female"
+      ? "صوت المدرب الذكي مفعّل، جاهزين للتقييم يا بطلة"
+      : "صوت المدرب الذكي مفعّل، جاهزين للتقييم يا بطل",
+    true,
+  );
+}
+
 export function BodyScanCockpit({
-  gender,
-  femaleStage,
-  accentRgb,
-  onGoToWorkoutScan,
+  gender, femaleStage, accentRgb, onGoToWorkoutScan,
 }: {
   readonly gender: OnlineGender;
   readonly femaleStage: FemaleStage;
@@ -272,7 +280,10 @@ export function BodyScanCockpit({
               onSelectDevice={(id) => { c.setSelectedDeviceId(id); if (c.cameraActive) void c.start(id, c.facingMode); }}
             />
           </div>
-          <BodyScanSideGuide view={c.view} framing={c.framing} countdown={c.countdown} voiceOn={c.voiceOn} cameraActive={c.cameraActive} onToggleVoice={() => { c.setVoiceOn((v) => !v); }} />
+          <BodyScanSideGuide
+            view={c.view} framing={c.framing} countdown={c.countdown} voiceOn={c.voiceOn} cameraActive={c.cameraActive}
+            onToggleVoice={() => { const next = !c.voiceOn; c.setVoiceOn(next); if (next) previewCoachVoice(gender); }}
+          />
         </div>
       )}
     </div>

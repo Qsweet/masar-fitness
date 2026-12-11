@@ -159,25 +159,27 @@ function LiveMetricsRow({
   readonly primaryMetricAr: string;
   readonly telemetry: LiveFormTelemetry;
 }) {
+  const depthSub = telemetry.primaryAngleDeg !== null ? `${String(telemetry.primaryAngleDeg)}°` : "—";
+  const torsoSub = telemetry.torsoLeanDeg !== null ? `${String(telemetry.torsoLeanDeg)}°` : "—";
+  const symSub = telemetry.symmetryTiltDeg !== null ? `${String(telemetry.symmetryTiltDeg)}°` : "—";
   return (
     <div className={styles.liveMetricsGrid}>
       <div className={styles.miniMetric}>
-        <span className={styles.miniMetricLabel}>{primaryMetricAr}</span>
-        <strong className={styles.miniMetricValue} dir="ltr">
-          {telemetry.primaryAngleDeg}°
-        </strong>
+        <span className={styles.miniMetricLabel}>تقييم النزول ({primaryMetricAr})</span>
+        <strong className={styles.miniMetricValue}>{telemetry.depthStatusAr}</strong>
+        <span className={styles.miniMetricLabel} dir="ltr">{depthSub}</span>
       </div>
       <div className={styles.miniMetric}>
-        <span className={styles.miniMetricLabel}>ميل الجذع</span>
-        <strong className={styles.miniMetricValue} dir="ltr">
-          {telemetry.torsoLeanDeg}°
-        </strong>
+        <span className={styles.miniMetricLabel}>استقامة الظهر</span>
+        <strong className={styles.miniMetricValue}>{telemetry.postureStatusAr}</strong>
+        <span className={styles.miniMetricLabel} dir="ltr">{torsoSub}</span>
       </div>
       <div className={styles.miniMetric}>
         <span className={styles.miniMetricLabel}>توازن الكتفين</span>
-        <strong className={styles.miniMetricValue} dir="ltr">
-          {telemetry.symmetryTiltDeg}°
+        <strong className={styles.miniMetricValue}>
+          {telemetry.symmetryTiltDeg !== null ? "مرصود ✓" : "خارج الكادر"}
         </strong>
+        <span className={styles.miniMetricLabel} dir="ltr">{symSub}</span>
       </div>
     </div>
   );

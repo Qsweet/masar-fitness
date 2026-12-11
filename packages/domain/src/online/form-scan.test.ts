@@ -69,4 +69,17 @@ describe("form-scan biomechanics engine", () => {
     const pregnant = createFormScanSession({ exerciseId: "squat", femaleStage: "pregnant" });
     expect(pregnant.exercise.idealDepthDeg).toBeGreaterThan(standard.exercise.idealDepthDeg);
   });
+
+  it("refuses guessed knee angles when knees/ankles are hidden or out of frame", () => {
+    const session = createFormScanSession({ exerciseId: "squat" });
+    const upperBodyOnly = buildSyntheticBody(0);
+    upperBodyOnly[POSE_LANDMARK.LEFT_KNEE] = { x: 0.5, y: 1.25, visibility: 0.1 };
+    upperBodyOnly[POSE_LANDMARK.RIGHT_KNEE] = { x: 0.5, y: 1.25, visibility: 0.1 };
+    upperBodyOnly[POSE_LANDMARK.LEFT_ANKLE] = { x: 0.5, y: 1.5, visibility: 0.05 };
+    upperBodyOnly[POSE_LANDMARK.RIGHT_ANKLE] = { x: 0.5, y: 1.5, visibility: 0.05 };
+    const live = processFormFrame(session, 100, upperBodyOnly);
+    expect(live.bodyDetected).toBe(false);
+    expect(live.primaryAngleDeg).toBeNull();
+    expect(live.depthStatusAr).toBe("خارج الكادر");
+  });
 });

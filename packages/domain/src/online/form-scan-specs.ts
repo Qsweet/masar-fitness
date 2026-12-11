@@ -195,12 +195,15 @@ export interface FormWavePoint {
 
 export interface LiveFormTelemetry {
   readonly phase: FormScanPhase;
-  readonly primaryAngleDeg: number;
-  readonly torsoLeanDeg: number;
-  readonly symmetryTiltDeg: number;
+  readonly primaryAngleDeg: number | null;
+  readonly torsoLeanDeg: number | null;
+  readonly symmetryTiltDeg: number | null;
   readonly instantSpeedMs: number;
   readonly repsCompleted: number;
   readonly cueAr: string;
+  readonly voiceCueAr: string;
+  readonly depthStatusAr: string;
+  readonly postureStatusAr: string;
   readonly bodyDetected: boolean;
 }
 

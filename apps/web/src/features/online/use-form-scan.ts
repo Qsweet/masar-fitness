@@ -7,6 +7,7 @@ import {
   type FormScanExerciseId,
   type FormScanReport,
   type LiveFormTelemetry,
+  type OnlineGender,
 } from "@masar/domain";
 import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import {
@@ -22,12 +23,15 @@ import { saveFormScanAction } from "@/server/online/scan-actions";
 
 export const INITIAL_SCAN_TELEMETRY: LiveFormTelemetry = {
   phase: "ready",
-  primaryAngleDeg: 180,
-  torsoLeanDeg: 0,
-  symmetryTiltDeg: 0,
+  primaryAngleDeg: null,
+  torsoLeanDeg: null,
+  symmetryTiltDeg: null,
   instantSpeedMs: 0,
   repsCompleted: 0,
-  cueAr: "اضغط «تشغيل الكاميرا» أو ارفع مقطعاً قصيراً (10–25 ثانية) لبدء التحليل",
+  cueAr: "اضغط «تشغيل الكاميرا» وسيرشدك المدرب الذكي صوتياً وبصرياً",
+  voiceCueAr: "",
+  depthStatusAr: "بانتظار الكاميرا",
+  postureStatusAr: "بانتظار الكاميرا",
   bodyDetected: false,
 };
 
@@ -54,7 +58,9 @@ export interface FormScanEngineOptions {
   readonly canvasRef: RefObject<HTMLCanvasElement | null>;
   readonly exerciseId: FormScanExerciseId;
   readonly heightCm?: number | undefined;
+  readonly gender: OnlineGender;
   readonly femaleStage: FemaleStage;
+  readonly voiceOn: boolean;
   readonly facingMode: "user" | "environment";
   readonly mirrored: boolean;
   readonly selectedDeviceId: string;
@@ -78,6 +84,7 @@ async function runCameraStart(
   runtime: ScanRuntime,
   set: EngineSetters,
   resetAndStop: () => void,
+  isVoiceOn: () => boolean,
   overrideDeviceId?: string,
   overrideFacing?: "user" | "environment",
 ) {
@@ -93,11 +100,13 @@ async function runCameraStart(
       canvas,
       exerciseId: options.exerciseId,
       heightCm: options.heightCm,
+      gender: options.gender,
       femaleStage: options.femaleStage,
       deviceId: overrideDeviceId ?? (options.selectedDeviceId || undefined),
       facingMode: overrideFacing ?? options.facingMode,
       mirrored: options.mirrored,
       accentRgb: options.accentRgb,
+      isVoiceOn,
       setLoading: set.setEngineLoading,
       onDevices: options.onDevices,
       onActive: () => { set.setCameraActive(true); },
@@ -105,8 +114,13 @@ async function runCameraStart(
       onNoBody: () => {
         set.setTelemetry((prev) => ({
           ...prev,
+          primaryAngleDeg: null,
+          torsoLeanDeg: null,
+          symmetryTiltDeg: null,
+          depthStatusAr: "خارج الكادر",
+          postureStatusAr: "خارج الكادر",
           bodyDetected: false,
-          cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا",
+          cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا عشان أتابعك زين",
         }));
       },
     });
@@ -183,7 +197,9 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
   const [completedReps, setCompletedReps] = useState<readonly FormRepAnalysis[]>([]);
   const [report, setReport] = useState<FormScanReport | null>(null);
   const runtimeRef = useRef<ScanRuntime | null>(null);
+  const voiceRef = useRef(options.voiceOn);
 
+  useEffect(() => { voiceRef.current = options.voiceOn; }, [options.voiceOn]);
   useWakeLock(cameraActive);
   useEffect(() => {
     const videoEl = options.videoRef.current;
@@ -216,7 +232,7 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
     engineLoading, cameraActive, analyzingUpload, uploadProgress, errorMsg, telemetry, completedReps, report,
     resetResults, stopAll,
     startLiveCamera: (deviceId?: string, facing?: "user" | "environment") =>
-      runCameraStart(options, getRuntime(), set, resetAndStop, deviceId, facing),
+      runCameraStart(options, getRuntime(), set, resetAndStop, () => voiceRef.current, deviceId, facing),
     handleVideoFile: (file: File) => runUploadStart(options, getRuntime(), set, resetAndStop, file),
     finishLiveScan: () => {
       const s = getRuntime().session;

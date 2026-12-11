@@ -30,6 +30,15 @@ function OnlineQuickCards() {
         </ButtonLink>
       </div>
       <div className={styles.card}>
+        <h2 className={styles.cardTitle}>مراجعة مسوحات القوام والأداء</h2>
+        <p className={styles.meta}>
+          مراجعة لقطات تقييم الجسم (33 نقطة) وتحليل التمارين 3D وإرسال توجيه المدرب المعتمد مباشرة لحساب المشترك.
+        </p>
+        <ButtonLink href={ADMIN_ROUTES.onlineScans} variant="secondary">
+          فتح لوحة المسوحات
+        </ButtonLink>
+      </div>
+      <div className={styles.card}>
         <h2 className={styles.cardTitle}>مشتركو يلا ستارت</h2>
         <p className={styles.meta}>
           متابعة حالة التفعيل، الاستبيان، الجلسات المكتملة، وتواريخ الانتهاء.

@@ -6,13 +6,13 @@ const SYMMETRY_CUE_MARGIN = 3;
 export function missingBodyCue(exerciseId: FormScanExerciseId): { cueAr: string; voiceCueAr: string } {
   if (exerciseId === "pushup" || exerciseId === "overhead_press") {
     return {
-      cueAr: "ما أشوف ذراعيك وجسمك كامل — ارجع شوي للخلف عشان أتابعك زين",
-      voiceCueAr: "ارجع شوي للخلف عشان أشوف جسمك كامل",
+      cueAr: "ما أشوف ذراعيك وجسمك كامل — ارجع شوي ورا عشان أتابعك زين",
+      voiceCueAr: "ارجع شوي ورا عشان أشوف جسمك كامل",
     };
   }
   return {
-    cueAr: "ما أشوف ركبتيك ورجليك داخل الكاميرا — ارجع خطوتين للخلف عشان أقيّم نزولك صح",
-    voiceCueAr: "ما أشوف ركبتيك، ارجع خطوتين للخلف",
+    cueAr: "ما أشوف ركبتيك ورجليك زين — ارجع خطوتين ورا عشان أقيّم نزولك صح",
+    voiceCueAr: "ما أشوف ركبتيك، ارجع خطوتين ورا",
   };
 }
 
@@ -23,14 +23,14 @@ export function buildLiveCue(
   symmetryTiltDeg: number,
 ): string {
   if (torsoLeanDeg > ex.maxTorsoLeanDeg + TORSO_CUE_MARGIN) {
-    return ex.id === "pushup" ? "شدّ بطنك وظهرك — لا تخلي الحوض ينزل" : "ارفع صدرك للأمام — ظهرك مال شوي";
+    return ex.id === "pushup" ? "شدّ بطنك وظهرك — لا ينزل الحوض" : "ارفع صدرك قدّام — ظهرك مال شوي";
   }
-  if (symmetryTiltDeg > ex.maxSymmetryTiltDeg + SYMMETRY_CUE_MARGIN) return "وازن كتفيك ووركك بالتساوي يا بطل";
-  if (phase === "descending") return "انزل على مهلك وبتحكم — عدّ 1..2..3";
-  if (phase === "bottom") return "أيوه كذا! ادفع فوق بقوة!";
-  if (phase === "ascending") return "اطلع بثبات — ممتاز!";
-  if (phase === "lockout") return "كفو! تكرار بطل — جهّز للي بعده";
-  return `أيوه كذا جسمك واضح زين — ابدأ تمرين ${ex.nameAr}`;
+  if (symmetryTiltDeg > ex.maxSymmetryTiltDeg + SYMMETRY_CUE_MARGIN) return "وازن كتفيك ووركك سوا — ممتاز";
+  if (phase === "descending") return "انزل على مهلك بتحكّم — واحد.. ثنين.. ثلاثة";
+  if (phase === "bottom") return "أيوه كذا! ادفع فوق بقوّة!";
+  if (phase === "ascending") return "اطلع بثبات — يا سلام عليك!";
+  if (phase === "lockout") return "كفو والله! تكرار ممتاز — اللي بعده";
+  return `أيوه كذا جسمك واضح زين — سمّ بالله وابدأ تمرين ${ex.nameAr}`;
 }
 
 export function buildCoachStatusLabels(

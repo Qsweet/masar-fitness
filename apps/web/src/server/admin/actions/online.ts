@@ -7,7 +7,8 @@ import { z } from "zod";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { programSchema } from "@/features/online/model";
 import { getDb } from "@/server/db";
-import { sealText, supportCasePurpose } from "@/server/online/vault";
+import { readAnswers, readExtendedProfile } from "@/server/online/portal";
+import { protect, sealText, supportCasePurpose } from "@/server/online/vault";
 import { requireStaff } from "../guard";
 
 const ACCESS_MIN_DAYS = 7;
@@ -17,7 +18,15 @@ const WATER_MAX = 24;
 const PROTEIN_MIN = 40;
 const PROTEIN_MAX = 350;
 const REPLY_MAX_LEN = 1500;
+const SCAN_NOTE_MAX_LEN = 600;
+const COACH_NAME_MAX_LEN = 80;
 const CONTENT_JSON_MAX_BYTES = 100_000;
+
+const scanReviewSchema = z.object({
+  orderId: z.uuid(),
+  noteAr: z.string().trim().min(1).max(SCAN_NOTE_MAX_LEN),
+  coachName: z.string().trim().min(1).max(COACH_NAME_MAX_LEN).default("مدرب مسار المعتمد"),
+});
 
 const replySchema = z.object({
   caseId: z.uuid(),
@@ -162,4 +171,87 @@ export async function updateDigitalOfferContentAction(formData: FormData): Promi
   revalidatePath("/online/workout");
   revalidatePath("/online/plan");
   redirect(`${ADMIN_ROUTES.onlinePrograms}?saved=1`);
+}
+
+async function persistCoachScanReview(args: {
+  readonly clubId: string;
+  readonly staffId: string;
+  readonly orderId: string;
+  readonly profile: unknown;
+  readonly profileRevision: number;
+  readonly noteAr: string;
+  readonly coachName: string;
+}): Promise<boolean> {
+  const now = new Date();
+  const answers = readAnswers(args.orderId, args.profile);
+  const meta = readExtendedProfile(args.orderId, args.profile);
+  const nextMeta = {
+    ...meta,
+    coachScanReview: {
+      noteAr: args.noteAr,
+      reviewedByName: args.coachName,
+      reviewedAtIso: now.toISOString(),
+    },
+  };
+  return getDb().$transaction(async (tx) => {
+    const res = await tx.digitalEnrollment.updateMany({
+      where: { orderId: args.orderId, profileRevision: args.profileRevision },
+      data: {
+        profile: protect({ ...nextMeta, ...answers }, `profile:${args.orderId}`),
+        profileRevision: { increment: 1 },
+      },
+    });
+    if (res.count === 0) return false;
+    await tx.auditLog.create({
+      data: {
+        clubId: args.clubId,
+        entityType: "digital_enrollment",
+        entityId: args.orderId,
+        action: "online.scan.reviewed",
+        actor: staffActor(args.staffId),
+        data: { staffId: args.staffId, coachName: args.coachName },
+        createdAt: now,
+      },
+    });
+    return true;
+  });
+}
+
+/**
+ * حفظ ملاحظة ومراجعة المدرب المعتمد على مسوحات القوام والأداء (33 نقطة) داخل الخزنة المشفرة للمشترك.
+ */
+export async function saveCoachScanReviewAction(formData: FormData): Promise<void> {
+  const { staff } = await requireStaff("catalog.write");
+  const rawCoachName = readStr(formData, "coachName").trim();
+  const parsed = scanReviewSchema.safeParse({
+    orderId: readStr(formData, "orderId"),
+    noteAr: readStr(formData, "noteAr"),
+    coachName: rawCoachName.length > 0 ? rawCoachName : "مدرب مسار المعتمد",
+  });
+  if (!parsed.success) redirect(`${ADMIN_ROUTES.onlineScans}?error=invalid`);
+
+  const existing = await getDb().digitalEnrollment.findFirst({
+    where: {
+      orderId: parsed.data.orderId,
+      offer: { version: { product: { clubId: staff.clubId } } },
+    },
+    select: { orderId: true, profile: true, profileRevision: true },
+  });
+  if (existing === null) redirect(`${ADMIN_ROUTES.onlineScans}?error=not_found`);
+
+  const updated = await persistCoachScanReview({
+    clubId: staff.clubId,
+    staffId: staff.id,
+    orderId: existing.orderId,
+    profile: existing.profile,
+    profileRevision: existing.profileRevision,
+    noteAr: parsed.data.noteAr,
+    coachName: parsed.data.coachName,
+  });
+  if (!updated) redirect(`${ADMIN_ROUTES.onlineScans}?error=conflict`);
+
+  revalidatePath(ADMIN_ROUTES.onlineScans);
+  revalidatePath("/online/week");
+  revalidatePath("/online/scan");
+  redirect(`${ADMIN_ROUTES.onlineScans}?saved=1`);
 }

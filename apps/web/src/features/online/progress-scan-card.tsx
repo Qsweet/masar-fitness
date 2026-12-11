@@ -1,5 +1,10 @@
 import Link from "next/link";
-import type { ExtendedProfileMeta, SavedBodyScan, SavedFormScan } from "@/server/online/portal";
+import type {
+  CoachScanReview,
+  ExtendedProfileMeta,
+  SavedBodyScan,
+  SavedFormScan,
+} from "@/server/online/portal";
 import styles from "./progress-cockpit.module.css";
 
 const ISO_DATE_LEN = 10;
@@ -79,6 +84,17 @@ function ScanMetricsGrid({
   );
 }
 
+function CoachReviewBanner({ review }: { readonly review: CoachScanReview }) {
+  return (
+    <div className={styles.statCard} role="note" aria-label="توجيه المدرب المعتمد على تقييمك">
+      <span className={styles.statLabel}>
+        ✓ مراجعة المدرب المعتمد ({review.reviewedByName}) · {formatShortDate(review.reviewedAtIso)}
+      </span>
+      <p className={styles.sectionSub}>{review.noteAr}</p>
+    </div>
+  );
+}
+
 export function ProgressScanCard({ meta }: { readonly meta: ExtendedProfileMeta }) {
   const hasAny = meta.bodyScanBaseline !== undefined || meta.lastFormScan !== undefined;
   return (
@@ -87,7 +103,8 @@ export function ProgressScanCard({ meta }: { readonly meta: ExtendedProfileMeta 
         <div>
           <h2 className={styles.sectionTitle}>تطور القوام والتناسق والأداء (33 نقطة)</h2>
           <p className={styles.sectionSub}>
-            مقارنة خط الأساس (اليوم 1) مع أحدث تقييم بالكاميرا — محفوظة ومشفّرة داخل حسابك.
+            مقارنة خط الأساس (اليوم 1) مع أحدث تقييم بالكاميرا — محفوظة ومشفّرة داخل حسابك بإشراف
+            مدربين معتمدين.
           </p>
         </div>
         <Link className="mo-secondary" href="/online/scan">
@@ -102,6 +119,7 @@ export function ProgressScanCard({ meta }: { readonly meta: ExtendedProfileMeta 
           الذكي (دقيقتان) لبدء المقارنة بين اليوم 1 واليوم 42.
         </p>
       )}
+      {meta.coachScanReview && <CoachReviewBanner review={meta.coachScanReview} />}
     </section>
   );
 }

@@ -1,6 +1,12 @@
 import "server-only";
 import { programSchema, type Program } from "@/features/online/model";
 import { getDb } from "@/server/db";
+import {
+  readExtendedProfile,
+  type CoachScanReview,
+  type SavedBodyScan,
+  type SavedFormScan,
+} from "@/server/online/portal";
 import { revealText, supportCasePurpose } from "@/server/online/vault";
 
 const MAX_LIST_ROWS = 100;
@@ -188,4 +194,56 @@ export async function listAdminDigitalEnrollments(clubId: string): Promise<Admin
       loggedSets: row._count.workoutSets,
     };
   });
+}
+
+export interface AdminMemberScanRow {
+  readonly orderId: string;
+  readonly subscriberEmail: string;
+  readonly programNameAr: string;
+  readonly gender: "male" | "female" | undefined;
+  readonly femaleStage: "standard" | "pregnant" | "postpartum_nursing" | undefined;
+  readonly bodyScanBaseline: SavedBodyScan | undefined;
+  readonly bodyScanLatest: SavedBodyScan | undefined;
+  readonly lastFormScan: SavedFormScan | undefined;
+  readonly coachScanReview: CoachScanReview | undefined;
+}
+
+/** لوحة مراجعة مسوحات القوام (33 نقطة) وتحليل التمارين 3D للمشتركين بإشراف المدرب المعتمد. */
+export async function listAdminMemberScans(clubId: string): Promise<AdminMemberScanRow[]> {
+  const rows = await getDb().digitalEnrollment.findMany({
+    where: {
+      offer: { version: { product: { clubId } } },
+      profileRevision: { gt: 0 },
+    },
+    select: {
+      orderId: true,
+      email: true,
+      profile: true,
+      offer: { select: { version: { select: { product: { select: { nameAr: true } } } } } },
+    },
+    orderBy: [{ profileRevision: "desc" }, { termsAcceptedAt: "desc" }],
+    take: MAX_LIST_ROWS,
+  });
+
+  const result: AdminMemberScanRow[] = [];
+  for (const row of rows) {
+    const meta = readExtendedProfile(row.orderId, row.profile);
+    const hasScan =
+      meta.bodyScanBaseline !== undefined ||
+      meta.bodyScanLatest !== undefined ||
+      meta.lastFormScan !== undefined;
+    if (!hasScan) continue;
+    result.push({
+      orderId: row.orderId,
+      subscriberEmail: maskEmail(row.email),
+      programNameAr: row.offer.version.product.nameAr,
+      gender: meta.gender,
+      femaleStage: meta.femaleStage,
+      bodyScanBaseline: meta.bodyScanBaseline,
+      bodyScanLatest: meta.bodyScanLatest,
+      lastFormScan: meta.lastFormScan,
+      coachScanReview: meta.coachScanReview,
+    });
+  }
+  return result;
 }

@@ -50,6 +50,7 @@ export const ADMIN_ROUTES = {
   onlinePrograms: `${ADMIN_PATH}/online/programs`,
   onlineCases: `${ADMIN_PATH}/online/cases`,
   onlineEnrollments: `${ADMIN_PATH}/online/enrollments`,
+  onlineScans: `${ADMIN_PATH}/online/scans`,
   partners: `${ADMIN_PATH}/partners`,
 } as const;
 

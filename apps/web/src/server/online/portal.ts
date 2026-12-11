@@ -22,6 +22,8 @@ const MAX_SCAN_SCORE = 100;
 const MAX_SCAN_TEXT = 120;
 const MAX_SCAN_RATIO = 4;
 const MAX_SCAN_REPS = 200;
+const MAX_COACH_NOTE = 600;
+const MAX_COACH_NAME = 80;
 
 export const savedBodyScanSchema = z.object({
   overallScore: z.number().min(0).max(MAX_SCAN_SCORE),
@@ -39,8 +41,15 @@ export const savedFormScanSchema = z.object({
   capturedAtIso: z.string().min(1).max(MAX_SCAN_TEXT),
 });
 
+export const coachScanReviewSchema = z.object({
+  noteAr: z.string().min(1).max(MAX_COACH_NOTE),
+  reviewedByName: z.string().min(1).max(MAX_COACH_NAME),
+  reviewedAtIso: z.string().min(1).max(MAX_SCAN_TEXT),
+});
+
 export type SavedBodyScan = z.infer<typeof savedBodyScanSchema>;
 export type SavedFormScan = z.infer<typeof savedFormScanSchema>;
+export type CoachScanReview = z.infer<typeof coachScanReviewSchema>;
 
 const extendedProfileSchema = z
   .object({
@@ -54,6 +63,7 @@ const extendedProfileSchema = z
     bodyScanBaseline: savedBodyScanSchema.optional(),
     bodyScanLatest: savedBodyScanSchema.optional(),
     lastFormScan: savedFormScanSchema.optional(),
+    coachScanReview: coachScanReviewSchema.optional(),
   })
   .loose();
 
@@ -68,6 +78,7 @@ export interface ExtendedProfileMeta {
   readonly bodyScanBaseline?: SavedBodyScan | undefined;
   readonly bodyScanLatest?: SavedBodyScan | undefined;
   readonly lastFormScan?: SavedFormScan | undefined;
+  readonly coachScanReview?: CoachScanReview | undefined;
 }
 
 export function hasSurveyConsent(answers: Answers): boolean {
@@ -90,6 +101,7 @@ export function readExtendedProfile(orderId: string, profile: unknown): Extended
           bodyScanBaseline: parsed.data.bodyScanBaseline,
           bodyScanLatest: parsed.data.bodyScanLatest,
           lastFormScan: parsed.data.lastFormScan,
+          coachScanReview: parsed.data.coachScanReview,
         }
       : {};
   } catch {

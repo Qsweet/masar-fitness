@@ -115,17 +115,17 @@ function checkDistanceAndVisibility(landmarks: readonly PosePoint[]): FramingChe
     return {
       ready: false,
       code: "step_back",
-      cueAr: "ابتعد خطوة للخلف حتى تظهر القدمان والرأس بالكامل",
-      voiceAr: "ابتعد خطوة للخلف حتى يظهر كامل جسمك",
+      cueAr: "ارجع خطوة ورا عشان تبين رجليك ورأسك بالكامل",
+      voiceAr: "ارجع خطوة ورا عشان يبين جسمك كامل",
     };
   }
   const lowestAnkleY = Math.max(lAnkle.y, rAnkle.y);
   const bodySpan = lowestAnkleY - nose.y;
   if (nose.y < MARGIN_TOP || lowestAnkleY > MARGIN_BOTTOM || bodySpan > MAX_BODY_SPAN) {
-    return { ready: false, code: "step_back", cueAr: "أنت قريب جداً — ابتعد خطوة للخلف", voiceAr: "ابتعد قليلاً للخلف" };
+    return { ready: false, code: "step_back", cueAr: "قريب شوي — ارجع خطوة ورا", voiceAr: "قريب شوي، ارجع خطوة ورا" };
   }
   if (bodySpan < MIN_BODY_SPAN) {
-    return { ready: false, code: "step_closer", cueAr: "أنت بعيد قليلاً — اقترب خطوة نحو الكاميرا", voiceAr: "اقترب خطوة نحو الكاميرا" };
+    return { ready: false, code: "step_closer", cueAr: "بعيد شوي — قرّب خطوة للكاميرا", voiceAr: "بعيد شوي، قرّب خطوة للكاميرا" };
   }
   return null;
 }
@@ -136,7 +136,12 @@ export function evaluateBodyFraming(
   mirrored: boolean,
 ): FramingCheckResult {
   if (!landmarks || landmarks.length < MIN_LANDMARKS) {
-    return { ready: false, code: "no_body", cueAr: "قف أمام الكاميرا بحيث يظهر جسمك بالكامل", voiceAr: "قف أمام الكاميرا ليظهر كامل جسمك" };
+    return {
+      ready: false,
+      code: "no_body",
+      cueAr: "أرحب! أوقف قدام الكاميرا عشان أشوف جسمك كامل",
+      voiceAr: "أرحب! أوقف قدام الكاميرا عشان أشوف جسمك كامل",
+    };
   }
   const distanceIssue = checkDistanceAndVisibility(landmarks);
   if (distanceIssue) return distanceIssue;
@@ -147,17 +152,22 @@ export function evaluateBodyFraming(
   if (Math.abs(offset) > CENTER_TOLERANCE) {
     const moveRight = mirrored ? offset > 0 : offset < 0;
     return moveRight
-      ? { ready: false, code: "move_right", cueAr: "تحرك خطوة صغيرة لليمين لتتوسط الإطار", voiceAr: "تحرك قليلاً لليمين" }
-      : { ready: false, code: "move_left", cueAr: "تحرك خطوة صغيرة لليسار لتتوسط الإطار", voiceAr: "تحرك قليلاً لليسار" };
+      ? { ready: false, code: "move_right", cueAr: "امشِ شوي لليمين عشان تتوسّط الكادر", voiceAr: "امشِ شوي لليمين" }
+      : { ready: false, code: "move_left", cueAr: "امشِ شوي لليسار عشان تتوسّط الكادر", voiceAr: "امشِ شوي لليسار" };
   }
   if (view === "side" && Math.abs(lSh.x - rSh.x) > SIDE_SHOULDER_WIDTH_MAX) {
-    return { ready: false, code: "turn_sideways", cueAr: "استدر بزاوية جانبية 90 درجة لقياس استقامة الظهر والرقبة", voiceAr: "استدر بزاوية جانبية كاملة" };
+    return {
+      ready: false,
+      code: "turn_sideways",
+      cueAr: "لفّ على جنبك 90 درجة عشان أشوف استقامة ظهرك ورقبتك",
+      voiceAr: "لفّ على جنبك تسعين درجة عشان أشوف ظهرك",
+    };
   }
   return {
     ready: true,
     code: "hold_still",
-    cueAr: view === "front" ? "ممتاز! اثبت مكانك للالتقاط الأمامي..." : "ممتاز! اثبت مكانك للالتقاط الجانبي...",
-    voiceAr: "ممتاز، اثبت مكانك",
+    cueAr: view === "front" ? "يا سلام عليك! اثبت شوي للّقطة الأمامية..." : "يا سلام عليك! اثبت شوي للّقطة الجانبية...",
+    voiceAr: "يا سلام عليك، اثبت شوي كذا",
   };
 }
 

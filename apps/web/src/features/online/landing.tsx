@@ -16,6 +16,7 @@ import { DEFAULT_DAYS, getGenderSpec, getGoalsForGender } from "./yalla-start-la
 import { LandingHero } from "./landing-hero";
 import { Journey, Subscribe, type LandingOfferProps } from "./landing-journey";
 import { LandingProof } from "./landing-proof";
+import { LandingVisionShowcase } from "./landing-vision-showcase";
 import type { Program } from "./model";
 
 export interface ProgramLandingProps extends LandingOfferProps {
@@ -242,6 +243,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
         onAge={setAgeBracket} onActivity={setDailyActivity} onFemaleStage={setFemaleStage}
         offerHref={personalizedHref}
       />
+      <LandingVisionShowcase gender={gender} offerHref={personalizedHref} />
       <Studio session={props.firstSession} />
       <Journey />
       <LandingProof gender={gender} priceLabel={props.priceLabel} offerHref={personalizedHref} />

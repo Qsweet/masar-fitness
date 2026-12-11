@@ -10,6 +10,7 @@ import { BrandSignature } from "./brand";
 const tabs = [
   ["today", "اليوم"],
   ["workout", "التمرين"],
+  ["scan", "محلل الأداء"],
   ["plan", "خطتي والمدرب"],
   ["week", "تقدمي"],
   ["account", "حسابي"],

@@ -102,6 +102,32 @@ export {
   isDigitalEnrollmentActive,
   type DigitalEnrollmentAccessFacts,
 } from "./online/enrollment-state";
+export {
+  FORM_SCAN_EXERCISES,
+  FORM_SCAN_EXERCISE_IDS,
+  POSE_LANDMARK,
+  POSE_SKELETON_CONNECTIONS,
+  createFormScanSession,
+  finalizeFormScan,
+  getFormExerciseSpec,
+  horizontalTiltDeg,
+  jointAngleDeg,
+  processFormFrame,
+  verticalTiltDeg,
+  type FormCheckItem,
+  type FormCheckStatus,
+  type FormExerciseSpec,
+  type FormRepAnalysis,
+  type FormScanExerciseId,
+  type FormScanPhase,
+  type FormScanReport,
+  type FormScanSessionOptions,
+  type FormScanSessionState,
+  type FormStrengthItem,
+  type FormWavePoint,
+  type LiveFormTelemetry,
+  type PosePoint,
+} from "./online/form-scan";
 export * from "./backup";
 export * from "./overview";
 export * from "./tracking";

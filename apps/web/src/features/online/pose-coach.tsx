@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Icon } from "@/components/ui/icon";
 import styles from "./pose-coach.module.css";
@@ -88,6 +89,9 @@ function PoseControls({
       <button type="button" className="mo-secondary" onClick={onToggleCamera}>
         {cameraOn ? "إغلاق كاميرا المحاذاة" : "كاميرا المحاذاة المحلية"}
       </button>
+      <Link className="mo-primary" href="/online/scan">
+        محلل الأداء الذكي (33 نقطة) ←
+      </Link>
     </div>
   );
 }

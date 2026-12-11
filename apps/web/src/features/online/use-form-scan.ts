@@ -1,0 +1,206 @@
+"use client";
+
+import {
+  finalizeFormScan,
+  type FemaleStage,
+  type FormRepAnalysis,
+  type FormScanExerciseId,
+  type FormScanReport,
+  type LiveFormTelemetry,
+} from "@masar/domain";
+import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import {
+  createScanRuntime,
+  disposeScanRuntime,
+  startCameraSession,
+  startUploadSession,
+  stopScanRuntime,
+  type ScanRuntime,
+} from "./form-scan-loops";
+import type { VideoInputDevice } from "./form-scan-vision";
+
+export const INITIAL_SCAN_TELEMETRY: LiveFormTelemetry = {
+  phase: "ready",
+  primaryAngleDeg: 180,
+  torsoLeanDeg: 0,
+  symmetryTiltDeg: 0,
+  instantSpeedMs: 0,
+  repsCompleted: 0,
+  cueAr: "اضغط «تشغيل الكاميرا» أو ارفع مقطعاً قصيراً (10–25 ثانية) لبدء التحليل",
+  bodyDetected: false,
+};
+
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !("wakeLock" in navigator)) return;
+    let sentinel: WakeLockSentinel | null = null;
+    void navigator.wakeLock
+      .request("screen")
+      .then((lock) => {
+        sentinel = lock;
+      })
+      .catch(() => {
+        // ignore unsupported wake lock
+      });
+    return () => {
+      void sentinel?.release();
+    };
+  }, [active]);
+}
+
+export interface FormScanEngineOptions {
+  readonly videoRef: RefObject<HTMLVideoElement | null>;
+  readonly canvasRef: RefObject<HTMLCanvasElement | null>;
+  readonly exerciseId: FormScanExerciseId;
+  readonly heightCm?: number | undefined;
+  readonly femaleStage: FemaleStage;
+  readonly facingMode: "user" | "environment";
+  readonly mirrored: boolean;
+  readonly selectedDeviceId: string;
+  readonly accentRgb: string;
+  readonly onDevices: (list: VideoInputDevice[], activeId?: string) => void;
+}
+
+interface EngineSetters {
+  setEngineLoading: Dispatch<SetStateAction<boolean>>;
+  setCameraActive: Dispatch<SetStateAction<boolean>>;
+  setAnalyzingUpload: Dispatch<SetStateAction<boolean>>;
+  setUploadProgress: Dispatch<SetStateAction<number>>;
+  setErrorMsg: Dispatch<SetStateAction<string | null>>;
+  setTelemetry: Dispatch<SetStateAction<LiveFormTelemetry>>;
+  setCompletedReps: Dispatch<SetStateAction<readonly FormRepAnalysis[]>>;
+  setReport: Dispatch<SetStateAction<FormScanReport | null>>;
+}
+
+async function runCameraStart(
+  options: FormScanEngineOptions,
+  runtime: ScanRuntime,
+  set: EngineSetters,
+  resetAndStop: () => void,
+  overrideDeviceId?: string,
+  overrideFacing?: "user" | "environment",
+) {
+  const video = options.videoRef.current;
+  const canvas = options.canvasRef.current;
+  if (!video || !canvas) return;
+  set.setErrorMsg(null);
+  resetAndStop();
+  try {
+    await startCameraSession({
+      runtime,
+      video,
+      canvas,
+      exerciseId: options.exerciseId,
+      heightCm: options.heightCm,
+      femaleStage: options.femaleStage,
+      deviceId: overrideDeviceId ?? (options.selectedDeviceId || undefined),
+      facingMode: overrideFacing ?? options.facingMode,
+      mirrored: options.mirrored,
+      accentRgb: options.accentRgb,
+      setLoading: set.setEngineLoading,
+      onDevices: options.onDevices,
+      onActive: () => { set.setCameraActive(true); },
+      onFrame: (next, reps) => { set.setTelemetry(next); set.setCompletedReps(reps); },
+      onNoBody: () => {
+        set.setTelemetry((prev) => ({
+          ...prev,
+          bodyDetected: false,
+          cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا",
+        }));
+      },
+    });
+  } catch {
+    set.setErrorMsg(
+      "تعذّر فتح الكاميرا — تأكد من منح صلاحية الكاميرا في المتصفح (جوال، لابتوب، أو كاميرا USB) أو استخدم وضع «تحليل فيديو مسجل».",
+    );
+    resetAndStop();
+  }
+}
+
+async function runUploadStart(
+  options: FormScanEngineOptions,
+  runtime: ScanRuntime,
+  set: EngineSetters,
+  resetAndStop: () => void,
+  file: File,
+) {
+  const video = options.videoRef.current;
+  const canvas = options.canvasRef.current;
+  if (!video || !canvas) return;
+  set.setErrorMsg(null);
+  resetAndStop();
+  set.setUploadProgress(0);
+  try {
+    await startUploadSession({
+      runtime,
+      video,
+      canvas,
+      file,
+      exerciseId: options.exerciseId,
+      heightCm: options.heightCm,
+      femaleStage: options.femaleStage,
+      accentRgb: options.accentRgb,
+      setLoading: set.setEngineLoading,
+      onAnalyzing: () => { set.setAnalyzingUpload(true); },
+      onFrame: (next, reps) => { set.setTelemetry(next); set.setCompletedReps(reps); },
+      onProgress: set.setUploadProgress,
+      onDone: (finalReport) => { set.setAnalyzingUpload(false); set.setReport(finalReport); },
+    });
+  } catch {
+    set.setErrorMsg("تعذّر قراءة ملف الفيديو — جرّب مقطع MP4 أو WebM قصير (10–30 ثانية).");
+    resetAndStop();
+  }
+}
+
+export function useFormScanEngine(options: FormScanEngineOptions) {
+  const [engineLoading, setEngineLoading] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [analyzingUpload, setAnalyzingUpload] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [telemetry, setTelemetry] = useState<LiveFormTelemetry>(INITIAL_SCAN_TELEMETRY);
+  const [completedReps, setCompletedReps] = useState<readonly FormRepAnalysis[]>([]);
+  const [report, setReport] = useState<FormScanReport | null>(null);
+  const runtimeRef = useRef<ScanRuntime | null>(null);
+
+  useWakeLock(cameraActive);
+  useEffect(() => {
+    const videoEl = options.videoRef.current;
+    return () => {
+      if (runtimeRef.current) disposeScanRuntime(runtimeRef.current, videoEl);
+    };
+  }, [options.videoRef]);
+
+  const set: EngineSetters = {
+    setEngineLoading, setCameraActive, setAnalyzingUpload, setUploadProgress,
+    setErrorMsg, setTelemetry, setCompletedReps, setReport,
+  };
+  const getRuntime = () => {
+    runtimeRef.current ??= createScanRuntime();
+    return runtimeRef.current;
+  };
+  const stopAll = () => {
+    stopScanRuntime(getRuntime(), options.videoRef.current);
+    setCameraActive(false);
+    setAnalyzingUpload(false);
+  };
+  const resetResults = () => {
+    setReport(null);
+    setCompletedReps([]);
+    setTelemetry(INITIAL_SCAN_TELEMETRY);
+  };
+  const resetAndStop = () => { resetResults(); stopAll(); };
+
+  return {
+    engineLoading, cameraActive, analyzingUpload, uploadProgress, errorMsg, telemetry, completedReps, report,
+    resetResults, stopAll,
+    startLiveCamera: (deviceId?: string, facing?: "user" | "environment") =>
+      runCameraStart(options, getRuntime(), set, resetAndStop, deviceId, facing),
+    handleVideoFile: (file: File) => runUploadStart(options, getRuntime(), set, resetAndStop, file),
+    finishLiveScan: () => {
+      const s = getRuntime().session;
+      stopAll();
+      if (s) setReport(finalizeFormScan(s));
+    },
+  };
+}

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Activation } from "@/features/online/activation";
 import { Card, Notice, OnlineFrame } from "@/features/online/frame";
 import { Account } from "@/features/online/account";
+import { FormScanCockpit } from "@/features/online/form-scan-cockpit";
 import { Today, Workout } from "@/features/online/member";
 import { PlanCockpit } from "@/features/online/plan-cockpit";
 import { ProgressCockpit } from "@/features/online/progress-cockpit";
@@ -67,11 +68,13 @@ function publicView(
   }
 }
 
-async function memberView(screen: string, preview: boolean, alternate: boolean) {
-  if (screen === "meals") redirect("/online/plan");
-  if (!["today", "workout", "plan", "week", "account"].includes(screen)) notFound();
-  const portal = await readPortal();
-  const completedCount = portal.activity.filter((row) => row.completedAt !== null).length;
+async function renderCoreMemberScreen(
+  screen: string,
+  portal: Awaited<ReturnType<typeof readPortal>>,
+  preview: boolean,
+  alternate: boolean,
+  completedCount: number,
+) {
   if (screen === "today") {
     const [twin, engagement, perks] = await Promise.all([
       readDigitalTwin(portal.enrollment.orderId),
@@ -98,8 +101,27 @@ async function memberView(screen: string, preview: boolean, alternate: boolean) 
     const engagement = await readEngagementSnapshot(portal.enrollment.orderId, completedCount);
     return <PlanCockpit portal={portal} alternate={alternate} engagement={engagement} />;
   }
-  if (screen === "week") return <ProgressCockpit portal={portal} />;
-  return <Account portal={portal} preview={preview} />;
+  return screen === "week" ? (
+    <ProgressCockpit portal={portal} />
+  ) : (
+    <Account portal={portal} preview={preview} />
+  );
+}
+
+async function memberView(screen: string, preview: boolean, alternate: boolean) {
+  if (screen === "meals") redirect("/online/plan");
+  if (!["today", "workout", "scan", "plan", "week", "account"].includes(screen)) notFound();
+  const portal = await readPortal();
+  if (screen === "scan") {
+    return (
+      <FormScanCockpit
+        gender={portal.meta.gender ?? "male"}
+        femaleStage={portal.meta.femaleStage ?? "standard"}
+      />
+    );
+  }
+  const completedCount = portal.activity.filter((row) => row.completedAt !== null).length;
+  return renderCoreMemberScreen(screen, portal, preview, alternate, completedCount);
 }
 
 function buildQuerySuffix(search: Awaited<Params["searchParams"]>): string {

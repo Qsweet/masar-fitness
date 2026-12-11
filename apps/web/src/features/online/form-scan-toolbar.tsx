@@ -56,6 +56,7 @@ export interface ScanToolbarProps {
   readonly facingMode: "user" | "environment";
   readonly mirrored: boolean;
   readonly voiceOn: boolean;
+  readonly ghostOn: boolean;
   readonly devices: readonly VideoInputDevice[];
   readonly selectedDeviceId: string;
   readonly onStartCamera: () => void;
@@ -63,6 +64,7 @@ export interface ScanToolbarProps {
   readonly onSwitchFacing: () => void;
   readonly onToggleMirror: () => void;
   readonly onToggleVoice: () => void;
+  readonly onToggleGhost: () => void;
   readonly onSelectDevice: (deviceId: string) => void;
   readonly onPickVideoFile: (file: File) => void;
 }
@@ -95,6 +97,11 @@ function CameraDeviceSelect({
   );
 }
 
+function primaryCameraLabel(cameraActive: boolean, engineLoading: boolean): string {
+  if (cameraActive) return "إنهاء الجولة وعرض التقرير";
+  return engineLoading ? "جارٍ تحميل المحرك..." : "تشغيل الكاميرا وبدء التحليل";
+}
+
 export function ScanToolbar(props: ScanToolbarProps) {
   if (props.mode === "upload") {
     return (
@@ -105,12 +112,6 @@ export function ScanToolbar(props: ScanToolbarProps) {
       />
     );
   }
-  const primaryLabel = props.cameraActive
-    ? "إنهاء الجولة وعرض التقرير"
-    : props.engineLoading
-      ? "جارٍ تحميل المحرك..."
-      : "تشغيل الكاميرا وبدء التحليل";
-
   return (
     <div className={styles.toolbar}>
       <button
@@ -119,10 +120,13 @@ export function ScanToolbar(props: ScanToolbarProps) {
         disabled={!props.cameraActive && props.engineLoading}
         onClick={props.cameraActive ? props.onFinishCamera : props.onStartCamera}
       >
-        {primaryLabel}
+        {primaryCameraLabel(props.cameraActive, props.engineLoading)}
       </button>
       <button type="button" className="mo-secondary" onClick={props.onToggleVoice}>
         {props.voiceOn ? "صوت المدرب: مفعّل 🔊" : "صوت المدرب: مكتوم 🔇"}
+      </button>
+      <button type="button" className="mo-secondary" onClick={props.onToggleGhost}>
+        {props.ghostOn ? "الشبح الذهبي 3-1-1: مفعّل ✨" : "الشبح الذهبي: متوقف"}
       </button>
       <button type="button" className="mo-secondary" onClick={props.onSwitchFacing}>
         {props.facingMode === "user" ? "الكاميرا الخلفية" : "الكاميرا الأمامية"}

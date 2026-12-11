@@ -98,6 +98,7 @@ export function runCameraLoop(params: {
   detector: PoseDetectorHandle;
   mirrorNow: boolean;
   accentRgb: string;
+  isGhostOn: () => boolean;
   onFrame: (next: LiveFormTelemetry, reps: readonly FormRepAnalysis[]) => void;
   onNoBody: () => void;
 }) {
@@ -116,6 +117,8 @@ export function runCameraLoop(params: {
       drawPoseOverlay(canvas, video, detected?.landmarks ?? null, {
         mirrored: params.mirrorNow,
         accentRgb: params.accentRgb,
+        showGhost: params.isGhostOn(),
+        ghostTimeMs: monoTs,
       });
       if (detected) {
         const prevReps = s.reps.length;
@@ -180,6 +183,7 @@ export async function startCameraSession(params: {
   mirrored: boolean;
   accentRgb: string;
   isVoiceOn: () => boolean;
+  isGhostOn: () => boolean;
   setLoading: (v: boolean) => void;
   onDevices: (list: VideoInputDevice[], activeId?: string) => void;
   onActive: () => void;
@@ -222,6 +226,7 @@ export async function startCameraSession(params: {
     detector,
     mirrorNow: params.facingMode === "user" && params.mirrored,
     accentRgb: params.accentRgb,
+    isGhostOn: params.isGhostOn,
     onFrame: params.onFrame,
     onNoBody: params.onNoBody,
   });

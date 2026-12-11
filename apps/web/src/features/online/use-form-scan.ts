@@ -61,6 +61,7 @@ export interface FormScanEngineOptions {
   readonly gender: OnlineGender;
   readonly femaleStage: FemaleStage;
   readonly voiceOn: boolean;
+  readonly ghostOn: boolean;
   readonly facingMode: "user" | "environment";
   readonly mirrored: boolean;
   readonly selectedDeviceId: string;
@@ -80,61 +81,39 @@ interface EngineSetters {
 }
 
 async function runCameraStart(
-  options: FormScanEngineOptions,
-  runtime: ScanRuntime,
-  set: EngineSetters,
-  resetAndStop: () => void,
-  isVoiceOn: () => boolean,
-  overrideDeviceId?: string,
-  overrideFacing?: "user" | "environment",
+  options: FormScanEngineOptions, runtime: ScanRuntime, set: EngineSetters,
+  resetAndStop: () => void, isVoiceOn: () => boolean, isGhostOn: () => boolean,
+  overrideDeviceId?: string, overrideFacing?: "user" | "environment",
 ) {
   const video = options.videoRef.current;
   const canvas = options.canvasRef.current;
   if (!video || !canvas) return;
-  set.setErrorMsg(null);
-  resetAndStop();
+  set.setErrorMsg(null); resetAndStop();
   try {
     await startCameraSession({
-      runtime,
-      video,
-      canvas,
-      exerciseId: options.exerciseId,
-      heightCm: options.heightCm,
-      gender: options.gender,
-      femaleStage: options.femaleStage,
+      runtime, video, canvas, exerciseId: options.exerciseId, heightCm: options.heightCm,
+      gender: options.gender, femaleStage: options.femaleStage,
       deviceId: overrideDeviceId ?? (options.selectedDeviceId || undefined),
-      facingMode: overrideFacing ?? options.facingMode,
-      mirrored: options.mirrored,
-      accentRgb: options.accentRgb,
-      isVoiceOn,
-      setLoading: set.setEngineLoading,
-      onDevices: options.onDevices,
+      facingMode: overrideFacing ?? options.facingMode, mirrored: options.mirrored,
+      accentRgb: options.accentRgb, isVoiceOn, isGhostOn,
+      setLoading: set.setEngineLoading, onDevices: options.onDevices,
       onActive: () => { set.setCameraActive(true); },
       onFrame: (next, reps) => { set.setTelemetry(next); set.setCompletedReps(reps); },
       onNoBody: () => {
         set.setTelemetry((prev) => ({
-          ...prev,
-          primaryAngleDeg: null,
-          torsoLeanDeg: null,
-          symmetryTiltDeg: null,
-          depthStatusAr: "خارج الكادر",
-          postureStatusAr: "خارج الكادر",
-          bodyDetected: false,
-          cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا عشان أتابعك زين",
+          ...prev, primaryAngleDeg: null, torsoLeanDeg: null, symmetryTiltDeg: null,
+          depthStatusAr: "خارج الكادر", postureStatusAr: "خارج الكادر",
+          bodyDetected: false, cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا عشان أتابعك زين",
         }));
       },
     });
   } catch (err) {
     const isVisionFail = err instanceof Error && err.message === "VISION_ENGINE_LOAD_FAILED";
     if (isVisionFail) {
-      set.setErrorMsg(
-        "الكاميرا متصلة، لكن تعذّر تحميل محرك الذكاء الاصطناعي (33 نقطة) — تأكد من اتصال الإنترنت ثم أعد المحاولة.",
-      );
+      set.setErrorMsg("الكاميرا متصلة، لكن تعذّر تحميل محرك الذكاء الاصطناعي (33 نقطة) — تأكد من اتصال الإنترنت ثم أعد المحاولة.");
       return;
     }
-    set.setErrorMsg(
-      "تعذّر فتح الكاميرا — تأكد من عدم استخدامها في تطبيق آخر أو منح صلاحية الكاميرا في المتصفح.",
-    );
+    set.setErrorMsg("تعذّر فتح الكاميرا — تأكد من عدم استخدامها في تطبيق آخر أو منح صلاحية الكاميرا في المتصفح.");
     resetAndStop();
   }
 }
@@ -198,8 +177,10 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
   const [report, setReport] = useState<FormScanReport | null>(null);
   const runtimeRef = useRef<ScanRuntime | null>(null);
   const voiceRef = useRef(options.voiceOn);
+  const ghostRef = useRef(options.ghostOn);
 
   useEffect(() => { voiceRef.current = options.voiceOn; }, [options.voiceOn]);
+  useEffect(() => { ghostRef.current = options.ghostOn; }, [options.ghostOn]);
   useWakeLock(cameraActive);
   useEffect(() => {
     const videoEl = options.videoRef.current;
@@ -232,7 +213,7 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
     engineLoading, cameraActive, analyzingUpload, uploadProgress, errorMsg, telemetry, completedReps, report,
     resetResults, stopAll,
     startLiveCamera: (deviceId?: string, facing?: "user" | "environment") =>
-      runCameraStart(options, getRuntime(), set, resetAndStop, () => voiceRef.current, deviceId, facing),
+      runCameraStart(options, getRuntime(), set, resetAndStop, () => voiceRef.current, () => ghostRef.current, deviceId, facing),
     handleVideoFile: (file: File) => runUploadStart(options, getRuntime(), set, resetAndStop, file),
     finishLiveScan: () => {
       const s = getRuntime().session;

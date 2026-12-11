@@ -123,11 +123,12 @@ function useCockpitConfig() {
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [mirrored, setMirrored] = useState(true);
   const [voiceOn, setVoiceOn] = useState(true);
+  const [ghostOn, setGhostOn] = useState(true);
   const [devices, setDevices] = useState<VideoInputDevice[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   return {
     exerciseId, setExerciseId, mode, setMode, facingMode, setFacingMode,
-    mirrored, setMirrored, voiceOn, setVoiceOn, devices, setDevices, selectedDeviceId, setSelectedDeviceId,
+    mirrored, setMirrored, voiceOn, setVoiceOn, ghostOn, setGhostOn, devices, setDevices, selectedDeviceId, setSelectedDeviceId,
   };
 }
 
@@ -149,10 +150,12 @@ function CockpitToolbar({
       facingMode={cfg.facingMode}
       mirrored={cfg.mirrored}
       voiceOn={cfg.voiceOn}
+      ghostOn={cfg.ghostOn}
       devices={cfg.devices}
       selectedDeviceId={cfg.selectedDeviceId}
       onStartCamera={() => { void engine.startLiveCamera(); }}
       onFinishCamera={engine.finishLiveScan}
+      onToggleGhost={() => { cfg.setGhostOn((v) => !v); }}
       onToggleVoice={() => {
         const next = !cfg.voiceOn;
         cfg.setVoiceOn(next);
@@ -212,7 +215,7 @@ export function FormScanCockpit({
   const accentRgb = accentRgbForGender(gender);
   const engine = useFormScanEngine({
     videoRef, canvasRef, exerciseId: cfg.exerciseId, heightCm, gender, femaleStage,
-    voiceOn: cfg.voiceOn, facingMode: cfg.facingMode, mirrored: cfg.mirrored,
+    voiceOn: cfg.voiceOn, ghostOn: cfg.ghostOn, facingMode: cfg.facingMode, mirrored: cfg.mirrored,
     selectedDeviceId: cfg.selectedDeviceId, accentRgb,
     onDevices: (found, activeId) => { cfg.setDevices(found); if (activeId) cfg.setSelectedDeviceId(activeId); },
   });

@@ -103,6 +103,15 @@ export {
   type DigitalEnrollmentAccessFacts,
 } from "./online/enrollment-state";
 export {
+  evaluateRppgBuffer,
+  finalizeRppgReadiness,
+  validateRoiLighting,
+  type RgbSample,
+  type RppgFinalReport,
+  type RppgLiveSnapshot,
+  type RppgReadinessBand,
+} from "./online/rppg-engine";
+export {
   resolveConciergeAnswer,
   type ConciergeAnswer,
   type ConciergeMiss,

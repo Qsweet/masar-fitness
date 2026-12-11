@@ -179,16 +179,31 @@ function CockpitToolbar({
   );
 }
 
+function ApplyRepsBar({
+  reps,
+  onApplyReps,
+}: {
+  readonly reps: number;
+  readonly onApplyReps?: ((reps: number) => void) | undefined;
+}) {
+  if (!onApplyReps || reps <= 0) return null;
+  return (
+    <div className={styles.toolbar}>
+      <button type="button" className="mo-primary" onClick={() => { onApplyReps(reps); }}>
+        اعتماد {reps} تكرار في جولتي الآن ←
+      </button>
+    </div>
+  );
+}
+
 export function FormScanCockpit({
-  gender = "male",
-  femaleStage = "standard",
-  heightCm,
-  compact = false,
+  gender = "male", femaleStage = "standard", heightCm, compact = false, onApplyReps,
 }: {
   readonly gender?: OnlineGender;
   readonly femaleStage?: FemaleStage;
   readonly heightCm?: number | undefined;
   readonly compact?: boolean;
+  readonly onApplyReps?: ((reps: number) => void) | undefined;
 }) {
   const cfg = useCockpitConfig();
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -196,31 +211,19 @@ export function FormScanCockpit({
   const activeExercise = getFormExerciseSpec(cfg.exerciseId);
   const accentRgb = accentRgbForGender(gender);
   const engine = useFormScanEngine({
-    videoRef,
-    canvasRef,
-    exerciseId: cfg.exerciseId,
-    heightCm,
-    gender,
-    femaleStage,
-    voiceOn: cfg.voiceOn,
-    facingMode: cfg.facingMode,
-    mirrored: cfg.mirrored,
-    selectedDeviceId: cfg.selectedDeviceId,
-    accentRgb,
+    videoRef, canvasRef, exerciseId: cfg.exerciseId, heightCm, gender, femaleStage,
+    voiceOn: cfg.voiceOn, facingMode: cfg.facingMode, mirrored: cfg.mirrored,
+    selectedDeviceId: cfg.selectedDeviceId, accentRgb,
     onDevices: (found, activeId) => { cfg.setDevices(found); if (activeId) cfg.setSelectedDeviceId(activeId); },
   });
-
   const isRunning = engine.cameraActive || engine.analyzingUpload;
   const isMirrored = cfg.mode === "camera" && cfg.facingMode === "user" && cfg.mirrored;
 
   return (
     <div className={styles.shell} style={{ "--mo-accent-rgb": accentRgb } as CSSProperties}>
       <FormScanHero
-        compact={compact}
-        exerciseId={cfg.exerciseId}
-        activeExercise={activeExercise}
-        femaleStage={femaleStage}
-        mode={cfg.mode}
+        compact={compact} exerciseId={cfg.exerciseId} activeExercise={activeExercise}
+        femaleStage={femaleStage} mode={cfg.mode}
         onSelectExercise={(id) => { engine.stopAll(); cfg.setExerciseId(id); engine.resetResults(); }}
         onSelectMode={(next) => { engine.stopAll(); cfg.setMode(next); }}
       />
@@ -235,6 +238,7 @@ export function FormScanCockpit({
         </ViewportShell>
         <TelemetryHud activeExercise={activeExercise} isRunning={isRunning} telemetry={engine.telemetry} completedReps={engine.completedReps} />
       </div>
+      <ApplyRepsBar reps={engine.telemetry.repsCompleted} onApplyReps={onApplyReps} />
       {engine.report && <FormScanReportView report={engine.report} onReset={engine.resetResults} />}
     </div>
   );

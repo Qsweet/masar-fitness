@@ -118,6 +118,44 @@ export function commitCurrentBodyView(
   return true;
 }
 
+function processBodyTick(params: {
+  rt: BodyScanRuntime;
+  video: HTMLVideoElement;
+  canvas: HTMLCanvasElement;
+  detector: PoseDetectorHandle;
+  mirrored: boolean;
+  accentRgb: string;
+  gender: OnlineGender;
+  femaleStage: FemaleStage;
+  cb: BodyScanLoopCallbacks;
+}, now: number): boolean {
+  const { rt, video, canvas, detector, cb } = params;
+  const monoTs = Math.max(now, rt.lastTs + 1);
+  rt.lastTs = monoTs;
+  const detected = detector.detectForVideo(video, monoTs);
+  const pose = detected?.landmarks ?? null;
+  rt.latestPose = pose;
+  drawPoseOverlay(canvas, video, pose, { mirrored: params.mirrored, accentRgb: params.accentRgb });
+
+  const framing = evaluateBodyFraming(pose, rt.activeView, params.mirrored);
+  if (!framing.ready) {
+    rt.readySinceMs = null;
+    cb.onFraming(framing, null);
+    rt.voice?.speak(framing.voiceAr);
+    return true;
+  }
+  rt.readySinceMs ??= now;
+  const elapsed = now - rt.readySinceMs;
+  const remaining = Math.max(1, Math.ceil((READY_HOLD_MS - elapsed) / MS_PER_SEC));
+  cb.onFraming(framing, Math.min(COUNTDOWN_SECONDS, remaining));
+  rt.voice?.speak(framing.voiceAr);
+  if (elapsed >= READY_HOLD_MS) {
+    commitCurrentBodyView(rt, video, params.gender, params.femaleStage, cb);
+    return rt.stream !== null;
+  }
+  return true;
+}
+
 function runBodyScanLoop(params: {
   rt: BodyScanRuntime;
   video: HTMLVideoElement;
@@ -129,37 +167,14 @@ function runBodyScanLoop(params: {
   femaleStage: FemaleStage;
   cb: BodyScanLoopCallbacks;
 }) {
-  const { rt, video, canvas, detector, cb } = params;
+  const { rt, video } = params;
   const tick = () => {
     if (video.readyState < READY_VIDEO_DATA) {
       rt.raf = requestAnimationFrame(tick);
       return;
     }
     const now = performance.now();
-    if (now - rt.lastTs >= FRAME_INTERVAL_MS) {
-      const monoTs = Math.max(now, rt.lastTs + 1);
-      rt.lastTs = monoTs;
-      const pose = detector.detectForVideo(video, monoTs);
-      rt.latestPose = pose;
-      drawPoseOverlay(canvas, video, pose, { mirrored: params.mirrored, accentRgb: params.accentRgb });
-
-      const framing = evaluateBodyFraming(pose, rt.activeView, params.mirrored);
-      if (framing.ready) {
-        rt.readySinceMs ??= now;
-        const elapsed = now - rt.readySinceMs;
-        const remaining = Math.max(1, Math.ceil((READY_HOLD_MS - elapsed) / MS_PER_SEC));
-        cb.onFraming(framing, Math.min(COUNTDOWN_SECONDS, remaining));
-        rt.voice?.speak(framing.voiceAr);
-        if (elapsed >= READY_HOLD_MS) {
-          commitCurrentBodyView(rt, video, params.gender, params.femaleStage, cb);
-          if (!rt.stream) return;
-        }
-      } else {
-        rt.readySinceMs = null;
-        cb.onFraming(framing, null);
-        rt.voice?.speak(framing.voiceAr);
-      }
-    }
+    if (now - rt.lastTs >= FRAME_INTERVAL_MS && !processBodyTick(params, now)) return;
     rt.raf = requestAnimationFrame(tick);
   };
   rt.raf = requestAnimationFrame(tick);

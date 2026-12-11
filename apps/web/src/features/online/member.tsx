@@ -188,6 +188,9 @@ export function Workout({
         customBio={active.biomechanics}
         gender={portal.meta.gender ?? "male"}
         femaleStage={portal.meta.femaleStage ?? "standard"}
+        posturePriority={
+          portal.meta.bodyScanLatest?.topPriorityAr ?? portal.meta.bodyScanBaseline?.topPriorityAr
+        }
       />
       <Card title={`${t.todayLabel} · ${String(active.minutes)} ${t.minute}`}>
         <ol className="mo-workout-list">

@@ -112,14 +112,14 @@ export function runCameraLoop(params: {
     if (now - runtime.lastFrameTs >= TARGET_FRAME_INTERVAL_MS) {
       const monoTs = Math.max(now, runtime.lastFrameTs + 1);
       runtime.lastFrameTs = monoTs;
-      const landmarks = detector.detectForVideo(video, monoTs);
-      drawPoseOverlay(canvas, video, landmarks, {
+      const detected = detector.detectForVideo(video, monoTs);
+      drawPoseOverlay(canvas, video, detected?.landmarks ?? null, {
         mirrored: params.mirrorNow,
         accentRgb: params.accentRgb,
       });
-      if (landmarks) {
+      if (detected) {
         const prevReps = s.reps.length;
-        const live = processFormFrame(s, monoTs, landmarks);
+        const live = processFormFrame(s, monoTs, detected.landmarks, detected.worldLandmarks);
         params.onFrame(live, [...s.reps]);
         runtime.voice?.speak(live.voiceCueAr, s.reps.length > prevReps);
       } else {
@@ -154,9 +154,11 @@ export function runUploadLoop(params: {
     if (video.readyState >= VIDEO_READY_STATE_DATA) {
       const mediaTs = Math.max(video.currentTime * MS_PER_SEC, runtime.lastFrameTs + 1);
       runtime.lastFrameTs = mediaTs;
-      const landmarks = detector.detectForVideo(video, mediaTs);
-      drawPoseOverlay(canvas, video, landmarks, { mirrored: false, accentRgb: params.accentRgb });
-      if (landmarks) params.onFrame(processFormFrame(s, mediaTs, landmarks), [...s.reps]);
+      const detected = detector.detectForVideo(video, mediaTs);
+      drawPoseOverlay(canvas, video, detected?.landmarks ?? null, { mirrored: false, accentRgb: params.accentRgb });
+      if (detected) {
+        params.onFrame(processFormFrame(s, mediaTs, detected.landmarks, detected.worldLandmarks), [...s.reps]);
+      }
       const pct = Math.round((video.currentTime / params.duration) * PERCENT_MAX);
       params.onProgress(Math.min(PERCENT_IN_PROGRESS_MAX, pct));
     }

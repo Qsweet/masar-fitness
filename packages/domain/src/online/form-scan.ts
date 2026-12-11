@@ -122,12 +122,8 @@ function computePrimaryAngle(
   };
 }
 
-function extractMetrics(exercise: FormExerciseSpec, landmarks: readonly PosePoint[]): ExtractedFrameMetrics {
-  if (landmarks.length < MIN_LANDMARKS) {
-    return { primaryAngleDeg: FULL_STRAIGHT_DEG, torsoLeanDeg: 0, symmetryTiltDeg: 0, trackedY: DEFAULT_TRACKED_Y, bodyHeightNorm: DEFAULT_BODY_NORM, valid: false };
-  }
-  const left = pickSide(landmarks) === "left";
-  const joints = {
+function pickSideJoints(landmarks: readonly PosePoint[], left: boolean) {
+  return {
     shoulder: pt(landmarks, left ? POSE_LANDMARK.LEFT_SHOULDER : POSE_LANDMARK.RIGHT_SHOULDER),
     elbow: pt(landmarks, left ? POSE_LANDMARK.LEFT_ELBOW : POSE_LANDMARK.RIGHT_ELBOW),
     wrist: pt(landmarks, left ? POSE_LANDMARK.LEFT_WRIST : POSE_LANDMARK.RIGHT_WRIST),
@@ -135,11 +131,23 @@ function extractMetrics(exercise: FormExerciseSpec, landmarks: readonly PosePoin
     knee: pt(landmarks, left ? POSE_LANDMARK.LEFT_KNEE : POSE_LANDMARK.RIGHT_KNEE),
     ankle: pt(landmarks, left ? POSE_LANDMARK.LEFT_ANKLE : POSE_LANDMARK.RIGHT_ANKLE),
   };
-  const valid = requiredJointsVisible(exercise.id, joints);
+}
+
+function extractMetrics(
+  exercise: FormExerciseSpec, landmarks: readonly PosePoint[], worldLandmarks?: readonly PosePoint[] | null,
+): ExtractedFrameMetrics {
+  if (landmarks.length < MIN_LANDMARKS) {
+    return { primaryAngleDeg: FULL_STRAIGHT_DEG, torsoLeanDeg: 0, symmetryTiltDeg: 0, trackedY: DEFAULT_TRACKED_Y, bodyHeightNorm: DEFAULT_BODY_NORM, valid: false };
+  }
+  const left = pickSide(landmarks) === "left";
+  const screenJoints = pickSideJoints(landmarks, left);
+  const valid = requiredJointsVisible(exercise.id, screenJoints);
+  const angleSource = worldLandmarks && worldLandmarks.length >= MIN_LANDMARKS ? worldLandmarks : landmarks;
   const shoulderTilt = horizontalTiltDeg(pt(landmarks, POSE_LANDMARK.LEFT_SHOULDER), pt(landmarks, POSE_LANDMARK.RIGHT_SHOULDER));
   const hipTilt = horizontalTiltDeg(pt(landmarks, POSE_LANDMARK.LEFT_HIP), pt(landmarks, POSE_LANDMARK.RIGHT_HIP));
-  const { primaryAngleDeg, torsoLeanDeg, trackedY } = computePrimaryAngle(exercise.id, landmarks, joints);
-  const bodyHeightNorm = Math.max(MIN_BODY_NORM, Math.abs(joints.ankle.y - pt(landmarks, POSE_LANDMARK.NOSE).y));
+  const { primaryAngleDeg, torsoLeanDeg } = computePrimaryAngle(exercise.id, angleSource, pickSideJoints(angleSource, left));
+  const { trackedY } = computePrimaryAngle(exercise.id, landmarks, screenJoints);
+  const bodyHeightNorm = Math.max(MIN_BODY_NORM, Math.abs(screenJoints.ankle.y - pt(landmarks, POSE_LANDMARK.NOSE).y));
   return { primaryAngleDeg, torsoLeanDeg, symmetryTiltDeg: round1((shoulderTilt + hipTilt) / HALF), trackedY, bodyHeightNorm, valid };
 }
 
@@ -212,17 +220,9 @@ function maybeStartRep(session: FormScanSessionState, timestampMs: number, m: Ex
   };
 }
 
-function isMoreExtremeAngle(inverted: boolean, angle: number, current: number): boolean {
-  return inverted ? angle > current : angle < current;
-}
-
-function hasReturnedToStart(inverted: boolean, angle: number, startThreshold: number): boolean {
-  return inverted ? angle <= startThreshold + RETURN_OFFSET : angle >= startThreshold;
-}
-
-function isMovingBack(inverted: boolean, angle: number, extreme: number): boolean {
-  return inverted ? angle < extreme - MOVE_BACK_OFFSET : angle > extreme + MOVE_BACK_OFFSET;
-}
+function isMoreExtremeAngle(inverted: boolean, angle: number, current: number): boolean { return inverted ? angle > current : angle < current; }
+function hasReturnedToStart(inverted: boolean, angle: number, startThreshold: number): boolean { return inverted ? angle <= startThreshold + RETURN_OFFSET : angle >= startThreshold; }
+function isMovingBack(inverted: boolean, angle: number, extreme: number): boolean { return inverted ? angle < extreme - MOVE_BACK_OFFSET : angle > extreme + MOVE_BACK_OFFSET; }
 
 function updatePhaseTransitions(
   session: FormScanSessionState, buf: ActiveRepBuffer, m: ExtractedFrameMetrics, instantSpeedMs: number,
@@ -277,12 +277,17 @@ function advanceActiveRep(
   }
 }
 
-export function processFormFrame(session: FormScanSessionState, timestampMs: number, landmarks: readonly PosePoint[]): LiveFormTelemetry {
+export function processFormFrame(
+  session: FormScanSessionState,
+  timestampMs: number,
+  landmarks: readonly PosePoint[],
+  worldLandmarks?: readonly PosePoint[] | null,
+): LiveFormTelemetry {
   session.framesAnalyzed += 1;
   session.firstTimestampMs ??= timestampMs;
   session.lastTimestampMs = timestampMs;
 
-  const raw = extractMetrics(session.exercise, landmarks);
+  const raw = extractMetrics(session.exercise, landmarks, worldLandmarks);
   if (!raw.valid) {
     const missing = missingBodyCue(session.exercise.id);
     return {

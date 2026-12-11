@@ -40,8 +40,13 @@ const DRAW_JOINT_INDICES: readonly number[] = [
   POSE_LANDMARK.RIGHT_ANKLE,
 ];
 
+export interface PoseDetectionFrame {
+  readonly landmarks: readonly PosePoint[];
+  readonly worldLandmarks: readonly PosePoint[] | null;
+}
+
 export interface PoseDetectorHandle {
-  detectForVideo(video: HTMLVideoElement, timestampMs: number): readonly PosePoint[] | null;
+  detectForVideo(video: HTMLVideoElement, timestampMs: number): PoseDetectionFrame | null;
   close(): void;
 }
 
@@ -75,10 +80,12 @@ export async function createPoseDetector(): Promise<PoseDetectorHandle> {
     landmarker = await initLandmarkerWithDelegate(vision, fileset, "CPU");
   }
   return {
-    detectForVideo(video: HTMLVideoElement, timestampMs: number): readonly PosePoint[] | null {
+    detectForVideo(video: HTMLVideoElement, timestampMs: number): PoseDetectionFrame | null {
       const result = landmarker.detectForVideo(video, timestampMs);
       const pose = result.landmarks[0];
-      return pose && pose.length > 0 ? pose : null;
+      if (!pose || pose.length === 0) return null;
+      const world = result.worldLandmarks[0];
+      return { landmarks: pose, worldLandmarks: world && world.length > 0 ? world : null };
     },
     close() {
       landmarker.close();

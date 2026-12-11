@@ -12,7 +12,6 @@ import { Icon } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import type { LoggedSetSummary } from "@/server/online/twin";
 import { FormScanCockpit } from "./form-scan-cockpit";
-import { PoseCoach } from "./pose-coach";
 import { RestTimer, SetLogger } from "./workout-tools";
 import styles from "./workout-player.module.css";
 
@@ -235,6 +234,17 @@ function SmartCameraToggleBar({
   );
 }
 
+function CorrectiveWarmupBanner({ priorityAr }: { readonly priorityAr: string }) {
+  return (
+    <div className={styles.smartCamBar} role="region" aria-label="إحماء تصحيحي مخصص">
+      <div className={styles.smartCamCopy}>
+        <span className={styles.smartCamBadge}><Icon name="spark" /><span>إحماء تصحيحي مخصص لك (3 دقائق) · بناءً على تقييم قوامك</span></span>
+        <p className={styles.smartCamSub}>أولويتك المرصودة: <strong>{priorityAr}</strong> — ابدأ بجولتين تفعيل خفيفتين (10 تكرارات بتحكم بطيء) قبل الدخول للتمرين الأساسي.</p>
+      </div>
+    </div>
+  );
+}
+
 interface WorkoutPlayerProps {
   readonly title: string;
   readonly activityKey: string;
@@ -243,28 +253,18 @@ interface WorkoutPlayerProps {
   readonly imageUrl?: string | undefined;
   readonly gender?: OnlineGender | undefined;
   readonly femaleStage?: FemaleStage | undefined;
-  readonly customBio?: {
-    readonly primaryMuscles: string;
-    readonly secondaryMuscles: string;
-    readonly prescription: string;
-    readonly defaultRestSeconds: number;
-    readonly cues: readonly [string, string, string];
-  } | undefined;
+  readonly posturePriority?: string | undefined;
+  readonly customBio?: Pick<SessionBiomechanics, "primaryMuscles" | "secondaryMuscles" | "prescription" | "defaultRestSeconds" | "cues"> | undefined;
 }
 
 export function WorkoutPlayer({
-  title,
-  activityKey,
-  loggedSets,
-  blockTitles,
-  imageUrl,
-  customBio,
-  gender = "male",
-  femaleStage = "standard",
+  title, activityKey, loggedSets, blockTitles, imageUrl, customBio,
+  gender = "male", femaleStage = "standard", posturePriority,
 }: WorkoutPlayerProps) {
   const [activePhase, setActivePhase] = useState(2);
   const [restSignal, setRestSignal] = useState(0);
   const [smartCameraOn, setSmartCameraOn] = useState(false);
+  const [syncedReps, setSyncedReps] = useState<{ count: number; seq: number } | undefined>(undefined);
   const baseBio = getSessionBiomechanics(activityKey);
   const bio: SessionBiomechanics = customBio === undefined ? baseBio : { ...baseBio, ...customBio };
 
@@ -277,36 +277,23 @@ export function WorkoutPlayer({
           <span className={styles.heroAccentLine} aria-hidden="true" />
         </div>
       </header>
-
-      <SmartCameraToggleBar
-        enabled={smartCameraOn}
-        onToggle={() => { setSmartCameraOn((v) => !v); }}
-      />
-      {smartCameraOn && <FormScanCockpit gender={gender} femaleStage={femaleStage} compact />}
-
-      <div className={styles.toolsGrid}>
-        <SetLogger
-          activityKey={activityKey}
-          loggedSets={loggedSets}
-          blockTitles={blockTitles ?? []}
-          onSetSaved={() => { setRestSignal((n) => n + 1); }}
+      {posturePriority && <CorrectiveWarmupBanner priorityAr={posturePriority} />}
+      <SmartCameraToggleBar enabled={smartCameraOn} onToggle={() => { setSmartCameraOn((v) => !v); }} />
+      {smartCameraOn && (
+        <FormScanCockpit
+          gender={gender} femaleStage={femaleStage} compact
+          onApplyReps={(count) => { setSyncedReps((prev) => ({ count, seq: (prev?.seq ?? 0) + 1 })); setSmartCameraOn(false); }}
         />
+      )}
+      <div className={styles.toolsGrid}>
+        <SetLogger activityKey={activityKey} loggedSets={loggedSets} blockTitles={blockTitles ?? []} syncedReps={syncedReps} onSetSaved={() => { setRestSignal((n) => n + 1); }} />
         <RestTimer defaultSeconds={bio.defaultRestSeconds} autoStartSignal={restSignal} />
       </div>
-
       <div className={styles.heroGrid}>
         <HeroVisualStage imageUrl={imageUrl} />
         <SideHudStack bio={bio} />
       </div>
-
       <PhasesShowcase bio={bio} activePhase={activePhase} onSelect={setActivePhase} />
-
-      <details className={styles.hudCard}>
-        <summary className={styles.muscleList}>
-          تفعيل مدرب الإيقاع 3-1-1 وكاميرا المحاذاة المحلية (اختياري)
-        </summary>
-        <PoseCoach />
-      </details>
     </section>
   );
 }

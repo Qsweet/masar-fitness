@@ -13,12 +13,15 @@ function round1(value: number): number {
 export function jointAngleDeg(a: PosePoint, b: PosePoint, c: PosePoint): number {
   const bax = a.x - b.x;
   const bay = a.y - b.y;
+  const baz = (a.z ?? 0) - (b.z ?? 0);
   const bcx = c.x - b.x;
   const bcy = c.y - b.y;
-  const magA = Math.hypot(bax, bay);
-  const magC = Math.hypot(bcx, bcy);
+  const bcz = (c.z ?? 0) - (b.z ?? 0);
+  const magA = Math.hypot(bax, bay, baz);
+  const magC = Math.hypot(bcx, bcy, bcz);
   if (magA < EPSILON || magC < EPSILON) return FULL_STRAIGHT_DEG;
-  const cos = Math.max(-1, Math.min(1, (bax * bcx + bay * bcy) / (magA * magC)));
+  const dot = bax * bcx + bay * bcy + baz * bcz;
+  const cos = Math.max(-1, Math.min(1, dot / (magA * magC)));
   return round1(Math.acos(cos) * RAD_TO_DEG);
 }
 

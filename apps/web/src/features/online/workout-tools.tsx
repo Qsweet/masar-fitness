@@ -214,15 +214,19 @@ function WeightAndRepsSteppers({
 }
 
 /** مسجّل جولات ميداني بيد واحدة: يدعم اختيار التمرين، إدخال الوزن المباشر، ووراثة الجولة السابقة. */
+function formatSetLabel(nextSet: number, reps: number, fromCamera: boolean): string {
+  return fromCamera
+    ? `تسجيل الجولة ${String(nextSet)} — تم استيراد ${String(reps)} تكرار من الكاميرا ✓`
+    : `تسجيل الجولة ${String(nextSet)} (يرث وزن الجولة السابقة تلقائيًا)`;
+}
+
 export function SetLogger({
-  activityKey,
-  loggedSets,
-  blockTitles = [],
-  onSetSaved,
+  activityKey, loggedSets, blockTitles = [], syncedReps, onSetSaved,
 }: {
   readonly activityKey: string;
   readonly loggedSets: readonly LoggedSetSummary[];
   readonly blockTitles?: readonly string[];
+  readonly syncedReps?: { readonly count: number; readonly seq: number } | undefined;
   readonly onSetSaved?: () => void;
 }) {
   const [sets, setSets] = useState<readonly LoggedSetSummary[]>(loggedSets);
@@ -230,18 +234,20 @@ export function SetLogger({
   const blockSets = sets.filter((s) => s.blockIndex === selectedBlock);
   const last = blockSets[blockSets.length - 1];
   const [reps, setReps] = useState(last?.reps ?? DEFAULT_REPS);
+  const [appliedSyncSeq, setAppliedSyncSeq] = useState(0);
   const [weightKg, setWeightKg] = useState(last ? last.weightTenths / TENTHS_PER_KG : 0);
   const [rpe, setRpe] = useState(last?.rpe ?? DEFAULT_RPE);
   const [pending, startTransition] = useTransition();
   const nextSet = blockSets.length + 1;
 
+  if (syncedReps && syncedReps.seq !== appliedSyncSeq) {
+    setAppliedSyncSeq(syncedReps.seq);
+    setReps(Math.max(1, Math.min(MAX_REPS, syncedReps.count)));
+  }
+
   function handleSave(): void {
     const optimisticRow: LoggedSetSummary = {
-      blockIndex: selectedBlock,
-      setNumber: nextSet,
-      reps,
-      weightTenths: Math.round(weightKg * TENTHS_PER_KG),
-      rpe,
+      blockIndex: selectedBlock, setNumber: nextSet, reps, weightTenths: Math.round(weightKg * TENTHS_PER_KG), rpe,
     };
     setSets((prev) => [...prev, optimisticRow]);
     onSetSaved?.();
@@ -258,7 +264,7 @@ export function SetLogger({
   return (
     <div className={styles.loggerCard}>
       <BlockPicker blockTitles={blockTitles} selectedBlock={selectedBlock} onSelect={setSelectedBlock} />
-      <p className={styles.muscleLabel}>تسجيل الجولة {nextSet} (يرث وزن الجولة السابقة تلقائيًا)</p>
+      <p className={styles.muscleLabel}>{formatSetLabel(nextSet, reps, appliedSyncSeq > 0)}</p>
       <WeightAndRepsSteppers weightKg={weightKg} reps={reps} onWeight={setWeightKg} onReps={setReps} />
       <RpeSelector rpe={rpe} onSelect={setRpe} />
       <button type="button" className="mo-primary" disabled={pending} onClick={handleSave}>

@@ -6,10 +6,10 @@ import type * as MediaPipeVision from "@mediapipe/tasks-vision";
 const MEDIAPIPE_WASM_ROOT =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
 const POSE_MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
 
-const MIN_CONFIDENCE = 0.45;
-const MIN_DRAW_VISIBILITY = 0.25;
+const MIN_CONFIDENCE = 0.62;
+const MIN_DRAW_VISIBILITY = 0.5;
 const IDEAL_WIDTH = 1280;
 const IDEAL_HEIGHT = 720;
 const FALLBACK_WIDTH = 640;

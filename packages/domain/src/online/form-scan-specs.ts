@@ -239,7 +239,11 @@ export interface FormScanSessionOptions {
 
 export interface ActiveRepBuffer {
   startedAtMs: number;
+  startTrackedY: number;
+  maxDisplacementNorm: number;
   bottomAtMs: number | null;
+  bottomConfirmFrames: number;
+  returnConfirmFrames: number;
   extremeAngleDeg: number;
   lockoutAngleDeg: number;
   maxTorsoLeanDeg: number;
@@ -256,6 +260,11 @@ export interface FormScanSessionState {
   framesAnalyzed: number;
   firstTimestampMs: number | null;
   lastTimestampMs: number | null;
+  lastRepCompletedAtMs: number | null;
+  smoothAngleDeg: number | null;
+  smoothTorsoDeg: number | null;
+  smoothSymDeg: number | null;
+  smoothTrackedY: number | null;
   prevTrackedY: number | null;
   prevTimestampMs: number | null;
   activeRep: ActiveRepBuffer | null;

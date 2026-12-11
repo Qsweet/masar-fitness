@@ -103,6 +103,13 @@ export {
   type DigitalEnrollmentAccessFacts,
 } from "./online/enrollment-state";
 export {
+  resolveConciergeAnswer,
+  type ConciergeAnswer,
+  type ConciergeMiss,
+  type ConciergeRequest,
+  type ConciergeResult,
+} from "./online/smart-concierge";
+export {
   analyzeBodyAssessment,
   evaluateBodyFraming,
   type BodyAssessmentReport,

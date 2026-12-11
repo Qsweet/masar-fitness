@@ -11,6 +11,7 @@ import {
   type PosePoint,
 } from "@masar/domain";
 import { createArabicVoiceDirector, saveBodyAssessmentLocally, type ArabicVoiceDirector } from "./body-scan-voice";
+import { saveBodyScanAction } from "@/server/online/scan-actions";
 import {
   createPoseDetector,
   drawPoseOverlay,
@@ -102,6 +103,15 @@ export function commitCurrentBodyView(
     femaleStage,
   });
   saveBodyAssessmentLocally(report);
+  void saveBodyScanAction({
+    overallScore: report.overallScore,
+    postureGradeAr: report.postureGradeAr,
+    shoulderToHipRatio: report.shoulderToHipRatio,
+    topPriorityAr: report.musclePriorities[0]?.areaAr ?? "التناسق العضلي العام",
+    capturedAtIso: report.capturedAtIso,
+  }).catch(() => {
+    // تجاهل أخطاء المعاينة غير المسجلة
+  });
   rt.voice?.speak("أحسنت! اكتمل تقييم جسمك وتناسقك بنجاح", true);
   stopBodyScanRuntime(rt, video);
   cb.onComplete(report);

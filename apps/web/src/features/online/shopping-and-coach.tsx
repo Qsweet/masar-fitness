@@ -1,5 +1,7 @@
 "use client";
 
+import { resolveConciergeAnswer } from "@masar/domain";
+import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { cx } from "@/lib/cx";
 import type { SupportCaseItem } from "@/server/online/engagement";
@@ -109,15 +111,41 @@ const QUICK_PROMPTS = [
   "أشعر بألم أثناء التمرين وأحتاج بديلاً آمناً: ",
   "أحتاج بديلاً لتمرين أو جهاز غير متوفر: ",
   "أحتاج بديلاً لوجبة في خطتي الغذائية: ",
+  "وزني ثابت هذا الأسبوع ما السبب؟ ",
 ] as const;
+
+function InstantConciergeReply({ question }: { readonly question: string }) {
+  const result = resolveConciergeAnswer({ question });
+  if (!result.matched) return null;
+  return (
+    <div className={styles.conciergeBox} role="status" aria-live="polite">
+      <div className={styles.conciergeHead}>
+        <span className={styles.conciergeBadge}>⚡ {result.specialistAr} · رد فوري</span>
+      </div>
+      <h3 className={styles.conciergeTitle}>{result.titleAr}</h3>
+      <p className={styles.conciergeText}>{result.answerAr}</p>
+      <ul className={styles.conciergeSteps}>
+        {result.stepsAr.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ul>
+      {result.actionHref && result.actionLabelAr && (
+        <Link className="mo-link" href={result.actionHref}>
+          {result.actionLabelAr} ←
+        </Link>
+      )}
+    </div>
+  );
+}
 
 function CoachQuestionCard({ cases }: { readonly cases: readonly SupportCaseItem[] }) {
   const [question, setQuestion] = useState("");
   return (
-    <section id="coach-desk" className={styles.card} aria-label="اسأل المدرب المختص">
-      <h2 className={styles.title}>سؤال خاص للمدرب المختص</h2>
+    <section id="coach-desk" className={styles.card} aria-label="الوكيل الفوري والمدرب المختص">
+      <h2 className={styles.title}>الوكيل الذكي الفوري والمدرب المختص</h2>
       <p className="mo-meta">
-        يُحفظ سؤالك بملف خاص داخل حسابك ويصلك رد المدرب المختص مباشرة بعد المراجعة.
+        اكتب سؤالك لتحصل على توجيه فوري من الوكيل المتخصص خلال ثانية، أو أرسله مباشرة لملف المدرب
+        المختص للمراجعة الخاصة.
       </p>
       <div className={styles.list}>
         {QUICK_PROMPTS.map((prompt) => (
@@ -133,6 +161,7 @@ function CoachQuestionCard({ cases }: { readonly cases: readonly SupportCaseItem
           </button>
         ))}
       </div>
+      <InstantConciergeReply question={question} />
       <form action={submitCoachQuestionAction} className="mo-stack">
         <textarea
           name="question"

@@ -18,6 +18,7 @@ import {
   type ScanRuntime,
 } from "./form-scan-loops";
 import type { VideoInputDevice } from "./form-scan-vision";
+import { saveFormScanAction } from "@/server/online/scan-actions";
 
 export const INITIAL_SCAN_TELEMETRY: LiveFormTelemetry = {
   phase: "ready",
@@ -124,6 +125,19 @@ async function runCameraStart(
   }
 }
 
+function persistFormReport(report: FormScanReport) {
+  if (report.totalReps <= 0) return;
+  void saveFormScanAction({
+    exerciseNameAr: report.exerciseNameAr,
+    averageScore: report.averageScore,
+    totalReps: report.totalReps,
+    peakSpeedDropPct: report.peakSpeedDropPct,
+    capturedAtIso: new Date().toISOString(),
+  }).catch(() => {
+    // تجاهل أخطاء المعاينة
+  });
+}
+
 async function runUploadStart(
   options: FormScanEngineOptions,
   runtime: ScanRuntime,
@@ -151,7 +165,7 @@ async function runUploadStart(
       onAnalyzing: () => { set.setAnalyzingUpload(true); },
       onFrame: (next, reps) => { set.setTelemetry(next); set.setCompletedReps(reps); },
       onProgress: set.setUploadProgress,
-      onDone: (finalReport) => { set.setAnalyzingUpload(false); set.setReport(finalReport); },
+      onDone: (finalReport) => { set.setAnalyzingUpload(false); set.setReport(finalReport); persistFormReport(finalReport); },
     });
   } catch {
     set.setErrorMsg("تعذّر قراءة ملف الفيديو — جرّب مقطع MP4 أو WebM قصير (10–30 ثانية).");
@@ -207,7 +221,11 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
     finishLiveScan: () => {
       const s = getRuntime().session;
       stopAll();
-      if (s) setReport(finalizeFormScan(s));
+      if (s) {
+        const rep = finalizeFormScan(s);
+        setReport(rep);
+        persistFormReport(rep);
+      }
     },
   };
 }

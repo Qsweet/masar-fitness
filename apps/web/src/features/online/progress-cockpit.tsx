@@ -5,6 +5,7 @@ import { recordWeight } from "@/server/online/portal-actions";
 import type { Portal } from "./member";
 import { MEASURE_RANGE } from "./model";
 import { computeJourneyProgress, resolveAdaptiveMemberGoals } from "./online-display";
+import { ProgressScanCard } from "./progress-scan-card";
 import { WeightTrendChart } from "./weight-chart";
 import styles from "./progress-cockpit.module.css";
 
@@ -259,10 +260,6 @@ function computeProgressSummary(portal: Portal, rows: readonly WeightPoint[]) {
   };
 }
 
-/**
- * قمرة الإنجاز والتقدّم البيومتري الفاخرة (`/online/week`):
- * تجمع مؤشرات الرحلة، خريطة الجلسات، منحنى الوزن، وملخص الأهداف اليومية بلا أي فراغ بصري.
- */
 export async function ProgressCockpit({ portal }: { readonly portal: Portal }) {
   const rows = await readMeasurements(portal.enrollment.orderId);
   const s = computeProgressSummary(portal, rows);
@@ -282,6 +279,7 @@ export async function ProgressCockpit({ portal }: { readonly portal: Portal }) {
         change={s.change}
         isF={s.isF}
       />
+      <ProgressScanCard meta={portal.meta} />
       <SessionsRoadmap portal={portal} isF={s.isF} />
       {rows.length >= 2 && <WeightTrendChart points={rows} />}
       <div className={styles.bottomGrid}>

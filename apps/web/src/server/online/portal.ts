@@ -18,6 +18,30 @@ const MAX_PROFILE_WEIGHT = 250;
 const MIN_PROFILE_DAYS = 2;
 const MAX_PROFILE_DAYS = 7;
 
+const MAX_SCAN_SCORE = 100;
+const MAX_SCAN_TEXT = 120;
+const MAX_SCAN_RATIO = 4;
+const MAX_SCAN_REPS = 200;
+
+export const savedBodyScanSchema = z.object({
+  overallScore: z.number().min(0).max(MAX_SCAN_SCORE),
+  postureGradeAr: z.string().min(1).max(MAX_SCAN_TEXT),
+  shoulderToHipRatio: z.number().min(0).max(MAX_SCAN_RATIO),
+  topPriorityAr: z.string().min(1).max(MAX_SCAN_TEXT),
+  capturedAtIso: z.string().min(1).max(MAX_SCAN_TEXT),
+});
+
+export const savedFormScanSchema = z.object({
+  exerciseNameAr: z.string().min(1).max(MAX_SCAN_TEXT),
+  averageScore: z.number().min(0).max(MAX_SCAN_SCORE),
+  totalReps: z.number().int().min(0).max(MAX_SCAN_REPS),
+  peakSpeedDropPct: z.number().min(0).max(MAX_SCAN_SCORE),
+  capturedAtIso: z.string().min(1).max(MAX_SCAN_TEXT),
+});
+
+export type SavedBodyScan = z.infer<typeof savedBodyScanSchema>;
+export type SavedFormScan = z.infer<typeof savedFormScanSchema>;
+
 const extendedProfileSchema = z
   .object({
     gender: z.enum(["male", "female"]).optional(),
@@ -27,6 +51,9 @@ const extendedProfileSchema = z
     goalId: z.enum(["fat_loss", "muscle", "strength", "recovery"]).optional(),
     initialWeightKg: z.number().min(MIN_PROFILE_WEIGHT).max(MAX_PROFILE_WEIGHT).optional(),
     daysPerWeek: z.number().int().min(MIN_PROFILE_DAYS).max(MAX_PROFILE_DAYS).optional(),
+    bodyScanBaseline: savedBodyScanSchema.optional(),
+    bodyScanLatest: savedBodyScanSchema.optional(),
+    lastFormScan: savedFormScanSchema.optional(),
   })
   .loose();
 
@@ -38,6 +65,9 @@ export interface ExtendedProfileMeta {
   readonly goalId?: "fat_loss" | "muscle" | "strength" | "recovery" | undefined;
   readonly initialWeightKg?: number | undefined;
   readonly daysPerWeek?: number | undefined;
+  readonly bodyScanBaseline?: SavedBodyScan | undefined;
+  readonly bodyScanLatest?: SavedBodyScan | undefined;
+  readonly lastFormScan?: SavedFormScan | undefined;
 }
 
 export function hasSurveyConsent(answers: Answers): boolean {
@@ -57,6 +87,9 @@ export function readExtendedProfile(orderId: string, profile: unknown): Extended
           goalId: parsed.data.goalId,
           initialWeightKg: parsed.data.initialWeightKg,
           daysPerWeek: parsed.data.daysPerWeek,
+          bodyScanBaseline: parsed.data.bodyScanBaseline,
+          bodyScanLatest: parsed.data.bodyScanLatest,
+          lastFormScan: parsed.data.lastFormScan,
         }
       : {};
   } catch {

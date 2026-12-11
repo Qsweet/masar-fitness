@@ -103,6 +103,16 @@ export {
   type DigitalEnrollmentAccessFacts,
 } from "./online/enrollment-state";
 export {
+  analyzeBodyAssessment,
+  evaluateBodyFraming,
+  type BodyAssessmentReport,
+  type BodyScanView,
+  type FramingCheckResult,
+  type FramingInstructionCode,
+  type MusclePriorityItem,
+  type PostureMetricItem,
+} from "./online/body-scan";
+export {
   FORM_SCAN_EXERCISES,
   FORM_SCAN_EXERCISE_IDS,
   POSE_LANDMARK,

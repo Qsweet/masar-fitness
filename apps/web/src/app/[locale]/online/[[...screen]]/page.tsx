@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Activation } from "@/features/online/activation";
 import { Card, Notice, OnlineFrame } from "@/features/online/frame";
 import { Account } from "@/features/online/account";
-import { FormScanCockpit } from "@/features/online/form-scan-cockpit";
+import { OnlineScanHub } from "@/features/online/online-scan-hub";
 import { Today, Workout } from "@/features/online/member";
 import { PlanCockpit } from "@/features/online/plan-cockpit";
 import { ProgressCockpit } from "@/features/online/progress-cockpit";
@@ -114,7 +114,7 @@ async function memberView(screen: string, preview: boolean, alternate: boolean) 
   const portal = await readPortal();
   if (screen === "scan") {
     return (
-      <FormScanCockpit
+      <OnlineScanHub
         gender={portal.meta.gender ?? "male"}
         femaleStage={portal.meta.femaleStage ?? "standard"}
       />

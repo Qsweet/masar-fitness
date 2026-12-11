@@ -183,7 +183,7 @@ export function FormScanCockpit({
 }: {
   readonly gender?: OnlineGender;
   readonly femaleStage?: FemaleStage;
-  readonly heightCm?: number;
+  readonly heightCm?: number | undefined;
   readonly compact?: boolean;
 }) {
   const cfg = useCockpitConfig();

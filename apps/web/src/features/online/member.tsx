@@ -72,14 +72,29 @@ export function Today({ portal, preview, twin, engagement, perks = [] }: {
 
 function WorkoutPreviewStart({
   active,
+  isFirstSession,
 }: {
   readonly active: NonNullable<Portal["active"]>;
+  readonly isFirstSession: boolean;
 }) {
   return (
     <div className="mo-stack">
       <Link className="mo-link" href="/online/today">
         → العودة إلى شاشة اليوم
       </Link>
+      {isFirstSession && (
+        <Card title="الجلسة الأولى (قبل التدريب): تقييم الجسم والشكل والعضلات">
+          <p className="mo-meta">
+            نبدأ دائماً بتقييم قوامك وتناسق عضلاتك بالكاميرا مع توجيه صوتي حي (أمامي وجانبي) لتحديد
+            أولوياتك العضلية وخط الأساس قبل أول تمرين — 100% محلياً على جهازك.
+          </p>
+          <div className="mo-actions">
+            <Link className="mo-primary" href="/online/scan">
+              ابدأ تقييم الجسم والشكل الآن ←
+            </Link>
+          </div>
+        </Card>
+      )}
       <Card title={`تمرين اليوم: ${active.title} (${String(active.minutes)} ${t.minute})`}>
         <p className="mo-meta">
           اضغط «ابدأ تمرين اليوم الآن» لفتح مسجّل الجولات بيد واحدة ومؤقّت الراحة التلقائي.
@@ -156,7 +171,8 @@ export function Workout({
     return <WorkoutCompletedScreen completedCount={doneCount} totalCount={program.sessions.length} />;
   }
   if (!activity.some((row) => row.activityKey === active.key)) {
-    return <WorkoutPreviewStart active={active} />;
+    const isFirstSession = activity.every((row) => row.completedAt === null);
+    return <WorkoutPreviewStart active={active} isFirstSession={isFirstSession} />;
   }
   return (
     <div className="mo-stack">

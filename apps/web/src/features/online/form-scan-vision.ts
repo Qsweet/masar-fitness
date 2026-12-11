@@ -2,6 +2,7 @@
 
 import { POSE_LANDMARK, POSE_SKELETON_CONNECTIONS, type PosePoint } from "@masar/domain";
 import type * as MediaPipeVision from "@mediapipe/tasks-vision";
+import { drawKineticGhostHud } from "./form-scan-ghost";
 
 const MEDIAPIPE_WASM_ROOT =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
@@ -200,86 +201,6 @@ function drawJoints(
   }
 }
 
-const GHOST_CYCLE_MS = 5000;
-const GHOST_DESCENT_MS = 3000;
-const GHOST_HOLD_MS = 4000;
-const GHOST_LINE_W = 4;
-const GHOST_JOINT_R = 6;
-const GHOST_CX = 0.5;
-const GHOST_ANKLE_Y = 0.88;
-const GHOST_STAND_HIP_Y = 0.52;
-const GHOST_HIP_DROP = 0.18;
-const GHOST_TORSO_H = 0.24;
-const GHOST_HEAD_OFFSET = 0.08;
-const GHOST_SH_HALF = 0.09;
-const GHOST_HIP_HALF = 0.065;
-const GHOST_KNEE_OUT = 0.03;
-
-function computeGhostDepth(timestampMs: number): number {
-  const pos = timestampMs % GHOST_CYCLE_MS;
-  if (pos < GHOST_DESCENT_MS) return pos / GHOST_DESCENT_MS;
-  if (pos < GHOST_HOLD_MS) return 1;
-  return 1 - (pos - GHOST_HOLD_MS) / (GHOST_CYCLE_MS - GHOST_HOLD_MS);
-}
-
-function drawGhostOverlay(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  timestampMs: number,
-  accentRgb: string,
-) {
-  const depth = computeGhostDepth(timestampMs);
-  const cx = GHOST_CX * width;
-  const ankleY = GHOST_ANKLE_Y * height;
-  const hipY = (GHOST_STAND_HIP_Y + depth * GHOST_HIP_DROP) * height;
-  const kneeY = (ankleY + hipY) / HALF;
-  const shY = hipY - GHOST_TORSO_H * height;
-  const headY = shY - GHOST_HEAD_OFFSET * height;
-  const shHalf = GHOST_SH_HALF * width;
-  const hipHalf = GHOST_HIP_HALF * width;
-  const kneeSpread = (GHOST_HIP_HALF + depth * GHOST_KNEE_OUT) * width;
-
-  const segments: readonly (readonly [number, number, number, number])[] = [
-    [cx - shHalf, shY, cx + shHalf, shY],
-    [cx - shHalf, shY, cx - hipHalf, hipY],
-    [cx + shHalf, shY, cx + hipHalf, hipY],
-    [cx - hipHalf, hipY, cx + hipHalf, hipY],
-    [cx - hipHalf, hipY, cx - kneeSpread, kneeY],
-    [cx - kneeSpread, kneeY, cx - hipHalf, ankleY],
-    [cx + hipHalf, hipY, cx + kneeSpread, kneeY],
-    [cx + kneeSpread, kneeY, cx + hipHalf, ankleY],
-  ];
-
-  ctx.save();
-  ctx.strokeStyle = `rgba(${accentRgb}, 0.42)`;
-  ctx.fillStyle = `rgba(${accentRgb}, 0.55)`;
-  ctx.lineWidth = GHOST_LINE_W;
-  ctx.setLineDash([DASH_LEN, DASH_LEN]);
-  ctx.lineCap = "round";
-
-  ctx.beginPath();
-  ctx.arc(cx, headY, GHOST_JOINT_R * HALF, 0, FULL_CIRCLE);
-  ctx.stroke();
-
-  for (const [x1, y1, x2, y2] of segments) {
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  for (const [jx, jy] of [
-    [cx - shHalf, shY], [cx + shHalf, shY], [cx - hipHalf, hipY], [cx + hipHalf, hipY],
-    [cx - kneeSpread, kneeY], [cx + kneeSpread, kneeY],
-  ] as const) {
-    ctx.beginPath();
-    ctx.arc(jx, jy, GHOST_JOINT_R, 0, FULL_CIRCLE);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
 function syncCanvasSize(canvas: HTMLCanvasElement, video: HTMLVideoElement): { width: number; height: number } {
   const width = video.videoWidth || canvas.clientWidth || FALLBACK_WIDTH;
   const height = video.videoHeight || canvas.clientHeight || FALLBACK_HEIGHT;
@@ -307,7 +228,7 @@ export function drawPoseOverlay(
   ctx.clearRect(0, 0, width, height);
   drawCenterGuide(ctx, width, height, options.accentRgb);
   if (options.showGhost === true) {
-    drawGhostOverlay(ctx, width, height, options.ghostTimeMs ?? 0, options.accentRgb);
+    drawKineticGhostHud(ctx, width, height, options.ghostTimeMs ?? 0, options.accentRgb, landmarks);
   }
   if (!landmarks || landmarks.length === 0) return;
 

@@ -711,3 +711,45 @@
   background: var(--mo-accent, #f5c518);
   color: #09090b;
 }
+
+
+/* شريط تفعيل وضع المتابعة الذكية بالكاميرا داخل شاشة التمرين */
+.smartCamBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 88% 20%, var(--yellow-glow), transparent 55%),
+    linear-gradient(155deg, var(--card-2) 0%, var(--card) 100%);
+}
+
+.smartCamCopy {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+
+.smartCamBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--yellow);
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.smartCamBar p.smartCamSub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}

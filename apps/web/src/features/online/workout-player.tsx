@@ -1,11 +1,17 @@
 "use client";
 
-import { getSessionBiomechanics, type SessionBiomechanics } from "@masar/domain";
+import {
+  getSessionBiomechanics,
+  type FemaleStage,
+  type OnlineGender,
+  type SessionBiomechanics,
+} from "@masar/domain";
 import Image from "next/image";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import type { LoggedSetSummary } from "@/server/online/twin";
+import { FormScanCockpit } from "./form-scan-cockpit";
 import { PoseCoach } from "./pose-coach";
 import { RestTimer, SetLogger } from "./workout-tools";
 import styles from "./workout-player.module.css";
@@ -198,10 +204,54 @@ function PhasesShowcase({
   );
 }
 
-/**
- * مسرح تمرين اليوم السينمائي (Reference 2):
- * عرض كامل للتمرين مع نقاط مفاصل نابضة + بطاقات العضلات والإرشادات + المراحل الثلاث + رادار الذكاء الاصطناعي.
- */
+function SmartCameraToggleBar({
+  enabled,
+  onToggle,
+}: {
+  readonly enabled: boolean;
+  readonly onToggle: () => void;
+}) {
+  return (
+    <div className={styles.smartCamBar}>
+      <div className={styles.smartCamCopy}>
+        <span className={styles.smartCamBadge}>
+          <Icon name="spark" />
+          <span>وضع المتابعة الذكية بالكاميرا · 33 نقطة</span>
+        </span>
+        <p className={styles.smartCamSub}>
+          فعّل الكاميرا لعدّ التكرارات تلقائياً وقياس الزوايا والسرعة أثناء تمرينك — 100% محلياً على
+          جهازك بدون رفع أي فيديو.
+        </p>
+      </div>
+      <button
+        type="button"
+        className={enabled ? "mo-secondary" : "mo-primary"}
+        aria-pressed={enabled}
+        onClick={onToggle}
+      >
+        {enabled ? "إغلاق وضع الكاميرا الذكية" : "تفعيل المتابعة الذكية بالكاميرا"}
+      </button>
+    </div>
+  );
+}
+
+interface WorkoutPlayerProps {
+  readonly title: string;
+  readonly activityKey: string;
+  readonly loggedSets: readonly LoggedSetSummary[];
+  readonly blockTitles?: readonly string[] | undefined;
+  readonly imageUrl?: string | undefined;
+  readonly gender?: OnlineGender | undefined;
+  readonly femaleStage?: FemaleStage | undefined;
+  readonly customBio?: {
+    readonly primaryMuscles: string;
+    readonly secondaryMuscles: string;
+    readonly prescription: string;
+    readonly defaultRestSeconds: number;
+    readonly cues: readonly [string, string, string];
+  } | undefined;
+}
+
 export function WorkoutPlayer({
   title,
   activityKey,
@@ -209,24 +259,12 @@ export function WorkoutPlayer({
   blockTitles,
   imageUrl,
   customBio,
-}: {
-  readonly title: string;
-  readonly activityKey: string;
-  readonly loggedSets: readonly LoggedSetSummary[];
-  readonly blockTitles?: readonly string[] | undefined;
-  readonly imageUrl?: string | undefined;
-  readonly customBio?:
-    | {
-        readonly primaryMuscles: string;
-        readonly secondaryMuscles: string;
-        readonly prescription: string;
-        readonly defaultRestSeconds: number;
-        readonly cues: readonly [string, string, string];
-      }
-    | undefined;
-}) {
+  gender = "male",
+  femaleStage = "standard",
+}: WorkoutPlayerProps) {
   const [activePhase, setActivePhase] = useState(2);
   const [restSignal, setRestSignal] = useState(0);
+  const [smartCameraOn, setSmartCameraOn] = useState(false);
   const baseBio = getSessionBiomechanics(activityKey);
   const bio: SessionBiomechanics = customBio === undefined ? baseBio : { ...baseBio, ...customBio };
 
@@ -239,6 +277,12 @@ export function WorkoutPlayer({
           <span className={styles.heroAccentLine} aria-hidden="true" />
         </div>
       </header>
+
+      <SmartCameraToggleBar
+        enabled={smartCameraOn}
+        onToggle={() => { setSmartCameraOn((v) => !v); }}
+      />
+      {smartCameraOn && <FormScanCockpit gender={gender} femaleStage={femaleStage} compact />}
 
       <div className={styles.toolsGrid}>
         <SetLogger

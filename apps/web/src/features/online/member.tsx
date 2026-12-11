@@ -186,6 +186,8 @@ export function Workout({
         blockTitles={active.blocks.map((b) => b.title)}
         imageUrl={active.imageUrl}
         customBio={active.biomechanics}
+        gender={portal.meta.gender ?? "male"}
+        femaleStage={portal.meta.femaleStage ?? "standard"}
       />
       <Card title={`${t.todayLabel} · ${String(active.minutes)} ${t.minute}`}>
         <ol className="mo-workout-list">

@@ -10,21 +10,35 @@ import { EMPTY_CSP_EXTENSION, type CspExtension } from "./tracking-csp";
  * نموذج POST يرد الخادم عليه بتحويل 303 إلى صفحة المزوّد، والمتصفح بلا JavaScript يطبّق `form-action`
  * على وجهة التحويل أيضًا.
  */
+const VISION_CONNECT_ORIGINS = [
+  "https://cdn.jsdelivr.net",
+  "https://storage.googleapis.com",
+  "blob:",
+  "data:",
+] as const;
+
 export function buildCsp(
   nonce: string,
   isDevelopment: boolean,
   formActionOrigins: readonly string[] = [],
   tracking: CspExtension = EMPTY_CSP_EXTENSION,
+  allowOnDeviceVision = false,
 ): string {
+  const scriptFlags = [
+    isDevelopment ? "'unsafe-eval'" : "",
+    allowOnDeviceVision ? "'wasm-unsafe-eval'" : "",
+  ].filter(Boolean);
+  const connectExtras = allowOnDeviceVision ? VISION_CONNECT_ORIGINS : [];
   const directives = [
     "default-src 'self'",
-    // React في وضع التطوير يحتاج eval لإعادة بناء مسارات الأخطاء؛ لا يُسمح به في الإنتاج
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ""}`,
+    // React في وضع التطوير يحتاج eval لإعادة بناء مسارات الأخطاء؛ وwasm-unsafe-eval لمحلل الحركة المحلي فقط
+    ["script-src 'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...scriptFlags].join(" "),
     `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
     ["img-src 'self' data: blob:", ...tracking.img].join(" "),
     "font-src 'self'",
-    ["connect-src 'self'", ...tracking.connect].join(" "),
+    ["connect-src 'self'", ...tracking.connect, ...connectExtras].join(" "),
+    ...(allowOnDeviceVision ? ["media-src 'self' blob:", "worker-src 'self' blob:"] : []),
     // بلا منصة تحتاج إطارًا لا يُكتب التوجيه: يرث default-src 'self' كما كان
     ...(tracking.frame.length === 0 ? [] : [["frame-src 'self'", ...tracking.frame].join(" ")]),
     "object-src 'none'",

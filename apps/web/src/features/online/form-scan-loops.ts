@@ -174,22 +174,28 @@ export async function startCameraSession(params: {
   onFrame: (next: LiveFormTelemetry, reps: readonly FormRepAnalysis[]) => void;
   onNoBody: () => void;
 }): Promise<void> {
-  const [detector, stream] = await Promise.all([
-    ensureRuntimeDetector(params.runtime, params.setLoading),
-    openCameraStream({ deviceId: params.deviceId, facingMode: params.facingMode }),
-  ]);
+  // 1. افتح الكاميرا أولاً ليظهر البث الحي فوراً للمشترك
+  const stream = await openCameraStream({ deviceId: params.deviceId, facingMode: params.facingMode });
   params.runtime.stream = stream;
   const found = await listVideoInputDevices();
   params.onDevices(found, stream.getVideoTracks()[0]?.getSettings().deviceId);
   params.video.srcObject = stream;
   await params.video.play();
+  params.onActive();
+
+  // 2. حمّل محرك الرؤية البيوميكانيكي بعد استقرار الكاميرا
+  let detector: PoseDetectorHandle;
+  try {
+    detector = await ensureRuntimeDetector(params.runtime, params.setLoading);
+  } catch {
+    throw new Error("VISION_ENGINE_LOAD_FAILED");
+  }
   params.runtime.session = createFormScanSession({
     exerciseId: params.exerciseId,
     heightCm: params.heightCm,
     femaleStage: params.femaleStage,
   });
   params.runtime.lastFrameTs = 0;
-  params.onActive();
   runCameraLoop({
     runtime: params.runtime,
     video: params.video,

@@ -62,6 +62,11 @@ function isMalformedPath(pathname: string): boolean {
 
 const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
 
+function isFormScanPath(pathname: string): boolean {
+  const path = pathname.replace(LOCALE_PREFIX, "") || "/";
+  return path === "/online/scan" || path.startsWith("/online/scan/");
+}
+
 /**
  * المسارات الحساسة للعميل (روابط الطلبات بالتوكن السري، صفحات الدفع والتفعيل، وحسابات الأعضاء/يلا ستارت):
  * يُحجب عنها تحميل سكربتات التتبع الخارجية وتُفرض عليها `Cache-Control: private, no-store` و `noindex`
@@ -151,6 +156,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     process.env.NODE_ENV === "development",
     paymentFormActionOrigins(process.env),
     tracking.csp,
+    isFormScanPath(request.nextUrl.pathname),
   );
 
   // Next يقرأ الـnonce من ترويسة السياسة في الطلب ويضعه على سكربتاته

@@ -109,9 +109,16 @@ async function runCameraStart(
         }));
       },
     });
-  } catch {
+  } catch (err) {
+    const isVisionFail = err instanceof Error && err.message === "VISION_ENGINE_LOAD_FAILED";
+    if (isVisionFail) {
+      set.setErrorMsg(
+        "الكاميرا متصلة، لكن تعذّر تحميل محرك الذكاء الاصطناعي (33 نقطة) — تأكد من اتصال الإنترنت ثم أعد المحاولة.",
+      );
+      return;
+    }
     set.setErrorMsg(
-      "تعذّر فتح الكاميرا — تأكد من منح صلاحية الكاميرا في المتصفح (جوال، لابتوب، أو كاميرا USB) أو استخدم وضع «تحليل فيديو مسجل».",
+      "تعذّر فتح الكاميرا — تأكد من عدم استخدامها في تطبيق آخر أو منح صلاحية الكاميرا في المتصفح.",
     );
     resetAndStop();
   }

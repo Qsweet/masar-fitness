@@ -127,9 +127,9 @@ export function OnlineFrame({
           </Link>
           {screen === "store" && (
             <nav className="bs-nav" aria-label={t.offer}>
-              <a href="#yalla-start-lab">{landing.tryDay}</a>
-              <a href="#vision-coach">الكاميرا الذكية</a>
+              <a href="#vision-coach">ماذا ينتظرك بالداخل</a>
               <a href="#subscribe">{landing.price}</a>
+              <a href="#bs-faq-title">الأسئلة الشائعة</a>
             </nav>
           )}
           <OnlineHeaderActions screen={screen} member={member} inTunnel={inTunnel} />

@@ -116,7 +116,7 @@ export function LandingVisionShowcase({
         <div className={styles.badgeRow}>
           <span className={styles.exclusiveBadge}>
             <Icon name="spark" />
-            <span>ميزة تُطلق لأول مرة في التدريب الرقمي العربي</span>
+            <span>تُفتح فور تفعيل حسابك · حصرية للمشتركين</span>
           </span>
           <span className={styles.supervisionBadge}>
             بإشراف مدربين معتمدين · وليس ذكاءً اصطناعياً لوحده

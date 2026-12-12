@@ -107,21 +107,25 @@ export function LandingHero({
       <div className="bs-hero-copy">
         <GenderToggle isF={isF} onGender={onGender} />
         <h1 id="bs-title">
-          {isF ? "غيّري جسمكِ في 20 دقيقة يوميًا" : copy.titleLead}
+          {isF ? "المرّة هذي… بتكملينها للنهاية." : copy.titleLead}
           <br />
-          <em>{isF ? "بمدربكِ وتوأمكِ الرقمي." : copy.titleAccent}</em>
+          <em>
+            {isF
+              ? "قوام أشدّ وطاقة أعلى من بيتكِ… بخصوصية كاملة وإشراف مدربين."
+              : copy.titleAccent}
+          </em>
         </h1>
         <p className="bs-description">
           {isF
-            ? "مخصّص لعمركِ، وزنكِ، نمط يومكِ، وحالتكِ (يشمل وضع الحمل الآمن وتعافي ما بعد الولادة والرضاعة). وجبات من مطبخكِ السعودي وتمارين منزلية لطيفة تبدأ خلال 60 ثانية."
-            : "مخصّص لعمرك، وزنك، ونمط يومك (مكتبي أو نشط) — بدون أجهزة. توأمك الرقمي يبني تمرينك اليومي، يضبط وجباتك من مطبخك السعودي مع قائمة مقاضي جاهزة، ويتابع تعافيك خطوة بخطوة."}
+            ? "مصمّم لعمركِ، نمط يومكِ، ومرحلتكِ (يشمل وضع الحمل الآمن وتعافي ما بعد الولادة والرضاعة). تمارين منزلية لطيفة، وجبات من مطبخكِ بلا حرمان، وتحليل قوام محلي على جوالكِ دون رفع أي صورة."
+            : copy.description}
         </p>
         <div className="bs-actions">
           <Link className="bs-button bs-button-dark" href={offerHref}>
-            {isF ? "ابدئي تحولكِ الآن" : copy.tryDay} ←
+            {isF ? "افتحي خطتكِ الآن" : copy.tryDay} ←
           </Link>
-          <a className="bs-button bs-button-glass" href="#yalla-start-lab">
-            {isF ? "جرّبي المختبر التفاعلي مجانًا" : copy.seeValue}
+          <a className="bs-button bs-button-glass" href="#vision-coach">
+            {isF ? "اكتشفي وش ينتظركِ بالداخل ↓" : copy.seeValue}
           </a>
         </div>
         <p className="bs-trust-strip">{copy.trustStrip}</p>

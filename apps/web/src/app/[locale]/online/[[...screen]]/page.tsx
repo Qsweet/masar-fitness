@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const screen = parts[0] ?? "store";
   const allowIndex = process.env.SITE_INDEXABLE === "true" && PUBLIC_INDEXABLE_SCREENS.has(screen);
   return {
-    title: t.brand,
+    title: { absolute: t.brand },
     description: t.intro,
     robots: allowIndex ? { index: true, follow: true } : { index: false, follow: false },
   };

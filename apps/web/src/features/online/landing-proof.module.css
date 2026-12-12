@@ -66,8 +66,8 @@
 .tag {
   padding: 0.22rem 0.6rem;
   border-radius: 999px;
-  border: 1px solid rgb(245 197 24 / 35%);
-  background: rgb(245 197 24 / 10%);
+  border: 1px solid rgb(28 229 166 / 35%);
+  background: rgb(28 229 166 / 10%);
   color: #fde047;
   font-size: 0.75rem;
   font-weight: 700;
@@ -101,7 +101,7 @@
   gap: 1.1rem;
   padding: clamp(1.2rem, 3vw, 1.8rem);
   border-radius: 1.4rem;
-  border: 1px solid rgb(245 197 24 / 28%);
+  border: 1px solid rgb(28 229 166 / 28%);
   background: #0b0d12;
 }
 
@@ -129,8 +129,8 @@
 .pricePill {
   padding: 0.3rem 0.85rem;
   border-radius: 999px;
-  background: rgb(245 197 24 / 14%);
-  border: 1px solid rgb(245 197 24 / 38%);
+  background: rgb(28 229 166 / 14%);
+  border: 1px solid rgb(28 229 166 / 38%);
   color: #fde047;
   font-size: 0.84rem;
   font-weight: 800;
@@ -171,14 +171,14 @@
 }
 
 .table .yallaCol {
-  color: #f5c518;
+  color: #1ce5a6;
   font-weight: 800;
 }
 
 .table .yallaCell {
   color: #ffffff;
   font-weight: 700;
-  background: rgb(245 197 24 / 7%);
+  background: rgb(28 229 166 / 7%);
 }
 
 .wrap[data-gender="female"] .table .yallaCol {
@@ -208,7 +208,7 @@
   min-height: 2.85rem;
   padding: 0.55rem 1.3rem;
   border-radius: 999px;
-  background: #f5c518;
+  background: #1ce5a6;
   color: #09090b;
   font-weight: 800;
   font-size: 0.9rem;

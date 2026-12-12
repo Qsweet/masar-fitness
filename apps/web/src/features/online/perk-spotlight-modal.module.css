@@ -19,9 +19,9 @@
   gap: 0.9rem;
   padding: 1.35rem 1.4rem;
   border-radius: 1.45rem;
-  border: 1px solid rgb(245 197 24 / 36%);
+  border: 1px solid rgb(28 229 166 / 36%);
   background:
-    radial-gradient(circle at 85% 0%, rgb(245 197 24 / 14%) 0%, transparent 50%),
+    radial-gradient(circle at 85% 0%, rgb(28 229 166 / 14%) 0%, transparent 50%),
     #0b0d12;
   box-shadow: 0 24px 64px rgb(0 0 0 / 65%);
 }
@@ -43,8 +43,8 @@
 .badge {
   padding: 0.28rem 0.75rem;
   border-radius: 999px;
-  border: 1px solid rgb(245 197 24 / 38%);
-  background: rgb(245 197 24 / 12%);
+  border: 1px solid rgb(28 229 166 / 38%);
+  background: rgb(28 229 166 / 12%);
   color: #fde047;
   font-size: 0.78rem;
   font-weight: 800;
@@ -144,7 +144,7 @@
   min-height: 2.95rem;
   padding: 0.55rem 1.2rem;
   border-radius: 999px;
-  background: #f5c518;
+  background: #1ce5a6;
   color: #09090b;
   font-weight: 800;
   font-size: 0.92rem;

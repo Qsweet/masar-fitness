@@ -147,11 +147,11 @@ export async function Payment({ preview, status }: { preview: boolean; status: b
           <strong>{moneyLabel(purchase.order.totalMinor, purchase.order.currency)}</strong>
         </div>
         {ready ? (
-          <EnterAfterPayment preview={preview} email={purchase.email} />
+          <EnterAfterPayment preview={preview} />
         ) : (
           <PayActions preview={preview} />
         )}
-        {!status && (
+        {!status && !ready && (
           <Link className="mo-link" href="/online/status">
             {t.check}
           </Link>
@@ -161,7 +161,7 @@ export async function Payment({ preview, status }: { preview: boolean; status: b
   );
 }
 
-function EnterAfterPayment({ preview, email }: { preview: boolean; email: string }) {
+function EnterAfterPayment({ preview }: { preview: boolean }) {
   if (preview)
     return (
       <form action={enterPreview}>
@@ -169,15 +169,9 @@ function EnterAfterPayment({ preview, email }: { preview: boolean; email: string
       </form>
     );
   return (
-    <div className="mo-actions">
-      <form action={enterAfterPayment}>
-        <button className="mo-primary">{t.enter}</button>
-      </form>
-      <form action={sendSignIn}>
-        <input type="hidden" name="email" value={email} />
-        <button className="mo-secondary">{t.linkRequest}</button>
-      </form>
-    </div>
+    <form action={enterAfterPayment}>
+      <button className="mo-primary">{t.enter}</button>
+    </form>
   );
 }
 

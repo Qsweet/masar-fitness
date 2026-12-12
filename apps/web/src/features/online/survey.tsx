@@ -103,12 +103,6 @@ function SurveyAside({ foodStage }: { foodStage: boolean }) {
           </figcaption>
         </figure>
       )}
-      <div className="ys-survey-help">
-        <p>{copy.programReady}</p>
-        <Link className="mo-link" href="/online/today">
-          {t.today}
-        </Link>
-      </div>
     </aside>
   );
 }

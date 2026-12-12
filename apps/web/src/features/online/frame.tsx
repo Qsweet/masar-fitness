@@ -7,23 +7,22 @@ import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
 import { landing } from "@/i18n/dictionaries/online-landing-ar";
 import { BrandSignature } from "./brand";
 
-const tabs = [
-  ["today", "اليوم"],
-  ["workout", "التمرين"],
-  ["scan", "محلل الأداء"],
-  ["plan", "خطتي والمدرب"],
-  ["week", "تقدمي"],
-  ["account", "حسابي"],
-] as const;
+/** شريط ملاحة موحّد من 4 تبويبات فقط (معيار نادية Clarity 2027 — جوال + كمبيوتر). */
+const UNIFIED_TABS: readonly (readonly [string, string, IconName])[] = [
+  ["today", "اليوم", "spark"],
+  ["workout", "التمرين", "flame"],
+  ["plan", "خطتي", "check"],
+  ["week", "تقدمي", "award"],
+];
 
-function OnlineParentFooter() {
+function OnlineStandaloneFooter() {
   return (
     <footer className="mo-parent-footer">
       <div className="mo-width mo-parent-footer-inner">
         <p>{onlineBrand.footerNote}</p>
         <div className="mo-parent-footer-links">
-          <Link href="/">{onlineBrand.backToMasar}</Link>
-          <Link href="/memberships">{onlineBrand.clubMemberships}</Link>
+          <Link href="/privacy">{onlineBrand.privacy}</Link>
+          <Link href="/terms">{onlineBrand.terms}</Link>
         </div>
       </div>
     </footer>
@@ -33,56 +32,60 @@ function OnlineParentFooter() {
 function OnlineHeaderActions({
   screen,
   member,
+  inTunnel,
 }: {
   readonly screen: string;
   readonly member: boolean;
+  readonly inTunnel: boolean;
 }) {
+  if (inTunnel) return null;
+  const activeTab = screen === "scan" ? "week" : screen;
   return (
     <div className="mo-header-actions">
       {member && screen === "store" ? (
-        <Link className="mo-link" href="/online/today">
+        <Link className="mo-primary" href="/online/today">
           {t.today}
         </Link>
       ) : member ? (
-        <nav aria-label={t.brand}>
-          {tabs.map(([href, label]) => (
-            <Link
-              key={href}
-              href={`/online/${href}`}
-              aria-current={screen === href ? "page" : undefined}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <>
+          <nav aria-label={t.brand}>
+            {UNIFIED_TABS.map(([href, label]) => (
+              <Link
+                key={href}
+                href={`/online/${href}`}
+                aria-current={activeTab === href ? "page" : undefined}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <Link
+            className="mo-account-pill"
+            href="/online/account"
+            aria-current={screen === "account" ? "page" : undefined}
+          >
+            <Icon name="user" />
+            <span>حسابي</span>
+          </Link>
+        </>
       ) : (
         <Link className="mo-link" href="/online/sign-in">
           {t.signIn}
         </Link>
       )}
-      <Link className="mo-masar-back" href="/">
-        {onlineBrand.backToMasar}
-      </Link>
     </div>
   );
 }
 
-const mobileTabs: readonly (readonly [string, string, IconName])[] = [
-  ["today", "اليوم", "spark"],
-  ["workout", "التمرين", "flame"],
-  ["plan", "خطتي", "check"],
-  ["week", "تقدمي", "award"],
-  ["account", "حسابي", "user"],
-];
-
 function OnlineMobileBar({ screen }: { readonly screen: string }) {
+  const activeTab = screen === "scan" ? "week" : screen;
   return (
     <nav className="mo-mobile-bar" aria-label={t.brand}>
-      {mobileTabs.map(([href, label, icon]) => (
+      {UNIFIED_TABS.map(([href, label, icon]) => (
         <Link
           key={href}
           href={`/online/${href}`}
-          aria-current={screen === href ? "page" : undefined}
+          aria-current={activeTab === href ? "page" : undefined}
         >
           <Icon name={icon} />
           <span>{label}</span>
@@ -90,6 +93,13 @@ function OnlineMobileBar({ screen }: { readonly screen: string }) {
       ))}
     </nav>
   );
+}
+
+const TUNNEL_SCREENS = new Set(["survey", "activate", "payment"]);
+
+function frameClassName(screen: string, showMobileBar: boolean): string {
+  if (screen === "store") return "mo mo-landing";
+  return showMobileBar ? "mo mo-has-bar" : "mo";
 }
 
 export function OnlineFrame({
@@ -105,34 +115,31 @@ export function OnlineFrame({
   member: boolean;
   gender?: OnlineGender;
 }) {
-  const showMobileBar = member && screen !== "store" && screen !== "survey";
+  const inTunnel = TUNNEL_SCREENS.has(screen);
+  const showMobileBar = member && screen !== "store" && !inTunnel;
+  const brandHref = member && !inTunnel ? "/online/today" : "/online";
   return (
-    <div
-      className={screen === "store" ? "mo mo-landing" : showMobileBar ? "mo mo-has-bar" : "mo"}
-      data-gender={gender}
-      lang="ar"
-      dir="rtl"
-    >
+    <div className={frameClassName(screen, showMobileBar)} data-gender={gender} lang="ar" dir="rtl">
       <header className="mo-header">
         <div className="mo-width mo-nav">
-          <Link className="mo-brand" href="/online">
+          <Link className="mo-brand" href={brandHref}>
             <BrandSignature />
           </Link>
           {screen === "store" && (
             <nav className="bs-nav" aria-label={t.offer}>
               <a href="#yalla-start-lab">{landing.tryDay}</a>
-              <a href="#journey">{landing.journey}</a>
+              <a href="#vision-coach">الكاميرا الذكية</a>
               <a href="#subscribe">{landing.price}</a>
             </nav>
           )}
-          <OnlineHeaderActions screen={screen} member={member} />
+          <OnlineHeaderActions screen={screen} member={member} inTunnel={inTunnel} />
         </div>
       </header>
       {preview && <div className="mo-preview">{t.preview}</div>}
       <main id="main-content" className="mo-width mo-main" tabIndex={-1}>
         {children}
       </main>
-      <OnlineParentFooter />
+      {!inTunnel && <OnlineStandaloneFooter />}
       {showMobileBar && <OnlineMobileBar screen={screen} />}
     </div>
   );

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { readMeasurements } from "@/server/online/portal";
 import { recordWeight } from "@/server/online/portal-actions";
@@ -93,9 +92,6 @@ function SessionsRoadmap({
             {isF ? "تابعي إنجازكِ جلسة بجلسة للوصول إلى ذروة التحوّل" : "تابع إنجازك جلسة بجلسة للوصول إلى ذروة التحوّل"}
           </p>
         </div>
-        <Link href="/online/workout" className="mo-primary">
-          {isF ? "ابدئي جلسة اليوم ←" : "ابدأ جلسة اليوم ←"}
-        </Link>
       </div>
       <ol className={styles.roadmapList}>
         {portal.program.sessions.map((session, idx) => {
@@ -127,15 +123,9 @@ function SessionsRoadmap({
 function WeightHistoryPanel({
   rows,
   isF,
-  calories,
-  proteinGrams,
-  waterLiters,
 }: {
   readonly rows: readonly WeightPoint[];
   readonly isF: boolean;
-  readonly calories: number;
-  readonly proteinGrams: number;
-  readonly waterLiters: string;
 }) {
   if (rows.length > 0) {
     return (
@@ -160,23 +150,9 @@ function WeightHistoryPanel({
       </h2>
       <p className={styles.sectionSub}>
         {isF
-          ? "بمجرد تسجيل وزن البداية في النموذج المجاور، يبدأ التوأم الرقمي بتتبع نزول الدهون أو شدّ القوام أسبوعًا بأسبوع."
+          ? "بمجرد تسجيل وزن البداية في النموذج المجاور، يبدأ التوأم الرقمي بتتبع تطوركِ أسبوعًا بأسبوع."
           : "بمجرد تسجيل وزن البداية في النموذج المجاور، يبدأ التوأم الرقمي بتتبع تطورك أسبوعًا بأسبوع."}
       </p>
-      <div className={styles.targetChips}>
-        <div>
-          <span>السعرات المستهدفة</span>
-          <strong dir="ltr">{calories.toLocaleString("en-US")} kcal</strong>
-        </div>
-        <div>
-          <span>البروتين اليومي</span>
-          <strong>{proteinGrams} جم</strong>
-        </div>
-        <div>
-          <span>الماء اليومي</span>
-          <strong>{waterLiters} لتر</strong>
-        </div>
-      </div>
     </section>
   );
 }
@@ -283,13 +259,7 @@ export async function ProgressCockpit({ portal }: { readonly portal: Portal }) {
       <SessionsRoadmap portal={portal} isF={s.isF} />
       {rows.length >= 2 && <WeightTrendChart points={rows} />}
       <div className={styles.bottomGrid}>
-        <WeightHistoryPanel
-          rows={rows}
-          isF={s.isF}
-          calories={s.nutrition.calories}
-          proteinGrams={s.nutrition.proteinGrams}
-          waterLiters={s.nutrition.waterLiters}
-        />
+        <WeightHistoryPanel rows={rows} isF={s.isF} />
         <LuxuryWeightForm hasHistory={rows.length > 0} isF={s.isF} defaultWeight={s.defaultWeight} />
       </div>
     </div>

@@ -26,13 +26,13 @@ function VipMembershipCard({
           <span className={styles.vipLive}>اشتراك نشط ✓</span>
         </div>
         <div className={styles.vipMetaRow}>
-          <span>{t.expires} {expiryText}</span>
+          <span>{expiryText ? `${t.expires} ${expiryText}` : "اشتراك نشط"}</span>
           <span dir="ltr" className={styles.vipRef}>{reference}</span>
         </div>
         <p className="mo-meta">{invoiceText}</p>
       </div>
       <div className={styles.actionRow}>
-        <Link className="mo-primary" href="/online#subscribe">تجديد أو ترقية الاشتراك ←</Link>
+        <Link className="mo-primary" href="/online/today">العودة إلى تمرين اليوم ←</Link>
         <SupportLink />
       </div>
     </Card>

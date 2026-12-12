@@ -10,7 +10,7 @@ import styles from "./form-scan-cockpit.module.css";
 type ScanHubTab = "body" | "workout" | "pulse";
 
 function accentRgbForGender(gender: OnlineGender): string {
-  return gender === "female" ? "232, 180, 146" : "245, 197, 24";
+  return gender === "female" ? "232, 180, 146" : "28, 229, 166";
 }
 
 export function OnlineScanHub({
@@ -34,8 +34,8 @@ export function OnlineScanHub({
           data-active={tab === "body" ? "true" : "false"}
           onClick={() => { setTab("body"); }}
         >
-          <strong>1. تقييم الجسم والشكل والعضلات</strong>
-          <span>الجلسة الأولى · توجيه صوتي حي</span>
+          <strong>تقييم القوام 3D</strong>
+          <span>الجلسة الأولى · بالصوت</span>
         </button>
         <button
           type="button"
@@ -43,8 +43,8 @@ export function OnlineScanHub({
           data-active={tab === "workout" ? "true" : "false"}
           onClick={() => { setTab("workout"); }}
         >
-          <strong>2. تحليل التمرين + الشبح الذهبي</strong>
-          <span>33 نقطة 3D + شبح 3-1-1 التنافسي</span>
+          <strong>عدّ التكرارات 3D</strong>
+          <span>متابعة وإيقاع 3-1-1</span>
         </button>
         <button
           type="button"
@@ -52,8 +52,8 @@ export function OnlineScanHub({
           data-active={tab === "pulse" ? "true" : "false"}
           onClick={() => { setTab("pulse"); }}
         >
-          <strong>3. قياس النبض والاستشفاء (rPPG)</strong>
-          <span>بدون ساعة ذكية · 16 ثانية بالكاميرا</span>
+          <strong>النبض والاستشفاء</strong>
+          <span>قياس بالكاميرا (16 ث)</span>
         </button>
       </nav>
 

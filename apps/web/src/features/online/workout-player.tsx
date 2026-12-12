@@ -83,31 +83,6 @@ function PhaseFigureSvg({ pose }: { readonly pose: "stand" | "squat" | "rise" })
   );
 }
 
-function AiMotionReticleBox() {
-  return (
-    <div className={styles.aiBox}>
-      <div className={styles.aiMeta}>
-        <span className={styles.aiChip}>
-          <Icon name="spark" />
-        </span>
-        <strong className={styles.aiTitle}>تحليل الحركة بالذكاء الاصطناعي</strong>
-        <span className={styles.aiSub}>تتبّع زوايا المفاصل وإيقاع الأداء 3-1-1 محلياً</span>
-      </div>
-      <div className={styles.reticle} aria-hidden="true">
-        <svg className={styles.skeletonSvg} viewBox="0 0 100 100">
-          <circle className={styles.skelLine} cx="52" cy="20" r="8" />
-          <path className={styles.skelLine} d="M50 28 L38 56 L62 60 L54 88" />
-          <path className={styles.skelLine} d="M48 36 L78 36" />
-          <circle className={styles.skelJoint} cx="48" cy="36" r="4" />
-          <circle className={styles.skelJoint} cx="38" cy="56" r="4.5" />
-          <circle className={styles.skelJoint} cx="62" cy="60" r="4.5" />
-          <circle className={styles.skelJoint} cx="54" cy="88" r="4" />
-        </svg>
-      </div>
-    </div>
-  );
-}
-
 function SideHudStack({ bio }: { readonly bio: SessionBiomechanics }) {
   return (
     <aside className={styles.hudStack} aria-label="العضلات وإرشادات الأداء">
@@ -198,7 +173,6 @@ function PhasesShowcase({
           </li>
         ))}
       </ol>
-      <AiMotionReticleBox />
     </div>
   );
 }

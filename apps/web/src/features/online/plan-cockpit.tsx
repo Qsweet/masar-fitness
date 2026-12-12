@@ -3,30 +3,23 @@ import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { foodText } from "@/i18n/dictionaries/online-food-ar";
 import type { EngagementSnapshot } from "@/server/online/engagement";
-import { HydrationTracker } from "./hydration-tracker";
 import { MealPlan } from "./meal-plan";
 import type { Portal } from "./member";
-import { chooseMeals, trainingNeedsReview } from "./model";
+import { chooseMeals } from "./model";
 import { resolveAdaptiveMemberGoals } from "./online-display";
 import { ShoppingAndCoachPanel } from "./shopping-and-coach";
 import styles from "./plan-cockpit.module.css";
-
-const WEEK_DAYS = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"] as const;
 
 function PlanKpiStrip({
   calories,
   proteinGrams,
   waterCups,
   waterLiters,
-  daysCount,
-  trainingTime,
 }: {
   readonly calories: number;
   readonly proteinGrams: number;
   readonly waterCups: number;
   readonly waterLiters: string;
-  readonly daysCount: number;
-  readonly trainingTime: string | undefined;
 }) {
   return (
     <div className={styles.kpiGrid}>
@@ -45,77 +38,7 @@ function PlanKpiStrip({
         <strong className={styles.kpiVal}>{waterCups} أكواب</strong>
         <span className={styles.kpiSub}>≈ {waterLiters} لتر يوميًا</span>
       </div>
-      <div className={styles.kpiCard}>
-        <span className={styles.kpiLabel}>إيقاعك الأسبوعي</span>
-        <strong className={styles.kpiVal}>{daysCount > 0 ? `${String(daysCount)} أيام` : "مرن"}</strong>
-        <span className={styles.kpiSub}>
-          {trainingTime ? `الوقت المفضّل: ${trainingTime}` : "اختر وقتك من التخصيص"}
-        </span>
-      </div>
     </div>
-  );
-}
-
-function WeeklyRhythmCard({
-  portal,
-  days,
-  trainingTime,
-  isF,
-}: {
-  readonly portal: Portal;
-  readonly days: readonly string[];
-  readonly trainingTime: string | undefined;
-  readonly isF: boolean;
-}) {
-  const activeSet = new Set(days);
-  const blocked = trainingNeedsReview(portal.answers);
-  const nextSession = portal.active;
-
-  return (
-    <section className={styles.panelCard} aria-label="الجدول التدريبي الأسبوعي">
-      <div className={styles.panelHead}>
-        <div>
-          <h2 className={styles.panelTitle}>{isF ? "إيقاع تمارينكِ الأسبوعي" : "إيقاع تمارينك الأسبوعي"}</h2>
-          <p className={styles.panelSub}>
-            {trainingTime ? `الوقت المفضّل للتمرين: ${trainingTime}` : "جدول مرن يتكيّف مع يومك"}
-          </p>
-        </div>
-        {nextSession && (
-          <span className={styles.sessionChip}>{nextSession.minutes} {t.minute}</span>
-        )}
-      </div>
-
-      <div className={styles.weekStrip} aria-label="أيام الأسبوع">
-        {WEEK_DAYS.map((day) => {
-          const shortMatch = days.some((d) => day.includes(d) || d.includes(day.replace("ال", "")));
-          const isActive = activeSet.has(day) || shortMatch;
-          return (
-            <span
-              key={day}
-              className={isActive ? styles.dayActive : styles.dayRest}
-            >
-              {day.replace("ال", "")}
-            </span>
-          );
-        })}
-      </div>
-
-      {blocked ? (
-        <p className={styles.blockedNote}>{t.blockedTraining}</p>
-      ) : (
-        <div className={styles.nextBox}>
-          <div>
-            <span className={styles.nextLabel}>{isF ? "جلستكِ القادمة" : "جلستك القادمة"}</span>
-            <strong className={styles.nextTitle}>
-              {nextSession ? nextSession.title : "أتممت جميع جلسات هذا الأسبوع ✓"}
-            </strong>
-          </div>
-          <Link href="/online/workout" className="mo-primary">
-            {isF ? "ابدئي التمرين ←" : "ابدأ التمرين ←"}
-          </Link>
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -198,30 +121,35 @@ export function PlanCockpit({ portal, alternate, engagement }: {
   const ready = enrollment.surveyCompletedAt !== null;
   const foods = ready ? chooseMeals(program.meals, answers, alternate) : [];
   const shoppingItems = buildShoppingList(foods.flatMap((c) => (c.meal ? [c.meal] : [])));
-  const days = Array.isArray(answers.days) ? answers.days : [];
-  const trainingTime = typeof answers.training === "string" ? answers.training : undefined;
 
   return (
     <div className={styles.wrap}>
       <header className={styles.heroHead}>
         <div>
-          <span className={styles.kicker}>YALLA START · الخطة الغذائية والتدريبية المخصّصة</span>
-          <h1 className={styles.heading}>{isF ? "خطتكِ اليومية والمدرب" : "خطتك اليومية والمدرب"}</h1>
+          <span className={styles.kicker}>YALLA START · التغذية والمدرب المختص</span>
+          <h1 className={styles.heading}>{isF ? "وجباتكِ والمدرب" : "وجباتك والمدرب"}</h1>
         </div>
         <div className={styles.headActions}>
           <Link href="/online/survey" className="mo-secondary">
-            {ready ? "تعديل التفضيلات والوجبات" : t.personalize}
+            {ready ? "تعديل التفضيلات" : t.personalize}
           </Link>
         </div>
       </header>
-      <PlanKpiStrip calories={nutrition.calories} proteinGrams={nutrition.proteinGrams} waterCups={nutrition.waterCups} waterLiters={nutrition.waterLiters} daysCount={days.length} trainingTime={trainingTime} />
-      <div className={styles.mainSplit}>
-        <DailyMealsPanel ready={ready} foods={foods} answers={answers} alternate={alternate} calories={nutrition.calories} proteinGrams={nutrition.proteinGrams} isF={isF} />
-        <div className={styles.sideCol}>
-          <WeeklyRhythmCard portal={portal} days={days} trainingTime={trainingTime} isF={isF} />
-          <HydrationTracker initialWater={engagement.hydration.waterCups} initialProtein={engagement.hydration.proteinGrams} waterGoal={nutrition.waterCups} proteinGoal={nutrition.proteinGrams} />
-        </div>
-      </div>
+      <PlanKpiStrip
+        calories={nutrition.calories}
+        proteinGrams={nutrition.proteinGrams}
+        waterCups={nutrition.waterCups}
+        waterLiters={nutrition.waterLiters}
+      />
+      <DailyMealsPanel
+        ready={ready}
+        foods={foods}
+        answers={answers}
+        alternate={alternate}
+        calories={nutrition.calories}
+        proteinGrams={nutrition.proteinGrams}
+        isF={isF}
+      />
       <ShoppingAndCoachPanel shoppingItems={shoppingItems} cases={engagement.cases} />
     </div>
   );

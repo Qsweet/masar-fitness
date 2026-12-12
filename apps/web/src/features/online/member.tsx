@@ -58,13 +58,18 @@ export function Today({ portal, preview, twin, engagement, perks = [] }: {
   const started = active !== undefined && activity.some((row) => row.activityKey === active.key);
   const completed = activity.filter((entry) => entry.completedAt !== null).length;
   const brief = buildTodayBrief(portal, twin, engagement, started, completed);
+  const isDayOne = completed === 0;
   return (
     <>
       <MemberWelcomeBar portal={portal} gender={nutrition.gender} />
       <NextActionHero portal={portal} twin={twin} engagement={engagement} brief={brief} blocked={blocked} started={started} completed={completed} />
       <GamificationBar snapshot={engagement} gender={nutrition.gender} waterGoal={nutrition.waterCups} proteinGoal={nutrition.proteinGrams} />
-      <DigitalTwinHud snapshot={twin} rank={engagement.gamification.rank} gender={nutrition.gender} activeSessionKey={active?.key} activeSessionTitle={active?.title} activeSessionImageUrl={active?.imageUrl} />
-      <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
+      {!isDayOne && (
+        <DigitalTwinHud snapshot={twin} rank={engagement.gamification.rank} gender={nutrition.gender} activeSessionKey={active?.key} activeSessionTitle={active?.title} activeSessionImageUrl={active?.imageUrl} />
+      )}
+      {!isDayOne && (
+        <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
+      )}
       {preview && <p className="mo-meta">{t.demoWorkout}</p>}
     </>
   );
@@ -79,22 +84,6 @@ function WorkoutPreviewStart({
 }) {
   return (
     <div className="mo-stack">
-      <Link className="mo-link" href="/online/today">
-        → العودة إلى شاشة اليوم
-      </Link>
-      {isFirstSession && (
-        <Card title="الجلسة الأولى (قبل التدريب): تقييم الجسم والشكل والعضلات">
-          <p className="mo-meta">
-            نبدأ دائماً بتقييم قوامك وتناسق عضلاتك بالكاميرا مع توجيه صوتي حي (أمامي وجانبي) لتحديد
-            أولوياتك العضلية وخط الأساس قبل أول تمرين — 100% محلياً على جهازك.
-          </p>
-          <div className="mo-actions">
-            <Link className="mo-primary" href="/online/scan">
-              ابدأ تقييم الجسم والشكل الآن ←
-            </Link>
-          </div>
-        </Card>
-      )}
       <Card title={`تمرين اليوم: ${active.title} (${String(active.minutes)} ${t.minute})`}>
         <p className="mo-meta">
           اضغط «ابدأ تمرين اليوم الآن» لفتح مسجّل الجولات بيد واحدة ومؤقّت الراحة التلقائي.
@@ -107,11 +96,18 @@ function WorkoutPreviewStart({
             </li>
           ))}
         </ol>
-        <form action={activityAction}>
-          <input type="hidden" name="key" value={active.key} />
-          <input type="hidden" name="mode" value="start" />
-          <button className="mo-primary">ابدأ تمرين اليوم الآن</button>
-        </form>
+        <div className="mo-actions">
+          <form action={activityAction}>
+            <input type="hidden" name="key" value={active.key} />
+            <input type="hidden" name="mode" value="start" />
+            <button className="mo-primary">ابدأ تمرين اليوم الآن</button>
+          </form>
+          {isFirstSession && (
+            <Link className="mo-secondary" href="/online/scan">
+              تقييم القوام بالكاميرا أولاً (اختياري · دقيقتان)
+            </Link>
+          )}
+        </div>
       </Card>
     </div>
   );
@@ -176,9 +172,6 @@ export function Workout({
   }
   return (
     <div className="mo-stack">
-      <Link className="mo-link" href="/online/today">
-        → العودة إلى شاشة اليوم
-      </Link>
       <WorkoutPlayer
         title={active.title}
         activityKey={active.key}
@@ -192,16 +185,8 @@ export function Workout({
           portal.meta.bodyScanLatest?.topPriorityAr ?? portal.meta.bodyScanBaseline?.topPriorityAr
         }
       />
-      <Card title={`${t.todayLabel} · ${String(active.minutes)} ${t.minute}`}>
-        <ol className="mo-workout-list">
-          {active.blocks.map((block, index) => (
-            <li key={`${String(index)}-${block.title}`}>
-              <strong>{block.title}</strong>
-              <p>{block.detail}</p>
-            </li>
-          ))}
-        </ol>
-        <form action={activityAction}>
+      <Card>
+        <form action={activityAction} className="mo-actions">
           <input type="hidden" name="key" value={active.key} />
           <input type="hidden" name="mode" value="finish" />
           <button className="mo-primary">{t.finish}</button>

@@ -14,20 +14,21 @@ function subscribe(callback: () => void) {
 }
 
 export function Activation({ label }: { label: string }) {
-  const proof = useSyncExternalStore(
+  const proof = useSyncExternalStore<string | null>(
     subscribe,
-    () => location.hash.slice(1),
-    () => "",
+    () => location.hash.slice(1).trim(),
+    () => null,
   );
-  const valid = proof.length === PROOF_LENGTH;
+  const hydrated = proof !== null;
+  const valid = hydrated && proof.length === PROOF_LENGTH;
 
   return (
     <form action={activate} className="mo-form">
-      <input type="hidden" name="proof" value={proof} />
+      <input type="hidden" name="proof" value={proof ?? ""} />
       <button className="mo-primary" disabled={!valid}>
         {label}
       </button>
-      {!valid && (
+      {hydrated && !valid && (
         <p className="mo-meta" role="alert">
           تعذّر قراءة رمز التفعيل من الرابط (قد يكون تطبيق البريد اختصره).{" "}
           <Link className="mo-link" href="/online/sign-in">

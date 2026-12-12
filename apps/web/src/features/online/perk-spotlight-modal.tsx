@@ -18,11 +18,11 @@ interface SeenRecord {
   readonly ts: number;
 }
 
-function resolveMilestoneKey(completedSessions: number, streakDays: number): string {
+function resolveMilestoneKey(completedSessions: number, streakDays: number): string | null {
   if (streakDays >= STREAK_MILESTONE_TWO) return "streak_7";
   if (streakDays >= STREAK_MILESTONE_ONE) return "streak_3";
   if (completedSessions >= 1) return "first_workout";
-  return "welcome";
+  return null;
 }
 
 function shouldShowModal(milestone: string): boolean {
@@ -126,19 +126,39 @@ export function PerkSpotlightModal({
   const milestone = resolveMilestoneKey(completedSessions, streakDays);
 
   useEffect(() => {
-    if (perks.length === 0 || !shouldShowModal(milestone)) return;
+    if (milestone === null || perks.length === 0 || !shouldShowModal(milestone)) return;
     const timer = window.setTimeout(() => { setOpen(true); }, SHOW_DELAY_MS);
     return () => { window.clearTimeout(timer); };
   }, [milestone, perks.length]);
 
-  if (!open || perks.length === 0) return null;
+  useEffect(() => {
+    if (!open || milestone === null) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        markSeen(milestone);
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); };
+  }, [open, milestone]);
+
+  if (!open || milestone === null || perks.length === 0) return null;
   const close = () => {
     markSeen(milestone);
     setOpen(false);
   };
   return (
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="perk-modal-title">
-      <PerkModalContent gender={gender} isReward={milestone !== "welcome"} perks={perks} onClose={close} />
+    <div
+      className={styles.backdrop}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="perk-modal-title"
+      onClick={(ev) => {
+        if (ev.target === ev.currentTarget) close();
+      }}
+    >
+      <PerkModalContent gender={gender} isReward perks={perks} onClose={close} />
     </div>
   );
 }

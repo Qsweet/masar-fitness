@@ -68,7 +68,7 @@
   border-radius: 999px;
   border: 1px solid rgb(28 229 166 / 35%);
   background: rgb(28 229 166 / 10%);
-  color: #fde047;
+  color: var(--mo-accent-text);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -76,7 +76,7 @@
 .wrap[data-gender="female"] .tag {
   border-color: rgb(232 168 124 / 42%);
   background: rgb(232 168 124 / 14%);
-  color: #f3c6a5;
+  color: var(--mo-accent-text);
 }
 
 .result {
@@ -102,7 +102,7 @@
   padding: clamp(1.2rem, 3vw, 1.8rem);
   border-radius: 1.4rem;
   border: 1px solid rgb(28 229 166 / 28%);
-  background: #0b0d12;
+  background: var(--mo-card);
 }
 
 .wrap[data-gender="female"] .compareCard {
@@ -119,7 +119,7 @@
 
 .compareHead h3 {
   margin: 0;
-  color: #ffffff;
+  color: var(--mo-text);
   font-size: 1.15rem;
   font-weight: 800;
   line-height: 1.42;
@@ -131,7 +131,7 @@
   border-radius: 999px;
   background: rgb(28 229 166 / 14%);
   border: 1px solid rgb(28 229 166 / 38%);
-  color: #fde047;
+  color: var(--mo-accent-text);
   font-size: 0.84rem;
   font-weight: 800;
 }
@@ -139,7 +139,7 @@
 .wrap[data-gender="female"] .pricePill {
   background: rgb(232 168 124 / 14%);
   border-color: rgb(232 168 124 / 42%);
-  color: #f3c6a5;
+  color: var(--mo-accent-text);
 }
 
 .tableWrap {
@@ -160,7 +160,7 @@
   padding: 0.8rem 0.75rem;
   text-align: start;
   border-bottom: 1px solid rgb(148 163 184 / 15%);
-  color: #cbd5e1;
+  color: var(--mo-muted);
   line-height: 1.5;
 }
 
@@ -176,13 +176,13 @@
 }
 
 .table .yallaCell {
-  color: #ffffff;
+  color: var(--mo-text);
   font-weight: 700;
   background: rgb(28 229 166 / 7%);
 }
 
 .wrap[data-gender="female"] .table .yallaCol {
-  color: #f3c6a5;
+  color: var(--mo-accent-text);
 }
 
 .wrap[data-gender="female"] .table .yallaCell {
@@ -197,7 +197,7 @@
   gap: 0.85rem;
   padding-top: 0.35rem;
   font-size: 0.86rem;
-  color: #e2e8f0;
+  color: var(--mo-text);
   line-height: 1.55;
 }
 
@@ -208,7 +208,7 @@
   min-height: 2.85rem;
   padding: 0.55rem 1.3rem;
   border-radius: 999px;
-  background: #1ce5a6;
+  background: var(--mo-accent);
   color: #09090b;
   font-weight: 800;
   font-size: 0.9rem;

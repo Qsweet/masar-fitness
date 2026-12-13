@@ -44,7 +44,7 @@
 
 .meal h3 {
   margin: 0;
-  color: #ffffff;
+  color: var(--mo-text);
   font-size: clamp(1.1rem, 2.5vw, 1.32rem);
   font-weight: 800;
   line-height: 1.4;
@@ -65,7 +65,7 @@
   border-radius: 0.55rem;
   border: 1px solid rgb(255 255 255 / 9%);
   background: rgb(0 0 0 / 34%);
-  color: #cbd5e1;
+  color: var(--mo-muted);
   font-size: 0.8rem;
 }
 
@@ -74,7 +74,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
-  color: #cbd5e1;
+  color: var(--mo-muted);
   font-size: 0.8rem;
 }
 
@@ -107,7 +107,7 @@
   min-height: 2.55rem;
   padding-block: 0.48rem;
   cursor: pointer;
-  color: #cbd5e1;
+  color: var(--mo-muted);
   font-size: 0.84rem;
   font-weight: 700;
 }
@@ -133,7 +133,7 @@
 }
 
 .alternatives li b {
-  color: #ffffff;
+  color: var(--mo-text);
   font-size: 0.88rem;
 }
 

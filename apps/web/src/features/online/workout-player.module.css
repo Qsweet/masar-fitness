@@ -15,7 +15,7 @@
   box-shadow:
     0 24px 64px rgb(0 0 0 / 62%),
     inset 0 1px 0 rgb(255 255 255 / 8%);
-  color: #f8fafc;
+  color: var(--mo-text);
 }
 
 .arena::before {
@@ -40,7 +40,7 @@
 }
 
 .heroTitle {
-  color: #ffffff;
+  color: var(--mo-text);
   font-family: var(--font-display);
   font-size: clamp(1.85rem, 3vw + 1rem, 3rem);
   font-weight: var(--weight-heading);
@@ -174,7 +174,7 @@
   padding: 0.95rem 1.05rem;
   border: 1px solid rgb(148 163 184 / 22%);
   border-radius: 1.05rem;
-  background: linear-gradient(155deg, rgb(15 23 42 / 78%) 0%, rgb(6 14 20 / 90%) 100%);
+  background: var(--mo-card);
   backdrop-filter: blur(12px);
 }
 
@@ -218,7 +218,7 @@
 
 .muscleList {
   display: block;
-  color: #ffffff;
+  color: var(--mo-text);
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: var(--weight-heading);
@@ -235,7 +235,7 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  color: #e2e8f0;
+  color: var(--mo-text);
   font-size: 0.9375rem;
 }
 
@@ -303,7 +303,7 @@
   padding: 1rem;
   border: 1px solid rgb(148 163 184 / 22%);
   border-radius: 1.15rem;
-  background: linear-gradient(180deg, rgb(15 23 42 / 72%) 0%, rgb(6 11 14 / 92%) 100%);
+  background: var(--mo-card);
   text-align: center;
   justify-items: center;
   cursor: pointer;
@@ -347,7 +347,7 @@
   border-radius: var(--radius-pill);
   background: rgb(34 197 94 / 20%);
   border: 1px solid rgb(74 222 128 / 45%);
-  color: #ffffff;
+  color: var(--mo-text);
   font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: var(--weight-heading);
@@ -398,7 +398,7 @@
 }
 
 .aiTitle {
-  color: #ffffff;
+  color: var(--mo-text);
   font-family: var(--font-display);
   font-size: 1.1rem;
   font-weight: var(--weight-heading);
@@ -463,7 +463,7 @@
   padding: 1.25rem;
   border: 1px solid rgb(148 163 184 / 20%);
   border-radius: 1.25rem;
-  background: linear-gradient(160deg, rgb(15 23 42 / 78%) 0%, rgb(6 11 16 / 92%) 100%);
+  background: var(--mo-card);
 }
 
 .timerReadout {
@@ -489,7 +489,7 @@
   border: 1px solid rgb(148 163 184 / 28%);
   border-radius: var(--radius-sm);
   background: rgb(6 11 16 / 80%);
-  color: #ffffff;
+  color: var(--mo-text);
   font-size: 0.875rem;
   font-weight: var(--weight-strong);
   cursor: pointer;
@@ -509,7 +509,7 @@
 .field {
   display: grid;
   gap: 0.3rem;
-  color: #cbd5e1;
+  color: var(--mo-muted);
   font-size: 0.875rem;
 }
 
@@ -519,7 +519,7 @@
   border: 1px solid rgb(148 163 184 / 28%);
   border-radius: var(--radius-sm);
   background: rgb(6 11 16 / 85%);
-  color: #ffffff;
+  color: var(--mo-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -538,7 +538,7 @@
   padding: 0.55rem 0.85rem;
   border-radius: var(--radius-sm);
   background: rgb(6 11 16 / 72%);
-  color: #ffffff;
+  color: var(--mo-text);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
@@ -702,7 +702,7 @@
 
 .rpeBtn {
   border: 1px solid rgb(148 163 184 / 28%);
-  background: rgb(15 23 42 / 55%);
+  background: var(--mo-surface);
   color: inherit;
 }
 

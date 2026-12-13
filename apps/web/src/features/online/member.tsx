@@ -9,7 +9,6 @@ import { activityAction } from "@/server/online/portal-actions";
 import type { DigitalTwinSnapshot, LoggedSetSummary } from "@/server/online/twin";
 import { BentoTodayDashboard } from "./bento-today-dashboard";
 import { Card } from "./frame";
-import { GamificationBar } from "./gamification-bar";
 import { HydrationTracker } from "./hydration-tracker";
 import { MealPlan } from "./meal-plan";
 import { chooseMeals, trainingNeedsReview } from "./model";
@@ -40,7 +39,6 @@ export function Today({ portal, preview, engagement, perks = [] }: {
   return (
     <>
       <BentoTodayDashboard portal={portal} engagement={engagement} started={started} completed={completed} />
-      <GamificationBar snapshot={engagement} gender={nutrition.gender} waterGoal={nutrition.waterCups} proteinGoal={nutrition.proteinGrams} />
       {!isDayOne && (
         <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
       )}

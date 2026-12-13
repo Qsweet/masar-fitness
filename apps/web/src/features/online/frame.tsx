@@ -47,7 +47,7 @@ function OnlineStandaloneFooter() {
 function MemberSidebar({ screen, gender }: { readonly screen: string; readonly gender: OnlineGender }) {
   return (
     <aside className="mo-sidebar" aria-label="قائمة يلا ستارت">
-      <Link className="mo-brand mo-sidebar-brand" href="/online/today">
+      <Link className="mo-brand mo-sidebar-brand" href="/online">
         <BrandSignature />
       </Link>
       <nav className="mo-sidebar-nav" aria-label={t.brand}>
@@ -81,7 +81,7 @@ function PublicHeader({ screen, member, inTunnel }: { readonly screen: string; r
   return (
     <header className="mo-header">
       <div className="mo-width mo-nav">
-        <Link className="mo-brand" href={member && !inTunnel ? "/online/today" : "/online"}>
+        <Link className="mo-brand" href="/online">
           <BrandSignature />
         </Link>
         {screen === "store" && (
@@ -144,7 +144,7 @@ export function OnlineFrame({
           <MemberSidebar screen={screen} gender={gender} />
           <div className="mo-app-content">
             <header className="mo-mobile-head">
-              <Link className="mo-brand" href="/online/today"><BrandSignature /></Link>
+              <Link className="mo-brand" href="/online"><BrandSignature /></Link>
               <Link className="mo-account-pill" href="/online/account"><Icon name="user" /><span>حسابي</span></Link>
             </header>
             <main id="main-content" className="mo-app-main" tabIndex={-1}>{children}</main>

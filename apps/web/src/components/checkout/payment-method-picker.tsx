@@ -4,13 +4,15 @@ import { useState, type ReactElement } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
-import { ApplePayLogo, MadaLogo } from "./payment-logos";
+import { ApplePayLogo, MadaLogo, TabbyLogo, TamaraLogo } from "./payment-logos";
 import styles from "./payment-method-picker.module.css";
 
-type PaymentMethodKey = "mada" | "applePay";
+type PaymentMethodKey = "mada" | "applePay" | "tabby" | "tamara";
 
 interface MethodMeta {
   readonly key: PaymentMethodKey;
+  readonly labelAr: string;
+  readonly labelEn: string;
   readonly hintAr: string;
   readonly hintEn: string;
   readonly noteAr: string;
@@ -21,6 +23,8 @@ interface MethodMeta {
 const METHODS: readonly MethodMeta[] = [
   {
     key: "mada",
+    labelAr: "مدى / البطاقة البنكية",
+    labelEn: "mada / Card",
     hintAr: "مدى، فيزا، أو ماستركارد — دفع فوري عبر بوابة الدفع المعتمدة",
     hintEn: "mada, Visa, or Mastercard — instant hosted gateway payment",
     noteAr: "تُدخَل بيانات البطاقة مباشرة على صفحة بوابة الدفع المشفّرة دون حفظها لدينا.",
@@ -30,11 +34,33 @@ const METHODS: readonly MethodMeta[] = [
   },
   {
     key: "applePay",
+    labelAr: "Apple Pay",
+    labelEn: "Apple Pay",
     hintAr: "دفع سريع بلمسة واحدة عبر Safari أو أجهزة Apple المدعومة",
     hintEn: "Fast one-tap checkout on Safari and supported Apple devices",
     noteAr: "تأكيد فوري عبر Face ID أو Touch ID من خلال بوابة الدفع المعتمدة.",
     noteEn: "Instant confirmation with Face ID or Touch ID via the hosted payment gateway.",
     logo: ApplePayLogo,
+  },
+  {
+    key: "tabby",
+    labelAr: "تابي — 4 دفعات",
+    labelEn: "Tabby — 4 payments",
+    hintAr: "قسّم مبلغ الاشتراك على 4 دفعات شهرية بدون فوائد أو رسوم خفية",
+    hintEn: "Split into 4 interest-free monthly payments with zero hidden fees",
+    noteAr: "توافق فوري عبر تابي — تُفعَّل عضويتك مباشرة من الدفعة الأولى.",
+    noteEn: "Instant approval via Tabby — membership activates immediately on payment 1.",
+    logo: TabbyLogo,
+  },
+  {
+    key: "tamara",
+    labelAr: "تمارا — قسّمها على 4",
+    labelEn: "Tamara — Split in 4",
+    hintAr: "ادفع ربع المبلغ اليوم والباقي على 3 دفعات ميسّرة بلا فوائد",
+    hintEn: "Pay 25% today and split the rest into 3 interest-free installments",
+    noteAr: "متوافقة مع الضوابط الشرعية — تفعيل فوري بعد التأكيد.",
+    noteEn: "Sharia-compliant split payments with instant activation.",
+    logo: TamaraLogo,
   },
 ];
 
@@ -71,8 +97,9 @@ export function PaymentMethodPicker({ labels }: PaymentMethodPickerProps) {
       </div>
 
       <div className={styles.list} role="radiogroup" aria-label={labels.title}>
-        {METHODS.map(({ key, hintAr, hintEn, noteAr, noteEn, logo: BrandLogo }) => {
+        {METHODS.map(({ key, labelAr, labelEn, hintAr, hintEn, noteAr, noteEn, logo: BrandLogo }) => {
           const active = key === selected;
+          const title = arabic ? labelAr : labelEn;
           const hint = arabic ? hintAr : hintEn;
           const note = arabic ? noteAr : noteEn;
           return (
@@ -92,7 +119,7 @@ export function PaymentMethodPicker({ labels }: PaymentMethodPickerProps) {
                     {active ? <span className={styles.radioCore} /> : null}
                   </span>
                   <div className={styles.rowText}>
-                    <span className={styles.rowTitle}>{labels.methods[key]}</span>
+                    <span className={styles.rowTitle}>{title}</span>
                     <span className={styles.rowHint}>{hint}</span>
                   </div>
                 </div>

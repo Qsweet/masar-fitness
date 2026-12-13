@@ -62,7 +62,15 @@ function isMalformedPath(pathname: string): boolean {
 
 const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
 
-function isFormScanPath(pathname: string): boolean {
+function isYallaStartDomain(request: NextRequest): boolean {
+  const configured = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
+  if (!configured) return false;
+  const host = (request.headers.get("host") ?? "").split(":")[0]?.toLowerCase() ?? "";
+  return host === configured || host === `www.${configured}`;
+}
+
+function isFormScanPath(pathname: string, standaloneYalla = false): boolean {
+  if (standaloneYalla) return true;
   const path = pathname.replace(LOCALE_PREFIX, "") || "/";
   return path === "/online" || path.startsWith("/online/");
 }
@@ -145,6 +153,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (isMalformedPath(request.nextUrl.pathname)) {
     return new NextResponse(null, { status: HTTP_BAD_REQUEST });
   }
+  const standaloneYalla = isYallaStartDomain(request);
+  if (standaloneYalla && request.nextUrl.pathname === "/") {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = "/ar/online";
+    return NextResponse.rewrite(rewriteUrl);
+  }
   const early = await earlyResponse(request);
   if (early !== null) {
     return early;
@@ -156,7 +170,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     process.env.NODE_ENV === "development",
     paymentFormActionOrigins(process.env),
     tracking.csp,
-    isFormScanPath(request.nextUrl.pathname),
+    isFormScanPath(request.nextUrl.pathname, standaloneYalla),
   );
 
   // Next يقرأ الـnonce من ترويسة السياسة في الطلب ويضعه على سكربتاته

@@ -848,3 +848,9 @@
   font-size: 0.92rem;
   line-height: 1.65;
 }
+
+@media (max-width: 56rem) {
+  .mo-landing .mo-parent-footer {
+    padding-bottom: 5.5rem;
+  }
+}

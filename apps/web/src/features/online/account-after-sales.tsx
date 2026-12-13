@@ -1,3 +1,4 @@
+import { MemberReferralCard } from "@/components/account/member-referral-card";
 import {
   submitNpsFeedbackAction,
   toggleSubscriptionFreezeAction,
@@ -98,12 +99,15 @@ function NpsCard({ feedback }: { readonly feedback: NpsFeedbackMeta | undefined 
 export function AccountAfterSales({
   freeze,
   feedback,
+  reference,
 }: {
   readonly freeze: FreezeRequestMeta | undefined;
   readonly feedback: NpsFeedbackMeta | undefined;
+  readonly reference: string;
 }) {
   return (
     <>
+      <MemberReferralCard referenceCode={reference} targetPath="/online" />
       <FreezeCard freeze={freeze} />
       <NpsCard feedback={feedback} />
     </>

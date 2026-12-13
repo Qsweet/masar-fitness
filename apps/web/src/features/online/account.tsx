@@ -92,7 +92,7 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
       </header>
       <div className="mo-grid">
         <VipMembershipCard expiryText={expiryText} daysRemaining={daysRemaining} isFrozen={portal.meta.freezeRequest?.status === "active"} reference={enrollment.order.reference} invoiceText={invoiceText} renewHref={renewHref} />
-        <AccountAfterSales freeze={portal.meta.freezeRequest} feedback={portal.meta.npsFeedback} />
+        <AccountAfterSales freeze={portal.meta.freezeRequest} feedback={portal.meta.npsFeedback} reference={enrollment.order.reference} />
         <Card title="تخصيص هويتك ووضعك الشخصي">
           <AccountProfileEditor meta={portal.meta} />
         </Card>

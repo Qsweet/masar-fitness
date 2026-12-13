@@ -9,7 +9,7 @@ import { ACTIVITY_OPTIONS, AGE_OPTIONS, FEMALE_STAGE_OPTIONS } from "./online-di
 import styles from "./account-luxury.module.css";
 
 const GENDER_OPTS: readonly { readonly id: OnlineGender; readonly label: string; readonly sub: string }[] = [
-  { id: "male", label: "للرجال", sub: "هوية ذهبية ومعادلات رجالية" },
+  { id: "male", label: "للرجال", sub: "هوية يلا ستارت النعناعية ومعادلات رجالية" },
   { id: "female", label: "للنساء", sub: "هوية شامبين ومعادلات أنثوية" },
 ];
 

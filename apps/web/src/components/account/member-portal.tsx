@@ -10,7 +10,17 @@ import { cx } from "@/lib/cx";
 import { signOutMemberAction } from "@/server/account/actions";
 import type { MemberOrderRow, MemberSnapshot } from "@/server/account/lookup";
 import { LoginGate } from "./login-gate";
+import { MemberReferralCard } from "./member-referral-card";
+import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
 import { MemberQrPass } from "./member-qr-pass";
+
+const MAX_BAR_PCT = 100;
+const MIN_BAR_PCT = 8;
+const QUARTER_DAYS = 90;
+
+function computeBarPct(days: number): number {
+  return Math.min(MAX_BAR_PCT, Math.max(MIN_BAR_PCT, Math.round((days / QUARTER_DAYS) * MAX_BAR_PCT)));
+}
 import { MemberWalletCard } from "./member-wallet-card";
 import { PortalHeader } from "./portal-header";
 import styles from "./member-portal.module.css";
@@ -129,7 +139,10 @@ function OverviewPanel({
               </div>
             )}
             <div className={styles.progressTrack} aria-hidden="true">
-              <div className={styles.progressFill} />
+              <div
+                className={styles.progressFill}
+                style={{ width: `${String(computeBarPct(days))}%` }}
+              />
             </div>
           </div>
           {member.membership === null ? null : (
@@ -193,12 +206,8 @@ function DetailPanel({
     <div className={styles.panel}>
       <h3 className={styles.panelTitle}>{copy.nav[tab]}</h3>
       <p className={styles.panelLead}>{leadByTab[tab]}</p>
-      {tab === "bookings" ? <OrdersList orders={member.orders} /> : null}
-      {tab === "settings" ? (
-        <p className={styles.datesRow} dir="ltr">
-          {member.maskedPhone}
-        </p>
-      ) : null}
+      {tab === "bookings" ? (<><OrdersList orders={member.orders} /><PrintReceiptButton label="طباعة / حفظ الفاتورة PDF" /></>) : null}
+      {tab === "settings" ? (<><p className={styles.datesRow} dir="ltr">{member.maskedPhone}</p><MemberReferralCard referenceCode={member.orders[0]?.reference ?? "MASAR"} targetPath="/ar/trial" title="ادعُ صديقك لتجربة مجانية واكسب رصيد محفظة" rewardNote="شارك كودك الخاص مع أصدقائك لحجز تذكرة تجربة مجانية وكسب رصيد مكافآت في محفظتك." /></>) : null}
       <div className={styles.panelActions}>
         <a href={membershipsHref} className={buttonClass("primary")}>
           {copy.sections.upgradeCta}

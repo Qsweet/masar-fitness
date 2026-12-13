@@ -34,8 +34,9 @@ function IssuedPassView({
   const msg = isAr
     ? `مرحباً مسار الأبطال، حجزت تذكرة تجربة مجانية (${issuedCode}) — الاسم: ${name}، الجوال: ${mobile}، الهدف: ${goal}، الوقت المفضّل: ${slot}`
     : `Hello Masar Fitness, I booked a Free Day Pass (${issuedCode}) — Name: ${name}, Mobile: ${mobile}, Goal: ${goal}, Time: ${slot}`;
-  const sep = whatsappBaseHref.includes("?") ? "&" : "?";
-  const confirmHref = `${whatsappBaseHref}${sep}text=${encodeURIComponent(msg)}`;
+  const confirmUrl = new URL(whatsappBaseHref);
+  confirmUrl.searchParams.set("text", msg);
+  const confirmHref = confirmUrl.toString();
   return (
     <div className={styles.passCard} role="status" aria-live="polite">
       <strong>

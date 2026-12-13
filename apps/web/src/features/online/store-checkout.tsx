@@ -33,15 +33,33 @@ function BuyerFields() {
     <>
       <label>
         {t.name}
-        <input name="name" autoComplete="name" maxLength={120} required />
+        <input name="name" autoComplete="name" maxLength={120} placeholder="مثال: خالد العتيبي" required />
       </label>
       <label>
         {t.email}
-        <input name="email" type="email" autoComplete="email" maxLength={254} required />
+        <input
+          name="email"
+          type="email"
+          inputMode="email"
+          dir="ltr"
+          autoComplete="email"
+          maxLength={254}
+          placeholder="name@example.com"
+          required
+        />
       </label>
       <label>
         {t.mobile}
-        <input name="mobile" type="tel" autoComplete="tel" maxLength={32} required />
+        <input
+          name="mobile"
+          type="tel"
+          inputMode="tel"
+          dir="ltr"
+          autoComplete="tel"
+          maxLength={32}
+          placeholder="05xxxxxxxx"
+          required
+        />
       </label>
       <details className="mo-terms">
         <summary>هل لديك كود خصم؟</summary>
@@ -93,7 +111,12 @@ export function OfferCheckoutForm({
       <input type="hidden" name="stage" value={preset.femaleStage} />
       {preview ? <input type="hidden" name="agreement" value="yes" /> : <BuyerFields />}
       <CheckoutSubmitButton label={preview ? t.demoBuy : t.buy} />
-      <p className="mo-note">دفع آمن ومشفّر · مدى / Apple Pay / Visa · دفعة واحدة بلا تجديد تلقائي</p>
+      <div className="mo-trust-pills" aria-label="وسائل الدفع الآمنة">
+        <span>مدى</span>
+        <span>Apple Pay</span>
+        <span>Visa / Mastercard</span>
+        <span>🔒 تشفير SSL · دفعة واحدة بلا تجديد تلقائي</span>
+      </div>
     </form>
   );
 }

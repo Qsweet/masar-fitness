@@ -735,3 +735,116 @@
     transition: none;
   }
 }
+
+/* شريط خطوات الاشتراك وبطاقة الاحتفال بصفحة الشكر (Yalla Start 2027) */
+.mo-stepper {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1.25rem;
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--mo-line);
+  border-radius: 1rem;
+  background: var(--mo-card);
+}
+.mo-stepper li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--mo-muted);
+}
+.mo-stepper li[data-state="active"] {
+  color: var(--mo-text);
+}
+.mo-stepper li[data-state="done"] {
+  color: var(--mo-accent-text);
+}
+.mo-stepper-dot {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--mo-line);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mo-stepper li[data-state="active"] .mo-stepper-dot,
+.mo-stepper li[data-state="done"] .mo-stepper-dot {
+  border-color: var(--mo-accent);
+  background: var(--mo-accent);
+  color: var(--mo-ink);
+}
+.mo-trust-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+.mo-trust-pills span {
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--mo-line);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 4%);
+  color: var(--mo-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.mo-celebrate {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--yellow-line);
+  border-radius: 1rem;
+  background:
+    radial-gradient(circle at 85% 15%, var(--yellow-glow), transparent 60%),
+    var(--mo-surface);
+}
+.mo-celebrate-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--mo-accent);
+  color: var(--mo-ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  box-shadow: 0 8px 24px var(--yellow-glow);
+}
+.mo-celebrate h1 {
+  font-size: 1.35rem;
+  line-height: 1.4;
+}
+.mo-receipt-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--mo-line);
+  border-radius: 0.85rem;
+  background: var(--mo-surface);
+}
+.mo-receipt-row > div {
+  display: grid;
+  gap: 0.25rem;
+}
+.mo-receipt-row span {
+  color: var(--mo-muted);
+  font-size: 0.8rem;
+}
+.mo-next-steps {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.25rem;
+  color: var(--mo-text);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}

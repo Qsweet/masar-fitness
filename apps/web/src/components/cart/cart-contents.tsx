@@ -6,7 +6,7 @@ import type { PlanView } from "@/components/plans/plan-view";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
-import { ONLINE_PATH, ROUTES } from "@/config/routes";
+import { ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -132,35 +132,7 @@ function CartBar({ quote, checkoutHref, dictionary }: Omit<CartContentsProps, "p
         <Price parts={quote.totals.total} />
       </p>
       <Link href={checkoutHref} className={styles.barAction}>
-        {cart.continue}
-      </Link>
-    </aside>
-  );
-}
-
-/** بطاقة البيع المتقاطع الهجينة: ربط عضوية النادي ببرنامج يلا ستارت الرقمي لتعزيز القيمة والالتزام. */
-function YallaStartCrossSellCard({ locale }: { readonly locale: Locale }) {
-  const isAr = locale === "ar";
-  return (
-    <aside className={styles.ysCrossSell} aria-label={isAr ? "يلا ستارت" : "Yalla Start"}>
-      <div className={styles.ysCopy}>
-        <span className={styles.ysBadge}>
-          <Icon name="spark" />
-          <span>{isAr ? "رفيقك الرقمي من مسار الأبطال" : "Masar Digital Companion"}</span>
-        </span>
-        <strong className={styles.ysTitle}>
-          {isAr
-            ? "هل تريد خطة وجبات وتمارين منزلية معك في جوالك أيضاً؟"
-            : "Want guided home workouts & meal plans in your pocket too?"}
-        </strong>
-        <p className={styles.muted}>
-          {isAr
-            ? "اكتشف برنامج يلا ستارت (Yalla Start): توأم رقمي لمتابعة التعافي، قائمة مقاضي ذكية، ومتابعة مدرب مختص."
-            : "Explore Yalla Start: daily readiness tracking, personalized meals, and smart coach support."}
-        </p>
-      </div>
-      <Link href={ONLINE_PATH} className={styles.ysAction}>
-        <span>{isAr ? "اكتشف يلا ستارت" : "Explore Yalla Start"}</span>
+        <span>{cart.continue}</span>
         <Icon name="arrow" />
       </Link>
     </aside>
@@ -168,17 +140,15 @@ function YallaStartCrossSellCard({ locale }: { readonly locale: Locale }) {
 }
 
 /**
- * السلة الاحترافية: بطاقة الباقة الكاملة + شريط بوابات الدفع المعتمدة + بطاقة يلا ستارت الرقمية + ملخص الطلب.
+ * السلة الاحترافية 2027: بطاقة الباقة الكاملة + ملخص الطلب + زر المتابعة وشريط بوابات الدفع المعتمدة مباشرة عند نقطة الضغط.
  */
 export function CartContents(props: CartContentsProps) {
-  const { quote, checkoutHref, dictionary, locale } = props;
+  const { quote, checkoutHref, dictionary } = props;
   const { cart } = dictionary;
   return (
     <div className={cx("container", styles.layout)}>
       <div className={styles.mainCol}>
         <CartLine {...props} />
-        <PaymentPreviewStrip title={dictionary.paymentSelector.title} />
-        <YallaStartCrossSellCard locale={locale} />
       </div>
       <div className={styles.aside}>
         <QuoteSummary view={quote} labels={dictionary.checkout.summary} />
@@ -187,6 +157,7 @@ export function CartContents(props: CartContentsProps) {
           <Icon name="arrow" />
         </Link>
         <p className={styles.hint}>{cart.nextStep}</p>
+        <PaymentPreviewStrip title={dictionary.paymentSelector.title} />
         <CartHelp labels={cart} href={props.helpHref} />
       </div>
       <CartBar {...props} />

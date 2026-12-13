@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { MemberQrPass } from "@/components/account/member-qr-pass";
 import { ButtonLink } from "@/components/ui/button-link";
+import { Icon } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
 import type { ReviewView } from "./review-view";
@@ -36,7 +37,9 @@ function Buyer({ view, labels }: OrderReviewProps) {
         <div>
           <dt>{review.status}</dt>
           <dd>
-            <span className={styles.status}>{view.statusText}</span>
+            <span className={styles.status} data-state={view.state}>
+              {view.statusText}
+            </span>
           </dd>
         </div>
       </dl>
@@ -108,13 +111,44 @@ function Lines({ view, labels }: OrderReviewProps) {
   );
 }
 
-/** مراجعة الطلب من لقطته: رقم الطلب أولًا، ثم بطاقة الدخول بالـ QR للطلب المدفوع، ثم البيانات والخطوة التالية. */
+function PaidCelebrationBanner({
+  customerName,
+  isArabic,
+}: {
+  readonly customerName: string;
+  readonly isArabic: boolean;
+}) {
+  return (
+    <section className={styles.celebration} role="status" aria-live="polite">
+      <span className={styles.celebrationIcon} aria-hidden="true">
+        <Icon name="check" />
+      </span>
+      <div className={styles.celebrationCopy}>
+        <strong>
+          {isArabic
+            ? `أهلاً بك يا ${customerName} — تم تأكيد طلبك بنجاح!`
+            : `Welcome, ${customerName} — your order is confirmed!`}
+        </strong>
+        <p>
+          {isArabic
+            ? "بطاقة الدخول بالـ QR جاهزة أدناه للاستخدام الفوري، وحُفظت نسخة الفاتورة في سجلك."
+            : "Your QR entry pass is ready below for immediate use, and your receipt is saved."}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** مراجعة الطلب من لقطته: احتفالية التأكيد للمدفوع، ثم رقم الطلب وبطاقة QR، ثم البيانات والخطوة التالية. */
 export function OrderReview(props: OrderReviewProps) {
   const { view, labels } = props;
   const isArabic = /[\u0600-\u06FF]/u.test(labels.review.reference);
   return (
     <div className={cx("container", styles.review)}>
       <div className={styles.main}>
+        {view.state === "paid" ? (
+          <PaidCelebrationBanner customerName={view.customerName} isArabic={isArabic} />
+        ) : null}
         <p className={styles.reference}>
           <span className={styles.referenceLabel}>{labels.review.reference}</span>
           <span className={styles.referenceValue} dir="ltr" data-testid="order-reference">

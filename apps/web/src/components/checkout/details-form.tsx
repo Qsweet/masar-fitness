@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { ApplePayLogo, MadaLogo, TabbyLogo, TamaraLogo } from "@/components/checkout/payment-logos";
 import { buttonClass } from "@/components/ui/button-link";
+import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
 import { MAX_MOBILE_INPUT_LENGTH, MAX_NAME_INPUT_LENGTH } from "@/config/checkout";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -233,6 +235,18 @@ export function DetailsForm(props: DetailsFormProps) {
         >
           {pending ? form.pending : form.submit}
         </button>
+      </div>
+      <div className={styles.trustRow} aria-label="وسائل الدفع الآمنة">
+        <span className={styles.trustLabel}>
+          <Icon name="lock" />
+          <span>{props.locale === "ar" ? "دفع آمن ومشفّر 100%" : "100% Encrypted Checkout"}</span>
+        </span>
+        <div className={styles.trustLogos}>
+          <MadaLogo />
+          <ApplePayLogo />
+          <TabbyLogo />
+          <TamaraLogo />
+        </div>
       </div>
     </form>
   );

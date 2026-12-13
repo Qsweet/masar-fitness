@@ -490,6 +490,7 @@ model Membership {
   paidOrder Order     @relation(fields: [orderId, orderPaidAt], references: [id, paidAt], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([customerId, status])
+  @@index([clubId, status, createdAt])
   @@index([status, endsOn])
   @@map("memberships")
 }
@@ -513,6 +514,7 @@ model Refund {
 
   @@unique([provider, providerRefundId])
   @@index([orderId])
+  @@index([clubId, status, requestedAt])
   @@map("refunds")
 }
 
@@ -536,6 +538,8 @@ model AssessmentRequest {
   product  Product  @relation(fields: [productId, productKind], references: [id, kind], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([customerId, createdAt])
+  @@index([clubId, createdAt])
+  @@index([customerPhoneE164])
   @@map("assessment_requests")
 }
 
@@ -619,6 +623,7 @@ model PaymentAttempt {
   @@unique([provider, providerSessionId])
   @@unique([provider, providerPaymentId])
   @@index([orderId])
+  @@index([clubId])
   @@index([status, deadlineAt])
   @@index([provider, status, settledAt], map: "payment_attempts_reconcile_settled_idx")
   @@map("payment_attempts")
@@ -645,6 +650,7 @@ model PaymentIncident {
   /// حادثة واحدة من كل نوع لكل محاولة
   @@unique([attemptId, kind])
   @@index([orderId])
+  @@index([clubId, resolvedAt, openedAt])
   @@map("payment_incidents")
 }
 
@@ -980,6 +986,8 @@ model OrderTracking {
   order Order @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   club  Club  @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  @@index([purgedAt, createdAt])
+  @@index([clubId, createdAt])
   @@map("order_tracking")
 }
 
@@ -1567,6 +1575,8 @@ model WalletTopup {
   @@unique([provider, providerSessionId])
   @@unique([provider, providerPaymentId])
   @@index([walletId, createdAt(sort: Desc)], map: "wallet_topups_wallet_created_idx")
+  @@index([clubId, status, createdAt])
+  @@index([customerId, createdAt])
   @@map("wallet_topups")
 }
 
@@ -1659,5 +1669,6 @@ model PartnerRedemption {
 
   @@unique([offerId, customerId, periodKey])
   @@index([offerId, status, claimedAt(sort: Desc)], map: "partner_redemptions_offer_status_idx")
+  @@index([customerId, claimedAt(sort: Desc)])
   @@map("partner_redemptions")
 }

@@ -1,11 +1,11 @@
 /* معالج التخصيص السلس (Yalla Start Onboarding Wizard): تصميم مركزي فاخر وسلس على الموبايل والويب. */
 .ys-survey {
-  --ys-panel: linear-gradient(160deg, rgb(15 23 42 / 78%) 0%, rgb(6 11 16 / 94%) 100%);
-  --ys-surface: rgb(15 23 42 / 62%);
-  --ys-line: rgb(148 163 184 / 20%);
-  --ys-muted: #94a3b8;
-  --ys-ink: #f8fafc;
-  --ys-action: var(--mo-accent, #f5c518);
+  --ys-panel: var(--mo-card, #ffffff);
+  --ys-surface: var(--mo-surface, #f8fafc);
+  --ys-line: var(--mo-line, #e2e8f0);
+  --ys-muted: var(--mo-muted, #5a6573);
+  --ys-ink: var(--mo-text, #111827);
+  --ys-action: var(--mo-accent, #a6e22e);
   display: grid;
   gap: clamp(1.1rem, 2.4vw, 1.5rem);
   width: min(100%, 54rem);

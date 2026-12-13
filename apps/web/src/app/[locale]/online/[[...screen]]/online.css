@@ -32,6 +32,9 @@
   --yellow-glow: rgb(166 226 46 / 26%);
   --accent-fg: #3f6212;
   --on-yellow: #111827;
+  --radius-xl: 1.35rem;
+  --radius-lg: 1.1rem;
+  --radius-pill: 999px;
   min-height: 100svh;
   color: var(--mo-text);
   background: var(--mo-bg);

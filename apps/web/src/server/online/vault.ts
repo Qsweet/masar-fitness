@@ -15,18 +15,43 @@ export function digestToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function encryptionKey(): Buffer {
-  const value = process.env.ONLINE_DATA_KEY ?? "";
-  if (!/^[a-f0-9]{64}$/iu.test(value)) throw new Error("ONLINE_DATA_KEY must be 32 bytes in hex");
-  return Buffer.from(value, "hex");
+const HEX_KEY_RE = /^[a-f0-9]{64}$/iu;
+
+/**
+ * يدعم تدوير المفاتيح بدون انقطاع عبر `ONLINE_DATA_KEYS` (مفاتيح مفصولة بفاصلة: الأول نشط والبقية لفك التشفير)
+ * مع التوافق الكامل مع `ONLINE_DATA_KEY` المفرد.
+ */
+function encryptionKeyRing(): readonly Buffer[] {
+  const rawList = process.env.ONLINE_DATA_KEYS?.trim();
+  const candidates = rawList
+    ? rawList.split(",").map((k) => k.trim()).filter(Boolean)
+    : [process.env.ONLINE_DATA_KEY ?? ""];
+  const valid = candidates.filter((k) => HEX_KEY_RE.test(k)).map((k) => Buffer.from(k, "hex"));
+  if (valid.length === 0) throw new Error("ONLINE_DATA_KEY must be 32 bytes in hex");
+  return valid;
+}
+
+function activeEncryptionKey(): Buffer {
+  const first = encryptionKeyRing()[0];
+  if (!first) throw new Error("ONLINE_DATA_KEY must be 32 bytes in hex");
+  return first;
 }
 
 export function protect(value: unknown, purpose: string): string {
   const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const cipher = createCipheriv("aes-256-gcm", activeEncryptionKey(), iv);
   cipher.setAAD(Buffer.from(purpose));
   const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString("base64url");
+}
+
+function decryptWithKey(data: Buffer, key: Buffer, purpose: string): unknown {
+  const cipher = createDecipheriv("aes-256-gcm", key, data.subarray(0, IV_BYTES));
+  cipher.setAAD(Buffer.from(purpose));
+  cipher.setAuthTag(data.subarray(IV_BYTES, HEADER_BYTES));
+  return JSON.parse(
+    Buffer.concat([cipher.update(data.subarray(HEADER_BYTES)), cipher.final()]).toString("utf8"),
+  );
 }
 
 export function reveal(value: string, purpose: string): unknown {
@@ -34,12 +59,15 @@ export function reveal(value: string, purpose: string): unknown {
   if (data.length <= HEADER_BYTES) {
     throw new Error("Malformed encrypted payload");
   }
-  const cipher = createDecipheriv("aes-256-gcm", encryptionKey(), data.subarray(0, IV_BYTES));
-  cipher.setAAD(Buffer.from(purpose));
-  cipher.setAuthTag(data.subarray(IV_BYTES, HEADER_BYTES));
-  return JSON.parse(
-    Buffer.concat([cipher.update(data.subarray(HEADER_BYTES)), cipher.final()]).toString("utf8"),
-  );
+  let lastErr: unknown;
+  for (const key of encryptionKeyRing()) {
+    try {
+      return decryptWithKey(data, key, purpose);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("Decryption failed");
 }
 
 /** غرض تشفير تذاكر الدعم الصحي للمشترك بـ AES-256-GCM. */

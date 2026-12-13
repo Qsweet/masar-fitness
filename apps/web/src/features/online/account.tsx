@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { signOut } from "@/server/online/auth-actions";
-import { getDb } from "@/server/db";
+import { readEnrollmentInvoice } from "@/server/online/portal";
 import { eraseProfile, updateReminder } from "@/server/online/portal-actions";
 import { AccountAfterSales } from "./account-after-sales";
 import { AccountProfileEditor } from "./account-profile-editor";
@@ -68,10 +68,7 @@ function VipMembershipCard({
 
 export async function Account({ portal, preview }: { portal: Portal; preview: boolean }) {
   const { enrollment } = portal;
-  const invoice = await getDb().digitalDelivery.findUnique({
-    where: { orderId_target: { orderId: enrollment.orderId, target: "daftra" } },
-    select: { externalRef: true, state: true },
-  });
+  const invoice = await readEnrollmentInvoice(enrollment.orderId);
   const expiryText = enrollment.expiresAt
     ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { dateStyle: "long", timeZone: "Asia/Riyadh" }).format(enrollment.expiresAt)
     : "";

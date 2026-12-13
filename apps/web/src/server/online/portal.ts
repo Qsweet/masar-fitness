@@ -119,6 +119,13 @@ export interface ExtendedProfileMeta {
   readonly coachScanReview?: CoachScanReview | undefined;
 }
 
+export async function readEnrollmentInvoice(orderId: string) {
+  return getDb().digitalDelivery.findUnique({
+    where: { orderId_target: { orderId, target: "daftra" } },
+    select: { externalRef: true, state: true },
+  });
+}
+
 export function hasSurveyConsent(answers: Answers): boolean {
   return questions.some((key) => Object.hasOwn(answers, key));
 }

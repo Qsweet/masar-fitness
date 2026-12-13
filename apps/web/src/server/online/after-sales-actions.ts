@@ -41,22 +41,33 @@ function readFormStr(fd: FormData, key: string): string {
   return typeof val === "string" ? val : "";
 }
 
+const MAX_LOCK_RETRIES = 2;
+
 async function patchEnrollmentMeta(
   updater: (existing: ExtendedProfileMeta) => ExtendedProfileMeta,
 ): Promise<boolean> {
-  const enrollment = await currentEnrollment();
-  if (!enrollment) return false;
-  const answers = readAnswers(enrollment.orderId, enrollment.profile);
-  const existing = readExtendedProfile(enrollment.orderId, enrollment.profile);
-  const nextMeta = updater(existing);
-  await getDb().digitalEnrollment.update({
-    where: { orderId: enrollment.orderId },
-    data: {
-      profile: protect({ ...nextMeta, ...answers }, `profile:${enrollment.orderId}`),
-      profileRevision: { increment: 1 },
-    },
-  });
-  return true;
+  const sessionEnrollment = await currentEnrollment();
+  if (!sessionEnrollment) return false;
+  const db = getDb();
+  for (let attempt = 0; attempt < MAX_LOCK_RETRIES; attempt += 1) {
+    const fresh = await db.digitalEnrollment.findUnique({
+      where: { orderId: sessionEnrollment.orderId },
+      select: { orderId: true, profile: true, profileRevision: true },
+    });
+    if (!fresh) return false;
+    const answers = readAnswers(fresh.orderId, fresh.profile);
+    const existing = readExtendedProfile(fresh.orderId, fresh.profile);
+    const nextMeta = updater(existing);
+    const res = await db.digitalEnrollment.updateMany({
+      where: { orderId: fresh.orderId, profileRevision: fresh.profileRevision },
+      data: {
+        profile: protect({ ...nextMeta, ...answers }, `profile:${fresh.orderId}`),
+        profileRevision: { increment: 1 },
+      },
+    });
+    if (res.count === 1) return true;
+  }
+  return false;
 }
 
 export async function saveRppgScanAction(input: SavedRppgScan): Promise<{ saved: boolean }> {

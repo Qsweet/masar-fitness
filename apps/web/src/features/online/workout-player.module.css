@@ -5,16 +5,11 @@
   gap: 1.5rem;
   margin-bottom: 1.75rem;
   padding: clamp(1.25rem, 3vw, 2.25rem);
-  border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 30%);
+  border: 1px solid var(--mo-line);
   border-radius: 1.5rem;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 60% 50% at 22% 20%, rgb(34 197 94 / 14%), transparent 68%),
-    radial-gradient(ellipse 55% 45% at 80% 75%, rgb(56 189 248 / 12%), transparent 68%),
-    linear-gradient(175deg, #060b0e 0%, #091318 55%, #06090e 100%);
-  box-shadow:
-    0 24px 64px rgb(0 0 0 / 62%),
-    inset 0 1px 0 rgb(255 255 255 / 8%);
+  background: var(--mo-card);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 6%);
   color: var(--mo-text);
 }
 

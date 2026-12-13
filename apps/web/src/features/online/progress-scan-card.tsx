@@ -4,6 +4,7 @@ import type {
   ExtendedProfileMeta,
   SavedBodyScan,
   SavedFormScan,
+  SavedRppgScan,
 } from "@/server/online/portal";
 import styles from "./progress-cockpit.module.css";
 
@@ -25,10 +26,19 @@ function formatScore(score: number | undefined): string {
   return score !== undefined ? `${String(score)}/100` : "—";
 }
 
+function formatRppgSub(rppg: SavedRppgScan | undefined, active: SavedBodyScan | undefined): string {
+  if (rppg) {
+    const hrvPart = rppg.hrvMs !== null ? `HRV ${String(rppg.hrvMs)}ms · ` : "";
+    return `${hrvPart}${rppg.readinessLabelAr}`;
+  }
+  return active ? `أولوية: ${active.topPriorityAr}` : "قس نبضك بالكاميرا خلال 16 ثانية";
+}
+
 function buildScanCardRows(
   baseline: SavedBodyScan | undefined,
   latest: SavedBodyScan | undefined,
   form: SavedFormScan | undefined,
+  rppg: SavedRppgScan | undefined,
 ) {
   const active = latest ?? baseline;
   return [
@@ -36,25 +46,21 @@ function buildScanCardRows(
       label: "تقييم خط الأساس (اليوم 1)",
       val: formatScore(baseline?.overallScore),
       sub: baseline ? formatShortDate(baseline.capturedAtIso) : "بانتظار التقييم الأول",
-      ltr: true,
     },
     {
       label: "أحدث تقييم للقوام",
       val: formatScore(latest?.overallScore),
       sub: formatLatestSub(baseline, latest),
-      ltr: true,
     },
     {
-      label: "أولويتك العضلية الحالية",
-      val: active ? active.topPriorityAr : "—",
-      sub: `نسبة الكتفين للورك: ${active ? String(active.shoulderToHipRatio) : "—"}`,
-      ltr: false,
+      label: "النبض والاستشفاء (rPPG)",
+      val: rppg ? `${String(rppg.bpm)} BPM` : "—",
+      sub: formatRppgSub(rppg, active),
     },
     {
       label: "آخر تحليل لتقنية التمرين",
       val: formatScore(form?.averageScore),
       sub: form ? `${form.exerciseNameAr} · ${String(form.totalReps)} تكرارات` : "جرّب تحليل التمرين بالكاميرا",
-      ltr: true,
     },
   ] as const;
 }
@@ -63,18 +69,20 @@ function ScanMetricsGrid({
   baseline,
   latest,
   form,
+  rppg,
 }: {
   readonly baseline: SavedBodyScan | undefined;
   readonly latest: SavedBodyScan | undefined;
   readonly form: SavedFormScan | undefined;
+  readonly rppg: SavedRppgScan | undefined;
 }) {
-  const rows = buildScanCardRows(baseline, latest, form);
+  const rows = buildScanCardRows(baseline, latest, form, rppg);
   return (
     <div className={styles.statsGrid}>
       {rows.map((row) => (
         <div key={row.label} className={styles.statCard}>
           <span className={styles.statLabel}>{row.label}</span>
-          <strong className={styles.statVal} dir={row.ltr ? "ltr" : undefined}>
+          <strong className={styles.statVal} dir="ltr">
             {row.val}
           </strong>
           <span className={styles.statSub}>{row.sub}</span>
@@ -96,15 +104,18 @@ function CoachReviewBanner({ review }: { readonly review: CoachScanReview }) {
 }
 
 export function ProgressScanCard({ meta }: { readonly meta: ExtendedProfileMeta }) {
-  const hasAny = meta.bodyScanBaseline !== undefined || meta.lastFormScan !== undefined;
+  const hasAny =
+    meta.bodyScanBaseline !== undefined ||
+    meta.lastFormScan !== undefined ||
+    meta.lastRppgScan !== undefined;
   return (
     <section className={styles.roadmapCard} aria-label="تطور القوام والتناسق والأداء">
       <div className={styles.sectionHead}>
         <div>
-          <h2 className={styles.sectionTitle}>تطور القوام والتناسق والأداء (33 نقطة)</h2>
+          <h2 className={styles.sectionTitle}>تطور القوام والتناسق والنبض (33 نقطة)</h2>
           <p className={styles.sectionSub}>
-            مقارنة خط الأساس (اليوم 1) مع أحدث تقييم بالكاميرا — محفوظة ومشفّرة داخل حسابك بإشراف
-            مدربين معتمدين.
+            مقارنة خط الأساس (اليوم 1) مع أحدث تقييم بالكاميرا والنبض — محفوظة ومشفّرة داخل حسابك
+            بإشراف مدربين معتمدين.
           </p>
         </div>
         <Link className="mo-secondary" href="/online/scan">
@@ -112,7 +123,12 @@ export function ProgressScanCard({ meta }: { readonly meta: ExtendedProfileMeta 
         </Link>
       </div>
       {hasAny ? (
-        <ScanMetricsGrid baseline={meta.bodyScanBaseline} latest={meta.bodyScanLatest} form={meta.lastFormScan} />
+        <ScanMetricsGrid
+          baseline={meta.bodyScanBaseline}
+          latest={meta.bodyScanLatest}
+          form={meta.lastFormScan}
+          rppg={meta.lastRppgScan}
+        />
       ) : (
         <p className={styles.sectionSub}>
           لم تُسجَّل لقطة خط الأساس بعد — افتح «محلل الأداء» لالتقاط تقييم القوام والتناسق بالصوت

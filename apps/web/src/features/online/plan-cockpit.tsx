@@ -150,7 +150,11 @@ export function PlanCockpit({ portal, alternate, engagement }: {
         proteinGrams={nutrition.proteinGrams}
         isF={isF}
       />
-      <ShoppingAndCoachPanel shoppingItems={shoppingItems} cases={engagement.cases} />
+      <ShoppingAndCoachPanel
+        shoppingItems={shoppingItems}
+        cases={engagement.cases}
+        initialChecked={portal.meta.shoppingChecked}
+      />
     </div>
   );
 }

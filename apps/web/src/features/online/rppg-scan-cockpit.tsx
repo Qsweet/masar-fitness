@@ -10,6 +10,7 @@ import {
 } from "@masar/domain";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Icon } from "@/components/ui/icon";
+import { saveRppgScanAction } from "@/server/online/after-sales-actions";
 import { openCameraStream } from "./form-scan-vision";
 import styles from "./form-scan-cockpit.module.css";
 
@@ -200,7 +201,7 @@ function useRppgController(videoRef: RefObject<HTMLVideoElement | null>) {
         if (rt.samples.length >= TARGET_SAMPLES) {
           const finalReport = finalizeRppgReadiness(rt.samples);
           stopScan();
-          if (finalReport) setReport(finalReport);
+          if (finalReport) { setReport(finalReport); void saveRppgScanAction({ bpm: finalReport.bpm, hrvMs: finalReport.rmssdMs, readinessLabelAr: finalReport.bandLabelAr, capturedAtIso: new Date().toISOString() }); }
           else setErrorMsg("لم تكن إشارة النبض واضحة بما يكفي — تأكد من إضاءة أمامية جيدة وثبات الجبهة داخل الإطار ثم أعد المحاولة.");
         }
       }, SAMPLE_INTERVAL_MS);

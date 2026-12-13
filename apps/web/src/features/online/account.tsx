@@ -1,29 +1,48 @@
 import Link from "next/link";
+import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { signOut } from "@/server/online/auth-actions";
 import { getDb } from "@/server/db";
 import { eraseProfile, updateReminder } from "@/server/online/portal-actions";
+import { AccountAfterSales } from "./account-after-sales";
 import { AccountProfileEditor } from "./account-profile-editor";
 import styles from "./account-luxury.module.css";
 import { Card } from "./frame";
 import { SupportLink, type Portal } from "./member";
 import { sanitizeProgramName } from "./online-display";
 
+const MS_PER_DAY = 86_400_000;
+const RENEW_URGENT_DAYS = 14;
+
+function computeDaysRemaining(expiresAt: Date | null): number | null {
+  if (!expiresAt) return null;
+  return Math.max(0, Math.ceil((expiresAt.getTime() - Date.now()) / MS_PER_DAY));
+}
+
 function VipMembershipCard({
   expiryText,
+  daysRemaining,
+  isFrozen,
   reference,
   invoiceText,
+  renewHref,
 }: {
   readonly expiryText: string;
+  readonly daysRemaining: number | null;
+  readonly isFrozen: boolean;
   readonly reference: string;
   readonly invoiceText: string;
+  readonly renewHref: string;
 }) {
+  const renewSoon = daysRemaining !== null && daysRemaining <= RENEW_URGENT_DAYS;
   return (
     <Card title="بطاقة العضوية والفاتورة">
       <div className={styles.vipPass}>
         <div className={styles.vipTop}>
           <span className={styles.vipBrand}>YALLA START · VIP PASS</span>
-          <span className={styles.vipLive}>اشتراك نشط ✓</span>
+          <span className={styles.vipLive}>
+            {isFrozen ? "مجمّد مؤقتاً ⏸" : daysRemaining !== null ? `متبقي ${String(daysRemaining)} يوماً ✓` : "اشتراك نشط ✓"}
+          </span>
         </div>
         <div className={styles.vipMetaRow}>
           <span>{expiryText ? `${t.expires} ${expiryText}` : "اشتراك نشط"}</span>
@@ -32,7 +51,15 @@ function VipMembershipCard({
         <p className="mo-meta">{invoiceText}</p>
       </div>
       <div className={styles.actionRow}>
-        <Link className="mo-primary" href="/online/today">العودة إلى تمرين اليوم ←</Link>
+        <Link className="mo-primary" href={renewSoon ? renewHref : "/online/today"}>
+          {renewSoon ? "تجديد وتمديد اشتراكك بضغطة ←" : "العودة إلى تمرين اليوم ←"}
+        </Link>
+        {!renewSoon && (
+          <Link className="mo-secondary" href={renewHref}>
+            تجديد وتمديد المدة
+          </Link>
+        )}
+        <PrintReceiptButton label="حفظ الفاتورة PDF" />
         <SupportLink />
       </div>
     </Card>
@@ -54,6 +81,9 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
       ? invoice.externalRef
       : t.invoicePending;
 
+  const daysRemaining = computeDaysRemaining(enrollment.expiresAt);
+  const renewHref = `/online?gender=${portal.meta.gender ?? "male"}#subscribe`;
+
   return (
     <>
       <header className="mo-heading">
@@ -61,10 +91,11 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
         <p>{sanitizeProgramName(enrollment.item.nameAr)}</p>
       </header>
       <div className="mo-grid">
+        <VipMembershipCard expiryText={expiryText} daysRemaining={daysRemaining} isFrozen={portal.meta.freezeRequest?.status === "active"} reference={enrollment.order.reference} invoiceText={invoiceText} renewHref={renewHref} />
+        <AccountAfterSales freeze={portal.meta.freezeRequest} feedback={portal.meta.npsFeedback} />
         <Card title="تخصيص هويتك ووضعك الشخصي">
           <AccountProfileEditor meta={portal.meta} />
         </Card>
-        <VipMembershipCard expiryText={expiryText} reference={enrollment.order.reference} invoiceText={invoiceText} />
         <ReminderCard time={enrollment.reminderTime} />
         <Card title={t.survey}>
           <div className={styles.actionRow}>

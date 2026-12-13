@@ -47,7 +47,13 @@ function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
       section: ONLINE_PATH,
       centerOrb: true,
     },
-    { key: "bookings", href: `${home}#services`, icon: "calendar", label: labels.bookings },
+    {
+      key: "bookings",
+      href: localizedPath(locale, "/trial"),
+      icon: "calendar",
+      label: locale === "ar" ? "تجربة مجانية" : "Free Trial",
+      section: "/trial",
+    },
     {
       key: "account",
       href: localizedPath(locale, ACCOUNT_PATH),

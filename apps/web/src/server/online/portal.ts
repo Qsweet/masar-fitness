@@ -24,6 +24,13 @@ const MAX_SCAN_RATIO = 4;
 const MAX_SCAN_REPS = 200;
 const MAX_COACH_NOTE = 600;
 const MAX_COACH_NAME = 80;
+const MIN_RPPG_BPM = 35;
+const MAX_RPPG_BPM = 220;
+const MAX_RPPG_HRV = 250;
+const MAX_SHOPPING_ITEMS = 60;
+const MAX_NPS_SCORE = 10;
+const MAX_NPS_NOTE = 400;
+const MAX_FREEZE_DAYS = 30;
 
 export const savedBodyScanSchema = z.object({
   overallScore: z.number().min(0).max(MAX_SCAN_SCORE),
@@ -41,6 +48,26 @@ export const savedFormScanSchema = z.object({
   capturedAtIso: z.string().min(1).max(MAX_SCAN_TEXT),
 });
 
+export const savedRppgScanSchema = z.object({
+  bpm: z.number().min(MIN_RPPG_BPM).max(MAX_RPPG_BPM),
+  hrvMs: z.number().min(0).max(MAX_RPPG_HRV).nullable(),
+  readinessLabelAr: z.string().min(1).max(MAX_SCAN_TEXT),
+  capturedAtIso: z.string().min(1).max(MAX_SCAN_TEXT),
+});
+
+export const freezeRequestSchema = z.object({
+  days: z.number().int().min(1).max(MAX_FREEZE_DAYS),
+  reasonAr: z.string().min(1).max(MAX_SCAN_TEXT),
+  requestedAtIso: z.string().min(1).max(MAX_SCAN_TEXT),
+  status: z.enum(["active", "resumed"]),
+});
+
+export const npsFeedbackSchema = z.object({
+  score: z.number().int().min(1).max(MAX_NPS_SCORE),
+  noteAr: z.string().max(MAX_NPS_NOTE).optional(),
+  submittedAtIso: z.string().min(1).max(MAX_SCAN_TEXT),
+});
+
 export const coachScanReviewSchema = z.object({
   noteAr: z.string().min(1).max(MAX_COACH_NOTE),
   reviewedByName: z.string().min(1).max(MAX_COACH_NAME),
@@ -49,6 +76,9 @@ export const coachScanReviewSchema = z.object({
 
 export type SavedBodyScan = z.infer<typeof savedBodyScanSchema>;
 export type SavedFormScan = z.infer<typeof savedFormScanSchema>;
+export type SavedRppgScan = z.infer<typeof savedRppgScanSchema>;
+export type FreezeRequestMeta = z.infer<typeof freezeRequestSchema>;
+export type NpsFeedbackMeta = z.infer<typeof npsFeedbackSchema>;
 export type CoachScanReview = z.infer<typeof coachScanReviewSchema>;
 
 const extendedProfileSchema = z
@@ -63,6 +93,10 @@ const extendedProfileSchema = z
     bodyScanBaseline: savedBodyScanSchema.optional(),
     bodyScanLatest: savedBodyScanSchema.optional(),
     lastFormScan: savedFormScanSchema.optional(),
+    lastRppgScan: savedRppgScanSchema.optional(),
+    shoppingChecked: z.array(z.string().min(1).max(MAX_SCAN_TEXT)).max(MAX_SHOPPING_ITEMS).optional(),
+    freezeRequest: freezeRequestSchema.optional(),
+    npsFeedback: npsFeedbackSchema.optional(),
     coachScanReview: coachScanReviewSchema.optional(),
   })
   .loose();
@@ -78,6 +112,10 @@ export interface ExtendedProfileMeta {
   readonly bodyScanBaseline?: SavedBodyScan | undefined;
   readonly bodyScanLatest?: SavedBodyScan | undefined;
   readonly lastFormScan?: SavedFormScan | undefined;
+  readonly lastRppgScan?: SavedRppgScan | undefined;
+  readonly shoppingChecked?: readonly string[] | undefined;
+  readonly freezeRequest?: FreezeRequestMeta | undefined;
+  readonly npsFeedback?: NpsFeedbackMeta | undefined;
   readonly coachScanReview?: CoachScanReview | undefined;
 }
 
@@ -101,6 +139,10 @@ export function readExtendedProfile(orderId: string, profile: unknown): Extended
           bodyScanBaseline: parsed.data.bodyScanBaseline,
           bodyScanLatest: parsed.data.bodyScanLatest,
           lastFormScan: parsed.data.lastFormScan,
+          lastRppgScan: parsed.data.lastRppgScan,
+          shoppingChecked: parsed.data.shoppingChecked,
+          freezeRequest: parsed.data.freezeRequest,
+          npsFeedback: parsed.data.npsFeedback,
           coachScanReview: parsed.data.coachScanReview,
         }
       : {};

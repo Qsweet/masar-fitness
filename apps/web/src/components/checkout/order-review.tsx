@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { MemberQrPass } from "@/components/account/member-qr-pass";
+import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -134,6 +135,11 @@ function PaidCelebrationBanner({
             ? "بطاقة الدخول بالـ QR جاهزة أدناه للاستخدام الفوري، وحُفظت نسخة الفاتورة في سجلك."
             : "Your QR entry pass is ready below for immediate use, and your receipt is saved."}
         </p>
+        <div>
+          <PrintReceiptButton
+            label={isArabic ? "طباعة / حفظ الفاتورة الضريبية PDF" : "Print / Save VAT Invoice PDF"}
+          />
+        </div>
       </div>
     </section>
   );

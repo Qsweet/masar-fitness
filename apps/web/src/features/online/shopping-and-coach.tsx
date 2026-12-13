@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { cx } from "@/lib/cx";
 import type { SupportCaseItem } from "@/server/online/engagement";
+import { syncShoppingCheckedAction } from "@/server/online/after-sales-actions";
 import { submitCoachQuestionAction } from "@/server/online/engagement-actions";
 import styles from "./shopping-and-coach.module.css";
 
@@ -51,9 +52,16 @@ function persistShopping(next: ReadonlySet<string>) {
   for (const cb of listeners) cb();
 }
 
-function ShoppingChecklist({ items }: { readonly items: readonly ShoppingItem[] }) {
+function ShoppingChecklist({
+  items,
+  initialChecked = [],
+}: {
+  readonly items: readonly ShoppingItem[];
+  readonly initialChecked?: readonly string[];
+}) {
   const raw = useSyncExternalStore(subscribeShopping, getShoppingSnapshot, () => EMPTY_RAW);
-  const checked = parseShoppingRaw(raw);
+  const localChecked = parseShoppingRaw(raw);
+  const checked = localChecked.size > 0 ? localChecked : new Set(initialChecked);
   const doneCount = items.filter((entry) => checked.has(entry.item)).length;
 
   function toggle(item: string) {
@@ -61,6 +69,7 @@ function ShoppingChecklist({ items }: { readonly items: readonly ShoppingItem[] 
     if (next.has(item)) next.delete(item);
     else next.add(item);
     persistShopping(next);
+    void syncShoppingCheckedAction([...next]);
   }
 
   function clearChecked() {
@@ -202,13 +211,15 @@ function CoachQuestionCard({ cases }: { readonly cases: readonly SupportCaseItem
 export function ShoppingAndCoachPanel({
   shoppingItems,
   cases,
+  initialChecked,
 }: {
   readonly shoppingItems: readonly ShoppingItem[];
   readonly cases: readonly SupportCaseItem[];
+  readonly initialChecked?: readonly string[] | undefined;
 }) {
   return (
     <div className={styles.grid}>
-      <ShoppingChecklist items={shoppingItems} />
+      <ShoppingChecklist items={shoppingItems} initialChecked={initialChecked ?? []} />
       <CoachQuestionCard cases={cases} />
     </div>
   );

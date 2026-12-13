@@ -1,4 +1,4 @@
-import { buildDailyCoachingBrief, buildShoppingList } from "@masar/domain";
+import { buildShoppingList } from "@masar/domain";
 import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { foodText } from "@/i18n/dictionaries/online-food-ar";
@@ -7,14 +7,12 @@ import type { MemberPerkSpotlight } from "@/server/online/member-perks";
 import { type readPortal } from "@/server/online/portal";
 import { activityAction } from "@/server/online/portal-actions";
 import type { DigitalTwinSnapshot, LoggedSetSummary } from "@/server/online/twin";
-import { DigitalTwinHud } from "./digital-twin-hud";
+import { BentoTodayDashboard } from "./bento-today-dashboard";
 import { Card } from "./frame";
 import { GamificationBar } from "./gamification-bar";
 import { HydrationTracker } from "./hydration-tracker";
 import { MealPlan } from "./meal-plan";
-import { MemberWelcomeBar } from "./member-welcome-bar";
 import { chooseMeals, trainingNeedsReview } from "./model";
-import { NextActionHero } from "./next-action-hero";
 import { resolveAdaptiveMemberGoals } from "./online-display";
 import { PerkSpotlightModal } from "./perk-spotlight-modal";
 import { ShoppingAndCoachPanel } from "./shopping-and-coach";
@@ -31,42 +29,18 @@ function resolveMemberNutrition(portal: Portal) {
   });
 }
 
-function buildTodayBrief(
-  portal: Portal,
-  twin: DigitalTwinSnapshot,
-  engagement: EngagementSnapshot,
-  started: boolean,
-  completed: number,
-) {
-  return buildDailyCoachingBrief({
-    metrics: twin.metrics,
-    hasSurvey: portal.enrollment.surveyCompletedAt !== null,
-    hasReadiness: twin.hasTodayCheckIn,
-    hasLoggedWorkoutToday: twin.todaySetsCount > 0 || started,
-    hasHydrationToday: engagement.hydration.waterCups > 0 || engagement.hydration.proteinGrams > 0,
-    completedSessions: completed,
-    totalSessions: portal.program.sessions.length,
-  });
-}
-
-export function Today({ portal, preview, twin, engagement, perks = [] }: {
+export function Today({ portal, preview, engagement, perks = [] }: {
   portal: Portal; preview: boolean; twin: DigitalTwinSnapshot; engagement: EngagementSnapshot; perks?: readonly MemberPerkSpotlight[];
 }) {
-  const { active, activity, answers } = portal;
+  const { active, activity } = portal;
   const nutrition = resolveMemberNutrition(portal);
-  const blocked = trainingNeedsReview(answers);
   const started = active !== undefined && activity.some((row) => row.activityKey === active.key);
   const completed = activity.filter((entry) => entry.completedAt !== null).length;
-  const brief = buildTodayBrief(portal, twin, engagement, started, completed);
   const isDayOne = completed === 0;
   return (
     <>
-      <MemberWelcomeBar portal={portal} gender={nutrition.gender} />
-      <NextActionHero portal={portal} twin={twin} engagement={engagement} brief={brief} blocked={blocked} started={started} completed={completed} />
+      <BentoTodayDashboard portal={portal} engagement={engagement} started={started} completed={completed} />
       <GamificationBar snapshot={engagement} gender={nutrition.gender} waterGoal={nutrition.waterCups} proteinGoal={nutrition.proteinGrams} />
-      {!isDayOne && (
-        <DigitalTwinHud snapshot={twin} rank={engagement.gamification.rank} gender={nutrition.gender} activeSessionKey={active?.key} activeSessionTitle={active?.title} activeSessionImageUrl={active?.imageUrl} />
-      )}
       {!isDayOne && (
         <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
       )}

@@ -55,11 +55,13 @@
   display: grid;
   grid-template-columns: 1fr;
   overflow: hidden;
-  color: var(--bs-white);
-  background: #09090b;
-  border: 1px solid rgb(28 229 166 / 22%);
+  --bs-white: #ffffff;
+  --bs-muted: #d1d5db;
+  color: #ffffff;
+  background: #14191d;
+  border: 1px solid rgb(166 226 46 / 35%);
   border-radius: 1.75rem;
-  box-shadow: 0 24px 64px rgb(0 0 0 / 55%);
+  box-shadow: 0 24px 60px rgb(15 23 42 / 18%);
 }
 .bs-hero-copy {
   position: relative;

@@ -1,63 +1,59 @@
 .mo {
-  --mo-bg: #070b0d;
-  --mo-card: #0e1418;
-  --mo-surface: #131b20;
-  --mo-raised: #10171b;
-  --mo-lift: rgb(28 229 166 / 14%);
-  --mo-line: rgb(255 255 255 / 10%);
-  --mo-control: rgb(255 255 255 / 18%);
-  --mo-text: #f3f7f6;
-  --mo-muted: #9aa9a5;
-  --mo-accent: #1ce5a6;
-  --mo-accent-rgb: 28 229 166;
-  --mo-accent-deep: #0ca878;
-  --mo-accent-text: #6cf5c8;
-  --mo-accent-hover: #3ef2b9;
-  --mo-ink: #041b14;
-  --mo-input: #0a1014;
-  --yellow: #1ce5a6;
-  --yellow-hover: #3ef2b9;
-  --yellow-soft: rgb(28 229 166 / 14%);
-  --yellow-line: rgb(28 229 166 / 34%);
-  --yellow-glow: rgb(28 229 166 / 22%);
-  --accent-fg: #6cf5c8;
-  --on-yellow: #041b14;
+  --mo-bg: #f4f6f9;
+  --mo-card: #ffffff;
+  --mo-surface: #f8fafc;
+  --mo-raised: #eef2f6;
+  --mo-lift: rgb(166 226 46 / 18%);
+  --mo-line: #e2e8f0;
+  --mo-control: #cbd5e1;
+  --mo-text: #111827;
+  --mo-muted: #5a6573;
+  --mo-dark: #1c2226;
+  --mo-dark-2: #262e33;
+  --mo-accent: #a6e22e;
+  --mo-accent-rgb: 166 226 46;
+  --mo-accent-deep: #7cb518;
+  --mo-accent-text: #3f6212;
+  --mo-accent-hover: #97d91e;
+  --mo-ink: #111827;
+  --mo-input: #ffffff;
+  --white: #111827;
+  --text: #111827;
+  --muted: #5a6573;
+  --card: #ffffff;
+  --card-2: #f8fafc;
+  --surface-panel: #ffffff;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --yellow: #a6e22e;
+  --yellow-hover: #97d91e;
+  --yellow-soft: rgb(166 226 46 / 18%);
+  --yellow-line: rgb(132 204 22 / 42%);
+  --yellow-glow: rgb(166 226 46 / 26%);
+  --accent-fg: #3f6212;
+  --on-yellow: #111827;
   min-height: 100svh;
   color: var(--mo-text);
-  background:
-    radial-gradient(ellipse 68% 36% at 50% 0%, rgb(28 229 166 / 10%) 0%, transparent 70%),
-    radial-gradient(ellipse 52% 28% at 80% 4%, rgb(13 201 142 / 8%) 0%, transparent 65%),
-    linear-gradient(rgb(255 255 255 / 2%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 2%) 1px, transparent 1px), var(--mo-bg);
-  background-size:
-    100% 100%,
-    100% 100%,
-    44px 44px,
-    44px 44px,
-    100% 100%;
-  color-scheme: dark;
+  background: var(--mo-bg);
+  color-scheme: light;
   line-height: var(--leading-body);
 }
 .mo[data-gender="female"] {
-  --mo-accent: #e8a87c;
-  --mo-accent-rgb: 232 168 124;
-  --mo-accent-deep: #c47d52;
-  --mo-accent-text: #f3c6a5;
-  --mo-accent-hover: #f3c6a5;
-  --mo-lift: rgb(232 168 124 / 14%);
-  --mo-ink: #140c07;
-  --yellow: #e8a87c;
-  --yellow-hover: #f3c6a5;
-  --yellow-soft: rgb(232 168 124 / 14%);
-  --yellow-line: rgb(232 168 124 / 38%);
-  --yellow-glow: rgb(232 168 124 / 22%);
-  --accent-fg: #f3c6a5;
-  --on-yellow: #140c07;
-  background-image:
-    radial-gradient(ellipse 68% 36% at 50% 0%, rgb(244 114 182 / 7%) 0%, transparent 70%),
-    radial-gradient(ellipse 52% 28% at 80% 4%, rgb(232 168 124 / 9%) 0%, transparent 65%),
-    linear-gradient(rgb(255 255 255 / 2.2%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 2.2%) 1px, transparent 1px);
+  --mo-accent: #e8927c;
+  --mo-accent-rgb: 232 146 124;
+  --mo-accent-deep: #c76b55;
+  --mo-accent-text: #9f3e2b;
+  --mo-accent-hover: #df7f67;
+  --mo-lift: rgb(232 146 124 / 15%);
+  --mo-ink: #1f110d;
+  --yellow: #e8927c;
+  --yellow-hover: #df7f67;
+  --yellow-soft: rgb(232 146 124 / 15%);
+  --yellow-line: rgb(232 146 124 / 42%);
+  --yellow-glow: rgb(232 146 124 / 24%);
+  --accent-fg: #9f3e2b;
+  --on-yellow: #1f110d;
+  background: #faf7f6;
 }
 :root[data-theme="light"] .mo {
   color-scheme: light;
@@ -122,11 +118,11 @@
 .ys-mark {
   display: grid;
   place-items: center;
-  width: 2.65rem;
-  height: 2.65rem;
-  flex: 0 0 2.65rem;
-  border-radius: 0.78rem;
-  box-shadow: 0 6px 18px rgb(28 229 166 / 28%);
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: 0 0 2.35rem;
+  border-radius: 0.65rem;
+  color: var(--mo-accent);
 }
 .ys-mark-svg {
   width: 100%;
@@ -852,5 +848,117 @@
 @media (max-width: 56rem) {
   .mo-landing .mo-parent-footer {
     padding-bottom: 5.5rem;
+  }
+}
+
+/* هيكل الشريط الجانبي الثابت (RTL Sidebar Shell — Yalla Start v5.0) */
+.mo-app-shell {
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
+  min-height: 100svh;
+  max-width: 92rem;
+  margin-inline: auto;
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+.mo-sidebar {
+  position: sticky;
+  top: 1.25rem;
+  align-self: start;
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem 1rem;
+  border-radius: 1.35rem;
+  border: 1px solid var(--mo-line);
+  background: var(--mo-card);
+  box-shadow: 0 12px 30px rgb(15 23 42 / 5%);
+}
+.mo-sidebar-brand {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--mo-line);
+}
+.mo-sidebar-nav {
+  display: grid;
+  gap: 0.35rem;
+}
+.mo-sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.68rem 0.9rem;
+  border-radius: 0.85rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--mo-muted);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.mo-sidebar-nav a:hover {
+  background: var(--mo-surface);
+  color: var(--mo-text);
+}
+.mo-sidebar-nav a[aria-current="page"] {
+  background: var(--mo-accent);
+  color: var(--mo-ink);
+  box-shadow: 0 6px 16px rgb(var(--mo-accent-rgb) / 35%);
+}
+.mo-sidebar-promo {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.1rem;
+  border-radius: 1.1rem;
+  background: var(--mo-dark, #1c2226);
+  color: #ffffff;
+}
+.mo-sidebar-promo strong {
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+.mo-sidebar-promo ul {
+  list-style: none;
+  display: grid;
+  gap: 0.3rem;
+  padding: 0;
+  font-size: 0.78rem;
+  color: #d1d5db;
+}
+.mo-sidebar-promo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.58rem 0.9rem;
+  border-radius: 0.75rem;
+  background: var(--mo-accent);
+  color: var(--mo-ink);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.mo-app-content {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+.mo-app-main {
+  min-width: 0;
+}
+.mo-mobile-head {
+  display: none;
+}
+@media (max-width: 64rem) {
+  .mo-app-shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.85rem 0.85rem 5.5rem;
+  }
+  .mo-sidebar {
+    display: none;
+  }
+  .mo-mobile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    border: 1px solid var(--mo-line);
+    background: var(--mo-card);
   }
 }

@@ -7,13 +7,28 @@ import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
 import { landing } from "@/i18n/dictionaries/online-landing-ar";
 import { BrandSignature } from "./brand";
 
-/** شريط ملاحة موحّد من 4 تبويبات فقط (معيار نادية Clarity 2027 — جوال + كمبيوتر). */
-const UNIFIED_TABS: readonly (readonly [string, string, IconName])[] = [
-  ["today", "اليوم", "spark"],
+const SIDEBAR_TABS: readonly (readonly [string, string, IconName])[] = [
+  ["today", "الرئيسية", "home"],
+  ["workout", "برنامج اليوم", "flame"],
+  ["plan", "برنامجي", "check"],
+  ["scan", "محلل الأداء 3D", "spark"],
+  ["week", "تقاريري وقياساتي", "award"],
+  ["account", "فواتيري والإعدادات", "user"],
+];
+
+const MOBILE_TABS: readonly (readonly [string, string, IconName])[] = [
+  ["today", "الرئيسية", "home"],
   ["workout", "التمرين", "flame"],
-  ["plan", "خطتي", "check"],
+  ["plan", "برنامجي", "check"],
   ["week", "تقدمي", "award"],
 ];
+
+const TUNNEL_SCREENS = new Set(["survey", "activate", "payment"]);
+
+function frameClassName(screen: string, showShell: boolean): string {
+  if (screen === "store") return "mo mo-landing";
+  return showShell ? "mo mo-has-bar mo-has-sidebar" : "mo";
+}
 
 function OnlineStandaloneFooter() {
   return (
@@ -29,77 +44,79 @@ function OnlineStandaloneFooter() {
   );
 }
 
-function OnlineHeaderActions({
-  screen,
-  member,
-  inTunnel,
-}: {
-  readonly screen: string;
-  readonly member: boolean;
-  readonly inTunnel: boolean;
-}) {
-  if (inTunnel) return null;
-  const activeTab = screen === "scan" ? "week" : screen;
+function MemberSidebar({ screen, gender }: { readonly screen: string; readonly gender: OnlineGender }) {
   return (
-    <div className="mo-header-actions">
-      {member && screen === "store" ? (
-        <Link className="mo-primary" href="/online/today">
-          {t.today}
-        </Link>
-      ) : member ? (
-        <>
-          <nav aria-label={t.brand}>
-            {UNIFIED_TABS.map(([href, label]) => (
-              <Link
-                key={href}
-                href={`/online/${href}`}
-                aria-current={activeTab === href ? "page" : undefined}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
+    <aside className="mo-sidebar" aria-label="قائمة يلا ستارت">
+      <Link className="mo-brand mo-sidebar-brand" href="/online/today">
+        <BrandSignature />
+      </Link>
+      <nav className="mo-sidebar-nav" aria-label={t.brand}>
+        {SIDEBAR_TABS.map(([href, label, icon]) => (
           <Link
-            className="mo-account-pill"
-            href="/online/account"
-            aria-current={screen === "account" ? "page" : undefined}
+            key={href}
+            href={`/online/${href}`}
+            aria-current={screen === href ? "page" : undefined}
           >
-            <Icon name="user" />
-            <span>حسابي</span>
+            <Icon name={icon} />
+            <span>{label}</span>
           </Link>
-        </>
-      ) : (
-        <Link className="mo-link" href="/online/sign-in">
-          {t.signIn}
+        ))}
+      </nav>
+      <div className="mo-sidebar-promo">
+        <strong>طوّر نتائجك باشتراك أطول</strong>
+        <ul>
+          <li>✓ نتائج أكثر استدامة</li>
+          <li>✓ متابعة مستمرة مع مدربك</li>
+          <li>✓ خطط متطورة مخصّصة</li>
+        </ul>
+        <Link href={`/online?gender=${gender}#subscribe`} className="mo-sidebar-promo-btn">
+          ترقية الاشتراك ←
         </Link>
-      )}
-    </div>
+      </div>
+    </aside>
+  );
+}
+
+function PublicHeader({ screen, member, inTunnel }: { readonly screen: string; readonly member: boolean; readonly inTunnel: boolean }) {
+  return (
+    <header className="mo-header">
+      <div className="mo-width mo-nav">
+        <Link className="mo-brand" href={member && !inTunnel ? "/online/today" : "/online"}>
+          <BrandSignature />
+        </Link>
+        {screen === "store" && (
+          <nav className="bs-nav" aria-label={t.offer}>
+            <a href="#vision-coach">ماذا ينتظرك بالداخل</a>
+            <a href="#subscribe">{landing.price}</a>
+            <a href="#bs-faq-title">الأسئلة الشائعة</a>
+          </nav>
+        )}
+        {!inTunnel && (
+          <div className="mo-header-actions">
+            {member ? (
+              <Link className="mo-primary" href="/online/today">{t.today}</Link>
+            ) : (
+              <Link className="mo-link" href="/online/sign-in">{t.signIn}</Link>
+            )}
+          </div>
+        )}
+      </div>
+    </header>
   );
 }
 
 function OnlineMobileBar({ screen }: { readonly screen: string }) {
-  const activeTab = screen === "scan" ? "week" : screen;
+  const activeTab = screen === "scan" || screen === "account" ? "week" : screen;
   return (
     <nav className="mo-mobile-bar" aria-label={t.brand}>
-      {UNIFIED_TABS.map(([href, label, icon]) => (
-        <Link
-          key={href}
-          href={`/online/${href}`}
-          aria-current={activeTab === href ? "page" : undefined}
-        >
+      {MOBILE_TABS.map(([href, label, icon]) => (
+        <Link key={href} href={`/online/${href}`} aria-current={activeTab === href ? "page" : undefined}>
           <Icon name={icon} />
           <span>{label}</span>
         </Link>
       ))}
     </nav>
   );
-}
-
-const TUNNEL_SCREENS = new Set(["survey", "activate", "payment"]);
-
-function frameClassName(screen: string, showMobileBar: boolean): string {
-  if (screen === "store") return "mo mo-landing";
-  return showMobileBar ? "mo mo-has-bar" : "mo";
 }
 
 export function OnlineFrame({
@@ -116,31 +133,28 @@ export function OnlineFrame({
   gender?: OnlineGender;
 }) {
   const inTunnel = TUNNEL_SCREENS.has(screen);
-  const showMobileBar = member && screen !== "store" && !inTunnel;
-  const brandHref = member && !inTunnel ? "/online/today" : "/online";
+  const showMemberShell = member && screen !== "store" && !inTunnel;
+
   return (
-    <div className={frameClassName(screen, showMobileBar)} data-gender={gender} lang="ar" dir="rtl">
-      <header className="mo-header">
-        <div className="mo-width mo-nav">
-          <Link className="mo-brand" href={brandHref}>
-            <BrandSignature />
-          </Link>
-          {screen === "store" && (
-            <nav className="bs-nav" aria-label={t.offer}>
-              <a href="#vision-coach">ماذا ينتظرك بالداخل</a>
-              <a href="#subscribe">{landing.price}</a>
-              <a href="#bs-faq-title">الأسئلة الشائعة</a>
-            </nav>
-          )}
-          <OnlineHeaderActions screen={screen} member={member} inTunnel={inTunnel} />
-        </div>
-      </header>
+    <div className={frameClassName(screen, showMemberShell)} data-gender={gender} lang="ar" dir="rtl">
+      {!showMemberShell && <PublicHeader screen={screen} member={member} inTunnel={inTunnel} />}
       {preview && <div className="mo-preview">{t.preview}</div>}
-      <main id="main-content" className="mo-width mo-main" tabIndex={-1}>
-        {children}
-      </main>
-      {!inTunnel && <OnlineStandaloneFooter />}
-      {showMobileBar && <OnlineMobileBar screen={screen} />}
+      {showMemberShell ? (
+        <div className="mo-app-shell">
+          <MemberSidebar screen={screen} gender={gender} />
+          <div className="mo-app-content">
+            <header className="mo-mobile-head">
+              <Link className="mo-brand" href="/online/today"><BrandSignature /></Link>
+              <Link className="mo-account-pill" href="/online/account"><Icon name="user" /><span>حسابي</span></Link>
+            </header>
+            <main id="main-content" className="mo-app-main" tabIndex={-1}>{children}</main>
+          </div>
+        </div>
+      ) : (
+        <main id="main-content" className="mo-width mo-main" tabIndex={-1}>{children}</main>
+      )}
+      {!inTunnel && !showMemberShell && <OnlineStandaloneFooter />}
+      {showMemberShell && <OnlineMobileBar screen={screen} />}
     </div>
   );
 }
@@ -156,11 +170,7 @@ const notices = {
 
 export function Notice({ value }: { value: string | undefined }) {
   const text = Object.entries(notices).find(([key]) => key === value)?.[1];
-  return text ? (
-    <p className="mo-notice" role="status">
-      {text}
-    </p>
-  ) : null;
+  return text ? <p className="mo-notice" role="status">{text}</p> : null;
 }
 
 export function Card({ children, title }: { children: ReactNode; title?: string }) {

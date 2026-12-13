@@ -4,25 +4,24 @@ export function YallaStartLogoMark() {
   return (
     <svg
       className="ys-mark-svg"
-      viewBox="0 0 64 64"
+      viewBox="0 0 48 48"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id="ysMintGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2BF0B2" />
-          <stop offset="55%" stopColor="#1CE5A6" />
-          <stop offset="100%" stopColor="#0DC98E" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="18" fill="url(#ysMintGrad)" />
-      <circle cx="22.5" cy="21" r="5" fill="#FFFFFF" />
       <path
-        d="M27.5 47C27.5 34.5 34.5 23.5 46.5 20.5"
-        stroke="#FFFFFF"
-        strokeWidth="7.4"
+        d="M9 11L21 24L9 37"
+        stroke="currentColor"
+        strokeWidth="6.5"
         strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M24 11L36 24L24 37"
+        stroke="currentColor"
+        strokeWidth="6.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );

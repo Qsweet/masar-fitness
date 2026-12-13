@@ -6,8 +6,10 @@ import { drawKineticGhostHud } from "./form-scan-ghost";
 
 const MEDIAPIPE_WASM_ROOT =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
-const POSE_MODEL_URL =
+const POSE_MODEL_FULL_URL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
+const POSE_MODEL_LITE_URL =
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 
 const MIN_CONFIDENCE = 0.62;
 const MIN_DRAW_VISIBILITY = 0.5;
@@ -60,9 +62,10 @@ async function initLandmarkerWithDelegate(
   vision: typeof MediaPipeVision,
   fileset: Awaited<ReturnType<typeof MediaPipeVision.FilesetResolver.forVisionTasks>>,
   delegate: "GPU" | "CPU",
+  modelAssetPath: string,
 ) {
   return vision.PoseLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate },
+    baseOptions: { modelAssetPath, delegate },
     runningMode: "VIDEO",
     numPoses: 1,
     minPoseDetectionConfidence: MIN_CONFIDENCE,
@@ -71,17 +74,32 @@ async function initLandmarkerWithDelegate(
   });
 }
 
+async function createBestLandmarker(
+  vision: typeof MediaPipeVision,
+  fileset: Awaited<ReturnType<typeof MediaPipeVision.FilesetResolver.forVisionTasks>>,
+) {
+  const attempts: readonly (readonly ["GPU" | "CPU", string])[] = [
+    ["GPU", POSE_MODEL_FULL_URL],
+    ["CPU", POSE_MODEL_FULL_URL],
+    ["CPU", POSE_MODEL_LITE_URL],
+  ];
+  let lastError: unknown;
+  for (const [delegate, modelUrl] of attempts) {
+    try {
+      return await initLandmarkerWithDelegate(vision, fileset, delegate, modelUrl);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("POSE_INIT_FAILED");
+}
+
 const VIDEO_READY_DATA = 2;
 
 export async function createPoseDetector(): Promise<PoseDetectorHandle> {
   const vision = await import("@mediapipe/tasks-vision");
   const fileset = await vision.FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
-  let landmarker: Awaited<ReturnType<typeof initLandmarkerWithDelegate>>;
-  try {
-    landmarker = await initLandmarkerWithDelegate(vision, fileset, "GPU");
-  } catch {
-    landmarker = await initLandmarkerWithDelegate(vision, fileset, "CPU");
-  }
+  const landmarker = await createBestLandmarker(vision, fileset);
   let lastTs = -1;
   return {
     detectForVideo(video: HTMLVideoElement, timestampMs: number): PoseDetectionFrame | null {

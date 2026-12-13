@@ -64,12 +64,7 @@ const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
 
 function isFormScanPath(pathname: string): boolean {
   const path = pathname.replace(LOCALE_PREFIX, "") || "/";
-  return (
-    path === "/online/scan" ||
-    path.startsWith("/online/scan/") ||
-    path === "/online/workout" ||
-    path.startsWith("/online/workout/")
-  );
+  return path === "/online" || path.startsWith("/online/");
 }
 
 /**

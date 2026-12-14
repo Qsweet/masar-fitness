@@ -152,9 +152,20 @@ interface CheckedEnv {
   readonly CHECKOUT_PREVIEW: boolean;
 }
 
+/** الدفع الرسمي الحي على النطاق الرسمي: Moyasar live بلا أي أوضاع معاينة أو تجربة. */
+function isLiveCheckout(env: CheckedEnv): boolean {
+  const { PAYMENTS } = env;
+  return (
+    PAYMENTS.mode === "live" &&
+    PAYMENTS.provider === "moyasar" &&
+    !env.CHECKOUT_PREVIEW &&
+    !env.PAYMENTS_PUBLIC_SANDBOX
+  );
+}
+
 /**
- * هل يُسمح بفتح الشراء على رابط عام في الإنتاج؟ فقط بإذن صريح `PAYMENTS_PUBLIC_SANDBOX=yes` ومعه
- * Moyasar التجريبي وفهرسة مغلقة. الافتراضي مرفوض: القرار 54 ينتظر موافقة المالك. الدفع الحي مرفوض في الكود.
+ * هل يُسمح بفتح الشراء على رابط عام في الإنتاج؟ إما بالدفع الرسمي الحي (`isLiveCheckout`)
+ * أو بإذن معاينة صريح (`isSandboxPreview`) مع فهرسة مغلقة.
  */
 function isSandboxPreview(env: CheckedEnv): boolean {
   const { PAYMENTS } = env;
@@ -222,19 +233,20 @@ const envSchema = rawSchema
     error:
       "fake is a local simulation: SITE_URL must be a loopback address, and production builds also need PAYMENTS_ALLOW_FAKE=yes",
   })
-  // لا دفع حيًّا بعد: في الإنتاج يُفتح الشراء على عنوان الجهاز نفسه (اختبار البناء الإنتاجي) فقط، إلا
-  // بإذن صريح لمعاينة غير مفهرسة مربوطة بـMoyasar التجريبي. النطاق الرسمي المفهرس لا يستطيع تفعيله.
+  // في الإنتاج: يُفتح الشراء إما بالدفع الرسمي الحي (Moyasar live) على النطاق الرسمي،
+  // أو على عنوان الجهاز (اختبار محلي)، أو بمعاينة صريحة غير مفهرسة.
   .refine(
     (env) =>
       env.NODE_ENV !== "production" ||
       !env.CHECKOUT_ENABLED ||
+      isLiveCheckout(env) ||
       isLoopback(env.SITE_URL) ||
       isSandboxPreview(env) ||
       isPaymentFreePreview(env),
     {
       path: ["CHECKOUT_ENABLED"],
       error:
-        "must stay off in production: a public sandbox preview needs PAYMENTS_PUBLIC_SANDBOX=yes, Moyasar test mode and SITE_INDEXABLE off",
+        "in production, checkout requires live Moyasar payments (PAYMENTS_MODE=live) or an explicit non-indexed sandbox preview",
     },
   )
   .refine((env) => env.MEDIA_DIR === null || env.MEDIA_DIR.startsWith("/"), {

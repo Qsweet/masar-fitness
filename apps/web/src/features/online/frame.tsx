@@ -32,13 +32,46 @@ function frameClassName(screen: string, showShell: boolean): string {
 
 function OnlineStandaloneFooter() {
   return (
-    <footer className="mo-parent-footer">
-      <div className="mo-width mo-parent-footer-inner">
-        <p>{onlineBrand.footerNote}</p>
-        <div className="mo-parent-footer-links">
-          <Link href="/privacy">{onlineBrand.privacy}</Link>
-          <Link href="/terms">{onlineBrand.terms}</Link>
+    <footer className="mo-parent-footer" aria-label="تذييل يلا ستارت">
+      <div className="mo-width mo-footer-grid">
+        <div className="mo-footer-col">
+          <Link className="mo-brand" href="/online">
+            <BrandSignature />
+          </Link>
+          <p className="mo-footer-desc">{onlineBrand.footerNote}</p>
         </div>
+        <div className="mo-footer-col">
+          <strong>روابط سريعة</strong>
+          <nav aria-label="روابط سريعة">
+            <Link href="/online">الرئيسية</Link>
+            <Link href="/online#goals">الأهداف والبرامج</Link>
+            <Link href="/online#subscribe">الاشتراكات</Link>
+            <Link href="/online/sign-in">دخول المشترك</Link>
+            <Link href="/ar/trial">تجربة يوم مجاني في النادي</Link>
+          </nav>
+        </div>
+        <div className="mo-footer-col">
+          <strong>السياسات والامتثال</strong>
+          <nav aria-label="السياسات القانونية">
+            <Link href="/ar/privacy">{onlineBrand.privacy}</Link>
+            <Link href="/ar/terms">{onlineBrand.terms}</Link>
+            <Link href="/ar/returns">سياسة الاستبدال والاسترجاع</Link>
+            <Link href="/ar/location">الموقع والتواصل والدعم</Link>
+          </nav>
+        </div>
+      </div>
+      <div className="mo-width mo-footer-trust">
+        <div className="mo-trust-pills" aria-label="وسائل الدفع السعودية المعتمدة">
+          <span>مدى mada</span>
+          <span>Apple Pay</span>
+          <span>Visa / Mastercard</span>
+          <span>Tabby تابي</span>
+          <span>Tamara تمارا</span>
+          <span>🔒 تشفير SSL 256-bit</span>
+        </div>
+        <p className="mo-footer-legal">
+          منصة سعودية متوافقة مع نظام التجارة الإلكترونية ولوائح حماية البيانات الشخصية (PDPL) · © {new Date().getFullYear()} يلا ستارت
+        </p>
       </div>
     </footer>
   );

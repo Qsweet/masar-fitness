@@ -8,7 +8,7 @@ export interface SystemStatus {
   readonly checkout: "open" | "preview" | "closed";
   readonly payments:
     | { readonly mode: "off" }
-    | { readonly mode: "test"; readonly provider: string };
+    | { readonly mode: "test" | "live"; readonly provider: string };
   readonly indexing: "on" | "off";
   readonly version: string;
   readonly mfa: MfaCoverage;

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import type { OnlinePresetQuery } from "@/server/online/gender";
 import { buyOnline } from "@/server/online/purchase-actions";
@@ -74,7 +75,12 @@ function BuyerFields() {
       </label>
       <label className="mo-tick">
         <input type="checkbox" name="agreement" value="yes" required />
-        {t.terms}
+        <span>
+          أوافق على{" "}
+          <Link href="/ar/terms" target="_blank">الشروط والأحكام</Link>{" "}
+          و<Link href="/ar/privacy" target="_blank">سياسة الخصوصية</Link>{" "}
+          و<Link href="/ar/returns" target="_blank">سياسة الاسترجاع</Link>.
+        </span>
       </label>
     </>
   );
@@ -112,9 +118,11 @@ export function OfferCheckoutForm({
       {preview ? <input type="hidden" name="agreement" value="yes" /> : <BuyerFields />}
       <CheckoutSubmitButton label={preview ? t.demoBuy : t.buy} />
       <div className="mo-trust-pills" aria-label="وسائل الدفع الآمنة">
-        <span>مدى</span>
+        <span>مدى mada</span>
         <span>Apple Pay</span>
         <span>Visa / Mastercard</span>
+        <span>Tabby</span>
+        <span>Tamara</span>
         <span>🔒 تشفير SSL · دفعة واحدة بلا تجديد تلقائي</span>
       </div>
     </form>

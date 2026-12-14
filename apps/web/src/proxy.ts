@@ -62,10 +62,15 @@ function isMalformedPath(pathname: string): boolean {
 
 const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
 
+const OFFICIAL_YALLA_DOMAIN = "yallastart.co";
+
 function isYallaStartDomain(request: NextRequest): boolean {
+  const host = (request.headers.get("host") ?? "").split(":")[0]?.toLowerCase() ?? "";
+  if (host === OFFICIAL_YALLA_DOMAIN || host === `www.${OFFICIAL_YALLA_DOMAIN}`) {
+    return true;
+  }
   const configured = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
   if (!configured) return false;
-  const host = (request.headers.get("host") ?? "").split(":")[0]?.toLowerCase() ?? "";
   return host === configured || host === `www.${configured}`;
 }
 
@@ -154,11 +159,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return new NextResponse(null, { status: HTTP_BAD_REQUEST });
   }
   const standaloneYalla = isYallaStartDomain(request);
-  if (standaloneYalla && request.nextUrl.pathname === "/") {
-    const rewriteUrl = request.nextUrl.clone();
-    rewriteUrl.pathname = "/ar/online";
-    return NextResponse.rewrite(rewriteUrl);
-  }
   const early = await earlyResponse(request);
   if (early !== null) {
     return early;
@@ -183,7 +183,14 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (openAdmin) {
     requestHeaders.set(ADMIN_OPEN_HEADER, ADMIN_OPEN_VALUE);
   }
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const response =
+    standaloneYalla && request.nextUrl.pathname === "/"
+      ? (() => {
+          const rewriteUrl = request.nextUrl.clone();
+          rewriteUrl.pathname = "/ar/online";
+          return NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } });
+        })()
+      : NextResponse.next({ request: { headers: requestHeaders } });
 
   response.headers.set(CSP_HEADER, csp);
   applySecurityHeaders(request, response, openAdmin, tracking.names !== "");

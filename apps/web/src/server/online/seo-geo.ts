@@ -5,6 +5,19 @@ import type { JsonObject } from "@/server/json-ld";
 
 const PUBLIC_INDEXABLE_SCREENS = new Set(["store", "program"]);
 const MAX_PUBLIC_FAQS = 4;
+const OFFICIAL_YALLA_ORIGIN = "https://yallastart.co";
+
+function resolveYallaCanonical(origin: string): { readonly baseOrigin: string; readonly canonicalUrl: string } {
+  const normalized = origin.replace(/\/+$/, "");
+  const isOfficialHost =
+    normalized === OFFICIAL_YALLA_ORIGIN ||
+    normalized === "https://www.yallastart.co" ||
+    process.env.YALLA_START_DOMAIN?.trim().toLowerCase() === "yallastart.co";
+  if (isOfficialHost) {
+    return { baseOrigin: OFFICIAL_YALLA_ORIGIN, canonicalUrl: `${OFFICIAL_YALLA_ORIGIN}/` };
+  }
+  return { baseOrigin: normalized, canonicalUrl: `${normalized}/ar/online` };
+}
 
 const SEO_KEYWORDS = [
   "يلا ستارت",
@@ -21,8 +34,8 @@ const SEO_KEYWORDS = [
 export function buildOnlineMetadata(screen: string, origin: string): Metadata {
   const isPublic = PUBLIC_INDEXABLE_SCREENS.has(screen);
   const allowIndex = process.env.SITE_INDEXABLE === "true" && isPublic;
-  const canonicalUrl = `${origin}/ar/online`;
-  const ogImage = `${origin}/online/yalla-start-lime-holo-hero.jpg`;
+  const { baseOrigin, canonicalUrl } = resolveYallaCanonical(origin);
+  const ogImage = `${baseOrigin}/online/yalla-start-lime-holo-hero.jpg`;
   const title = isPublic
     ? "يلا ستارت — Yalla Start | جسمك. هدفك. خطتك. تدريب وتغذية بالذكاء الاصطناعي"
     : t.brand;
@@ -63,7 +76,7 @@ export function buildOnlineMetadata(screen: string, origin: string): Metadata {
 }
 
 export function buildOnlineJsonLdGraph(origin: string): JsonObject {
-  const url = `${origin}/ar/online`;
+  const { baseOrigin, canonicalUrl: url } = resolveYallaCanonical(origin);
   const orgId = `${url}#organization`;
   const appId = `${url}#webapp`;
 
@@ -76,7 +89,7 @@ export function buildOnlineJsonLdGraph(origin: string): JsonObject {
         name: "يلا ستارت — Yalla Start",
         alternateName: ["Yalla Start", "يلا ستارت"],
         url,
-        logo: `${origin}/online/yalla-start-lime-holo-hero.jpg`,
+        logo: `${baseOrigin}/online/yalla-start-lime-holo-hero.jpg`,
         areaServed: { "@type": "Country", name: "Saudi Arabia" },
         description:
           "منصة إلكترونية سعودية متكاملة تربط الرياضة والتغذية الصحية بالأفراد عبر مدربين معتمدين وتقنيات الذكاء الاصطناعي المتوافقة مع رؤية المملكة 2030.",

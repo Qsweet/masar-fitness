@@ -22,6 +22,7 @@ import { buildOnlineJsonLdGraph, buildOnlineMetadata } from "@/server/online/seo
 import { readDigitalTwin, readSessionSets } from "@/server/online/twin";
 import "./online.css";
 import "./landing.css";
+import "./online-mobile-native.css";
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { screen: parts = [] } = await params;

@@ -995,3 +995,75 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ── v6.1.0 Native Mobile App View Polish (Image 2 Parity) ─────── */
+@media (max-width: 64rem) {
+  .utilityIcons {
+    display: none;
+  }
+
+  .countdownCapsule {
+    width: 100%;
+    justify-content: space-between;
+    padding: 0.7rem 0.9rem;
+    border-radius: 18px;
+  }
+
+  .renewBtn {
+    width: 100%;
+    justify-content: center;
+    min-height: 2.6rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .dashboard {
+    gap: 0.85rem;
+  }
+
+  .heroBanner {
+    border-radius: 22px;
+    background: linear-gradient(155deg, #1c2226 0%, #111619 100%);
+    border-color: rgba(180, 240, 48, 0.22);
+    color: #ffffff;
+  }
+
+  .greetTitle {
+    color: #ffffff;
+    font-size: 1.25rem;
+  }
+
+  .greetSub {
+    color: #cbd5e1;
+    font-size: 0.82rem;
+  }
+
+  .heroAthleteFrame {
+    max-height: 12.5rem;
+    border-radius: 16px;
+  }
+
+  .whiteCard {
+    padding: 1rem;
+    border-radius: 20px;
+  }
+
+  .pillarsStrip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0.65rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .pillarsStrip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pillarCard {
+    flex: 0 0 11.5rem;
+    scroll-snap-align: start;
+  }
+}

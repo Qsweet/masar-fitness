@@ -18,6 +18,7 @@ const SIDEBAR_TABS: readonly (readonly [string, string, IconName])[] = [
 const MOBILE_TABS: readonly (readonly [string, string, IconName])[] = [
   ["today", "الرئيسية", "home"],
   ["workout", "التمرين", "flame"],
+  ["scan", "محلل 3D", "spark"],
   ["plan", "برنامجي", "check"],
   ["week", "تقدمي", "award"],
 ];
@@ -115,7 +116,7 @@ function PublicHeader({ screen, member, inTunnel }: { readonly screen: string; r
 }
 
 function OnlineMobileBar({ screen }: { readonly screen: string }) {
-  const activeTab = screen === "scan" || screen === "account" ? "week" : screen;
+  const activeTab = screen === "account" ? "week" : screen;
   return (
     <nav className="mo-mobile-bar" aria-label={t.brand}>
       {MOBILE_TABS.map(([href, label, icon]) => (
@@ -154,7 +155,14 @@ export function OnlineFrame({
           <div className="mo-app-content">
             <header className="mo-mobile-head">
               <Link className="mo-brand" href="/online"><BrandSignature /></Link>
-              <Link className="mo-account-pill" href="/online/account"><Icon name="user" /><span>حسابي</span></Link>
+              <div className="mo-mobile-head-actions">
+                <Link className="mo-mobile-icon-btn" href="/online/scan" aria-label="محلل الأداء 3D">
+                  <Icon name="spark" />
+                </Link>
+                <Link className="mo-mobile-icon-btn" href="/online/account" aria-label="حسابي والإعدادات">
+                  <Icon name="user" />
+                </Link>
+              </div>
             </header>
             <main id="main-content" className="mo-app-main" tabIndex={-1}>{children}</main>
           </div>

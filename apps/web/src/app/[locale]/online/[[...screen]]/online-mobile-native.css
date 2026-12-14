@@ -1,0 +1,190 @@
+/* Yalla Start v6.1.0 — Silicon Valley Native Mobile App Experience Layer */
+
+.mo {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+.mo a,
+.mo button {
+  touch-action: manipulation;
+}
+
+/* Prevent iOS Safari auto-zoom on form inputs */
+@media (max-width: 48rem) {
+  .mo input,
+  .mo textarea,
+  .mo select {
+    font-size: 16px;
+  }
+}
+
+/* Tactile native spring press feedback */
+@media (hover: none) and (pointer: coarse) {
+  .mo a:active,
+  .mo button:active {
+    transform: scale(0.97);
+    transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mo a:active,
+  .mo button:active {
+    transform: none;
+  }
+}
+
+/* Sticky Frosted-Glass Native App Header & 5-Tab Floating Dock */
+@media (max-width: 64rem) {
+  .mo-app-shell {
+    padding: 0 0 calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    gap: 0;
+  }
+
+  .mo-app-content {
+    gap: 0.75rem;
+  }
+
+  .mo-app-main {
+    padding-inline: 0.85rem;
+  }
+
+  .mo-mobile-head {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: max(0.65rem, env(safe-area-inset-top, 0px)) 0.95rem 0.65rem;
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    background: rgba(244, 246, 249, 0.88);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  .mo-mobile-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .mo-mobile-icon-btn {
+    width: 2.55rem;
+    height: 2.55rem;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #1c2226;
+    display: grid;
+    place-items: center;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .mo-mobile-icon-btn svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .mo-mobile-bar {
+    position: fixed;
+    inset-inline: 0.75rem;
+    inset-block-end: max(0.65rem, env(safe-area-inset-bottom, 0px));
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.2rem;
+    padding: 0.42rem 0.45rem;
+    border-radius: 24px;
+    background: rgba(24, 30, 34, 0.95);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.36);
+  }
+
+  .mo-mobile-bar a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.22rem;
+    min-height: 3.15rem;
+    padding: 0.38rem 0.2rem;
+    border-radius: 16px;
+    color: #94a3b8;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 140ms ease, color 140ms ease;
+  }
+
+  .mo-mobile-bar a svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .mo-mobile-bar a[aria-current="page"] {
+    background: rgba(180, 240, 48, 0.16);
+    color: #b4f030;
+  }
+
+  /* Public Landing Sticky Mobile Conversion Bar */
+  .bs-mobile-cta {
+    position: fixed;
+    inset-inline: 0.75rem;
+    inset-block-end: max(0.65rem, env(safe-area-inset-bottom, 0px));
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.72rem 0.95rem;
+    border-radius: 22px;
+    background: rgba(24, 30, 34, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(180, 240, 48, 0.28);
+    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.34);
+    color: #ffffff;
+  }
+
+  .bs-mobile-cta-meta {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .bs-mobile-cta-meta strong {
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #ffffff;
+  }
+
+  .bs-mobile-cta-meta span {
+    font-size: 0.72rem;
+    color: #cbd5e1;
+  }
+
+  .bs-mobile-cta .mo-primary {
+    flex-shrink: 0;
+    min-height: 2.6rem;
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #b4f030, #96d61c);
+    color: #11181c;
+    font-weight: 900;
+    font-size: 0.86rem;
+  }
+}
+
+@media (min-width: 64.0625rem) {
+  .bs-mobile-cta {
+    display: none;
+  }
+}

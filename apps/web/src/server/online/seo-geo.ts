@@ -33,6 +33,11 @@ export function buildOnlineMetadata(screen: string, origin: string): Metadata {
     title: { absolute: title },
     description,
     keywords: [...SEO_KEYWORDS],
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: "يلا ستارت",
+    },
     alternates: isPublic ? { canonical: canonicalUrl } : undefined,
     openGraph: isPublic
       ? {

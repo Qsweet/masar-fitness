@@ -755,3 +755,243 @@
   font-size: 0.75rem;
   color: var(--mo-muted);
 }
+
+/* ── v6.0.0 Quick Stats Strip (Image 1) ─────────────────────────── */
+.statsStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.35fr);
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+  align-items: center;
+}
+
+.statCell {
+  display: grid;
+  gap: 0.15rem;
+  padding-inline-end: 0.75rem;
+  border-inline-end: 1px solid #f1f5f9;
+}
+
+.statCell span {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.statCell strong {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #1c2226;
+}
+
+.statEditLink {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #4d7c0f;
+  text-decoration: none;
+}
+
+.statCellProgress {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.statProgHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.statProgHead span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.statProgHead strong {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #1c2226;
+}
+
+.statBarTrack {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.statBarFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #84cc16, #b4f030);
+}
+
+/* ── v6.0.0 Quick Action 6-Tile Bar (Images 1 & 2) ──────────────── */
+.quickTileGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.quickTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.45rem;
+  padding: 0.9rem 0.6rem;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  text-decoration: none;
+  color: #1c2226;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.quickTile:hover {
+  transform: translateY(-2px);
+  border-color: #a6e22e;
+}
+
+.quickTile strong {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.quickTile span {
+  display: block;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.quickTileIcon {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 12px;
+  background: #f1fce0;
+  color: #4d7c0f;
+  display: grid;
+  place-items: center;
+}
+
+.quickTileIcon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.quickTileDark {
+  background: linear-gradient(135deg, #1c2226, #111619);
+  border-color: #334155;
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.16);
+}
+
+.quickTileDark span {
+  color: #cbd5e1;
+}
+
+.quickTileDark .quickTileIcon {
+  background: #b4f030;
+  color: #11181c;
+}
+
+/* ── v6.0.0 Journey Stepper & Daily Nutrition (Images 1 & 2) ────── */
+.milestoneTrack {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.milestoneNode {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.milestoneDot {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 2px solid #cbd5e1;
+  color: #64748b;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+}
+
+.milestoneDone {
+  color: #1c2226;
+}
+
+.milestoneDone .milestoneDot {
+  background: #b4f030;
+  border-color: #84cc16;
+  color: #11181c;
+}
+
+.macroSummary {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+
+.macroRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.65rem 0.85rem;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.84rem;
+  color: #475569;
+}
+
+.macroRow strong {
+  font-weight: 900;
+  color: #1c2226;
+}
+
+@media (max-width: 960px) {
+  .statsStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statCell {
+    border-inline-end: 0;
+    padding-inline-end: 0;
+  }
+
+  .statCellProgress {
+    grid-column: 1 / -1;
+  }
+
+  .quickTileGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .quickTileGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .milestoneTrack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

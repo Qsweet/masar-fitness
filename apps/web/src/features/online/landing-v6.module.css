@@ -1,0 +1,818 @@
+/* Yalla Start v6.0.0 — Bright Alabaster + Electric Lime + Deep Charcoal Landing System */
+
+.page {
+  display: grid;
+  gap: 2.5rem;
+  padding-block: 0.75rem 3.5rem;
+  color: #1c2226;
+}
+
+/* ── Hero Banner (Image 4 Exact Split) ──────────────────────────── */
+.heroCard {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.08);
+  min-height: 24rem;
+}
+
+.heroCopy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.05rem;
+  padding: 2.25rem 2.25rem 2.25rem 1.75rem;
+  background: #ffffff;
+}
+
+.heroTopRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.heroKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  background: #f1fce0;
+  border: 1px solid #bef264;
+  color: #3f6212;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.genderSwitch {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  gap: 0.2rem;
+}
+
+.genderBtn {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.genderBtnActive {
+  background: #1c2226;
+  color: #b4f030;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: clamp(1.9rem, 3.6vw, 2.85rem);
+  font-weight: 900;
+  line-height: 1.18;
+  color: #1c2226;
+  letter-spacing: -0.02em;
+}
+
+.heroUnderline {
+  display: inline-block;
+  position: relative;
+}
+
+.heroUnderline::after {
+  content: "";
+  display: block;
+  width: 68%;
+  height: 5px;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #84cc16, #b4f030);
+}
+
+.heroSub {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #475569;
+  max-width: 34rem;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.limeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.65rem;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(135deg, #b4f030, #96d61c);
+  color: #11181c;
+  font-size: 0.96rem;
+  font-weight: 900;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(132, 204, 22, 0.32);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.limeBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(132, 204, 22, 0.42);
+}
+
+.outlineBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.45rem;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1c2226;
+  font-size: 0.94rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.outlineBtn:hover {
+  border-color: #1c2226;
+  background: #f8fafc;
+}
+
+.heroTrust {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.heroVisual {
+  position: relative;
+  min-height: 22rem;
+  background: #14191d;
+  overflow: hidden;
+}
+
+.heroImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.heroGlassBadge {
+  position: absolute;
+  inset-block-end: 1.15rem;
+  inset-inline-end: 1.15rem;
+  width: 11.5rem;
+  padding: 0.85rem;
+  border-radius: 18px;
+  background: rgba(20, 25, 29, 0.84);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(180, 240, 48, 0.35);
+  color: #ffffff;
+  display: grid;
+  gap: 0.5rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.glassHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #b4f030;
+}
+
+.glassScore {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0;
+  border-radius: 12px;
+  background: rgba(180, 240, 48, 0.12);
+  border: 1px solid rgba(180, 240, 48, 0.28);
+}
+
+.glassScore strong {
+  font-size: 1.55rem;
+  font-weight: 900;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.glassScore span {
+  font-size: 0.7rem;
+  color: #cbd5e1;
+}
+
+.glassChecks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.28rem;
+  font-size: 0.72rem;
+  color: #e2e8f0;
+}
+
+.glassChecks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.glassChecks b {
+  color: #b4f030;
+}
+
+/* ── Section Headers ────────────────────────────────────────────── */
+.sectionHead {
+  text-align: center;
+  display: grid;
+  gap: 0.4rem;
+  justify-items: center;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+  font-weight: 900;
+  color: #1c2226;
+}
+
+.sectionTitleBar {
+  width: 3.5rem;
+  height: 4px;
+  border-radius: 999px;
+  background: #a6e22e;
+}
+
+.sectionSub {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #64748b;
+  max-width: 38rem;
+}
+
+/* ── 4 Goal Selector Cards ──────────────────────────────────────── */
+.goalsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.goalCard {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 1.25rem 1rem;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  cursor: pointer;
+  text-align: center;
+  color: #1c2226;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.goalCard:hover {
+  transform: translateY(-2px);
+  border-color: #a6e22e;
+}
+
+.goalCardActive {
+  border-color: #84cc16;
+  background: #f7fee7;
+  box-shadow: 0 10px 24px rgba(132, 204, 22, 0.16);
+}
+
+.iconTile {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 14px;
+  background: #f1fce0;
+  color: #4d7c0f;
+  display: grid;
+  place-items: center;
+}
+
+.iconTile svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.goalCard strong {
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.goalCard span {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+/* ── 6 Features Bento Grid (ليش يلا ستارت؟) ──────────────────────── */
+.featuresGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.featureCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1.2rem;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+}
+
+.featureCard h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #1c2226;
+}
+
+.featureCard p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: #475569;
+}
+
+/* ── Dark How-It-Works Banner ───────────────────────────────────── */
+.darkStepsBanner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.75fr);
+  align-items: center;
+  gap: 1.5rem;
+  padding: 2rem;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #1c2226 0%, #12171a 100%);
+  color: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.14);
+}
+
+.darkStepsHead {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.stepsRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stepItem {
+  position: relative;
+  padding: 1.1rem 0.95rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.stepNum {
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 999px;
+  background: #b4f030;
+  color: #11181c;
+  font-size: 0.82rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+
+.stepItem h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.stepItem p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.torsoFrame {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: #0f1417;
+  border: 1px solid rgba(180, 240, 48, 0.25);
+}
+
+.torsoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── Suggested Workouts Showcase ────────────────────────────────── */
+.filterPills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.filterPill {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  padding: 0.48rem 1.05rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.filterPillActive {
+  background: #1c2226;
+  border-color: #1c2226;
+  color: #b4f030;
+}
+
+.workoutsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.95rem;
+}
+
+.workoutCard {
+  display: grid;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+}
+
+.workoutThumb {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #181e22;
+  overflow: hidden;
+}
+
+.workoutThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.playCircle {
+  position: absolute;
+  inset-block-start: 0.65rem;
+  inset-inline-end: 0.65rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: #b4f030;
+  color: #11181c;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.workoutBody {
+  padding: 0.9rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.workoutBody h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #1c2226;
+}
+
+.workoutMeta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.softLimeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.8rem;
+  border-radius: 999px;
+  background: #ecfccb;
+  color: #365314;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 140ms ease;
+}
+
+.softLimeBtn:hover {
+  background: #d9f99d;
+}
+
+/* ── Pricing Tiers (اختر باقتك) ─────────────────────────────────── */
+.pricingGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+  align-items: stretch;
+}
+
+.tierCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem 1.35rem;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+}
+
+.tierFeatured {
+  border: 2px solid #84cc16;
+  background: linear-gradient(180deg, #f7fee7 0%, #ffffff 35%);
+  box-shadow: 0 18px 36px rgba(132, 204, 22, 0.18);
+}
+
+.popularBadge {
+  position: absolute;
+  inset-block-start: -0.78rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.9rem;
+  border-radius: 999px;
+  background: #84cc16;
+  color: #0f172a;
+  font-size: 0.74rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.tierHead h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #1c2226;
+}
+
+.tierHead p {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.tierPrice {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.tierPrice strong {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #1c2226;
+}
+
+.tierPrice span {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.tierList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  color: #334155;
+  flex: 1;
+}
+
+.tierList li::before {
+  content: "✓ ";
+  color: #3f6212;
+  font-weight: 900;
+}
+
+.tierBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.85rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-decoration: none;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1c2226;
+}
+
+.tierBtnFeatured {
+  border-color: transparent;
+  background: linear-gradient(135deg, #b4f030, #84cc16);
+  color: #11181c;
+  box-shadow: 0 8px 20px rgba(132, 204, 22, 0.3);
+}
+
+/* ── Vision 2030 Trust Strip ────────────────────────────────────── */
+.trustGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.trustItem {
+  padding: 1rem;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.trustItem strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #1c2226;
+}
+
+.trustItem span {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+/* ── FAQ Accordion ──────────────────────────────────────────────── */
+.faqList {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 48rem;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.faqItem {
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 0.95rem 1.15rem;
+}
+
+.faqItem summary {
+  cursor: pointer;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #1c2226;
+}
+
+.faqItem p {
+  margin: 0.65rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: #475569;
+}
+
+/* ── Bottom Dark CTA Banner ─────────────────────────────────────── */
+.bottomBanner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  align-items: center;
+  gap: 1.25rem;
+  padding: 2rem;
+  border-radius: 26px;
+  background: linear-gradient(120deg, #1c2226 0%, #111619 72%, #233311 100%);
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.bottomCopy {
+  display: grid;
+  gap: 0.65rem;
+  justify-items: start;
+}
+
+.bottomCopy h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.bottomCopy p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #cbd5e1;
+  line-height: 1.65;
+  max-width: 32rem;
+}
+
+.bottomVisual {
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border: 1px solid rgba(180, 240, 48, 0.3);
+}
+
+.bottomVisual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .heroCard,
+  .darkStepsBanner,
+  .bottomBanner {
+    grid-template-columns: 1fr;
+  }
+
+  .heroCard {
+    background: #ffffff;
+  }
+
+  .heroCopy {
+    padding: 1.5rem 1.25rem;
+    background: #ffffff;
+  }
+
+  .heroVisual {
+    min-height: 17rem;
+  }
+
+  .goalsGrid,
+  .workoutsGrid,
+  .trustGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .featuresGrid,
+  .pricingGrid,
+  .stepsRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .goalsGrid,
+  .workoutsGrid,
+  .trustGrid {
+    grid-template-columns: 1fr;
+  }
+}

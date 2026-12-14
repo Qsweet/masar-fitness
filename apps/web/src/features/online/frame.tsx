@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
-import { landing } from "@/i18n/dictionaries/online-landing-ar";
 import { BrandSignature } from "./brand";
 
 const SIDEBAR_TABS: readonly (readonly [string, string, IconName])[] = [
@@ -88,8 +87,11 @@ function PublicHeader({ screen, member, inTunnel }: { readonly screen: string; r
         </Link>
         {screen === "store" && (
           <nav className="bs-nav" aria-label={t.offer}>
-            <a href="#vision-coach">ماذا ينتظرك بالداخل</a>
-            <a href="#subscribe">{landing.price}</a>
+            <a href="#top">الرئيسية</a>
+            <a href="#goals">الأهداف</a>
+            <a href="#features">المزايا</a>
+            <a href="#workouts">التمارين</a>
+            <a href="#subscribe">الاشتراكات</a>
             <a href="#bs-faq-title">الأسئلة الشائعة</a>
           </nav>
         )}
@@ -98,7 +100,12 @@ function PublicHeader({ screen, member, inTunnel }: { readonly screen: string; r
             {member ? (
               <Link className="mo-primary" href="/online/today">{t.today}</Link>
             ) : (
-              <Link className="mo-link" href="/online/sign-in">{t.signIn}</Link>
+              <>
+                <Link className="mo-link" href="/online/sign-in">{t.signIn}</Link>
+                {screen === "store" && (
+                  <a className="mo-primary" href="#subscribe">ابدأ رحلتك ←</a>
+                )}
+              </>
             )}
           </div>
         )}

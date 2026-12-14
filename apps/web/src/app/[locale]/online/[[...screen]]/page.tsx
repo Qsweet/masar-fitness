@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { Activation } from "@/features/online/activation";
 import { Card, Notice, OnlineFrame } from "@/features/online/frame";
 import { Account } from "@/features/online/account";
@@ -10,27 +11,22 @@ import { ProgressCockpit } from "@/features/online/progress-cockpit";
 import { Offer, Payment, SignIn, Store } from "@/features/online/store";
 import { Survey } from "@/features/online/survey";
 import { online as t } from "@/i18n/dictionaries/online-ar";
+import { getEnv } from "@/server/env";
 import { currentEnrollment } from "@/server/online/auth";
 import { onlineEnabled, onlinePreview } from "@/server/online/config";
 import { readEngagementSnapshot } from "@/server/online/engagement";
 import { loadMemberPerkSpotlights } from "@/server/online/member-perks";
 import { resolveVisitorGender } from "@/server/online/gender";
 import { readExtendedProfile, readPortal } from "@/server/online/portal";
+import { buildOnlineJsonLdGraph, buildOnlineMetadata } from "@/server/online/seo-geo";
 import { readDigitalTwin, readSessionSets } from "@/server/online/twin";
 import "./online.css";
 import "./landing.css";
 
-const PUBLIC_INDEXABLE_SCREENS = new Set(["store", "program"]);
-
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { screen: parts = [] } = await params;
   const screen = parts[0] ?? "store";
-  const allowIndex = process.env.SITE_INDEXABLE === "true" && PUBLIC_INDEXABLE_SCREENS.has(screen);
-  return {
-    title: { absolute: t.brand },
-    description: t.intro,
-    robots: allowIndex ? { index: true, follow: true } : { index: false, follow: false },
-  };
+  return buildOnlineMetadata(screen, getEnv().SITE_URL);
 }
 
 type Params = PageProps<"/[locale]/online/[[...screen]]">;
@@ -161,8 +157,10 @@ export default async function OnlinePage({ params, searchParams }: Params) {
   const content =
     publicView(screen, step, preview, search) ??
     (await memberView(screen, preview, search.alternate === "1"));
+  const showJsonLd = screen === "store" || screen === "program";
   return (
     <OnlineFrame preview={preview} screen={screen} member={member !== null} gender={frameGender}>
+      {showJsonLd && <JsonLd data={buildOnlineJsonLdGraph(getEnv().SITE_URL)} />}
       <Notice value={typeof search.notice === "string" ? search.notice : undefined} />
       {content}
     </OnlineFrame>

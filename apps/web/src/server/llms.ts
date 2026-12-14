@@ -19,6 +19,24 @@ interface LlmsInput {
   readonly contact: SettingValues["club.contact"];
 }
 
+function yallaStartGeoSection(origin: string, locale: Locale, depth: string): readonly string[] {
+  const url = `${origin}${ONLINE_PATH}`;
+  if (locale === "ar") {
+    return [
+      "",
+      `${depth} يلا ستارت (Yalla Start) — منصة التدريب والتغذية الذكية`,
+      "",
+      `- [يلا ستارت — Yalla Start](${url}): منصة سعودية متكاملة للرجال والنساء (18+) تجمع بين التمارين المنزلية وتدريب النادي، خطط التغذية من المطبخ السعودي مع قائمة المقاضي، إشراف مدربين ومدربات معتمدين، وتحليل القوام والتمارين بالكاميرا (33 نقطة) محلياً بخصوصية 100% مع قياس النبض والاستشفاء (rPPG) المتوافق مع رؤية المملكة 2030.`,
+    ];
+  }
+  return [
+    "",
+    `${depth} Yalla Start — AI-Powered Fitness & Nutrition Platform`,
+    "",
+    `- [Yalla Start](${url}): Saudi digital fitness & nutrition platform for men and women (18+) aligned with Saudi Vision 2030, featuring certified coaches, 33-point local on-device AI posture & rep coaching (zero video uploads), camera-based rPPG HRV readiness, and Saudi home-kitchen meal plans.`,
+  ];
+}
+
 function localeSection(input: LlmsInput, locale: Locale, depth: string) {
   const { origin, contact } = input;
   const dictionary = input.dictionaries[locale];
@@ -34,11 +52,11 @@ function localeSection(input: LlmsInput, locale: Locale, depth: string) {
     "",
     link(dictionary.nav.home, url(ROUTES.home)),
     link(dictionary.nav.memberships, url(ROUTES.memberships)),
-    link(dictionary.nav.online, `${origin}${ONLINE_PATH}`),
     link(dictionary.tools.footerLink, url(ROUTES.costPerVisit)),
     link(dictionary.locationPage.title, url(ROUTES.location)),
     ...PROGRAM_IDS.map((id) => link(dictionary.services.items[id].name, url(PROGRAM_ROUTES[id]))),
     link(dictionary.privacy.title, url(ROUTES.privacy)),
+    ...yallaStartGeoSection(origin, locale, depth),
     ...(articles.length === 0
       ? []
       : [

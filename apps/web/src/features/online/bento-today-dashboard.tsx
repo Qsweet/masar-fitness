@@ -5,6 +5,11 @@ import { cx } from "@/lib/cx";
 import type { EngagementSnapshot } from "@/server/online/engagement";
 import { BentoChatPanel } from "./bento-chat-panel";
 import { BentoCountdownBar } from "./bento-countdown-bar";
+import {
+  JourneyAndNutritionRow,
+  QuickActionTileBar,
+  QuickStatsStrip,
+} from "./bento-dashboard-extras";
 import type { Portal } from "./member";
 import { computeJourneyProgress, resolveAdaptiveMemberGoals } from "./online-display";
 import styles from "./bento-today-dashboard.module.css";
@@ -62,7 +67,7 @@ function HeroWelcomeBanner({
   readonly totalWeeks: number;
   readonly pct: number;
 }) {
-  const heroImg = isF ? "/online/twin-female-front.jpg" : "/online/yalla-start-hero-pro.jpg";
+  const heroImg = isF ? "/online/twin-female-front.jpg" : "/online/yalla-start-lime-holo-hero.jpg";
   return (
     <section className={styles.heroBanner} aria-label="ملخص رحلتك">
       <div className={styles.heroCopyCol}>
@@ -206,6 +211,19 @@ const PILLARS: readonly { readonly href: string; readonly icon: IconName; readon
   { href: "/online/plan", icon: "award", title: "التغذية", sub: "خطة غذائية ومقاضي جاهزة" },
 ];
 
+function PillarsNav() {
+  return (
+    <nav className={styles.pillarsStrip} aria-label="أقسام يلا ستارت">
+      {PILLARS.map((item) => (
+        <Link key={item.title} href={item.href} className={styles.pillarCard}>
+          <span className={styles.pillarIcon} aria-hidden="true"><Icon name={item.icon} /></span>
+          <div><strong>{item.title}</strong><span>{item.sub}</span></div>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function BentoTodayDashboard({
   portal,
   engagement,
@@ -227,26 +245,23 @@ export function BentoTodayDashboard({
   const pct = totalSessions > 0 ? Math.round((completed / totalSessions) * PERCENT_MAX) : 0;
   const goalLabel = GOAL_TITLES[portal.meta.goalId ?? "muscle"] ?? "بناء العضلات";
   const renewHref = `/online?gender=${nutrition.gender}#subscribe`;
+  const hasScan = portal.meta.bodyScanLatest !== undefined || portal.meta.bodyScanBaseline !== undefined;
 
   return (
     <div className={styles.dashboard}>
       <BentoCountdownBar expiresAtIso={portal.enrollment.expiresAt ? portal.enrollment.expiresAt.toISOString() : null} renewHref={renewHref} />
       <HeroWelcomeBanner displayName={displayName} isF={isF} goalLabel={goalLabel} currentWeek={currentWeek} totalWeeks={totalWeeks} pct={pct} />
+      <QuickStatsStrip goalLabel={goalLabel} currentDay={journey.currentDay} totalDays={journey.total} completed={completed} totalSessions={totalSessions} waterCups={engagement.hydration.waterCups} pct={pct} />
+      <QuickActionTileBar />
       <div className={styles.bentoGrid}>
         <div className={styles.mainStack}>
           <TodayProgramCard portal={portal} started={started} isF={isF} />
           <MetricsSplitRow portal={portal} engagement={engagement} completed={completed} totalSessions={totalSessions} pct={pct} />
+          <JourneyAndNutritionRow hasScan={hasScan} completed={completed} totalSessions={totalSessions} proteinGrams={engagement.hydration.proteinGrams} proteinTarget={nutrition.proteinGrams} waterCups={engagement.hydration.waterCups} waterTarget={nutrition.waterCups} />
         </div>
         <BentoChatPanel memberName={displayName} cases={engagement.cases} />
       </div>
-      <nav className={styles.pillarsStrip} aria-label="أقسام يلا ستارت">
-        {PILLARS.map((item) => (
-          <Link key={item.title} href={item.href} className={styles.pillarCard}>
-            <span className={styles.pillarIcon} aria-hidden="true"><Icon name={item.icon} /></span>
-            <div><strong>{item.title}</strong><span>{item.sub}</span></div>
-          </Link>
-        ))}
-      </nav>
+      <PillarsNav />
     </div>
   );
 }

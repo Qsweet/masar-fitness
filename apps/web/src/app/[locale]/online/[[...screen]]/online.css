@@ -979,3 +979,52 @@
 .mo-sidebar-promo-btn {
   border-radius: 999px;
 }
+
+/* ── v6.0.0 Public Header Nav + Dark Floating Mobile Dock (Images 2 & 4) ── */
+.mo-landing .bs-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mo-landing .bs-nav a {
+  padding: 0.42rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #334155;
+  text-decoration: none;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.mo-landing .bs-nav a:hover {
+  background: #f1fce0;
+  color: #1c2226;
+}
+
+@media (max-width: 900px) {
+  .mo-landing .bs-nav {
+    display: none;
+  }
+
+  .mo-mobile-bar {
+    inset-inline: 0.75rem;
+    inset-block-end: 0.65rem;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #1c2226, #111619);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.32);
+    padding: 0.4rem 0.5rem;
+  }
+
+  .mo-mobile-bar a {
+    color: #94a3b8;
+    border-radius: 14px;
+    padding: 0.45rem 0.35rem;
+  }
+
+  .mo-mobile-bar a[aria-current="page"] {
+    background: rgba(180, 240, 48, 0.16);
+    color: #b4f030;
+  }
+}

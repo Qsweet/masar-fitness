@@ -1,8 +1,8 @@
-/* لوحة يلا ستارت الحديثة (Bright Alabaster + Electric Lime #A6E22E + Deep Charcoal #1C2226) */
+/* لوحة يلا ستارت الحديثة (مطابقة 1:1 للمرفق — Alabaster #F4F6F9 + White Cards + Electric Lime #A6E22E + Charcoal #1C2226) */
 
 .dashboard {
   display: grid;
-  gap: 1.25rem;
+  gap: 1.15rem;
   min-width: 0;
 }
 
@@ -21,7 +21,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-  padding: 0.65rem 1rem;
+  padding: 0.6rem 1rem;
   border-radius: 1rem;
   background: var(--mo-dark, #1c2226);
   color: #ffffff;
@@ -68,7 +68,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.52rem 1rem;
+  padding: 0.5rem 1rem;
   border-radius: 999px;
   background: var(--mo-accent);
   color: var(--mo-ink);
@@ -101,24 +101,33 @@
   box-shadow: 0 4px 12px rgb(15 23 42 / 5%);
 }
 
+/* بطاقة الترحيب والهدف مع صورة الرياضي والسحبة الليمونية */
 .heroBanner {
+  position: relative;
   display: grid;
-  gap: 1rem;
-  padding: clamp(1.15rem, 2.5vw, 1.5rem);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.75fr);
+  gap: 1.25rem;
+  align-items: center;
+  padding: clamp(1.1rem, 2.2vw, 1.45rem);
   border-radius: 1.35rem;
   border: 1px solid var(--mo-line);
   background:
-    radial-gradient(circle at 12% 20%, rgb(var(--mo-accent-rgb) / 22%), transparent 46%),
+    linear-gradient(115deg, rgb(var(--mo-accent-rgb) / 24%) 0%, transparent 40%),
     var(--mo-card);
   box-shadow: 0 12px 30px rgb(15 23 42 / 6%);
+  overflow: hidden;
 }
 
-.heroTopRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+@media (max-width: 52rem) {
+  .heroBanner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.heroCopyCol {
+  display: grid;
+  gap: 0.95rem;
+  min-width: 0;
 }
 
 .greetBlock {
@@ -135,19 +144,19 @@
 .avatarBadge {
   display: grid;
   place-items: center;
-  width: 3.1rem;
-  height: 3.1rem;
+  width: 3rem;
+  height: 3rem;
   border-radius: 999px;
   background: var(--mo-dark, #1c2226);
   color: var(--mo-accent);
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 800;
   flex-shrink: 0;
 }
 
 .greetTitle {
   margin: 0;
-  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  font-size: clamp(1.3rem, 2.2vw, 1.7rem);
   font-weight: 800;
   color: var(--mo-text);
   line-height: 1.38;
@@ -156,10 +165,10 @@
 }
 
 .dashboard p.greetSub {
-  margin: 0.15rem 0 0;
+  margin: 0.12rem 0 0;
   font-size: 0.9rem;
   color: var(--mo-muted);
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .goalDarkPill {
@@ -168,15 +177,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.95rem 1.25rem;
+  padding: 0.9rem 1.2rem;
   border-radius: 1.1rem;
   background: var(--mo-dark, #1c2226);
   color: #ffffff;
+  box-shadow: 0 10px 24px rgb(15 23 42 / 14%);
 }
 
 .goalText {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.18rem;
 }
 
 .goalKicker {
@@ -185,10 +195,11 @@
 }
 
 .goalName {
-  font-size: 1.2rem;
+  font-size: 1.22rem;
   font-weight: 800;
   color: var(--mo-accent);
   line-height: 1.38;
+  letter-spacing: 0;
 }
 
 .goalWeek {
@@ -246,10 +257,28 @@
   color: #9ca3af;
 }
 
+.heroAthleteFrame {
+  position: relative;
+  border-radius: 1.15rem;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background:
+    linear-gradient(135deg, var(--mo-accent) 0%, #1c2226 68%);
+  box-shadow: 0 12px 26px rgb(15 23 42 / 14%);
+}
+
+.heroAthleteImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+/* الشبكة الرئيسية للوحة Bento */
 .bentoGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr);
+  gap: 1.15rem;
   align-items: start;
 }
 
@@ -261,14 +290,14 @@
 
 .mainStack {
   display: grid;
-  gap: 1.25rem;
+  gap: 1.15rem;
   min-width: 0;
 }
 
 .whiteCard {
   display: grid;
-  gap: 0.9rem;
-  padding: 1.2rem;
+  gap: 0.85rem;
+  padding: 1.15rem;
   border-radius: 1.25rem;
   border: 1px solid var(--mo-line);
   background: var(--mo-card);
@@ -286,14 +315,15 @@
 
 .cardTitle {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   font-weight: 800;
   color: var(--mo-text);
   line-height: 1.4;
+  letter-spacing: 0;
 }
 
 .durationPill {
-  padding: 0.25rem 0.65rem;
+  padding: 0.24rem 0.65rem;
   border-radius: 999px;
   background: var(--mo-surface);
   border: 1px solid var(--mo-line);
@@ -304,7 +334,7 @@
 
 .programSplit {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
   gap: 1rem;
   align-items: center;
 }
@@ -333,8 +363,8 @@
 }
 
 .phaseDot {
-  width: 0.65rem;
-  height: 0.65rem;
+  width: 0.68rem;
+  height: 0.68rem;
   border-radius: 999px;
   border: 2px solid var(--mo-accent);
   background: transparent;
@@ -349,7 +379,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 0.95rem;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   background: var(--mo-dark, #1c2226);
 }
 
@@ -357,7 +387,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.86;
+  opacity: 0.88;
 }
 
 .playBadge {
@@ -382,11 +412,11 @@
   justify-content: center;
   gap: 0.5rem;
   width: 100%;
-  padding: 0.78rem 1.15rem;
-  border-radius: 0.9rem;
+  padding: 0.76rem 1.1rem;
+  border-radius: 999px;
   background: var(--mo-accent);
   color: var(--mo-ink);
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 800;
   transition: background-color 140ms ease, transform 140ms ease;
 }
@@ -396,44 +426,117 @@
   transform: translateY(-1px);
 }
 
+/* صف مؤشر التقدم (مع المنحنى الليموني) وقياساتي (مع شارات التغير) */
 .metricsRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 
-@media (max-width: 38rem) {
+@media (max-width: 42rem) {
   .metricsRow {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.statList {
+.trendBox {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.35rem;
 }
 
-.statItem {
+.trendHead {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: 0.75rem;
+}
+
+.trendBig {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--mo-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.trendSub {
+  font-size: 0.75rem;
+  color: var(--mo-muted);
+}
+
+.trendSvg {
+  width: 100%;
+  height: 4.1rem;
+  display: block;
+}
+
+.miniTriGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  text-align: center;
+}
+
+.miniStatCell {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.48rem 0.3rem;
+  border-radius: 0.7rem;
   background: var(--mo-surface);
   border: 1px solid var(--mo-line);
 }
 
-.statItem span {
-  font-size: 0.82rem;
+.miniStatCell span {
+  font-size: 0.72rem;
   color: var(--mo-muted);
 }
 
-.statItem strong {
-  font-size: 0.92rem;
+.miniStatCell strong {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--mo-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.measureList {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.measureRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.58rem 0.75rem;
+  border-radius: 0.8rem;
+  background: var(--mo-surface);
+  border: 1px solid var(--mo-line);
+}
+
+.measureRight {
+  display: grid;
+  gap: 0.08rem;
+}
+
+.measureRight span {
+  font-size: 0.75rem;
+  color: var(--mo-muted);
+}
+
+.measureRight strong {
+  font-size: 0.95rem;
   font-weight: 800;
   color: var(--mo-text);
   font-variant-numeric: tabular-nums;
+}
+
+.deltaPill {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(var(--mo-accent-rgb) / 22%);
+  color: var(--mo-accent-text);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .softLinkBtn {
@@ -455,10 +558,11 @@
   background: var(--mo-lift);
 }
 
+/* بطاقة تواصل المختص بأسلوب واتساب */
 .chatCard {
   display: grid;
-  gap: 0.9rem;
-  padding: 1.15rem;
+  gap: 0.85rem;
+  padding: 1.1rem;
   border-radius: 1.25rem;
   border: 1px solid var(--mo-line);
   background: var(--mo-card);
@@ -470,15 +574,15 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding-bottom: 0.75rem;
+  padding-bottom: 0.7rem;
   border-bottom: 1px solid var(--mo-line);
 }
 
 .chatIcon {
   display: grid;
   place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
+  width: 2.55rem;
+  height: 2.55rem;
   border-radius: 999px;
   background: #15803d;
   color: #ffffff;
@@ -505,25 +609,102 @@
 
 .bubbleCoach,
 .bubbleMember {
-  padding: 0.75rem 0.95rem;
+  display: grid;
+  gap: 0.28rem;
+  padding: 0.72rem 0.9rem;
   border-radius: 0.95rem;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+
+.bubbleCoach p,
+.bubbleMember p {
+  margin: 0;
+  color: var(--mo-text);
 }
 
 .bubbleCoach {
   background: var(--mo-surface);
   border: 1px solid var(--mo-line);
-  color: var(--mo-text);
 }
 
 .bubbleMember {
   background: rgb(var(--mo-accent-rgb) / 22%);
   border: 1px solid var(--yellow-line);
-  color: var(--mo-text);
 }
 
+.bubbleTime {
+  font-size: 0.7rem;
+  color: var(--mo-muted);
+}
+
+.chatMediaRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.chatThumb {
+  position: relative;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  aspect-ratio: 16 / 11;
+  background: var(--mo-dark, #1c2226);
+}
+
+.chatThumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chatThumbTag {
+  position: absolute;
+  inset: auto 0.4rem 0.4rem auto;
+  padding: 0.16rem 0.45rem;
+  border-radius: 0.45rem;
+  background: rgb(28 34 38 / 82%);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.chatComposer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--mo-line);
+}
+
+.chatInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.65rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--mo-line);
+  background: var(--mo-surface);
+  color: var(--mo-text);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.chatSendBtn {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mo-accent);
+  color: var(--mo-ink);
+  cursor: pointer;
+}
+
+/* شريط الركائز الأربع السفلي */
 .pillarsStrip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

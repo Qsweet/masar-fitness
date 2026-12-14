@@ -965,3 +965,17 @@
     background: var(--mo-card);
   }
 }
+
+.mo-sidebar-promo {
+  background:
+    linear-gradient(180deg, rgb(28 34 38 / 38%) 0%, #1c2226 52%),
+    url("/online/yalla-start-hero-pro.jpg") center top / cover no-repeat;
+  padding-top: 5.2rem;
+}
+.mo-sidebar-promo strong em {
+  font-style: normal;
+  color: var(--mo-accent);
+}
+.mo-sidebar-promo-btn {
+  border-radius: 999px;
+}

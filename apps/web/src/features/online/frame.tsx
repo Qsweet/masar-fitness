@@ -63,7 +63,9 @@ function MemberSidebar({ screen, gender }: { readonly screen: string; readonly g
         ))}
       </nav>
       <div className="mo-sidebar-promo">
-        <strong>طوّر نتائجك باشتراك أطول</strong>
+        <strong>
+          طوّر نتائجك <em>باشتراك أطول</em>
+        </strong>
         <ul>
           <li>✓ نتائج أكثر استدامة</li>
           <li>✓ متابعة مستمرة مع مدربك</li>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import type { EngagementSnapshot } from "@/server/online/engagement";
+import { BentoChatPanel } from "./bento-chat-panel";
 import { BentoCountdownBar } from "./bento-countdown-bar";
 import type { Portal } from "./member";
 import { computeJourneyProgress, resolveAdaptiveMemberGoals } from "./online-display";
@@ -12,7 +13,6 @@ const RING_RADIUS = 30;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const PERCENT_MAX = 100;
 const DAYS_PER_WEEK = 7;
-const MAX_CHAT_CASES = 2;
 
 const GOAL_TITLES: Readonly<Record<string, string>> = {
   fat_loss: "حرق الدهون",
@@ -62,9 +62,10 @@ function HeroWelcomeBanner({
   readonly totalWeeks: number;
   readonly pct: number;
 }) {
+  const heroImg = isF ? "/online/twin-female-front.jpg" : "/online/yalla-start-hero-pro.jpg";
   return (
     <section className={styles.heroBanner} aria-label="ملخص رحلتك">
-      <div className={styles.heroTopRow}>
+      <div className={styles.heroCopyCol}>
         <div className={styles.greetBlock}>
           <span className={styles.avatarBadge} aria-hidden="true">ي</span>
           <div>
@@ -83,6 +84,9 @@ function HeroWelcomeBanner({
           <GoalProgressRing pct={pct} />
         </div>
       </div>
+      <div className={styles.heroAthleteFrame}>
+        <Image src={heroImg} alt="" width={600} height={380} className={styles.heroAthleteImg} priority />
+      </div>
     </section>
   );
 }
@@ -93,7 +97,7 @@ function TodayProgramCard({ portal, started, isF }: { readonly portal: Portal; r
   const phases = active ? active.blocks.map((b) => b.title) : ["إحماء وتنشيط", "التمرين الرئيسي", "إطالة واستشفاء"];
   const titleText = active ? `برنامج اليوم: ${active.title}` : hasSessions ? "أتممت جلسات الأسبوع بنجاح ✓" : "برنامجك قيد التجهيز";
   const ctaLabel = started
-    ? isF ? "كمّلي تمرين اليوم الآن ▶" : "كمّل تمرين اليوم الآن ▶"
+    ? isF ? "كمّلي التمرين الآن ▶" : "كمّل التمرين الآن ▶"
     : isF ? "ابدئي التمرين الآن ▶" : "ابدأ التمرين الآن ▶";
   return (
     <section className={styles.whiteCard} aria-label="برنامج اليوم">
@@ -111,12 +115,31 @@ function TodayProgramCard({ portal, started, isF }: { readonly portal: Portal; r
           ))}
         </ul>
         <Link href="/online/workout" className={styles.mediaBox} aria-label="فتح تمرين اليوم">
-          <Image src={active?.imageUrl ?? "/online/yalla-start-squat-twin.jpg"} alt="" width={640} height={400} className={styles.mediaImg} />
+          <Image src={active?.imageUrl ?? "/online/yalla-start-squat-twin.jpg"} alt="" width={640} height={360} className={styles.mediaImg} />
           <span className={styles.playBadge} aria-hidden="true">▶</span>
         </Link>
       </div>
       <Link href="/online/workout" className={styles.primaryLimeCta}><span>{ctaLabel}</span></Link>
     </section>
+  );
+}
+
+function LimeTrendSparkline() {
+  return (
+    <svg className={styles.trendSvg} viewBox="0 0 240 68" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ysTrendFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#a6e22e" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#a6e22e" stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
+      <path d="M12 52 C55 46, 95 36, 140 24 C175 15, 205 14, 228 10 L228 64 L12 64 Z" fill="url(#ysTrendFill)" />
+      <path d="M12 52 C55 46, 95 36, 140 24 C175 15, 205 14, 228 10" stroke="#84cc16" strokeWidth="3.2" strokeLinecap="round" />
+      <circle cx="12" cy="52" r="4" fill="#a6e22e" stroke="#ffffff" strokeWidth="2" />
+      <circle cx="88" cy="38" r="4" fill="#a6e22e" stroke="#ffffff" strokeWidth="2" />
+      <circle cx="158" cy="20" r="4" fill="#a6e22e" stroke="#ffffff" strokeWidth="2" />
+      <circle cx="228" cy="10" r="4.5" fill="#84cc16" stroke="#ffffff" strokeWidth="2" />
+    </svg>
   );
 }
 
@@ -138,55 +161,41 @@ function MetricsSplitRow({
   return (
     <div className={styles.metricsRow}>
       <section className={styles.whiteCard} aria-label="مؤشر التقدم">
-        <div className={styles.cardHead}>
-          <h2 className={styles.cardTitle}>مؤشر التقدم</h2>
-          <strong dir="ltr">{pct}%</strong>
+        <div className={styles.cardHead}><h2 className={styles.cardTitle}>مؤشر التقدم</h2></div>
+        <div className={styles.trendBox}>
+          <div className={styles.trendHead}>
+            <strong className={styles.trendBig} dir="ltr">{pct}%</strong>
+            <span className={styles.trendSub}>التقدم الإجمالي</span>
+          </div>
+          <LimeTrendSparkline />
         </div>
-        <div className={styles.statList}>
-          <div className={styles.statItem}><span>الجلسات المكتملة</span><strong dir="ltr">{completed} / {totalSessions}</strong></div>
-          <div className={styles.statItem}><span>سلسلة الالتزام</span><strong>{engagement.gamification.streakDays} أيام</strong></div>
-          <div className={styles.statItem}><span>شرب الماء اليوم</span><strong dir="ltr">{engagement.hydration.waterCups} أكواب</strong></div>
+        <div className={styles.miniTriGrid}>
+          <div className={styles.miniStatCell}><span>الجلسات</span><strong dir="ltr">{completed}/{totalSessions}</strong></div>
+          <div className={styles.miniStatCell}><span>الالتزام</span><strong>{engagement.gamification.streakDays} يوم</strong></div>
+          <div className={styles.miniStatCell}><span>الترطيب</span><strong dir="ltr">{engagement.hydration.waterCups} كوب</strong></div>
         </div>
         <Link href="/online/week" className={styles.softLinkBtn}>عرض التقرير الكامل ←</Link>
       </section>
 
       <section className={styles.whiteCard} aria-label="قياساتي">
         <div className={styles.cardHead}><h2 className={styles.cardTitle}>قياساتي</h2></div>
-        <div className={styles.statList}>
-          <div className={styles.statItem}><span>الوزن المسجّل</span><strong dir="ltr">{portal.meta.initialWeightKg ? `${String(portal.meta.initialWeightKg)} كجم` : "—"}</strong></div>
-          <div className={styles.statItem}><span>تقييم القوام (33 نقطة)</span><strong dir="ltr">{bodyScan ? `${String(bodyScan.overallScore)}/100` : "بانتظار الفحص"}</strong></div>
-          <div className={styles.statItem}><span>النبض والاستشفاء</span><strong dir="ltr">{rppg ? `${String(rppg.bpm)} BPM` : "قس بالكاميرا"}</strong></div>
+        <div className={styles.measureList}>
+          <div className={styles.measureRow}>
+            <div className={styles.measureRight}><span>الوزن</span><strong dir="ltr">{portal.meta.initialWeightKg ? `${String(portal.meta.initialWeightKg)} كجم` : "—"}</strong></div>
+            <span className={styles.deltaPill}>{portal.meta.initialWeightKg ? "مسجّل ✓" : "أضف وزنك"}</span>
+          </div>
+          <div className={styles.measureRow}>
+            <div className={styles.measureRight}><span>تقييم القوام 3D</span><strong dir="ltr">{bodyScan ? `${String(bodyScan.overallScore)}/100` : "—"}</strong></div>
+            <span className={styles.deltaPill}>{bodyScan ? bodyScan.postureGradeAr : "ابدأ الفحص"}</span>
+          </div>
+          <div className={styles.measureRow}>
+            <div className={styles.measureRight}><span>النبض والاستشفاء</span><strong dir="ltr">{rppg ? `${String(rppg.bpm)} BPM` : "—"}</strong></div>
+            <span className={styles.deltaPill}>{rppg ? rppg.readinessLabelAr : "16 ثانية"}</span>
+          </div>
         </div>
         <Link href="/online/week" className={styles.softLinkBtn}>عرض جميع القياسات ←</Link>
       </section>
     </div>
-  );
-}
-
-function SpecialistChatCard({ memberName, cases }: { readonly memberName: string; readonly cases: EngagementSnapshot["cases"] }) {
-  const recent = cases.slice(0, MAX_CHAT_CASES);
-  return (
-    <aside className={styles.chatCard} aria-label="تواصل مع المختص">
-      <div className={styles.chatHeader}>
-        <span className={styles.chatIcon} aria-hidden="true">✓</span>
-        <div>
-          <strong>تواصل مع المختص</strong>
-          <span>مدربك · أخصائي التغذية · الدعم الفني</span>
-        </div>
-      </div>
-      <div className={styles.chatThread}>
-        <div className={styles.bubbleCoach}>
-          مرحباً {memberName} 👋 كيف كان تمرينك؟ تقدر تسألني عن أي تمرين أو بديل وجبة أو تطلب مراجعة تقييم قوامك بالكاميرا.
-        </div>
-        {recent.map((c) => (
-          <div key={c.id} className={styles.chatThread}>
-            <div className={styles.bubbleMember}>{c.question}</div>
-            {c.status === "answered" && c.answer && <div className={styles.bubbleCoach}>{c.answer}</div>}
-          </div>
-        ))}
-      </div>
-      <Link href="/online/plan" className={styles.primaryLimeCta}><span>أرسل رسالة للمختص ←</span></Link>
-    </aside>
   );
 }
 
@@ -228,7 +237,7 @@ export function BentoTodayDashboard({
           <TodayProgramCard portal={portal} started={started} isF={isF} />
           <MetricsSplitRow portal={portal} engagement={engagement} completed={completed} totalSessions={totalSessions} pct={pct} />
         </div>
-        <SpecialistChatCard memberName={displayName} cases={engagement.cases} />
+        <BentoChatPanel memberName={displayName} cases={engagement.cases} />
       </div>
       <nav className={styles.pillarsStrip} aria-label="أقسام يلا ستارت">
         {PILLARS.map((item) => (

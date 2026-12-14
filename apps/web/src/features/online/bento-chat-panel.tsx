@@ -1,0 +1,70 @@
+import Image from "next/image";
+import { Icon } from "@/components/ui/icon";
+import type { EngagementSnapshot } from "@/server/online/engagement";
+import { submitCoachQuestionAction } from "@/server/online/engagement-actions";
+import styles from "./bento-today-dashboard.module.css";
+
+const MAX_CHAT_CASES = 2;
+
+function ChatMediaPreview() {
+  return (
+    <div className={styles.chatMediaRow}>
+      <div className={styles.chatThumb}>
+        <Image src="/online/yalla-start-squat-twin.jpg" alt="معاينة التمرين" width={320} height={200} className={styles.chatThumbImg} />
+        <span className={styles.chatThumbTag}>تحليل الأداء 3D</span>
+      </div>
+      <div className={styles.chatThumb}>
+        <Image src="/online/yalla-start-table.webp" alt="معاينة الوجبات" width={320} height={200} className={styles.chatThumbImg} />
+        <span className={styles.chatThumbTag}>وجباتك اليومية</span>
+      </div>
+    </div>
+  );
+}
+
+function ChatComposerForm() {
+  return (
+    <form action={submitCoachQuestionAction} className={styles.chatComposer}>
+      <input type="text" name="question" minLength={4} maxLength={500} placeholder="اكتب رسالة للمدرب..." className={styles.chatInput} required />
+      <button type="submit" className={styles.chatSendBtn} aria-label="إرسال للمدرب">
+        <Icon name="arrow" />
+      </button>
+    </form>
+  );
+}
+
+export function BentoChatPanel({
+  memberName,
+  cases,
+}: {
+  readonly memberName: string;
+  readonly cases: EngagementSnapshot["cases"];
+}) {
+  const recent = cases.slice(0, MAX_CHAT_CASES);
+  return (
+    <aside className={styles.chatCard} aria-label="تواصل مع المختص">
+      <div className={styles.chatHeader}>
+        <span className={styles.chatIcon} aria-hidden="true"><Icon name="check" /></span>
+        <div>
+          <strong>تواصل مع المختص</strong>
+          <span>مدربك · أخصائي التغذية · الدعم الفني</span>
+        </div>
+      </div>
+      <div className={styles.chatThread}>
+        <div className={styles.bubbleCoach}>
+          <p>مرحباً {memberName} 👋 كيف كان تمرين اليوم؟ أرسل لي سؤالك عن الأداء أو بديل أي وجبة وسأتابع معك مباشرة.</p>
+          <span className={styles.bubbleTime}>المدرب المختص</span>
+        </div>
+        <ChatMediaPreview />
+        {recent.map((c) => (
+          <div key={c.id} className={styles.chatThread}>
+            <div className={styles.bubbleMember}><p>{c.question}</p><span className={styles.bubbleTime} dir="ltr">{c.createdOn}</span></div>
+            {c.status === "answered" && c.answer && (
+              <div className={styles.bubbleCoach}><p>{c.answer}</p><span className={styles.bubbleTime}>رد المدرب المعتمد ✓</span></div>
+            )}
+          </div>
+        ))}
+      </div>
+      <ChatComposerForm />
+    </aside>
+  );
+}

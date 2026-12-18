@@ -12,6 +12,15 @@ function OnlineQuickCards() {
   return (
     <div className={styles.kpiGrid}>
       <div className={styles.card}>
+        <h2 className={styles.cardTitle}>محرر صفحة يلا ستارت (Full Dynamic CMS)</h2>
+        <p className={styles.meta}>
+          تحكّم كامل بنصوص، صور، مزايا الباقات الـ 3، الأسئلة الشائعة، وإعدادات SEO/GEO لنطاق yallastart.co لحظياً.
+        </p>
+        <ButtonLink href={ADMIN_ROUTES.onlineContent} variant="primary">
+          فتح المحرر الديناميكي
+        </ButtonLink>
+      </div>
+      <div className={styles.card}>
         <h2 className={styles.cardTitle}>برامج يلا ستارت والبيوميكانيك</h2>
         <p className={styles.meta}>
           تعديل الجلسات، الوجبات، العضلات المستهدفة، وأهداف الماء والبروتين لكل برنامج.
@@ -59,9 +68,12 @@ export default async function AdminOnlineOverviewPage() {
     <>
       <PageHeader
         title="منظومة يلا ستارت — Yalla Start"
-        description="إدارة البرامج التدريبية والغذائية، الرد على تذاكر المدرب، ومتابعة المشتركين لحظياً."
+        description="إدارة المحتوى الديناميكي، البرامج التدريبية والغذائية، تذاكر المدرب، ومتابعة المشتركين لحظياً."
       >
-        <ButtonLink href={ADMIN_ROUTES.onlinePrograms} variant="primary">
+        <ButtonLink href={ADMIN_ROUTES.onlineContent} variant="primary">
+          محرر المحتوى (CMS)
+        </ButtonLink>
+        <ButtonLink href={ADMIN_ROUTES.onlinePrograms} variant="secondary">
           إدارة البرامج
         </ButtonLink>
       </PageHeader>

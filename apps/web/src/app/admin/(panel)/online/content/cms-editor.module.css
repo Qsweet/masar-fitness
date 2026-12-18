@@ -1,0 +1,152 @@
+.cmsWrap {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.noticeOk {
+  padding: 0.85rem 1.1rem;
+  border-radius: 12px;
+  background: #ecfccb;
+  border: 1px solid #84cc16;
+  color: #365314;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.noticeErr {
+  padding: 0.85rem 1.1rem;
+  border-radius: 12px;
+  background: #fee2e2;
+  border: 1px solid #ef4444;
+  color: #991b1b;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.quickNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.quickNav a {
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #1e293b;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.quickNav a:hover {
+  background: #e2e8f0;
+}
+
+.card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.35rem;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.cardHint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 0.62rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.88rem;
+  font-family: inherit;
+}
+
+.field textarea {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.stickyBar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.2rem;
+  border-radius: 16px;
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.25);
+}
+
+.saveBtn {
+  padding: 0.65rem 1.45rem;
+  border: 0;
+  border-radius: 999px;
+  background: #a6e22e;
+  color: #0f172a;
+  font-weight: 900;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.resetBtn {
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+@media (max-width: 820px) {
+  .grid2,
+  .grid3 {
+    grid-template-columns: 1fr;
+  }
+}

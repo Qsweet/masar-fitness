@@ -47,6 +47,7 @@ export const ADMIN_ROUTES = {
   blogGeneration: `${ADMIN_PATH}/content/generation`,
   integrations: `${ADMIN_PATH}/integrations`,
   online: `${ADMIN_PATH}/online`,
+  onlineContent: `${ADMIN_PATH}/online/content`,
   onlinePrograms: `${ADMIN_PATH}/online/programs`,
   onlineCases: `${ADMIN_PATH}/online/cases`,
   onlineEnrollments: `${ADMIN_PATH}/online/enrollments`,

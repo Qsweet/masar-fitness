@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { enterAfterPayment, sendSignIn } from "@/server/online/auth-actions";
 import { readPurchase } from "@/server/online/auth";
+import { readYallaCms } from "@/server/online/cms";
 import { onlineSalesOpen } from "@/server/online/config";
 import { onlineOffer, onlineOffers } from "@/server/online/offers";
 import { resolveCheckoutPreset, resolveVisitorGender } from "@/server/online/gender";
@@ -30,7 +31,11 @@ function SoldOutCard() {
 }
 
 export async function Store({ preview, search = {} }: { preview: boolean; search?: SearchRecord }) {
-  const [offers, initialGender] = await Promise.all([onlineOffers(), resolveVisitorGender(search)]);
+  const [offers, initialGender, cms] = await Promise.all([
+    onlineOffers(),
+    resolveVisitorGender(search),
+    readYallaCms(),
+  ]);
   const featured = offers.find((offer) => offer.version.product.slug === "be-strong") ?? offers[0];
   if (!featured) return <SoldOutCard />;
   const slug = featured.version.product.slug;
@@ -68,6 +73,7 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
       preview={preview}
       initialGender={initialGender}
       catalogTiers={catalogTiers}
+      cms={cms}
     />
   );
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { landing as copy } from "@/i18n/dictionaries/online-landing-ar";
 import { cx } from "@/lib/cx";
+import type { YallaCmsConfig } from "@/server/online/cms";
 import type { LandingOfferProps } from "./landing-journey";
 import {
   BottomDarkCtaBanner,
@@ -28,6 +29,7 @@ export interface ProgramLandingProps extends LandingOfferProps {
   heroImage: ReactNode;
   initialGender?: OnlineGender;
   catalogTiers?: readonly LandingTierOffer[];
+  cms: YallaCmsConfig;
 }
 
 const GENDER_COOKIE_MAX_AGE = 2592000;
@@ -56,11 +58,17 @@ export const landingPhoto = {
   fetchPriority: "high",
 } as const;
 
-function HeroVisualPanel({ isF }: { readonly isF: boolean }) {
+function HeroVisualPanel({
+  isF,
+  hero,
+}: {
+  readonly isF: boolean;
+  readonly hero: YallaCmsConfig["hero"];
+}) {
   return (
     <div className={styles.heroVisual}>
       <Image
-        src={isF ? "/online/twin-female-front.jpg" : "/online/yalla-start-lime-holo-hero.jpg"}
+        src={isF ? hero.heroImageFemale : hero.heroImageMale}
         alt="متدرب يستخدم محلل القوام ثلاثي الأبعاد بالذكاء الاصطناعي في يلا ستارت"
         width={1280}
         height={720}
@@ -73,7 +81,7 @@ function HeroVisualPanel({ isF }: { readonly isF: boolean }) {
           <span>33 نقطة</span>
         </div>
         <div className={styles.glassScore}>
-          <strong dir="ltr">92%</strong>
+          <strong dir="ltr">{hero.readinessScore}</strong>
           <span>جاهزية التمرين</span>
         </div>
         <ul className={styles.glassChecks}>
@@ -90,17 +98,19 @@ function HeroSection({
   gender,
   onGender,
   offerHref,
+  hero,
 }: {
   readonly gender: OnlineGender;
   readonly onGender: (next: OnlineGender) => void;
   readonly offerHref: string;
+  readonly hero: YallaCmsConfig["hero"];
 }) {
   const isF = gender === "female";
   return (
     <section id="top" className={styles.heroCard} aria-labelledby="hero-v6-title">
       <div className={styles.heroCopy}>
         <div className={styles.heroTopRow}>
-          <span className={styles.heroKicker}>يلا ستارت · بإشراف مدربين معتمدين</span>
+          <span className={styles.heroKicker}>{hero.kicker}</span>
           <div className={styles.genderSwitch} role="group" aria-label="اختر الهوية">
             <button
               type="button"
@@ -125,28 +135,26 @@ function HeroSection({
           </div>
         </div>
         <h1 id="hero-v6-title" className={styles.heroTitle}>
-          <span className={styles.heroUnderline}>جسمك. هدفك. خطتك.</span>
+          <span className={styles.heroUnderline}>{hero.title}</span>
         </h1>
-        <p className={styles.heroSub}>
-          تمارين، تغذية من مطبخك السعودي، متابعة مدربين معتمدين، وذكاء اصطناعي يحلّل حركتك بـ 33 نقطة في مكان واحد.
-        </p>
+        <p className={styles.heroSub}>{hero.subtitle}</p>
         <div className={styles.heroActions}>
           <Link href={offerHref} className={styles.limeBtn}>
-            {isF ? "ابدئي الآن ←" : "ابدأ الآن ←"}
+            {isF ? hero.primaryCtaFemale : hero.primaryCtaMale}
           </Link>
           <a href="#goals" className={styles.outlineBtn}>
-            اعرف خطتك
+            {hero.secondaryCta}
           </a>
         </div>
-        <p className={styles.heroTrust}>{copy.trustStrip}</p>
+        <p className={styles.heroTrust}>{hero.trustStrip}</p>
       </div>
-      <HeroVisualPanel isF={isF} />
+      <HeroVisualPanel isF={isF} hero={hero} />
     </section>
   );
 }
 
-function Questions() {
-  const items = copy.qa.slice(0, MAX_PUBLIC_FAQS);
+function Questions({ faqs }: { readonly faqs: YallaCmsConfig["faqs"] }) {
+  const items = faqs.slice(0, MAX_PUBLIC_FAQS);
   return (
     <section aria-labelledby="bs-faq-title">
       <div className={styles.sectionHead}>
@@ -154,7 +162,7 @@ function Questions() {
         <span className={styles.sectionTitleBar} aria-hidden="true" />
       </div>
       <div className={styles.faqList} style={{ marginTop: "1.25rem" }}>
-        {items.map(([question, answer]) => (
+        {items.map(({ question, answer }) => (
           <details key={question} className={styles.faqItem}>
             <summary>{question}</summary>
             <p>{answer}</p>
@@ -200,10 +208,10 @@ export function ProgramLanding(props: ProgramLandingProps) {
 
   return (
     <div className={styles.page} data-gender={gender}>
-      <HeroSection gender={gender} onGender={handleGender} offerHref={personalizedHref} />
+      <HeroSection gender={gender} onGender={handleGender} offerHref={personalizedHref} hero={props.cms.hero} />
       <GoalsSelectorSection selectedGoal={goal} onSelectGoal={setGoal} />
-      <WhyYallaStartSection />
-      <HowItWorksDarkBanner />
+      <WhyYallaStartSection section={props.cms.whySection} />
+      <HowItWorksDarkBanner section={props.cms.howSection} />
       <SuggestedWorkoutsSection offerHref={personalizedHref} />
       <PricingTiersSection
         priceLabel={props.priceLabel}
@@ -214,10 +222,11 @@ export function ProgramLanding(props: ProgramLandingProps) {
         querySuffix={`?gender=${gender}&goal=${goal}`}
         preview={props.preview}
         isF={isF}
+        cmsPricing={props.cms.pricing}
       />
       <Vision2030TrustStrip />
-      <Questions />
-      <BottomDarkCtaBanner offerHref={personalizedHref} isF={isF} />
+      <Questions faqs={props.cms.faqs} />
+      <BottomDarkCtaBanner offerHref={personalizedHref} isF={isF} bottomCta={props.cms.bottomCta} />
       <MobileStickyCta priceLabel={props.priceLabel} href={personalizedHref} isF={isF} />
     </div>
   );

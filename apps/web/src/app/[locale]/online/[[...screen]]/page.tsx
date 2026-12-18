@@ -13,6 +13,7 @@ import { Survey } from "@/features/online/survey";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { getEnv } from "@/server/env";
 import { currentEnrollment } from "@/server/online/auth";
+import { readYallaCms } from "@/server/online/cms";
 import { onlineEnabled, onlinePreview } from "@/server/online/config";
 import { readEngagementSnapshot } from "@/server/online/engagement";
 import { loadMemberPerkSpotlights } from "@/server/online/member-perks";
@@ -27,7 +28,8 @@ import "./online-mobile-native.css";
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { screen: parts = [] } = await params;
   const screen = parts[0] ?? "store";
-  return buildOnlineMetadata(screen, getEnv().SITE_URL);
+  const cms = screen === "store" || screen === "program" ? await readYallaCms() : undefined;
+  return buildOnlineMetadata(screen, getEnv().SITE_URL, cms);
 }
 
 type Params = PageProps<"/[locale]/online/[[...screen]]">;
@@ -159,9 +161,10 @@ export default async function OnlinePage({ params, searchParams }: Params) {
     publicView(screen, step, preview, search) ??
     (await memberView(screen, preview, search.alternate === "1"));
   const showJsonLd = screen === "store" || screen === "program";
+  const cms = showJsonLd ? await readYallaCms() : undefined;
   return (
     <OnlineFrame preview={preview} screen={screen} member={member !== null} gender={frameGender}>
-      {showJsonLd && <JsonLd data={buildOnlineJsonLdGraph(getEnv().SITE_URL)} />}
+      {showJsonLd && <JsonLd data={buildOnlineJsonLdGraph(getEnv().SITE_URL, cms)} />}
       <Notice value={typeof search.notice === "string" ? search.notice : undefined} />
       {content}
     </OnlineFrame>

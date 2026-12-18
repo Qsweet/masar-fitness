@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
+import type { YallaCmsConfig } from "@/server/online/cms";
 import styles from "./landing-v6.module.css";
 
 export type LandingGoalId = "fat_loss" | "muscle" | "fitness" | "lifestyle";
@@ -19,49 +20,6 @@ const GOALS: readonly {
   { id: "muscle", title: "بناء العضلات", sub: "زيادة القوة والكتلة العضلية", icon: "award" },
   { id: "fitness", title: "رفع اللياقة", sub: "طاقة أعلى وتحمل يومي أقوى", icon: "spark" },
   { id: "lifestyle", title: "تحسين نمط الحياة", sub: "روتين صحي متوازن ومرن", icon: "check" },
-];
-
-const FEATURES: readonly {
-  readonly title: string;
-  readonly desc: string;
-  readonly icon: IconName;
-}[] = [
-  {
-    title: "الذكاء الاصطناعي بـ 33 نقطة",
-    desc: "يحلل قوامك وأداءك من كاميرا جوالك محلياً بدون رفع أي فيديو ويصمم خطتك.",
-    icon: "spark",
-  },
-  {
-    title: "متابعة المدرب المختص",
-    desc: "مدربون ومدربات معتمدون يراجعون تطورك ويجاوبون استفساراتك خطوة بخطوة.",
-    icon: "user",
-  },
-  {
-    title: "خطة غذائية من مطبخك",
-    desc: "نظام غذائي متوازن من أكل البيت السعودي مع بدائل فورية وقائمة مقاضي.",
-    icon: "check",
-  },
-  {
-    title: "تحليل التقدم والنبض rPPG",
-    desc: "تقارير ذكية توضّح تطورك في الوزن والقوة واللياقة ومؤشر الجاهزية اليومي.",
-    icon: "award",
-  },
-  {
-    title: "تمارين بالفيديو والمنزل",
-    desc: "مكتبة تمارين احترافية بشرح واضح وسهل تناسب البيت أو النادي بدون تعقيد.",
-    icon: "flame",
-  },
-  {
-    title: "مرونة الاشتراك والشفافية",
-    desc: "دفعة واحدة آمنة عبر مدى و Apple Pay بدون تجديد تلقائي مفاجئ.",
-    icon: "home",
-  },
-];
-
-const STEPS: readonly { readonly num: string; readonly title: string; readonly desc: string }[] = [
-  { num: "1", title: "اختر هدفك", desc: "خسارة الوزن، بناء العضلات، أو رفع اللياقة حسب نمط يومك." },
-  { num: "2", title: "الذكاء الاصطناعي يحلل بياناتك", desc: "يفصّل لك برنامجك التدريبي ووجباتك خلال دقائق بإشراف مختصين." },
-  { num: "3", title: "تظهر لك التمارين المناسبة", desc: "تبدأ يومك الأول فوراً بجدول واضح وتوجيه صوتي وبصري." },
 ];
 
 type WorkoutCategory = "all" | "fat_loss" | "muscle" | "fitness" | "warmup";
@@ -152,21 +110,25 @@ export function GoalsSelectorSection({
   );
 }
 
-export function WhyYallaStartSection() {
+const FEATURE_ICONS: readonly IconName[] = ["spark", "user", "check", "award", "flame", "home"];
+
+export function WhyYallaStartSection({
+  section,
+}: {
+  readonly section: YallaCmsConfig["whySection"];
+}) {
   return (
     <section id="features" aria-labelledby="why-title">
       <div className={styles.sectionHead}>
-        <h2 id="why-title" className={styles.sectionTitle}>ليش يلا ستارت؟</h2>
+        <h2 id="why-title" className={styles.sectionTitle}>{section.title}</h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
-        <p className={styles.sectionSub}>
-          منصة سعودية متكاملة تجمع بين دقة الذكاء الاصطناعي وإشراف المدربين المعتمدين للرجال والنساء.
-        </p>
+        <p className={styles.sectionSub}>{section.subtitle}</p>
       </div>
       <div className={styles.featuresGrid} style={{ marginTop: "1.25rem" }}>
-        {FEATURES.map((item) => (
+        {section.items.map((item, idx) => (
           <article key={item.title} className={styles.featureCard}>
             <span className={styles.iconTile} aria-hidden="true">
-              <Icon name={item.icon} />
+              <Icon name={FEATURE_ICONS[idx] ?? "spark"} />
             </span>
             <div>
               <h3>{item.title}</h3>
@@ -179,17 +141,21 @@ export function WhyYallaStartSection() {
   );
 }
 
-export function HowItWorksDarkBanner() {
+export function HowItWorksDarkBanner({
+  section,
+}: {
+  readonly section: YallaCmsConfig["howSection"];
+}) {
   return (
     <section className={styles.darkStepsBanner} aria-labelledby="how-it-works-title">
       <div>
         <h2 id="how-it-works-title" className={styles.darkStepsHead}>
-          كيف تتحول المزايا إلى خطة يومية؟
+          {section.title}
         </h2>
         <ol className={styles.stepsRow}>
-          {STEPS.map((step) => (
-            <li key={step.num} className={styles.stepItem}>
-              <span className={styles.stepNum} aria-hidden="true">{step.num}</span>
+          {section.steps.map((step, idx) => (
+            <li key={step.title} className={styles.stepItem}>
+              <span className={styles.stepNum} aria-hidden="true">{String(idx + 1)}</span>
               <h3>{step.title}</h3>
               <p>{step.desc}</p>
             </li>
@@ -198,7 +164,7 @@ export function HowItWorksDarkBanner() {
       </div>
       <div className={styles.torsoFrame}>
         <Image
-          src="/online/yalla-start-lime-torso-ai.jpg"
+          src={section.torsoImage}
           alt="تحليل جسم ثلاثي الأبعاد بالذكاء الاصطناعي في يلا ستارت"
           width={640}
           height={480}

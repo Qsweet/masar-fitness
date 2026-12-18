@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cx } from "@/lib/cx";
+import type { YallaCmsConfig } from "@/server/online/cms";
 import styles from "./landing-v6.module.css";
 
 export interface LandingTierOffer {
@@ -22,6 +23,7 @@ interface PricingProps {
   readonly preview: boolean;
   readonly isF: boolean;
   readonly querySuffix: string;
+  readonly cmsPricing: YallaCmsConfig["pricing"];
 }
 
 const TRUST_PILLARS = [
@@ -43,25 +45,6 @@ const TRUST_PILLARS = [
   },
 ] as const;
 
-const DEFAULT_TIER_FEATURES: readonly (readonly string[])[] = [
-  [
-    "مكتبة التمارين المنزلية بالفيديو",
-    "خطط جاهزة حسب هدفك ومستواك",
-    "تحليل أساسي للتقدم والقياسات",
-  ],
-  [
-    "تحليل القوام والتمارين بالكاميرا (33 نقطة) + صوت سعودي",
-    "قياس النبض والجاهزية (rPPG) بدون ساعة ذكية",
-    "خطة غذائية من مطبخك السعودي + قائمة مقاضي",
-    "متابعة ومراجعة مباشرة من المدرب المختص",
-  ],
-  [
-    "جميع مزايا الباقة المتكاملة بالكامل",
-    "تحديثات دورية للخطة حسب قراءات الأداء",
-    "أولوية في مراجعة مسوحات القوام والاستفسارات",
-  ],
-];
-
 const MAX_TIERS = 3;
 
 function buildDbTiers(
@@ -69,7 +52,13 @@ function buildDbTiers(
   preview: boolean,
   isF: boolean,
   querySuffix: string,
+  cmsPricing: YallaCmsConfig["pricing"],
 ) {
+  const tierFeatures = [
+    cmsPricing.tier1Features,
+    cmsPricing.tier2Features,
+    cmsPricing.tier3Features,
+  ] as const;
   const sliced = catalogTiers.slice(0, MAX_TIERS);
   const featuredIdx = sliced.length >= MAX_TIERS ? 1 : 0;
   return sliced.map((offer, idx) => {
@@ -93,13 +82,14 @@ function buildDbTiers(
       featured,
       cta,
       href: `${offer.offerHref}${querySuffix}`,
-      items: DEFAULT_TIER_FEATURES[idx] ?? DEFAULT_TIER_FEATURES[1] ?? [],
+      items: tierFeatures[idx] ?? cmsPricing.tier2Features,
     };
   });
 }
 
 function buildFallbackTiers(props: PricingProps) {
   const sep = props.offerHref.includes("?") ? "&" : "?";
+  const p = props.cmsPricing;
   return [
     {
       id: "starter",
@@ -110,7 +100,7 @@ function buildFallbackTiers(props: PricingProps) {
       featured: false,
       cta: props.preview ? "جرّب الباقة" : "اشترك الآن",
       href: `${props.offerHref}${sep}tier=starter`,
-      items: DEFAULT_TIER_FEATURES[0] ?? [],
+      items: p.tier1Features,
     },
     {
       id: "complete",
@@ -125,7 +115,7 @@ function buildFallbackTiers(props: PricingProps) {
           ? "ابدئي رحلتك الآن ←"
           : "ابدأ رحلتك الآن ←",
       href: `${props.offerHref}${sep}tier=complete`,
-      items: DEFAULT_TIER_FEATURES[1] ?? [],
+      items: p.tier2Features,
     },
     {
       id: "pro",
@@ -136,7 +126,7 @@ function buildFallbackTiers(props: PricingProps) {
       featured: false,
       cta: props.preview ? "جرّب المتقدمة" : "اشترك الآن",
       href: `${props.offerHref}${sep}tier=pro`,
-      items: DEFAULT_TIER_FEATURES[2] ?? [],
+      items: p.tier3Features,
     },
   ];
 }
@@ -144,22 +134,20 @@ function buildFallbackTiers(props: PricingProps) {
 export function PricingTiersSection(props: PricingProps) {
   const hasMultipleDbTiers = (props.catalogTiers?.length ?? 0) >= 2;
   const tiers = hasMultipleDbTiers
-    ? buildDbTiers(props.catalogTiers ?? [], props.preview, props.isF, props.querySuffix)
+    ? buildDbTiers(props.catalogTiers ?? [], props.preview, props.isF, props.querySuffix, props.cmsPricing)
     : buildFallbackTiers(props);
 
   return (
     <section id="subscribe" aria-labelledby="pricing-title">
       <div className={styles.sectionHead}>
-        <h2 id="pricing-title" className={styles.sectionTitle}>اختر باقتك</h2>
+        <h2 id="pricing-title" className={styles.sectionTitle}>{props.cmsPricing.title}</h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
-        <p className={styles.sectionSub}>
-          دفعة واحدة شاملة ضريبة القيمة المضافة — تفعيل فوري لحسابك بدون أي تجديد تلقائي.
-        </p>
+        <p className={styles.sectionSub}>{props.cmsPricing.subtitle}</p>
       </div>
       <div className={styles.pricingGrid} style={{ marginTop: "1.6rem" }}>
         {tiers.map((tier) => (
           <article key={tier.id} className={cx(styles.tierCard, tier.featured && styles.tierFeatured)}>
-            {tier.featured && <span className={styles.popularBadge}>الأكثر طلباً</span>}
+            {tier.featured && <span className={styles.popularBadge}>{props.cmsPricing.popularBadge}</span>}
             <div className={styles.tierHead}>
               <h3>{tier.name}</h3>
               <p>{tier.sub}</p>
@@ -204,19 +192,19 @@ export function Vision2030TrustStrip() {
 export function BottomDarkCtaBanner({
   offerHref,
   isF,
+  bottomCta,
 }: {
   readonly offerHref: string;
   readonly isF: boolean;
+  readonly bottomCta: YallaCmsConfig["bottomCta"];
 }) {
   return (
     <section className={styles.bottomBanner} aria-labelledby="bottom-cta-title">
       <div className={styles.bottomCopy}>
-        <h2 id="bottom-cta-title">{isF ? "جاهزة تبدئين؟" : "جاهز تبدأ؟"}</h2>
-        <p>
-          انضم إلى يلا ستارت الآن وابدأ رحلة تغيير حقيقية نحو جسم أقوى، صحة أفضل، وأسلوب حياة أكثر نشاطاً بإشراف مختصين.
-        </p>
+        <h2 id="bottom-cta-title">{isF ? bottomCta.titleFemale : bottomCta.titleMale}</h2>
+        <p>{bottomCta.subtitle}</p>
         <Link href={offerHref} className={styles.limeBtn}>
-          {isF ? "ابدئي رحلتك الآن ←" : "ابدأ رحلتك الآن ←"}
+          {isF ? bottomCta.ctaFemale : bottomCta.ctaMale}
         </Link>
       </div>
       <div className={styles.bottomVisual}>

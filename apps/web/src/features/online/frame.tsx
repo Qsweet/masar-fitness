@@ -65,8 +65,6 @@ function OnlineStandaloneFooter() {
           <span>مدى mada</span>
           <span>Apple Pay</span>
           <span>Visa / Mastercard</span>
-          <span>Tabby تابي</span>
-          <span>Tamara تمارا</span>
           <span>🔒 تشفير SSL 256-bit</span>
         </div>
         <p className="mo-footer-legal">

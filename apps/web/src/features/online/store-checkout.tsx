@@ -121,8 +121,6 @@ export function OfferCheckoutForm({
         <span>مدى mada</span>
         <span>Apple Pay</span>
         <span>Visa / Mastercard</span>
-        <span>Tabby</span>
-        <span>Tamara</span>
         <span>🔒 تشفير SSL · دفعة واحدة بلا تجديد تلقائي</span>
       </div>
     </form>

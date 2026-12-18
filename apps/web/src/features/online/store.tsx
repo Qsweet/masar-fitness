@@ -36,33 +36,38 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
   const offer = await onlineOffer(slug);
   const firstSession = offer?.program.sessions[0];
   if (!offer || !firstSession) return <SoldOutCard />;
-  const remaining = offers.filter((entry) => entry.version.product.slug !== slug);
+  const catalogTiers = [...offers]
+    .sort((a, b) => a.version.priceMinor - b.version.priceMinor)
+    .map((entry) => {
+      const tierLabels = landingPriceLabels(
+        entry.version.priceMinor,
+        entry.version.currency,
+        entry.accessDays,
+      );
+      return {
+        slug: entry.version.product.slug,
+        name: sanitizeProgramName(entry.version.product.nameAr),
+        summary: entry.version.product.summaryAr,
+        priceLabel: tierLabels.priceLabel,
+        perDayLabel: tierLabels.perDayLabel,
+        accessDays: entry.accessDays,
+        offerHref: `/online/program/${entry.version.product.slug}`,
+      };
+    });
   const labels = landingPriceLabels(offer.quote.total.amountMinor, offer.quote.total.currency, offer.accessDays);
   return (
-    <>
-      <ProgramLanding
-        name={sanitizeProgramName(offer.version.product.nameAr)}
-        accessDays={offer.accessDays}
-        {...labels}
-        sessions={offer.program.sessions}
-        offerHref={`/online/program/${slug}`}
-        heroImage={<Image {...landingPhoto} sizes="(min-width: 54rem) 50vw, 100vw" />}
-        firstSession={firstSession}
-        preview={preview}
-        initialGender={initialGender}
-      />
-      {remaining.length > 0 && (
-        <section className="mo-section" aria-label={t.offer}>
-          <div className="mo-grid">
-            {remaining.map(({ version }) => (
-              <Card key={version.product.slug} title={sanitizeProgramName(version.product.nameAr)}>
-                <Link className="mo-link" href={`/online/program/${version.product.slug}`}>{t.shop}</Link>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
-    </>
+    <ProgramLanding
+      name={sanitizeProgramName(offer.version.product.nameAr)}
+      accessDays={offer.accessDays}
+      {...labels}
+      sessions={offer.program.sessions}
+      offerHref={`/online/program/${slug}`}
+      heroImage={<Image {...landingPhoto} sizes="(min-width: 54rem) 50vw, 100vw" />}
+      firstSession={firstSession}
+      preview={preview}
+      initialGender={initialGender}
+      catalogTiers={catalogTiers}
+    />
   );
 }
 

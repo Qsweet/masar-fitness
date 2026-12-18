@@ -11,6 +11,7 @@ import {
   BottomDarkCtaBanner,
   PricingTiersSection,
   Vision2030TrustStrip,
+  type LandingTierOffer,
 } from "./landing-v6-pricing";
 import {
   GoalsSelectorSection,
@@ -26,6 +27,7 @@ export interface ProgramLandingProps extends LandingOfferProps {
   firstSession: Program["sessions"][number];
   heroImage: ReactNode;
   initialGender?: OnlineGender;
+  catalogTiers?: readonly LandingTierOffer[];
 }
 
 const GENDER_COOKIE_MAX_AGE = 2592000;
@@ -208,6 +210,8 @@ export function ProgramLanding(props: ProgramLandingProps) {
         perDayLabel={props.perDayLabel}
         accessDays={props.accessDays}
         offerHref={personalizedHref}
+        catalogTiers={props.catalogTiers}
+        querySuffix={`?gender=${gender}&goal=${goal}`}
         preview={props.preview}
         isF={isF}
       />

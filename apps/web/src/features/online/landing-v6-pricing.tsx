@@ -3,13 +3,25 @@ import Link from "next/link";
 import { cx } from "@/lib/cx";
 import styles from "./landing-v6.module.css";
 
+export interface LandingTierOffer {
+  readonly slug: string;
+  readonly name: string;
+  readonly summary: string;
+  readonly priceLabel: string;
+  readonly perDayLabel: string | null;
+  readonly accessDays: number;
+  readonly offerHref: string;
+}
+
 interface PricingProps {
   readonly priceLabel: string;
   readonly perDayLabel: string | null;
   readonly accessDays: number;
   readonly offerHref: string;
+  readonly catalogTiers?: readonly LandingTierOffer[] | undefined;
   readonly preview: boolean;
   readonly isF: boolean;
+  readonly querySuffix: string;
 }
 
 const TRUST_PILLARS = [
@@ -31,63 +43,109 @@ const TRUST_PILLARS = [
   },
 ] as const;
 
-function buildPricingTiers({
-  priceLabel,
-  perDayLabel,
-  accessDays,
-  preview,
-  isF,
-}: Omit<PricingProps, "offerHref">) {
+const DEFAULT_TIER_FEATURES: readonly (readonly string[])[] = [
+  [
+    "مكتبة التمارين المنزلية بالفيديو",
+    "خطط جاهزة حسب هدفك ومستواك",
+    "تحليل أساسي للتقدم والقياسات",
+  ],
+  [
+    "تحليل القوام والتمارين بالكاميرا (33 نقطة) + صوت سعودي",
+    "قياس النبض والجاهزية (rPPG) بدون ساعة ذكية",
+    "خطة غذائية من مطبخك السعودي + قائمة مقاضي",
+    "متابعة ومراجعة مباشرة من المدرب المختص",
+  ],
+  [
+    "جميع مزايا الباقة المتكاملة بالكامل",
+    "تحديثات دورية للخطة حسب قراءات الأداء",
+    "أولوية في مراجعة مسوحات القوام والاستفسارات",
+  ],
+];
+
+const MAX_TIERS = 3;
+
+function buildDbTiers(
+  catalogTiers: readonly LandingTierOffer[],
+  preview: boolean,
+  isF: boolean,
+  querySuffix: string,
+) {
+  const sliced = catalogTiers.slice(0, MAX_TIERS);
+  const featuredIdx = sliced.length >= MAX_TIERS ? 1 : 0;
+  return sliced.map((offer, idx) => {
+    const featured = idx === featuredIdx;
+    const period = offer.perDayLabel
+      ? `· ${offer.perDayLabel} يومياً`
+      : `/ ${String(offer.accessDays)} يوماً`;
+    const cta = preview
+      ? "جرّب الباقة ←"
+      : featured
+        ? isF
+          ? "ابدئي رحلتك الآن ←"
+          : "ابدأ رحلتك الآن ←"
+        : "اشترك الآن ←";
+    return {
+      id: offer.slug,
+      name: offer.name,
+      sub: offer.summary || `وصول كامل لمدة ${String(offer.accessDays)} يوماً`,
+      price: offer.priceLabel,
+      period,
+      featured,
+      cta,
+      href: `${offer.offerHref}${querySuffix}`,
+      items: DEFAULT_TIER_FEATURES[idx] ?? DEFAULT_TIER_FEATURES[1] ?? [],
+    };
+  });
+}
+
+function buildFallbackTiers(props: PricingProps) {
+  const sep = props.offerHref.includes("?") ? "&" : "?";
   return [
     {
       id: "starter",
       name: "البداية السريعة",
       sub: "دخول مرن لمكتبة التمارين والخطط",
-      price: priceLabel,
-      period: `/ ${String(accessDays)} يوماً`,
+      price: props.priceLabel,
+      period: `/ ${String(props.accessDays)} يوماً`,
       featured: false,
-      cta: preview ? "جرّب الباقة" : "اشترك الآن",
-      items: [
-        "مكتبة التمارين المنزلية بالفيديو",
-        "خطط جاهزة حسب هدفك ومستواك",
-        "تحليل أساسي للتقدم والقياسات",
-      ],
+      cta: props.preview ? "جرّب الباقة" : "اشترك الآن",
+      href: `${props.offerHref}${sep}tier=starter`,
+      items: DEFAULT_TIER_FEATURES[0] ?? [],
     },
     {
       id: "complete",
       name: "الباقة المتكاملة",
       sub: "الحل الأمثل لأغلب الأهداف (شاملة كل المزايا)",
-      price: priceLabel,
-      period: perDayLabel ? `· ${perDayLabel} يومياً` : `/ ${String(accessDays)} يوماً`,
+      price: props.priceLabel,
+      period: props.perDayLabel ? `· ${props.perDayLabel} يومياً` : `/ ${String(props.accessDays)} يوماً`,
       featured: true,
-      cta: preview ? "جرّب الاشتراك التجريبي ←" : isF ? "ابدئي رحلتك الآن ←" : "ابدأ رحلتك الآن ←",
-      items: [
-        "تحليل القوام والتمارين بالكاميرا (33 نقطة) + صوت سعودي",
-        "قياس النبض والجاهزية (rPPG) بدون ساعة ذكية",
-        "خطة غذائية من مطبخك السعودي + قائمة مقاضي",
-        "متابعة ومراجعة مباشرة من المدرب المختص",
-      ],
+      cta: props.preview
+        ? "جرّب الاشتراك التجريبي ←"
+        : props.isF
+          ? "ابدئي رحلتك الآن ←"
+          : "ابدأ رحلتك الآن ←",
+      href: `${props.offerHref}${sep}tier=complete`,
+      items: DEFAULT_TIER_FEATURES[1] ?? [],
     },
     {
       id: "pro",
       name: "المتابعة المتقدمة",
       sub: "أقصى أداء ونتائج أسرع مع متابعة مكثفة",
-      price: priceLabel,
-      period: `/ ${String(accessDays)} يوماً`,
+      price: props.priceLabel,
+      period: `/ ${String(props.accessDays)} يوماً`,
       featured: false,
-      cta: preview ? "جرّب المتقدمة" : "اشترك الآن",
-      items: [
-        "جميع مزايا الباقة المتكاملة بالكامل",
-        "تحديثات دورية للخطة حسب قراءات الأداء",
-        "أولوية في مراجعة مسوحات القوام والاستفسارات",
-      ],
+      cta: props.preview ? "جرّب المتقدمة" : "اشترك الآن",
+      href: `${props.offerHref}${sep}tier=pro`,
+      items: DEFAULT_TIER_FEATURES[2] ?? [],
     },
-  ] as const;
+  ];
 }
 
 export function PricingTiersSection(props: PricingProps) {
-  const tiers = buildPricingTiers(props);
-  const sep = props.offerHref.includes("?") ? "&" : "?";
+  const hasMultipleDbTiers = (props.catalogTiers?.length ?? 0) >= 2;
+  const tiers = hasMultipleDbTiers
+    ? buildDbTiers(props.catalogTiers ?? [], props.preview, props.isF, props.querySuffix)
+    : buildFallbackTiers(props);
 
   return (
     <section id="subscribe" aria-labelledby="pricing-title">
@@ -116,7 +174,7 @@ export function PricingTiersSection(props: PricingProps) {
               ))}
             </ul>
             <Link
-              href={`${props.offerHref}${sep}tier=${tier.id}`}
+              href={tier.href}
               className={cx(styles.tierBtn, tier.featured && styles.tierBtnFeatured)}
             >
               {tier.cta}

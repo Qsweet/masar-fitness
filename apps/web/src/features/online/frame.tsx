@@ -1,4 +1,5 @@
 import type { OnlineGender } from "@masar/domain";
+import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -31,6 +32,7 @@ function frameClassName(screen: string, showShell: boolean): string {
 }
 
 function OnlineStandaloneFooter() {
+  const bnpl = bnplAvailability(process.env);
   return (
     <footer className="mo-parent-footer" aria-label="تذييل يلا ستارت">
       <div className="mo-width mo-footer-grid">
@@ -65,6 +67,8 @@ function OnlineStandaloneFooter() {
           <span>مدى mada</span>
           <span>Apple Pay</span>
           <span>Visa / Mastercard</span>
+          {bnpl.tabby && <span>Tabby تابي</span>}
+          {bnpl.tamara && <span>Tamara تمارا</span>}
           <span>🔒 تشفير SSL 256-bit</span>
         </div>
         <p className="mo-footer-legal">

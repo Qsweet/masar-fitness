@@ -34,3 +34,9 @@ export { bnplAvailability, parseBnplConfig } from "./bnpl/config";
 export type { BnplAvailability, BnplConfig, TabbyConfig, TamaraConfig } from "./bnpl/config";
 export { createTabbyCheckout, createTamaraCheckout } from "./bnpl/clients";
 export type { BnplCheckoutRequest, BnplSessionResult } from "./bnpl/clients";
+export {
+  authoriseTamaraOrder,
+  verifyAndCaptureTabbyPayment,
+  verifyTamaraNotificationJwt,
+} from "./bnpl/verify";
+export type { BnplVerifyResult } from "./bnpl/verify";

@@ -1,3 +1,4 @@
+import { bnplAvailability } from "@masar/payments";
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { defaultDictionary } from "@/i18n/dictionaries";
@@ -11,10 +12,35 @@ interface PaymentPanelProps {
   readonly view: PaymentPanelView;
 }
 
+function PayOrderForm({ view }: PaymentPanelProps) {
+  const bnpl = bnplAvailability(process.env);
+  const isAr = view.locale === "ar";
+  return (
+    <form action={payOrder} className={styles.actions}>
+      <input type="hidden" name="token" value={view.token} />
+      <input type="hidden" name="locale" value={view.locale} />
+      <button type="submit" name="method" value="moyasar" className={buttonClass("primary", true)} data-testid="pay-now">
+        <Icon name="lock" />
+        <span>{view.payLabel}</span>
+        <Icon name="arrow" />
+      </button>
+      {bnpl.tabby && (
+        <button type="submit" name="method" value="tabby" className={buttonClass("outline", true)}>
+          <span>{isAr ? "قسّطها على 4 دفعات عبر تابي (Tabby)" : "Split in 4 with Tabby"}</span>
+        </button>
+      )}
+      {bnpl.tamara && (
+        <button type="submit" name="method" value="tamara" className={buttonClass("outline", true)}>
+          <span>{isAr ? "قسّطها على 4 دفعات عبر تمارا (Tamara)" : "Split in 4 with Tamara"}</span>
+        </button>
+      )}
+    </form>
+  );
+}
+
 /**
  * قسم الدفع في صفحة الطلب (يُعرض فقط حين يُضبط مزوّد والشراء مفتوح). الزر نموذج POST عادي يعمل بلا
  * JavaScript: الخادم ينشئ المحاولة ويوجّه إلى صفحة المزوّد المستضافة. لا حقل بطاقة في صفحاتنا.
- * «حدّث حالة الدفع» رابط عادي (بلا جلب مسبق) إلى صفحة العودة التي تتحقق من المزوّد.
  */
 export function PaymentPanel({ view }: PaymentPanelProps) {
   const selectorLabels = defaultDictionary(view.locale).paymentSelector;
@@ -23,32 +49,22 @@ export function PaymentPanel({ view }: PaymentPanelProps) {
       <h2 id="payment-title" className={reviewStyles.panelTitle}>
         {view.title}
       </h2>
-      {view.demoNotice === null ? null : <p className={styles.demo}>{view.demoNotice}</p>}
-      {view.notice === null ? null : (
+      {view.demoNotice !== null && <p className={styles.demo}>{view.demoNotice}</p>}
+      {view.notice !== null && (
         <p role="status" className={styles.notice}>
           {view.notice}
         </p>
       )}
       <p>{view.lead}</p>
-      {view.payLabel === null ? null : <PaymentMethodPicker labels={selectorLabels} />}
+      {view.payLabel !== null && <PaymentMethodPicker labels={selectorLabels} />}
       <div className={styles.actions}>
-        {view.payLabel === null ? null : (
-          <form action={payOrder}>
-            <input type="hidden" name="token" value={view.token} />
-            <input type="hidden" name="locale" value={view.locale} />
-            <button type="submit" className={buttonClass("primary", true)} data-testid="pay-now">
-              <Icon name="lock" />
-              <span>{view.payLabel}</span>
-              <Icon name="arrow" />
-            </button>
-          </form>
-        )}
-        {view.refresh === null ? null : (
+        {view.payLabel !== null && <PayOrderForm view={view} />}
+        {view.refresh !== null && (
           <ButtonLink href={view.refresh.href} variant="outline" external block>
             {view.refresh.label}
           </ButtonLink>
         )}
-        {view.whatsapp === null ? null : (
+        {view.whatsapp !== null && (
           <ButtonLink href={view.whatsapp.href} external block>
             {view.whatsapp.label}
           </ButtonLink>

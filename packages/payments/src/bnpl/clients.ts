@@ -11,6 +11,7 @@ export interface BnplCheckoutRequest {
   readonly locale: "ar" | "en";
   readonly buyerName: string;
   readonly buyerPhoneE164: string;
+  readonly buyerEmail?: string | undefined;
   readonly itemTitle: string;
   readonly successUrl: string;
   readonly cancelUrl: string;
@@ -32,13 +33,28 @@ export async function createTabbyCheckout(
   req: BnplCheckoutRequest,
   fetcher: typeof fetch = fetch,
 ): Promise<BnplSessionResult> {
+  const amountStr = sarAmountString(req.amountMinor);
   const payload = {
     payment: {
-      amount: sarAmountString(req.amountMinor),
+      amount: amountStr,
       currency: req.currency,
       description: req.itemTitle,
-      buyer: { name: req.buyerName, phone: req.buyerPhoneE164 },
-      order: { reference_id: req.orderReference },
+      buyer: {
+        name: req.buyerName,
+        phone: req.buyerPhoneE164,
+        ...(req.buyerEmail ? { email: req.buyerEmail } : {}),
+      },
+      order: {
+        reference_id: req.orderReference,
+        items: [
+          {
+            title: req.itemTitle,
+            quantity: 1,
+            unit_price: amountStr,
+            category: "Fitness & Coaching",
+          },
+        ],
+      },
     },
     lang: req.locale,
     merchant_code: config.merchantCode,
@@ -87,7 +103,22 @@ export async function createTamaraCheckout(
     payment_type: "PAY_BY_INSTALMENTS",
     instalments: INSTALMENTS_COUNT,
     locale: req.locale === "ar" ? "ar_SA" : "en_US",
-    consumer: { first_name: req.buyerName, last_name: ".", phone_number: req.buyerPhoneE164 },
+    consumer: {
+      first_name: req.buyerName,
+      last_name: ".",
+      phone_number: req.buyerPhoneE164,
+      ...(req.buyerEmail ? { email: req.buyerEmail } : {}),
+    },
+    items: [
+      {
+        reference_id: req.orderReference,
+        type: "Digital",
+        name: req.itemTitle,
+        sku: req.orderReference,
+        quantity: 1,
+        total_amount: { amount: major, currency: req.currency },
+      },
+    ],
     merchant_url: {
       success: req.successUrl,
       cancel: req.cancelUrl,

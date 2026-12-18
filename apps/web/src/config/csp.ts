@@ -51,15 +51,42 @@ export function buildCsp(
 
 const HTTPS_ORIGIN = /^https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?$/;
 
+const TABBY_CHECKOUT_ORIGIN = "https://checkout.tabby.ai";
+const TAMARA_LIVE_CHECKOUT_ORIGIN = "https://checkout.tamara.co";
+const TAMARA_SANDBOX_CHECKOUT_ORIGIN = "https://checkout-sandbox.tamara.co";
+
+function hasEnvPair(
+  env: Readonly<Record<string, string | undefined>>,
+  a: string,
+  b: string,
+): boolean {
+  return Boolean(env[a]?.trim()) && Boolean(env[b]?.trim());
+}
+
+function bnplFormActionOrigins(env: Readonly<Record<string, string | undefined>>): string[] {
+  const out: string[] = [];
+  if (hasEnvPair(env, "TABBY_SECRET_KEY", "TABBY_MERCHANT_CODE")) {
+    out.push(TABBY_CHECKOUT_ORIGIN);
+  }
+  if (hasEnvPair(env, "TAMARA_API_TOKEN", "TAMARA_NOTIFICATION_TOKEN")) {
+    out.push(
+      env.TAMARA_SANDBOX === "true" ? TAMARA_SANDBOX_CHECKOUT_ORIGIN : TAMARA_LIVE_CHECKOUT_ORIGIN,
+    );
+  }
+  return out;
+}
+
 /**
- * الأصول الخارجية المسموحة لوجهة النماذج، من البيئة مباشرة (الوسيط لا يحمّل إعداد الخادم):
- * أصل صفحة Moyasar المستضافة، فقط مع `PAYMENTS_MODE=test` و`PAYMENTS_PROVIDER=moyasar` وأصل https
- * سليم الشكل في `MOYASAR_HOSTED_PAGE_ORIGIN`. غير ذلك قائمة فارغة، والقيمة نفسها يفحصها الإقلاع.
+ * الأصول الخارجية المسموحة لوجهة النماذج، من البيئة مباشرة (الوسيط لا يحمّل إعداد الخادم).
  */
 export function paymentFormActionOrigins(
   env: Readonly<Record<string, string | undefined>>,
 ): readonly string[] {
+  const origins = bnplFormActionOrigins(env);
   const origin = env.MOYASAR_HOSTED_PAGE_ORIGIN ?? "";
-  const moyasar = env.PAYMENTS_MODE === "test" && env.PAYMENTS_PROVIDER === "moyasar";
-  return moyasar && HTTPS_ORIGIN.test(origin) ? [origin] : [];
+  const moyasarMode = env.PAYMENTS_MODE === "test" || env.PAYMENTS_MODE === "live";
+  if (moyasarMode && env.PAYMENTS_PROVIDER === "moyasar" && HTTPS_ORIGIN.test(origin)) {
+    origins.unshift(origin);
+  }
+  return origins;
 }

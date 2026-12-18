@@ -1,4 +1,5 @@
 import { isDigitalEnrollmentActive } from "@masar/domain";
+import { bnplAvailability } from "@masar/payments";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -260,20 +261,20 @@ function EnterAfterPayment({ preview }: { preview: boolean }) {
 }
 
 function PayActions({ preview }: { preview: boolean }) {
-  if (preview)
+  if (preview) {
     return (
       <form className="mo-form" action={settlePreview}>
-        <button className="mo-primary" name="outcome" value="paid">
-          {t.completePayment}
-        </button>
-        <button className="mo-secondary" name="outcome" value="failed">
-          {t.failPayment}
-        </button>
+        <button className="mo-primary" name="outcome" value="paid">{t.completePayment}</button>
+        <button className="mo-secondary" name="outcome" value="failed">{t.failPayment}</button>
       </form>
     );
+  }
+  const bnpl = bnplAvailability(process.env);
   return (
-    <form action={startOnlinePayment}>
-      <button className="mo-primary">{t.goProvider}</button>
+    <form className="mo-form" action={startOnlinePayment}>
+      <button className="mo-primary" name="method" value="moyasar">{t.goProvider} (مدى / Apple Pay / Visa)</button>
+      {bnpl.tabby && <button className="mo-secondary" name="method" value="tabby">قسّطها على 4 دفعات عبر تابي (Tabby)</button>}
+      {bnpl.tamara && <button className="mo-secondary" name="method" value="tamara">قسّطها على 4 دفعات عبر تمارا (Tamara)</button>}
     </form>
   );
 }

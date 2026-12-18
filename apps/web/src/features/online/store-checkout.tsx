@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import type { OnlinePresetQuery } from "@/server/online/gender";
@@ -121,6 +122,8 @@ export function OfferCheckoutForm({
         <span>مدى mada</span>
         <span>Apple Pay</span>
         <span>Visa / Mastercard</span>
+        {bnplAvailability(process.env).tabby && <span>Tabby تابي</span>}
+        {bnplAvailability(process.env).tamara && <span>Tamara تمارا</span>}
         <span>🔒 تشفير SSL · دفعة واحدة بلا تجديد تلقائي</span>
       </div>
     </form>

@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { WEBHOOK_MAX_BODY_BYTES } from "@/config/payments";
 import { logCheckoutFailure } from "../checkout/failure";
 import { dispatchOrderReceiptIfNeeded } from "../messaging/order-receipt";
+import { handleBnplWebhook } from "./bnpl-runtime";
 import { getPayments, type PaymentRuntime } from "./runtime";
 import { allowWebhookFromIp } from "./throttle";
 import { settleWalletTopupFromProvider } from "./wallet-topup-settlement";
@@ -152,6 +153,9 @@ function accept(payments: PaymentRuntime, notification: ProviderNotification): R
  * **جسم الإشعار لا يدخل في أي قرار**: هو منبّه يقول «اقرأ هذه المحاولة من المزوّد الآن».
  */
 export async function handleWebhook(request: Request, providerId: string): Promise<Response> {
+  if (providerId === "tabby" || providerId === "tamara") {
+    return handleBnplWebhook(request, providerId);
+  }
   const payments = getPayments();
   if (payments?.deps.provider.id !== providerId) {
     return reply(HTTP_NOT_FOUND);

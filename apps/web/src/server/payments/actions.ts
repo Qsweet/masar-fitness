@@ -17,6 +17,7 @@ import { requireCheckout } from "../checkout/flag";
 import { getOrderView, isPublicToken } from "../checkout/order-view";
 import { requestIp } from "../checkout/throttle";
 import { getEnv } from "../env";
+import { startBnplPayment } from "./bnpl-runtime";
 import { getPayments } from "./runtime";
 import { requireDemoPayments } from "./demo-guard";
 import { allowPaymentStart, allowPaymentStartGlobally } from "./throttle";
@@ -35,32 +36,40 @@ function noticePath(locale: Locale, token: string, notice: PayNotice): string {
   return `${localizedPath(locale, orderPath(token))}?${PAY_NOTICE_PARAM}=${notice}`;
 }
 
+async function redirectIfClubBnpl(
+  formData: FormData,
+  orderId: string,
+  locale: Locale,
+  token: string,
+  returnUrl: string,
+): Promise<void> {
+  const method = field(formData, "method");
+  if (method !== "tabby" && method !== "tamara") return;
+  const cancelUrl = `${getEnv().SITE_URL}${localizedPath(locale, orderPath(token))}`;
+  const bnpl = await startBnplPayment({ orderId, provider: method, locale, returnUrl, cancelUrl });
+  if (bnpl.ok) redirect(bnpl.url);
+  redirect(noticePath(locale, token, "failed"));
+}
+
 /**
  * زر «ادفع الآن» في صفحة الطلب. الترتيب ثابت: العلم أولًا (404 بلا أي قراءة)، ثم المزوّد المضبوط،
  * ثم حد العنوان، ثم الطلب برمزه، ثم بدء المحاولة والتوجيه إلى صفحة المزوّد المستضافة.
- * لا مبلغ ولا مرجع من النموذج: كلاهما من الطلب المحفوظ. والتفعيل لا يحدث هنا ولا عند العودة: بعد
- * قراءة الدفعة من المزوّد فقط.
  */
 export async function payOrder(formData: FormData): Promise<void> {
   requireCheckout();
   const payments = getPayments();
-  if (payments === null) {
-    notFound();
-  }
+  if (payments === null) notFound();
   const locale = formLocale(formData);
   const token = field(formData, "token");
-  if (!isPublicToken(token)) {
-    notFound();
-  }
+  if (!isPublicToken(token)) notFound();
   const real = payments.deps.provider.id !== FAKE_PROVIDER_ID;
   if (!allowPaymentStart(await requestIp()) || (real && !allowPaymentStartGlobally())) {
     redirect(noticePath(locale, token, "throttled"));
   }
   const order = await getOrderView(token);
-  if (order === undefined) {
-    notFound();
-  }
+  if (order === undefined) notFound();
   const returnUrl = `${getEnv().SITE_URL}${localizedPath(locale, orderReturnPath(token))}`;
+  await redirectIfClubBnpl(formData, order.id, locale, token, returnUrl);
   const template = defaultDictionary(order.locale).onlinePayment.providerDescription;
   const started = await guardCheckout("payment.start_failed", () =>
     startPayment(payments.deps, {

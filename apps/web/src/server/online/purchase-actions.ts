@@ -24,6 +24,7 @@ import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
 import { getDb } from "../db";
 import { getEnv } from "../env";
+import { startBnplPayment } from "../payments/bnpl-runtime";
 import { getPayments } from "../payments/runtime";
 import { allowPaymentStart, allowPaymentStartGlobally } from "../payments/throttle";
 import { stampOrderTracking } from "../tracking/stamp-order";
@@ -188,20 +189,35 @@ export async function buyOnline(form: FormData): Promise<void> {
   redirect("/online/payment");
 }
 
-export async function startOnlinePayment(): Promise<void> {
+async function redirectIfOnlineBnpl(
+  form: FormData | undefined,
+  orderId: string,
+  statusUrl: string,
+): Promise<void> {
+  const method = form?.get("method");
+  if (method !== "tabby" && method !== "tamara") return;
+  const bnpl = await startBnplPayment({
+    orderId,
+    provider: method,
+    locale: "ar",
+    returnUrl: statusUrl,
+    cancelUrl: `${getEnv().SITE_URL}/online/payment`,
+  });
+  if (bnpl.ok) redirect(bnpl.url);
+  redirect("/online/status?notice=failed");
+}
+
+export async function startOnlinePayment(form?: FormData): Promise<void> {
   const ip = await requestIp();
-  if (
-    !onlineSalesOpen() ||
-    onlinePreview() ||
-    !allowPaymentStart(ip) ||
-    !allowPaymentStartGlobally()
-  ) {
-    notFound();
-  }
+  const blocked =
+    !onlineSalesOpen() || onlinePreview() || !allowPaymentStart(ip) || !allowPaymentStartGlobally();
+  if (blocked) notFound();
   const purchase = await readPurchase();
-  const payment = getPayments();
-  if (!purchase || !payment) notFound();
+  if (!purchase) notFound();
   const status = `${getEnv().SITE_URL}/online/status`;
+  await redirectIfOnlineBnpl(form, purchase.orderId, status);
+  const payment = getPayments();
+  if (!payment) notFound();
   const started = await startPayment(payment.deps, {
     orderId: purchase.orderId,
     describe: (reference) => reference,

@@ -17,7 +17,7 @@ import { mailConfig, onlineEnabled, onlinePreview } from "./config";
 import { digestToken } from "./vault";
 
 const MAIL_TIMEOUT_MS = 8000;
-const DEFAULT_MAIL_FROM = "يلا ستارت <noreply@yallastart.co>";
+const DEFAULT_MAIL_FROM = "يلا ستارت — مسار الأبطال <noreply@mastersway.co>";
 
 function buildSignInMailBody(mailUrl: string, recipient: string, activateUrl: string): string {
   const isResend = new URL(mailUrl).hostname.toLowerCase() === "api.resend.com";

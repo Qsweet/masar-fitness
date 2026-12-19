@@ -3,11 +3,11 @@ import type { MetadataRoute } from "next";
 /** بيان تطبيق الويب التقدمي (PWA Manifest) لتثبيت يلا ستارت على iOS وAndroid كتطبيق أصيل. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "يلا ستارت — Yalla Start",
-    short_name: "يلا ستارت",
+    name: "مسار الأبطال × يلا ستارت — Masters Way",
+    short_name: "مسار الأبطال",
     description:
-      "منصة يلا ستارت السعودية للتدريب الرياضي والتغذية بإشراف مدربين معتمدين وتحليل القوام بالذكاء الاصطناعي.",
-    start_url: "/ar/online",
+      "نادي مسار الأبطال الرياضي ومنظومة يلا ستارت للتدريب والتغذية بالذكاء الاصطناعي بإشراف مدربين معتمدين.",
+    start_url: "/ar",
     display: "standalone",
     dir: "rtl",
     lang: "ar",

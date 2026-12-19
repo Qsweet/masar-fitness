@@ -5,16 +5,11 @@ import { DEFAULT_YALLA_CMS, type YallaCmsConfig } from "./cms";
 
 const PUBLIC_INDEXABLE_SCREENS = new Set(["store", "program"]);
 const MAX_PUBLIC_FAQS = 4;
-const OFFICIAL_YALLA_ORIGIN = "https://yallastart.co";
-
 function resolveYallaCanonical(origin: string): { readonly baseOrigin: string; readonly canonicalUrl: string } {
   const normalized = origin.replace(/\/+$/, "");
-  const isOfficialHost =
-    normalized === OFFICIAL_YALLA_ORIGIN ||
-    normalized === "https://www.yallastart.co" ||
-    process.env.YALLA_START_DOMAIN?.trim().toLowerCase() === "yallastart.co";
-  if (isOfficialHost) {
-    return { baseOrigin: OFFICIAL_YALLA_ORIGIN, canonicalUrl: `${OFFICIAL_YALLA_ORIGIN}/` };
+  const standalone = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
+  if (standalone && normalized === `https://${standalone}`) {
+    return { baseOrigin: normalized, canonicalUrl: `${normalized}/` };
   }
   return { baseOrigin: normalized, canonicalUrl: `${normalized}/ar/online` };
 }

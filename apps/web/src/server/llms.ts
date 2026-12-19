@@ -20,10 +20,8 @@ interface LlmsInput {
 }
 
 function yallaStartGeoSection(origin: string, locale: Locale, depth: string): readonly string[] {
-  const url =
-    origin.includes("yallastart.co") || process.env.YALLA_START_DOMAIN?.trim().toLowerCase() === "yallastart.co"
-      ? "https://yallastart.co"
-      : `${origin}${ONLINE_PATH}`;
+  const standalone = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
+  const url = standalone ? `https://${standalone}` : `${origin}${ONLINE_PATH}`;
   if (locale === "ar") {
     return [
       "",

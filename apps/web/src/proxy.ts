@@ -62,11 +62,16 @@ function isMalformedPath(pathname: string): boolean {
 
 const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
 
-const OFFICIAL_YALLA_DOMAIN = "yallastart.co";
+const OFFICIAL_YALLA_DOMAINS = new Set([
+  "start.mastersway.co",
+  "www.start.mastersway.co",
+  "yallastart.co",
+  "www.yallastart.co",
+]);
 
 function isYallaStartDomain(request: NextRequest): boolean {
   const host = (request.headers.get("host") ?? "").split(":")[0]?.toLowerCase() ?? "";
-  if (host === OFFICIAL_YALLA_DOMAIN || host === `www.${OFFICIAL_YALLA_DOMAIN}`) {
+  if (OFFICIAL_YALLA_DOMAINS.has(host)) {
     return true;
   }
   const configured = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();

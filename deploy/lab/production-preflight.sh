@@ -12,10 +12,31 @@ test "$(id -u)" = 0
 cd /opt/masar
 test "$(pwd -P)" = /opt/masar
 for cmd in git gpg openssl docker flock sha256sum; do command -v "$cmd" >/dev/null; done
+function acquire_lock() {
+  local fd=$1 path=$2 rc
+  echo "Waiting up to 45s for $path"
+  if flock -w 45 -E 75 "$fd"; then
+    echo "Acquired $path"
+    return 0
+  else
+    rc=$?
+  fi
+  if [[ $rc == 75 ]]; then
+    echo "STOP busy lock $path (no backup started, no release deployed)" >&2
+    lslocks -rn -o PID,COMMAND,PATH 2>/dev/null | awk -v file="$(readlink -f "$path")" '$NF == file' || true
+    systemctl show masar-update.service masar-backup.service -p Id -p ActiveState -p SubState 2>/dev/null || true
+  else
+    echo "STOP flock failed for $path code=$rc" >&2
+  fi
+  exit "$rc"
+}
+stage=update-lock
 exec 9>>/var/lock/masar-update.lock
-flock -n 9
+acquire_lock 9 /var/lock/masar-update.lock
+stage=backup-lock
 exec 8>>/run/masar-backup.lock
-flock -n 8
+acquire_lock 8 /run/masar-backup.lock
+stage=production-identity
 test "$(git rev-parse HEAD)" = "$base"
 test -z "$(git status --porcelain --untracked-files=no)"
 test -s deploy/.env

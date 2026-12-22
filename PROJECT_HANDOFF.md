@@ -122,6 +122,6 @@ git diff --name-only -z 3016e2a HEAD -- '*.tsx' | xargs -0 node_modules/.bin/esl
 
 **الاختبارات.** ما شُغّل ونتائجه في `docs/audit/TEST_REPORT.md`. كلها محلية: مزوّد دفع وهمي، PostgreSQL محلي، ومحاكاة لسكربت النشر. لا Sandbox لتابي أو تمارا، ولا Docker حقيقي، ولا بيانات إنتاج.
 
-**حالة النشر.** IMPLEMENTED وTESTED محليًا. طلب الدمج إلى `staging/isolated-databases` معلّق (PR pending). ليست DEPLOYED TO STAGING ولا VERIFIED ON STAGING ولا DEPLOYED TO PRODUCTION. الدفع إلى GitHub ليس نشرًا. خطة النشر بيد المالك في `docs/audit/DEPLOYMENT_PLAN.md`، والتراجع في `docs/audit/ROLLBACK_PLAN.md`.
+**حالة النشر.** IMPLEMENTED وTESTED محليًا وPUSHED TO GITHUB. طلب الدمج إلى `staging/isolated-databases` مفتوح: https://github.com/Qsweet/masar-fitness/pull/1 (لم يُدمج). ليست DEPLOYED TO STAGING ولا VERIFIED ON STAGING ولا DEPLOYED TO PRODUCTION. الدفع إلى GitHub ليس نشرًا. خطة النشر بيد المالك في `docs/audit/DEPLOYMENT_PLAN.md`، والتراجع في `docs/audit/ROLLBACK_PLAN.md`.
 
 **المتبقي.** أهم المفتوح: تابي وتمارا خارج محرك الدفع (EA-003، EA-095)، capture تمارا (EA-002)، مؤقتات المهام المالية (EA-017)، الترحيل داخل إقلاع الحاوية (EA-019)، وبنود سلامة المنتج P0 (EA-004..EA-006) التي تنتظر قرارات طبية وتجارية.

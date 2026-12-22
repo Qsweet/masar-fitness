@@ -86,11 +86,13 @@ diagnose() {
 function smoke() {
   stage="boot-$2"
   echo "Testing $2 on isolated lab network"
-  cid=$(docker run -d --pull never --restart=no --network masar_lab_private \
+  cid=$(docker create --pull never --restart=no --network masar_lab_private \
     --cpus 0.65 --memory 768m --pids-limit 128 --cap-drop ALL --security-opt no-new-privileges:true \
-    --log-driver local --log-opt max-size=1m --log-opt max-file=1 -e DATABASE_URL -e SITE_URL=http://127.0.0.1:3000 -e SITE_INDEXABLE=false \
+    --log-driver local --log-opt max-size=1m --log-opt max-file=1 --log-opt compress=false -e DATABASE_URL -e SITE_URL=http://127.0.0.1:3000 -e SITE_INDEXABLE=false \
     -e PAYMENTS_MODE=off -e CHECKOUT_ENABLED=false -e ONLINE_ENABLED=yes -e ONLINE_SALES_ENABLED=no \
     -e TRACKING_TRANSPORT=fake -e DB_POOL_MAX=3 "$1" sh -c 'cd apps/web && exec node_modules/.bin/next start --hostname 127.0.0.1 --port 3000')
+  stage="start-$2"
+  docker start "$cid" >/dev/null
   stage="probe-$2"
   local rc
   if docker exec -i "$cid" node --input-type=module - "$2" <<'JS'

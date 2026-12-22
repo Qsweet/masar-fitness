@@ -21,7 +21,9 @@ const listeners = new Set<() => void>();
 
 function subscribeShopping(cb: () => void) {
   listeners.add(cb);
-  return () => { listeners.delete(cb); };
+  return () => {
+    listeners.delete(cb);
+  };
 }
 
 function getShoppingSnapshot(): string {
@@ -78,9 +80,17 @@ function ShoppingChecklist({
 
   return (
     <section className={styles.card} aria-label="قائمة التسوق الأسبوعية">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "0.75rem",
+        }}
+      >
         <h2 className={styles.title}>
-          قائمة التسوق الذكية {items.length > 0 ? `(${String(doneCount)}/${String(items.length)})` : ""}
+          قائمة التسوق الذكية{" "}
+          {items.length > 0 ? `(${String(doneCount)}/${String(items.length)})` : ""}
         </h2>
         {doneCount > 0 && (
           <button type="button" className="mo-link" onClick={clearChecked}>

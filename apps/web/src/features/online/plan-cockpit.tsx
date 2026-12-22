@@ -25,7 +25,9 @@ function PlanKpiStrip({
     <div className={styles.kpiGrid}>
       <div className={styles.kpiCard}>
         <span className={styles.kpiLabel}>السعرات اليومية</span>
-        <strong className={styles.kpiVal} dir="ltr">{calories.toLocaleString("en-US")} kcal</strong>
+        <strong className={styles.kpiVal} dir="ltr">
+          {calories.toLocaleString("en-US")} kcal
+        </strong>
         <span className={styles.kpiSub}>معايَرة لهدفك ووزنك</span>
       </div>
       <div className={styles.kpiCard}>
@@ -87,7 +89,9 @@ function DailyMealsPanel({
           </Link>
         </div>
       ) : foods.length === 0 ? (
-        <p role="status" className={styles.blockedNote}>{t.blockedFood}</p>
+        <p role="status" className={styles.blockedNote}>
+          {t.blockedFood}
+        </p>
       ) : (
         <MealPlan
           choices={foods}
@@ -107,8 +111,14 @@ function DailyMealsPanel({
  * تخطيط تنفيذي متوازن بلا أي فراغات بصرية: شريط الماكروز، وجبات يومك بمكونات واضحة،
  * إيقاع الأسبوع البصري، الترطيب الفوري، قائمة المقاضي الذكية، واستشارة المدرب المختص.
  */
-export function PlanCockpit({ portal, alternate, engagement }: {
-  readonly portal: Portal; readonly alternate: boolean; readonly engagement: EngagementSnapshot;
+export function PlanCockpit({
+  portal,
+  alternate,
+  engagement,
+}: {
+  readonly portal: Portal;
+  readonly alternate: boolean;
+  readonly engagement: EngagementSnapshot;
 }) {
   const { enrollment, answers, program } = portal;
   const nutrition = resolveAdaptiveMemberGoals({

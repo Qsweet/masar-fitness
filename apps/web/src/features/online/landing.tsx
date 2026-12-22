@@ -85,9 +85,18 @@ function HeroVisualPanel({
           <span>جاهزية التمرين</span>
         </div>
         <ul className={styles.glassChecks}>
-          <li><span>قوة الساقين</span><b>✓</b></li>
-          <li><span>توازن الجسم</span><b>✓</b></li>
-          <li><span>نطاق الحركة</span><b>✓</b></li>
+          <li>
+            <span>قوة الساقين</span>
+            <b>✓</b>
+          </li>
+          <li>
+            <span>توازن الجسم</span>
+            <b>✓</b>
+          </li>
+          <li>
+            <span>نطاق الحركة</span>
+            <b>✓</b>
+          </li>
         </ul>
       </aside>
     </div>
@@ -158,7 +167,9 @@ function Questions({ faqs }: { readonly faqs: YallaCmsConfig["faqs"] }) {
   return (
     <section aria-labelledby="bs-faq-title">
       <div className={styles.sectionHead}>
-        <h2 id="bs-faq-title" className={styles.sectionTitle}>{copy.questions}</h2>
+        <h2 id="bs-faq-title" className={styles.sectionTitle}>
+          {copy.questions}
+        </h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
       </div>
       <div className={styles.faqList} style={{ marginTop: "1.25rem" }}>
@@ -208,7 +219,12 @@ export function ProgramLanding(props: ProgramLandingProps) {
 
   return (
     <div className={styles.page} data-gender={gender}>
-      <HeroSection gender={gender} onGender={handleGender} offerHref={personalizedHref} hero={props.cms.hero} />
+      <HeroSection
+        gender={gender}
+        onGender={handleGender}
+        offerHref={personalizedHref}
+        hero={props.cms.hero}
+      />
       <GoalsSelectorSection selectedGoal={goal} onSelectGoal={setGoal} />
       <WhyYallaStartSection section={props.cms.whySection} />
       <HowItWorksDarkBanner section={props.cms.howSection} />

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { analyzeBodyAssessment, evaluateBodyFraming } from "./body-scan";
 import { POSE_LANDMARK, type PosePoint } from "./form-scan-specs";
 
-function makeStandingBody(options: { centerX?: number; span?: number; sideView?: boolean } = {}): PosePoint[] {
+function makeStandingBody(
+  options: { centerX?: number; span?: number; sideView?: boolean } = {},
+): PosePoint[] {
   const cx = options.centerX ?? 0.5;
   const span = options.span ?? 0.72;
   const halfSh = options.sideView ? 0.04 : 0.12;
@@ -25,8 +27,12 @@ function makeStandingBody(options: { centerX?: number; span?: number; sideView?:
 
 describe("body-scan posture & framing engine", () => {
   it("guides user to step closer when too far and move when off-center", () => {
-    expect(evaluateBodyFraming(makeStandingBody({ span: 0.3 }), "front", true).code).toBe("step_closer");
-    expect(evaluateBodyFraming(makeStandingBody({ centerX: 0.2 }), "front", true).code).toBe("move_left");
+    expect(evaluateBodyFraming(makeStandingBody({ span: 0.3 }), "front", true).code).toBe(
+      "step_closer",
+    );
+    expect(evaluateBodyFraming(makeStandingBody({ centerX: 0.2 }), "front", true).code).toBe(
+      "move_left",
+    );
     expect(evaluateBodyFraming(makeStandingBody(), "front", true).ready).toBe(true);
   });
 

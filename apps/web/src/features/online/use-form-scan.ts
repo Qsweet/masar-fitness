@@ -9,7 +9,14 @@ import {
   type LiveFormTelemetry,
   type OnlineGender,
 } from "@masar/domain";
-import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from "react";
 import {
   createScanRuntime,
   disposeScanRuntime,
@@ -81,39 +88,68 @@ interface EngineSetters {
 }
 
 async function runCameraStart(
-  options: FormScanEngineOptions, runtime: ScanRuntime, set: EngineSetters,
-  resetAndStop: () => void, isVoiceOn: () => boolean, isGhostOn: () => boolean,
-  overrideDeviceId?: string, overrideFacing?: "user" | "environment",
+  options: FormScanEngineOptions,
+  runtime: ScanRuntime,
+  set: EngineSetters,
+  resetAndStop: () => void,
+  isVoiceOn: () => boolean,
+  isGhostOn: () => boolean,
+  overrideDeviceId?: string,
+  overrideFacing?: "user" | "environment",
 ) {
   const video = options.videoRef.current;
   const canvas = options.canvasRef.current;
   if (!video || !canvas) return;
-  set.setErrorMsg(null); resetAndStop();
+  set.setErrorMsg(null);
+  resetAndStop();
   try {
     await startCameraSession({
-      runtime, video, canvas, exerciseId: options.exerciseId, heightCm: options.heightCm,
-      gender: options.gender, femaleStage: options.femaleStage,
+      runtime,
+      video,
+      canvas,
+      exerciseId: options.exerciseId,
+      heightCm: options.heightCm,
+      gender: options.gender,
+      femaleStage: options.femaleStage,
       deviceId: overrideDeviceId ?? (options.selectedDeviceId || undefined),
-      facingMode: overrideFacing ?? options.facingMode, mirrored: options.mirrored,
-      accentRgb: options.accentRgb, isVoiceOn, isGhostOn,
-      setLoading: set.setEngineLoading, onDevices: options.onDevices,
-      onActive: () => { set.setCameraActive(true); },
-      onFrame: (next, reps) => { set.setTelemetry(next); set.setCompletedReps(reps); },
+      facingMode: overrideFacing ?? options.facingMode,
+      mirrored: options.mirrored,
+      accentRgb: options.accentRgb,
+      isVoiceOn,
+      isGhostOn,
+      setLoading: set.setEngineLoading,
+      onDevices: options.onDevices,
+      onActive: () => {
+        set.setCameraActive(true);
+      },
+      onFrame: (next, reps) => {
+        set.setTelemetry(next);
+        set.setCompletedReps(reps);
+      },
       onNoBody: () => {
         set.setTelemetry((prev) => ({
-          ...prev, primaryAngleDeg: null, torsoLeanDeg: null, symmetryTiltDeg: null,
-          depthStatusAr: "خارج الكادر", postureStatusAr: "خارج الكادر",
-          bodyDetected: false, cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا عشان أتابعك زين",
+          ...prev,
+          primaryAngleDeg: null,
+          torsoLeanDeg: null,
+          symmetryTiltDeg: null,
+          depthStatusAr: "خارج الكادر",
+          postureStatusAr: "خارج الكادر",
+          bodyDetected: false,
+          cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا عشان أتابعك زين",
         }));
       },
     });
   } catch (err) {
     const isVisionFail = err instanceof Error && err.message === "VISION_ENGINE_LOAD_FAILED";
     if (isVisionFail) {
-      set.setErrorMsg("الكاميرا متصلة، لكن تعذّر تحميل محرك الذكاء الاصطناعي (33 نقطة) — تأكد من اتصال الإنترنت ثم أعد المحاولة.");
+      set.setErrorMsg(
+        "الكاميرا متصلة، لكن تعذّر تحميل محرك الذكاء الاصطناعي (33 نقطة) — تأكد من اتصال الإنترنت ثم أعد المحاولة.",
+      );
       return;
     }
-    set.setErrorMsg("تعذّر فتح الكاميرا — تأكد من عدم استخدامها في تطبيق آخر أو منح صلاحية الكاميرا في المتصفح.");
+    set.setErrorMsg(
+      "تعذّر فتح الكاميرا — تأكد من عدم استخدامها في تطبيق آخر أو منح صلاحية الكاميرا في المتصفح.",
+    );
     resetAndStop();
   }
 }
@@ -155,10 +191,19 @@ async function runUploadStart(
       femaleStage: options.femaleStage,
       accentRgb: options.accentRgb,
       setLoading: set.setEngineLoading,
-      onAnalyzing: () => { set.setAnalyzingUpload(true); },
-      onFrame: (next, reps) => { set.setTelemetry(next); set.setCompletedReps(reps); },
+      onAnalyzing: () => {
+        set.setAnalyzingUpload(true);
+      },
+      onFrame: (next, reps) => {
+        set.setTelemetry(next);
+        set.setCompletedReps(reps);
+      },
       onProgress: set.setUploadProgress,
-      onDone: (finalReport) => { set.setAnalyzingUpload(false); set.setReport(finalReport); persistFormReport(finalReport); },
+      onDone: (finalReport) => {
+        set.setAnalyzingUpload(false);
+        set.setReport(finalReport);
+        persistFormReport(finalReport);
+      },
     });
   } catch {
     set.setErrorMsg("تعذّر قراءة ملف الفيديو — جرّب مقطع MP4 أو WebM قصير (10–30 ثانية).");
@@ -179,8 +224,12 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
   const voiceRef = useRef(options.voiceOn);
   const ghostRef = useRef(options.ghostOn);
 
-  useEffect(() => { voiceRef.current = options.voiceOn; }, [options.voiceOn]);
-  useEffect(() => { ghostRef.current = options.ghostOn; }, [options.ghostOn]);
+  useEffect(() => {
+    voiceRef.current = options.voiceOn;
+  }, [options.voiceOn]);
+  useEffect(() => {
+    ghostRef.current = options.ghostOn;
+  }, [options.ghostOn]);
   useWakeLock(cameraActive);
   useEffect(() => {
     const videoEl = options.videoRef.current;
@@ -190,8 +239,14 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
   }, [options.videoRef]);
 
   const set: EngineSetters = {
-    setEngineLoading, setCameraActive, setAnalyzingUpload, setUploadProgress,
-    setErrorMsg, setTelemetry, setCompletedReps, setReport,
+    setEngineLoading,
+    setCameraActive,
+    setAnalyzingUpload,
+    setUploadProgress,
+    setErrorMsg,
+    setTelemetry,
+    setCompletedReps,
+    setReport,
   };
   const getRuntime = () => {
     runtimeRef.current ??= createScanRuntime();
@@ -207,13 +262,33 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
     setCompletedReps([]);
     setTelemetry(INITIAL_SCAN_TELEMETRY);
   };
-  const resetAndStop = () => { resetResults(); stopAll(); };
+  const resetAndStop = () => {
+    resetResults();
+    stopAll();
+  };
 
   return {
-    engineLoading, cameraActive, analyzingUpload, uploadProgress, errorMsg, telemetry, completedReps, report,
-    resetResults, stopAll,
+    engineLoading,
+    cameraActive,
+    analyzingUpload,
+    uploadProgress,
+    errorMsg,
+    telemetry,
+    completedReps,
+    report,
+    resetResults,
+    stopAll,
     startLiveCamera: (deviceId?: string, facing?: "user" | "environment") =>
-      runCameraStart(options, getRuntime(), set, resetAndStop, () => voiceRef.current, () => ghostRef.current, deviceId, facing),
+      runCameraStart(
+        options,
+        getRuntime(),
+        set,
+        resetAndStop,
+        () => voiceRef.current,
+        () => ghostRef.current,
+        deviceId,
+        facing,
+      ),
     handleVideoFile: (file: File) => runUploadStart(options, getRuntime(), set, resetAndStop, file),
     finishLiveScan: () => {
       const s = getRuntime().session;

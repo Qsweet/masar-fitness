@@ -38,13 +38,23 @@ function navLinks({ locale, showBlog, dictionary }: NavProps) {
   const storeLabel = locale === "ar" ? "المتجر" : "Store";
   return [
     { href: home, label: nav.home, isYallaStart: false },
-    { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships, isYallaStart: false },
+    {
+      href: localizedPath(locale, ROUTES.memberships),
+      label: nav.memberships,
+      isYallaStart: false,
+    },
     { href: ONLINE_PATH, label: yallaStartLabel, isYallaStart: true },
     { href: localizedPath(locale, "/store"), label: storeLabel, isYallaStart: false },
     { href: `${home}#facilities`, label: nav.facilities, isYallaStart: false },
     { href: `${home}#services`, label: nav.services, isYallaStart: false },
     ...(showBlog
-      ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav, isYallaStart: false }]
+      ? [
+          {
+            href: localizedPath(locale, ROUTES.blog),
+            label: dictionary.blog.nav,
+            isYallaStart: false,
+          },
+        ]
       : []),
     { href: `${home}#contact`, label: nav.contact, isYallaStart: false },
   ];

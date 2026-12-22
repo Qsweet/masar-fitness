@@ -120,7 +120,10 @@ interface PartnerAuditParams {
   readonly data?: Prisma.InputJsonValue;
 }
 
-async function writePartnerAudit(tx: Prisma.TransactionClient, p: PartnerAuditParams): Promise<void> {
+async function writePartnerAudit(
+  tx: Prisma.TransactionClient,
+  p: PartnerAuditParams,
+): Promise<void> {
   await tx.auditLog.create({
     data: {
       clubId: p.clubId,
@@ -166,7 +169,11 @@ export async function createAdminPartner(
       entityId: created.id,
       action: "partner.created",
       toState: "active",
-      data: { slug: created.slug, category: input.category, commissionBps: input.commissionBps ?? 0 },
+      data: {
+        slug: created.slug,
+        category: input.category,
+        commissionBps: input.commissionBps ?? 0,
+      },
     });
     return created;
   });

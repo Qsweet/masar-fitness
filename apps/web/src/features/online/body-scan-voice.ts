@@ -135,7 +135,11 @@ export function createArabicVoiceDirector(
     speak(text: string, force = false) {
       if (!isEnabled() || !hasSpeechSupport() || !text.trim()) return;
       const elapsed = Date.now() - lastSpokenAt;
-      if (!force && (elapsed < VOICE_COOLDOWN_MS / HALF_DIVISOR || (text === lastText && elapsed < VOICE_COOLDOWN_MS))) {
+      if (
+        !force &&
+        (elapsed < VOICE_COOLDOWN_MS / HALF_DIVISOR ||
+          (text === lastText && elapsed < VOICE_COOLDOWN_MS))
+      ) {
         return;
       }
       say(text);

@@ -32,7 +32,9 @@ export function OnlineScanHub({
           type="button"
           className={styles.hubTab}
           data-active={tab === "body" ? "true" : "false"}
-          onClick={() => { setTab("body"); }}
+          onClick={() => {
+            setTab("body");
+          }}
         >
           <strong>تقييم القوام 3D</strong>
           <span>الجلسة الأولى · بالصوت</span>
@@ -41,7 +43,9 @@ export function OnlineScanHub({
           type="button"
           className={styles.hubTab}
           data-active={tab === "workout" ? "true" : "false"}
-          onClick={() => { setTab("workout"); }}
+          onClick={() => {
+            setTab("workout");
+          }}
         >
           <strong>عدّ التكرارات 3D</strong>
           <span>متابعة وإيقاع 3-1-1</span>
@@ -50,7 +54,9 @@ export function OnlineScanHub({
           type="button"
           className={styles.hubTab}
           data-active={tab === "pulse" ? "true" : "false"}
-          onClick={() => { setTab("pulse"); }}
+          onClick={() => {
+            setTab("pulse");
+          }}
         >
           <strong>النبض والاستشفاء</strong>
           <span>قياس بالكاميرا (16 ث)</span>
@@ -62,7 +68,9 @@ export function OnlineScanHub({
           gender={gender}
           femaleStage={femaleStage}
           accentRgb={accentRgb}
-          onGoToWorkoutScan={() => { setTab("workout"); }}
+          onGoToWorkoutScan={() => {
+            setTab("workout");
+          }}
         />
       )}
       {tab === "workout" && (

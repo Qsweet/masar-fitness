@@ -74,20 +74,23 @@ function OnlineStandaloneFooter() {
         </div>
       </div>
       <div className="mo-width mo-footer-trust">
-        <PaymentBrandLogos
-          showTabby={bnpl.tabby}
-          showTamara={bnpl.tamara}
-          showSslCaption={false}
-        />
+        <PaymentBrandLogos showTabby={bnpl.tabby} showTamara={bnpl.tamara} showSslCaption={false} />
         <p className="mo-footer-legal">
-          منصة سعودية متوافقة مع نظام التجارة الإلكترونية ولوائح حماية البيانات الشخصية (PDPL) · © {new Date().getFullYear()} يلا ستارت
+          منصة سعودية متوافقة مع نظام التجارة الإلكترونية ولوائح حماية البيانات الشخصية (PDPL) · ©{" "}
+          {new Date().getFullYear()} يلا ستارت
         </p>
       </div>
     </footer>
   );
 }
 
-function MemberSidebar({ screen, gender }: { readonly screen: string; readonly gender: OnlineGender }) {
+function MemberSidebar({
+  screen,
+  gender,
+}: {
+  readonly screen: string;
+  readonly gender: OnlineGender;
+}) {
   return (
     <aside className="mo-sidebar" aria-label="قائمة يلا ستارت">
       <Link className="mo-brand mo-sidebar-brand" href="/online">
@@ -122,7 +125,15 @@ function MemberSidebar({ screen, gender }: { readonly screen: string; readonly g
   );
 }
 
-function PublicHeader({ screen, member, inTunnel }: { readonly screen: string; readonly member: boolean; readonly inTunnel: boolean }) {
+function PublicHeader({
+  screen,
+  member,
+  inTunnel,
+}: {
+  readonly screen: string;
+  readonly member: boolean;
+  readonly inTunnel: boolean;
+}) {
   return (
     <header className="mo-header">
       <div className="mo-width mo-nav">
@@ -142,12 +153,18 @@ function PublicHeader({ screen, member, inTunnel }: { readonly screen: string; r
         {!inTunnel && (
           <div className="mo-header-actions">
             {member ? (
-              <Link className="mo-primary" href="/online/today">{t.today}</Link>
+              <Link className="mo-primary" href="/online/today">
+                {t.today}
+              </Link>
             ) : (
               <>
-                <Link className="mo-link" href="/online/sign-in">{t.signIn}</Link>
+                <Link className="mo-link" href="/online/sign-in">
+                  {t.signIn}
+                </Link>
                 {screen === "store" && (
-                  <a className="mo-primary" href="#subscribe">ابدأ رحلتك ←</a>
+                  <a className="mo-primary" href="#subscribe">
+                    ابدأ رحلتك ←
+                  </a>
                 )}
               </>
             )}
@@ -214,19 +231,28 @@ export function OnlineFrame({
   const showMemberShell = member && screen !== "store" && !inTunnel;
 
   return (
-    <div className={frameClassName(screen, showMemberShell)} data-gender={gender} lang="ar" dir="rtl">
+    <div
+      className={frameClassName(screen, showMemberShell)}
+      data-gender={gender}
+      lang="ar"
+      dir="rtl"
+    >
       {!showMemberShell && <PublicHeader screen={screen} member={member} inTunnel={inTunnel} />}
       {preview && <div className="mo-preview">{t.preview}</div>}
       {showMemberShell ? (
         <div className="mo-app-shell" data-screen={screen}>
           <MemberSidebar screen={screen} gender={gender} />
           <div className="mo-app-content">
-            <MemberHeader screen={screen}/>
-            <main id="main-content" className="mo-app-main" tabIndex={-1}>{children}</main>
+            <MemberHeader screen={screen} />
+            <main id="main-content" className="mo-app-main" tabIndex={-1}>
+              {children}
+            </main>
           </div>
         </div>
       ) : (
-        <main id="main-content" className="mo-width mo-main" tabIndex={-1}>{children}</main>
+        <main id="main-content" className="mo-width mo-main" tabIndex={-1}>
+          {children}
+        </main>
       )}
       {!inTunnel && !showMemberShell && <OnlineStandaloneFooter />}
       {showMemberShell && <OnlineMobileBar screen={screen} />}
@@ -245,7 +271,11 @@ const notices = {
 
 export function Notice({ value }: { value: string | undefined }) {
   const text = Object.entries(notices).find(([key]) => key === value)?.[1];
-  return text ? <p className="mo-notice" role="status">{text}</p> : null;
+  return text ? (
+    <p className="mo-notice" role="status">
+      {text}
+    </p>
+  ) : null;
 }
 
 export function Card({ children, title }: { children: ReactNode; title?: string }) {

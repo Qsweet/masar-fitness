@@ -105,7 +105,12 @@ function OtpStepForm({
         {isArabic ? "تأكيد الدخول" : "Verify & Sign In"}
         <Icon name="arrow" />
       </button>
-      <button type="button" disabled={pending} className={buttonClass("outline", true)} onClick={onBack}>
+      <button
+        type="button"
+        disabled={pending}
+        className={buttonClass("outline", true)}
+        onClick={onBack}
+      >
         {isArabic ? "تغيير رقم الجوال" : "Change mobile number"}
       </button>
     </form>
@@ -201,9 +206,20 @@ function useOtpLogin({ locale, copy, demoPhone, isProduction, onSignedIn }: Logi
   }
 
   return {
-    phone, setPhone, step, setStep, code, setCode,
-    notice, previewCode, error, setError, pending,
-    requestOtp, verifyOtp, previewSignIn,
+    phone,
+    setPhone,
+    step,
+    setStep,
+    code,
+    setCode,
+    notice,
+    previewCode,
+    error,
+    setError,
+    pending,
+    requestOtp,
+    verifyOtp,
+    previewSignIn,
   };
 }
 

@@ -19,7 +19,13 @@ function statusLabel(status: FormCheckStatus): string {
   return "يحتاج تصحيح";
 }
 
-function RepScoreRing({ repNumber, score }: { readonly repNumber: number; readonly score: number }) {
+function RepScoreRing({
+  repNumber,
+  score,
+}: {
+  readonly repNumber: number;
+  readonly score: number;
+}) {
   const clamped = Math.max(0, Math.min(SCORE_MAX, score));
   const offset = GAUGE_CIRCUMFERENCE * (1 - clamped / SCORE_MAX);
   return (
@@ -222,7 +228,9 @@ export function FormScanReportView({
     <section className={styles.reportShell} aria-label="تقرير تحليل تقنية التمرين">
       <div className={styles.reportHead}>
         <div>
-          <span className={styles.eyebrow}>تقرير الذكاء الاصطناعي البيوميكانيكي · 33 نقطة مفصلية</span>
+          <span className={styles.eyebrow}>
+            تقرير الذكاء الاصطناعي البيوميكانيكي · 33 نقطة مفصلية
+          </span>
           <h2 className={styles.reportTitle}>تحليل تقنية التمرين: {report.exerciseNameAr}</h2>
         </div>
         <button type="button" className="mo-secondary" onClick={onReset}>
@@ -250,8 +258,8 @@ export function FormScanReportView({
       <StrengthsAndTips report={report} />
 
       <p className={styles.disclaimer}>
-        تنبيه مهني: تحليل الذكاء الاصطناعي أداة مساعدة لتحسين جودة الحركة والإيقاع ويتم محلياً بالكامل
-        على جهازك دون رفع أي فيديو، ولا يُعد بديلاً عن التقييم الطبي أو المدرب المختص.
+        تنبيه مهني: تحليل الذكاء الاصطناعي أداة مساعدة لتحسين جودة الحركة والإيقاع ويتم محلياً
+        بالكامل على جهازك دون رفع أي فيديو، ولا يُعد بديلاً عن التقييم الطبي أو المدرب المختص.
       </p>
     </section>
   );

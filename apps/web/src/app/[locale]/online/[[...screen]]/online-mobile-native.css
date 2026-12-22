@@ -122,7 +122,9 @@
     font-size: 0.68rem;
     font-weight: 700;
     text-decoration: none;
-    transition: background 140ms ease, color 140ms ease;
+    transition:
+      background 140ms ease,
+      color 140ms ease;
   }
 
   .mo-mobile-bar a svg {

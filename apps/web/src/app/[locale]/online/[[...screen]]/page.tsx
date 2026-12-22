@@ -133,10 +133,7 @@ function buildQuerySuffix(search: Awaited<Params["searchParams"]>): string {
   return query ? `?${query}` : "";
 }
 
-function onlineRoute(
-  params: Awaited<Params["params"]>,
-  search: Awaited<Params["searchParams"]>,
-) {
+function onlineRoute(params: Awaited<Params["params"]>, search: Awaited<Params["searchParams"]>) {
   const { locale, screen: parts = [] } = params;
   if (!onlineEnabled() || parts.length > 2) notFound();
   if (locale !== "ar") {
@@ -156,7 +153,9 @@ export default async function OnlinePage({ params, searchParams }: Params) {
   ]);
   const { screen, step } = onlineRoute(resolvedParams, search);
   const preview = onlinePreview();
-  const storedGender = member ? readExtendedProfile(member.orderId, member.profile).gender : undefined;
+  const storedGender = member
+    ? readExtendedProfile(member.orderId, member.profile).gender
+    : undefined;
   const frameGender = storedGender ?? (await resolveVisitorGender(search));
   const content =
     publicView(screen, step, preview, search) ??

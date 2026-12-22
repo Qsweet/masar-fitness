@@ -66,15 +66,15 @@ function GenderToggle({
 }) {
   return (
     <div className="bs-hero-top">
-      <p className="bs-audience">
-        {isF ? "يلا ستارت · مخصّص للنساء" : "يلا ستارت · مخصّص للرجال"}
-      </p>
+      <p className="bs-audience">{isF ? "يلا ستارت · مخصّص للنساء" : "يلا ستارت · مخصّص للرجال"}</p>
       <div className="bs-gender-toggle" role="group" aria-label="اختر البرنامج للرجال أو للنساء">
         <button
           type="button"
           aria-pressed={!isF}
           className={!isF ? "bs-gender-active" : undefined}
-          onClick={() => { onGender("male"); }}
+          onClick={() => {
+            onGender("male");
+          }}
         >
           للرجال
         </button>
@@ -82,7 +82,9 @@ function GenderToggle({
           type="button"
           aria-pressed={isF}
           className={isF ? "bs-gender-active" : undefined}
-          onClick={() => { onGender("female"); }}
+          onClick={() => {
+            onGender("female");
+          }}
         >
           للنساء
         </button>
@@ -110,9 +112,7 @@ export function LandingHero({
           {isF ? "المرّة هذي… بتكملينها للنهاية." : copy.titleLead}
           <br />
           <em>
-            {isF
-              ? "قوام أشدّ وطاقة أعلى من بيتكِ… بخصوصية كاملة وإشراف مدربين."
-              : copy.titleAccent}
+            {isF ? "قوام أشدّ وطاقة أعلى من بيتكِ… بخصوصية كاملة وإشراف مدربين." : copy.titleAccent}
           </em>
         </h1>
         <p className="bs-description">

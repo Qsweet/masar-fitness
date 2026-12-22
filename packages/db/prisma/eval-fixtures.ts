@@ -157,7 +157,8 @@ export const EVAL_PARTNERS: readonly EvalPartnerSpec[] = [
       titleAr: "خصم 25% على باقات الوجبات عالية البروتين",
       titleEn: "25% Off High-Protein Meal Plans",
       subtitleAr: "صالح للطلب من الفرع بمسح QR أو عبر تطبيق الشريك لأعضاء مسار ويلا ستارت.",
-      subtitleEn: "Valid in-store via QR scan or partner app for active Masar & Yalla Start members.",
+      subtitleEn:
+        "Valid in-store via QR scan or partner app for active Masar & Yalla Start members.",
       benefitKind: "percentage_discount",
       benefitLabelAr: "خصم 25%",
       benefitLabelEn: "25% OFF",

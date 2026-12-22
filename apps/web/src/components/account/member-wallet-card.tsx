@@ -154,7 +154,9 @@ export function MemberWalletCard({
           <strong className={styles.balance}>{wallet.totalFormatted}</strong>
           {wallet.bonusBalanceMinor > 0 ? (
             <span className={styles.bonus}>
-              {isArabic ? `يشمل مكافأة: ${wallet.bonusFormatted}` : `Bonus: ${wallet.bonusFormatted}`}
+              {isArabic
+                ? `يشمل مكافأة: ${wallet.bonusFormatted}`
+                : `Bonus: ${wallet.bonusFormatted}`}
             </span>
           ) : null}
         </div>
@@ -172,7 +174,11 @@ export function MemberWalletCard({
         }}
         onTopup={handleTopup}
       />
-      {notice === null ? null : <p className={styles.notice} role="status">{notice}</p>}
+      {notice === null ? null : (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
       <WalletLedgerList entries={wallet.entries} isArabic={isArabic} />
     </section>
   );

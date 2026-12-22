@@ -70,7 +70,11 @@ function round2(v: number): number {
   return Math.round(v * HUNDRED) / HUNDRED;
 }
 
-function statusFromThreshold(value: number, passMax: number, warnMax: number): "pass" | "warn" | "fault" {
+function statusFromThreshold(
+  value: number,
+  passMax: number,
+  warnMax: number,
+): "pass" | "warn" | "fault" {
   if (value <= passMax) return "pass";
   return value <= warnMax ? "warn" : "fault";
 }
@@ -95,10 +99,20 @@ function checkDistanceAndVisibility(landmarks: readonly PosePoint[]): FramingChe
   const lowestAnkleY = Math.max(lAnkle.y, rAnkle.y);
   const bodySpan = lowestAnkleY - nose.y;
   if (nose.y < MARGIN_TOP || lowestAnkleY > MARGIN_BOTTOM || bodySpan > MAX_BODY_SPAN) {
-    return { ready: false, code: "step_back", cueAr: "قريب شوي — ارجع خطوة ورا", voiceAr: "قريب شوي، ارجع خطوة ورا" };
+    return {
+      ready: false,
+      code: "step_back",
+      cueAr: "قريب شوي — ارجع خطوة ورا",
+      voiceAr: "قريب شوي، ارجع خطوة ورا",
+    };
   }
   if (bodySpan < MIN_BODY_SPAN) {
-    return { ready: false, code: "step_closer", cueAr: "بعيد شوي — قرّب خطوة للكاميرا", voiceAr: "بعيد شوي، قرّب خطوة للكاميرا" };
+    return {
+      ready: false,
+      code: "step_closer",
+      cueAr: "بعيد شوي — قرّب خطوة للكاميرا",
+      voiceAr: "بعيد شوي، قرّب خطوة للكاميرا",
+    };
   }
   return null;
 }
@@ -125,8 +139,18 @@ export function evaluateBodyFraming(
   if (Math.abs(offset) > CENTER_TOLERANCE) {
     const moveRight = mirrored ? offset > 0 : offset < 0;
     return moveRight
-      ? { ready: false, code: "move_right", cueAr: "امشِ شوي لليمين عشان تتوسّط الكادر", voiceAr: "امشِ شوي لليمين" }
-      : { ready: false, code: "move_left", cueAr: "امشِ شوي لليسار عشان تتوسّط الكادر", voiceAr: "امشِ شوي لليسار" };
+      ? {
+          ready: false,
+          code: "move_right",
+          cueAr: "امشِ شوي لليمين عشان تتوسّط الكادر",
+          voiceAr: "امشِ شوي لليمين",
+        }
+      : {
+          ready: false,
+          code: "move_left",
+          cueAr: "امشِ شوي لليسار عشان تتوسّط الكادر",
+          voiceAr: "امشِ شوي لليسار",
+        };
   }
   if (view === "side" && Math.abs(lSh.x - rSh.x) > SIDE_SHOULDER_WIDTH_MAX) {
     return {
@@ -139,7 +163,10 @@ export function evaluateBodyFraming(
   return {
     ready: true,
     code: "hold_still",
-    cueAr: view === "front" ? "يا سلام عليك! اثبت شوي للّقطة الأمامية..." : "يا سلام عليك! اثبت شوي للّقطة الجانبية...",
+    cueAr:
+      view === "front"
+        ? "يا سلام عليك! اثبت شوي للّقطة الأمامية..."
+        : "يا سلام عليك! اثبت شوي للّقطة الجانبية...",
     voiceAr: "يا سلام عليك، اثبت شوي كذا",
   };
 }
@@ -195,7 +222,8 @@ function buildFrontMetrics(front: readonly PosePoint[]) {
 
 function buildSideMetrics(side: readonly PosePoint[] | null): readonly PostureMetricItem[] {
   if (!side || side.length < MIN_LANDMARKS) return [];
-  const useLeft = vis(pt(side, POSE_LANDMARK.LEFT_SHOULDER)) >= vis(pt(side, POSE_LANDMARK.RIGHT_SHOULDER));
+  const useLeft =
+    vis(pt(side, POSE_LANDMARK.LEFT_SHOULDER)) >= vis(pt(side, POSE_LANDMARK.RIGHT_SHOULDER));
   const nose = pt(side, POSE_LANDMARK.NOSE);
   const shoulder = pt(side, useLeft ? POSE_LANDMARK.LEFT_SHOULDER : POSE_LANDMARK.RIGHT_SHOULDER);
   const hip = pt(side, useLeft ? POSE_LANDMARK.LEFT_HIP : POSE_LANDMARK.RIGHT_HIP);
@@ -238,22 +266,33 @@ function buildMusclePriorities(
   const list: MusclePriorityItem[] = [];
   const byKey = new Map(metrics.map((m) => [m.key, m]));
   if (needsAttention(byKey, ["head", "shoulders"])) {
-    list.push({ areaAr: "أعلى الظهر والكتف الخلفي", reasonAr: "تحسين استقامة الكتفين وتقليل انحناء الرقبة.", actionAr: "أضف 3 جولات سحب أفقي وتمارين فتح الصدر في بداية الجلسة." });
+    list.push({
+      areaAr: "أعلى الظهر والكتف الخلفي",
+      reasonAr: "تحسين استقامة الكتفين وتقليل انحناء الرقبة.",
+      actionAr: "أضف 3 جولات سحب أفقي وتمارين فتح الصدر في بداية الجلسة.",
+    });
   }
   if (needsAttention(byKey, ["pelvis", "trunk"])) {
     const pregnant = femaleStage === "pregnant";
     list.push({
       areaAr: pregnant ? "ثبات الحوض والتنفس العميق" : "عضلات الجذع والأرداف",
       reasonAr: "تثبيت الحوض وحماية أسفل الظهر أثناء الحركة اليومية.",
-      actionAr: pregnant ? "ركّز على تمارين ثبات الحوض اللطيفة والتنفس البطني دون ضغط على البطن." : "فعّل تمارين البلانك وجسر الأرداف 3 مرات أسبوعياً.",
+      actionAr: pregnant
+        ? "ركّز على تمارين ثبات الحوض اللطيفة والتنفس البطني دون ضغط على البطن."
+        : "فعّل تمارين البلانك وجسر الأرداف 3 مرات أسبوعياً.",
     });
   }
   if (needsAttention(byKey, ["knees"])) {
-    list.push({ areaAr: "ثبات الركبة والورك الجانبي", reasonAr: "تحسين محاذاة الساقين ومنع ميلان الركبة للداخل.", actionAr: "أضف تمارين تفعيل الورك الجانبي قبل السكوات واللانجز." });
+    list.push({
+      areaAr: "ثبات الركبة والورك الجانبي",
+      reasonAr: "تحسين محاذاة الساقين ومنع ميلان الركبة للداخل.",
+      actionAr: "أضف تمارين تفعيل الورك الجانبي قبل السكوات واللانجز.",
+    });
   }
   if (list.length < MAX_PRIORITIES) {
     list.push({
-      areaAr: gender === "female" ? "تناسق الجزء السفلي وشدّ القوام" : "بناء الإطار العلوي وتوازن القوة",
+      areaAr:
+        gender === "female" ? "تناسق الجزء السفلي وشدّ القوام" : "بناء الإطار العلوي وتوازن القوة",
       reasonAr: "تعزيز التناسق العضلي العام ورفع معدل الحرق اليومي.",
       actionAr: "التزم بإيقاع 3-1-1 مع تدرّج أسبوعي في الجولات.",
     });
@@ -281,13 +320,17 @@ export function analyzeBodyAssessment(params: {
   const { metrics: frontMetrics, ratio } = buildFrontMetrics(params.frontLandmarks);
   const metrics = [...frontMetrics, ...buildSideMetrics(params.sideLandmarks ?? null)];
   const overallScore = scoreMetrics(metrics);
-  const postureGradeAr = overallScore >= EXCELLENT_SCORE
-    ? "تناسق قوامي ممتاز"
-    : overallScore >= GOOD_SCORE ? "تناسق جيد مع فرص تحسين محددة" : "يحتاج برنامجاً تصحيحياً قبل رفع الأوزان";
+  const postureGradeAr =
+    overallScore >= EXCELLENT_SCORE
+      ? "تناسق قوامي ممتاز"
+      : overallScore >= GOOD_SCORE
+        ? "تناسق جيد مع فرص تحسين محددة"
+        : "يحتاج برنامجاً تصحيحياً قبل رفع الأوزان";
   const targetRatio = gender === "female" ? FEMALE_BALANCE_RATIO : MALE_V_RATIO;
-  const bodyShapeNoteAr = ratio >= targetRatio
-    ? `نسبة الكتفين إلى الورك (${String(ratio)}) تعكس إطاراً علوياً متناسقاً — حافظ على توازن الجزء السفلي والجذع.`
-    : `نسبة الكتفين إلى الورك (${String(ratio)}) تشير لفرصة رائعة لتعزيز شدّ وتقوية الجزء العلوي والكتفين لإبراز التناسق.`;
+  const bodyShapeNoteAr =
+    ratio >= targetRatio
+      ? `نسبة الكتفين إلى الورك (${String(ratio)}) تعكس إطاراً علوياً متناسقاً — حافظ على توازن الجزء السفلي والجذع.`
+      : `نسبة الكتفين إلى الورك (${String(ratio)}) تشير لفرصة رائعة لتعزيز شدّ وتقوية الجزء العلوي والكتفين لإبراز التناسق.`;
   const musclePriorities = buildMusclePriorities(metrics, gender, femaleStage);
 
   return {

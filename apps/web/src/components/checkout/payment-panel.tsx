@@ -20,7 +20,13 @@ function PayOrderForm({ view }: PaymentPanelProps) {
     <form action={payOrder} className={styles.actions}>
       <input type="hidden" name="token" value={view.token} />
       <input type="hidden" name="locale" value={view.locale} />
-      <button type="submit" name="method" value="moyasar" className={buttonClass("primary", true)} data-testid="pay-now">
+      <button
+        type="submit"
+        name="method"
+        value="moyasar"
+        className={buttonClass("primary", true)}
+        data-testid="pay-now"
+      >
         <Icon name="lock" />
         <span>{view.payLabel}</span>
         <Icon name="arrow" />

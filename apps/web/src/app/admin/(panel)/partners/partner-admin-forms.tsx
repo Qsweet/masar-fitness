@@ -38,7 +38,13 @@ function PartnerFields() {
         </label>
         <label className={styles.field}>
           <span>المعرّف الإنجليزي (slug)</span>
-          <input name="slug" dir="ltr" required className={styles.input} placeholder="calo-riyadh" />
+          <input
+            name="slug"
+            dir="ltr"
+            required
+            className={styles.input}
+            placeholder="calo-riyadh"
+          />
         </label>
       </div>
       <div className={styles.fieldsRow}>
@@ -61,11 +67,25 @@ function PartnerFields() {
       <div className={styles.fieldsRow}>
         <label className={styles.field}>
           <span>رمز دخول بوابة الشريك (PIN)</span>
-          <input name="portalPin" dir="ltr" className={styles.input} placeholder="482910" autoComplete="off" />
+          <input
+            name="portalPin"
+            dir="ltr"
+            className={styles.input}
+            placeholder="482910"
+            autoComplete="off"
+          />
         </label>
         <label className={styles.field}>
           <span>نسبة العمولة (bps — 500 = 5%)</span>
-          <input name="commissionBps" type="number" dir="ltr" min={0} max={10000} defaultValue={0} className={styles.input} />
+          <input
+            name="commissionBps"
+            type="number"
+            dir="ltr"
+            min={0}
+            max={10000}
+            defaultValue={0}
+            className={styles.input}
+          />
         </label>
       </div>
     </>
@@ -91,7 +111,8 @@ export function CreatePartnerForm() {
     <form className={styles.card} onSubmit={onSubmit}>
       <h2 className={styles.cardTitle}>1. إضافة شريك سعودي جديد</h2>
       <p className={styles.meta}>
-        أضف مطعمًا صحيًا أو متجر مكملات أو عيادة استشفاء، مع رمز PIN اختياري لتسجيل دخوله في `/partner`.
+        أضف مطعمًا صحيًا أو متجر مكملات أو عيادة استشفاء، مع رمز PIN اختياري لتسجيل دخوله في
+        `/partner`.
       </p>
       <PartnerFields />
       <button type="submit" disabled={pending} className={styles.submitBtn}>
@@ -122,7 +143,12 @@ function OfferIdentityFields({ partners }: { readonly partners: readonly Partner
       <div className={styles.fieldsRow}>
         <label className={styles.field}>
           <span>عنوان العرض (عربي)</span>
-          <input name="titleAr" required className={styles.input} placeholder="خصم 25% على الوجبات اليومية" />
+          <input
+            name="titleAr"
+            required
+            className={styles.input}
+            placeholder="خصم 25% على الوجبات اليومية"
+          />
         </label>
         <label className={styles.field}>
           <span>شارة الميزة</span>
@@ -131,7 +157,12 @@ function OfferIdentityFields({ partners }: { readonly partners: readonly Partner
       </div>
       <label className={styles.field}>
         <span>وصف مختصر</span>
-        <input name="subtitleAr" required className={styles.input} placeholder="صالح لجميع فروع الرياض بمسح QR عند الكاشير." />
+        <input
+          name="subtitleAr"
+          required
+          className={styles.input}
+          placeholder="صالح لجميع فروع الرياض بمسح QR عند الكاشير."
+        />
       </label>
     </>
   );
@@ -209,7 +240,11 @@ export function CreateOfferForm({ partners }: { readonly partners: readonly Part
       </p>
       <OfferIdentityFields partners={partners} />
       <OfferRuleFields />
-      <button type="submit" disabled={pending || partners.length === 0} className={styles.submitBtn}>
+      <button
+        type="submit"
+        disabled={pending || partners.length === 0}
+        className={styles.submitBtn}
+      >
         {pending ? "جارٍ النشر..." : "نشر العرض في المتجر"}
       </button>
       <FeedbackBanner feedback={feedback} />

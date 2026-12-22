@@ -20,17 +20,14 @@
   padding: 1.35rem 1.4rem;
   border-radius: 1.45rem;
   border: 1px solid rgb(28 229 166 / 36%);
-  background:
-    radial-gradient(circle at 85% 0%, rgb(28 229 166 / 14%) 0%, transparent 50%),
-    #0b0d12;
+  background: radial-gradient(circle at 85% 0%, rgb(28 229 166 / 14%) 0%, transparent 50%), #0b0d12;
   box-shadow: 0 24px 64px rgb(0 0 0 / 65%);
 }
 
 .modal[data-gender="female"] {
   border-color: rgb(232 168 124 / 42%);
   background:
-    radial-gradient(circle at 85% 0%, rgb(232 168 124 / 16%) 0%, transparent 50%),
-    #0c0b10;
+    radial-gradient(circle at 85% 0%, rgb(232 168 124 / 16%) 0%, transparent 50%), #0c0b10;
 }
 
 .topRow {

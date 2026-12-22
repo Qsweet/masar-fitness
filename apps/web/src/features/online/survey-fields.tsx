@@ -60,12 +60,7 @@ export function SurveyField({ question, answer, food }: SurveyFieldProps) {
     return (
       <label className="ys-time-field">
         <span>{title}</span>
-        <input
-          type="time"
-          name={stageAnswerName(question)}
-          required
-          defaultValue={initialTime}
-        />
+        <input type="time" name={stageAnswerName(question)} required defaultValue={initialTime} />
       </label>
     );
   }

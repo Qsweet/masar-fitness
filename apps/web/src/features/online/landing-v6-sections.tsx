@@ -84,7 +84,9 @@ export function GoalsSelectorSection({
   return (
     <section id="goals" aria-labelledby="goals-title">
       <div className={styles.sectionHead}>
-        <h2 id="goals-title" className={styles.sectionTitle}>اختر هدفك وابدأ الآن</h2>
+        <h2 id="goals-title" className={styles.sectionTitle}>
+          اختر هدفك وابدأ الآن
+        </h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
       </div>
       <div className={styles.goalsGrid} style={{ marginTop: "1.25rem" }}>
@@ -120,7 +122,9 @@ export function WhyYallaStartSection({
   return (
     <section id="features" aria-labelledby="why-title">
       <div className={styles.sectionHead}>
-        <h2 id="why-title" className={styles.sectionTitle}>{section.title}</h2>
+        <h2 id="why-title" className={styles.sectionTitle}>
+          {section.title}
+        </h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
         <p className={styles.sectionSub}>{section.subtitle}</p>
       </div>
@@ -155,7 +159,9 @@ export function HowItWorksDarkBanner({
         <ol className={styles.stepsRow}>
           {section.steps.map((step, idx) => (
             <li key={step.title} className={styles.stepItem}>
-              <span className={styles.stepNum} aria-hidden="true">{String(idx + 1)}</span>
+              <span className={styles.stepNum} aria-hidden="true">
+                {String(idx + 1)}
+              </span>
               <h3>{step.title}</h3>
               <p>{step.desc}</p>
             </li>
@@ -178,17 +184,22 @@ export function HowItWorksDarkBanner({
 export function SuggestedWorkoutsSection({ offerHref }: { readonly offerHref: string }) {
   const [activeCat, setActiveCat] = useState<WorkoutCategory>("all");
   const visibleWorkouts =
-    activeCat === "all"
-      ? SAMPLE_WORKOUTS
-      : SAMPLE_WORKOUTS.filter((w) => w.category === activeCat);
+    activeCat === "all" ? SAMPLE_WORKOUTS : SAMPLE_WORKOUTS.filter((w) => w.category === activeCat);
 
   return (
     <section id="workouts" aria-labelledby="workouts-title">
       <div className={styles.sectionHead}>
-        <h2 id="workouts-title" className={styles.sectionTitle}>تمارينك المقترحة</h2>
+        <h2 id="workouts-title" className={styles.sectionTitle}>
+          تمارينك المقترحة
+        </h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
       </div>
-      <div className={styles.filterPills} style={{ marginTop: "1rem" }} role="tablist" aria-label="تصنيفات التمارين">
+      <div
+        className={styles.filterPills}
+        style={{ marginTop: "1rem" }}
+        role="tablist"
+        aria-label="تصنيفات التمارين"
+      >
         {WORKOUT_FILTERS.map((f) => (
           <button
             key={f.id}
@@ -209,7 +220,9 @@ export function SuggestedWorkoutsSection({ offerHref }: { readonly offerHref: st
           <article key={w.id} className={styles.workoutCard}>
             <div className={styles.workoutThumb}>
               <Image src={w.image} alt={w.title} width={480} height={300} />
-              <span className={styles.playCircle} aria-hidden="true">▶</span>
+              <span className={styles.playCircle} aria-hidden="true">
+                ▶
+              </span>
             </div>
             <div className={styles.workoutBody}>
               <h3>{w.title}</h3>

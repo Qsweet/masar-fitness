@@ -37,14 +37,18 @@ function ProgressStatsStrip({
     <div className={styles.statsGrid}>
       <div className={styles.statCard}>
         <span className={styles.statLabel}>الجلسات المكتملة</span>
-        <strong className={styles.statVal} dir="ltr">{completed} / {totalSessions}</strong>
+        <strong className={styles.statVal} dir="ltr">
+          {completed} / {totalSessions}
+        </strong>
         <div className={styles.miniTrack} aria-hidden="true">
           <span className={styles.miniFill} style={{ width: `${String(pct)}%` }} />
         </div>
       </div>
       <div className={styles.statCard}>
         <span className={styles.statLabel}>{isF ? "يومكِ في الرحلة" : "يومك في الرحلة"}</span>
-        <strong className={styles.statVal}>اليوم {currentDay} من {totalDays}</strong>
+        <strong className={styles.statVal}>
+          اليوم {currentDay} من {totalDays}
+        </strong>
         <span className={styles.statSub}>متبقي {Math.max(0, totalDays - currentDay)} يومًا</span>
       </div>
       <div className={styles.statCard}>
@@ -53,7 +57,11 @@ function ProgressStatsStrip({
           {recentKg !== undefined ? `${String(recentKg)} kg` : "—"}
         </strong>
         <span className={styles.statSub}>
-          {recentKg !== undefined ? "محدّث في سجلك" : isF ? "سجّلي أول قياس اليوم" : "سجّل أول قياس اليوم"}
+          {recentKg !== undefined
+            ? "محدّث في سجلك"
+            : isF
+              ? "سجّلي أول قياس اليوم"
+              : "سجّل أول قياس اليوم"}
         </span>
       </div>
       <div className={styles.statCard}>
@@ -71,13 +79,7 @@ function ProgressStatsStrip({
   );
 }
 
-function SessionsRoadmap({
-  portal,
-  isF,
-}: {
-  readonly portal: Portal;
-  readonly isF: boolean;
-}) {
+function SessionsRoadmap({ portal, isF }: { readonly portal: Portal; readonly isF: boolean }) {
   const doneKeys = new Set(
     portal.activity.filter((a) => a.completedAt !== null).map((a) => a.activityKey),
   );
@@ -89,7 +91,9 @@ function SessionsRoadmap({
         <div>
           <h2 className={styles.sectionTitle}>خريطة جلساتك التدريبية</h2>
           <p className={styles.sectionSub}>
-            {isF ? "تابعي إنجازكِ جلسة بجلسة للوصول إلى ذروة التحوّل" : "تابع إنجازك جلسة بجلسة للوصول إلى ذروة التحوّل"}
+            {isF
+              ? "تابعي إنجازكِ جلسة بجلسة للوصول إلى ذروة التحوّل"
+              : "تابع إنجازك جلسة بجلسة للوصول إلى ذروة التحوّل"}
           </p>
         </div>
       </div>
@@ -104,10 +108,14 @@ function SessionsRoadmap({
                 isDone ? styles.sessionDone : isStarted ? styles.sessionActive : styles.sessionIdle
               }
             >
-              <span className={styles.sessionIndex} dir="ltr">{idx + 1}</span>
+              <span className={styles.sessionIndex} dir="ltr">
+                {idx + 1}
+              </span>
               <div className={styles.sessionCopy}>
                 <strong>{session.title}</strong>
-                <span>{session.minutes} {t.minute}</span>
+                <span>
+                  {session.minutes} {t.minute}
+                </span>
               </div>
               <span className={styles.sessionStatus}>
                 {isDone ? "مكتملة ✓" : isStarted ? "قيد التمرين" : "قادمة"}
@@ -209,7 +217,9 @@ function LuxuryWeightForm({
 function resolveWeightChange(rows: readonly WeightPoint[]): number | null {
   const firstKg = rows[0]?.kg;
   const recentKg = rows.at(-1)?.kg;
-  return firstKg !== undefined && recentKg !== undefined && rows.length >= 2 ? recentKg - firstKg : null;
+  return firstKg !== undefined && recentKg !== undefined && rows.length >= 2
+    ? recentKg - firstKg
+    : null;
 }
 
 function computeProgressSummary(portal: Portal, rows: readonly WeightPoint[]) {
@@ -260,7 +270,11 @@ export async function ProgressCockpit({ portal }: { readonly portal: Portal }) {
       {rows.length >= 2 && <WeightTrendChart points={rows} />}
       <div id="measurements" className={styles.bottomGrid}>
         <WeightHistoryPanel rows={rows} isF={s.isF} />
-        <LuxuryWeightForm hasHistory={rows.length > 0} isF={s.isF} defaultWeight={s.defaultWeight} />
+        <LuxuryWeightForm
+          hasHistory={rows.length > 0}
+          isF={s.isF}
+          defaultWeight={s.defaultWeight}
+        />
       </div>
     </div>
   );

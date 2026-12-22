@@ -174,7 +174,13 @@ function CashierForm({
           ? "امسح رمز QR من جوال عضو مسار أو أدخل رمز القسيمة وسجّل قيمة الفاتورة لتحديث مبيعاتك."
           : "Scan or enter the member QR voucher code and record the bill total."}
       </p>
-      <CashierFields code={code} bill={bill} isArabic={isArabic} onCode={setCode} onBill={setBill} />
+      <CashierFields
+        code={code}
+        bill={bill}
+        isArabic={isArabic}
+        onCode={setCode}
+        onBill={setBill}
+      />
       <button type="submit" disabled={pending} className={styles.submitBtn}>
         {cashierButtonLabel(pending, isArabic)}
       </button>

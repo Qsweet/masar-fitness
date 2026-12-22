@@ -57,7 +57,12 @@ function buildDepthAndTorsoChecks(
   buf: ActiveRepBuffer,
 ): readonly FormCheckItem[] {
   const inverted = ex.invertedDirection === true;
-  const depthStatus = evaluateStatus(buf.extremeAngleDeg, ex.idealDepthDeg, ex.warnDepthDeg, inverted);
+  const depthStatus = evaluateStatus(
+    buf.extremeAngleDeg,
+    ex.idealDepthDeg,
+    ex.warnDepthDeg,
+    inverted,
+  );
   const torsoStatus = evaluateStatus(
     buf.maxTorsoLeanDeg,
     ex.maxTorsoLeanDeg,
@@ -109,7 +114,12 @@ function buildTempoAndSpeedChecks(
     ex.maxSymmetryTiltDeg + SYMMETRY_WARN_MARGIN,
     false,
   );
-  const speedStatus = evaluateStatus(speedDropPctVsRep1, FATIGUE_WARN_PCT - 1, FATIGUE_FAULT_PCT - 1, false);
+  const speedStatus = evaluateStatus(
+    speedDropPctVsRep1,
+    FATIGUE_WARN_PCT - 1,
+    FATIGUE_FAULT_PCT - 1,
+    false,
+  );
   return [
     {
       key: "tempo",
@@ -130,10 +140,12 @@ function buildTempoAndSpeedChecks(
     {
       key: "velocity",
       labelAr: "ثبات السرعة والإرهاق",
-      valueAr: repNumber === 1 ? `${String(peakSpeedMs)} م/ث` : `تراجع ${String(speedDropPctVsRep1)}%`,
+      valueAr:
+        repNumber === 1 ? `${String(peakSpeedMs)} م/ث` : `تراجع ${String(speedDropPctVsRep1)}%`,
       standardAr: `تراجع < ${String(FATIGUE_WARN_PCT)}%`,
       status: speedStatus,
-      tipAr: "انخفاض السرعة يتجاوز 15% — خذ راحة 90 ثانية قبل الجولة التالية للحفاظ على جودة التقنية.",
+      tipAr:
+        "انخفاض السرعة يتجاوز 15% — خذ راحة 90 ثانية قبل الجولة التالية للحفاظ على جودة التقنية.",
     },
   ];
 }
@@ -159,7 +171,14 @@ export function gradeRep(
       : 0;
   const checks = [
     ...buildDepthAndTorsoChecks(exercise, buf),
-    ...buildTempoAndSpeedChecks(exercise, repNumber, buf, descentSec, peakSpeedMs, speedDropPctVsRep1),
+    ...buildTempoAndSpeedChecks(
+      exercise,
+      repNumber,
+      buf,
+      descentSec,
+      peakSpeedMs,
+      speedDropPctVsRep1,
+    ),
   ];
 
   let score = SCORE_MAX;
@@ -183,7 +202,11 @@ export function gradeRep(
   };
 }
 
-function summarizeReportNarrative(exerciseNameAr: string, totalReps: number, averageScore: number): string {
+function summarizeReportNarrative(
+  exerciseNameAr: string,
+  totalReps: number,
+  averageScore: number,
+): string {
   if (totalReps === 0) {
     return "لم يتم رصد تكرارات مكتملة بعد — تأكد من ظهور الجسم بالكامل وتنفيذ تكرار واحد على الأقل بمدى كامل.";
   }
@@ -265,7 +288,10 @@ function defaultTips(totalReps: number): readonly string[] {
 export function finalizeFormScan(session: FormScanSessionState): FormScanReport {
   const durationSec =
     session.firstTimestampMs !== null && session.lastTimestampMs !== null
-      ? Math.max(MIN_DURATION_SEC, round1((session.lastTimestampMs - session.firstTimestampMs) / MS_PER_SEC))
+      ? Math.max(
+          MIN_DURATION_SEC,
+          round1((session.lastTimestampMs - session.firstTimestampMs) / MS_PER_SEC),
+        )
       : 0;
   const totalReps = session.reps.length;
   const averageScore =

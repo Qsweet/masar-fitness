@@ -12,9 +12,7 @@
   padding: clamp(1.4rem, 3vw, 2.2rem);
   border: 1px solid var(--yellow-line);
   border-radius: var(--radius-xl);
-  background:
-    radial-gradient(circle at 85% 10%, var(--yellow-glow), transparent 55%),
-    var(--card);
+  background: radial-gradient(circle at 85% 10%, var(--yellow-glow), transparent 55%), var(--card);
   box-shadow: var(--shadow-md);
 }
 
@@ -70,8 +68,7 @@
   border: 1px solid rgb(16 185 129 / 45%);
   border-radius: var(--radius-lg);
   background:
-    radial-gradient(circle at 88% 12%, rgb(16 185 129 / 16%), transparent 55%),
-    var(--surface-panel);
+    radial-gradient(circle at 88% 12%, rgb(16 185 129 / 16%), transparent 55%), var(--surface-panel);
 }
 
 .passCode {

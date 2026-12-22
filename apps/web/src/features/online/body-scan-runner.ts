@@ -10,7 +10,11 @@ import {
   type OnlineGender,
   type PosePoint,
 } from "@masar/domain";
-import { createArabicVoiceDirector, saveBodyAssessmentLocally, type ArabicVoiceDirector } from "./body-scan-voice";
+import {
+  createArabicVoiceDirector,
+  saveBodyAssessmentLocally,
+  type ArabicVoiceDirector,
+} from "./body-scan-voice";
 import { saveBodyScanAction } from "@/server/online/scan-actions";
 import {
   createPoseDetector,
@@ -59,7 +63,9 @@ export function stopBodyScanRuntime(rt: BodyScanRuntime, video: HTMLVideoElement
     rt.raf = null;
   }
   rt.voice?.stop();
-  rt.stream?.getTracks().forEach((t) => { t.stop(); });
+  rt.stream?.getTracks().forEach((t) => {
+    t.stop();
+  });
   rt.stream = null;
   if (video) {
     video.pause();
@@ -118,17 +124,20 @@ export function commitCurrentBodyView(
   return true;
 }
 
-function processBodyTick(params: {
-  rt: BodyScanRuntime;
-  video: HTMLVideoElement;
-  canvas: HTMLCanvasElement;
-  detector: PoseDetectorHandle;
-  mirrored: boolean;
-  accentRgb: string;
-  gender: OnlineGender;
-  femaleStage: FemaleStage;
-  cb: BodyScanLoopCallbacks;
-}, now: number): boolean {
+function processBodyTick(
+  params: {
+    rt: BodyScanRuntime;
+    video: HTMLVideoElement;
+    canvas: HTMLCanvasElement;
+    detector: PoseDetectorHandle;
+    mirrored: boolean;
+    accentRgb: string;
+    gender: OnlineGender;
+    femaleStage: FemaleStage;
+    cb: BodyScanLoopCallbacks;
+  },
+  now: number,
+): boolean {
   const { rt, video, canvas, detector, cb } = params;
   const monoTs = Math.max(now, rt.lastTs + 1);
   rt.lastTs = monoTs;
@@ -198,7 +207,10 @@ export async function startBodyScanCamera(params: {
 }): Promise<void> {
   params.rt.voice = createArabicVoiceDirector(params.isVoiceOn, params.gender);
   params.rt.voice.unlock();
-  const stream = await openCameraStream({ deviceId: params.deviceId, facingMode: params.facingMode });
+  const stream = await openCameraStream({
+    deviceId: params.deviceId,
+    facingMode: params.facingMode,
+  });
   params.rt.stream = stream;
   const found = await listVideoInputDevices();
   params.onDevices(found, stream.getVideoTracks()[0]?.getSettings().deviceId);

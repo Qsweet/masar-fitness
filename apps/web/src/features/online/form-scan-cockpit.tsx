@@ -127,8 +127,22 @@ function useCockpitConfig() {
   const [devices, setDevices] = useState<VideoInputDevice[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   return {
-    exerciseId, setExerciseId, mode, setMode, facingMode, setFacingMode,
-    mirrored, setMirrored, voiceOn, setVoiceOn, ghostOn, setGhostOn, devices, setDevices, selectedDeviceId, setSelectedDeviceId,
+    exerciseId,
+    setExerciseId,
+    mode,
+    setMode,
+    facingMode,
+    setFacingMode,
+    mirrored,
+    setMirrored,
+    voiceOn,
+    setVoiceOn,
+    ghostOn,
+    setGhostOn,
+    devices,
+    setDevices,
+    selectedDeviceId,
+    setSelectedDeviceId,
   };
 }
 
@@ -153,16 +167,25 @@ function CockpitToolbar({
       ghostOn={cfg.ghostOn}
       devices={cfg.devices}
       selectedDeviceId={cfg.selectedDeviceId}
-      onStartCamera={() => { void engine.startLiveCamera(); }}
+      onStartCamera={() => {
+        void engine.startLiveCamera();
+      }}
       onFinishCamera={engine.finishLiveScan}
-      onToggleGhost={() => { cfg.setGhostOn((v) => !v); }}
+      onToggleGhost={() => {
+        cfg.setGhostOn((v) => !v);
+      }}
       onToggleVoice={() => {
         const next = !cfg.voiceOn;
         cfg.setVoiceOn(next);
         if (next) {
           const preview = createArabicVoiceDirector(() => true, gender);
           preview.unlock();
-          preview.speak(gender === "female" ? "صوت المدرب الذكي مفعّل، جاهزين يا بطلة" : "صوت المدرب الذكي مفعّل، جاهزين يا بطل", true);
+          preview.speak(
+            gender === "female"
+              ? "صوت المدرب الذكي مفعّل، جاهزين يا بطلة"
+              : "صوت المدرب الذكي مفعّل، جاهزين يا بطل",
+            true,
+          );
         }
       }}
       onSwitchFacing={() => {
@@ -172,12 +195,16 @@ function CockpitToolbar({
         cfg.setSelectedDeviceId("");
         if (engine.cameraActive) void engine.startLiveCamera("", next);
       }}
-      onToggleMirror={() => { cfg.setMirrored((v) => !v); }}
+      onToggleMirror={() => {
+        cfg.setMirrored((v) => !v);
+      }}
       onSelectDevice={(id) => {
         cfg.setSelectedDeviceId(id);
         if (engine.cameraActive) void engine.startLiveCamera(id, cfg.facingMode);
       }}
-      onPickVideoFile={(file) => { void engine.handleVideoFile(file); }}
+      onPickVideoFile={(file) => {
+        void engine.handleVideoFile(file);
+      }}
     />
   );
 }
@@ -192,7 +219,13 @@ function ApplyRepsBar({
   if (!onApplyReps || reps <= 0) return null;
   return (
     <div className={styles.toolbar}>
-      <button type="button" className="mo-primary" onClick={() => { onApplyReps(reps); }}>
+      <button
+        type="button"
+        className="mo-primary"
+        onClick={() => {
+          onApplyReps(reps);
+        }}
+      >
         اعتماد {reps} تكرار في جولتي الآن ←
       </button>
     </div>
@@ -200,7 +233,11 @@ function ApplyRepsBar({
 }
 
 export function FormScanCockpit({
-  gender = "male", femaleStage = "standard", heightCm, compact = false, onApplyReps,
+  gender = "male",
+  femaleStage = "standard",
+  heightCm,
+  compact = false,
+  onApplyReps,
 }: {
   readonly gender?: OnlineGender;
   readonly femaleStage?: FemaleStage;
@@ -214,10 +251,22 @@ export function FormScanCockpit({
   const activeExercise = getFormExerciseSpec(cfg.exerciseId);
   const accentRgb = accentRgbForGender(gender);
   const engine = useFormScanEngine({
-    videoRef, canvasRef, exerciseId: cfg.exerciseId, heightCm, gender, femaleStage,
-    voiceOn: cfg.voiceOn, ghostOn: cfg.ghostOn, facingMode: cfg.facingMode, mirrored: cfg.mirrored,
-    selectedDeviceId: cfg.selectedDeviceId, accentRgb,
-    onDevices: (found, activeId) => { cfg.setDevices(found); if (activeId) cfg.setSelectedDeviceId(activeId); },
+    videoRef,
+    canvasRef,
+    exerciseId: cfg.exerciseId,
+    heightCm,
+    gender,
+    femaleStage,
+    voiceOn: cfg.voiceOn,
+    ghostOn: cfg.ghostOn,
+    facingMode: cfg.facingMode,
+    mirrored: cfg.mirrored,
+    selectedDeviceId: cfg.selectedDeviceId,
+    accentRgb,
+    onDevices: (found, activeId) => {
+      cfg.setDevices(found);
+      if (activeId) cfg.setSelectedDeviceId(activeId);
+    },
   });
   const isRunning = engine.cameraActive || engine.analyzingUpload;
   const isMirrored = cfg.mode === "camera" && cfg.facingMode === "user" && cfg.mirrored;
@@ -225,21 +274,56 @@ export function FormScanCockpit({
   return (
     <div className={styles.shell} style={{ "--mo-accent-rgb": accentRgb } as CSSProperties}>
       <FormScanHero
-        compact={compact} exerciseId={cfg.exerciseId} activeExercise={activeExercise}
-        femaleStage={femaleStage} mode={cfg.mode}
-        onSelectExercise={(id) => { engine.stopAll(); cfg.setExerciseId(id); engine.resetResults(); }}
-        onSelectMode={(next) => { engine.stopAll(); cfg.setMode(next); }}
+        compact={compact}
+        exerciseId={cfg.exerciseId}
+        activeExercise={activeExercise}
+        femaleStage={femaleStage}
+        mode={cfg.mode}
+        onSelectExercise={(id) => {
+          engine.stopAll();
+          cfg.setExerciseId(id);
+          engine.resetResults();
+        }}
+        onSelectMode={(next) => {
+          engine.stopAll();
+          cfg.setMode(next);
+        }}
       />
       <div className={styles.stageGrid}>
         <ViewportShell
-          feedback={<ScanFeedbackBars cueAr={engine.telemetry.cueAr} phase={engine.telemetry.phase} analyzingUpload={engine.analyzingUpload} uploadProgress={engine.uploadProgress} errorMsg={engine.errorMsg} />}
+          feedback={
+            <ScanFeedbackBars
+              cueAr={engine.telemetry.cueAr}
+              phase={engine.telemetry.phase}
+              analyzingUpload={engine.analyzingUpload}
+              uploadProgress={engine.uploadProgress}
+              errorMsg={engine.errorMsg}
+            />
+          }
           toolbar={<CockpitToolbar cfg={cfg} engine={engine} gender={gender} />}
         >
-          <video ref={videoRef} playsInline muted className={styles.video} data-mirrored={isMirrored ? "true" : "false"} />
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            className={styles.video}
+            data-mirrored={isMirrored ? "true" : "false"}
+          />
           <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
-          {!isRunning && <IdleStageOverlay engineLoading={engine.engineLoading} mode={cfg.mode} exerciseNameAr={activeExercise.nameAr} />}
+          {!isRunning && (
+            <IdleStageOverlay
+              engineLoading={engine.engineLoading}
+              mode={cfg.mode}
+              exerciseNameAr={activeExercise.nameAr}
+            />
+          )}
         </ViewportShell>
-        <TelemetryHud activeExercise={activeExercise} isRunning={isRunning} telemetry={engine.telemetry} completedReps={engine.completedReps} />
+        <TelemetryHud
+          activeExercise={activeExercise}
+          isRunning={isRunning}
+          telemetry={engine.telemetry}
+          completedReps={engine.completedReps}
+        />
       </div>
       <ApplyRepsBar reps={engine.telemetry.repsCompleted} onApplyReps={onApplyReps} />
       {engine.report && <FormScanReportView report={engine.report} onReset={engine.resetResults} />}

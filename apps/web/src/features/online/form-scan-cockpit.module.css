@@ -106,7 +106,9 @@
   background: var(--surface-panel);
   color: var(--white);
   cursor: pointer;
-  transition: border-color 160ms ease, background 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
 }
 
 .exercisePill:hover {
@@ -115,7 +117,11 @@
 
 .exercisePill[data-active="true"] {
   border-color: var(--yellow);
-  background: linear-gradient(145deg, var(--yellow-soft), rgba(var(--mo-accent-rgb, 245, 197, 24), 0.06));
+  background: linear-gradient(
+    145deg,
+    var(--yellow-soft),
+    rgba(var(--mo-accent-rgb, 245, 197, 24), 0.06)
+  );
   box-shadow: 0 0 0 1px var(--yellow-line);
 }
 
@@ -220,7 +226,11 @@
   border-radius: var(--radius);
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 40%, rgba(var(--mo-accent-rgb, 245, 197, 24), 0.12), transparent 62%),
+    radial-gradient(
+      circle at 50% 40%,
+      rgba(var(--mo-accent-rgb, 245, 197, 24), 0.12),
+      transparent 62%
+    ),
     #07070a;
 }
 
@@ -914,7 +924,9 @@
   background: var(--card);
   color: var(--white);
   cursor: pointer;
-  transition: border-color 160ms ease, background 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
 }
 
 .hubTab strong {

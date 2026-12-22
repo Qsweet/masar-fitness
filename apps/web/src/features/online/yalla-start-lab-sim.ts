@@ -152,7 +152,9 @@ export const DEFAULT_DAYS = DAYS_FOUR;
 const BASE_STRENGTH_SCORE = 100;
 const BASE_RECOVERY_SCORE = 62;
 
-export function getGoalsForGender(gender: OnlineGender): Readonly<Record<OnlineGoalId, SimGoalView>> {
+export function getGoalsForGender(
+  gender: OnlineGender,
+): Readonly<Record<OnlineGoalId, SimGoalView>> {
   return gender === "female" ? FEMALE_GOALS : MALE_GOALS;
 }
 
@@ -255,7 +257,12 @@ export function computeSimProjection(input: SimInput): SimProjection {
   const downward = !prenatal && input.goalId === "fat_loss";
 
   const checkpoints: readonly SimCheckpoint[] = STAGE_SPECS.map((spec) => {
-    const { metricText, deltaText } = formatMetric(input, spec, nutrition.expectedDeltaKg, prenatal);
+    const { metricText, deltaText } = formatMetric(
+      input,
+      spec,
+      nutrition.expectedDeltaKg,
+      prenatal,
+    );
     return {
       index: spec.index,
       day: spec.day,
@@ -273,7 +280,12 @@ export function computeSimProjection(input: SimInput): SimProjection {
   });
 
   const endMetric = checkpoints[checkpoints.length - 1]?.metricText ?? "";
-  const { headline, badge } = resolveHeadline(input, nutrition.expectedDeltaKg, endMetric, prenatal);
+  const { headline, badge } = resolveHeadline(
+    input,
+    nutrition.expectedDeltaKg,
+    endMetric,
+    prenatal,
+  );
   const pathD = downward
     ? "M 336 24 C 284 28, 258 34, 236 38 C 192 46, 166 52, 132 58 C 90 66, 58 71, 28 74"
     : "M 336 74 C 284 68, 258 62, 236 58 C 192 48, 166 43, 132 38 C 90 30, 58 25, 28 22";

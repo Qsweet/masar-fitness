@@ -41,12 +41,18 @@ function VipMembershipCard({
         <div className={styles.vipTop}>
           <span className={styles.vipBrand}>YALLA START · VIP PASS</span>
           <span className={styles.vipLive}>
-            {isFrozen ? "مجمّد مؤقتاً ⏸" : daysRemaining !== null ? `متبقي ${String(daysRemaining)} يوماً ✓` : "اشتراك نشط ✓"}
+            {isFrozen
+              ? "مجمّد مؤقتاً ⏸"
+              : daysRemaining !== null
+                ? `متبقي ${String(daysRemaining)} يوماً ✓`
+                : "اشتراك نشط ✓"}
           </span>
         </div>
         <div className={styles.vipMetaRow}>
           <span>{expiryText ? `${t.expires} ${expiryText}` : "اشتراك نشط"}</span>
-          <span dir="ltr" className={styles.vipRef}>{reference}</span>
+          <span dir="ltr" className={styles.vipRef}>
+            {reference}
+          </span>
         </div>
         <p className="mo-meta">{invoiceText}</p>
       </div>
@@ -70,7 +76,10 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
   const { enrollment } = portal;
   const invoice = await readEnrollmentInvoice(enrollment.orderId);
   const expiryText = enrollment.expiresAt
-    ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { dateStyle: "long", timeZone: "Asia/Riyadh" }).format(enrollment.expiresAt)
+    ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+        dateStyle: "long",
+        timeZone: "Asia/Riyadh",
+      }).format(enrollment.expiresAt)
     : "";
   const invoiceText = preview
     ? t.invoiceDemo
@@ -88,15 +97,28 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
         <p>{sanitizeProgramName(enrollment.item.nameAr)}</p>
       </header>
       <div className="mo-grid">
-        <VipMembershipCard expiryText={expiryText} daysRemaining={daysRemaining} isFrozen={portal.meta.freezeRequest?.status === "active"} reference={enrollment.order.reference} invoiceText={invoiceText} renewHref={renewHref} />
-        <AccountAfterSales freeze={portal.meta.freezeRequest} feedback={portal.meta.npsFeedback} reference={enrollment.order.reference} />
+        <VipMembershipCard
+          expiryText={expiryText}
+          daysRemaining={daysRemaining}
+          isFrozen={portal.meta.freezeRequest?.status === "active"}
+          reference={enrollment.order.reference}
+          invoiceText={invoiceText}
+          renewHref={renewHref}
+        />
+        <AccountAfterSales
+          freeze={portal.meta.freezeRequest}
+          feedback={portal.meta.npsFeedback}
+          reference={enrollment.order.reference}
+        />
         <Card title="تخصيص هويتك ووضعك الشخصي">
           <AccountProfileEditor meta={portal.meta} />
         </Card>
         <ReminderCard time={enrollment.reminderTime} />
         <Card title={t.survey}>
           <div className={styles.actionRow}>
-            <Link className="mo-secondary" href="/online/survey">{t.edit}</Link>
+            <Link className="mo-secondary" href="/online/survey">
+              {t.edit}
+            </Link>
             <form action={signOut}>
               <button className="mo-secondary">{t.signOut}</button>
             </form>
@@ -104,7 +126,8 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
           <details className="mo-terms">
             <summary>{t.deleteProfile}</summary>
             <p className="mo-meta">
-              تنبيه: سيؤدي هذا الإجراء إلى حذف إجابات الاستبيان وسجل القياسات والتمارين والجاهزية والترطيب وطلبات المدرب نهائيًا ولا يمكن التراجع عنه.
+              تنبيه: سيؤدي هذا الإجراء إلى حذف إجابات الاستبيان وسجل القياسات والتمارين والجاهزية
+              والترطيب وطلبات المدرب نهائيًا ولا يمكن التراجع عنه.
             </p>
             <form className="mo-form" action={eraseProfile}>
               <label className="mo-tick">

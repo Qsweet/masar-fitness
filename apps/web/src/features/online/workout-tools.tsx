@@ -88,10 +88,7 @@ function LoggedSetsList({ sets }: { readonly sets: readonly LoggedSetSummary[] }
   return (
     <ul className={styles.loggedList}>
       {sets.map((row) => (
-        <li
-          key={`${String(row.blockIndex)}-${String(row.setNumber)}`}
-          className={styles.loggedRow}
-        >
+        <li key={`${String(row.blockIndex)}-${String(row.setNumber)}`} className={styles.loggedRow}>
           <span>جولة {row.setNumber}</span>
           <span dir="ltr">
             {row.reps} reps · {row.weightTenths / TENTHS_PER_KG} kg · RPE {row.rpe}
@@ -206,8 +203,12 @@ function WeightAndRepsSteppers({
         valueText={String(reps)}
         minusLabel="-1"
         plusLabel="+1"
-        onMinus={() => { onReps((r) => Math.max(1, r - 1)); }}
-        onPlus={() => { onReps((r) => Math.min(MAX_REPS, r + 1)); }}
+        onMinus={() => {
+          onReps((r) => Math.max(1, r - 1));
+        }}
+        onPlus={() => {
+          onReps((r) => Math.min(MAX_REPS, r + 1));
+        }}
       />
     </div>
   );
@@ -221,7 +222,11 @@ function formatSetLabel(nextSet: number, reps: number, fromCamera: boolean): str
 }
 
 export function SetLogger({
-  activityKey, loggedSets, blockTitles = [], syncedReps, onSetSaved,
+  activityKey,
+  loggedSets,
+  blockTitles = [],
+  syncedReps,
+  onSetSaved,
 }: {
   readonly activityKey: string;
   readonly loggedSets: readonly LoggedSetSummary[];
@@ -247,25 +252,45 @@ export function SetLogger({
 
   function handleSave(): void {
     const optimisticRow: LoggedSetSummary = {
-      blockIndex: selectedBlock, setNumber: nextSet, reps, weightTenths: Math.round(weightKg * TENTHS_PER_KG), rpe,
+      blockIndex: selectedBlock,
+      setNumber: nextSet,
+      reps,
+      weightTenths: Math.round(weightKg * TENTHS_PER_KG),
+      rpe,
     };
     setSets((prev) => [...prev, optimisticRow]);
     onSetSaved?.();
     startTransition(async () => {
       const res = await logWorkoutSetInstantAction({
-        activityKey, blockIndex: selectedBlock, setNumber: nextSet, reps, weightKg, rpe,
+        activityKey,
+        blockIndex: selectedBlock,
+        setNumber: nextSet,
+        reps,
+        weightKg,
+        rpe,
       });
       if (!res.ok) {
-        setSets((prev) => prev.filter((item) => !(item.blockIndex === selectedBlock && item.setNumber === nextSet)));
+        setSets((prev) =>
+          prev.filter((item) => !(item.blockIndex === selectedBlock && item.setNumber === nextSet)),
+        );
       }
     });
   }
 
   return (
     <div className={styles.loggerCard}>
-      <BlockPicker blockTitles={blockTitles} selectedBlock={selectedBlock} onSelect={setSelectedBlock} />
+      <BlockPicker
+        blockTitles={blockTitles}
+        selectedBlock={selectedBlock}
+        onSelect={setSelectedBlock}
+      />
       <p className={styles.muscleLabel}>{formatSetLabel(nextSet, reps, appliedSyncSeq > 0)}</p>
-      <WeightAndRepsSteppers weightKg={weightKg} reps={reps} onWeight={setWeightKg} onReps={setReps} />
+      <WeightAndRepsSteppers
+        weightKg={weightKg}
+        reps={reps}
+        onWeight={setWeightKg}
+        onReps={setReps}
+      />
       <RpeSelector rpe={rpe} onSelect={setRpe} />
       <button type="button" className="mo-primary" disabled={pending} onClick={handleSave}>
         {pending ? "جارٍ الحفظ..." : `حفظ الجولة ${String(nextSet)} وبدء الراحة`}

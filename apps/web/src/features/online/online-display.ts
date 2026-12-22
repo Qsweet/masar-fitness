@@ -72,11 +72,12 @@ export const ACTIVITY_OPTIONS: readonly { readonly id: DailyActivity; readonly l
   { id: "active", label: "عمل نشط" },
 ];
 
-export const FEMALE_STAGE_OPTIONS: readonly { readonly id: FemaleStage; readonly label: string }[] = [
-  { id: "standard", label: "غير حامل" },
-  { id: "pregnant", label: "حامل (وضع آمن)" },
-  { id: "postpartum_nursing", label: "بعد الولادة / مرضعة" },
-];
+export const FEMALE_STAGE_OPTIONS: readonly { readonly id: FemaleStage; readonly label: string }[] =
+  [
+    { id: "standard", label: "غير حامل" },
+    { id: "pregnant", label: "حامل (وضع آمن)" },
+    { id: "postpartum_nursing", label: "بعد الولادة / مرضعة" },
+  ];
 
 export const AGE_LABELS: Readonly<Record<AgeBracket, string>> = {
   "18_30": "18–30 سنة",

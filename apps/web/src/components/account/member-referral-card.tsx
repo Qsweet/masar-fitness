@@ -20,7 +20,11 @@ export function MemberReferralCard({
   rewardNote = "شارك رابطك الخاص مع صديقك — يحصل على تجربة مخصّصة، ويُضاف لك رصيد مكافآت + 7 أيام إضافية فور اشتراكه.",
 }: MemberReferralCardProps) {
   const [copied, setCopied] = useState(false);
-  const cleanRef = referenceCode.replace(/[^A-Za-z0-9]/g, "").slice(-CODE_SLICE).toUpperCase() || "VIP27";
+  const cleanRef =
+    referenceCode
+      .replace(/[^A-Za-z0-9]/g, "")
+      .slice(-CODE_SLICE)
+      .toUpperCase() || "VIP27";
   const sharePath = `${targetPath}?ref=${cleanRef}`;
 
   const handleCopy = () => {

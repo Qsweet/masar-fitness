@@ -129,7 +129,11 @@ export default async function CustomerPage(props: PageProps<"/admin/sales/custom
         }
         main={
           <>
-            <CustomerWalletCard customerId={customer.id} wallet={wallet} canCredit={canCreditWallet} />
+            <CustomerWalletCard
+              customerId={customer.id}
+              wallet={wallet}
+              canCredit={canCreditWallet}
+            />
             <CustomerOrders orders={orders} sales={sales} now={now} timezone={customer.timeZone} />
             <CustomerMemberships customer={customer} sales={sales} />
             <CustomerAssessments customer={customer} sales={sales} />

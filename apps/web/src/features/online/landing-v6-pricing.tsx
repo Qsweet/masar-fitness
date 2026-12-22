@@ -107,7 +107,9 @@ function buildFallbackTiers(props: PricingProps) {
       name: "الباقة المتكاملة",
       sub: "الحل الأمثل لأغلب الأهداف (شاملة كل المزايا)",
       price: props.priceLabel,
-      period: props.perDayLabel ? `· ${props.perDayLabel} يومياً` : `/ ${String(props.accessDays)} يوماً`,
+      period: props.perDayLabel
+        ? `· ${props.perDayLabel} يومياً`
+        : `/ ${String(props.accessDays)} يوماً`,
       featured: true,
       cta: props.preview
         ? "جرّب الاشتراك التجريبي ←"
@@ -134,20 +136,33 @@ function buildFallbackTiers(props: PricingProps) {
 export function PricingTiersSection(props: PricingProps) {
   const hasMultipleDbTiers = (props.catalogTiers?.length ?? 0) >= 2;
   const tiers = hasMultipleDbTiers
-    ? buildDbTiers(props.catalogTiers ?? [], props.preview, props.isF, props.querySuffix, props.cmsPricing)
+    ? buildDbTiers(
+        props.catalogTiers ?? [],
+        props.preview,
+        props.isF,
+        props.querySuffix,
+        props.cmsPricing,
+      )
     : buildFallbackTiers(props);
 
   return (
     <section id="subscribe" aria-labelledby="pricing-title">
       <div className={styles.sectionHead}>
-        <h2 id="pricing-title" className={styles.sectionTitle}>{props.cmsPricing.title}</h2>
+        <h2 id="pricing-title" className={styles.sectionTitle}>
+          {props.cmsPricing.title}
+        </h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
         <p className={styles.sectionSub}>{props.cmsPricing.subtitle}</p>
       </div>
       <div className={styles.pricingGrid} style={{ marginTop: "1.6rem" }}>
         {tiers.map((tier) => (
-          <article key={tier.id} className={cx(styles.tierCard, tier.featured && styles.tierFeatured)}>
-            {tier.featured && <span className={styles.popularBadge}>{props.cmsPricing.popularBadge}</span>}
+          <article
+            key={tier.id}
+            className={cx(styles.tierCard, tier.featured && styles.tierFeatured)}
+          >
+            {tier.featured && (
+              <span className={styles.popularBadge}>{props.cmsPricing.popularBadge}</span>
+            )}
             <div className={styles.tierHead}>
               <h3>{tier.name}</h3>
               <p>{tier.sub}</p>

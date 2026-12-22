@@ -61,7 +61,11 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
         offerHref: `/online/program/${entry.version.product.slug}`,
       };
     });
-  const labels = landingPriceLabels(offer.quote.total.amountMinor, offer.quote.total.currency, offer.accessDays);
+  const labels = landingPriceLabels(
+    offer.quote.total.amountMinor,
+    offer.quote.total.currency,
+    offer.accessDays,
+  );
   return (
     <ProgramLanding
       name={sanitizeProgramName(offer.version.product.nameAr)}
@@ -83,7 +87,11 @@ const STEP_ONE = 1;
 const STEP_TWO = 2;
 const STEP_THREE = 3;
 
-function OnlineCheckoutStepper({ activeStep }: { readonly activeStep: typeof STEP_TWO | typeof STEP_THREE }) {
+function OnlineCheckoutStepper({
+  activeStep,
+}: {
+  readonly activeStep: typeof STEP_TWO | typeof STEP_THREE;
+}) {
   const steps = [
     { num: STEP_ONE, label: "اختيار الباقة" },
     { num: STEP_TWO, label: "بياناتك والدفع" },
@@ -106,7 +114,15 @@ function OnlineCheckoutStepper({ activeStep }: { readonly activeStep: typeof STE
   );
 }
 
-export async function Offer({ slug, preview, search = {} }: { slug: string; preview: boolean; search?: SearchRecord }) {
+export async function Offer({
+  slug,
+  preview,
+  search = {},
+}: {
+  slug: string;
+  preview: boolean;
+  search?: SearchRecord;
+}) {
   const [offer, preset] = await Promise.all([onlineOffer(slug), resolveCheckoutPreset(search)]);
   if (!offer) notFound();
   const { version, quote, termsVersion, accessDays, program } = offer;
@@ -125,12 +141,16 @@ export async function Offer({ slug, preview, search = {} }: { slug: string; prev
             {program.sessions.map((session) => (
               <li key={session.key}>
                 <strong>{session.title}</strong>
-                <span>{session.minutes} {t.minute}</span>
+                <span>
+                  {session.minutes} {t.minute}
+                </span>
               </li>
             ))}
           </ul>
           <ul className="mo-pills">
-            <li>{accessDays} {t.days}</li>
+            <li>
+              {accessDays} {t.days}
+            </li>
             <li>{preset.gender === "female" ? "مخصّص للنساء" : "مخصّص للرجال"}</li>
             <li>{t.gear}</li>
           </ul>
@@ -145,7 +165,14 @@ export async function Offer({ slug, preview, search = {} }: { slug: string; prev
             <p>{program.terms}</p>
           </details>
           {onlineSalesOpen() ? (
-            <OfferCheckoutForm slug={slug} versionId={offer.versionId} termsVersion={termsVersion} amountMinor={quote.total.amountMinor} preview={preview} preset={preset} />
+            <OfferCheckoutForm
+              slug={slug}
+              versionId={offer.versionId}
+              termsVersion={termsVersion}
+              amountMinor={quote.total.amountMinor}
+              preview={preview}
+              preset={preset}
+            />
           ) : (
             <p>{t.soldOut}</p>
           )}
@@ -187,7 +214,9 @@ function ThankYouLaunchpad({
   return (
     <Card>
       <div className="mo-celebrate" role="status" aria-live="polite">
-        <span className="mo-celebrate-icon" aria-hidden="true">✓</span>
+        <span className="mo-celebrate-icon" aria-hidden="true">
+          ✓
+        </span>
         <div>
           <h1>{t.accepted}</h1>
           <p>{programName}</p>
@@ -196,7 +225,9 @@ function ThankYouLaunchpad({
       <div className="mo-receipt-row">
         <div>
           <span>رقم الطلب</span>
-          <strong className="mo-reference" dir="ltr">{reference}</strong>
+          <strong className="mo-reference" dir="ltr">
+            {reference}
+          </strong>
         </div>
         <div>
           <span>المبلغ المدفوع</span>
@@ -238,9 +269,7 @@ export async function Payment({ preview, status }: { preview: boolean; status: b
           <div className="mo-price">
             <strong>{totalLabel}</strong>
           </div>
-          <p className="mo-meta">
-            جاري تأكيد عملية الدفع — يستغرق التحقق ثوانٍ معدودة فقط.
-          </p>
+          <p className="mo-meta">جاري تأكيد عملية الدفع — يستغرق التحقق ثوانٍ معدودة فقط.</p>
           <PayActions preview={preview} />
           {!status && (
             <Link className="mo-link" href="/online/status">
@@ -271,17 +300,31 @@ function PayActions({ preview }: { preview: boolean }) {
   if (preview) {
     return (
       <form className="mo-form" action={settlePreview}>
-        <button className="mo-primary" name="outcome" value="paid">{t.completePayment}</button>
-        <button className="mo-secondary" name="outcome" value="failed">{t.failPayment}</button>
+        <button className="mo-primary" name="outcome" value="paid">
+          {t.completePayment}
+        </button>
+        <button className="mo-secondary" name="outcome" value="failed">
+          {t.failPayment}
+        </button>
       </form>
     );
   }
   const bnpl = bnplAvailability(process.env);
   return (
     <form className="mo-form" action={startOnlinePayment}>
-      <button className="mo-primary" name="method" value="moyasar">{t.goProvider} (مدى / Apple Pay / Visa)</button>
-      {bnpl.tabby && <button className="mo-secondary" name="method" value="tabby">قسّطها على 4 دفعات عبر تابي (Tabby)</button>}
-      {bnpl.tamara && <button className="mo-secondary" name="method" value="tamara">قسّطها على 4 دفعات عبر تمارا (Tamara)</button>}
+      <button className="mo-primary" name="method" value="moyasar">
+        {t.goProvider} (مدى / Apple Pay / Visa)
+      </button>
+      {bnpl.tabby && (
+        <button className="mo-secondary" name="method" value="tabby">
+          قسّطها على 4 دفعات عبر تابي (Tabby)
+        </button>
+      )}
+      {bnpl.tamara && (
+        <button className="mo-secondary" name="method" value="tamara">
+          قسّطها على 4 دفعات عبر تمارا (Tamara)
+        </button>
+      )}
       <PaymentBrandLogos showTabby={bnpl.tabby} showTamara={bnpl.tamara} />
     </form>
   );

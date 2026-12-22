@@ -158,9 +158,14 @@ export function runUploadLoop(params: {
       const mediaTs = Math.max(video.currentTime * MS_PER_SEC, runtime.lastFrameTs + 1);
       runtime.lastFrameTs = mediaTs;
       const detected = detector.detectForVideo(video, mediaTs);
-      drawPoseOverlay(canvas, video, detected?.landmarks ?? null, { mirrored: false, accentRgb: params.accentRgb });
+      drawPoseOverlay(canvas, video, detected?.landmarks ?? null, {
+        mirrored: false,
+        accentRgb: params.accentRgb,
+      });
       if (detected) {
-        params.onFrame(processFormFrame(s, mediaTs, detected.landmarks, detected.worldLandmarks), [...s.reps]);
+        params.onFrame(processFormFrame(s, mediaTs, detected.landmarks, detected.worldLandmarks), [
+          ...s.reps,
+        ]);
       }
       const pct = Math.round((video.currentTime / params.duration) * PERCENT_MAX);
       params.onProgress(Math.min(PERCENT_IN_PROGRESS_MAX, pct));
@@ -193,7 +198,10 @@ export async function startCameraSession(params: {
   params.runtime.voice = createArabicVoiceDirector(params.isVoiceOn, params.gender);
   params.runtime.voice.unlock();
   // 1. افتح الكاميرا أولاً ليظهر البث الحي فوراً للمشترك
-  const stream = await openCameraStream({ deviceId: params.deviceId, facingMode: params.facingMode });
+  const stream = await openCameraStream({
+    deviceId: params.deviceId,
+    facingMode: params.facingMode,
+  });
   params.runtime.stream = stream;
   const found = await listVideoInputDevices();
   params.onDevices(found, stream.getVideoTracks()[0]?.getSettings().deviceId);

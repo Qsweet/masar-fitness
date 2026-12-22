@@ -89,7 +89,13 @@ export async function logWorkoutSetInstantAction(
   const reps = parseBoundedNumber(String(input.reps), 1, MAX_REPS);
   const weightKg = parseBoundedNumber(String(input.weightKg), 0, MAX_WEIGHT_TENTHS / TENTHS_PER_KG);
   const rpe = parseBoundedNumber(String(input.rpe), 1, MAX_RPE);
-  if (blockIndex === null || setNumber === null || reps === null || weightKg === null || rpe === null) {
+  if (
+    blockIndex === null ||
+    setNumber === null ||
+    reps === null ||
+    weightKg === null ||
+    rpe === null
+  ) {
     return { ok: false, set: null };
   }
   const bIdx = Math.round(blockIndex);
@@ -119,7 +125,10 @@ export async function logWorkoutSetInstantAction(
   });
   revalidatePath("/online/workout");
   revalidatePath("/online/today");
-  return { ok: true, set: { blockIndex: bIdx, setNumber: sNum, reps: rVal, weightTenths: wTenths, rpe: rpeVal } };
+  return {
+    ok: true,
+    set: { blockIndex: bIdx, setNumber: sNum, reps: rVal, weightTenths: wTenths, rpe: rpeVal },
+  };
 }
 
 /**

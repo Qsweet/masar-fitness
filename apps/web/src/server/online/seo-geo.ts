@@ -5,7 +5,10 @@ import { DEFAULT_YALLA_CMS, type YallaCmsConfig } from "./cms";
 
 const PUBLIC_INDEXABLE_SCREENS = new Set(["store", "program"]);
 const MAX_PUBLIC_FAQS = 4;
-function resolveYallaCanonical(origin: string): { readonly baseOrigin: string; readonly canonicalUrl: string } {
+function resolveYallaCanonical(origin: string): {
+  readonly baseOrigin: string;
+  readonly canonicalUrl: string;
+} {
   const normalized = origin.replace(/\/+$/, "");
   const standalone = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
   if (standalone) {

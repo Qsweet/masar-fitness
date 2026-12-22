@@ -86,7 +86,11 @@ function parsePartnerForm(
   const slug = readField(formData, "slug").toLowerCase();
   const nameAr = readField(formData, "nameAr");
   const category = readField(formData, "category");
-  if (!SLUG_PATTERN.test(slug) || nameAr.length < MIN_LABEL_LEN || !isOneOf(PARTNER_CATEGORIES, category)) {
+  if (
+    !SLUG_PATTERN.test(slug) ||
+    nameAr.length < MIN_LABEL_LEN ||
+    !isOneOf(PARTNER_CATEGORIES, category)
+  ) {
     return null;
   }
   return {

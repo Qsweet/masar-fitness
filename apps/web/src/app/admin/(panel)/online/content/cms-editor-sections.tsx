@@ -43,7 +43,12 @@ export function HeroCmsSection({ cms }: { readonly cms: YallaCmsConfig }) {
         </label>
         <label className={styles.field}>
           صورة الهيرو (نساء)
-          <input name="hero_img_female" dir="ltr" defaultValue={cms.hero.heroImageFemale} required />
+          <input
+            name="hero_img_female"
+            dir="ltr"
+            defaultValue={cms.hero.heroImageFemale}
+            required
+          />
         </label>
         <label className={styles.field}>
           نسبة الجاهزية في البطاقة الزجاجية
@@ -92,7 +97,12 @@ export function WhyAndHowCmsSection({ cms }: { readonly cms: YallaCmsConfig }) {
           </label>
           <label className={styles.field}>
             مسار صورة الهولوجرام
-            <input name="how_torso_img" dir="ltr" defaultValue={cms.howSection.torsoImage} required />
+            <input
+              name="how_torso_img"
+              dir="ltr"
+              defaultValue={cms.howSection.torsoImage}
+              required
+            />
           </label>
         </div>
         <div className={styles.grid3}>
@@ -135,22 +145,36 @@ export function PricingAndFaqCmsSection({ cms }: { readonly cms: YallaCmsConfig 
         <div className={styles.grid3}>
           <label className={styles.field}>
             مزايا الباقة 1 (سطر لكل ميزة)
-            <textarea name="tier1_features" defaultValue={cms.pricing.tier1Features.join("\n")} required />
+            <textarea
+              name="tier1_features"
+              defaultValue={cms.pricing.tier1Features.join("\n")}
+              required
+            />
           </label>
           <label className={styles.field}>
             مزايا الباقة 2 — الأكثر طلباً
-            <textarea name="tier2_features" defaultValue={cms.pricing.tier2Features.join("\n")} required />
+            <textarea
+              name="tier2_features"
+              defaultValue={cms.pricing.tier2Features.join("\n")}
+              required
+            />
           </label>
           <label className={styles.field}>
             مزايا الباقة 3 — المتقدمة
-            <textarea name="tier3_features" defaultValue={cms.pricing.tier3Features.join("\n")} required />
+            <textarea
+              name="tier3_features"
+              defaultValue={cms.pricing.tier3Features.join("\n")}
+              required
+            />
           </label>
         </div>
       </section>
 
       <section id="cms-faq" className={styles.card}>
         <div>
-          <h2 className={styles.cardTitle}>5. الأسئلة الشائعة (تتحدث تلقائياً في Google FAQ Schema)</h2>
+          <h2 className={styles.cardTitle}>
+            5. الأسئلة الشائعة (تتحدث تلقائياً في Google FAQ Schema)
+          </h2>
         </div>
         <div className={styles.grid2}>
           {cms.faqs.map((faq, idx) => (

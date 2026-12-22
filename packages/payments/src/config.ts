@@ -159,7 +159,9 @@ function activeConfig(
     return fakeConfig(env, base, problems);
   }
   const message =
-    mode === "live" ? "must be moyasar in live mode" : "must be moyasar or fake when payments are on";
+    mode === "live"
+      ? "must be moyasar in live mode"
+      : "must be moyasar or fake when payments are on";
   problems.push({ variable: "PAYMENTS_PROVIDER", message });
   return { mode: "off" };
 }

@@ -77,7 +77,9 @@ async function main() {
       ).map((c) => c.id);
 
       await tx.partnerRedemption.deleteMany({
-        where: { OR: [{ offer: { partnerId: { in: partnerIds } } }, { customerId: { in: customerIds } }] },
+        where: {
+          OR: [{ offer: { partnerId: { in: partnerIds } } }, { customerId: { in: customerIds } }],
+        },
       });
       await tx.partnerCodePool.deleteMany({ where: { offer: { partnerId: { in: partnerIds } } } });
       await tx.partnerOffer.deleteMany({ where: { partnerId: { in: partnerIds } } });

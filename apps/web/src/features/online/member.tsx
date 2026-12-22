@@ -29,8 +29,18 @@ function resolveMemberNutrition(portal: Portal) {
   });
 }
 
-export function Today({ portal, preview, weights, engagement, perks = [] }: {
-  portal: Portal; preview: boolean; weights: readonly number[]; engagement: EngagementSnapshot; perks?: readonly MemberPerkSpotlight[];
+export function Today({
+  portal,
+  preview,
+  weights,
+  engagement,
+  perks = [],
+}: {
+  portal: Portal;
+  preview: boolean;
+  weights: readonly number[];
+  engagement: EngagementSnapshot;
+  perks?: readonly MemberPerkSpotlight[];
 }) {
   const { active, activity } = portal;
   const nutrition = resolveMemberNutrition(portal);
@@ -39,9 +49,21 @@ export function Today({ portal, preview, weights, engagement, perks = [] }: {
   const isDayOne = completed === 0;
   return (
     <>
-      <BentoTodayDashboard weights={weights} nutrition={nutrition} portal={portal} engagement={engagement} started={started} completed={completed} />
+      <BentoTodayDashboard
+        weights={weights}
+        nutrition={nutrition}
+        portal={portal}
+        engagement={engagement}
+        started={started}
+        completed={completed}
+      />
       {!isDayOne && (
-        <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
+        <PerkSpotlightModal
+          gender={nutrition.gender}
+          perks={perks}
+          completedSessions={completed}
+          streakDays={engagement.gamification.streakDays}
+        />
       )}
       {preview && <p className="mo-meta">{t.demoWorkout}</p>}
     </>
@@ -86,7 +108,10 @@ function WorkoutPreviewStart({
   );
 }
 
-function WorkoutCompletedScreen({ completedCount, totalCount }: {
+function WorkoutCompletedScreen({
+  completedCount,
+  totalCount,
+}: {
   readonly completedCount: number;
   readonly totalCount: number;
 }) {
@@ -137,7 +162,9 @@ export function Workout({
   if (trainingNeedsReview(answers)) return <HealthReviewScreen />;
   if (!active) {
     const doneCount = activity.filter((row) => row.completedAt !== null).length;
-    return <WorkoutCompletedScreen completedCount={doneCount} totalCount={program.sessions.length} />;
+    return (
+      <WorkoutCompletedScreen completedCount={doneCount} totalCount={program.sessions.length} />
+    );
   }
   if (!activity.some((row) => row.activityKey === active.key)) {
     const isFirstSession = activity.every((row) => row.completedAt === null);
@@ -238,7 +265,9 @@ function TrainingPlan({ answers, days }: { answers: Portal["answers"]; days: str
               {typeof answers.training === "string" && <li>الوقت المفضّل: {answers.training}</li>}
             </ul>
           ) : (
-            <p className="mo-meta">اختر أيام التمرين المفضّلة من الاستبيان لجدولة أسبوعك تلقائيًا.</p>
+            <p className="mo-meta">
+              اختر أيام التمرين المفضّلة من الاستبيان لجدولة أسبوعك تلقائيًا.
+            </p>
           )}
           <div className="mo-actions">
             <Link className="mo-primary" href="/online/workout">

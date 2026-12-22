@@ -212,8 +212,14 @@ function CorrectiveWarmupBanner({ priorityAr }: { readonly priorityAr: string })
   return (
     <div className={styles.smartCamBar} role="region" aria-label="إحماء تصحيحي مخصص">
       <div className={styles.smartCamCopy}>
-        <span className={styles.smartCamBadge}><Icon name="spark" /><span>إحماء تصحيحي مخصص لك (3 دقائق) · بناءً على تقييم قوامك</span></span>
-        <p className={styles.smartCamSub}>أولويتك المرصودة: <strong>{priorityAr}</strong> — ابدأ بجولتين تفعيل خفيفتين (10 تكرارات بتحكم بطيء) قبل الدخول للتمرين الأساسي.</p>
+        <span className={styles.smartCamBadge}>
+          <Icon name="spark" />
+          <span>إحماء تصحيحي مخصص لك (3 دقائق) · بناءً على تقييم قوامك</span>
+        </span>
+        <p className={styles.smartCamSub}>
+          أولويتك المرصودة: <strong>{priorityAr}</strong> — ابدأ بجولتين تفعيل خفيفتين (10 تكرارات
+          بتحكم بطيء) قبل الدخول للتمرين الأساسي.
+        </p>
       </div>
     </div>
   );
@@ -228,17 +234,31 @@ interface WorkoutPlayerProps {
   readonly gender?: OnlineGender | undefined;
   readonly femaleStage?: FemaleStage | undefined;
   readonly posturePriority?: string | undefined;
-  readonly customBio?: Pick<SessionBiomechanics, "primaryMuscles" | "secondaryMuscles" | "prescription" | "defaultRestSeconds" | "cues"> | undefined;
+  readonly customBio?:
+    | Pick<
+        SessionBiomechanics,
+        "primaryMuscles" | "secondaryMuscles" | "prescription" | "defaultRestSeconds" | "cues"
+      >
+    | undefined;
 }
 
 export function WorkoutPlayer({
-  title, activityKey, loggedSets, blockTitles, imageUrl, customBio,
-  gender = "male", femaleStage = "standard", posturePriority,
+  title,
+  activityKey,
+  loggedSets,
+  blockTitles,
+  imageUrl,
+  customBio,
+  gender = "male",
+  femaleStage = "standard",
+  posturePriority,
 }: WorkoutPlayerProps) {
   const [activePhase, setActivePhase] = useState(2);
   const [restSignal, setRestSignal] = useState(0);
   const [smartCameraOn, setSmartCameraOn] = useState(false);
-  const [syncedReps, setSyncedReps] = useState<{ count: number; seq: number } | undefined>(undefined);
+  const [syncedReps, setSyncedReps] = useState<{ count: number; seq: number } | undefined>(
+    undefined,
+  );
   const baseBio = getSessionBiomechanics(activityKey);
   const bio: SessionBiomechanics = customBio === undefined ? baseBio : { ...baseBio, ...customBio };
 
@@ -252,15 +272,33 @@ export function WorkoutPlayer({
         </div>
       </header>
       {posturePriority && <CorrectiveWarmupBanner priorityAr={posturePriority} />}
-      <SmartCameraToggleBar enabled={smartCameraOn} onToggle={() => { setSmartCameraOn((v) => !v); }} />
+      <SmartCameraToggleBar
+        enabled={smartCameraOn}
+        onToggle={() => {
+          setSmartCameraOn((v) => !v);
+        }}
+      />
       {smartCameraOn && (
         <FormScanCockpit
-          gender={gender} femaleStage={femaleStage} compact
-          onApplyReps={(count) => { setSyncedReps((prev) => ({ count, seq: (prev?.seq ?? 0) + 1 })); setSmartCameraOn(false); }}
+          gender={gender}
+          femaleStage={femaleStage}
+          compact
+          onApplyReps={(count) => {
+            setSyncedReps((prev) => ({ count, seq: (prev?.seq ?? 0) + 1 }));
+            setSmartCameraOn(false);
+          }}
         />
       )}
       <div className={styles.toolsGrid}>
-        <SetLogger activityKey={activityKey} loggedSets={loggedSets} blockTitles={blockTitles ?? []} syncedReps={syncedReps} onSetSaved={() => { setRestSignal((n) => n + 1); }} />
+        <SetLogger
+          activityKey={activityKey}
+          loggedSets={loggedSets}
+          blockTitles={blockTitles ?? []}
+          syncedReps={syncedReps}
+          onSetSaved={() => {
+            setRestSignal((n) => n + 1);
+          }}
+        />
         <RestTimer defaultSeconds={bio.defaultRestSeconds} autoStartSignal={restSignal} />
       </div>
       <div className={styles.heroGrid}>

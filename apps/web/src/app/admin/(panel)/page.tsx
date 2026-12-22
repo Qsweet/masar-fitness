@@ -64,7 +64,11 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
       <OverviewHeader
         eyebrow={fill(overview.today, { date: formatDay(now, club.timezone) })}
         title={fill(overview.greeting, { name: staff.displayName })}
-        lead={<Suspense fallback={null}><LeadText {...section} hasOrders={hasOrders} /></Suspense>}
+        lead={
+          <Suspense fallback={null}>
+            <LeadText {...section} hasOrders={hasOrders} />
+          </Suspense>
+        }
       >
         <RangeControl
           range={range}
@@ -89,7 +93,9 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
         <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
           <KpiCards club={club} range={range} text={overview.kpis} />
         </Slot>
-      ) : <KpiStrip currency={club.currency} text={overview.kpis} />}
+      ) : (
+        <KpiStrip currency={club.currency} text={overview.kpis} />
+      )}
       {hasOrders ? <PeriodSections {...section} /> : null}
       <SidePanels {...section} />
     </>

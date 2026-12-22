@@ -143,7 +143,9 @@
   color: var(--mo-text);
   font-size: 0.85rem;
   font-weight: 600;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 .mo-account-pill:hover,
 .mo-account-pill[aria-current="page"] {
@@ -356,7 +358,10 @@
   font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
-  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
 }
 .mo .mo-link:hover {
   border-color: var(--mo-accent);
@@ -398,8 +403,7 @@
 .mo-card {
   background:
     radial-gradient(circle at 90% 0%, var(--mo-lift) 0%, transparent 48%),
-    linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1%)),
-    var(--mo-card);
+    linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1%)), var(--mo-card);
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: 1.45rem;
   padding: clamp(1.25rem, 3vw, 1.85rem);
@@ -802,8 +806,7 @@
   border: 1px solid var(--yellow-line);
   border-radius: 1rem;
   background:
-    radial-gradient(circle at 85% 15%, var(--yellow-glow), transparent 60%),
-    var(--mo-surface);
+    radial-gradient(circle at 85% 15%, var(--yellow-glow), transparent 60%), var(--mo-surface);
 }
 .mo-celebrate-icon {
   display: grid;
@@ -893,7 +896,9 @@
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--mo-muted);
-  transition: background-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
 .mo-sidebar-nav a:hover {
   background: var(--mo-surface);
@@ -994,7 +999,9 @@
   font-weight: 700;
   color: #334155;
   text-decoration: none;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .mo-landing .bs-nav a:hover {

@@ -30,8 +30,8 @@ function FreezeCard({ freeze }: { readonly freeze: FreezeRequestMeta | undefined
         <form action={toggleSubscriptionFreezeAction} className="mo-form">
           <input type="hidden" name="mode" value="freeze" />
           <p className="mo-meta">
-            مسافر أو مشغول هالأسبوع؟ جمّد اشتراكك بضغطة زر وارجع متى ما جهزت بدون ما يضيع عليك
-            يوم واحد.
+            مسافر أو مشغول هالأسبوع؟ جمّد اشتراكك بضغطة زر وارجع متى ما جهزت بدون ما يضيع عليك يوم
+            واحد.
           </p>
           <label>
             مدة التجميد المؤقت
@@ -66,9 +66,7 @@ function NpsCard({ feedback }: { readonly feedback: NpsFeedbackMeta | undefined 
         </p>
       ) : (
         <form action={submitNpsFeedbackAction} className="mo-form">
-          <p className="mo-meta">
-            من 1 إلى 10، كم احتمال توصي ببرنامج يلا ستارت لصديقك أو قريبك؟
-          </p>
+          <p className="mo-meta">من 1 إلى 10، كم احتمال توصي ببرنامج يلا ستارت لصديقك أو قريبك؟</p>
           <label>
             تقييمك السريع
             <select name="score" defaultValue="10" required>
@@ -81,11 +79,7 @@ function NpsCard({ feedback }: { readonly feedback: NpsFeedbackMeta | undefined 
           </label>
           <label>
             ملاحظة أو اقتراح لفريقنا (اختياري)
-            <input
-              name="noteAr"
-              maxLength={400}
-              placeholder="وش أكثر شي عجبك أو ودك نضيفه لك؟"
-            />
+            <input name="noteAr" maxLength={400} placeholder="وش أكثر شي عجبك أو ودك نضيفه لك؟" />
           </label>
           <div className={styles.actionRow}>
             <button className="mo-primary">إرسال التقييم</button>

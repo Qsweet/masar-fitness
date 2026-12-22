@@ -1,3 +1,4 @@
+import { previewShortcutsAllowed } from "@/server/preview-mode";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/page-intro";
@@ -43,7 +44,7 @@ export default async function PartnerPortalPage({ params }: PageProps<"/[locale]
         <PartnerPortal
           isArabic={isArabic}
           initialLiveData={initialLiveData}
-          isProduction={process.env.SITE_INDEXABLE === "true"}
+          isProduction={!previewShortcutsAllowed()}
         />
       </section>
     </PageShell>

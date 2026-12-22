@@ -1,3 +1,4 @@
+import { previewShortcutsAllowed } from "@/server/preview-mode";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MemberPortal } from "@/components/account/member-portal";
@@ -45,7 +46,8 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   if (!isLocale(locale)) {
     notFound();
   }
-  const isProduction = process.env.SITE_INDEXABLE === "true";
+  // اختصارات المعاينة (الحساب التجريبي) مغلقة افتراضيًا: غياب الفهرسة وحده لا يفتحها.
+  const isProduction = !previewShortcutsAllowed();
   const [{ dictionary, settings }, plans, initialMember] = await Promise.all([
     getSiteContent(locale),
     getMembershipPlans(),

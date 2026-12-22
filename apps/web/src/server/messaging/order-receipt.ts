@@ -1,5 +1,6 @@
 import "server-only";
 import { getDb } from "@/server/db";
+import { getEnv } from "@/server/env";
 import { sendCustomerMessage } from "./transport";
 
 const HALALA_PER_SAR = 100;
@@ -17,7 +18,7 @@ function receiptMessageText(input: {
   readonly locale: string;
 }): string {
   const isArabic = input.locale === "ar";
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://masaralabtal.com").replace(/\/$/, "");
+  const baseUrl = getEnv().SITE_URL;
   const link = `${baseUrl}/${isArabic ? "ar" : "en"}/checkout/orders/${input.publicToken}`;
   const total = formatSar(input.totalMinor, isArabic);
   if (isArabic) {

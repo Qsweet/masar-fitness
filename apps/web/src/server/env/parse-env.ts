@@ -15,7 +15,7 @@ function isSecureOrLoopback(siteUrl: string): boolean {
   return url.protocol === "https:" || LOOPBACK_HOSTS.has(url.hostname);
 }
 
-function isLoopback(siteUrl: string): boolean {
+export function isLoopback(siteUrl: string): boolean {
   return LOOPBACK_HOSTS.has(new URL(siteUrl).hostname);
 }
 

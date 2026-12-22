@@ -50,6 +50,9 @@ services:
       PAYMENTS_PUBLIC_SANDBOX: ${PAYMENTS_PUBLIC_SANDBOX:-}
       # لوحة التحكم مغلقة (404) ما لم يُكتب مفتاحها في deploy/.env على الخادم (docs/DEPLOYMENT.md)
       ADMIN_SECRET_KEY: ${ADMIN_SECRET_KEY:-}
+      # بوابة الرسائل: بدونها لا يصل رمز الدخول (OTP) ولا إيصال الطلب إلى العميل.
+      MESSAGING_WEBHOOK_URL: ${MESSAGING_WEBHOOK_URL:-}
+      MESSAGING_WEBHOOK_TOKEN: ${MESSAGING_WEBHOOK_TOKEN:-}
       # منظومة عَزْم الرقمي (/online): التفعيل والبيع والبريد ومفتاح التشفير (64 hex) ووضع المعاينة
       ONLINE_ENABLED: ${ONLINE_ENABLED:-}
       ONLINE_SALES_ENABLED: ${ONLINE_SALES_ENABLED:-}
@@ -63,6 +66,7 @@ services:
       # التقسيط السعودي الرسمي (تابي وتمارا)
       TABBY_SECRET_KEY: ${TABBY_SECRET_KEY:-}
       TABBY_MERCHANT_CODE: ${TABBY_MERCHANT_CODE:-}
+      TABBY_API_BASE: ${TABBY_API_BASE:-}
       TAMARA_API_TOKEN: ${TAMARA_API_TOKEN:-}
       TAMARA_NOTIFICATION_TOKEN: ${TAMARA_NOTIFICATION_TOKEN:-}
       TAMARA_SANDBOX: ${TAMARA_SANDBOX:-}

@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { CUSTOMER_OTP_MAX_ATTEMPTS, CUSTOMER_OTP_TTL_MINUTES } from "@masar/domain";
 import type { Db } from "../client";
+import { COMMERCE_TX_OPTIONS, type Tx } from "../commerce/transaction";
 
 const OTP_MIN = 100_000;
 const OTP_MAX = 1_000_000;
@@ -19,29 +20,93 @@ function digestsEqual(a: string, b: string): boolean {
   return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
 }
 
-/** يصدر رمز تحقق 6 أرقام ويحفظ بصمته فقط (`SHA-256`) بصلاحية 5 دقائق. */
-export async function issueCustomerOtpChallenge(
-  db: Db,
+export interface IssuedOtpChallenge {
+  readonly challengeId: string;
+  readonly code: string;
+  readonly expiresAt: Date;
+}
+
+async function createChallenge(
+  client: Db | Tx,
   clubId: string,
   phoneE164: string,
-  now: Date = new Date(),
-): Promise<{ readonly challengeId: string; readonly code: string; readonly expiresAt: Date }> {
+  now: Date,
+): Promise<IssuedOtpChallenge> {
   const code = String(randomInt(OTP_MIN, OTP_MAX));
   const expiresAt = new Date(now.getTime() + CUSTOMER_OTP_TTL_MINUTES * MS_PER_MINUTE);
-  const row = await db.customerOtpChallenge.create({
-    data: {
-      clubId,
-      phoneE164,
-      codeDigest: sha256Hex(code),
-      expiresAt,
-      createdAt: now,
-    },
+  const row = await client.customerOtpChallenge.create({
+    data: { clubId, phoneE164, codeDigest: sha256Hex(code), expiresAt, createdAt: now },
     select: { id: true },
   });
   return { challengeId: row.id, code, expiresAt };
 }
 
-/** يتحقق من رمز OTP بزمن ثابت مع حد 5 محاولات ويستهلك التحدي مرة واحدة فقط. */
+/** يصدر رمز تحقق 6 أرقام ويحفظ بصمته فقط (`SHA-256`) بصلاحية 5 دقائق. */
+export function issueCustomerOtpChallenge(
+  db: Db,
+  clubId: string,
+  phoneE164: string,
+  now: Date = new Date(),
+): Promise<IssuedOtpChallenge> {
+  return createChallenge(db, clubId, phoneE164, now);
+}
+
+/**
+ * يصدر رمزًا جديدًا إن لم يصدر للجوال رمز خلال `cooldownMs`، وإلا يرجع `null`.
+ * القفل الاستشاري على (النادي، الجوال) يسلسل الطلبات المتزامنة: فحص التهدئة والإنشاء في معاملة
+ * واحدة، فلا ينتج عن طلبات متوازية أكثر من رمز (ولا أكثر من رسالة) في النافذة الواحدة.
+ */
+export async function issueCustomerOtpChallengeAfterCooldown(
+  db: Db,
+  clubId: string,
+  phoneE164: string,
+  cooldownMs: number,
+  now: Date = new Date(),
+): Promise<IssuedOtpChallenge | null> {
+  return db.$transaction(async (tx) => {
+    const key = `customer_otp:${clubId}:${phoneE164}`;
+    // ‏`::text` لأن pg_advisory_xact_lock ترجع void، ومحوّل Prisma لا يقرأ عمود void
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 0))::text AS locked`;
+    const recent = await tx.customerOtpChallenge.findFirst({
+      where: { clubId, phoneE164, createdAt: { gt: new Date(now.getTime() - cooldownMs) } },
+      select: { id: true },
+    });
+    return recent === null ? createChallenge(tx, clubId, phoneE164, now) : null;
+  }, COMMERCE_TX_OPTIONS);
+}
+
+interface ReservedAttemptRow {
+  readonly id: string;
+  readonly code_digest: string;
+}
+
+/**
+ * يحجز محاولة على أحدث تحدٍّ حي بجملة واحدة شرطية: الصف يُقفل، وكل طلب متزامن يعيد فحص الشرط بعد
+ * انتظار القفل (READ COMMITTED)، فلا يتجاوز عدد الحجوزات الحد مهما تزامنت الطلبات.
+ */
+async function reserveAttempt(
+  db: Db,
+  clubId: string,
+  phoneE164: string,
+  now: Date,
+): Promise<ReservedAttemptRow | null> {
+  const rows = await db.$queryRaw<ReservedAttemptRow[]>`
+    UPDATE customer_otp_challenges SET attempts = attempts + 1
+    WHERE id = (
+        SELECT id FROM customer_otp_challenges
+        WHERE club_id = ${clubId}::uuid AND phone_e164 = ${phoneE164}
+          AND consumed_at IS NULL AND expires_at > ${now}
+        ORDER BY created_at DESC, id DESC LIMIT 1)
+      AND attempts < ${CUSTOMER_OTP_MAX_ATTEMPTS}
+      AND consumed_at IS NULL AND expires_at > ${now}
+    RETURNING id::text AS id, code_digest::text AS code_digest`;
+  return rows[0] ?? null;
+}
+
+/**
+ * يتحقق من رمز OTP: تُحجز المحاولة ذرّيًا أولًا (الصحيحة والخاطئة تُعدّان)، ثم تُقارن البصمة بزمن
+ * ثابت، ثم يُستهلك التحدي مرة واحدة فقط. بعد 5 محاولات يُرفض حتى الرمز الصحيح.
+ */
 export async function verifyCustomerOtpChallenge(
   db: Db,
   clubId: string,
@@ -49,23 +114,15 @@ export async function verifyCustomerOtpChallenge(
   code: string,
   now: Date = new Date(),
 ): Promise<boolean> {
-  const latest = await db.customerOtpChallenge.findFirst({
-    where: { clubId, phoneE164, consumedAt: null, expiresAt: { gt: now } },
-    orderBy: { createdAt: "desc" },
-  });
-  if (latest === null || latest.attempts >= CUSTOMER_OTP_MAX_ATTEMPTS) {
+  const reserved = await reserveAttempt(db, clubId, phoneE164, now);
+  if (reserved === null) {
     return false;
   }
-  const matched = digestsEqual(latest.codeDigest, sha256Hex(code.trim()));
-  if (!matched) {
-    await db.customerOtpChallenge.update({
-      where: { id: latest.id },
-      data: { attempts: { increment: 1 } },
-    });
+  if (!digestsEqual(reserved.code_digest, sha256Hex(code.trim()))) {
     return false;
   }
   const consumed = await db.customerOtpChallenge.updateMany({
-    where: { id: latest.id, consumedAt: null },
+    where: { id: reserved.id, consumedAt: null },
     data: { consumedAt: now },
   });
   return consumed.count === 1;

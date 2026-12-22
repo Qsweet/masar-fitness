@@ -71,34 +71,58 @@ password=$(cat deploy/lab/private/staging)
 [[ $password =~ ^[0-9a-f]{64}$ ]]
 export DATABASE_URL="postgresql://app_staging:$password@postgres:5432/masar_staging?options=-c%20default_transaction_read_only%3Don"
 unset password
+diagnose() {
+  docker inspect -f 'container={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "$cid" || true
+  # Only report known signatures. Never print application logs or the environment.
+  docker logs --tail 100 "$cid" 2>&1 | awk '
+    /Ready in/ {ready=1}
+    /Cannot find module|MODULE_NOT_FOUND|not found/ {missing=1}
+    /EACCES|Permission denied/ {permission=1}
+    /P100[012]|ECONNREFUSED|ENOTFOUND|EAI_AGAIN/ {connection=1}
+    /heap out of memory/ {heap=1}
+    END {printf "ready=%d missing=%d permission=%d connection=%d heap=%d\n",ready,missing,permission,connection,heap}
+  ' || true
+}
 function smoke() {
   stage="boot-$2"
   echo "Testing $2 on isolated lab network"
   cid=$(docker run -d --pull never --restart=no --network masar_lab_private \
     --cpus 0.65 --memory 768m --pids-limit 128 --cap-drop ALL --security-opt no-new-privileges:true \
-    --log-driver none -e DATABASE_URL -e SITE_URL=http://127.0.0.1:3000 -e SITE_INDEXABLE=false \
+    --log-driver local --log-opt max-size=1m --log-opt max-file=1 -e DATABASE_URL -e SITE_URL=http://127.0.0.1:3000 -e SITE_INDEXABLE=false \
     -e PAYMENTS_MODE=off -e CHECKOUT_ENABLED=false -e ONLINE_ENABLED=yes -e ONLINE_SALES_ENABLED=no \
-    -e TRACKING_TRANSPORT=fake -e DB_POOL_MAX=3 "$1" sh -c 'cd apps/web && exec pnpm exec next start --hostname 127.0.0.1 --port 3000')
-  docker exec -i "$cid" node --input-type=module - "$2" <<'JS'
+    -e TRACKING_TRANSPORT=fake -e DB_POOL_MAX=3 "$1" sh -c 'cd apps/web && exec node_modules/.bin/next start --hostname 127.0.0.1 --port 3000')
+  stage="probe-$2"
+  local rc
+  if docker exec -i "$cid" node --input-type=module - "$2" <<'JS'
 import {setTimeout as delay} from 'node:timers/promises';
 const base='http://127.0.0.1:3000';
 const version=process.argv[2];
-let ready=false;
+let ready=false, last='not listening';
 for(let n=0;n<45;n++){
   try {
     const h=await fetch(base+'/api/health',{signal:AbortSignal.timeout(3000)});
+    last='http='+h.status;
     const value=await h.json();
+    last+=' dbUp='+(value.db==='up')+' versionMatch='+(value.version===version);
     if(h.ok && value.version===version && value.db==='up'){ready=true;break}
   } catch {}
   await delay(1000);
 }
-if(!ready) throw Error('Image health or version mismatch');
+if(!ready) throw Error('Health failed '+last);
 for (const path of ['/ar','/en','/online']) {
   const r=await fetch(base+path,{signal:AbortSignal.timeout(15000)});
   if(!r.ok || new URL(r.url).origin!==base) throw Error(path+' status '+r.status);
   console.log(version,path,r.status);
 }
 JS
+  then
+    echo "Passed $2"
+  else
+    rc=$?
+    echo "Probe failed for $2 code=$rc" >&2
+    diagnose >&2
+    return "$rc"
+  fi
   cleanup
 }
 smoke "$image" "${candidate:0:7}"

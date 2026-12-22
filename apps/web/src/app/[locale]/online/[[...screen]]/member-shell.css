@@ -61,7 +61,18 @@
     background: linear-gradient(160deg, #34383b, #191b1d);
     padding: 0.65rem;
     display: block;
-    min-height: calc(100svh - 8rem);
+    align-self: stretch;
+    position: relative;
+    top: auto;
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar-nav {
+    position: sticky;
+    top: 1rem;
+  }
+  @media (max-height: 48rem) {
+    .mo-app-shell[data-screen="today"] .mo-sidebar-nav {
+      position: static;
+    }
   }
   .mo-app-shell[data-screen="today"] .mo-sidebar-brand {
     position: absolute;

@@ -10,10 +10,30 @@ interface MeasurementsProps {
   readonly portal: Portal;
   readonly weights: readonly number[];
 }
+function FirstMeasurement() {
+  return (
+    <section className={cx(styles.whiteCard, styles.measurements)}>
+      <h2 className={styles.cardTitle}>
+        <Icon name="tape" />
+        قياساتي
+      </h2>
+      <div className={styles.firstMeasurement}>
+        <Icon name="bars" />
+        <strong>ابدأ بأول قياس</strong>
+        <p>سجّل وزنك اليوم. بعد قياسين سيظهر هنا منحنى التغيّر.</p>
+      </div>
+      <Link href="/online/week#measurements" className={styles.softLinkBtn}>
+        تسجيل الوزن ←
+      </Link>
+    </section>
+  );
+}
+
 function Measurements({ portal, weights }: MeasurementsProps) {
   const pulse = portal.meta.lastRppgScan;
   const scan = portal.meta.bodyScanLatest ?? portal.meta.bodyScanBaseline;
   const weight = weights.at(-1) ?? portal.meta.initialWeightKg;
+  if (weight === undefined && !scan && !pulse) return <FirstMeasurement />;
   const change =
     weight !== undefined && weights[0] !== undefined && weights.length > 1
       ? (weight - weights[0]).toFixed(1)

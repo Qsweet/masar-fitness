@@ -1493,3 +1493,24 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.firstMeasurement {
+  margin-block: auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+  text-align: center;
+  background: linear-gradient(140deg, #fbfff3, #f8fafb);
+  padding: 0.85em;
+  border-radius: 1em;
+}
+.firstMeasurement svg {
+  width: 2em;
+  height: 2em;
+  color: var(--grass);
+}
+.dashboard .firstMeasurement p {
+  font-size: 0.82em;
+  max-width: 24em;
+  color: #434c51;
+}

@@ -15,6 +15,20 @@ interface WeightPoint {
   readonly kg: number;
 }
 
+function NetChangeStat({ change }: { readonly change: number | null }) {
+  return (
+    <div className={styles.statCard}>
+      <span className={styles.statLabel}>صافي التغيّر</span>
+      <strong className={styles.statVal} dir="ltr">
+        {change !== null
+          ? `${new Intl.NumberFormat("en", { maximumFractionDigits: 1, signDisplay: "always" }).format(change)} kg`
+          : "0.0 kg"}
+      </strong>
+      <span className={styles.statSub}>{change !== null ? "منذ أول قياس" : "يظهر بعد قياسين"}</span>
+    </div>
+  );
+}
+
 function ProgressStatsStrip({
   completed,
   totalSessions,
@@ -64,17 +78,7 @@ function ProgressStatsStrip({
               : "سجّل أول قياس اليوم"}
         </span>
       </div>
-      <div className={styles.statCard}>
-        <span className={styles.statLabel}>صافي التغيّر</span>
-        <strong className={styles.statVal} dir="ltr">
-          {change !== null
-            ? `${new Intl.NumberFormat("en", { maximumFractionDigits: 1, signDisplay: "always" }).format(change)} kg`
-            : "0.0 kg"}
-        </strong>
-        <span className={styles.statSub}>
-          {change !== null ? "منذ أول قياس" : "يظهر بعد قياسين"}
-        </span>
-      </div>
+      <NetChangeStat change={change} />
     </div>
   );
 }

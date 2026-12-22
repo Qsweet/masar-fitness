@@ -88,6 +88,105 @@ function TrialCopy(isAr: boolean) {
   };
 }
 
+type TrialCopyText = ReturnType<typeof TrialCopy>;
+
+/** حقلا الاسم والجوال؛ فُصلا عن النموذج ليبقى ضمن حد طول الدالة، والناتج نفسه. */
+function TrialContactFields({
+  copy,
+  name,
+  mobile,
+  onName,
+  onMobile,
+}: {
+  readonly copy: TrialCopyText;
+  readonly name: string;
+  readonly mobile: string;
+  readonly onName: (next: string) => void;
+  readonly onMobile: (next: string) => void;
+}) {
+  return (
+    <>
+      <label className={styles.field}>
+        <span>{copy.name}</span>
+        <input
+          className={styles.input}
+          value={name}
+          onChange={(e) => {
+            onName(e.target.value);
+          }}
+          placeholder={copy.namePh}
+          required
+          maxLength={80}
+        />
+      </label>
+      <label className={styles.field}>
+        <span>{copy.mobile}</span>
+        <input
+          className={styles.input}
+          type="tel"
+          inputMode="tel"
+          dir="ltr"
+          value={mobile}
+          onChange={(e) => {
+            onMobile(e.target.value);
+          }}
+          placeholder="05xxxxxxxx"
+          required
+          maxLength={20}
+        />
+      </label>
+    </>
+  );
+}
+
+/** قائمتا الهدف والوقت المفضّل؛ فُصلتا عن النموذج للسبب نفسه. */
+function TrialChoiceFields({
+  copy,
+  goal,
+  slot,
+  onGoal,
+  onSlot,
+}: {
+  readonly copy: TrialCopyText;
+  readonly goal: string;
+  readonly slot: string;
+  readonly onGoal: (next: string) => void;
+  readonly onSlot: (next: string) => void;
+}) {
+  return (
+    <>
+      <label className={styles.field}>
+        <span>{copy.goal}</span>
+        <select
+          className={styles.select}
+          value={goal}
+          onChange={(e) => {
+            onGoal(e.target.value);
+          }}
+        >
+          {copy.goals.map((g) => (
+            <option key={g}>{g}</option>
+          ))}
+        </select>
+      </label>
+      <label className={styles.field}>
+        <span>{copy.slot}</span>
+        <select
+          className={styles.select}
+          value={slot}
+          onChange={(e) => {
+            onSlot(e.target.value);
+          }}
+        >
+          {copy.slots.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
+
 export function FreeTrialForm({ locale, whatsappBaseHref }: FreeTrialFormProps) {
   const isAr = locale === "ar";
   const copy = TrialCopy(isAr);
@@ -120,63 +219,14 @@ export function FreeTrialForm({ locale, whatsappBaseHref }: FreeTrialFormProps) 
 
   return (
     <form onSubmit={handleSubmit} className={styles.form}>
-      <label className={styles.field}>
-        <span>{copy.name}</span>
-        <input
-          className={styles.input}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-          }}
-          placeholder={copy.namePh}
-          required
-          maxLength={80}
-        />
-      </label>
-      <label className={styles.field}>
-        <span>{copy.mobile}</span>
-        <input
-          className={styles.input}
-          type="tel"
-          inputMode="tel"
-          dir="ltr"
-          value={mobile}
-          onChange={(e) => {
-            setMobile(e.target.value);
-          }}
-          placeholder="05xxxxxxxx"
-          required
-          maxLength={20}
-        />
-      </label>
-      <label className={styles.field}>
-        <span>{copy.goal}</span>
-        <select
-          className={styles.select}
-          value={goal}
-          onChange={(e) => {
-            setGoal(e.target.value);
-          }}
-        >
-          {copy.goals.map((g) => (
-            <option key={g}>{g}</option>
-          ))}
-        </select>
-      </label>
-      <label className={styles.field}>
-        <span>{copy.slot}</span>
-        <select
-          className={styles.select}
-          value={slot}
-          onChange={(e) => {
-            setSlot(e.target.value);
-          }}
-        >
-          {copy.slots.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      </label>
+      <TrialContactFields
+        copy={copy}
+        name={name}
+        mobile={mobile}
+        onName={setName}
+        onMobile={setMobile}
+      />
+      <TrialChoiceFields copy={copy} goal={goal} slot={slot} onGoal={setGoal} onSlot={setSlot} />
       <button type="submit" className={buttonClass("primary", true)}>
         <Icon name="spark" />
         <span>{copy.cta}</span>

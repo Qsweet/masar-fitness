@@ -127,3 +127,9 @@ git diff --name-only -z 3016e2a HEAD -- '*.tsx' | xargs -0 node_modules/.bin/esl
 **حالة النشر.** IMPLEMENTED وTESTED محليًا وPUSHED TO GITHUB. طلب الدمج إلى `staging/isolated-databases` مفتوح: https://github.com/Qsweet/masar-fitness/pull/1 (لم يُدمج). ليست DEPLOYED TO STAGING ولا VERIFIED ON STAGING ولا DEPLOYED TO PRODUCTION. الدفع إلى GitHub ليس نشرًا. خطة النشر بيد المالك في `docs/audit/DEPLOYMENT_PLAN.md`، والتراجع في `docs/audit/ROLLBACK_PLAN.md`.
 
 **المتبقي.** أهم المفتوح: تابي وتمارا خارج محرك الدفع (EA-003، EA-095)، capture تمارا (EA-002)، مؤقتات المهام المالية (EA-017)، الترحيل داخل إقلاع الحاوية (EA-019)، وبنود سلامة المنتج P0 (EA-004..EA-006) التي تنتظر قرارات طبية وتجارية.
+
+### تنبيه لـCodex: تنسيق وتقسيم في `apps/web/src/features/online` (2026-12-22، بطلب المالك)
+
+على الفرع `claude/engineering-audit-v1` (طلب الدمج رقم 1، لم يُدمج): نُسّق المستودع كله بـprettier، وقُسّمت 30 ملفًا تجاوزت حدود lint بعد التنسيق، منها 19 في `apps/web/src/features/online` و3 في `packages/domain/src/online`. التقسيم هيكلي فقط: لا تغيير في العناصر ولا الأصناف ولا النصوص ولا المنطق. ملفات جديدة بجوار الأصل: `body-scan-cockpit-parts.tsx`، `use-body-scan.ts`، `form-scan-cockpit-parts.tsx`، `rppg-scan-parts.tsx`، `use-rppg-controller.ts`، `store-payment.tsx`، `store-stepper.tsx`، `use-wake-lock.ts`، `workout-player-figures.tsx`، وفي النطاق `body-scan-priorities.ts`، `form-scan-metrics.ts`، `form-scan-reps.ts`، `form-scan-report-notes.ts`.
+
+**قبل متابعة العمل على هذه الملفات اسحب هذا الفرع أو انتظر دمجه**، وإلا وقع تعارض واسع. الحالة: TESTED محليًا (lint، التنسيق، الأنواع، الوحدات، التكامل، البناء)، PUSHED TO GITHUB. لم تُجرَّب شاشات الكاميرا في متصفح؛ جرّبوها على المعاينة.

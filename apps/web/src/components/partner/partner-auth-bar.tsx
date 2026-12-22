@@ -87,14 +87,13 @@ function PartnerLoginFields({
   );
 }
 
-export function PartnerAuthBar({
+/** حالة دخول الشريك ومعالجاها، بترتيب الخطافات نفسه؛ فُصلت عن العرض لحد طول الدالة. */
+function usePartnerAuth({
   isArabic,
-  livePartnerName,
   onSignedIn,
   onSignedOut,
 }: {
   readonly isArabic: boolean;
-  readonly livePartnerName: string | null;
   readonly onSignedIn: (data: PartnerPortalLiveData) => void;
   readonly onSignedOut: () => void;
 }) {
@@ -122,6 +121,26 @@ export function PartnerAuthBar({
       onSignedOut();
     });
   }
+
+  return { slug, setSlug, pin, setPin, msg, pending, handleLogin, handleLogout };
+}
+
+export function PartnerAuthBar({
+  isArabic,
+  livePartnerName,
+  onSignedIn,
+  onSignedOut,
+}: {
+  readonly isArabic: boolean;
+  readonly livePartnerName: string | null;
+  readonly onSignedIn: (data: PartnerPortalLiveData) => void;
+  readonly onSignedOut: () => void;
+}) {
+  const { slug, setSlug, pin, setPin, msg, pending, handleLogin, handleLogout } = usePartnerAuth({
+    isArabic,
+    onSignedIn,
+    onSignedOut,
+  });
 
   if (livePartnerName !== null) {
     return (

@@ -27,6 +27,7 @@ import {
 } from "./form-scan-loops";
 import type { VideoInputDevice } from "./form-scan-vision";
 import { saveFormScanAction } from "@/server/online/scan-actions";
+import { useWakeLock } from "./use-wake-lock";
 
 export const INITIAL_SCAN_TELEMETRY: LiveFormTelemetry = {
   phase: "ready",
@@ -41,24 +42,6 @@ export const INITIAL_SCAN_TELEMETRY: LiveFormTelemetry = {
   postureStatusAr: "بانتظار الكاميرا",
   bodyDetected: false,
 };
-
-function useWakeLock(active: boolean) {
-  useEffect(() => {
-    if (!active || !("wakeLock" in navigator)) return;
-    let sentinel: WakeLockSentinel | null = null;
-    void navigator.wakeLock
-      .request("screen")
-      .then((lock) => {
-        sentinel = lock;
-      })
-      .catch(() => {
-        // ignore unsupported wake lock
-      });
-    return () => {
-      void sentinel?.release();
-    };
-  }, [active]);
-}
 
 export interface FormScanEngineOptions {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
@@ -85,6 +68,19 @@ interface EngineSetters {
   setTelemetry: Dispatch<SetStateAction<LiveFormTelemetry>>;
   setCompletedReps: Dispatch<SetStateAction<readonly FormRepAnalysis[]>>;
   setReport: Dispatch<SetStateAction<FormScanReport | null>>;
+}
+
+function noBodyTelemetry(prev: LiveFormTelemetry): LiveFormTelemetry {
+  return {
+    ...prev,
+    primaryAngleDeg: null,
+    torsoLeanDeg: null,
+    symmetryTiltDeg: null,
+    depthStatusAr: "خارج الكادر",
+    postureStatusAr: "خارج الكادر",
+    bodyDetected: false,
+    cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا عشان أتابعك زين",
+  };
 }
 
 async function runCameraStart(
@@ -127,16 +123,7 @@ async function runCameraStart(
         set.setCompletedReps(reps);
       },
       onNoBody: () => {
-        set.setTelemetry((prev) => ({
-          ...prev,
-          primaryAngleDeg: null,
-          torsoLeanDeg: null,
-          symmetryTiltDeg: null,
-          depthStatusAr: "خارج الكادر",
-          postureStatusAr: "خارج الكادر",
-          bodyDetected: false,
-          cueAr: "اجعل كامل جسمك ظاهراً داخل إطار الكاميرا عشان أتابعك زين",
-        }));
+        set.setTelemetry(noBodyTelemetry);
       },
     });
   } catch (err) {
@@ -211,7 +198,17 @@ async function runUploadStart(
   }
 }
 
-export function useFormScanEngine(options: FormScanEngineOptions) {
+function finishLive(runtime: ScanRuntime, stopAll: () => void, set: EngineSetters) {
+  const s = runtime.session;
+  stopAll();
+  if (s) {
+    const rep = finalizeFormScan(s);
+    set.setReport(rep);
+    persistFormReport(rep);
+  }
+}
+
+function useEngineState() {
   const [engineLoading, setEngineLoading] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [analyzingUpload, setAnalyzingUpload] = useState(false);
@@ -220,24 +217,6 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
   const [telemetry, setTelemetry] = useState<LiveFormTelemetry>(INITIAL_SCAN_TELEMETRY);
   const [completedReps, setCompletedReps] = useState<readonly FormRepAnalysis[]>([]);
   const [report, setReport] = useState<FormScanReport | null>(null);
-  const runtimeRef = useRef<ScanRuntime | null>(null);
-  const voiceRef = useRef(options.voiceOn);
-  const ghostRef = useRef(options.ghostOn);
-
-  useEffect(() => {
-    voiceRef.current = options.voiceOn;
-  }, [options.voiceOn]);
-  useEffect(() => {
-    ghostRef.current = options.ghostOn;
-  }, [options.ghostOn]);
-  useWakeLock(cameraActive);
-  useEffect(() => {
-    const videoEl = options.videoRef.current;
-    return () => {
-      if (runtimeRef.current) disposeScanRuntime(runtimeRef.current, videoEl);
-    };
-  }, [options.videoRef]);
-
   const set: EngineSetters = {
     setEngineLoading,
     setCameraActive,
@@ -248,25 +227,6 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
     setCompletedReps,
     setReport,
   };
-  const getRuntime = () => {
-    runtimeRef.current ??= createScanRuntime();
-    return runtimeRef.current;
-  };
-  const stopAll = () => {
-    stopScanRuntime(getRuntime(), options.videoRef.current);
-    setCameraActive(false);
-    setAnalyzingUpload(false);
-  };
-  const resetResults = () => {
-    setReport(null);
-    setCompletedReps([]);
-    setTelemetry(INITIAL_SCAN_TELEMETRY);
-  };
-  const resetAndStop = () => {
-    resetResults();
-    stopAll();
-  };
-
   return {
     engineLoading,
     cameraActive,
@@ -276,6 +236,51 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
     telemetry,
     completedReps,
     report,
+    set,
+  };
+}
+
+export function useFormScanEngine(options: FormScanEngineOptions) {
+  const { set, ...state } = useEngineState();
+  const runtimeRef = useRef<ScanRuntime | null>(null);
+  const voiceRef = useRef(options.voiceOn);
+  const ghostRef = useRef(options.ghostOn);
+
+  useEffect(() => {
+    voiceRef.current = options.voiceOn;
+  }, [options.voiceOn]);
+  useEffect(() => {
+    ghostRef.current = options.ghostOn;
+  }, [options.ghostOn]);
+  useWakeLock(state.cameraActive);
+  useEffect(() => {
+    const videoEl = options.videoRef.current;
+    return () => {
+      if (runtimeRef.current) disposeScanRuntime(runtimeRef.current, videoEl);
+    };
+  }, [options.videoRef]);
+
+  const getRuntime = () => {
+    runtimeRef.current ??= createScanRuntime();
+    return runtimeRef.current;
+  };
+  const stopAll = () => {
+    stopScanRuntime(getRuntime(), options.videoRef.current);
+    set.setCameraActive(false);
+    set.setAnalyzingUpload(false);
+  };
+  const resetResults = () => {
+    set.setReport(null);
+    set.setCompletedReps([]);
+    set.setTelemetry(INITIAL_SCAN_TELEMETRY);
+  };
+  const resetAndStop = () => {
+    resetResults();
+    stopAll();
+  };
+
+  return {
+    ...state,
     resetResults,
     stopAll,
     startLiveCamera: (deviceId?: string, facing?: "user" | "environment") =>
@@ -291,13 +296,7 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
       ),
     handleVideoFile: (file: File) => runUploadStart(options, getRuntime(), set, resetAndStop, file),
     finishLiveScan: () => {
-      const s = getRuntime().session;
-      stopAll();
-      if (s) {
-        const rep = finalizeFormScan(s);
-        setReport(rep);
-        persistFormReport(rep);
-      }
+      finishLive(getRuntime(), stopAll, set);
     },
   };
 }

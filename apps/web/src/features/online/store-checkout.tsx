@@ -31,6 +31,35 @@ export function PresetRecap({ preset }: { readonly preset: OnlinePresetQuery }) 
   );
 }
 
+function BuyerConsents() {
+  return (
+    <>
+      <label className="mo-tick">
+        <input type="checkbox" name="adult" value="yes" required />
+        {t.age}
+      </label>
+      <label className="mo-tick">
+        <input type="checkbox" name="agreement" value="yes" required />
+        <span>
+          أوافق على{" "}
+          <Link href="/ar/terms" target="_blank">
+            الشروط والأحكام
+          </Link>{" "}
+          و
+          <Link href="/ar/privacy" target="_blank">
+            سياسة الخصوصية
+          </Link>{" "}
+          و
+          <Link href="/ar/returns" target="_blank">
+            سياسة الاسترجاع
+          </Link>
+          .
+        </span>
+      </label>
+    </>
+  );
+}
+
 function BuyerFields() {
   return (
     <>
@@ -83,28 +112,7 @@ function BuyerFields() {
           />
         </label>
       </details>
-      <label className="mo-tick">
-        <input type="checkbox" name="adult" value="yes" required />
-        {t.age}
-      </label>
-      <label className="mo-tick">
-        <input type="checkbox" name="agreement" value="yes" required />
-        <span>
-          أوافق على{" "}
-          <Link href="/ar/terms" target="_blank">
-            الشروط والأحكام
-          </Link>{" "}
-          و
-          <Link href="/ar/privacy" target="_blank">
-            سياسة الخصوصية
-          </Link>{" "}
-          و
-          <Link href="/ar/returns" target="_blank">
-            سياسة الاسترجاع
-          </Link>
-          .
-        </span>
-      </label>
+      <BuyerConsents />
     </>
   );
 }

@@ -54,6 +54,70 @@ function persistShopping(next: ReadonlySet<string>) {
   for (const cb of listeners) cb();
 }
 
+function ShoppingHead({
+  items,
+  doneCount,
+  onClear,
+}: {
+  readonly items: readonly ShoppingItem[];
+  readonly doneCount: number;
+  readonly onClear: () => void;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: "0.75rem",
+      }}
+    >
+      <h2 className={styles.title}>
+        قائمة التسوق الذكية{" "}
+        {items.length > 0 ? `(${String(doneCount)}/${String(items.length)})` : ""}
+      </h2>
+      {doneCount > 0 && (
+        <button type="button" className="mo-link" onClick={onClear}>
+          مسح المحدد
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ShoppingItems({
+  items,
+  checked,
+  onToggle,
+}: {
+  readonly items: readonly ShoppingItem[];
+  readonly checked: ReadonlySet<string>;
+  readonly onToggle: (item: string) => void;
+}) {
+  return (
+    <ul className={styles.list}>
+      {items.map((entry) => {
+        const done = checked.has(entry.item);
+        return (
+          <li key={entry.item}>
+            <button
+              type="button"
+              aria-pressed={done}
+              className={cx(styles.itemBtn, done && styles.itemDone)}
+              onClick={() => {
+                onToggle(entry.item);
+              }}
+            >
+              <span>{entry.item}</span>
+              <span>×{entry.count}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function ShoppingChecklist({
   items,
   initialChecked = [],
@@ -80,47 +144,11 @@ function ShoppingChecklist({
 
   return (
     <section className={styles.card} aria-label="قائمة التسوق الأسبوعية">
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "0.75rem",
-        }}
-      >
-        <h2 className={styles.title}>
-          قائمة التسوق الذكية{" "}
-          {items.length > 0 ? `(${String(doneCount)}/${String(items.length)})` : ""}
-        </h2>
-        {doneCount > 0 && (
-          <button type="button" className="mo-link" onClick={clearChecked}>
-            مسح المحدد
-          </button>
-        )}
-      </div>
+      <ShoppingHead items={items} doneCount={doneCount} onClear={clearChecked} />
       {items.length === 0 ? (
         <p className="mo-meta">أكمل الاستبيان لتتولّد قائمة التسوق تلقائيًا من وجباتك المعتمدة.</p>
       ) : (
-        <ul className={styles.list}>
-          {items.map((entry) => {
-            const done = checked.has(entry.item);
-            return (
-              <li key={entry.item}>
-                <button
-                  type="button"
-                  aria-pressed={done}
-                  className={cx(styles.itemBtn, done && styles.itemDone)}
-                  onClick={() => {
-                    toggle(entry.item);
-                  }}
-                >
-                  <span>{entry.item}</span>
-                  <span>×{entry.count}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <ShoppingItems items={items} checked={checked} onToggle={toggle} />
       )}
     </section>
   );

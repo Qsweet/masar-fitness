@@ -72,6 +72,49 @@ function isArabicLabel(text: string): boolean {
   return /[\u0600-\u06FF]/u.test(text);
 }
 
+/** صف وسيلة دفع واحدة داخل مجموعة الاختيار؛ فُصل ليبقى المكوّن ضمن حد طول الدالة. */
+function MethodRow({
+  method,
+  active,
+  arabic,
+  onSelect,
+}: {
+  readonly method: MethodMeta;
+  readonly active: boolean;
+  readonly arabic: boolean;
+  readonly onSelect: (key: PaymentMethodKey) => void;
+}) {
+  const { key, labelAr, labelEn, hintAr, hintEn, noteAr, noteEn, logo: BrandLogo } = method;
+  const title = arabic ? labelAr : labelEn;
+  const hint = arabic ? hintAr : hintEn;
+  const note = arabic ? noteAr : noteEn;
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      className={cx(styles.row, active && styles.selected)}
+      onClick={() => {
+        onSelect(key);
+      }}
+    >
+      <div className={styles.rowMain}>
+        <div className={styles.rowStart}>
+          <span className={styles.radioRing} aria-hidden="true">
+            {active ? <span className={styles.radioCore} /> : null}
+          </span>
+          <div className={styles.rowText}>
+            <span className={styles.rowTitle}>{title}</span>
+            <span className={styles.rowHint}>{hint}</span>
+          </div>
+        </div>
+        <BrandLogo />
+      </div>
+      {active ? <p className={styles.activeNote}>{note}</p> : null}
+    </button>
+  );
+}
+
 /**
  * قائمة اختيار وسيلة الدفع بأسلوب Stripe / Amazon Checkout: ثنائية اللغة (عربي/إنجليزي)،
  * بشعارات متجهة رسمية وإفصاحات دقيقة متوافقة مع أنظمة التجارة الإلكترونية وساما.
@@ -97,40 +140,15 @@ export function PaymentMethodPicker({ labels }: PaymentMethodPickerProps) {
       </div>
 
       <div className={styles.list} role="radiogroup" aria-label={labels.title}>
-        {METHODS.map(
-          ({ key, labelAr, labelEn, hintAr, hintEn, noteAr, noteEn, logo: BrandLogo }) => {
-            const active = key === selected;
-            const title = arabic ? labelAr : labelEn;
-            const hint = arabic ? hintAr : hintEn;
-            const note = arabic ? noteAr : noteEn;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                className={cx(styles.row, active && styles.selected)}
-                onClick={() => {
-                  setSelected(key);
-                }}
-              >
-                <div className={styles.rowMain}>
-                  <div className={styles.rowStart}>
-                    <span className={styles.radioRing} aria-hidden="true">
-                      {active ? <span className={styles.radioCore} /> : null}
-                    </span>
-                    <div className={styles.rowText}>
-                      <span className={styles.rowTitle}>{title}</span>
-                      <span className={styles.rowHint}>{hint}</span>
-                    </div>
-                  </div>
-                  <BrandLogo />
-                </div>
-                {active ? <p className={styles.activeNote}>{note}</p> : null}
-              </button>
-            );
-          },
-        )}
+        {METHODS.map((method) => (
+          <MethodRow
+            key={method.key}
+            method={method}
+            active={method.key === selected}
+            arabic={arabic}
+            onSelect={setSelected}
+          />
+        ))}
       </div>
 
       <p className={styles.secureNote}>

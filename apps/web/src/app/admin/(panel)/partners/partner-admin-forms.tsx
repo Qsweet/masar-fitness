@@ -28,6 +28,36 @@ function FeedbackBanner({ feedback }: { readonly feedback: PartnerActionFeedback
   );
 }
 
+/** صف رمز البوابة ونسبة العمولة: فُصل عن حقول الشريك ليبقى ضمن حد طول الدالة. */
+function PartnerAccessFields() {
+  return (
+    <div className={styles.fieldsRow}>
+      <label className={styles.field}>
+        <span>رمز دخول بوابة الشريك (PIN)</span>
+        <input
+          name="portalPin"
+          dir="ltr"
+          className={styles.input}
+          placeholder="482910"
+          autoComplete="off"
+        />
+      </label>
+      <label className={styles.field}>
+        <span>نسبة العمولة (bps — 500 = 5%)</span>
+        <input
+          name="commissionBps"
+          type="number"
+          dir="ltr"
+          min={0}
+          max={10000}
+          defaultValue={0}
+          className={styles.input}
+        />
+      </label>
+    </div>
+  );
+}
+
 function PartnerFields() {
   return (
     <>
@@ -64,30 +94,7 @@ function PartnerFields() {
           <input name="cityAr" defaultValue="الرياض" className={styles.input} />
         </label>
       </div>
-      <div className={styles.fieldsRow}>
-        <label className={styles.field}>
-          <span>رمز دخول بوابة الشريك (PIN)</span>
-          <input
-            name="portalPin"
-            dir="ltr"
-            className={styles.input}
-            placeholder="482910"
-            autoComplete="off"
-          />
-        </label>
-        <label className={styles.field}>
-          <span>نسبة العمولة (bps — 500 = 5%)</span>
-          <input
-            name="commissionBps"
-            type="number"
-            dir="ltr"
-            min={0}
-            max={10000}
-            defaultValue={0}
-            className={styles.input}
-          />
-        </label>
-      </div>
+      <PartnerAccessFields />
     </>
   );
 }

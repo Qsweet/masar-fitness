@@ -240,6 +240,32 @@ function resolveHeadline(
   };
 }
 
+function buildCheckpoints(
+  input: SimInput,
+  expectedDeltaKg: number,
+  prenatal: boolean,
+  feels: readonly string[],
+  downward: boolean,
+): readonly SimCheckpoint[] {
+  return STAGE_SPECS.map((spec) => {
+    const { metricText, deltaText } = formatMetric(input, spec, expectedDeltaKg, prenatal);
+    return {
+      index: spec.index,
+      day: spec.day,
+      shortLabel: spec.shortLabel,
+      stageTitle: spec.stageTitle,
+      metricText,
+      deltaText,
+      realFeel: feels[spec.index] ?? "",
+      energyPct: spec.energyPct,
+      recoveryPct: spec.recoveryPct,
+      musclePct: spec.musclePct,
+      x: spec.x,
+      y: downward ? spec.downY : spec.upY,
+    };
+  });
+}
+
 export function computeSimProjection(input: SimInput): SimProjection {
   const nutrition = computeAdaptiveNutrition({
     gender: input.gender,
@@ -256,28 +282,7 @@ export function computeSimProjection(input: SimInput): SimProjection {
     : (input.gender === "female" ? FEMALE_FEELS : MALE_FEELS)[input.goalId];
   const downward = !prenatal && input.goalId === "fat_loss";
 
-  const checkpoints: readonly SimCheckpoint[] = STAGE_SPECS.map((spec) => {
-    const { metricText, deltaText } = formatMetric(
-      input,
-      spec,
-      nutrition.expectedDeltaKg,
-      prenatal,
-    );
-    return {
-      index: spec.index,
-      day: spec.day,
-      shortLabel: spec.shortLabel,
-      stageTitle: spec.stageTitle,
-      metricText,
-      deltaText,
-      realFeel: feels[spec.index] ?? "",
-      energyPct: spec.energyPct,
-      recoveryPct: spec.recoveryPct,
-      musclePct: spec.musclePct,
-      x: spec.x,
-      y: downward ? spec.downY : spec.upY,
-    };
-  });
+  const checkpoints = buildCheckpoints(input, nutrition.expectedDeltaKg, prenatal, feels, downward);
 
   const endMetric = checkpoints[checkpoints.length - 1]?.metricText ?? "";
   const { headline, badge } = resolveHeadline(

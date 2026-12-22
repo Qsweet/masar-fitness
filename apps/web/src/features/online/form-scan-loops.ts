@@ -175,6 +175,12 @@ export function runUploadLoop(params: {
   runtime.raf = requestAnimationFrame(step);
 }
 
+function cameraIntroText(gender: OnlineGender): string {
+  return gender === "female"
+    ? "جاهزين يا بطلة! خلك واضحة قدام الكاميرا وابدئي على مهلك"
+    : "جاهزين يا بطل! خلك واضح قدام الكاميرا وابدأ على مهلك";
+}
+
 export async function startCameraSession(params: {
   runtime: ScanRuntime;
   video: HTMLVideoElement;
@@ -208,11 +214,7 @@ export async function startCameraSession(params: {
   params.video.srcObject = stream;
   await params.video.play();
   params.onActive();
-  const intro =
-    params.gender === "female"
-      ? "جاهزين يا بطلة! خلك واضحة قدام الكاميرا وابدئي على مهلك"
-      : "جاهزين يا بطل! خلك واضح قدام الكاميرا وابدأ على مهلك";
-  params.runtime.voice.speak(intro, true);
+  params.runtime.voice.speak(cameraIntroText(params.gender), true);
 
   // 2. حمّل محرك الرؤية البيوميكانيكي بعد استقرار الكاميرا
   let detector: PoseDetectorHandle;

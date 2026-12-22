@@ -54,6 +54,40 @@ function PillGroup<T extends string>({
   );
 }
 
+function GenderCards({
+  gender,
+  onChange,
+}: {
+  readonly gender: OnlineGender;
+  readonly onChange: (next: OnlineGender) => void;
+}) {
+  return (
+    <div className={styles.fieldGroup}>
+      <span className={styles.fieldLabel}>الوضع والهوية البصرية</span>
+      <div className={styles.genderGrid} role="radiogroup" aria-label="الوضع والهوية">
+        {GENDER_OPTS.map((opt) => {
+          const active = opt.id === gender;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              className={cx(styles.genderCard, active && styles.genderCardActive)}
+              onClick={() => {
+                onChange(opt.id);
+              }}
+            >
+              <strong>{opt.label}</strong>
+              <span>{opt.sub}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /**
  * محرّر الهوية والوضع الشخصي الفاخر (بدون قوائم منسدلة تقليدية):
  * بطاقات وأزرار زجاجية لمسية تفاعلية تتكيّف فوريًا مع الجنس والعمر ونمط الحياة والمرحلة النسائية.
@@ -77,29 +111,7 @@ export function AccountProfileEditor({ meta }: { readonly meta: ExtendedProfileM
         value={gender === "female" ? femaleStage : "standard"}
       />
 
-      <div className={styles.fieldGroup}>
-        <span className={styles.fieldLabel}>الوضع والهوية البصرية</span>
-        <div className={styles.genderGrid} role="radiogroup" aria-label="الوضع والهوية">
-          {GENDER_OPTS.map((opt) => {
-            const active = opt.id === gender;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                className={cx(styles.genderCard, active && styles.genderCardActive)}
-                onClick={() => {
-                  setGender(opt.id);
-                }}
-              >
-                <strong>{opt.label}</strong>
-                <span>{opt.sub}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <GenderCards gender={gender} onChange={setGender} />
 
       <PillGroup
         title="الفئة العمرية"

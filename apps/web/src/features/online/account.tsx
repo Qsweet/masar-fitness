@@ -114,32 +114,38 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
           <AccountProfileEditor meta={portal.meta} />
         </Card>
         <ReminderCard time={enrollment.reminderTime} />
-        <Card title={t.survey}>
-          <div className={styles.actionRow}>
-            <Link className="mo-secondary" href="/online/survey">
-              {t.edit}
-            </Link>
-            <form action={signOut}>
-              <button className="mo-secondary">{t.signOut}</button>
-            </form>
-          </div>
-          <details className="mo-terms">
-            <summary>{t.deleteProfile}</summary>
-            <p className="mo-meta">
-              تنبيه: سيؤدي هذا الإجراء إلى حذف إجابات الاستبيان وسجل القياسات والتمارين والجاهزية
-              والترطيب وطلبات المدرب نهائيًا ولا يمكن التراجع عنه.
-            </p>
-            <form className="mo-form" action={eraseProfile}>
-              <label className="mo-tick">
-                <input type="checkbox" name="confirm" value={t.deleteProfile} required />
-                {t.deleteProfile}
-              </label>
-              <button className="mo-secondary">{t.deleteProfile}</button>
-            </form>
-          </details>
-        </Card>
+        <SurveyCard />
       </div>
     </>
+  );
+}
+
+function SurveyCard() {
+  return (
+    <Card title={t.survey}>
+      <div className={styles.actionRow}>
+        <Link className="mo-secondary" href="/online/survey">
+          {t.edit}
+        </Link>
+        <form action={signOut}>
+          <button className="mo-secondary">{t.signOut}</button>
+        </form>
+      </div>
+      <details className="mo-terms">
+        <summary>{t.deleteProfile}</summary>
+        <p className="mo-meta">
+          تنبيه: سيؤدي هذا الإجراء إلى حذف إجابات الاستبيان وسجل القياسات والتمارين والجاهزية
+          والترطيب وطلبات المدرب نهائيًا ولا يمكن التراجع عنه.
+        </p>
+        <form className="mo-form" action={eraseProfile}>
+          <label className="mo-tick">
+            <input type="checkbox" name="confirm" value={t.deleteProfile} required />
+            {t.deleteProfile}
+          </label>
+          <button className="mo-secondary">{t.deleteProfile}</button>
+        </form>
+      </details>
+    </Card>
   );
 }
 

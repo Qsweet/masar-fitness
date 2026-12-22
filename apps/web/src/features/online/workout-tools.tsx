@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type Dispatch, type SetStateAction } from "react";
 import type { LoggedSetSummary } from "@/server/online/twin";
 import { logWorkoutSetInstantAction } from "@/server/online/twin-actions";
 import styles from "./workout-player.module.css";
@@ -221,6 +221,37 @@ function formatSetLabel(nextSet: number, reps: number, fromCamera: boolean): str
     : `تسجيل الجولة ${String(nextSet)} (يرث وزن الجولة السابقة تلقائيًا)`;
 }
 
+function useSetSaver(
+  activityKey: string,
+  setSets: Dispatch<SetStateAction<readonly LoggedSetSummary[]>>,
+  onSetSaved: (() => void) | undefined,
+) {
+  const [pending, startTransition] = useTransition();
+
+  function saveSet(optimisticRow: LoggedSetSummary, weightKg: number): void {
+    const { blockIndex: selectedBlock, setNumber: nextSet, reps, rpe } = optimisticRow;
+    setSets((prev) => [...prev, optimisticRow]);
+    onSetSaved?.();
+    startTransition(async () => {
+      const res = await logWorkoutSetInstantAction({
+        activityKey,
+        blockIndex: selectedBlock,
+        setNumber: nextSet,
+        reps,
+        weightKg,
+        rpe,
+      });
+      if (!res.ok) {
+        setSets((prev) =>
+          prev.filter((item) => !(item.blockIndex === selectedBlock && item.setNumber === nextSet)),
+        );
+      }
+    });
+  }
+
+  return { pending, saveSet };
+}
+
 export function SetLogger({
   activityKey,
   loggedSets,
@@ -242,7 +273,7 @@ export function SetLogger({
   const [appliedSyncSeq, setAppliedSyncSeq] = useState(0);
   const [weightKg, setWeightKg] = useState(last ? last.weightTenths / TENTHS_PER_KG : 0);
   const [rpe, setRpe] = useState(last?.rpe ?? DEFAULT_RPE);
-  const [pending, startTransition] = useTransition();
+  const { pending, saveSet } = useSetSaver(activityKey, setSets, onSetSaved);
   const nextSet = blockSets.length + 1;
 
   if (syncedReps && syncedReps.seq !== appliedSyncSeq) {
@@ -258,23 +289,7 @@ export function SetLogger({
       weightTenths: Math.round(weightKg * TENTHS_PER_KG),
       rpe,
     };
-    setSets((prev) => [...prev, optimisticRow]);
-    onSetSaved?.();
-    startTransition(async () => {
-      const res = await logWorkoutSetInstantAction({
-        activityKey,
-        blockIndex: selectedBlock,
-        setNumber: nextSet,
-        reps,
-        weightKg,
-        rpe,
-      });
-      if (!res.ok) {
-        setSets((prev) =>
-          prev.filter((item) => !(item.blockIndex === selectedBlock && item.setNumber === nextSet)),
-        );
-      }
-    });
+    saveSet(optimisticRow, weightKg);
   }
 
   return (

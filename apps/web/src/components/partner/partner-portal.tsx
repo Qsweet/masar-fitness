@@ -129,6 +129,22 @@ function cashierButtonLabel(pending: boolean, isArabic: boolean): string {
   return isArabic ? "تأكيد الاستفادة وتسجيل المبيعة" : "Verify & Log Sale";
 }
 
+/** عنوان شاشة الكاشير وتمهيدها؛ فُصلا ليبقى النموذج ضمن حد طول الدالة. */
+function CashierIntro({ isArabic }: { readonly isArabic: boolean }) {
+  return (
+    <>
+      <h3 className={styles.panelTitle}>
+        {isArabic ? "التحقق من قسيمة العميل (شاشة الكاشير)" : "Cashier Voucher Verification"}
+      </h3>
+      <p className={styles.panelLead}>
+        {isArabic
+          ? "امسح رمز QR من جوال عضو مسار أو أدخل رمز القسيمة وسجّل قيمة الفاتورة لتحديث مبيعاتك."
+          : "Scan or enter the member QR voucher code and record the bill total."}
+      </p>
+    </>
+  );
+}
+
 function CashierForm({
   isArabic,
   onVerified,
@@ -166,14 +182,7 @@ function CashierForm({
 
   return (
     <form className={styles.panel} onSubmit={handleSubmit}>
-      <h3 className={styles.panelTitle}>
-        {isArabic ? "التحقق من قسيمة العميل (شاشة الكاشير)" : "Cashier Voucher Verification"}
-      </h3>
-      <p className={styles.panelLead}>
-        {isArabic
-          ? "امسح رمز QR من جوال عضو مسار أو أدخل رمز القسيمة وسجّل قيمة الفاتورة لتحديث مبيعاتك."
-          : "Scan or enter the member QR voucher code and record the bill total."}
-      </p>
+      <CashierIntro isArabic={isArabic} />
       <CashierFields
         code={code}
         bill={bill}

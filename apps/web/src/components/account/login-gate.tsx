@@ -151,14 +151,36 @@ function PhoneStepForm({
   );
 }
 
-function useOtpLogin({ locale, copy, demoPhone, isProduction, onSignedIn }: LoginGateProps) {
-  const [phone, setPhone] = useState(isProduction ? "" : demoPhone);
+/** حالة بوابة الدخول وحدها، بترتيب الخطافات نفسه؛ فُصلت عن المعالِجات لحد طول الدالة. */
+function useOtpLoginState(initialPhone: string) {
+  const [phone, setPhone] = useState(initialPhone);
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [code, setCode] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [previewCode, setPreviewCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  return {
+    phone,
+    setPhone,
+    step,
+    setStep,
+    code,
+    setCode,
+    notice,
+    setNotice,
+    previewCode,
+    setPreviewCode,
+    error,
+    setError,
+    pending,
+    startTransition,
+  };
+}
+
+function useOtpLogin({ locale, copy, demoPhone, isProduction, onSignedIn }: LoginGateProps) {
+  const state = useOtpLoginState(isProduction ? "" : demoPhone);
+  const { phone, setStep, code, setNotice, setPreviewCode, setError, startTransition } = state;
 
   function requestOtp(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -205,22 +227,7 @@ function useOtpLogin({ locale, copy, demoPhone, isProduction, onSignedIn }: Logi
     });
   }
 
-  return {
-    phone,
-    setPhone,
-    step,
-    setStep,
-    code,
-    setCode,
-    notice,
-    previewCode,
-    error,
-    setError,
-    pending,
-    requestOtp,
-    verifyOtp,
-    previewSignIn,
-  };
+  return { ...state, requestOtp, verifyOtp, previewSignIn };
 }
 
 /** بوابة دخول المشترك برقم الجوال السعودي عبر رمز تحقق OTP من 6 أرقام. */

@@ -44,6 +44,17 @@ function PlanKpiStrip({
   );
 }
 
+function MealsSwapLink({ alternate }: { readonly alternate: boolean }) {
+  return (
+    <Link
+      className={styles.swapPill}
+      href={alternate ? "/online/plan" : "/online/plan?alternate=1"}
+    >
+      {alternate ? "العودة للوجبات الأساسية ↻" : "تبديل قائمة الوجبات ↻"}
+    </Link>
+  );
+}
+
 function DailyMealsPanel({
   ready,
   foods,
@@ -72,14 +83,7 @@ function DailyMealsPanel({
               : "وجبات من مطبخك السعودي محسوبة السعرات والبروتين لهدفك"}
           </p>
         </div>
-        {ready && foods.length > 0 && (
-          <Link
-            className={styles.swapPill}
-            href={alternate ? "/online/plan" : "/online/plan?alternate=1"}
-          >
-            {alternate ? "العودة للوجبات الأساسية ↻" : "تبديل قائمة الوجبات ↻"}
-          </Link>
-        )}
+        {ready && foods.length > 0 && <MealsSwapLink alternate={alternate} />}
       </div>
       {!ready ? (
         <div className={styles.emptyCallout}>

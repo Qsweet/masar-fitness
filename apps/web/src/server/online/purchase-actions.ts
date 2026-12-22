@@ -3,13 +3,8 @@
 import { createOrder, markOrderPaid, quoteCart } from "@masar/db";
 import {
   isDigitalEnrollmentActive,
-  parseAgeBracket,
   parseBuyer,
   parseCouponCode,
-  parseDailyActivity,
-  parseFemaleStage,
-  parseOnlineGender,
-  parseOnlineGoalId,
   type CouponCode,
 } from "@masar/domain";
 import { startPayment } from "@masar/payments";
@@ -29,9 +24,10 @@ import { getPayments } from "../payments/runtime";
 import { allowPaymentStart, allowPaymentStartGlobally } from "../payments/throttle";
 import { stampOrderTracking } from "../tracking/stamp-order";
 import { readPurchase, setPreviewSession, setPurchase } from "./auth";
+import { seedCheckoutProfile } from "./checkout-profile";
 import { onlineSalesOpen, onlinePreview } from "./config";
 import { onlineOffer } from "./offers";
-import { protect, randomToken } from "./vault";
+import { randomToken } from "./vault";
 
 const TERMS_VERSION_MAX = 80;
 const COUPON_MAX = 32;
@@ -113,41 +109,6 @@ async function resolveQuotedTotal(
   if (!quoted.ok || quoted.value.blockers.length > 0) return null;
   const total = quoted.value.total.amountMinor;
   return total >= MIN_ONLINE_TOTAL_MINOR ? total : null;
-}
-
-function strField(form: FormData, key: string): string {
-  const val = form.get(key);
-  return typeof val === "string" ? val : "";
-}
-
-const MIN_SEED_WEIGHT = 30;
-const MAX_SEED_WEIGHT = 250;
-const MIN_SEED_DAYS = 2;
-const MAX_SEED_DAYS = 7;
-
-async function seedCheckoutProfile(orderId: string, form: FormData): Promise<void> {
-  const rawGender = strField(form, "gender");
-  if (rawGender !== "male" && rawGender !== "female") return;
-  const gender = parseOnlineGender(rawGender);
-  const rawWeight = Number(strField(form, "weight"));
-  const rawDays = Number(strField(form, "days"));
-  const seedProfile = {
-    gender,
-    ageBracket: parseAgeBracket(strField(form, "age")),
-    dailyActivity: parseDailyActivity(strField(form, "activity")),
-    femaleStage: gender === "female" ? parseFemaleStage(strField(form, "stage")) : "standard",
-    goalId: parseOnlineGoalId(strField(form, "goal")),
-    ...(Number.isFinite(rawWeight) && rawWeight >= MIN_SEED_WEIGHT && rawWeight <= MAX_SEED_WEIGHT
-      ? { initialWeightKg: Math.round(rawWeight) }
-      : {}),
-    ...(Number.isFinite(rawDays) && rawDays >= MIN_SEED_DAYS && rawDays <= MAX_SEED_DAYS
-      ? { daysPerWeek: Math.round(rawDays) }
-      : {}),
-  };
-  await getDb().digitalEnrollment.update({
-    where: { orderId },
-    data: { profile: protect(seedProfile, `profile:${orderId}`) },
-  });
 }
 
 export async function buyOnline(form: FormData): Promise<void> {

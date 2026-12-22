@@ -23,6 +23,7 @@ export function isDigitalEnrollmentActive(
 ): boolean {
   return (
     enrollment.grantedAt !== null &&
+    enrollment.grantedAt.getTime() <= now.getTime() &&
     enrollment.expiresAt !== null &&
     enrollment.expiresAt.getTime() > now.getTime() &&
     DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES.includes(enrollment.orderStatus)

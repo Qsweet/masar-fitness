@@ -25,6 +25,12 @@ describe("isDigitalEnrollmentActive", () => {
     },
   );
 
+  it("تبدأ الصلاحية عند لحظة المنح تمامًا", () => {
+    const facts = { grantedAt: NOW, expiresAt: FUTURE, orderStatus: "paid" } as const;
+    expect(isDigitalEnrollmentActive(facts, PAST)).toBe(false);
+    expect(isDigitalEnrollmentActive(facts, NOW)).toBe(true);
+  });
+
   it("يمنع الوصول إذا لم يُمنح الاشتراك أو انتهت مدته", () => {
     expect(
       isDigitalEnrollmentActive(

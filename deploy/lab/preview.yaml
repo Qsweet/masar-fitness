@@ -1,0 +1,31 @@
+services:
+  preview:
+    image: masar-lab-preview:${LAB_VERSION:?missing version}
+    env_file: ./private/preview.env
+    environment:
+      APP_VERSION: ${LAB_VERSION}
+      SITE_URL: http://127.0.0.1:3000
+      SITE_INDEXABLE: "false"
+      ONLINE_PREVIEW: "yes"
+      ONLINE_SALES_ENABLED: "no"
+      PAYMENTS_MODE: "off"
+      CHECKOUT_ENABLED: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_ENV: production
+    command: ["sh", "deploy/lab/start-preview.sh"]
+    networks: [private]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.65
+    mem_limit: 768m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "node", "deploy/lab/check-preview.mjs"]
+      interval: 30s
+      start_period: 45s
+      timeout: 15s
+      retries: 3
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"

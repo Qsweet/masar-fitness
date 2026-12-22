@@ -8,3 +8,9 @@
 
 للإيقاف مع إبقاء البيانات استخدم من هذا المجلد
 `docker compose --env-file /dev/null -p masar_lab -f compose.yaml stop postgres`.
+
+## تشغيل التطبيق داخل الشبكة المعزولة
+
+يقبل run-preview.sh رقم Git الكامل بعد جلبه إلى FETCH_HEAD في /opt/masar-lab. يبني من git archive ولا يرسل مجلد private إلى Docker. يستعمل تطبيق المعاينة وحده حساب app_staging ويضيف محتوى تجريبيًا. لا تنفذ start.sh الخاص بالإنتاج هنا. لا يُنشر منفذ ولا تُضبط أي وجهة بريد أو بوابة دفع. رابط المعاينة الخارجي يحتاج إعدادًا منفصلاً.
+
+فحص الخدمة من المضيف يتم بالأمر `docker exec masar_lab-preview-1 node deploy/lab/check-preview.mjs`. لإيقاف المعاينة وحدها استخدم `docker stop masar_lab-preview-1`. يظل PostgreSQL قيد العمل. حد الموارد في Compose يخص الحاوية بعد التشغيل. البناء يستهلك موارد إضافية مؤقتًا.

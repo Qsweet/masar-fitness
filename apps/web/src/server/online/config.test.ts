@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isPreviewDatabase } from "../../config/preview-db";
 import { onlineEnabled, onlinePreview } from "./config";
 
 beforeEach(() => {
@@ -29,4 +30,18 @@ describe("online/config (حراس بيئة يلا ستارت)", () => {
     expect(onlinePreview()).toBe(true);
     expect(onlineEnabled()).toBe(true);
   });
+});
+
+it("accepts the staging role and rejects production or cross-database URLs", () => {
+  expect(isPreviewDatabase(new URL("postgresql://app_staging@postgres:5432/masar_staging"))).toBe(
+    true,
+  );
+  for (const url of [
+    "postgresql://masar@db:5432/masar",
+    "postgresql://app_staging@postgres:5432/masar_test",
+    "postgresql://lab_owner@postgres:5432/masar_staging",
+    "postgresql://app_staging@postgres:5432/masar_staging?host=db",
+  ]) {
+    expect(isPreviewDatabase(new URL(url))).toBe(false);
+  }
 });

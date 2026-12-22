@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Run from /opt/masar-lab, pinned to the reviewed commit. No production Compose files.
+set -euo pipefail
+umask 077
+[[ "$(pwd -P)" == /opt/masar-lab && -z "${DOCKER_HOST:-}" && "$(docker context show)" == default ]]
+[[ "$1" =~ ^[0-9a-f]{40}$ && "$(git rev-parse FETCH_HEAD)" == "$1" ]]
+exec 9>deploy/lab/private/build.lock
+flock -n 9 || { echo 'Preview build already running'; exit 1; }
+[[ "$(docker network inspect masar_lab_private --format '{{.Internal}}')" == true ]]
+[[ "$(docker inspect -f '{{.State.Health.Status}}' masar_lab-postgres-1)" == healthy ]]
+[[ "$(docker info --format '{{.Driver}}')" != vfs ]] || { echo 'Use an isolated build host for VFS'; exit 1; }
+[[ $(df -Pm /opt | awk 'END {print $4}') -ge 8192 ]] || { echo 'Low disk space'; exit 1; }
+[[ $(awk '/^MemAvailable:/ {print $2}' /proc/meminfo) -ge 3145728 ]] || { echo 'Low available memory'; exit 1; }
+export LAB_VERSION="${1:0:12}" COMPOSE_DISABLE_ENV_FILE=1
+git diff --exit-code "$1" -- deploy/lab/compose.yaml packages/db/prisma/migrations
+git -c tar.umask=0022 archive "$1" | docker build --build-arg APP_VERSION="$LAB_VERSION" -t "masar-lab-preview:$LAB_VERSION" -f deploy/Dockerfile -
+git checkout "$1" -- deploy/lab/preview.yaml
+cd deploy/lab
+password=$(cat private/staging)
+[[ "$password" =~ ^[0-9a-f]{64}$ ]]
+if [[ ! -e private/data-key ]]; then openssl rand -hex 32 > private/data-key; fi
+key=$(cat private/data-key)
+[[ "$key" =~ ^[0-9a-f]{64}$ ]]
+printf 'DATABASE_URL=postgresql://app_staging:%s@postgres:5432/masar_staging\nONLINE_DATA_KEY=%s\n' "$password" "$key" >private/preview.env
+unset password key
+compose=(docker compose --env-file /dev/null -p masar_lab -f compose.yaml -f preview.yaml)
+"${compose[@]}" up -d --no-deps --wait --wait-timeout 150 preview
+"${compose[@]}" exec -T preview node deploy/lab/check-preview.mjs
+"${compose[@]}" exec -T preview node --input-type=module -e '
+for (const path of ["/ar","/en","/online","/online/program/be-strong-preview"]) {
+  const res = await fetch("http://127.0.0.1:3000"+path);
+  if (!res.ok) throw new Error(path+" "+res.status);
+  console.log(path, res.status);
+}'

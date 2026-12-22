@@ -1,3 +1,4 @@
+import { logger } from "../logger";
 import "server-only";
 import { creditWalletLedger } from "@masar/db";
 import type { ProviderPaymentSnapshot } from "@masar/domain";
@@ -8,7 +9,9 @@ export type WalletTopupSettlementResult =
   | { readonly kind: "already_settled"; readonly topupId: string }
   | { readonly kind: "not_found" }
   | { readonly kind: "not_paid" }
-  | { readonly kind: "provider_error" };
+  | { readonly kind: "provider_error" }
+  /** الدفعة مؤكدة لكن قيد الدفتر رُفض: الشحن يبقى `pending` ليُعاد تسويته، لا يُعلَّم مسوّى بلا رصيد. */
+  | { readonly kind: "ledger_error" };
 
 /**
  * يتحقق من وجود دفعة `paid` مطابقة تمامًا للمبلغ والعملة وبلا كوبون خارجي في لقطة المزوّد.
@@ -82,7 +85,7 @@ export async function settleWalletTopupFromProvider(
   );
   if (matched === null) return { kind: "not_paid" };
 
-  await creditWalletLedger(db, {
+  const credited = await creditWalletLedger(db, {
     clubId: topup.clubId,
     customerId: topup.customerId,
     entryKind: "topup_settled",
@@ -93,6 +96,11 @@ export async function settleWalletTopupFromProvider(
     referenceId: topup.id,
     note: "شحن محفظة عبر بوابة الدفع",
   });
+  if (!credited.ok) {
+    // دفعة مؤكدة عند المزوّد بلا رصيد: تُسجَّل بوضوح كي لا تضيع بين «مرجع غير معروف».
+    logger.error("wallet.topup_ledger_error", { topupId: topup.id, code: credited.error.code });
+    return { kind: "ledger_error" };
+  }
   await db.walletTopup.updateMany({
     where: { id: topup.id, status: "pending" },
     data: { status: "settled", providerPaymentId: matched.paymentId, settledAt: new Date() },

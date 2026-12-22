@@ -11,9 +11,10 @@ import {
 } from "@masar/domain";
 import { DEMO_MEMBER_PHONE } from "@/server/account/demo";
 import { getDb } from "@/server/db";
+import { previewShortcutsAllowed } from "@/server/preview-mode";
+import { loadMemberEligibilityFlags } from "./eligibility";
 
 const CUSTOMER_SESSION_COOKIE = "masar_customer_session";
-const ANNUAL_MONTHS_MIN = 12;
 
 export interface ClaimStorePerkOutcome {
   readonly ok: boolean;
@@ -34,7 +35,8 @@ async function resolveActiveCustomerId(): Promise<string | null> {
     const session = await readCustomerSession(db, rawToken);
     if (session !== null) return session.customerId;
   }
-  if (process.env.SITE_INDEXABLE === "true") return null;
+  // العضو التجريبي اختصار معاينة: لا هوية بلا جلسة إلا في معاينة مثبتة (يفشل مغلقًا)
+  if (!previewShortcutsAllowed()) return null;
   const parsed = parseSaudiMobile(DEMO_MEMBER_PHONE);
   if (!parsed.ok) return null;
   const demo = await db.customer.findFirst({
@@ -42,29 +44,6 @@ async function resolveActiveCustomerId(): Promise<string | null> {
     select: { id: true },
   });
   return demo?.id ?? null;
-}
-
-async function loadMemberEligibilityFlags(customerId: string) {
-  const db = getDb();
-  const now = new Date();
-  const [membership, enrollment] = await Promise.all([
-    db.membership.findFirst({
-      where: { customerId, status: "active", endsOn: { gte: now } },
-      select: { paidMonths: true },
-    }),
-    db.digitalEnrollment.findFirst({
-      where: {
-        order: { customerId, status: "paid" },
-        OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
-      },
-      select: { orderId: true },
-    }),
-  ]);
-  return {
-    hasActiveClub: membership !== null,
-    hasActiveAzm: enrollment !== null,
-    hasAnnualClub: membership !== null && membership.paidMonths >= ANNUAL_MONTHS_MIN,
-  };
 }
 
 async function executeLiveClaim(
@@ -75,12 +54,21 @@ async function executeLiveClaim(
   const db = getDb();
   const offer = await db.partnerOffer.findUnique({
     where: { id: offerId },
-    select: { id: true, active: true, eligibilityTier: true, quotaPeriod: true, startsAt: true, endsAt: true },
+    select: {
+      id: true,
+      active: true,
+      eligibilityTier: true,
+      quotaPeriod: true,
+      startsAt: true,
+      endsAt: true,
+    },
   });
   if (offer === null) {
-    return failOutcome(isArabic ? "هذا العرض غير متاح حاليًا." : "This offer is currently unavailable.");
+    return failOutcome(
+      isArabic ? "هذا العرض غير متاح حاليًا." : "This offer is currently unavailable.",
+    );
   }
-  const flags = await loadMemberEligibilityFlags(customerId);
+  const flags = await loadMemberEligibilityFlags(db, customerId, new Date());
   const check = isMemberEligibleForPerk(
     {
       active: offer.active,

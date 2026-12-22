@@ -7,7 +7,7 @@ import {
   type WalletEntryKind,
 } from "@masar/domain";
 import type { Db } from "../client";
-import { inTransaction, type Tx } from "../commerce/transaction";
+import { ensureTransaction, type Tx } from "../commerce/transaction";
 
 export interface WalletEntryView {
   readonly id: string;
@@ -71,7 +71,7 @@ async function findReplayedEntry(
 
 /** يُنشئ محفظة العميل أو يعيدها بشكل آمن ومتزامن (`ON CONFLICT DO NOTHING`). */
 export async function getOrCreateWalletAccount(
-  db: Db,
+  db: Db | Tx,
   clubId: string,
   customerId: string,
 ): Promise<{
@@ -99,47 +99,58 @@ export interface CreditWalletInput {
   readonly note?: string;
 }
 
-/** يضيف رصيدًا إلى المحفظة ذرّيًا مع قفل `FOR UPDATE` ومفتاح `idempotencyKey` لمنع التكرار. */
+/**
+ * يضيف رصيدًا إلى المحفظة ذرّيًا مع قفل `FOR UPDATE` ومفتاح `idempotencyKey` لمنع التكرار.
+ * يقبل `Db` فيفتح معاملته، أو معاملة مفتوحة بـ`inTransaction` فيكتب داخلها: ما يكتبه المستدعي معها
+ * (سطر التدقيق مثلًا) يُعتمد مع القيد أو يتراجع معه.
+ */
 export async function creditWalletLedger(
-  db: Db,
+  client: Db | Tx,
   input: CreditWalletInput,
 ): Promise<Result<WalletMutationOutcome, DomainError>> {
   const bonus = input.bonusAmountMinor ?? 0;
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 0 || bonus < 0) {
     return err(new DomainError("validation", "wallet.amount_invalid"));
   }
-  const account = await getOrCreateWalletAccount(db, input.clubId, input.customerId);
-  return inTransaction<WalletMutationOutcome>(db, async (tx) => {
-    const replayed = await findReplayedEntry(tx, input.idempotencyKey);
-    if (replayed !== null) {
-      return ok(replayed);
-    }
-    const locked = await lockWalletForUpdate(tx, account.id);
-    if (locked === null) {
-      return err(new DomainError("not_found", "wallet.not_found"));
-    }
-    const nextBalance = locked.balance_minor + input.amountMinor;
-    const nextBonus = locked.bonus_balance_minor + bonus;
-    await tx.walletAccount.update({
-      where: { id: locked.id },
-      data: { balanceMinor: nextBalance, bonusBalanceMinor: nextBonus },
-    });
-    await tx.walletLedgerEntry.create({
-      data: {
-        walletId: locked.id,
-        entryKind: input.entryKind,
-        amountMinor: input.amountMinor,
-        bonusAmountMinor: bonus,
-        balanceAfterMinor: nextBalance,
-        bonusBalanceAfterMinor: nextBonus,
-        idempotencyKey: input.idempotencyKey,
-        referenceType: input.referenceType ?? null,
-        referenceId: input.referenceId ?? null,
-        note: input.note ?? null,
-      },
-    });
-    return ok({ balanceMinor: nextBalance, bonusBalanceMinor: nextBonus, replayed: false });
+  const account = await getOrCreateWalletAccount(client, input.clubId, input.customerId);
+  return ensureTransaction(client, (tx) => applyCredit(tx, account.id, input, bonus));
+}
+
+async function applyCredit(
+  tx: Tx,
+  walletId: string,
+  input: CreditWalletInput,
+  bonus: number,
+): Promise<Result<WalletMutationOutcome, DomainError>> {
+  const replayed = await findReplayedEntry(tx, input.idempotencyKey);
+  if (replayed !== null) {
+    return ok(replayed);
+  }
+  const locked = await lockWalletForUpdate(tx, walletId);
+  if (locked === null) {
+    return err(new DomainError("not_found", "wallet.not_found"));
+  }
+  const nextBalance = locked.balance_minor + input.amountMinor;
+  const nextBonus = locked.bonus_balance_minor + bonus;
+  await tx.walletAccount.update({
+    where: { id: locked.id },
+    data: { balanceMinor: nextBalance, bonusBalanceMinor: nextBonus },
   });
+  await tx.walletLedgerEntry.create({
+    data: {
+      walletId: locked.id,
+      entryKind: input.entryKind,
+      amountMinor: input.amountMinor,
+      bonusAmountMinor: bonus,
+      balanceAfterMinor: nextBalance,
+      bonusBalanceAfterMinor: nextBonus,
+      idempotencyKey: input.idempotencyKey,
+      referenceType: input.referenceType ?? null,
+      referenceId: input.referenceId ?? null,
+      note: input.note ?? null,
+    },
+  });
+  return ok({ balanceMinor: nextBalance, bonusBalanceMinor: nextBonus, replayed: false });
 }
 
 export interface DebitWalletInput {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type SyntheticEvent } from "react";
+import { useRef, useState, useTransition, type SyntheticEvent } from "react";
 import type { WalletSummaryView } from "@masar/db";
 import { Card, Facts } from "@/components/admin/ui/kit";
 import buttonStyles from "@/components/admin/ui/buttons.module.css";
@@ -20,20 +20,37 @@ function sarLabel(minor: number): string {
   return `${formatNumber(Math.round(minor / HALALA_PER_SAR))} ر.س`;
 }
 
-function WalletCreditForm({ customerId }: { readonly customerId: string }) {
+/** حالة نموذج إضافة الرصيد وإرساله، مع معرّف إرسال يمنع الإضافة المكررة. */
+function useWalletCreditSubmit() {
   const [feedback, setFeedback] = useState<WalletAdminActionFeedback | null>(null);
   const [pending, startTransition] = useTransition();
+  /**
+   * معرّف الإرسال: يبقى نفسه للضغطة المكررة ولإعادة المحاولة بعد فشل، فلا يُضاف الرصيد مرتين،
+   * ويتجدد بعد النجاح فقط. يُولَّد عند الإرسال لا عند الرسم حتى لا يختلف رسم الخادم عن المتصفح.
+   */
+  const requestId = useRef<string | null>(null);
 
   function onSubmit(event: SyntheticEvent<HTMLFormElement>): void {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    requestId.current ??= crypto.randomUUID();
+    data.set("requestId", requestId.current);
     startTransition(async () => {
       const res = await creditCustomerWalletAction(data);
       setFeedback(res);
-      if (res.ok) form.reset();
+      if (res.ok) {
+        requestId.current = null;
+        form.reset();
+      }
     });
   }
+
+  return { feedback, pending, onSubmit };
+}
+
+function WalletCreditForm({ customerId }: { readonly customerId: string }) {
+  const { feedback, pending, onSubmit } = useWalletCreditSubmit();
 
   return (
     <form className={formStyles.inlineForm} onSubmit={onSubmit}>
@@ -60,9 +77,18 @@ function WalletCreditForm({ customerId }: { readonly customerId: string }) {
       </label>
       <label className={formStyles.field}>
         <span className={formStyles.label}>سبب التسوية</span>
-        <input name="note" maxLength={160} placeholder="تعويض أو مكافأة ولاء" className={formStyles.input} />
+        <input
+          name="note"
+          maxLength={160}
+          placeholder="تعويض أو مكافأة ولاء"
+          className={formStyles.input}
+        />
       </label>
-      <button type="submit" disabled={pending} className={cx(buttonStyles.button, buttonStyles.primary)}>
+      <button
+        type="submit"
+        disabled={pending}
+        className={cx(buttonStyles.button, buttonStyles.primary)}
+      >
         {pending ? "جارٍ التنفيذ..." : "إضافة رصيد مدقّق"}
       </button>
       {feedback === null ? null : (

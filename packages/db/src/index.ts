@@ -21,6 +21,7 @@ export * from "./blog";
 export {
   createCustomerSession,
   issueCustomerOtpChallenge,
+  issueCustomerOtpChallengeAfterCooldown,
   readCustomerSession,
   verifyCustomerOtpChallenge,
 } from "./account/otp-session";

@@ -2,13 +2,9 @@ import { randomUUID } from "node:crypto";
 import type { VerifiedPayment } from "@masar/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDb, createOrder, expireDueOrders, markOrderPaid, type Db } from "./index";
-import {
-  createDigitalProgram,
-  createPlan,
-  createTestClub,
-  type TestProduct,
-} from "./test-support/commerce-fixtures";
+import { createPlan, createTestClub, type TestProduct } from "./test-support/commerce-fixtures";
 import { failure, orderInput, testDatabaseUrl, unwrap } from "./test-support/commerce-orders";
+import { createApprovedDigitalProgram } from "./test-support/digital-fixtures";
 import { resetCommerceTables } from "./test-support/reset-database";
 
 const PLAN_PRICE = 90_000;
@@ -88,13 +84,18 @@ describe("markOrderPaid: التفعيل", () => {
     expect(await db.membership.count()).toBe(1);
   });
 
-  it("الطلب الرقمي يبقى paid بلا اشتراك", async () => {
-    const program = await createDigitalProgram(db, clubId, { priceMinor: PLAN_PRICE });
-    const orderId = await newOrder(program.slug);
-    const paid = unwrap(await pay(orderId));
-    expect(paid).toMatchObject({ status: "paid", membershipId: null });
+  it("الطلب الرقمي يُسلَّم بمنح الوصول بلا اشتراك نادٍ، مرة واحدة", async () => {
+    const { program, checkout } = await createApprovedDigitalProgram(db, clubId, PLAN_PRICE);
+    const input = orderInput(program.slug, PLAN_PRICE, { digital: checkout });
+    const orderId = unwrap(await createOrder(db, input)).orderId;
+    const verified = payment();
+    const paid = unwrap(await pay(orderId, verified));
+    expect(paid).toMatchObject({ status: "fulfilled", membershipId: null, replayed: false });
     expect(await db.membership.count()).toBe(0);
-    expect(await auditActions(orderId)).toEqual(["order_created", "payment_verified"]);
+    const enrollment = await db.digitalEnrollment.findUniqueOrThrow({ where: { orderId } });
+    expect(enrollment.grantedAt).toEqual(PAID_AT);
+    expect(unwrap(await pay(orderId, verified))).toMatchObject({ replayed: true });
+    expect(await db.digitalDelivery.count({ where: { orderId } })).toBe(3);
   });
 
   it("on_first_visit يعطي اشتراكًا مجدولًا بلا تواريخ", async () => {

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import Image from "next/image";
 import styles from "./bento-today-dashboard.module.css";
 
@@ -34,13 +35,19 @@ function GoalProgressRing({ pct }: { readonly pct: number }) {
 function TrainingHeadline() {
   return (
     <div className={styles.wideCopy}>
-      <span>مدعوم بالذكاء الاصطناعي</span>
+      <span>
+        <Icon name="chip" />
+        مدعوم بالذكاء الاصطناعي
+      </span>
       <strong>
         تدريب أذكى
         <br />
         <em>نتائج أسرع</em>
       </strong>
-      <p>تصحيح حركتك، متابعة تقدمك،<br/> وتطوير خطتك تلقائيًا.</p>
+      <p>
+        تصحيح حركتك، متابعة تقدمك،
+        <br /> وتحليل أدائك.
+      </p>
     </div>
   );
 }
@@ -78,6 +85,9 @@ export function HeroWelcomeBanner({
           </div>
         </div>
         <div className={styles.goalDarkPill}>
+          <span className={styles.goalIcon}>
+            <Icon name="dumbbell" />
+          </span>
           <div className={styles.goalText}>
             <span className={styles.goalKicker}>هدفك الحالي</span>
             <strong className={styles.goalName}>{goalLabel}</strong>

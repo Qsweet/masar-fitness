@@ -10,18 +10,34 @@ const QUICK_TILES: readonly {
   readonly icon: IconName;
   readonly featured?: boolean;
 }[] = [
-  { href: "/online/workout", title: "برنامج اليوم", sub: "تمرينك المحدد", icon: "dumbbell", featured: true },
-  { href: "/online/week", title: "قياساتي", sub: "الوزن والمقاسات", icon: "chart" },
+  {
+    href: "/online/workout",
+    title: "برنامج اليوم",
+    sub: "تمرينك المحدد",
+    icon: "dumbbell",
+    featured: true,
+  },
+  { href: "/online/week#measurements", title: "قياساتي", sub: "الوزن والمقاسات", icon: "tape" },
   { href: "/online/plan", title: "برنامجي", sub: "الخطة والوجبات", icon: "calendar" },
-  { href: "/online/week", title: "تقاريري", sub: "تحليل الأداء", icon: "spark" },
-  { href: "/online/account", title: "فواتيري", sub: "الاشتراك والفاتورة", icon: "bank" },
-  { href: "/online/survey", title: "إعدادات", sub: "تخصيص الهدف", icon: "settings" },
+  { href: "/online/week", title: "تقاريري", sub: "تحليل الأداء", icon: "bars" },
+  { href: "/online/account#invoice", title: "فواتيري", sub: "مدفوعات واشتراكات", icon: "receipt" },
+  { href: "/online/account", title: "الإعدادات", sub: "حسابك وتفضيلاتك", icon: "cog" },
 ];
 
 const PERCENT_MAX = 100;
 
 function clampNonNeg(val: number): number {
   return Number.isFinite(val) ? Math.max(0, Math.round(val)) : 0;
+}
+
+interface QuickStatsStripProps {
+  readonly goalLabel: string;
+  readonly currentDay: number;
+  readonly totalDays: number;
+  readonly completed: number;
+  readonly totalSessions: number;
+  readonly waterCups: number;
+  readonly pct: number;
 }
 
 export function QuickStatsStrip({
@@ -32,15 +48,7 @@ export function QuickStatsStrip({
   totalSessions,
   waterCups,
   pct,
-}: {
-  readonly goalLabel: string;
-  readonly currentDay: number;
-  readonly totalDays: number;
-  readonly completed: number;
-  readonly totalSessions: number;
-  readonly waterCups: number;
-  readonly pct: number;
-}) {
+}: QuickStatsStripProps) {
   const safePct = Math.min(PERCENT_MAX, clampNonNeg(pct));
   const safeTotalDays = clampNonNeg(totalDays);
   const safeDay = safeTotalDays > 0 ? Math.min(safeTotalDays, clampNonNeg(currentDay)) : 0;
@@ -50,28 +58,39 @@ export function QuickStatsStrip({
   return (
     <section className={styles.statsStrip} aria-label="ملخص مؤشراتك">
       <div className={styles.statCell}>
-        <Icon name="award"/><span>هدفك الحالي</span>
+        <Icon name="award" />
+        <span>هدفك الحالي</span>
         <strong>{goalLabel}</strong>
-        <Link href="/online/survey" className={styles.statEditLink}>تعديل الهدف</Link>
+        <Link href="/online/survey" className={styles.statEditLink}>
+          تعديل الهدف
+        </Link>
       </div>
       <div className={styles.statCell}>
-        <Icon name="calendar"/><span>يوم البرنامج</span>
-        <strong dir="ltr">{safeDay} / {safeTotalDays}</strong>
+        <Icon name="calendar" />
+        <span>يوم البرنامج</span>
+        <strong dir="ltr">
+          {safeDay} / {safeTotalDays}
+        </strong>
       </div>
       <div className={styles.statCell}>
-        <Icon name="dumbbell"/><span>التمارين المكتملة</span>
-        <strong dir="ltr">{safeCompleted} / {safeTotalSessions}</strong>
+        <Icon name="dumbbell" />
+        <span>التمارين المكتملة</span>
+        <strong dir="ltr">
+          {safeCompleted} / {safeTotalSessions}
+        </strong>
       </div>
       <div className={styles.statCell}>
-        <Icon name="waves"/><span>الترطيب اليوم</span>
+        <Icon name="waves" />
+        <span>الترطيب اليوم</span>
         <strong dir="ltr">{safeWater} كوب</strong>
       </div>
       <div className={styles.statCellProgress}>
+        <Icon name="bars" />
         <div className={styles.statProgHead}>
           <span>تقدمك العام</span>
           <strong dir="ltr">{safePct}%</strong>
         </div>
-        <progress value={safePct} max={PERCENT_MAX} aria-label="إنجاز الجلسات"/>
+        <progress value={safePct} max={PERCENT_MAX} aria-label="إنجاز الجلسات" />
       </div>
     </section>
   );
@@ -99,6 +118,38 @@ export function QuickActionTileBar() {
   );
 }
 
+function ProteinRing({ grams, target }: { readonly grams: number; readonly target: number }) {
+  if (target <= 0) return null;
+  const percent = Math.min(PERCENT_MAX, Math.round((grams / target) * PERCENT_MAX));
+  return (
+    <div className={styles.proteinRing}>
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <circle
+          cx="20"
+          cy="20"
+          r="17"
+          pathLength="100"
+          strokeDasharray={String(percent) + " 100"}
+        />
+      </svg>
+      <div>
+        <b dir="ltr">{percent}%</b>
+        <small>البروتين</small>
+      </div>
+    </div>
+  );
+}
+
+interface JourneyAndNutritionRowProps {
+  readonly hasScan: boolean;
+  readonly completed: number;
+  readonly totalSessions: number;
+  readonly proteinGrams: number;
+  readonly proteinTarget: number;
+  readonly waterCups: number;
+  readonly waterTarget: number;
+}
+
 export function JourneyAndNutritionRow({
   hasScan,
   completed,
@@ -107,55 +158,80 @@ export function JourneyAndNutritionRow({
   proteinTarget,
   waterCups,
   waterTarget,
-}: {
-  readonly hasScan: boolean;
-  readonly completed: number;
-  readonly totalSessions: number;
-  readonly proteinGrams: number;
-  readonly proteinTarget: number;
-  readonly waterCups: number;
-  readonly waterTarget: number;
-}) {
-  const milestones = [
-    { label: "تقييم أولي", done: hasScan },
-    { label: "خطة مخصصة", done: totalSessions > 0 },
-    { label: "تنفيذ البرنامج", done: completed > 0 },
-    { label: "إكمال الجلسات", done: totalSessions > 0 && completed >= totalSessions },
-  ] as const;
-
+}: JourneyAndNutritionRowProps) {
   return (
     <div className={styles.journeyRow}>
-      <section className={styles.whiteCard} aria-label="رحلة هدفك">
-        <div className={styles.cardHead}>
-          <h2 className={styles.cardTitle}><Icon name="award"/>رحلة هدفك</h2>
-          <Link href="/online/scan" className={styles.statEditLink}>فحص AI ←</Link>
-        </div>
-        <ol className={styles.milestoneTrack}>
-          {milestones.map((m) => (
-            <li key={m.label} className={cx(styles.milestoneNode, m.done && styles.milestoneDone)}>
-              <span className={styles.milestoneDot} aria-hidden="true">{m.done ? "✓" : "•"}</span>
-              <span>{m.label}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
+      <Journey hasScan={hasScan} completed={completed} totalSessions={totalSessions} />
       <section className={styles.whiteCard} aria-label="تغذيتك اليوم">
         <div className={styles.cardHead}>
-          <h2 className={styles.cardTitle}><Icon name="waves"/>تغذيتك اليوم</h2>
-          <Link href="/online/plan" className={styles.statEditLink}>جدول الوجبات ←</Link>
+          <h2 className={styles.cardTitle}>
+            <Icon name="bowl" />
+            تغذيتك اليوم
+          </h2>
+          <Link href="/online/plan" className={styles.statEditLink}>
+            جدول الوجبات ←
+          </Link>
         </div>
         <div className={styles.macroSummary}>
+          <ProteinRing grams={proteinGrams} target={proteinTarget} />
           <div className={styles.macroRow}>
             <span>البروتين اليومي</span>
-            <strong dir="ltr">{proteinGrams} / {proteinTarget} جم</strong>
+            <strong dir="ltr">
+              {proteinGrams} / {proteinTarget} جم
+            </strong>
           </div>
           <div className={styles.macroRow}>
             <span>الماء والترطيب</span>
-            <strong dir="ltr">{waterCups} / {waterTarget} كوب</strong>
+            <strong dir="ltr">
+              {waterCups} / {waterTarget} كوب
+            </strong>
           </div>
         </div>
       </section>
     </div>
+  );
+}
+
+function Journey({
+  hasScan,
+  completed,
+  totalSessions,
+}: Pick<JourneyAndNutritionRowProps, "hasScan" | "completed" | "totalSessions">) {
+  const milestones = [
+    { label: "تقييم أولي", icon: "person", done: hasScan },
+    { label: "خطة مخصصة", icon: "calendar", done: totalSessions > 0 },
+    { label: "تنفيذ البرنامج", icon: "dumbbell", done: completed > 0 },
+    {
+      label: "إكمال الجلسات",
+      icon: "award",
+      done: totalSessions > 0 && completed >= totalSessions,
+    },
+  ] as const;
+
+  return (
+    <section className={styles.whiteCard} aria-label="رحلة هدفك">
+      <div className={styles.cardHead}>
+        <h2 className={styles.cardTitle}>
+          <Icon name="award" />
+          رحلة هدفك
+        </h2>
+        <Link href="/online/scan" className={styles.statEditLink}>
+          فحص AI ←
+        </Link>
+      </div>
+      <ol className={styles.milestoneTrack}>
+        {milestones.map((m) => (
+          <li key={m.label} className={cx(styles.milestoneNode, m.done && styles.milestoneDone)}>
+            <span className={styles.milestoneDot}>
+              <Icon name={m.done ? "check" : m.icon} />
+            </span>
+            <span>
+              {m.label}
+              <span className={styles.a11y}>{m.done ? " مكتمل" : " لم يكتمل"}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

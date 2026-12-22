@@ -37,7 +37,7 @@ function VipMembershipCard({
   const renewSoon = daysRemaining !== null && daysRemaining <= RENEW_URGENT_DAYS;
   return (
     <Card title="بطاقة العضوية والفاتورة">
-      <div className={styles.vipPass}>
+      <div id="invoice" className={styles.vipPass}>
         <div className={styles.vipTop}>
           <span className={styles.vipBrand}>YALLA START · VIP PASS</span>
           <span className={styles.vipLive}>

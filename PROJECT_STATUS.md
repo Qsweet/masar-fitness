@@ -1,5 +1,7 @@
 # 🧭 Project Status & Engineering Handoff Log (`masar-fitness`)
 
+> هذه لقطة تاريخية. راجع [سجل التسليم الحالي لفرع المختبر](PROJECT_HANDOFF.md) لحالة الكود والبيانات والنشر.
+
 > **Current Release Version:** `v3.0.0` (Masar Partner Perks Store `/store` + Partner Portal `/partner` + Migration #39)  
 > **Last Updated:** `2026-12-02`  
 > **Active Preview Branch:** `preview-v2` → Auto-deploying to `https://srv2195572.hstgr.cloud`  

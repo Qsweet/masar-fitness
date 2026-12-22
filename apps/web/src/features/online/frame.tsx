@@ -17,6 +17,15 @@ const SIDEBAR_TABS: readonly (readonly [string, string, IconName])[] = [
   ["account", "فواتيري والإعدادات", "settings"],
 ];
 
+const TODAY_TABS: readonly (readonly [string, string, IconName])[] = [
+  ["today", "الرئيسية", "home"],
+  ["week#measurements", "قياساتي", "tape"],
+  ["plan", "برنامجي", "calendar"],
+  ["account#invoice", "فواتيري", "receipt"],
+  ["week", "تقاريري", "bars"],
+  ["account", "الإعدادات", "cog"],
+];
+
 const MOBILE_TABS: readonly (readonly [string, string, IconName])[] = [
   ["today", "الرئيسية", "home"],
   ["workout", "التمرين", "dumbbell"],
@@ -150,16 +159,41 @@ function PublicHeader({ screen, member, inTunnel }: { readonly screen: string; r
 }
 
 function OnlineMobileBar({ screen }: { readonly screen: string }) {
-
   return (
     <nav className="mo-mobile-bar" aria-label={t.brand}>
-      {MOBILE_TABS.map(([href, label, icon]) => (
-        <Link key={href} href={`/online/${href}`} aria-current={screen === href ? "page" : undefined}>
+      {(screen === "today" ? TODAY_TABS : MOBILE_TABS).map(([href, label, icon]) => (
+        <Link
+          key={href}
+          href={`/online/${href}`}
+          aria-current={screen === href ? "page" : undefined}
+        >
           <Icon name={icon} />
           <span>{label}</span>
         </Link>
       ))}
     </nav>
+  );
+}
+
+function MemberHeader({ screen }: { readonly screen: string }) {
+  return (
+    <header className="mo-mobile-head">
+      <Link className="mo-brand" href="/online">
+        <BrandSignature />
+      </Link>
+      <div className="mo-mobile-head-actions">
+        <Link
+          className="mo-mobile-icon-btn"
+          href={screen === "today" ? "#member-coach" : "/online/scan"}
+          aria-label={screen === "today" ? "تواصل مع المختص" : "محلل الأداء 3D"}
+        >
+          <Icon name={screen === "today" ? "headset" : "spark"} />
+        </Link>
+        <Link className="mo-mobile-icon-btn" href="/online/account" aria-label="حسابي والإعدادات">
+          <Icon name="user" />
+        </Link>
+      </div>
+    </header>
   );
 }
 
@@ -187,17 +221,7 @@ export function OnlineFrame({
         <div className="mo-app-shell" data-screen={screen}>
           <MemberSidebar screen={screen} gender={gender} />
           <div className="mo-app-content">
-            <header className="mo-mobile-head">
-              <Link className="mo-brand" href="/online"><BrandSignature /></Link>
-              <div className="mo-mobile-head-actions">
-                <Link className="mo-mobile-icon-btn" href="/online/scan" aria-label="محلل الأداء 3D">
-                  <Icon name="spark" />
-                </Link>
-                <Link className="mo-mobile-icon-btn" href="/online/account" aria-label="حسابي والإعدادات">
-                  <Icon name="user" />
-                </Link>
-              </div>
-            </header>
+            <MemberHeader screen={screen}/>
             <main id="main-content" className="mo-app-main" tabIndex={-1}>{children}</main>
           </div>
         </div>

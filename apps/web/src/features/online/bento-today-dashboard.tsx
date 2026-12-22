@@ -65,7 +65,8 @@ function TodayProgramCard({
   readonly isF: boolean;
 }) {
   const active = portal.active;
-  const finished = portal.program.sessions.length > 0 && completed === portal.program.sessions.length;
+  const finished =
+    portal.program.sessions.length > 0 && completed === portal.program.sessions.length;
   const phases = active?.blocks.map((b) => b.title) ?? [];
   const titleText = active
     ? active.title
@@ -120,14 +121,14 @@ const PILLARS: readonly {
   readonly sub: string;
 }[] = [
   { href: "/online/workout", icon: "dumbbell", title: "التمارين", sub: "برامج مصممة لهدفك" },
-  { href: "/online/plan", icon: "check", title: "المتابعة", sub: "دعم من مدربك باستمرار" },
+  { href: "#member-coach", icon: "headset", title: "المتابعة", sub: "دعم من مدربك باستمرار" },
   {
     href: "/online/scan",
-    icon: "spark",
+    icon: "chip",
     title: "الذكاء الاصطناعي",
     sub: "تحليل 33 نقطة ونبض rPPG",
   },
-  { href: "/online/plan", icon: "award", title: "التغذية", sub: "خطة غذائية ومقاضي جاهزة" },
+  { href: "/online/plan", icon: "bowl", title: "التغذية", sub: "خطة غذائية ومقاضي جاهزة" },
 ];
 
 function PillarsNav() {
@@ -145,6 +146,39 @@ function PillarsNav() {
         </Link>
       ))}
     </nav>
+  );
+}
+
+function MemberServices() {
+  return (
+    <>
+      <section className={cx(styles.whiteCard, styles.analysisCard)}>
+        <h2 className={styles.cardTitle}>
+          <Icon name="chip" />
+          الذكاء الاصطناعي
+        </h2>
+        <div>
+          <span className={styles.bot} aria-hidden="true" />
+          <p>تابع حركة جسمك واحصل على توصيات لتمرينك.</p>
+        </div>
+        <Link className={styles.softLinkBtn} href="/online/scan">
+          عرض التوصيات ←
+        </Link>
+      </section>
+      <section className={cx(styles.whiteCard, styles.coachCard)}>
+        <h2 className={styles.cardTitle}>
+          <Icon name="headset" />
+          متابعة المدرب
+        </h2>
+        <a href="#member-coach">
+          <Icon name="user" />
+          <span>
+            مدربك الشخصي<small>تواصل مع المختص</small>
+          </span>
+          <Icon name="chat" />
+        </a>
+      </section>
+    </>
   );
 }
 
@@ -222,12 +256,12 @@ export function BentoTodayDashboard(props: DashboardProps) {
     portal.meta.bodyScanLatest !== undefined || portal.meta.bodyScanBaseline !== undefined;
 
   return (
-    <div className={styles.dashboard}>
+    <div id="today-summary" className={styles.dashboard}>
       <div className={styles.identity}>
         <span>{displayName.charAt(0)}</span>
         <div>
           <b>مرحباً {displayName}</b>
-          <small>عضو مشترك</small>
+          <small>استمر.. أنت قريب من هدفك</small>
         </div>
       </div>
       <DashboardHeader {...props} {...{ displayName, isF, totalSessions, pct }} />
@@ -253,6 +287,7 @@ export function BentoTodayDashboard(props: DashboardProps) {
             waterTarget={nutrition.waterCups}
           />
         </div>
+        <MemberServices />
         <BentoChatPanel memberName={displayName} cases={engagement.cases} />
       </div>
       <PillarsNav />

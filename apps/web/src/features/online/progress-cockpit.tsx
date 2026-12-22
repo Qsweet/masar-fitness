@@ -258,7 +258,7 @@ export async function ProgressCockpit({ portal }: { readonly portal: Portal }) {
       <ProgressScanCard meta={portal.meta} />
       <SessionsRoadmap portal={portal} isF={s.isF} />
       {rows.length >= 2 && <WeightTrendChart points={rows} />}
-      <div className={styles.bottomGrid}>
+      <div id="measurements" className={styles.bottomGrid}>
         <WeightHistoryPanel rows={rows} isF={s.isF} />
         <LuxuryWeightForm hasHistory={rows.length > 0} isF={s.isF} defaultWeight={s.defaultWeight} />
       </div>

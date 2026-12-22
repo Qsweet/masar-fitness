@@ -598,6 +598,143 @@
   color: #151819;
   font-size: 1em;
 }
+
+.coachCard,
+.analysisCard,
+.collapseChat,
+.proteinRing,
+.statCellProgress > svg {
+  display: none;
+}
+.dashboard :is(.quickTileIcon, .cardTitle, .statCell, .pillarIcon, .milestoneDot) svg {
+  stroke-width: 1.55;
+}
+.identity > span,
+.avatarBadge {
+  position: relative;
+  border: 2px solid white;
+}
+.identity > span:before,
+.avatarBadge:before {
+  transform: translate(25%, -25%);
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  background: var(--lime);
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+  border: 2px solid white;
+}
+.identity b,
+.greetTitle {
+  overflow-wrap: anywhere;
+}
+.identity div {
+  min-width: 0;
+}
+.identity small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.identity b {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.goalIcon {
+  display: grid;
+  place-items: center;
+  width: 3.4em;
+  height: 3.4em;
+  border-radius: 50%;
+  background: #ffffff13;
+  color: var(--lime);
+}
+.goalIcon svg {
+  width: 2.2em;
+  height: 2.2em;
+}
+.goalText {
+  flex: 1;
+  border-inline-end: 1px solid #ffffff4d;
+}
+.milestoneDot svg {
+  width: 1.6em;
+  height: 1.6em;
+}
+.mediaImg {
+  object-position: center 40%;
+}
+.chatCard:target {
+  outline: 2px solid #a1dc23;
+}
+.chatHeader .collapseChat {
+  margin-inline-start: auto;
+  padding: 0.6em;
+  color: #202425;
+}
+.chatThread {
+  min-width: 0;
+}
+.chatThumbImg {
+  display: block;
+}
+.chatThumb:hover .chatThumbTag {
+  background: #191c1e;
+}
+@media (min-width: 64.01rem) and (max-width: 83.999rem) {
+  .heroCopyCol {
+    gap: 1em;
+    padding-top: 0.7em;
+  }
+  .heroAthleteFrame {
+    height: 108%;
+  }
+  .goalDarkPill {
+    padding: 1.1em 1.3em;
+  }
+  .ringWrap {
+    width: 9em;
+  }
+  .chatCard {
+    align-self: stretch;
+  }
+  .chatCard > .chatThread {
+    flex: 1;
+    align-content: center;
+    gap: 1.25em;
+  }
+  .chatCard .bubbleCoach {
+    font-size: 1em;
+  }
+  .chatCard .chatThumbImg {
+    height: 12em;
+  }
+  .chatMediaRow {
+    padding: 0.45em;
+  }
+  .chatThumb {
+    border: 4px solid #ecffc9;
+  }
+  .chatThumbImg {
+    height: 10em;
+  }
+  .chatThumb:nth-child(2) {
+    width: 80%;
+  }
+  .program .mediaBox {
+    min-height: 10em;
+  }
+  .dashboard .primaryLimeCta {
+    width: 85%;
+    justify-self: center;
+    align-self: center;
+  }
+}
 @media (min-width: 84rem) {
   .identity {
     display: flex;
@@ -605,6 +742,7 @@
     left: 0;
     bottom: calc(100% + 1.45em);
     direction: ltr;
+    max-width: 12em;
     font-size: 1.1em;
   }
   .identity div {
@@ -620,7 +758,7 @@
   }
   .heroBanner {
     display: block;
-    min-height: clamp(16rem, 24vw, 21rem);
+    min-height: clamp(17rem, 24vw, 23rem);
     background:
       linear-gradient(90deg, transparent 40%, #1d222600 55%, #191d20 81%),
       url(/online/yalla-start-lime-holo-hero.jpg) left 29% / 94% auto no-repeat #191d20;
@@ -640,7 +778,21 @@
     justify-items: start;
     gap: 0.8em;
   }
+  .wideCopy:after {
+    content: "";
+    width: 7em;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--lime));
+  }
+  .wideCopy > span svg {
+    width: 1.5em;
+    height: 1.5em;
+    color: var(--lime);
+  }
   .wideCopy > span {
+    display: flex;
+    align-items: center;
+    gap: 0.65em;
     border-radius: 3em;
     border: 1px solid #fff6;
     padding: 0.3em 0.9em;
@@ -684,13 +836,23 @@
   .statCellProgress {
     border: none;
     text-align: center;
+    grid-template-columns: 1fr 0.7fr;
+    padding-inline: 1em;
+    align-items: center;
+  }
+  .statCellProgress > svg {
+    display: block;
+    width: 4em;
+    height: 4em;
+    color: #91d808;
+    grid-area: 1/2/3/3;
   }
   .statCellProgress strong {
     display: block;
     font: bold 2.55em Arial;
   }
   .statCellProgress progress {
-    width: 65%;
+    width: 90%;
   }
   .quickTileGrid {
     grid-template-columns: 1.3fr repeat(5, 1fr);
@@ -703,7 +865,8 @@
     background: linear-gradient(150deg, white, #f6f7f9);
     color: #16191b;
     text-align: center;
-    padding: 1em;
+    padding: 1.35em 1em;
+    font-size: 1.1em;
   }
   .quickTile div span {
     display: none;
@@ -749,7 +912,7 @@
   .phaseList li {
     border-radius: 0.7em;
     background: #f7f8f9;
-    padding: 0.6em;
+    padding: 0.8em;
   }
   .primaryLimeCta {
     grid-column: 2;
@@ -760,10 +923,124 @@
   .measurements .measureRow {
     font-size: 0.94em;
   }
-  .journeyRow > .whiteCard,
-  .progressCard {
-    grid-column: span 4;
+
+  .journeyRow > .whiteCard:first-child,
+  .progressCard,
+  .pillarsStrip,
+  .chatCard:not(:target) {
+    display: none;
   }
+  .analysisCard,
+  .coachCard,
+  .journeyRow > .whiteCard:last-child {
+    display: flex;
+    grid-row: 2;
+  }
+  .analysisCard {
+    grid-column: 1/5;
+  }
+  .journeyRow > .whiteCard:last-child {
+    grid-column: 5/9;
+  }
+  .coachCard {
+    grid-column: 9/13;
+  }
+  .coachCard > a,
+  .analysisCard > div {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    margin-block: auto;
+  }
+  .coachCard > a {
+    padding: 0.85em;
+    background: #f8faf9;
+    border-radius: 1em;
+    font-weight: 700;
+  }
+  .coachCard > a svg {
+    width: 2.4em;
+    height: 2.4em;
+    background: #e6eaec;
+    border-radius: 100%;
+    padding: 0.5em;
+  }
+  .coachCard > a svg:first-child {
+    background: var(--coal);
+    color: var(--lime);
+    font-size: 1.45em;
+  }
+  .coachCard > a svg:last-child {
+    margin-inline-start: auto;
+    border-radius: 0.65em;
+  }
+  .bot {
+    width: 4.4em;
+    height: 3.85em;
+    flex: none;
+    border-radius: 45%;
+    background:
+      radial-gradient(ellipse at 38% 48%, #bcff16 5%, transparent 6%),
+      radial-gradient(ellipse at 62% 48%, #bcff16 5%, transparent 6%),
+      radial-gradient(ellipse at 50% 48%, #1a2025 45%, transparent 46%),
+      linear-gradient(#eee, white 40%, #b4b9bd);
+    box-shadow: 0 0.5em 0.8em #16191c24;
+  }
+  .analysisCard .softLinkBtn {
+    align-self: end;
+    padding-inline: 2em;
+  }
+  .macroSummary {
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .proteinRing {
+    display: grid;
+    grid-area: 1/2/3/3;
+    place-items: center;
+    text-align: center;
+  }
+  .proteinRing svg,
+  .proteinRing div {
+    grid-area: 1/1;
+  }
+  .proteinRing svg {
+    width: 6.4em;
+    transform: rotate(-90deg);
+    fill: none;
+    stroke: var(--lime);
+    stroke-width: 4px;
+    border-radius: 50%;
+    background: radial-gradient(circle, white 52%, #eaedef 54% 66%, white 67%);
+  }
+  .proteinRing div {
+    position: relative;
+  }
+  .proteinRing b {
+    font: bold 1.4em Arial;
+  }
+  .collapseChat {
+    display: block;
+  }
+  .measurements .measureRow:first-of-type b {
+    font-size: 1.55em;
+  }
+  .measurements .trend {
+    max-height: 5.7em;
+    background: linear-gradient(#f9fafa, white);
+  }
+  .quickTileDark strong:before {
+    content: "▶";
+    display: inline-grid;
+    place-items: center;
+    color: #161819;
+    background: var(--lime);
+    border-radius: 50%;
+    width: 1.65em;
+    height: 1.65em;
+    font-size: 0.78em;
+    margin-inline-end: 0.5em;
+  }
+
   .chatCard {
     grid-column: 1/-1;
     display: grid;
@@ -797,6 +1074,7 @@
     position: absolute;
     bottom: calc(100% + 1.15rem);
     right: 0.4rem;
+    max-width: 32%;
     z-index: 2;
   }
   .identity > span {
@@ -1069,8 +1347,10 @@
 }
 @media (max-width: 33rem) {
   .identity {
-    position: static;
-    margin: 0.2em 0 0.65em;
+    bottom: calc(100% + 1.5em);
+    max-width: 35%;
+    right: 0;
+    gap: 0.4em;
   }
   .identity small {
     display: none;
@@ -1080,8 +1360,8 @@
     height: 2em;
   }
   .topUtilityBar {
-    min-height: 12.4em;
-    margin-top: 0.25em;
+    min-height: 11.8em;
+    margin-top: 1em;
     padding: 0.75em 0.8em 0.75em 57%;
   }
   .term > strong {
@@ -1115,16 +1395,14 @@
   }
   .quickTile {
     padding: 0.65em 0.2em;
-    flex-direction: column;
-    text-align: center;
-    gap: 0.28em;
+    justify-content: center;
+    gap: 0.4em;
+    min-height: 4.5em;
   }
   .quickTile:after {
     display: none;
   }
-  .quickTile strong {
-    font-size: 0.95em;
-  }
+
   .quickTileIcon svg {
     width: 1.65em;
     height: 1.65em;
@@ -1171,14 +1449,22 @@
     font-size: 0.65em;
     gap: 0.1em;
   }
-  .milestoneTrack {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.7em;
+  .milestoneNode {
+    font-size: clamp(0.53rem, 2.34vw, 0.71rem);
   }
-  .milestoneNode:not(:last-child):after {
-    display: none;
+  .journeyRow .cardHead {
+    align-items: start;
   }
+  .progressCard .trend {
+    max-height: 3em;
+  }
+  .miniTriGrid div {
+    align-content: start;
+  }
+  .quickTile strong {
+    font-size: clamp(0.66rem, 2.8vw, 0.8rem);
+  }
+
   .measureRow {
     font-size: 0.76em;
     gap: 0.15em;
@@ -1197,4 +1483,34 @@
   .chatInput {
     font-size: 16px;
   }
+}
+
+.a11y {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.firstMeasurement {
+  margin-block: auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+  text-align: center;
+  background: linear-gradient(140deg, #fbfff3, #f8fafb);
+  padding: 0.85em;
+  border-radius: 1em;
+}
+.firstMeasurement svg {
+  width: 2em;
+  height: 2em;
+  color: var(--grass);
+}
+.dashboard .firstMeasurement p {
+  font-size: 0.82em;
+  max-width: 24em;
+  color: #434c51;
 }

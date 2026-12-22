@@ -19,7 +19,8 @@ import {
 import { getDb } from "../db";
 import { requireEnrollment } from "./auth";
 import { ONLINE_GENDER_COOKIE } from "./gender";
-import { readAnswers, readExtendedProfile, readPortal } from "./portal";
+import { readAnswers, readPortal } from "./portal";
+import { patchEnrollmentMeta } from "./profile-writer";
 import { protect } from "./vault";
 
 function integer(value: FormDataEntryValue | null): number {
@@ -120,24 +121,16 @@ function fieldStr(form: FormData, key: string): string {
 }
 
 export async function updatePersonalProfile(form: FormData): Promise<void> {
-  const enrollment = await requireEnrollment();
-  const answers = readAnswers(enrollment.orderId, enrollment.profile);
-  const existing = readExtendedProfile(enrollment.orderId, enrollment.profile);
+  await requireEnrollment();
   const gender = parseOnlineGender(fieldStr(form, "gender"));
-  const nextMeta = {
+  const saved = await patchEnrollmentMeta((existing) => ({
     ...existing,
     gender,
     ageBracket: parseAgeBracket(fieldStr(form, "ageBracket")),
     dailyActivity: parseDailyActivity(fieldStr(form, "dailyActivity")),
     femaleStage: gender === "female" ? parseFemaleStage(fieldStr(form, "femaleStage")) : "standard",
-  };
-  await getDb().digitalEnrollment.update({
-    where: { orderId: enrollment.orderId },
-    data: {
-      profile: protect({ ...nextMeta, ...answers }, `profile:${enrollment.orderId}`),
-      profileRevision: { increment: 1 },
-    },
-  });
+  }));
+  if (!saved) redirect("/online/account?notice=failed");
   (await cookies()).set(ONLINE_GENDER_COOKIE, gender, {
     path: "/",
     maxAge: GENDER_COOKIE_SECONDS,

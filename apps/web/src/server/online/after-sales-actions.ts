@@ -3,16 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "../db";
-import { currentEnrollment } from "./auth";
-import {
-  readAnswers,
-  readExtendedProfile,
-  savedRppgScanSchema,
-  type ExtendedProfileMeta,
-  type SavedRppgScan,
-} from "./portal";
-import { protect } from "./vault";
+import { patchEnrollmentMeta } from "./profile-writer";
+import { savedRppgScanSchema, type SavedRppgScan } from "./profile-reader";
 
 const MAX_SHOPPING = 60;
 const MAX_ITEM_LEN = 120;
@@ -25,9 +17,12 @@ const shoppingArraySchema = z.array(z.string().trim().min(1).max(MAX_ITEM_LEN)).
 
 const freezeFormSchema = z.object({
   mode: z.enum(["freeze", "resume"]),
-  days: z.coerce.number().int().refine((d) => d === FREEZE_SEVEN || d === FREEZE_FOURTEEN, {
-    error: "invalid_days",
-  }),
+  days: z.coerce
+    .number()
+    .int()
+    .refine((d) => d === FREEZE_SEVEN || d === FREEZE_FOURTEEN, {
+      error: "invalid_days",
+    }),
   reasonAr: z.string().trim().min(1).max(MAX_ITEM_LEN).default("سفر أو إجازة"),
 });
 
@@ -39,35 +34,6 @@ const npsFormSchema = z.object({
 function readFormStr(fd: FormData, key: string): string {
   const val = fd.get(key);
   return typeof val === "string" ? val : "";
-}
-
-const MAX_LOCK_RETRIES = 2;
-
-async function patchEnrollmentMeta(
-  updater: (existing: ExtendedProfileMeta) => ExtendedProfileMeta,
-): Promise<boolean> {
-  const sessionEnrollment = await currentEnrollment();
-  if (!sessionEnrollment) return false;
-  const db = getDb();
-  for (let attempt = 0; attempt < MAX_LOCK_RETRIES; attempt += 1) {
-    const fresh = await db.digitalEnrollment.findUnique({
-      where: { orderId: sessionEnrollment.orderId },
-      select: { orderId: true, profile: true, profileRevision: true },
-    });
-    if (!fresh) return false;
-    const answers = readAnswers(fresh.orderId, fresh.profile);
-    const existing = readExtendedProfile(fresh.orderId, fresh.profile);
-    const nextMeta = updater(existing);
-    const res = await db.digitalEnrollment.updateMany({
-      where: { orderId: fresh.orderId, profileRevision: fresh.profileRevision },
-      data: {
-        profile: protect({ ...nextMeta, ...answers }, `profile:${fresh.orderId}`),
-        profileRevision: { increment: 1 },
-      },
-    });
-    if (res.count === 1) return true;
-  }
-  return false;
 }
 
 export async function saveRppgScanAction(input: SavedRppgScan): Promise<{ saved: boolean }> {
@@ -84,7 +50,9 @@ export async function saveRppgScanAction(input: SavedRppgScan): Promise<{ saved:
   return { saved: ok };
 }
 
-export async function syncShoppingCheckedAction(items: readonly string[]): Promise<{ saved: boolean }> {
+export async function syncShoppingCheckedAction(
+  items: readonly string[],
+): Promise<{ saved: boolean }> {
   const parsed = shoppingArraySchema.safeParse(items);
   if (!parsed.success) return { saved: false };
   const ok = await patchEnrollmentMeta((existing) => ({

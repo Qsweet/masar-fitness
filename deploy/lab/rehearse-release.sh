@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Build from a pinned Git tree. Boot both images only on the isolated lab network.
-set -euo pipefail
+set -Eeuo pipefail
+if [[ -z ${BASH_SOURCE[0]:-} ]]; then echo "Run from a verified script file" >&2; exit 2; fi
+exec </dev/null
 umask 077
 stage=identity
 cid=
@@ -12,7 +14,7 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
-trap 'echo "STOP $stage line=$LINENO (no deployment)" >&2' ERR
+trap 'echo "STOP stage=$stage line=$LINENO code=$? (no deployment)" >&2' ERR
 candidate=79f2c9e59c29b75062f7ba6a2a9f1bea565dadb0
 base=732c7e6ba05b27a99fd63b32442b6e1dbc59fd79
 tag="masar-app:rc-${candidate:0:12}"
@@ -27,26 +29,51 @@ test "$(docker inspect masar_lab-postgres-1 -f '{{.State.Health.Status}}')" = he
 test "$(docker inspect masar-app-1 -f '{{.State.Health.Status}}')" = healthy
 old=$(docker inspect masar-app-1 -f '{{.Image}}')
 docker image inspect "$old" -f '{{range .RepoTags}}{{println .}}{{end}}' | grep -E '^masar-app:rollback-masar-732c7e6-[[:alnum:]]{8}$'
+mode=${1:-build}
+case "$mode" in
+  build) ;;
+  --reuse) [[ ${2:-} =~ ^[a-f0-9]{12}$ ]] ;;
+  *) echo "Expected build or --reuse IMAGE_PREFIX" >&2; exit 2 ;;
+esac
 stage=resources
-test "$(docker info -f '{{.Driver}}')" != vfs
-root=$(docker info -f '{{.DockerRootDir}}')
-test "$(df -Pm "$root" | awk 'END{print $4}')" -gt 8192
-test "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 3145728
+if [[ "$mode" == build ]]; then
+  test "$(docker info -f '{{.Driver}}')" != vfs
+  root=$(docker info -f '{{.DockerRootDir}}')
+  test "$(df -Pm "$root" | awk 'END{print $4}')" -gt 8192
+  test "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 3145728
+else
+  test "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 1572864
+fi
 stage=source
-git fetch --no-tags --depth=1 --refmap= origin refs/heads/release/yalla-ui-e24b7d0
-test "$(git rev-parse FETCH_HEAD)" = "$candidate"
+if [[ "$mode" == build ]] || ! git cat-file -e "$candidate^{commit}" 2>/dev/null; then
+  git fetch --no-tags --depth=1 --refmap= origin refs/heads/release/yalla-ui-e24b7d0
+  test "$(git rev-parse FETCH_HEAD)" = "$candidate"
+fi
+git cat-file -e "$candidate^{commit}"
 for path in packages/db deploy; do
   test "$(git rev-parse "$candidate:$path")" = "$(git -C /opt/masar rev-parse "$base:$path")"
 done
-stage=build
-git -c tar.umask=0022 archive "$candidate" | docker build --build-arg APP_VERSION="${candidate:0:7}" -t "$tag" -f deploy/Dockerfile -
+if [[ "$mode" == build ]]; then
+  stage=build
+  archive=$(mktemp deploy/lab/private/rc-XXXXXXXX.tar)
+  trap 'cleanup; unlink "$archive"' EXIT
+  git -c tar.umask=0022 archive -o "$archive" "$candidate"
+  docker build --build-arg APP_VERSION="${candidate:0:7}" -t "$tag" -f deploy/Dockerfile - <"$archive"
+fi
+stage=image
 image=$(docker image inspect "$tag" -f '{{.Id}}')
+if [[ "$mode" == --reuse ]]; then
+  test "$image" = "$(docker image inspect "$2" -f '{{.Id}}')"
+  echo "Reusing $tag ${image:0:19}"
+fi
+stage=lab-credentials
 password=$(cat deploy/lab/private/staging)
 [[ $password =~ ^[0-9a-f]{64}$ ]]
 export DATABASE_URL="postgresql://app_staging:$password@postgres:5432/masar_staging?options=-c%20default_transaction_read_only%3Don"
 unset password
 function smoke() {
   stage="boot-$2"
+  echo "Testing $2 on isolated lab network"
   cid=$(docker run -d --pull never --restart=no --network masar_lab_private \
     --cpus 0.65 --memory 768m --pids-limit 128 --cap-drop ALL --security-opt no-new-privileges:true \
     --log-driver none -e DATABASE_URL -e SITE_URL=http://127.0.0.1:3000 -e SITE_INDEXABLE=false \

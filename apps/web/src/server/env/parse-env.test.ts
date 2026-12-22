@@ -7,7 +7,7 @@ const valid = {
 };
 
 const CHECKOUT_OFF =
-  "CHECKOUT_ENABLED: must stay off in production: a public sandbox preview needs PAYMENTS_PUBLIC_SANDBOX=yes, Moyasar test mode and SITE_INDEXABLE off";
+  "CHECKOUT_ENABLED: in production, checkout requires live Moyasar payments (PAYMENTS_MODE=live) or an explicit non-indexed sandbox preview";
 
 const PREVIEW_UNSAFE =
   "CHECKOUT_PREVIEW: needs SITE_INDEXABLE off and PAYMENTS_MODE off: preview orders are never paid";

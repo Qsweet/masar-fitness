@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InvalidEnvError, parseEnv } from "./parse-env";
 
 const SECRET_KEY = "sk_test_fixture-not-a-real-key";
+const LIVE_SECRET_KEY = "sk_live_fixture-not-a-real-key";
 const WEBHOOK_SECRET = "w".repeat(40);
 const base = {
   DATABASE_URL: "postgresql://user:pass@db.internal:5432/masar",
@@ -23,8 +24,9 @@ const fake = {
   PAYMENTS_MIN_PAYMENT_MINUTES: "10",
   PAYMENTS_FAKE_WEBHOOK_SECRET: WEBHOOK_SECRET,
 };
+const live = { ...moyasar, PAYMENTS_MODE: "live", MOYASAR_SECRET_KEY: LIVE_SECRET_KEY };
 const CHECKOUT_OFF =
-  "CHECKOUT_ENABLED: must stay off in production: a public sandbox preview needs PAYMENTS_PUBLIC_SANDBOX=yes, Moyasar test mode and SITE_INDEXABLE off";
+  "CHECKOUT_ENABLED: in production, checkout requires live Moyasar payments (PAYMENTS_MODE=live) or an explicit non-indexed sandbox preview";
 
 function failureOf(raw: Record<string, string | undefined>): InvalidEnvError {
   try {
@@ -82,12 +84,12 @@ describe("parseEnv: الدفع اختياري ومغلق افتراضيًا", ()
     ]);
   });
 
-  it("الإقلاع يفشل مع live، ومع مفتاح حي في وضع التجربة، ومع سر إشعار ناقص", () => {
-    expect(problemsOf({ ...moyasar, PAYMENTS_MODE: "live" })).toEqual([
-      "PAYMENTS_MODE: live payments are not enabled: they need the owner's separate approval",
-    ]);
+  it("الإقلاع يفشل مع مفتاح حي في وضع التجربة، ومع وضع غير معروف، ومع سر إشعار ناقص", () => {
     expect(problemsOf({ ...moyasar, MOYASAR_SECRET_KEY: "sk_live_fixture" })).toEqual([
-      "MOYASAR_SECRET_KEY: must be a test secret key (sk_test_…) in test mode",
+      "MOYASAR_SECRET_KEY: must start with sk_test_ in test mode",
+    ]);
+    expect(problemsOf({ ...moyasar, PAYMENTS_MODE: "LIVE" })).toEqual([
+      "PAYMENTS_MODE: must be off, test, or live",
     ]);
     expect(problemsOf({ ...moyasar, MOYASAR_WEBHOOK_SECRET: undefined })).toEqual([
       "MOYASAR_WEBHOOK_SECRET: is required for the selected payment provider",
@@ -169,5 +171,48 @@ describe("parseEnv: فتح الشراء في الإنتاج (القرار 54)", 
 
   it("الدفع المضبوط لا يفتح الشراء وحده: العلم يبقى مغلقًا افتراضيًا", () => {
     expect(parseEnv({ ...moyasar, NODE_ENV: "production" }).CHECKOUT_ENABLED).toBe(false);
+  });
+});
+
+describe("parseEnv: الدفع الحي (مفعَّل منذ v7.0.0، الإيداع d17ab6e)", () => {
+  const production = { ...live, NODE_ENV: "production", CHECKOUT_ENABLED: "true" };
+
+  it("Moyasar الحي بمفتاح sk_live_ يفتح الشراء في الإنتاج على رابط https عام، مفهرسًا أو لا", () => {
+    expect(parseEnv(production)).toMatchObject({
+      CHECKOUT_ENABLED: true,
+      PAYMENTS: { mode: "live", provider: "moyasar", moyasarSecretKey: LIVE_SECRET_KEY },
+    });
+    expect(parseEnv({ ...production, SITE_INDEXABLE: "true" }).SITE_INDEXABLE).toBe(true);
+  });
+
+  it("الوضع الحي بمفتاح تجريبي يفشل عند الإقلاع، والرسالة بلا قيمة المفتاح", () => {
+    const failure = failureOf({ ...production, MOYASAR_SECRET_KEY: SECRET_KEY });
+    expect(failure.problems).toEqual(["MOYASAR_SECRET_KEY: must start with sk_live_ in live mode"]);
+    expect(failure.message).not.toContain(SECRET_KEY);
+  });
+
+  it("الوضع الحي يرفض مزوّد الاختبار ولو على عنوان الجهاز نفسه بإذن صريح", () => {
+    const fakeLive = { ...fake, PAYMENTS_MODE: "live", PAYMENTS_ALLOW_FAKE: "yes" };
+    expect(problemsOf(fakeLive)).toEqual([
+      "PAYMENTS_PROVIDER: fake provider is forbidden in live mode",
+    ]);
+  });
+
+  it("الوضع الحي لا يجتمع مع إذن المعاينة التجريبية ولا مع معاينة الشراء بلا دفع", () => {
+    expect(problemsOf({ ...production, PAYMENTS_PUBLIC_SANDBOX: "yes" })).toEqual([CHECKOUT_OFF]);
+    expect(problemsOf({ ...production, CHECKOUT_PREVIEW: "yes" })).toEqual([
+      CHECKOUT_OFF,
+      "CHECKOUT_PREVIEW: needs SITE_INDEXABLE off and PAYMENTS_MODE off: preview orders are never paid",
+    ]);
+  });
+
+  it("الوضع الحي في الإنتاج يلزمه https", () => {
+    expect(problemsOf({ ...production, SITE_URL: "http://preview.example.com" })).toEqual([
+      "SITE_URL: must use https in production",
+    ]);
+  });
+
+  it("المفتاح الحي لا يفتح الشراء وحده: العلم يبقى مغلقًا افتراضيًا", () => {
+    expect(parseEnv({ ...live, NODE_ENV: "production" }).CHECKOUT_ENABLED).toBe(false);
   });
 });

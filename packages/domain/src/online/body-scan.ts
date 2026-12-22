@@ -2,49 +2,22 @@ import { POSE_LANDMARK, type PosePoint } from "./form-scan-specs";
 import { horizontalTiltDeg, jointAngleDeg, verticalTiltDeg } from "./form-scan";
 import type { FemaleStage, OnlineGender } from "./profile";
 
-export type BodyScanView = "front" | "side";
-export type FramingInstructionCode =
-  | "no_body"
-  | "step_back"
-  | "step_closer"
-  | "move_right"
-  | "move_left"
-  | "turn_sideways"
-  | "hold_still";
+import type {
+  BodyAssessmentReport,
+  BodyScanView,
+  FramingCheckResult,
+  MusclePriorityItem,
+  PostureMetricItem,
+} from "./body-scan-types";
 
-export interface FramingCheckResult {
-  readonly ready: boolean;
-  readonly code: FramingInstructionCode;
-  readonly cueAr: string;
-  readonly voiceAr: string;
-}
-
-export interface PostureMetricItem {
-  readonly key: string;
-  readonly labelAr: string;
-  readonly valueAr: string;
-  readonly standardAr: string;
-  readonly status: "pass" | "warn" | "fault";
-  readonly noteAr: string;
-}
-
-export interface MusclePriorityItem {
-  readonly areaAr: string;
-  readonly reasonAr: string;
-  readonly actionAr: string;
-}
-
-export interface BodyAssessmentReport {
-  readonly overallScore: number;
-  readonly postureGradeAr: string;
-  readonly shoulderToHipRatio: number;
-  readonly bodyShapeNoteAr: string;
-  readonly metrics: readonly PostureMetricItem[];
-  readonly musclePriorities: readonly MusclePriorityItem[];
-  readonly correctiveTips: readonly string[];
-  readonly summaryAr: string;
-  readonly capturedAtIso: string;
-}
+export type {
+  BodyAssessmentReport,
+  BodyScanView,
+  FramingCheckResult,
+  FramingInstructionCode,
+  MusclePriorityItem,
+  PostureMetricItem,
+} from "./body-scan-types";
 
 const ZERO_PT: PosePoint = { x: 0, y: 0, visibility: 0 };
 const MIN_LANDMARKS = 29;

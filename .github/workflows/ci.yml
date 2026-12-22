@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, "claude/**"]
+    # preview-v2 فرع النشر: خادم الإنتاج يسحبه آليًّا (deploy/update.sh)، وstaging/** فروع المعاينة.
+    # CI هنا يُظهر النتيجة ولا يمنع النشر: المنع بحماية الفرع (Required status checks) في إعدادات GitHub.
+    branches: [main, "claude/**", preview-v2, "staging/**"]
   pull_request:
 
 permissions:

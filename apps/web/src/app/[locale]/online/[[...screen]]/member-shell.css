@@ -1,0 +1,137 @@
+.mo-app-shell[data-screen="today"] {
+  --mo-accent: #b3f91c;
+  background: #fcfcfd;
+  color: #16191b;
+  --mo-text: #16191b;
+  --mo-muted: #505459;
+  --mo-line: #eceef0;
+  --mo-card: white;
+  --mo-ink: #171b1c;
+  --mo-accent-text: #486900;
+}
+.mo-app-shell[data-screen="today"] .mo-app-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mo-app-shell[data-screen="today"] .ys-wordmark span {
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font: bold 10px Arial;
+}
+.mo-app-shell[data-screen="today"] .ys-wordmark strong {
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+.mo-app-shell[data-screen="today"] .mo-sidebar-nav a[aria-current] {
+  background: linear-gradient(145deg, #d8ff89, #aaef24);
+  color: #101315;
+}
+@media (min-width: 64.01rem) {
+  .mo-app-shell[data-screen="today"] {
+    padding: 1rem;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar {
+    background: #f9f9fa;
+    padding: 0.85rem;
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar-nav a {
+    color: #1c1d20;
+    padding: 0.95rem 0.75rem;
+    font-size: 0.92rem;
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar-nav svg {
+    width: 1.55rem;
+    height: 1.55rem;
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar-promo {
+    background:
+      linear-gradient(0deg, #181c1f 47%, #15191a44),
+      url(/online/member-row.png) 75% top/auto 55% no-repeat #181c1f;
+    padding-top: 8rem;
+  }
+}
+@media (min-width: 84rem) {
+  .mo-app-shell[data-screen="today"] {
+    grid-template-columns: 7.25rem minmax(0, 1fr);
+    padding-top: 6.4rem;
+    position: relative;
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar {
+    background: linear-gradient(160deg, #34383b, #191b1d);
+    padding: 0.65rem;
+    display: block;
+    min-height: calc(100svh - 8rem);
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar-brand {
+    position: absolute;
+    bottom: 100%;
+    right: 0.65rem;
+    white-space: nowrap;
+    height: 5.9rem;
+    border: none;
+    color: #191d1f;
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar-nav a {
+    flex-direction: column;
+    text-align: center;
+    color: white;
+    font-size: 0.78rem;
+    font-weight: 500;
+    gap: 0.45rem;
+    margin-block: 0.25rem;
+    padding: 1.15rem 0.25rem;
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar-nav a:hover {
+    background: #4b5155;
+  }
+  .mo-app-shell[data-screen="today"] .mo-sidebar-promo {
+    display: none;
+  }
+}
+@media (max-width: 64rem) {
+  .mo-app-shell[data-screen="today"] .mo-mobile-head {
+    background: white;
+    border: none;
+    position: relative;
+    justify-content: center;
+    min-height: 4rem;
+    padding: 0.5rem;
+    z-index: 1;
+  }
+  .mo-app-shell[data-screen="today"] .mo-mobile-head-actions {
+    position: absolute;
+    left: 0.75rem;
+  }
+  .mo-app-shell[data-screen="today"] .mo-mobile-icon-btn {
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 12px;
+  }
+  .mo-app-shell[data-screen="today"] .mo-app-main {
+    padding-inline: clamp(0.5rem, 1.8vw, 1.25rem);
+  }
+  .mo-app-shell[data-screen="today"] + .mo-mobile-bar {
+    background: linear-gradient(140deg, #35393d, #181b1e);
+    inset-inline: 2%;
+    border-radius: 1.15rem;
+    box-shadow: 0 5px 14px #141a211c;
+  }
+  .mo-app-shell[data-screen="today"] + .mo-mobile-bar a {
+    color: white;
+    padding: 0.2rem 0;
+    font-size: clamp(0.58rem, 1.6vw, 0.8rem);
+  }
+  .mo-app-shell[data-screen="today"] + .mo-mobile-bar a[aria-current] {
+    color: #b6ff17;
+    background: #b5f4271f;
+  }
+}
+@media (max-width: 33rem) {
+  .mo-app-shell[data-screen="today"] .mo-mobile-head {
+    justify-content: start;
+  }
+  .mo-app-shell[data-screen="today"] .mo-app-content {
+    gap: 0.25rem;
+  }
+}

@@ -18,12 +18,13 @@ import { onlineEnabled, onlinePreview } from "@/server/online/config";
 import { readEngagementSnapshot } from "@/server/online/engagement";
 import { loadMemberPerkSpotlights } from "@/server/online/member-perks";
 import { resolveVisitorGender } from "@/server/online/gender";
-import { readExtendedProfile, readPortal } from "@/server/online/portal";
+import { readExtendedProfile, readMeasurements, readPortal } from "@/server/online/portal";
 import { buildOnlineJsonLdGraph, buildOnlineMetadata } from "@/server/online/seo-geo";
-import { readDigitalTwin, readSessionSets } from "@/server/online/twin";
+import { readSessionSets } from "@/server/online/twin";
 import "./online.css";
 import "./landing.css";
 import "./online-mobile-native.css";
+import "./member-shell.css";
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { screen: parts = [] } = await params;
@@ -75,8 +76,8 @@ async function renderCoreMemberScreen(
   completedCount: number,
 ) {
   if (screen === "today") {
-    const [twin, engagement, perks] = await Promise.all([
-      readDigitalTwin(portal.enrollment.orderId),
+    const [weights, engagement, perks] = await Promise.all([
+      readMeasurements(portal.enrollment.orderId),
       readEngagementSnapshot(portal.enrollment.orderId, completedCount),
       loadMemberPerkSpotlights(portal.meta.gender ?? "male"),
     ]);
@@ -84,7 +85,7 @@ async function renderCoreMemberScreen(
       <Today
         portal={portal}
         preview={preview}
-        twin={twin}
+        weights={weights.map((entry) => entry.kg)}
         engagement={engagement}
         perks={perks}
       />

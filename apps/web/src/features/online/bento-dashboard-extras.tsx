@@ -10,12 +10,12 @@ const QUICK_TILES: readonly {
   readonly icon: IconName;
   readonly featured?: boolean;
 }[] = [
-  { href: "/online/workout", title: "برنامج اليوم", sub: "تمرينك المحدد", icon: "flame", featured: true },
-  { href: "/online/week", title: "قياساتي", sub: "الوزن والمقاسات", icon: "award" },
-  { href: "/online/plan", title: "برنامجي", sub: "الخطة والوجبات", icon: "check" },
-  { href: "/online/scan", title: "محلل 3D", sub: "الكاميرا والنبض", icon: "spark" },
-  { href: "/online/account", title: "فواتيري", sub: "الاشتراك والفاتورة", icon: "user" },
-  { href: "/online/survey", title: "إعداداتي", sub: "تخصيص الهدف", icon: "home" },
+  { href: "/online/workout", title: "برنامج اليوم", sub: "تمرينك المحدد", icon: "dumbbell", featured: true },
+  { href: "/online/week", title: "قياساتي", sub: "الوزن والمقاسات", icon: "chart" },
+  { href: "/online/plan", title: "برنامجي", sub: "الخطة والوجبات", icon: "calendar" },
+  { href: "/online/week", title: "تقاريري", sub: "تحليل الأداء", icon: "spark" },
+  { href: "/online/account", title: "فواتيري", sub: "الاشتراك والفاتورة", icon: "bank" },
+  { href: "/online/survey", title: "إعدادات", sub: "تخصيص الهدف", icon: "settings" },
 ];
 
 const PERCENT_MAX = 100;
@@ -50,20 +50,20 @@ export function QuickStatsStrip({
   return (
     <section className={styles.statsStrip} aria-label="ملخص مؤشراتك">
       <div className={styles.statCell}>
-        <span>هدفك الحالي</span>
+        <Icon name="award"/><span>هدفك الحالي</span>
         <strong>{goalLabel}</strong>
         <Link href="/online/survey" className={styles.statEditLink}>تعديل الهدف</Link>
       </div>
       <div className={styles.statCell}>
-        <span>الأيام المنجزة</span>
+        <Icon name="calendar"/><span>يوم البرنامج</span>
         <strong dir="ltr">{safeDay} / {safeTotalDays}</strong>
       </div>
       <div className={styles.statCell}>
-        <span>التمارين المكتملة</span>
+        <Icon name="dumbbell"/><span>التمارين المكتملة</span>
         <strong dir="ltr">{safeCompleted} / {safeTotalSessions}</strong>
       </div>
       <div className={styles.statCell}>
-        <span>الترطيب اليوم</span>
+        <Icon name="waves"/><span>الترطيب اليوم</span>
         <strong dir="ltr">{safeWater} كوب</strong>
       </div>
       <div className={styles.statCellProgress}>
@@ -71,9 +71,7 @@ export function QuickStatsStrip({
           <span>تقدمك العام</span>
           <strong dir="ltr">{safePct}%</strong>
         </div>
-        <div className={styles.statBarTrack}>
-          <span className={styles.statBarFill} style={{ width: `${String(safePct)}%` }} />
-        </div>
+        <progress value={safePct} max={PERCENT_MAX} aria-label="إنجاز الجلسات"/>
       </div>
     </section>
   );
@@ -126,10 +124,10 @@ export function JourneyAndNutritionRow({
   ] as const;
 
   return (
-    <div className={styles.metricsRow}>
+    <div className={styles.journeyRow}>
       <section className={styles.whiteCard} aria-label="رحلة هدفك">
         <div className={styles.cardHead}>
-          <h2 className={styles.cardTitle}>رحلة هدفك</h2>
+          <h2 className={styles.cardTitle}><Icon name="award"/>رحلة هدفك</h2>
           <Link href="/online/scan" className={styles.statEditLink}>فحص AI ←</Link>
         </div>
         <ol className={styles.milestoneTrack}>
@@ -144,7 +142,7 @@ export function JourneyAndNutritionRow({
 
       <section className={styles.whiteCard} aria-label="تغذيتك اليوم">
         <div className={styles.cardHead}>
-          <h2 className={styles.cardTitle}>تغذيتك اليوم</h2>
+          <h2 className={styles.cardTitle}><Icon name="waves"/>تغذيتك اليوم</h2>
           <Link href="/online/plan" className={styles.statEditLink}>جدول الوجبات ←</Link>
         </div>
         <div className={styles.macroSummary}>

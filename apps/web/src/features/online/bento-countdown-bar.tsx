@@ -87,7 +87,7 @@ function TermSummary({
         <svg viewBox="0 0 40 40" aria-hidden="true">
           <circle cx="20" cy="20" r="17" pathLength="100" strokeDasharray={String(pct) + " 100"} />
         </svg>
-        <b dir="ltr">{pct}%</b>
+        <b dir="ltr">{pct}%<span>من البرنامج</span></b>
       </div>
       <small>
         اليوم {day} من {total}
@@ -141,15 +141,15 @@ export function BentoCountdownBar({
         <span className={styles.countdownLabel}>{countdownHeading(validTarget, isExpired)}</span>
         {validTarget && !isExpired && <TimerBoxes parts={parts} />}
         <Link href={renewHref} className={styles.renewBtn}>
-          <span>جدّد اشتراكك الآن ←</span>
+          <span>جدّد اشتراكك</span>
         </Link>
       </div>
       <div className={styles.utilityIcons}>
-        <Link href="/online/plan" className={styles.iconCircle} aria-label="رسائل المختص">
-          <Icon name="spark" />
+        <Link href="#member-coach" className={styles.iconCircle} aria-label="رسائل المختص">
+          <Icon name="chat" />
         </Link>
         <Link href="/online/account" className={styles.iconCircle} aria-label="إعدادات الحساب">
-          <Icon name="user" />
+          <Icon name="settings" />
         </Link>
       </div>
     </div>

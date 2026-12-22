@@ -10,20 +10,20 @@ import { BrandSignature } from "./brand";
 
 const SIDEBAR_TABS: readonly (readonly [string, string, IconName])[] = [
   ["today", "الرئيسية", "home"],
-  ["workout", "برنامج اليوم", "flame"],
-  ["plan", "برنامجي", "check"],
+  ["workout", "برنامج اليوم", "dumbbell"],
+  ["plan", "برنامجي", "calendar"],
   ["scan", "محلل الأداء 3D", "spark"],
-  ["week", "تقاريري وقياساتي", "award"],
-  ["account", "فواتيري والإعدادات", "user"],
+  ["week", "تقاريري وقياساتي", "chart"],
+  ["account", "فواتيري والإعدادات", "settings"],
 ];
 
 const MOBILE_TABS: readonly (readonly [string, string, IconName])[] = [
   ["today", "الرئيسية", "home"],
-  ["workout", "التمرين", "flame"],
+  ["workout", "التمرين", "dumbbell"],
   ["scan", "محلل 3D", "spark"],
-  ["plan", "برنامجي", "check"],
-  ["week", "تقاريري", "award"],
-  ["account", "حسابي", "user"],
+  ["plan", "برنامجي", "calendar"],
+  ["week", "تقاريري", "chart"],
+  ["account", "حسابي", "settings"],
 ];
 
 const TUNNEL_SCREENS = new Set(["survey", "activate", "payment"]);
@@ -184,7 +184,7 @@ export function OnlineFrame({
       {!showMemberShell && <PublicHeader screen={screen} member={member} inTunnel={inTunnel} />}
       {preview && <div className="mo-preview">{t.preview}</div>}
       {showMemberShell ? (
-        <div className="mo-app-shell">
+        <div className="mo-app-shell" data-screen={screen}>
           <MemberSidebar screen={screen} gender={gender} />
           <div className="mo-app-content">
             <header className="mo-mobile-head">

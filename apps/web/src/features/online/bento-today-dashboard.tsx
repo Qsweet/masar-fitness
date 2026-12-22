@@ -30,14 +30,16 @@ function SessionMedia({ image }: { readonly image: string | undefined | null }) 
   return (
     <Link href="/online/workout" className={styles.mediaBox} aria-label="فتح تمرين اليوم">
       <Image
-        src={image ?? "/online/masar-studio.webp"}
+        src={image ?? "/online/member-row.png"}
         alt=""
         width={640}
         height={360}
         className={styles.mediaImg}
       />
       <span className={styles.playBadge} aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="currentColor" d="M3 1v16l13-8Z" /></svg>
+        <svg width="18" height="18" viewBox="0 0 18 18">
+          <path fill="currentColor" d="M3 1v16l13-8Z" />
+        </svg>
       </span>
     </Link>
   );
@@ -52,29 +54,35 @@ function workoutLabel(started: boolean, isF: boolean) {
       : "ابدأ التمرين الآن";
 }
 function TodayProgramCard({
+  completed,
   portal,
   started,
   isF,
 }: {
   readonly portal: Portal;
+  readonly completed: number;
   readonly started: boolean;
   readonly isF: boolean;
 }) {
   const active = portal.active;
-  const hasSessions = portal.program.sessions.length > 0;
+  const finished = portal.program.sessions.length > 0 && completed === portal.program.sessions.length;
   const phases = active?.blocks.map((b) => b.title) ?? [];
   const titleText = active
-    ? `برنامج اليوم: ${active.title}`
-    : hasSessions
+    ? active.title
+    : finished
       ? "أتممت جلسات البرنامج بنجاح ✓"
       : "برنامجك قيد التجهيز";
   const ctaLabel = workoutLabel(started, isF);
   return (
-    <section className={styles.whiteCard} aria-label="برنامج اليوم">
+    <section className={cx(styles.whiteCard, styles.program)} aria-label="برنامج اليوم">
       <div className={styles.cardHead}>
-        <h2 className={styles.cardTitle}>{titleText}</h2>
+        <h2 className={styles.cardTitle}>
+          <Icon name="calendar" />
+          برنامج اليوم
+        </h2>
         {active && <span className={styles.durationPill}>{active.minutes} دقيقة</span>}
       </div>
+      <strong className={styles.sessionTitle}>{titleText}</strong>
       {active ? (
         <>
           <div className={styles.programSplit}>
@@ -92,6 +100,7 @@ function TodayProgramCard({
             <SessionMedia image={active.imageUrl} />
           </div>
           <Link href="/online/workout" className={styles.primaryLimeCta}>
+            <Icon name="play" />
             <span>{ctaLabel}</span>
           </Link>
         </>
@@ -110,7 +119,7 @@ const PILLARS: readonly {
   readonly title: string;
   readonly sub: string;
 }[] = [
-  { href: "/online/workout", icon: "flame", title: "التمارين", sub: "برامج مصممة لهدفك" },
+  { href: "/online/workout", icon: "dumbbell", title: "التمارين", sub: "برامج مصممة لهدفك" },
   { href: "/online/plan", icon: "check", title: "المتابعة", sub: "دعم من مدربك باستمرار" },
   {
     href: "/online/scan",
@@ -140,6 +149,7 @@ function PillarsNav() {
 }
 
 interface DashboardProps {
+  readonly weights: readonly number[];
   readonly portal: Portal;
   readonly engagement: EngagementSnapshot;
   readonly started: boolean;
@@ -204,7 +214,8 @@ function DashboardHeader({
 export function BentoTodayDashboard(props: DashboardProps) {
   const { portal, nutrition, engagement, completed, started } = props;
   const isF = nutrition.gender === "female";
-  const displayName = isF ? "بطلة يلا ستارت" : "بطل يلا ستارت";
+  const displayName =
+    /\S+/.exec(portal.enrollment.order.customerName)?.[0] ?? (isF ? "بطلة" : "بطل");
   const totalSessions = portal.program.sessions.length;
   const pct = totalSessions > 0 ? Math.round((completed / totalSessions) * PERCENT_MAX) : 0;
   const hasScan =
@@ -212,12 +223,20 @@ export function BentoTodayDashboard(props: DashboardProps) {
 
   return (
     <div className={styles.dashboard}>
+      <div className={styles.identity}>
+        <span>{displayName.charAt(0)}</span>
+        <div>
+          <b>مرحباً {displayName}</b>
+          <small>عضو مشترك</small>
+        </div>
+      </div>
       <DashboardHeader {...props} {...{ displayName, isF, totalSessions, pct }} />
       <QuickActionTileBar />
       <div className={styles.bentoGrid}>
         <div className={styles.mainStack}>
-          <TodayProgramCard portal={portal} started={started} isF={isF} />
+          <TodayProgramCard completed={completed} portal={portal} started={started} isF={isF} />
           <MetricsSplitRow
+            weights={props.weights}
             portal={portal}
             engagement={engagement}
             completed={completed}

@@ -6,7 +6,7 @@ import type { EngagementSnapshot } from "@/server/online/engagement";
 import type { MemberPerkSpotlight } from "@/server/online/member-perks";
 import { type readPortal } from "@/server/online/portal";
 import { activityAction } from "@/server/online/portal-actions";
-import type { DigitalTwinSnapshot, LoggedSetSummary } from "@/server/online/twin";
+import type { LoggedSetSummary } from "@/server/online/twin";
 import { BentoTodayDashboard } from "./bento-today-dashboard";
 import { countCompletedSessions } from "./dashboard-progress";
 import { Card } from "./frame";
@@ -29,8 +29,8 @@ function resolveMemberNutrition(portal: Portal) {
   });
 }
 
-export function Today({ portal, preview, engagement, perks = [] }: {
-  portal: Portal; preview: boolean; twin: DigitalTwinSnapshot; engagement: EngagementSnapshot; perks?: readonly MemberPerkSpotlight[];
+export function Today({ portal, preview, weights, engagement, perks = [] }: {
+  portal: Portal; preview: boolean; weights: readonly number[]; engagement: EngagementSnapshot; perks?: readonly MemberPerkSpotlight[];
 }) {
   const { active, activity } = portal;
   const nutrition = resolveMemberNutrition(portal);
@@ -39,7 +39,7 @@ export function Today({ portal, preview, engagement, perks = [] }: {
   const isDayOne = completed === 0;
   return (
     <>
-      <BentoTodayDashboard nutrition={nutrition} portal={portal} engagement={engagement} started={started} completed={completed} />
+      <BentoTodayDashboard weights={weights} nutrition={nutrition} portal={portal} engagement={engagement} started={started} completed={completed} />
       {!isDayOne && (
         <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
       )}

@@ -10,8 +10,8 @@ function ChatMediaPreview() {
   return (
     <div className={styles.chatMediaRow}>
       <div className={styles.chatThumb}>
-        <Image src="/online/yalla-start-squat-twin.jpg" alt="معاينة التمرين" width={320} height={200} className={styles.chatThumbImg} />
-        <span className={styles.chatThumbTag}>تحليل الأداء 3D</span>
+        <Image src="/online/member-row.png" alt="معاينة التمرين" width={320} height={200} className={styles.chatThumbImg} />
+        <span className={styles.chatThumbTag}>تمارينك</span>
       </div>
       <div className={styles.chatThumb}>
         <Image src="/online/yalla-start-table.webp" alt="معاينة الوجبات" width={320} height={200} className={styles.chatThumbImg} />
@@ -24,7 +24,7 @@ function ChatMediaPreview() {
 function ChatComposerForm() {
   return (
     <form action={submitCoachQuestionAction} className={styles.chatComposer}>
-      <input type="text" name="question" minLength={4} maxLength={500} placeholder="اكتب رسالة للمدرب..." className={styles.chatInput} required />
+      <input type="text" aria-label="رسالة للمدرب" name="question" minLength={4} maxLength={500} placeholder="اكتب رسالة للمدرب..." className={styles.chatInput} required />
       <button type="submit" className={styles.chatSendBtn} aria-label="إرسال للمدرب">
         <Icon name="arrow" />
       </button>
@@ -41,9 +41,9 @@ export function BentoChatPanel({
 }) {
   const recent = cases.slice(0, MAX_CHAT_CASES);
   return (
-    <aside className={styles.chatCard} aria-label="تواصل مع المختص">
+    <aside id="member-coach" className={styles.chatCard} aria-label="تواصل مع المختص">
       <div className={styles.chatHeader}>
-        <span className={styles.chatIcon} aria-hidden="true"><Icon name="check" /></span>
+        <span className={styles.chatIcon} aria-hidden="true"><Icon name="chat" /></span>
         <div>
           <strong>تواصل مع المختص</strong>
           <span>مدربك · أخصائي التغذية · الدعم الفني</span>

@@ -40,7 +40,7 @@ function TrainingHeadline() {
         <br />
         <em>نتائج أسرع</em>
       </strong>
-      <p>تصحيح حركتك ومتابعة تقدمك</p>
+      <p>تصحيح حركتك، متابعة تقدمك،<br/> وتطوير خطتك تلقائيًا.</p>
     </div>
   );
 }
@@ -59,7 +59,7 @@ export function HeroWelcomeBanner({
   readonly totalWeeks: number;
   readonly pct: number;
 }) {
-  const heroImg = isF ? "/online/twin-female-front.jpg" : "/online/yalla-start-lime-holo-hero.jpg";
+  const heroImg = isF ? "/online/twin-female-front.jpg" : "/online/member-athlete.png";
   return (
     <section className={styles.heroBanner} aria-label="ملخص رحلتك">
       <TrainingHeadline />

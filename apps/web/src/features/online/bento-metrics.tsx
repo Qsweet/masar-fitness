@@ -29,15 +29,19 @@ function FirstMeasurement() {
   );
 }
 
+function weightChange(weights: readonly number[]) {
+  const latest = weights.at(-1);
+  const first = weights[0];
+  if (weights.length < 2 || first === undefined || latest === undefined) return null;
+  return (latest - first).toFixed(1);
+}
+
 function Measurements({ portal, weights }: MeasurementsProps) {
   const pulse = portal.meta.lastRppgScan;
   const scan = portal.meta.bodyScanLatest ?? portal.meta.bodyScanBaseline;
   const weight = weights.at(-1) ?? portal.meta.initialWeightKg;
   if (weight === undefined && !scan && !pulse) return <FirstMeasurement />;
-  const change =
-    weight !== undefined && weights[0] !== undefined && weights.length > 1
-      ? (weight - weights[0]).toFixed(1)
-      : null;
+  const change = weightChange(weights);
   return (
     <section className={cx(styles.whiteCard, styles.measurements)}>
       <h2 className={styles.cardTitle}>

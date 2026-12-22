@@ -17,7 +17,8 @@ const ORDER = {
 vi.mock("@/server/env", () => ({ getEnv: () => ({ SITE_URL }) }));
 const findOrder = vi.fn((): Promise<unknown> => Promise.resolve(ORDER));
 const findAudit = vi.fn((): Promise<unknown> => Promise.resolve(null));
-const createAudit = vi.fn(() => Promise.resolve({}));
+type CreateAudit = (args: { readonly data: Record<string, unknown> }) => Promise<unknown>;
+const createAudit = vi.fn<CreateAudit>(() => Promise.resolve({}));
 vi.mock("@/server/db", () => ({
   getDb: () => ({
     order: { findUnique: findOrder },
@@ -50,6 +51,18 @@ describe("dispatchOrderReceiptIfNeeded", () => {
     expect(text).not.toContain("wrong.example.test");
     expect(text).toContain("1499 ر.س");
     expect(createAudit).toHaveBeenCalledTimes(1);
+  });
+
+  it("سطر التدقيق بفاعل system ومصدر messaging في البيانات (يقبله القيد قبل ترحيل التوسعة وبعده)", async () => {
+    await dispatchOrderReceiptIfNeeded(ORDER.id);
+    expect(createAudit).toHaveBeenCalledTimes(1);
+    expect(createAudit.mock.calls[0]?.[0].data).toMatchObject({
+      entityType: "order",
+      entityId: ORDER.id,
+      action: "order.receipt_sent",
+      actor: "system",
+      data: { source: "messaging", channel: "webhook", reference: ORDER.reference },
+    });
   });
 
   it("الطلب الإنجليزي: رابط /en", async () => {

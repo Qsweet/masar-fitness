@@ -106,6 +106,23 @@ export async function concludeBnplFailure(
 }
 
 /**
+ * الإيصال أثر جانبي بعد تسوية ثابتة: عطله لا يقلب مصير الإشعار إلى 503 (المال تحرّك والاشتراك فُعّل، وعطل
+ * دائم كرفض قيد كان سيجعل المزوّد يعيد بلا نهاية). يُسجَّل بالاسم والرمز فقط: رسالة الخطأ قد تحمل جوالًا.
+ */
+export async function sendBnplReceiptSafely(ref: BnplEventRef, orderId: string): Promise<void> {
+  try {
+    await dispatchOrderReceiptIfNeeded(orderId);
+  } catch (error) {
+    const errorCode =
+      error instanceof Error && "code" in error && typeof error.code === "string"
+        ? error.code
+        : undefined;
+    const errorName = error instanceof Error ? error.name : typeof error;
+    logger.error("payment.bnpl_receipt_failed", { ...ref, errorName, errorCode });
+  }
+}
+
+/**
  * يسوّي دفعة تحقق منها المزوّد. القرار كله لـ`markOrderPaid` (مرة واحدة لكل طلب، والإعادة بالدفعة نفسها
  * بلا كتابة). أي رفض (مبلغ، عملة، طلب منتهٍ، طلب مدفوع بدفعة أخرى، دفعة مستعملة) مالٌ بلا تفعيل: حادثة
  * وسطر خطأ، لا صمت. عطل القاعدة يُرمى ليرد المستدعي بما يجعل المزوّد يعيد.
@@ -134,6 +151,6 @@ export async function settleVerifiedBnpl(
     return "incident";
   }
   logger.info("payment.bnpl_settled", { ...ref, replayed: settled.value.replayed });
-  await dispatchOrderReceiptIfNeeded(order.id);
+  await sendBnplReceiptSafely(ref, order.id);
   return "settled";
 }

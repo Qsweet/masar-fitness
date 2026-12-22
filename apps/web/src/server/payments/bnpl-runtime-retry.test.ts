@@ -107,7 +107,6 @@ describe("إشعار Tabby: رد غير 200 كي يعيد المزوّد الإ�
       "رفض تسوية غير معروف (invariant)",
       () => markOrderPaid.mockResolvedValue(err(new DomainError("invariant", "order.x"))),
     ],
-    ["إرسال الإيصال", () => dispatchReceipt.mockRejectedValue(new Error("mail down"))],
   ])("عطل عندنا في %s: 503 وسطر خطأ، ولا يُرمى", async (_label, arrange) => {
     provider(PAYMENT, CAPTURED);
     arrange();
@@ -117,6 +116,21 @@ describe("إشعار Tabby: رد غير 200 كي يعيد المزوّد الإ�
       event: "payment.bnpl_webhook_failed",
       fields: { provider: "tabby" },
     });
+  });
+
+  it("عطل الإيصال بعد تسوية ناجحة: التسوية تثبت (200 settled) والعطل يُسجَّل بلا رسالته", async () => {
+    provider(PAYMENT, CAPTURED);
+    dispatchReceipt.mockRejectedValue(new Error("mail down +966512345678"));
+    const response = await webhook();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ outcome: "settled" });
+    expect(markOrderPaid).toHaveBeenCalledTimes(1);
+    expect(logs.at(-1)).toMatchObject({
+      level: "error",
+      event: "payment.bnpl_receipt_failed",
+      fields: { provider: "tabby", providerPaymentId: "pay-1", errorName: "Error" },
+    });
+    expect(JSON.stringify(logs)).not.toContain("966512345678");
   });
 
   it("تعذّر كتابة الحادثة: 503 لا 200، فلا تضيع", async () => {

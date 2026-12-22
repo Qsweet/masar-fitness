@@ -68,7 +68,7 @@
 قيد `audit_logs_actor_known` (ترحيل `20261126090000_staff_identity`، الأسطر 116-119) يقبل `system` و`customer` و`staff` و`provider` أو `staff:<uuid>`. قيد `audit_logs_entity_type_known` (آخر تعريف في `20261209090000_blog`، الأسطر 301-306) لا يتضمن `wallet_account`.
 
 - رصيد الإدارة: `creditWalletLedger` يُعتمد، ثم `auditLog.create` بـ`entityType: "wallet_account"` يُرفض. المسؤول يرى خطأ ويعيد المحاولة، والمفتاح `admin-wallet:<staffId>:<randomUUID>` جديد كل مرة، فيتضاعف الرصيد بلا سطر تدقيق.
-- الإيصال: `auditLog.create` بالفاعل `system:messaging` يأتي بعد `if (!delivery.delivered) return`. لذلك لا يقع الفشل في نشر مفهرس بلا `MESSAGING_WEBHOOK_URL` (لا يُرسل إيصال أصلًا)، ويقع عند ضبط البوابة أو في وضع المعاينة.
+- الإيصال (قبل الإصلاح؛ الفاعل الآن `system` مع `data.source`): `auditLog.create` بالفاعل `system:messaging` يأتي بعد `if (!delivery.delivered) return`. لذلك لا يقع الفشل في نشر مفهرس بلا `MESSAGING_WEBHOOK_URL` (لا يُرسل إيصال أصلًا)، ويقع عند ضبط البوابة أو في وضع المعاينة.
 
 هذا البند ثابت من نص القيود والكود، ولم يُشغَّل على قاعدة. اختباره يحتاج قاعدة حقيقية لأن القيود لا تظهر في اختبارات الوحدة.
 

@@ -4,6 +4,8 @@
 # الفحص تُعاد الصورة السابقة آليًّا (docs/DEPLOYMENT.md «النشر الآلي والتراجع»).
 # تشغّله مهمة systemd كل دقيقتين ولا يعمل منه نسختان في الوقت نفسه. كل فشل متكرر له حد: لا حلقة
 # نسخ احتياطي أو بناء أو إعادة تشغيل كل دقيقتين.
+# لا يبني ولا يشغّل آليًّا فوق إصدار لم ينشره هو (صورة رُقّيت مباشرة وإيداعها ليس HEAD) إلا إن كان رأس
+# الفرع يحتوي ذلك الإصدار، أو بـ--force: وإلا استبدل بالإصدار المرقّى مصدرًا أقدم دون علم أحد.
 set -euo pipefail
 
 DIR=/opt/masar
@@ -63,11 +65,32 @@ wait_healthy() {
   return 1
 }
 
-# الإيداع الذي بُنيت منه الحاوية العاملة (APP_VERSION في الصورة). HEAD لا يكفي دليلًا: بعد فشل بلا
-# صورة سابقة يعود HEAD والحاوية باقية على الإيداع الفاشل.
+# وسم الإصدار الذي بُنيت منه حاوية الموقع (APP_VERSION في صورتها)، ويُقرأ من إعداد الحاوية فيصح وهي
+# متوقفة أيضًا. HEAD لا يكفي دليلًا على ما يعمل: الترقية بالصورة مباشرة تبدّل الحاوية ولا تحرّك HEAD.
 running_commit() {
   docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$APP_CONTAINER" 2>/dev/null |
     sed -n 's/^APP_VERSION=//p' || true
+}
+
+# هل لحاوية الموقع وجود (عاملة أو متوقفة)؟ بلا حاوية لا إصدار يُحمى: نشر أول.
+container_exists() {
+  docker inspect --format '{{.Id}}' "$APP_CONTAINER" >/dev/null 2>&1
+}
+
+# يحوّل وسم إصدار إلى إيداع كامل إن كان إيداعًا موجودًا في هذا المستودع، وإلا لا يطبع شيئًا (مجهول).
+# الوسم يُقبل بصيغة SHA فقط: «dev» أو اسم فرع قد يطابق مرجعًا محليًّا لا علاقة له بالصورة. ولا جلب
+# من الشبكة هنا: إيداع غير موجود محليًّا يبقى مجهولًا، والمجهول يُرفض.
+resolve_commit() {
+  [[ "$1" =~ ^[0-9a-f]{7,40}$ ]] || return 0
+  git rev-parse --verify --quiet "$1^{commit}" 2>/dev/null || true
+}
+
+short() { git rev-parse --short "$1"; }
+
+# يرفض النشر الآلي فوق إصدار لم ينشره هذا السكربت، ولا يعود (خروج 1 بلا بناء ولا تشغيل).
+refuse_foreign_release() {
+  echo "$(date -Is) ERROR: site container ($state) carries release '${running_label:-unknown}', which is not the checkout HEAD $(short "$current") — it was deployed by image, not by update.sh. $1 Refusing to build or start anything automatically (that would replace the promoted release with other source). Get the running release into origin/$BRANCH, or run update.sh --force to replace it with $(short "$target")" >&2
+  exit 1
 }
 
 # الترحيل الفاشل يمنع إقلاع أي نسخة، والتراجع الآلي لا يحله: هذه أوامر حله بيد المالك.
@@ -89,6 +112,14 @@ git fetch --quiet origin "$BRANCH"
 current="$(git rev-parse HEAD)"
 target="$(git rev-parse "origin/$BRANCH")"
 state="$(app_state)"
+# «إصدار غريب»: حاوية موجودة وإيداع صورتها ليس HEAD (أو مجهول). السكربت نفسه يُبقي HEAD على إيداع ما
+# يشغّله دائمًا، فالاختلاف دليل ترقية بالصورة من خارجه.
+running_label="$(running_commit)"
+running="$(resolve_commit "$running_label")"
+foreign=0
+if container_exists && [ "$running" != "$current" ]; then
+  foreign=1
+fi
 read -r failed_build build_failures <<<"$(mark "$BUILD_FAIL_MARK")" || true
 if [ "${failed_build:-}" != "$target" ]; then
   build_failures=0
@@ -99,9 +130,17 @@ if [ "${1:-}" = "--force" ]; then
   # أمر صريح من المالك: محاولة جديدة كاملة، بنسخة احتياطية جديدة
   rm -f "$FAILED_MARK" "$BUILD_FAIL_MARK" "$BACKUP_MARK"
   build_failures=0
+  if [ "$foreign" -eq 1 ]; then
+    echo "$(date -Is) WARNING: --force replaces release '${running_label:-unknown}' (deployed by image, not by update.sh) with $(short "$target") built from source"
+  fi
 else
   if [ "$current" = "$target" ] && { [ "$state" = healthy ] || [ "$state" = starting ]; }; then
     exit 0
+  fi
+  if [ "$foreign" -eq 1 ] && [ "$state" != healthy ] && [ "$state" != starting ] && [ "$running" != "$target" ]; then
+    # الحاوية متوقفة أو معطوبة وعليها إصدار مرقّى: البناء من المستودع وتشغيله يبدّله بمصدر آخر بصمت.
+    # يُسمح فقط إن كان رأس الفرع هو الإيداع نفسه الذي في الصورة (المجهول لا يساوي شيئًا فيُرفض).
+    refuse_foreign_release "The container is $state and the target $(short "$target") is not that release."
   fi
   if [ "$(mark "$FAILED_MARK")" = "$target" ]; then
     if [ "$state" = healthy ] || [ "$state" = starting ]; then
@@ -116,6 +155,15 @@ else
   if [ "$build_failures" -ge "$MAX_BUILD_FAILURES" ]; then
     echo "$(date -Is) ERROR: build of $target failed $build_failures times; not retrying. Push a fix, or run update.sh --force" >&2
     exit 1
+  fi
+  if [ "$foreign" -eq 1 ]; then
+    # إيداع جديد والإصدار المرقّى يعمل (الحالة هنا healthy أو starting: غيرهما رُفض أعلاه): يُنشر فقط
+    # إن كان يحتوي الإصدار العامل (تقدّم لا نكوص). إيداع غير موجود في المستودع لا يُقارن فيُرفض.
+    if [ -z "$running" ]; then
+      refuse_foreign_release "That release is not a commit in this checkout, so it cannot be compared with the new target $(short "$target")."
+    elif ! git merge-base --is-ancestor "$running" "$target"; then
+      refuse_foreign_release "The new target $(short "$target") does not contain it."
+    fi
   fi
   if [ "$current" = "$target" ] && [ "$state" = failed ]; then
     # الصورة نفسها في حلقة إعادة تشغيل: Docker يعيد تشغيلها، وإعادة نشرها لا تغيّر شيئًا
@@ -137,8 +185,9 @@ fi
 # تكتب فوق masar-app:previous، فيبقى آخر مرجع سليم.
 if [ "$(app_state)" = healthy ]; then
   docker tag "$(docker inspect --format '{{.Image}}' "$APP_CONTAINER")" masar-app:previous
+  # الوسم كما في الصورة، أو unknown: لا يُخمَّن HEAD مكانه (الصورة قد تكون رُقّيت من خارج السكربت)
   previous="$(running_commit)"
-  printf '%s\n' "${previous:-$current}" >"$PREVIOUS_MARK"
+  printf '%s\n' "${previous:-unknown}" >"$PREVIOUS_MARK"
 fi
 
 # نسخة احتياطية قبل ترحيل القاعدة إذا كان restic مهيّأً، مرة واحدة لكل إيداع. فشلها يوقف النشر قبل
@@ -192,14 +241,19 @@ if ! docker image inspect masar-app:previous >/dev/null 2>&1; then
   exit 1
 fi
 
-rollback="$(mark "$PREVIOUS_MARK")"
-if ! git cat-file -e "${rollback:-none}^{commit}" 2>/dev/null; then
-  rollback="$current"
-fi
-git reset --quiet --hard "$rollback"
+# المستودع يتبع الصورة السابقة إن كان إيداعها معروفًا هنا. وإلا (صورة رُقّيت وإيداعها ليس في هذا
+# المستودع) يعود إلى ما كان عليه قبل هذه الدورة بالضبط: هو compose.yml الذي كانت تعمل به، ولا يُدّعى
+# أنه إيداع الصورة. FAILED_MARK كُتب أعلاه، فالدورة التالية لا تعيد النشر ولا تدور.
+previous_label="$(mark "$PREVIOUS_MARK")"
+previous_commit="$(resolve_commit "$previous_label")"
+git reset --quiet --hard "${previous_commit:-$current}"
 docker tag masar-app:previous masar-app:latest
 if "${COMPOSE[@]}" up -d --no-build && wait_healthy; then
-  echo "$(date -Is) rolled back to masar-app:previous ($(git rev-parse --short HEAD)) after failed deploy $APP_VERSION" >&2
+  if [ -n "$previous_commit" ]; then
+    echo "$(date -Is) rolled back to masar-app:previous (commit $(short HEAD), checkout moved to the same commit) after failed deploy $APP_VERSION" >&2
+  else
+    echo "$(date -Is) rolled back the IMAGE to masar-app:previous (image release '${previous_label:-unknown}', not a commit in this checkout) after failed deploy $APP_VERSION; checkout restored to its pre-deploy commit $(short HEAD), which is NOT the commit of the running image" >&2
+  fi
 else
   echo "$(date -Is) ERROR: rollback to masar-app:previous also failed — site needs manual attention" >&2
   print_recovery

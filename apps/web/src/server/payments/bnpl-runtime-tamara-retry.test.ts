@@ -148,6 +148,35 @@ describe("إشعار تمارا order_approved: 503 كي تعيد تمارا ا�
   });
 });
 
+describe("إشعار تمارا: عطل الإيصال لا يغيّر مصير التسوية", () => {
+  it("بعد تسوية ناجحة: 200 settled وسطر خطأ بلا رسالة العطل", async () => {
+    provider(DETAILS, AUTHORISED);
+    dispatchReceipt.mockRejectedValue(new Error("audit rejected +966512345678"));
+    const response = await webhook();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ outcome: "settled" });
+    expect(markOrderPaid).toHaveBeenCalledTimes(1);
+    expect(logs.at(-1)).toMatchObject({
+      level: "error",
+      event: "payment.bnpl_receipt_failed",
+      fields: { provider: "tamara", providerPaymentId: "tamara-order-1", errorName: "Error" },
+    });
+    expect(JSON.stringify(logs)).not.toContain("966512345678");
+  });
+
+  it("إعادة إرسال لطلب مدفوع بالدفعة نفسها: 200 ignored بلا تسوية ولا نداء للمزوّد", async () => {
+    const paid = { paidProvider: "tamara", paidProviderPaymentId: "tamara-order-1" };
+    findOrder.mockResolvedValue({ ...ORDER, status: "fulfilled", ...paid });
+    dispatchReceipt.mockRejectedValue(new Error("mail down"));
+    const response = await webhook();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ outcome: "ignored" });
+    expect(markOrderPaid).not.toHaveBeenCalled();
+    expect(providerCalls).toHaveLength(0);
+    expect(logs.at(-1)).toMatchObject({ level: "error", event: "payment.bnpl_receipt_failed" });
+  });
+});
+
 describe("startBnplPayment", () => {
   const input = {
     orderId: "order-uuid-1",

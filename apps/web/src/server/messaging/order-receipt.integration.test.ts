@@ -12,8 +12,9 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 /**
- * الإيصال على قاعدة حقيقية (P1-3): سطر `order.receipt_sent` بفاعل `system:messaging` يجتاز قيد
- * `audit_logs_actor_known` (ترحيل 20261224100000)، فلا يُعاد الإرسال مع كل زيارة. الإرسال مستبدل.
+ * الإيصال على قاعدة حقيقية (P1-3): سطر `order.receipt_sent` بفاعل `system` ومصدر `messaging` في
+ * البيانات يجتاز قيد `audit_logs_actor_known` (قبل ترحيل 20261224100000 وبعده)، فلا يُعاد الإرسال مع كل
+ * زيارة. الإرسال مستبدل.
  */
 const PLAN_PRICE = 90_000;
 let db: Db;
@@ -62,6 +63,7 @@ describe("dispatchOrderReceiptIfNeeded على قاعدة حقيقية", () => {
       where: { entityType: "order", entityId: orderId, action: "order.receipt_sent" },
     });
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.actor).toBe("system:messaging");
+    expect(rows[0]?.actor).toBe("system");
+    expect(rows[0]?.data).toMatchObject({ source: "messaging", channel: "webhook" });
   });
 });

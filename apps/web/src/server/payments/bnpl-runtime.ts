@@ -15,11 +15,11 @@ import { WEBHOOK_MAX_BODY_BYTES } from "@/config/payments";
 import { getDb } from "../db";
 import { getEnv } from "../env";
 import { logger } from "../logger";
-import { dispatchOrderReceiptIfNeeded } from "../messaging/order-receipt";
 import {
   concludeBnplFailure,
   findBnplOrder,
   openBnplIncident,
+  sendBnplReceiptSafely,
   settleVerifiedBnpl,
   toExpectedOrder,
   type BnplConclusion,
@@ -181,7 +181,7 @@ async function processTabbyWebhook(raw: string): Promise<Response> {
  */
 async function tamaraPrecheck(ref: BnplEventRef, order: BnplOrder): Promise<BnplConclusion | null> {
   if (order.paidProvider === "tamara" && order.paidProviderPaymentId === ref.providerPaymentId) {
-    await dispatchOrderReceiptIfNeeded(order.id);
+    await sendBnplReceiptSafely(ref, order.id);
     return "ignored";
   }
   if (order.paidProvider !== null) {

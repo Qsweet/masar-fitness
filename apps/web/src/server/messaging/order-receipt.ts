@@ -29,6 +29,8 @@ function receiptMessageText(input: {
 
 /**
  * يرسل إيصال الدفع ورابط بطاقة الدخول (QR) للعميل مرة واحدة فقط بعد التسوية (Idempotent عبر audit_logs).
+ * قيد معروف: الفحص ثم الإرسال ثم التسجيل ليس ذرّيًا، فنداءان متزامنان للطلب نفسه قد يرسلان مرتين.
+ * منعه يحتاج قيد تفرّد في المخطط (ترحيل مستقل)، وهو خارج هذه الدفعة.
  */
 export async function dispatchOrderReceiptIfNeeded(orderId: string): Promise<void> {
   const db = getDb();
@@ -70,8 +72,10 @@ export async function dispatchOrderReceiptIfNeeded(orderId: string): Promise<voi
       entityType: "order",
       entityId: order.id,
       action: "order.receipt_sent",
-      actor: "system:messaging",
-      data: { channel: delivery.channel, reference: order.reference },
+      // الفاعل `system` والمصدر في البيانات: يقبله قيد `audit_logs_actor_known` قبل ترحيل 20261224100000
+      // وبعده، فلا يتعطل الإيصال في صورة تعمل على قاعدة لم يُطبَّق عليها الترحيل (مطابق لإيداع الإنتاج 79f2c9e).
+      actor: "system",
+      data: { source: "messaging", channel: delivery.channel, reference: order.reference },
       createdAt: new Date(),
     },
   });

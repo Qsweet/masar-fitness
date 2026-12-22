@@ -37,7 +37,7 @@
 
 ## ما أُنجز في هذه الدفعة
 
-الفرع `claude/engineering-audit-v1`، سبعة إيداعات فوق `3016e2a` (مع دمج أربعة إيداعات لـCodex `633e9b0..a5e0344` ليست من هذه الدفعة). حالة الدفعة كلها: **IMPLEMENTED** و**TESTED** محليًا فقط. وقت كتابة هذا القسم لم يكن الفرع مدفوعًا إلى GitHub ولا طلب الدمج مفتوحًا (ليست PUSHED TO GITHUB بعد)، وليست DEPLOYED TO STAGING ولا VERIFIED ON STAGING ولا DEPLOYED TO PRODUCTION.
+الفرع `claude/engineering-audit-v1`، سبعة إيداعات فوق `3016e2a` (مع دمج أربعة إيداعات لـCodex `633e9b0..a5e0344` ليست من هذه الدفعة). حالة الدفعة كلها: **IMPLEMENTED** و**TESTED** محليًا فقط. وقت كتابة هذا القسم لم يكن الفرع مدفوعًا إلى GitHub ولا طلب الدمج مفتوحًا (PUSHED TO GITHUB وطلب الدمج رقم 1 مفتوح)، وليست DEPLOYED TO STAGING ولا VERIFIED ON STAGING ولا DEPLOYED TO PRODUCTION.
 
 | الخطورة                  | أُصلح | أُصلح جزئيًا | مفتوح | المجموع |
 | ------------------------ | ----- | ------------ | ----- | ------- |

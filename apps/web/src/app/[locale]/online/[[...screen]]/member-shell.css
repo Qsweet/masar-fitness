@@ -1,4 +1,4 @@
-.mo-app-shell[data-screen="today"] {
+.mo-app-shell[data-screen] {
   --mo-accent: #b3f91c;
   background: #fcfcfd;
   color: #16191b;
@@ -9,42 +9,42 @@
   --mo-ink: #171b1c;
   --mo-accent-text: #486900;
 }
-.mo-app-shell[data-screen="today"] .mo-app-content {
+.mo-app-shell[data-screen] .mo-app-content {
   grid-template-columns: minmax(0, 1fr);
 }
-.mo-app-shell[data-screen="today"] .ys-wordmark span {
+.mo-app-shell[data-screen] .ys-wordmark span {
   text-transform: uppercase;
   letter-spacing: 0.24em;
   font: bold 10px Arial;
 }
-.mo-app-shell[data-screen="today"] .ys-wordmark strong {
+.mo-app-shell[data-screen] .ys-wordmark strong {
   font-weight: 900;
   letter-spacing: -0.04em;
 }
-.mo-app-shell[data-screen="today"] .mo-sidebar-nav a[aria-current] {
+.mo-app-shell[data-screen] .mo-sidebar-nav a[aria-current] {
   background: linear-gradient(145deg, #d8ff89, #aaef24);
   color: #101315;
 }
 @media (min-width: 64.01rem) {
-  .mo-app-shell[data-screen="today"] {
+  .mo-app-shell[data-screen] {
     padding: 1rem;
     grid-template-columns: 14rem minmax(0, 1fr);
     gap: 1rem;
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar {
+  .mo-app-shell[data-screen] .mo-sidebar {
     background: #f9f9fa;
     padding: 0.85rem;
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar-nav a {
+  .mo-app-shell[data-screen] .mo-sidebar-nav a {
     color: #1c1d20;
     padding: 0.95rem 0.75rem;
     font-size: 0.92rem;
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar-nav svg {
+  .mo-app-shell[data-screen] .mo-sidebar-nav svg {
     width: 1.55rem;
     height: 1.55rem;
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar-promo {
+  .mo-app-shell[data-screen] .mo-sidebar-promo {
     background:
       linear-gradient(0deg, #181c1f 47%, #15191a44),
       url(/online/member-row.png) 75% top/auto 55% no-repeat #181c1f;
@@ -52,12 +52,12 @@
   }
 }
 @media (min-width: 84rem) {
-  .mo-app-shell[data-screen="today"] {
+  .mo-app-shell[data-screen] {
     grid-template-columns: 7.25rem minmax(0, 1fr);
     padding-top: 6.4rem;
     position: relative;
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar {
+  .mo-app-shell[data-screen] .mo-sidebar {
     background: linear-gradient(160deg, #34383b, #191b1d);
     padding: 0.65rem;
     display: block;
@@ -65,16 +65,16 @@
     position: relative;
     top: auto;
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar-nav {
+  .mo-app-shell[data-screen] .mo-sidebar-nav {
     position: sticky;
     top: 1rem;
   }
   @media (max-height: 48rem) {
-    .mo-app-shell[data-screen="today"] .mo-sidebar-nav {
+    .mo-app-shell[data-screen] .mo-sidebar-nav {
       position: static;
     }
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar-brand {
+  .mo-app-shell[data-screen] .mo-sidebar-brand {
     position: absolute;
     bottom: 100%;
     right: 0.65rem;
@@ -83,7 +83,7 @@
     border: none;
     color: #191d1f;
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar-nav a {
+  .mo-app-shell[data-screen] .mo-sidebar-nav a {
     flex-direction: column;
     text-align: center;
     color: white;
@@ -93,15 +93,15 @@
     margin-block: 0.25rem;
     padding: 1.15rem 0.25rem;
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar-nav a:hover {
+  .mo-app-shell[data-screen] .mo-sidebar-nav a:hover {
     background: #4b5155;
   }
-  .mo-app-shell[data-screen="today"] .mo-sidebar-promo {
+  .mo-app-shell[data-screen] .mo-sidebar-promo {
     display: none;
   }
 }
 @media (max-width: 64rem) {
-  .mo-app-shell[data-screen="today"] .mo-mobile-head {
+  .mo-app-shell[data-screen] .mo-mobile-head {
     background: white;
     border: none;
     position: relative;
@@ -110,58 +110,58 @@
     padding: 0.5rem;
     z-index: 1;
   }
-  .mo-app-shell[data-screen="today"] .mo-mobile-head-actions {
+  .mo-app-shell[data-screen] .mo-mobile-head-actions {
     position: absolute;
     left: 0.75rem;
   }
-  .mo-app-shell[data-screen="today"] .mo-mobile-icon-btn {
+  .mo-app-shell[data-screen] .mo-mobile-icon-btn {
     width: 2.1rem;
     height: 2.1rem;
     border-radius: 12px;
   }
-  .mo-app-shell[data-screen="today"] .mo-app-main {
+  .mo-app-shell[data-screen] .mo-app-main {
     padding-inline: clamp(0.5rem, 1.8vw, 1.25rem);
   }
-  .mo-app-shell[data-screen="today"] + .mo-mobile-bar {
+  .mo-app-shell[data-screen] + .mo-mobile-bar {
     background: linear-gradient(140deg, #35393d, #181b1e);
     inset-inline: 2%;
     border-radius: 1.15rem;
     box-shadow: 0 5px 14px #141a211c;
   }
-  .mo-app-shell[data-screen="today"] + .mo-mobile-bar a {
+  .mo-app-shell[data-screen] + .mo-mobile-bar a {
     color: white;
     padding: 0.2rem 0;
     font-size: clamp(0.58rem, 1.6vw, 0.8rem);
   }
-  .mo-app-shell[data-screen="today"] + .mo-mobile-bar a[aria-current] {
+  .mo-app-shell[data-screen] + .mo-mobile-bar a[aria-current] {
     color: #b6ff17;
     background: #b5f4271f;
   }
 }
 @media (max-width: 33rem) {
-  .mo-app-shell[data-screen="today"] .mo-mobile-head {
+  .mo-app-shell[data-screen] .mo-mobile-head {
     justify-content: center;
     min-height: 4.6rem;
   }
-  .mo-app-shell[data-screen="today"] .mo-app-content {
+  .mo-app-shell[data-screen] .mo-app-content {
     gap: 0.25rem;
   }
 }
 
 @media (max-width: 33rem) {
-  .mo-app-shell[data-screen="today"] .mo-mobile-head .mo-brand {
+  .mo-app-shell[data-screen] .mo-mobile-head .mo-brand {
     transform: scale(0.65);
   }
-  .mo-app-shell[data-screen="today"] .mo-mobile-head-actions {
+  .mo-app-shell[data-screen] .mo-mobile-head-actions {
     left: 0.45rem;
     gap: 0.32rem;
   }
-  .mo-app-shell[data-screen="today"] .mo-mobile-icon-btn {
+  .mo-app-shell[data-screen] .mo-mobile-icon-btn {
     width: 1.95rem;
     height: 1.95rem;
   }
 }
-.mo-app-shell[data-screen="today"] + .mo-mobile-bar svg {
+.mo-app-shell[data-screen] + .mo-mobile-bar svg {
   stroke-width: 1.6;
   width: 1.65em;
   height: 1.65em;

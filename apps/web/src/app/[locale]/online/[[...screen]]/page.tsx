@@ -25,6 +25,7 @@ import "./online.css";
 import "./landing.css";
 import "./online-mobile-native.css";
 import "./member-shell.css";
+import "./yalla-pages.css";
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { screen: parts = [] } = await params;

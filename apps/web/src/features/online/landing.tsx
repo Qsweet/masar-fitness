@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { landing as copy } from "@/i18n/dictionaries/online-landing-ar";
+import { buildOfferHref } from "./landing-options";
 import { cx } from "@/lib/cx";
 import type { YallaCmsConfig } from "@/server/online/cms";
 import type { LandingOfferProps } from "./landing-journey";
@@ -28,7 +29,7 @@ export interface ProgramLandingProps extends LandingOfferProps {
   firstSession: Program["sessions"][number];
   heroImage: ReactNode;
   initialGender?: OnlineGender;
-  catalogTiers?: readonly LandingTierOffer[];
+  catalogTiers: readonly LandingTierOffer[];
   cms: YallaCmsConfig;
 }
 
@@ -39,14 +40,6 @@ function persistGenderCookie(gender: OnlineGender) {
   if (typeof document !== "undefined") {
     document.cookie = `masar_online_gender=${gender}; Path=/; Max-Age=${String(GENDER_COOKIE_MAX_AGE)}; SameSite=Lax`;
   }
-}
-
-function buildOfferHref(base: string, gender: OnlineGender, goal: LandingGoalId): string {
-  const [path = base, existingQuery = ""] = base.split("?");
-  const qs = new URLSearchParams(existingQuery);
-  qs.set("gender", gender);
-  qs.set("goal", goal);
-  return `${path}?${qs.toString()}`;
 }
 
 export const landingPhoto = {
@@ -73,11 +66,12 @@ function HeroVisualPanel({
         width={1280}
         height={720}
         priority
+        sizes="(max-width: 960px) 100vw, 60vw"
         className={styles.heroImg}
       />
       <aside className={styles.heroGlassBadge} aria-label="معاينة تحليل الجسم الذكي">
         <div className={styles.glassHead}>
-          <span>تحليل الجسم AI</span>
+          <span>مثال لتحليل الحركة</span>
           <span>33 نقطة</span>
         </div>
         <div className={styles.glassScore}>
@@ -85,9 +79,18 @@ function HeroVisualPanel({
           <span>جاهزية التمرين</span>
         </div>
         <ul className={styles.glassChecks}>
-          <li><span>قوة الساقين</span><b>✓</b></li>
-          <li><span>توازن الجسم</span><b>✓</b></li>
-          <li><span>نطاق الحركة</span><b>✓</b></li>
+          <li>
+            <span>قوة الساقين</span>
+            <b>✓</b>
+          </li>
+          <li>
+            <span>توازن الجسم</span>
+            <b>✓</b>
+          </li>
+          <li>
+            <span>نطاق الحركة</span>
+            <b>✓</b>
+          </li>
         </ul>
       </aside>
     </div>
@@ -158,10 +161,12 @@ function Questions({ faqs }: { readonly faqs: YallaCmsConfig["faqs"] }) {
   return (
     <section aria-labelledby="bs-faq-title">
       <div className={styles.sectionHead}>
-        <h2 id="bs-faq-title" className={styles.sectionTitle}>{copy.questions}</h2>
+        <h2 id="bs-faq-title" className={styles.sectionTitle}>
+          {copy.questions}
+        </h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
       </div>
-      <div className={styles.faqList} style={{ marginTop: "1.25rem" }}>
+      <div className={styles.faqList}>
         {items.map(({ question, answer }) => (
           <details key={question} className={styles.faqItem}>
             <summary>{question}</summary>
@@ -197,7 +202,8 @@ function MobileStickyCta({
 
 export function ProgramLanding(props: ProgramLandingProps) {
   const [gender, setGender] = useState<OnlineGender>(props.initialGender ?? "male");
-  const [goal, setGoal] = useState<LandingGoalId>("muscle");
+  const [selection, setGoal] = useState<LandingGoalId | null>(null);
+  const goal = selection ?? "muscle";
 
   const handleGender = (next: OnlineGender) => {
     setGender(next);
@@ -208,20 +214,25 @@ export function ProgramLanding(props: ProgramLandingProps) {
 
   return (
     <div className={styles.page} data-gender={gender}>
-      <HeroSection gender={gender} onGender={handleGender} offerHref={personalizedHref} hero={props.cms.hero} />
+      <HeroSection
+        gender={gender}
+        onGender={handleGender}
+        offerHref={personalizedHref}
+        hero={props.cms.hero}
+      />
       <GoalsSelectorSection selectedGoal={goal} onSelectGoal={setGoal} />
       <WhyYallaStartSection section={props.cms.whySection} />
       <HowItWorksDarkBanner section={props.cms.howSection} />
-      <SuggestedWorkoutsSection offerHref={personalizedHref} />
-      <PricingTiersSection
-        priceLabel={props.priceLabel}
-        perDayLabel={props.perDayLabel}
-        accessDays={props.accessDays}
+      <SuggestedWorkoutsSection
+        key={selection ?? "all"}
+        goal={selection}
         offerHref={personalizedHref}
+      />
+      <PricingTiersSection
         catalogTiers={props.catalogTiers}
-        querySuffix={`?gender=${gender}&goal=${goal}`}
+        gender={gender}
+        goal={goal}
         preview={props.preview}
-        isF={isF}
         cmsPricing={props.cms.pricing}
       />
       <Vision2030TrustStrip />

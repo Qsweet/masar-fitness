@@ -8,6 +8,7 @@ import type { Portal } from "./member";
 import { chooseMeals } from "./model";
 import { resolveAdaptiveMemberGoals } from "./online-display";
 import { ShoppingAndCoachPanel } from "./shopping-and-coach";
+import { cx } from "@/lib/cx";
 import styles from "./plan-cockpit.module.css";
 
 function PlanKpiStrip({
@@ -124,9 +125,9 @@ export function PlanCockpit({ portal, alternate, engagement }: {
 
   return (
     <div className={styles.wrap}>
-      <header className={styles.heroHead}>
+      <header className={cx("mo-section-banner", styles.heroHead)}>
         <div>
-          <span className={styles.kicker}>YALLA START · التغذية والمدرب المختص</span>
+          <span className={styles.kicker}>خطتك اليومية</span>
           <h1 className={styles.heading}>{isF ? "وجباتكِ والمدرب" : "وجباتك والمدرب"}</h1>
         </div>
         <div className={styles.headActions}>

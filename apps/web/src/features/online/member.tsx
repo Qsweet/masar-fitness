@@ -79,10 +79,12 @@ function WorkoutPreviewStart({
 }) {
   return (
     <div className="mo-stack">
-      <Card title={`تمرين اليوم: ${active.title} (${String(active.minutes)} ${t.minute})`}>
-        <p className="mo-meta">
-          اضغط «ابدأ تمرين اليوم الآن» لفتح مسجّل الجولات بيد واحدة ومؤقّت الراحة التلقائي.
-        </p>
+      <header className="mo-section-banner">
+        <span>{active.minutes} دقيقة · تمرين اليوم</span>
+        <h1>{active.title}</h1>
+      </header>
+      <Card title="مراحل التمرين">
+        <p className="mo-meta">عند بدء التمرين يمكنك تسجيل الجولات وضبط مؤقّت الراحة.</p>
         <ol className="mo-workout-list">
           {active.blocks.map((block, index) => (
             <li key={`${String(index)}-${block.title}`}>

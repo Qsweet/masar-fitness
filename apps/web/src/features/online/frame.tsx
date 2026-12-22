@@ -11,10 +11,10 @@ import { BrandSignature } from "./brand";
 const SIDEBAR_TABS: readonly (readonly [string, string, IconName])[] = [
   ["today", "الرئيسية", "home"],
   ["workout", "برنامج اليوم", "dumbbell"],
-  ["plan", "برنامجي", "calendar"],
+  ["plan", "التغذية والمدرب", "bowl"],
   ["scan", "محلل الأداء 3D", "spark"],
   ["week", "تقاريري وقياساتي", "chart"],
-  ["account", "فواتيري والإعدادات", "settings"],
+  ["account", "فواتيري والإعدادات", "cog"],
 ];
 
 const TODAY_TABS: readonly (readonly [string, string, IconName])[] = [
@@ -32,7 +32,7 @@ const MOBILE_TABS: readonly (readonly [string, string, IconName])[] = [
   ["scan", "محلل 3D", "spark"],
   ["plan", "برنامجي", "calendar"],
   ["week", "تقاريري", "chart"],
-  ["account", "حسابي", "settings"],
+  ["account", "حسابي", "cog"],
 ];
 
 const TUNNEL_SCREENS = new Set(["survey", "activate", "payment"]);
@@ -233,6 +233,7 @@ export function OnlineFrame({
   return (
     <div
       className={frameClassName(screen, showMemberShell)}
+      data-page={screen}
       data-gender={gender}
       lang="ar"
       dir="rtl"

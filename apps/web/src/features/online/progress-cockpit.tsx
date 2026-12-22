@@ -6,6 +6,7 @@ import { MEASURE_RANGE } from "./model";
 import { computeJourneyProgress, resolveAdaptiveMemberGoals } from "./online-display";
 import { ProgressScanCard } from "./progress-scan-card";
 import { WeightTrendChart } from "./weight-chart";
+import { cx } from "@/lib/cx";
 import styles from "./progress-cockpit.module.css";
 
 const FULL_PCT = 100;
@@ -256,8 +257,8 @@ export async function ProgressCockpit({ portal }: { readonly portal: Portal }) {
 
   return (
     <div className={styles.wrap}>
-      <header className={styles.heroHead}>
-        <span className={styles.kicker}>لوحة الإنجاز والتحوّل — YALLA START PROGRESS</span>
+      <header className={cx("mo-section-banner", styles.heroHead)}>
+        <span className={styles.kicker}>تقاريري وقياساتي</span>
         <h1 className={styles.heading}>{s.isF ? "تقدّمكِ وإنجازاتكِ" : "تقدّمك وإنجازاتك"}</h1>
       </header>
       <ProgressStatsStrip

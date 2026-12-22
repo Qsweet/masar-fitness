@@ -12,8 +12,8 @@ import { Icon } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import type { LoggedSetSummary } from "@/server/online/twin";
 import { FormScanCockpit } from "./form-scan-cockpit";
-import { MiniLegSvg, PhaseFigureSvg } from "./workout-player-figures";
 import { RestTimer, SetLogger } from "./workout-tools";
+import { MiniLegSvg, PhaseFigureSvg } from "./workout-player-figures";
 import styles from "./workout-player.module.css";
 
 function SideHudStack({ bio }: { readonly bio: SessionBiomechanics }) {
@@ -158,18 +158,6 @@ function CorrectiveWarmupBanner({ priorityAr }: { readonly priorityAr: string })
   );
 }
 
-function ArenaHeader({ title }: { readonly title: string }) {
-  return (
-    <header className={styles.heroHeader}>
-      <h1 className={styles.heroTitle}>{title}</h1>
-      <div className={styles.heroSubRow}>
-        <span className={styles.heroKicker}>تمرين اليوم</span>
-        <span className={styles.heroAccentLine} aria-hidden="true" />
-      </div>
-    </header>
-  );
-}
-
 interface WorkoutPlayerProps {
   readonly title: string;
   readonly activityKey: string;
@@ -185,6 +173,19 @@ interface WorkoutPlayerProps {
         "primaryMuscles" | "secondaryMuscles" | "prescription" | "defaultRestSeconds" | "cues"
       >
     | undefined;
+}
+
+/** رأس مسرح التمرين، مستخرج ليبقى `WorkoutPlayer` ضمن حد طول الدالة. */
+function ArenaHeader({ title }: { readonly title: string }) {
+  return (
+    <header className={cx("mo-section-banner", styles.heroHeader)}>
+      <h1 className={styles.heroTitle}>{title}</h1>
+      <div className={styles.heroSubRow}>
+        <span className={styles.heroKicker}>تمرين اليوم</span>
+        <span className={styles.heroAccentLine} aria-hidden="true" />
+      </div>
+    </header>
+  );
 }
 
 export function WorkoutPlayer({

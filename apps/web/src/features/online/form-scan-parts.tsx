@@ -9,6 +9,7 @@ import {
   type LiveFormTelemetry,
 } from "@masar/domain";
 import { Icon } from "@/components/ui/icon";
+import { cx } from "@/lib/cx";
 import styles from "./form-scan-cockpit.module.css";
 
 export type ScanSourceMode = "camera" | "upload";
@@ -101,11 +102,11 @@ export function FormScanHero(props: {
 }) {
   return (
     <section className={styles.heroCard} aria-label="محلل الأداء البيوميكانيكي بالذكاء الاصطناعي">
-      <div className={styles.heroTop}>
+      <div className={cx("mo-section-banner", styles.heroTop)}>
         <div>
           <span className={styles.eyebrow}>
             <Icon name="spark" />
-            <span>YALLA FORM SCAN · 33 LANDMARKS AI</span>
+            <span>تحليل الحركة · 33 نقطة</span>
           </span>
           <h1 className={styles.title}>
             {props.compact ? "محلل تقنية التمرين بالكاميرا الذكية" : "المحلل الذكي للتمرين"}

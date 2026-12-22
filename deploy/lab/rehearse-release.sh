@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Build from a pinned Git tree. Boot both images only on the isolated lab network.
+set -euo pipefail
+umask 077
+stage=identity
+cid=
+cleanup() {
+  if [[ -n "$cid" ]]; then
+    docker rm -fv "$cid" >/dev/null || { echo "Check temporary rehearsal container $cid"; exit 1; }
+    cid=
+  fi
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+trap 'echo "STOP $stage line=$LINENO (no deployment)" >&2' ERR
+candidate=79f2c9e59c29b75062f7ba6a2a9f1bea565dadb0
+base=732c7e6ba05b27a99fd63b32442b6e1dbc59fd79
+tag="masar-app:rc-${candidate:0:12}"
+test "$(pwd -P)" = /opt/masar-lab
+test "$(docker context show)" = default
+test -z "${DOCKER_HOST:-}"
+test "$(git -C /opt/masar rev-parse HEAD)" = "$base"
+exec 9>>deploy/lab/private/build.lock
+flock -w 30 9
+test "$(docker network inspect masar_lab_private -f '{{.Internal}}:{{index .Labels "com.docker.compose.project"}}')" = true:masar_lab
+test "$(docker inspect masar_lab-postgres-1 -f '{{.State.Health.Status}}')" = healthy
+test "$(docker inspect masar-app-1 -f '{{.State.Health.Status}}')" = healthy
+old=$(docker inspect masar-app-1 -f '{{.Image}}')
+docker image inspect "$old" -f '{{range .RepoTags}}{{println .}}{{end}}' | grep -E '^masar-app:rollback-masar-732c7e6-[[:alnum:]]{8}$'
+stage=resources
+test "$(docker info -f '{{.Driver}}')" != vfs
+root=$(docker info -f '{{.DockerRootDir}}')
+test "$(df -Pm "$root" | awk 'END{print $4}')" -gt 8192
+test "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 3145728
+stage=source
+git fetch --no-tags --depth=1 --refmap= origin refs/heads/release/yalla-ui-e24b7d0
+test "$(git rev-parse FETCH_HEAD)" = "$candidate"
+for path in packages/db deploy; do
+  test "$(git rev-parse "$candidate:$path")" = "$(git -C /opt/masar rev-parse "$base:$path")"
+done
+stage=build
+git -c tar.umask=0022 archive "$candidate" | docker build --build-arg APP_VERSION="${candidate:0:7}" -t "$tag" -f deploy/Dockerfile -
+image=$(docker image inspect "$tag" -f '{{.Id}}')
+password=$(cat deploy/lab/private/staging)
+[[ $password =~ ^[0-9a-f]{64}$ ]]
+export DATABASE_URL="postgresql://app_staging:$password@postgres:5432/masar_staging?options=-c%20default_transaction_read_only%3Don"
+unset password
+function smoke() {
+  stage="boot-$2"
+  cid=$(docker run -d --pull never --restart=no --network masar_lab_private \
+    --cpus 0.65 --memory 768m --pids-limit 128 --cap-drop ALL --security-opt no-new-privileges:true \
+    --log-driver none -e DATABASE_URL -e SITE_URL=http://127.0.0.1:3000 -e SITE_INDEXABLE=false \
+    -e PAYMENTS_MODE=off -e CHECKOUT_ENABLED=false -e ONLINE_ENABLED=yes -e ONLINE_SALES_ENABLED=no \
+    -e TRACKING_TRANSPORT=fake -e DB_POOL_MAX=3 "$1" sh -c 'cd apps/web && exec pnpm exec next start --hostname 127.0.0.1 --port 3000')
+  docker exec -i "$cid" node --input-type=module - "$2" <<'JS'
+import {setTimeout as delay} from 'node:timers/promises';
+const base='http://127.0.0.1:3000';
+const version=process.argv[2];
+let ready=false;
+for(let n=0;n<45;n++){
+  try {
+    const h=await fetch(base+'/api/health',{signal:AbortSignal.timeout(3000)});
+    const value=await h.json();
+    if(h.ok && value.version===version && value.db==='up'){ready=true;break}
+  } catch {}
+  await delay(1000);
+}
+if(!ready) throw Error('Image health or version mismatch');
+for (const path of ['/ar','/en','/online']) {
+  const r=await fetch(base+path,{signal:AbortSignal.timeout(15000)});
+  if(!r.ok || new URL(r.url).origin!==base) throw Error(path+' status '+r.status);
+  console.log(version,path,r.status);
+}
+JS
+  cleanup
+}
+smoke "$image" "${candidate:0:7}"
+smoke "$old" "${base:0:7}"
+unset DATABASE_URL
+stage=final
+test "$(docker inspect masar-app-1 -f '{{.Image}}:{{.State.Health.Status}}')" = "$old:healthy"
+test "$(docker inspect masar_lab-preview-1 -f '{{.State.Health.Status}}')" = healthy
+echo "REHEARSAL OK candidate=$image rollback=$old no release deployed"

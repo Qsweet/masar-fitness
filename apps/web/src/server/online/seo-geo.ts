@@ -8,8 +8,9 @@ const MAX_PUBLIC_FAQS = 4;
 function resolveYallaCanonical(origin: string): { readonly baseOrigin: string; readonly canonicalUrl: string } {
   const normalized = origin.replace(/\/+$/, "");
   const standalone = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
-  if (standalone && normalized === `https://${standalone}`) {
-    return { baseOrigin: normalized, canonicalUrl: `${normalized}/` };
+  if (standalone) {
+    const standaloneOrigin = `https://${standalone}`;
+    return { baseOrigin: standaloneOrigin, canonicalUrl: `${standaloneOrigin}/` };
   }
   return { baseOrigin: normalized, canonicalUrl: `${normalized}/ar/online` };
 }
@@ -34,13 +35,17 @@ export function buildOnlineMetadata(
   const isPublic = PUBLIC_INDEXABLE_SCREENS.has(screen);
   const allowIndex = process.env.SITE_INDEXABLE === "true" && isPublic;
   const { baseOrigin, canonicalUrl } = resolveYallaCanonical(origin);
-  const ogImage = cms.seo.ogImage.startsWith("https://")
-    ? cms.seo.ogImage
-    : `${baseOrigin}${cms.seo.ogImage}`;
+  const ogImage =
+    cms.seo.ogImage === "/online/yalla-start-lime-holo-hero.jpg"
+      ? `${baseOrigin}/online/og-yalla-start.jpg`
+      : cms.seo.ogImage.startsWith("https://")
+        ? cms.seo.ogImage
+        : `${baseOrigin}${cms.seo.ogImage}`;
   const title = isPublic ? cms.seo.metaTitle : t.brand;
   const description = cms.seo.metaDescription;
 
   return {
+    metadataBase: new URL(baseOrigin),
     title: { absolute: title },
     description,
     keywords: [...SEO_KEYWORDS],
@@ -58,7 +63,7 @@ export function buildOnlineMetadata(
           siteName: "يلا ستارت — Yalla Start",
           title,
           description,
-          images: [{ url: ogImage, width: 1280, height: 720, alt: title }],
+          images: [{ url: ogImage, width: 1200, height: 630, type: "image/jpeg", alt: title }],
         }
       : undefined,
     twitter: isPublic

@@ -1,3 +1,6 @@
+import type { OnlineGender } from "@masar/domain";
+import { buildOfferHref } from "./landing-options";
+import type { LandingGoalId } from "./landing-v6-sections";
 import Image from "next/image";
 import Link from "next/link";
 import { cx } from "@/lib/cx";
@@ -15,14 +18,10 @@ export interface LandingTierOffer {
 }
 
 interface PricingProps {
-  readonly priceLabel: string;
-  readonly perDayLabel: string | null;
-  readonly accessDays: number;
-  readonly offerHref: string;
-  readonly catalogTiers?: readonly LandingTierOffer[] | undefined;
+  readonly catalogTiers: readonly LandingTierOffer[];
   readonly preview: boolean;
-  readonly isF: boolean;
-  readonly querySuffix: string;
+  readonly gender: OnlineGender;
+  readonly goal: LandingGoalId;
   readonly cmsPricing: YallaCmsConfig["pricing"];
 }
 
@@ -45,24 +44,18 @@ const TRUST_PILLARS = [
   },
 ] as const;
 
-const MAX_TIERS = 3;
+const THREE_TIERS = 3;
 
-function buildDbTiers(
-  catalogTiers: readonly LandingTierOffer[],
-  preview: boolean,
-  isF: boolean,
-  querySuffix: string,
-  cmsPricing: YallaCmsConfig["pricing"],
-) {
+function buildDbTiers({ catalogTiers, preview, gender, goal, cmsPricing }: PricingProps) {
+  const isF = gender === "female";
   const tierFeatures = [
     cmsPricing.tier1Features,
     cmsPricing.tier2Features,
     cmsPricing.tier3Features,
   ] as const;
-  const sliced = catalogTiers.slice(0, MAX_TIERS);
-  const featuredIdx = sliced.length >= MAX_TIERS ? 1 : 0;
-  return sliced.map((offer, idx) => {
-    const featured = idx === featuredIdx;
+  const featuredIdx = catalogTiers.length >= THREE_TIERS ? 1 : 0;
+  return catalogTiers.map((offer, idx) => {
+    const featured = catalogTiers.length > 1 && idx === featuredIdx;
     const period = offer.perDayLabel
       ? `· ${offer.perDayLabel} يومياً`
       : `/ ${String(offer.accessDays)} يوماً`;
@@ -81,73 +74,32 @@ function buildDbTiers(
       period,
       featured,
       cta,
-      href: `${offer.offerHref}${querySuffix}`,
-      items: tierFeatures[idx] ?? cmsPricing.tier2Features,
+      href: buildOfferHref(offer.offerHref, gender, goal),
+      items: catalogTiers.length === 1 ? [] : (tierFeatures[idx] ?? []),
     };
   });
 }
 
-function buildFallbackTiers(props: PricingProps) {
-  const sep = props.offerHref.includes("?") ? "&" : "?";
-  const p = props.cmsPricing;
-  return [
-    {
-      id: "starter",
-      name: "البداية السريعة",
-      sub: "دخول مرن لمكتبة التمارين والخطط",
-      price: props.priceLabel,
-      period: `/ ${String(props.accessDays)} يوماً`,
-      featured: false,
-      cta: props.preview ? "جرّب الباقة" : "اشترك الآن",
-      href: `${props.offerHref}${sep}tier=starter`,
-      items: p.tier1Features,
-    },
-    {
-      id: "complete",
-      name: "الباقة المتكاملة",
-      sub: "الحل الأمثل لأغلب الأهداف (شاملة كل المزايا)",
-      price: props.priceLabel,
-      period: props.perDayLabel ? `· ${props.perDayLabel} يومياً` : `/ ${String(props.accessDays)} يوماً`,
-      featured: true,
-      cta: props.preview
-        ? "جرّب الاشتراك التجريبي ←"
-        : props.isF
-          ? "ابدئي رحلتك الآن ←"
-          : "ابدأ رحلتك الآن ←",
-      href: `${props.offerHref}${sep}tier=complete`,
-      items: p.tier2Features,
-    },
-    {
-      id: "pro",
-      name: "المتابعة المتقدمة",
-      sub: "أقصى أداء ونتائج أسرع مع متابعة مكثفة",
-      price: props.priceLabel,
-      period: `/ ${String(props.accessDays)} يوماً`,
-      featured: false,
-      cta: props.preview ? "جرّب المتقدمة" : "اشترك الآن",
-      href: `${props.offerHref}${sep}tier=pro`,
-      items: p.tier3Features,
-    },
-  ];
-}
-
 export function PricingTiersSection(props: PricingProps) {
-  const hasMultipleDbTiers = (props.catalogTiers?.length ?? 0) >= 2;
-  const tiers = hasMultipleDbTiers
-    ? buildDbTiers(props.catalogTiers ?? [], props.preview, props.isF, props.querySuffix, props.cmsPricing)
-    : buildFallbackTiers(props);
-
+  const tiers = buildDbTiers(props);
   return (
     <section id="subscribe" aria-labelledby="pricing-title">
       <div className={styles.sectionHead}>
-        <h2 id="pricing-title" className={styles.sectionTitle}>{props.cmsPricing.title}</h2>
+        <h2 id="pricing-title" className={styles.sectionTitle}>
+          {props.cmsPricing.title}
+        </h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
         <p className={styles.sectionSub}>{props.cmsPricing.subtitle}</p>
       </div>
-      <div className={styles.pricingGrid} style={{ marginTop: "1.6rem" }}>
+      <div className={styles.pricingGrid}>
         {tiers.map((tier) => (
-          <article key={tier.id} className={cx(styles.tierCard, tier.featured && styles.tierFeatured)}>
-            {tier.featured && <span className={styles.popularBadge}>{props.cmsPricing.popularBadge}</span>}
+          <article
+            key={tier.id}
+            className={cx(styles.tierCard, tier.featured && styles.tierFeatured)}
+          >
+            {tier.featured && (
+              <span className={styles.popularBadge}>{props.cmsPricing.popularBadge}</span>
+            )}
             <div className={styles.tierHead}>
               <h3>{tier.name}</h3>
               <p>{tier.sub}</p>
@@ -156,11 +108,13 @@ export function PricingTiersSection(props: PricingProps) {
               <strong>{tier.price}</strong>
               <span>{tier.period}</span>
             </div>
-            <ul className={styles.tierList}>
-              {tier.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+            {tier.items.length > 0 && (
+              <ul className={styles.tierList}>
+                {tier.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            )}
             <Link
               href={tier.href}
               className={cx(styles.tierBtn, tier.featured && styles.tierBtnFeatured)}

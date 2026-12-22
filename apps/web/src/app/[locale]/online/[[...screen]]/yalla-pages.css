@@ -1,0 +1,300 @@
+/* هوية المنصة ضمن مسارات يلا ستارت فقط */
+.mo[data-page] {
+  --ys-shadow: 0 3px 8px #11181c06, 0 10px 24px #11181c08;
+  --mo-bg: #f8f9fa;
+  --mo-line: #e5e8eb;
+  --mo-muted: #505a60;
+  --mo-text: #191d20;
+  --mo-accent: #b4f727;
+  --mo-accent-text: #426505;
+  --mo-accent-hover: #a4e916;
+  --mo-accent-rgb: 180 247 39;
+  --mo-lift: #b4f7271c;
+  --ys-photo: url(/online/yalla-start-lime-holo-hero.jpg);
+}
+.mo[data-page] .mo-header {
+  background: white;
+}
+.mo[data-page] .ys-wordmark > span {
+  font: bold 0.6rem Arial;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.mo[data-page] .mo-primary {
+  background: linear-gradient(135deg, #caff59, #9fea08);
+  color: #12191b;
+  border: 0;
+  box-shadow: 0 5px 15px #72970821;
+}
+.mo[data-page] .mo-secondary {
+  background: white;
+  border: 1px solid #d8dde0;
+  color: #202426;
+}
+.mo[data-page] .mo-card {
+  background: white;
+  border: 1px solid var(--mo-line);
+  box-shadow: var(--ys-shadow);
+  align-content: start;
+}
+.mo[data-page] .mo-card > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.mo[data-page] .mo-card > h2:before {
+  content: "";
+  height: 1.1em;
+  width: 0.26rem;
+  border-radius: 1rem;
+  background: linear-gradient(#bcff31, #8bcc0a);
+  flex: none;
+}
+.mo[data-page] .mo-form {
+  width: 100%;
+  min-width: 0;
+}
+.mo[data-page] .mo-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  border-radius: 0.85rem;
+  background: #fafbfc;
+  color: #141a1e;
+  border-color: #dce1e4;
+  min-width: 0;
+}
+.mo[data-page] :is(a, button, input, summary, select, textarea):focus-visible {
+  outline: 3px solid #548400;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+.mo[data-page] :is(#invoice, #measurements) {
+  scroll-margin-block: 6rem;
+}
+.mo[data-page="plan"] {
+  --ys-photo: url(/online/yalla-start-table.webp);
+}
+.mo[data-page="week"] {
+  --ys-photo: url(/online/yalla-start-lime-torso-ai.jpg);
+}
+.mo[data-page="workout"] {
+  --ys-photo: url(/online/member-row.png);
+}
+.mo[data-page="account"] {
+  --ys-photo: url(/online/yalla-start-hero-pro.jpg);
+}
+.mo[data-page][data-gender="female"]:is(
+    [data-page="workout"],
+    [data-page="account"],
+    [data-page="program"]
+  ) {
+  --ys-photo: url(/online/twin-female-front.jpg);
+}
+.mo[data-page] :is(.mo-section-banner, .ys-survey-header, .mo-heading) {
+  --mo-text: white;
+  --mo-muted: #dbe0e3;
+  --mo-accent-text: #baff31;
+  --white: white;
+  --muted: #dbe0e3;
+  --yellow: #baff31;
+  background:
+    linear-gradient(90deg, #151a1d29, #171c20 44%, #252b2e),
+    var(--ys-photo) left 36% / 50% auto no-repeat #191f22;
+  color: white;
+  border-radius: 1.4rem;
+  padding: clamp(1.35rem, 3vw, 2.6rem);
+  padding-inline-end: 34%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-items: center;
+  box-shadow: var(--ys-shadow);
+}
+.mo[data-page] :is(.mo-section-banner, .ys-survey-header, .mo-heading) h1 {
+  color: white;
+  font-size: clamp(1.55rem, 3vw, 2.45rem);
+  line-height: 1.45;
+}
+.mo[data-page] .mo-heading {
+  margin-bottom: 1.35rem;
+}
+.mo[data-page] .mo-heading .mo-pills li {
+  background: #ffffff17;
+  color: #fff;
+}
+.mo[data-page] :is(.mo-section-banner, .ys-survey-header, .mo-heading) p {
+  color: #e0e5e7;
+}
+.mo[data-page]
+  :is(
+    .mo-section-banner > span:first-child,
+    .mo-heading .mo-kicker,
+    .ys-survey-header .ys-survey-eyebrow
+  ) {
+  color: #bdff46;
+  font-weight: 700;
+}
+.mo[data-page="workout"] .mo-workout-list {
+  width: 100%;
+  display: grid;
+  gap: 0.8rem;
+  padding: 0;
+}
+.mo[data-page="workout"] .mo-workout-list li {
+  border-radius: 1rem;
+  background: #f6f8f9;
+  padding: 1rem;
+  padding-inline-start: 3.5rem;
+}
+.mo[data-page="workout"] .mo-workout-list li:before {
+  background: #dfff96;
+  color: #25390a;
+}
+.mo[data-page="workout"] .mo-section-banner {
+  display: grid;
+  gap: 0.5rem;
+}
+.mo[data-page="plan"] .mo-section-banner .mo-secondary {
+  font-weight: 700;
+}
+.mo[data-page="survey"] .ys-survey-header {
+  text-align: start;
+}
+.mo[data-page="survey"] .ys-survey {
+  --ys-action: #527c0a;
+}
+.mo[data-page="program"] .mo-checkout {
+  align-items: start;
+}
+.mo[data-page="program"] .mo-price {
+  background: #edffd2;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  width: 100%;
+}
+.mo[data-page="program"] .mo-list {
+  width: 100%;
+}
+.mo[data-page] .mo-stepper {
+  background: #fff;
+  box-shadow: var(--ys-shadow);
+  border-color: var(--mo-line);
+}
+.mo[data-page]:is(
+    [data-page="sign-in"],
+    [data-page="activate"],
+    [data-page="payment"],
+    [data-page="status"]
+  )
+  .mo-narrow
+  > .mo-card {
+  overflow: hidden;
+}
+.mo[data-page]:is([data-page="sign-in"], [data-page="activate"]) .mo-narrow > .mo-card:before {
+  content: "";
+  width: 100%;
+  aspect-ratio: 3/1;
+  background: var(--ys-photo) center 32% / cover;
+  border-radius: 1rem;
+}
+.mo[data-page="store"] .mo-main {
+  padding-top: 1.2rem;
+}
+.mo[data-page="store"] .mo-nav nav a:hover {
+  color: #365407;
+  text-decoration: underline;
+  text-underline-offset: 0.5rem;
+}
+@media (max-width: 64rem) {
+  .mo[data-page="store"] .mo-parent-footer {
+    padding-bottom: 7.5rem;
+  }
+  .mo[data-page] :is(.mo-section-banner, .ys-survey-header, .mo-heading) {
+    background-size:
+      100% 100%,
+      auto 100%;
+    background-position:
+      center,
+      left center;
+  }
+}
+@media (max-width: 45rem) {
+  .mo[data-page] .mo-nav {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    min-height: 4rem;
+  }
+  .mo[data-page] .mo-nav .mo-header-actions {
+    margin-inline-start: auto;
+    gap: 0.45rem;
+  }
+  .mo[data-page="store"] .mo-header-actions .mo-primary[href="#subscribe"] {
+    display: none;
+  }
+  .mo[data-page] .mo-nav .mo-brand {
+    gap: 0.3rem;
+  }
+  .mo[data-page] .mo-nav .ys-wordmark strong {
+    font-size: 1.1rem;
+  }
+  .mo[data-page] .mo-nav .mo-link {
+    font-size: 0.8rem;
+  }
+  .mo[data-page] :is(.mo-section-banner, .ys-survey-header, .mo-heading) {
+    background-image: linear-gradient(90deg, #151a1d80, #171c20 58%, #212629), var(--ys-photo);
+    padding: 1.2rem;
+    padding-inline-end: 18%;
+    border-radius: 1.05rem;
+  }
+  .mo[data-page] :is(.mo-section-banner, .ys-survey-header, .mo-heading) p {
+    font-size: 0.88rem;
+  }
+  .mo[data-page="program"] .mo-checkout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mo[data-page] .mo-card {
+    padding: 1rem;
+    border-radius: 1.1rem;
+  }
+}
+
+.mo[data-page] .mo-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mo[data-page] .mo-form :is(.mo-primary, .mo-secondary) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mo[data-page] .mo-sidebar-promo-btn {
+  color: #14191c;
+}
+.mo[data-page] :is(.mo-celebrate, .mo-receipt-row) {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.mo[data-page] .mo-celebrate {
+  background: linear-gradient(120deg, #171c1e, #303939);
+  color: white;
+}
+.mo[data-page] .mo-celebrate p {
+  color: #e3e9eb;
+}
+.mo[data-page] .mo-receipt-row > div {
+  min-width: 0;
+}
+.mo[data-page] .mo-receipt-row .mo-reference {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mo[data-page]:is([data-page="payment"], [data-page="status"]) .mo-price {
+  background: #1a1f23;
+  border-radius: 1rem;
+  padding: 1rem;
+  width: 100%;
+}
+.mo[data-page]:is([data-page="payment"], [data-page="status"]) .mo-price strong {
+  color: #c1ff47;
+}
+@media (max-width: 30rem) {
+  .mo[data-page] .mo-receipt-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

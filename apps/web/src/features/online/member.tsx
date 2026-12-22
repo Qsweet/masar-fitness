@@ -6,8 +6,9 @@ import type { EngagementSnapshot } from "@/server/online/engagement";
 import type { MemberPerkSpotlight } from "@/server/online/member-perks";
 import { type readPortal } from "@/server/online/portal";
 import { activityAction } from "@/server/online/portal-actions";
-import type { DigitalTwinSnapshot, LoggedSetSummary } from "@/server/online/twin";
+import type { LoggedSetSummary } from "@/server/online/twin";
 import { BentoTodayDashboard } from "./bento-today-dashboard";
+import { countCompletedSessions } from "./dashboard-progress";
 import { Card } from "./frame";
 import { HydrationTracker } from "./hydration-tracker";
 import { MealPlan } from "./meal-plan";
@@ -28,17 +29,17 @@ function resolveMemberNutrition(portal: Portal) {
   });
 }
 
-export function Today({ portal, preview, engagement, perks = [] }: {
-  portal: Portal; preview: boolean; twin: DigitalTwinSnapshot; engagement: EngagementSnapshot; perks?: readonly MemberPerkSpotlight[];
+export function Today({ portal, preview, weights, engagement, perks = [] }: {
+  portal: Portal; preview: boolean; weights: readonly number[]; engagement: EngagementSnapshot; perks?: readonly MemberPerkSpotlight[];
 }) {
   const { active, activity } = portal;
   const nutrition = resolveMemberNutrition(portal);
   const started = active !== undefined && activity.some((row) => row.activityKey === active.key);
-  const completed = activity.filter((entry) => entry.completedAt !== null).length;
+  const completed = countCompletedSessions(portal.program.sessions, activity);
   const isDayOne = completed === 0;
   return (
     <>
-      <BentoTodayDashboard portal={portal} engagement={engagement} started={started} completed={completed} />
+      <BentoTodayDashboard weights={weights} nutrition={nutrition} portal={portal} engagement={engagement} started={started} completed={completed} />
       {!isDayOne && (
         <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
       )}
@@ -56,10 +57,12 @@ function WorkoutPreviewStart({
 }) {
   return (
     <div className="mo-stack">
-      <Card title={`تمرين اليوم: ${active.title} (${String(active.minutes)} ${t.minute})`}>
-        <p className="mo-meta">
-          اضغط «ابدأ تمرين اليوم الآن» لفتح مسجّل الجولات بيد واحدة ومؤقّت الراحة التلقائي.
-        </p>
+      <header className="mo-section-banner">
+        <span>{active.minutes} دقيقة · تمرين اليوم</span>
+        <h1>{active.title}</h1>
+      </header>
+      <Card title="مراحل التمرين">
+        <p className="mo-meta">عند بدء التمرين يمكنك تسجيل الجولات وضبط مؤقّت الراحة.</p>
         <ol className="mo-workout-list">
           {active.blocks.map((block, index) => (
             <li key={`${String(index)}-${block.title}`}>

@@ -46,6 +46,7 @@ export function resolveAdaptiveMemberGoals(input: MemberNutritionInput) {
   const profile = resolveBaseProfile(input);
   const base = computeAdaptiveNutrition(profile);
   return {
+    goalId: profile.goalId,
     gender: profile.gender,
     weightKg: profile.weightKg,
     calories: base.calories,

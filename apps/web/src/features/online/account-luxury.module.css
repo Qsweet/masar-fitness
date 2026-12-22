@@ -35,7 +35,11 @@
   color: var(--mo-text);
   font: inherit;
   cursor: pointer;
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .genderCard:hover {
@@ -51,7 +55,7 @@
 }
 
 .genderCard span {
-  color: #94a3b8;
+  color: var(--mo-muted);
   font-size: 0.74rem;
   line-height: 1.45;
 }
@@ -85,7 +89,11 @@
   font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
-  transition: border-color 160ms ease, background 160ms ease, color 160ms ease, transform 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
 }
 
 .pillBtn:hover {
@@ -102,6 +110,11 @@
 }
 
 .vipPass {
+  --mo-muted: #e1e6e8;
+  --mo-text: #fff;
+  --mo-accent-text: #beff43;
+  color: white;
+  scroll-margin-top: 5rem;
   display: grid;
   gap: 0.95rem;
   width: 100%;
@@ -110,7 +123,7 @@
   border: 1px solid rgb(255 255 255 / 14%);
   background:
     radial-gradient(circle at 12% 10%, var(--mo-lift) 0%, transparent 55%),
-    linear-gradient(145deg, rgb(255 255 255 / 6%), rgb(9 9 11 / 80%));
+    linear-gradient(145deg, #343a3d, #15181b);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
 }
 

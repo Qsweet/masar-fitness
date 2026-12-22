@@ -244,7 +244,7 @@ export function WorkoutPlayer({
 
   return (
     <section className={styles.arena} aria-label="مسرح تمرين اليوم التفاعلي">
-      <header className={styles.heroHeader}>
+      <header className={cx("mo-section-banner", styles.heroHeader)}>
         <h1 className={styles.heroTitle}>{title}</h1>
         <div className={styles.heroSubRow}>
           <span className={styles.heroKicker}>تمرين اليوم</span>

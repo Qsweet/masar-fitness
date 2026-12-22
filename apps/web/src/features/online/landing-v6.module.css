@@ -1,113 +1,120 @@
-/* Yalla Start v6.0.0 — Bright Alabaster + Electric Lime + Deep Charcoal Landing System */
-
+/* واجهة يلا ستارت */
 .page {
   display: grid;
-  gap: 2.5rem;
-  padding-block: 0.75rem 3.5rem;
-  color: #1c2226;
+  gap: clamp(2.5rem, 5vw, 4.75rem);
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 2rem;
+  color: #171b1d;
+  overflow-wrap: anywhere;
 }
-
-/* ── Hero Banner (Image 4 Exact Split) ──────────────────────────── */
+.page > * {
+  min-width: 0;
+  scroll-margin-top: 5rem;
+}
+.page :is(button, a) {
+  font-family: inherit;
+}
 .heroCard {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
-  align-items: stretch;
-  border-radius: 26px;
+  isolation: isolate;
   overflow: hidden;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.08);
-  min-height: 24rem;
+  border-radius: 1.8rem;
+  background: #161b1e;
+  color: white;
+  box-shadow: 0 16px 36px #161b1e20;
 }
-
 .heroCopy {
   position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1.05rem;
-  padding: 2.25rem 2.25rem 2.25rem 1.75rem;
-  background: #ffffff;
+  z-index: 1;
+  width: 50%;
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 1.2rem;
+  padding: clamp(2rem, 4.2vw, 4.2rem) clamp(1.6rem, 3.6vw, 3.4rem);
+  min-height: 30rem;
 }
-
 .heroTopRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
-
 .heroKicker {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.32rem 0.75rem;
-  border-radius: 999px;
-  background: #f1fce0;
-  border: 1px solid #bef264;
-  color: #3f6212;
-  font-size: 0.78rem;
-  font-weight: 800;
+  gap: 0.45rem;
+  font-weight: 650;
+  color: #ddfaaa;
+  font-size: 0.79rem;
 }
-
+.heroKicker::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #b7ff23;
+  box-shadow: 0 0 12px #aefa3f;
+}
 .genderSwitch {
-  display: inline-flex;
-  padding: 0.2rem;
-  border-radius: 999px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  gap: 0.2rem;
+  display: flex;
+  align-items: center;
+  padding: 0.22rem;
+  border-radius: 2rem;
+  border: 1px solid #ffffff35;
+  background: #ffffff0c;
 }
-
 .genderBtn {
-  border: 0;
-  border-radius: 999px;
-  padding: 0.3rem 0.85rem;
-  font-size: 0.78rem;
-  font-weight: 800;
-  background: transparent;
-  color: #475569;
   cursor: pointer;
-  transition: background 140ms ease, color 140ms ease;
+  background: transparent;
+  color: white;
+  border: 0;
+  border-radius: 2rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.5rem 0.85rem;
 }
-
 .genderBtnActive {
-  background: #1c2226;
-  color: #b4f030;
+  background: #b9fa31;
+  color: #151a1c;
 }
-
-.heroTitle {
-  margin: 0;
-  font-size: clamp(1.9rem, 3.6vw, 2.85rem);
+.heroCopy .heroTitle {
+  font-size: clamp(2.75rem, 4.05vw, 3.85rem);
   font-weight: 900;
-  line-height: 1.18;
-  color: #1c2226;
-  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: white;
 }
-
 .heroUnderline {
   display: inline-block;
-  position: relative;
+  text-wrap: balance;
 }
-
 .heroUnderline::after {
   content: "";
   display: block;
-  width: 68%;
-  height: 5px;
-  margin-top: 0.35rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #84cc16, #b4f030);
+  margin-top: 0.55rem;
+  width: 4.2rem;
+  height: 0.27rem;
+  background: #b6fa23;
+  border-radius: 2rem;
 }
-
-.heroSub {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.7;
-  color: #475569;
-  max-width: 34rem;
+.heroCopy .heroSub {
+  color: #e0e4e6;
+  font-size: clamp(0.95rem, 1.3vw, 1.12rem);
+  line-height: 1.85;
+  max-width: 29rem;
+}
+.heroCopy .outlineBtn {
+  background: #ffffff0c;
+  color: white;
+  border-color: #ffffff66;
+}
+.page .limeBtn {
+  color: #11181c;
+  background: linear-gradient(130deg, #caff58, #9cea0c);
+}
+.heroCopy .heroTrust {
+  color: #ccd4d8;
+  font-size: 0.76rem;
 }
 
 .heroActions {
@@ -132,7 +139,13 @@
   font-weight: 900;
   text-decoration: none;
   box-shadow: 0 10px 24px rgba(132, 204, 22, 0.32);
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.bottomBanner .limeBtn {
+  color: #11181c;
 }
 
 .limeBtn:hover {
@@ -154,7 +167,9 @@
   font-size: 0.94rem;
   font-weight: 800;
   text-decoration: none;
-  transition: border-color 140ms ease, background 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
 }
 
 .outlineBtn:hover {
@@ -162,42 +177,40 @@
   background: #f8fafc;
 }
 
-.heroTrust {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #64748b;
-}
-
 .heroVisual {
-  position: relative;
-  min-height: 22rem;
-  background: #14191d;
-  overflow: hidden;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 70%;
+  isolation: isolate;
 }
-
 .heroImg {
+  display: block;
+  object-fit: cover;
+  object-position: left center;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
 }
-
+.heroVisual:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 44%, #161b1e 84%);
+  pointer-events: none;
+}
 .heroGlassBadge {
   position: absolute;
-  inset-block-end: 1.15rem;
-  inset-inline-end: 1.15rem;
-  width: 11.5rem;
-  padding: 0.85rem;
-  border-radius: 18px;
-  background: rgba(20, 25, 29, 0.84);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(180, 240, 48, 0.35);
-  color: #ffffff;
+  z-index: 1;
+  bottom: 1.3rem;
+  left: 1.3rem;
   display: grid;
-  gap: 0.5rem;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  gap: 0.45rem;
+  width: 13rem;
+  background: #151a1ede;
+  backdrop-filter: blur(14px);
+  border: 1px solid #ffffff35;
+  padding: 0.85rem;
+  border-radius: 1rem;
+  color: white;
 }
 
 .glassHead {
@@ -253,6 +266,13 @@
 }
 
 /* ── Section Headers ────────────────────────────────────────────── */
+.sectionHead + *,
+.workoutsGrid {
+  margin-top: 1.35rem;
+}
+.sectionHead + .pricingGrid {
+  margin-top: 2rem;
+}
 .sectionHead {
   text-align: center;
   display: grid;
@@ -289,6 +309,7 @@
 }
 
 .goalCard {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 0.65rem;
@@ -299,7 +320,10 @@
   cursor: pointer;
   text-align: center;
   color: #1c2226;
-  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .goalCard:hover {
@@ -309,10 +333,28 @@
 
 .goalCardActive {
   border-color: #84cc16;
-  background: #f7fee7;
+  background: linear-gradient(130deg, #f2ffd8, white);
   box-shadow: 0 10px 24px rgba(132, 204, 22, 0.16);
 }
 
+.goalCardActive:after {
+  content: "✓";
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  display: grid;
+  place-items: center;
+  background: #aeef20;
+  border-radius: 50%;
+  width: 1.32rem;
+  height: 1.32rem;
+  color: #20271d;
+  font-weight: 800;
+}
+.goalCardActive .iconTile {
+  background: #212628;
+  color: #b9fa31;
+}
 .iconTile {
   width: 3rem;
   height: 3rem;
@@ -429,7 +471,7 @@
   color: #ffffff;
 }
 
-.stepItem p {
+.darkStepsBanner .stepItem p {
   margin: 0;
   font-size: 0.78rem;
   line-height: 1.55;
@@ -469,7 +511,9 @@
   font-size: 0.84rem;
   font-weight: 800;
   cursor: pointer;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .filterPillActive {
@@ -563,9 +607,36 @@
 /* ── Pricing Tiers (اختر باقتك) ─────────────────────────────────── */
 .pricingGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.45rem;
   align-items: stretch;
+  max-width: 76rem;
+  margin-inline: auto;
+}
+.pricingGrid:has(> :only-child) {
+  max-width: 40rem;
+}
+.pricingGrid:has(> :nth-child(2):last-child) {
+  max-width: 58rem;
+}
+.tierCard .tierBtn {
+  margin-top: auto;
+  color: #15191c;
+}
+.tierFeatured .tierHead h3,
+.tierFeatured .tierPrice strong {
+  color: white;
+}
+.tierFeatured .tierList,
+.tierFeatured .tierHead p,
+.tierFeatured .tierPrice span {
+  color: #e0e6eb;
+}
+.tierFeatured .tierList li:before {
+  color: #baff28;
+}
+.tierPrice {
+  flex-wrap: wrap;
 }
 
 .tierCard {
@@ -581,9 +652,12 @@
 }
 
 .tierFeatured {
-  border: 2px solid #84cc16;
-  background: linear-gradient(180deg, #f7fee7 0%, #ffffff 35%);
-  box-shadow: 0 18px 36px rgba(132, 204, 22, 0.18);
+  color: white;
+  background:
+    radial-gradient(ellipse at 0 0, #38472b, transparent 50%),
+    linear-gradient(145deg, #2b3235, #15191d);
+  border: 2px solid #acf11a;
+  box-shadow: 0 14px 26px #19231214;
 }
 
 .popularBadge {
@@ -752,7 +826,7 @@
   color: #ffffff;
 }
 
-.bottomCopy p {
+.bottomBanner .bottomCopy p {
   margin: 0;
   font-size: 0.92rem;
   color: #cbd5e1;
@@ -777,23 +851,53 @@
 
 /* ── Responsive ─────────────────────────────────────────────────── */
 @media (max-width: 960px) {
-  .heroCard,
   .darkStepsBanner,
   .bottomBanner {
     grid-template-columns: 1fr;
   }
 
   .heroCard {
-    background: #ffffff;
+    display: flex;
+    flex-direction: column;
   }
-
-  .heroCopy {
-    padding: 1.5rem 1.25rem;
-    background: #ffffff;
-  }
-
   .heroVisual {
-    min-height: 17rem;
+    position: relative;
+    order: -1;
+    width: 100%;
+    height: clamp(12rem, 54vw, 22rem);
+  }
+  .heroVisual:after {
+    background: linear-gradient(0deg, #161b1e, transparent 34%);
+  }
+  .heroCopy {
+    padding: 0 1.2rem 1.5rem;
+    width: 100%;
+    min-height: 0;
+    gap: 0.85rem;
+  }
+  .heroCopy .heroTitle {
+    font-size: clamp(1.9rem, 6.4vw, 3rem);
+  }
+  .heroGlassBadge {
+    bottom: 1.2rem;
+    left: auto;
+    right: 0.8rem;
+    padding: 0.55rem;
+    width: 9rem;
+  }
+  .glassChecks,
+  .glassHead span:last-child {
+    display: none;
+  }
+  .glassScore strong {
+    font-size: 1.12rem;
+  }
+  .glassScore span {
+    font-size: 0.6rem;
+  }
+  .heroTopRow {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .goalsGrid,
@@ -803,15 +907,25 @@
   }
 
   .featuresGrid,
-  .pricingGrid,
   .stepsRow {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 560px) {
-  .goalsGrid,
-  .workoutsGrid,
+  .goalsGrid {
+    gap: 0.6rem;
+  }
+  .goalCard {
+    padding: 1rem 0.5rem;
+    gap: 0.4rem;
+  }
+  .goalCard strong {
+    font-size: 0.86rem;
+  }
+  .goalCard span {
+    font-size: 0.72rem;
+  }
   .trustGrid {
     grid-template-columns: 1fr;
   }
@@ -824,19 +938,30 @@
     padding-block: 0.35rem 5.5rem;
   }
 
+  .heroKicker {
+    font-size: 0.69rem;
+  }
+  .genderBtn {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.71rem;
+  }
   .heroCard {
     border-radius: 22px;
   }
 
   .heroActions {
+    width: 100%;
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
   }
 
   .limeBtn,
   .outlineBtn {
     width: 100%;
-    min-height: 3.1rem;
+    min-height: 3rem;
+    font-size: 0.83rem;
+    padding: 0.5rem;
   }
 
   .filterPills {

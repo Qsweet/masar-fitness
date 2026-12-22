@@ -661,7 +661,7 @@
     bottom: 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     padding: 0.35rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--mo-line);
     background: var(--header-bg);

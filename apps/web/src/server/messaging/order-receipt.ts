@@ -1,5 +1,6 @@
 import "server-only";
 import { getDb } from "@/server/db";
+import { getEnv } from "@/server/env";
 import { sendCustomerMessage } from "./transport";
 
 const HALALA_PER_SAR = 100;
@@ -17,7 +18,7 @@ function receiptMessageText(input: {
   readonly locale: string;
 }): string {
   const isArabic = input.locale === "ar";
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://masaralabtal.com").replace(/\/$/, "");
+  const baseUrl = getEnv().SITE_URL.replace(/\/$/, "");
   const link = `${baseUrl}/${isArabic ? "ar" : "en"}/checkout/orders/${input.publicToken}`;
   const total = formatSar(input.totalMinor, isArabic);
   if (isArabic) {
@@ -69,8 +70,8 @@ export async function dispatchOrderReceiptIfNeeded(orderId: string): Promise<voi
       entityType: "order",
       entityId: order.id,
       action: "order.receipt_sent",
-      actor: "system:messaging",
-      data: { channel: delivery.channel, reference: order.reference },
+      actor: "system",
+      data: { source: "messaging", channel: delivery.channel, reference: order.reference },
       createdAt: new Date(),
     },
   });

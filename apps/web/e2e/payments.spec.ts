@@ -67,6 +67,11 @@ test("دفع ناجح: مدفوع بعد العودة، واشتراك واحد 
     await expect(page).toHaveURL(ORDER_URL);
   }
   expect(await orderFacts(db, order.orderId)).toMatchObject({ memberships: 1, paymentVerified: 1 });
+  const receipts = await db.auditLog.findMany({
+    where: { entityType: "order", entityId: order.orderId, action: "order.receipt_sent" },
+    select: { actor: true },
+  });
+  expect(receipts).toEqual([{ actor: "system" }]);
 });
 
 test("العودة برابط يدّعي الدفع لا تفعّل شيئًا: الحالة من المزوّد لا من الرابط", async ({

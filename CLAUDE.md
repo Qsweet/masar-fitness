@@ -55,3 +55,18 @@ pnpm build && pnpm e2e
 
 `PRODUCT_SPEC` · `ARCHITECTURE` · `DESIGN_SYSTEM` · `USER_JOURNEYS` · `DATABASE_SCHEMA` · `PAYMENTS` · `SECURITY` · `ANALYTICS` · `TESTING` · `DEPLOYMENT` · `ROADMAP` · `DECISIONS` · `PROGRESS` — كلها في `docs/`.
 حدّث `PROGRESS.md` مع كل مرحلة، و`DECISIONS.md` مع كل قرار معماري.
+
+## العمل المشترك مع Codex والمزامنة
+
+قواعد المالك الدائمة لكل وكيل يعمل في هذا المستودع:
+
+- **المزامنة أولًا:** `git fetch` قبل كل مهمة وقبل كل تعديل وقبل كل دفع، ومقارنة الفرع البعيد قبل البناء عليه.
+- **الفروع:** لا دفع إلى `main` ولا إلى `preview-v2` إطلاقًا. فرع العمل يتفرع من `staging/isolated-databases`، وطلب الدمج إليه وحده.
+- **لا دمج آلي ولا نشر:** الدمج والنشر بيد المالك. الدفع إلى GitHub ليس نشرًا.
+- **لا قاعدة إنتاج، ولا مدفوعات حقيقية، ولا أسرار أو بيانات عملاء في الوثائق.**
+- **لا `git reset --hard` ولا force-push** على أي فرع مشترك. التراجع بـ`git revert`.
+- **لا تمحُ وثائق وكيل آخر ولا تُعد ترتيبها.** الإضافة في آخر الملف أو في قسم خاص بك.
+- **حدّث `PROJECT_HANDOFF.md` مع كل دفعة:** سطر في جدول السجل، وما تغيّر في SQL والبيانات وAPI، والاختبارات، وحالة النشر، والمتبقي.
+- **واجهة لوحة العضو منطقة Codex:** `apps/web/src/features/online` وملفات CSS الخاصة بها. لا تعدّلها إلا بتنسيق مسبق.
+- **النطاق غير المملوك للمالك لا يُستعمل ولا يُكتب** في كود ولا وثيقة ولا إعداد. الروابط من `SITE_URL` وحده، والاختبار الحارس `apps/web/src/server/owned-domains.test.ts` يفرض ذلك.
+- **مفردات الحالة** تُستعمل حرفيًا ولا يُدّعى أعلى مما ثبت بدليل: PLANNED / IN PROGRESS / IMPLEMENTED / TESTED / PUSHED TO GITHUB / DEPLOYED TO STAGING / VERIFIED ON STAGING / DEPLOYED TO PRODUCTION.

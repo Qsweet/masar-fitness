@@ -5,6 +5,46 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [Unreleased] — Engineering Audit Batch 1 (`claude/engineering-audit-v1`, not deployed)
+
+Implemented and tested locally only (fake payment provider, local PostgreSQL, simulated deploy script). Nothing in this entry has been deployed to staging or production, and nothing was exercised against Tabby/Tamara sandboxes or a real Docker host. Findings, deployment plan and rollback plan: `docs/audit/`.
+
+### Fixed
+- **Wallet Debit Without Settlement (`server/wallet/pay-order.ts`, EA-001):** Paying an order from the wallet now locks the order first and rolls the debit back when settlement is refused; previously the debit was committed while the order stayed unpaid.
+- **Wallet vs. Live Gateway Attempt (`server/wallet/pay-order.ts`, EA-013):** Wallet payment is refused while the order has a live `payment_attempts` row. Tabby/Tamara sessions are not recorded as attempts and are still not seen (EA-095, open).
+- **Wallet Top-up Ledger Result (`server/payments/wallet-topup-settlement.ts`, EA-015):** A top-up is no longer marked settled when the ledger credit is refused; it stays `pending` and logs `wallet.topup_ledger_error`.
+- **Admin Wallet Credit (`server/admin/actions/sales-wallet.ts`, EA-014):** Ledger entry and audit row are written in one transaction, duplicate submissions are idempotent via a form-issued request id, and fractional SAR amounts are rejected instead of rounded.
+- **Store Eligibility & Admin Pulse (`server/store/eligibility.ts`, `server/admin/overview/empire-pulse.ts`, EA-020):** Yalla Start eligibility and admin counters now use the real active-enrollment condition (granted, not expired, paid order status) instead of `status = 'paid'`.
+- **Migrations on an Empty Database (`packages/db/prisma/migrations`, EA-018):** Three indexes on tables created by later migrations moved from `20261213224500` to the new `20261224090000_late_table_hot_indexes`. Editing the applied migration is a documented one-time exception (`docs/DECISIONS.md` §130).
+- **Audit Log Constraints (`20261224100000_audit_log_wallet_and_messaging`):** `audit_logs` now accepts the entity types and actors the code already writes (`wallet_account`, partner and digital entities, `system:messaging`, `cron:abandoned-recovery`).
+- **Schema Drift (`20261224110000_align_wallet_partner_defaults`):** Dropped SQL-only column defaults on wallet, partner and OTP tables so the database matches `schema.prisma`.
+- **Deploy Script (`deploy/update.sh`, EA-032/EA-034):** A failed build is no longer treated as deployed, `masar-app:previous` is only tagged from a healthy container, a failed health check triggers an automatic rollback and is not redeployed, build retries are capped at three, and a failed pre-migration backup aborts the deploy.
+- **Partner Offer Cap (`packages/db/src/partners/store.ts`, EA-048):** `max_redemptions` is enforced under concurrency by locking the offer row.
+- **Quality Gate (EA-031):** Lint and typecheck are green again; payment config tests updated to the post-v7.0.0 behaviour. Five web unit tests and `format:check` remain red in member-dashboard files not touched by this batch.
+
+### Security
+- **Fail-Closed Preview Shortcuts (`server/preview-mode.ts`, EA-007):** Echoed OTP codes, free wallet top-ups, the demo member and the interactive partner voucher are no longer enabled merely because `SITE_INDEXABLE` is not `true`; they require loopback, a validated `CHECKOUT_PREVIEW`, or `ONLINE_PREVIEW=yes` on a preview database with payments off.
+- **Atomic OTP Attempts (`packages/db/src/account/otp-session.ts`, EA-008):** Verification attempts are reserved in a single conditional `UPDATE`, and cooldown check plus issue run under an advisory lock. No per-IP or daily limit yet.
+- **Partner Portal Session (`server/partner/session-token.ts`, `session.ts`, `throttle.ts`, EA-009):** Removed the hardcoded fallback signing key; sessions are signed with a key derived from `ADMIN_SECRET_KEY`, carry a signed 12-hour expiry, re-check `partner.active` on every read, and PIN sign-in is rate limited (5 per slug, 20 per IP per window).
+- **No Unowned Domain in Outbound Links (`server/messaging/order-receipt.ts`, `server/admin/actions/abandoned.ts`, `server/wallet/actions.ts`, EA-010):** Receipt, cart-recovery and top-up return links are built from the validated `SITE_URL` only, with no hardcoded fallback host; guarded by `server/owned-domains.test.ts`.
+- **Shared Partner Codes (`server/store/queries.ts`, EA-011):** Real shared discount codes are no longer serialized to every store visitor; they are returned only after an eligible claim.
+- **BNPL Settlement Proof (`packages/payments/src/bnpl/*`, `server/payments/bnpl-runtime.ts`, `bnpl-settlement.ts`, EA-002/EA-003/EA-012):** Tabby payments are matched against our order before capture and settled only when the provider response shows a full capture with no refunds; Tamara orders are bound to our reference and total from Tamara's own API before authorisation; amounts are parsed textually into halalas; the Tamara notification JWT `exp` is checked when present.
+
+### Changed
+- **BNPL Webhook Status Codes:** Transient failures now answer `503` (Tabby unknown order: `404`) so the provider retries; permanent refusals answer `200` after opening a `payment_incidents` row and logging `payment.bnpl_incident`.
+- **Partner Sessions Invalidated Once:** All existing partner sessions are rejected after deploy; the partner portal now requires `ADMIN_SECRET_KEY`.
+- **Migration Lock Timeout:** New migrations use `lock_timeout = '60s'` (`docs/DECISIONS.md` §136).
+- **CI Triggers (`.github/workflows/ci.yml`, EA-033):** CI also runs on pushes to `preview-v2` and `staging/**`. It reports status only; blocking deploys requires GitHub branch protection.
+- **Deploy Environment (`deploy/compose.yml`, `deploy/.env.example`, EA-094):** `MESSAGING_WEBHOOK_URL`, `MESSAGING_WEBHOOK_TOKEN` and `TABBY_API_BASE` are now passed to the app container.
+- **Docs:** `docs/PAYMENTS.md` describes live mode as the code enforces it since v7.0.0; `docs/DEPLOYMENT.md` documents automatic rollback, its limits and manual recovery after a failed migration.
+
+### Added
+- **`TABBY_API_BASE`:** Optional regional Tabby API base, restricted to `https://api.tabby.ai` (default) or `https://api.tabby.sa`; any other value disables Tabby.
+- **Tests:** Unit and integration coverage for Tabby/Tamara verification and webhooks, wallet pay/top-up/admin credit, OTP sessions, partner claims and sessions, audit-log constraints, and store eligibility.
+- **Audit Documents (`docs/audit/`):** Engineering audit register (99 findings), architecture, database, payment and UI/UX reviews, deployment plan, rollback plan, and a read-only wallet reconciliation query.
+
+---
+
 ## [3.6.0] — 2026-12-03 (AZM UX Wave 3 — Sticky Mobile Subscribe CTA, Real Recovery Progress Bar & Upgraded Weight Chart)
 
 ### Added & Improved

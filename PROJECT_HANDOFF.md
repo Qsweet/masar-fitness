@@ -81,3 +81,47 @@ git diff --name-only -z 3016e2a HEAD -- '*.tsx' | xargs -0 node_modules/.bin/esl
 | التاريخ والفرع والإيداع | الطلب والقرار والملفات | SQL والبيانات وAPI | الاختبار والنتيجة والقيود | حالة النشر ودليلها والتراجع | المتبقي والمسؤول |
 |---|---|---|---|---|---|
 | يملأها منفّذ الدفعة | السبب وما تغيّر | اذكر صراحة إذا لم يتغير شيء | افصل المحلي عن الخادم | اذكر البيئة والإصدار السابق | الخطوة التالية |
+| 2026-12-22 · `claude/engineering-audit-v1` · `3016e2a..254a27b` (دمج `a5e0344` في `cbd1455`) | مراجعة هندسية (93 ملاحظة ثم 6) ودفعة إصلاح أولى: سكربت النشر، CI، الترحيلات، اختصارات المعاينة وOTP وجلسة الشريك، المحفظة والمتجر، تابي وتمارا. القرارات 130–136 بانتظار المالك. التفاصيل في القسم التالي و`docs/audit/` | 3 ترحيلات جديدة (`20261224090000` و`20261224100000` و`20261224110000`) وتعديل موثق لنص `20261213224500`. لا تعديل بيانات. إشعارا التقسيط يردان 503 أو 404 للعطل العابر. لا تغيير في واجهة العضو | محلي فقط، النتائج في `docs/audit/TEST_REPORT.md`. مزوّد دفع وهمي وقاعدة محلية ومحاكاة لسكربت النشر. لا Sandbox ولا Docker حقيقي ولا خادم | IMPLEMENTED وTESTED محليًا. طلب الدمج إلى `staging/isolated-databases` معلّق. لم يُنشر في أي بيئة. التراجع في `docs/audit/ROLLBACK_PLAN.md` | المالك: مراجعة طلب الدمج، القرارات، قيم الخادم، التحقق على staging (`docs/audit/DEPLOYMENT_PLAN.md`). Codex: 5 اختبارات وحدة وتنسيق في منطقة واجهة العضو |
+
+## دفعة المراجعة الهندسية (Claude) — claude/engineering-audit-v1
+
+هذا القسم إضافة من Claude في 22 ديسمبر 2026. لم يُعدَّل ما فوقه.
+
+**النطاق.** مراجعة هندسية لسبعة مجالات عند `3016e2a`، سجلها `docs/audit/ENGINEERING_AUDIT.md` (99 بندًا: 6 أُصلحت، 19 جزئيًا، 74 مفتوحة)، ثم دفعة إصلاح للخادم والنشر والمال. إيداعات الدفعة `4a3a880` و`0df124d` و`682b2b2` و`9c3a3fe` و`eae5b45` و`254a27b`، ودُمج فيها رأس `staging/isolated-databases` (`a5e0344`) في `cbd1455`. إيداعات Codex الأربعة `633e9b0..a5e0344` ليست من عمل هذه الدفعة.
+
+**ما تغيّر في SQL.** ثلاثة ترحيلات جديدة: `20261224090000_late_table_hot_indexes` (ثلاثة فهارس `IF NOT EXISTS`)، `20261224100000_audit_log_wallet_and_messaging` (توسيع قيدَي `audit_logs`)، `20261224110000_align_wallet_partner_defaults` (`DROP DEFAULT` لمطابقة `schema.prisma`). وحُذفت ثلاثة أسطر من الترحيل المطبَّق `20261213224500`، وهو ما يحل «المشكلة المفتوحة عند الإنشاء من الصفر» المذكورة أعلاه؛ الاستثناء موثق في القرار 130 وينتظر اعتماد المالك. `deploy/lab/bootstrap.sh` لم يُعدَّل، وهو يطبّق ملفات SQL بالترتيب فيلتقط الترحيلات الجديدة عند تأسيس جديد فقط. قاعدة المختبر القائمة لا تحملها.
+
+**ما تغيّر في البيانات.** لا شيء. لا بذور جديدة ولا تعديل صفوف. استعلام `docs/audit/sql/wallet-debit-reconciliation.sql` للقراءة فقط ولم يُشغَّل على قاعدة حية.
+
+**ما تغيّر في API والسلوك.**
+
+- `/api/payments/webhooks/tabby` و`/tamara`: 503 للعطل العابر، و404 لتابي عند طلب غير موجود، و200 بعد المعالجة أو بعد فتح حادثة. التفعيل بما يثبته رد المزوّد فقط.
+- الدفع من المحفظة يُرفض ما دامت للطلب محاولة بوابة حيّة، والخصم يتراجع إن رُفضت التسوية.
+- رمز OTP والشحن بلا دفع والعضو التجريبي تُفتح بقرار `apps/web/src/server/preview-mode.ts` وحده، لا بغياب `SITE_INDEXABLE`. معاينة تعتمد على ظهور الرمز يجب أن تحقق شروطه (`ONLINE_PREVIEW=yes` على قاعدة يطابقها `isPreviewDatabase` وبدفع مطفأ. الدالة تطابق `app_staging` على `masar_staging` بالمضيف `postgres`؛ إعداد المختبر الفعلي لم يُتحقق منه بعد هذا التغيير).
+- جلسة الشريك تشترط `ADMIN_SECRET_KEY` وتنتهي بعد 12 ساعة، وكل جلسة قديمة تسقط مرة.
+- الروابط الصادرة من `SITE_URL` وحده.
+- متغيرات جديدة ممرَّرة في `deploy/compose.yml`: `MESSAGING_WEBHOOK_URL` و`MESSAGING_WEBHOOK_TOKEN` و`TABBY_API_BASE`.
+
+**ملفات يُرجى من Codex تجنّب التعارض معها** (عدّلتها الدفعة؛ نسّق قبل تعديلها):
+
+- `deploy/update.sh`، `deploy/compose.yml`، `deploy/.env.example`، `.env.example`، `.github/workflows/ci.yml`
+- `packages/db/prisma/migrations/` (لا تعديل لأي ملف قائم، والجديد بطابع زمني بعد `20261224110000`)
+- `packages/payments/src/bnpl/`، `apps/web/src/server/payments/bnpl-*.ts`، `wallet-topup-settlement.ts`
+- `apps/web/src/server/wallet/`، `apps/web/src/server/store/`، `apps/web/src/server/partner/`، `apps/web/src/server/account/actions.ts`
+- `apps/web/src/server/preview-mode.ts`، `apps/web/src/server/messaging/`، `apps/web/src/server/admin/actions/sales-wallet.ts`، `apps/web/src/server/admin/overview/empire-pulse.ts`
+- `packages/db/src/account/otp-session.ts`، `packages/db/src/partners/store.ts`، `packages/db/src/wallet/ledger.ts`
+- `packages/domain/src/online/profile.ts` و`body-scan.ts` (إعادة هيكلة بلا تغيير سلوك لإصلاح lint)
+- `docs/DECISIONS.md` (القرارات 130–136)، `docs/DEPLOYMENT.md`، `docs/PAYMENTS.md`، `docs/audit/`
+
+**ما لم يمسّه Claude.** واجهة لوحة العضو تحت `apps/web/src/features/online` وملفات CSS الخاصة بها (`bento-today-dashboard.module.css`، `member-shell.css`، `landing-v6.module.css` وغيرها): هذه منطقة Codex. التغيير الوحيد في تلك المسارات ضمن الفرع جاء من دمج إيداعات Codex نفسها. خارجها، عُدّل `apps/web/src/components/account/portal-header.tsx` وسطر في `i18n/dictionaries/landing-ar.ts` وسطر في `deploy/lab/check-preview.mjs` ضمن إيداع إعادة lint وفحص الأنواع إلى الأخضر (`0df124d`)، و`apps/web/src/components/admin/sales/customer-wallet-card.tsx` (نموذج رصيد الإدارة: معرّف الإرسال).
+
+**ملاحظتان لـCodex في منطقته** (لم تُصلحا هنا عمدًا):
+
+1. خمسة اختبارات وحدة فاشلة في `apps/web`: ثلاثة من قواعد `text-font`، واثنان من `content-consumers` لأن `features/online/landing-hero.tsx` و`features/online/landing.tsx` يستوردان القواميس كقيم داخل مكوّنات عميل. التفاصيل في `docs/audit/TEST_REPORT.md`.
+2. ملفات غير منسّقة: `prettier --check` على `apps/web/src/features/online` وحده يعدّ 48 ملفًا، فـ`pnpm format:check` أحمر. يُفضَّل إيداع تنسيق مستقل بلا تغيير وظيفي.
+
+**الاختبارات.** ما شُغّل ونتائجه في `docs/audit/TEST_REPORT.md`. كلها محلية: مزوّد دفع وهمي، PostgreSQL محلي، ومحاكاة لسكربت النشر. لا Sandbox لتابي أو تمارا، ولا Docker حقيقي، ولا بيانات إنتاج.
+
+**حالة النشر.** IMPLEMENTED وTESTED محليًا. طلب الدمج إلى `staging/isolated-databases` معلّق (PR pending). ليست DEPLOYED TO STAGING ولا VERIFIED ON STAGING ولا DEPLOYED TO PRODUCTION. الدفع إلى GitHub ليس نشرًا. خطة النشر بيد المالك في `docs/audit/DEPLOYMENT_PLAN.md`، والتراجع في `docs/audit/ROLLBACK_PLAN.md`.
+
+**المتبقي.** أهم المفتوح: تابي وتمارا خارج محرك الدفع (EA-003، EA-095)، capture تمارا (EA-002)، مؤقتات المهام المالية (EA-017)، الترحيل داخل إقلاع الحاوية (EA-019)، وبنود سلامة المنتج P0 (EA-004..EA-006) التي تنتظر قرارات طبية وتجارية.

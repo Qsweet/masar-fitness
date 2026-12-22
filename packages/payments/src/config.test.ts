@@ -77,16 +77,26 @@ describe("parsePaymentsConfig", () => {
     });
   });
 
-  it("live مرفوض حتى إذن المالك، ولو كان الإعداد كاملًا", () => {
+  it("يقبل إعداد ميسر الحي بمفتاح حي", () => {
     const env = { ...MOYASAR, PAYMENTS_MODE: "live", MOYASAR_SECRET_KEY: "sk_live_fixture" };
-    expect(problems(env)).toEqual([
-      "PAYMENTS_MODE: live payments are not enabled: they need the owner's separate approval",
-    ]);
+    expect(parsePaymentsConfig(env)).toMatchObject({
+      ok: true,
+      value: { mode: "live", provider: "moyasar" },
+    });
+  });
+
+  it("يرفض مفتاح الاختبار والمزود الوهمي في الوضع الحي", () => {
+    expect(problems({ ...MOYASAR, PAYMENTS_MODE: "live" })).toContain(
+      "MOYASAR_SECRET_KEY: must start with sk_live_ in live mode",
+    );
+    expect(problems({ ...FAKE, PAYMENTS_MODE: "live" })).toContain(
+      "PAYMENTS_PROVIDER: fake provider is forbidden in live mode",
+    );
   });
 
   it("وضع غير معروف مرفوض", () => {
     expect(problems({ ...MOYASAR, PAYMENTS_MODE: "sandbox" })).toEqual([
-      "PAYMENTS_MODE: must be off or test",
+      "PAYMENTS_MODE: must be off, test, or live",
     ]);
   });
 
@@ -100,7 +110,7 @@ describe("parsePaymentsConfig", () => {
     const secret = "sk_live_should-never-appear-in-errors";
     const found = problems({ ...MOYASAR, MOYASAR_SECRET_KEY: secret });
     expect(found).toEqual([
-      "MOYASAR_SECRET_KEY: must be a test secret key (sk_test_…) in test mode",
+      "MOYASAR_SECRET_KEY: must start with sk_test_ in test mode",
     ]);
     expect(found.join(" ")).not.toContain(secret);
   });

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
+import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import type { OnlinePresetQuery } from "@/server/online/gender";
 import { buyOnline } from "@/server/online/purchase-actions";
@@ -118,14 +119,10 @@ export function OfferCheckoutForm({
       <input type="hidden" name="stage" value={preset.femaleStage} />
       {preview ? <input type="hidden" name="agreement" value="yes" /> : <BuyerFields />}
       <CheckoutSubmitButton label={preview ? t.demoBuy : t.buy} />
-      <div className="mo-trust-pills" aria-label="وسائل الدفع الآمنة">
-        <span>مدى mada</span>
-        <span>Apple Pay</span>
-        <span>Visa / Mastercard</span>
-        {bnplAvailability(process.env).tabby && <span>Tabby تابي</span>}
-        {bnplAvailability(process.env).tamara && <span>Tamara تمارا</span>}
-        <span>🔒 تشفير SSL · دفعة واحدة بلا تجديد تلقائي</span>
-      </div>
+      <PaymentBrandLogos
+        showTabby={bnplAvailability(process.env).tabby}
+        showTamara={bnplAvailability(process.env).tamara}
+      />
     </form>
   );
 }

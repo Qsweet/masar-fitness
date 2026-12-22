@@ -3,6 +3,7 @@ import { bnplAvailability } from "@masar/payments";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { enterAfterPayment, sendSignIn } from "@/server/online/auth-actions";
 import { readPurchase } from "@/server/online/auth";
@@ -281,6 +282,7 @@ function PayActions({ preview }: { preview: boolean }) {
       <button className="mo-primary" name="method" value="moyasar">{t.goProvider} (مدى / Apple Pay / Visa)</button>
       {bnpl.tabby && <button className="mo-secondary" name="method" value="tabby">قسّطها على 4 دفعات عبر تابي (Tabby)</button>}
       {bnpl.tamara && <button className="mo-secondary" name="method" value="tamara">قسّطها على 4 دفعات عبر تمارا (Tamara)</button>}
+      <PaymentBrandLogos showTabby={bnpl.tabby} showTamara={bnpl.tamara} />
     </form>
   );
 }

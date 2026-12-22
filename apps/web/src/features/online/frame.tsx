@@ -3,6 +3,7 @@ import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
 import { BrandSignature } from "./brand";
@@ -63,14 +64,11 @@ function OnlineStandaloneFooter() {
         </div>
       </div>
       <div className="mo-width mo-footer-trust">
-        <div className="mo-trust-pills" aria-label="وسائل الدفع السعودية المعتمدة">
-          <span>مدى mada</span>
-          <span>Apple Pay</span>
-          <span>Visa / Mastercard</span>
-          {bnpl.tabby && <span>Tabby تابي</span>}
-          {bnpl.tamara && <span>Tamara تمارا</span>}
-          <span>🔒 تشفير SSL 256-bit</span>
-        </div>
+        <PaymentBrandLogos
+          showTabby={bnpl.tabby}
+          showTamara={bnpl.tamara}
+          showSslCaption={false}
+        />
         <p className="mo-footer-legal">
           منصة سعودية متوافقة مع نظام التجارة الإلكترونية ولوائح حماية البيانات الشخصية (PDPL) · © {new Date().getFullYear()} يلا ستارت
         </p>

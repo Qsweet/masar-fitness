@@ -1,6 +1,7 @@
 import { bnplAvailability } from "@masar/payments";
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
+import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { payOrder } from "@/server/payments/actions";
 import { PaymentMethodPicker } from "./payment-method-picker";
@@ -34,6 +35,7 @@ function PayOrderForm({ view }: PaymentPanelProps) {
           <span>{isAr ? "قسّطها على 4 دفعات عبر تمارا (Tamara)" : "Split in 4 with Tamara"}</span>
         </button>
       )}
+      <PaymentBrandLogos showTabby={bnpl.tabby} showTamara={bnpl.tamara} />
     </form>
   );
 }

@@ -1,5 +1,3 @@
-/* لوحة يلا ستارت الحديثة (مطابقة 1:1 للمرفق — Alabaster #F4F6F9 + White Cards + Electric Lime #A6E22E + Charcoal #1C2226) */
-
 .dashboard {
   display: grid;
   gap: 1.15rem;
@@ -64,7 +62,7 @@
   color: #9ca3af;
 }
 
-.renewBtn {
+.dashboard .renewBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -75,10 +73,12 @@
   font-size: 0.84rem;
   font-weight: 800;
   white-space: nowrap;
-  transition: transform 140ms ease, background-color 140ms ease;
+  transition:
+    transform 140ms ease,
+    background-color 140ms ease;
 }
 
-.renewBtn:hover {
+.dashboard .renewBtn:hover {
   background: var(--mo-accent-hover);
   transform: translateY(-1px);
 }
@@ -112,8 +112,7 @@
   border-radius: 1.35rem;
   border: 1px solid var(--mo-line);
   background:
-    linear-gradient(115deg, rgb(var(--mo-accent-rgb) / 24%) 0%, transparent 40%),
-    var(--mo-card);
+    linear-gradient(115deg, rgb(var(--mo-accent-rgb) / 24%) 0%, transparent 40%), var(--mo-card);
   box-shadow: 0 12px 30px rgb(15 23 42 / 6%);
   overflow: hidden;
 }
@@ -262,8 +261,7 @@
   border-radius: 1.15rem;
   overflow: hidden;
   aspect-ratio: 16 / 10;
-  background:
-    linear-gradient(135deg, var(--mo-accent) 0%, #1c2226 68%);
+  background: linear-gradient(135deg, var(--mo-accent) 0%, #1c2226 68%);
   box-shadow: 0 12px 26px rgb(15 23 42 / 14%);
 }
 
@@ -371,7 +369,7 @@
   flex-shrink: 0;
 }
 
-.phaseDotDone {
+.phaseDotCurrent {
   background: var(--mo-accent);
 }
 
@@ -418,7 +416,9 @@
   color: var(--mo-ink);
   font-size: 0.94rem;
   font-weight: 800;
-  transition: background-color 140ms ease, transform 140ms ease;
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
 }
 
 .primaryLimeCta:hover {
@@ -462,9 +462,10 @@
   color: var(--mo-muted);
 }
 
-.trendSvg {
+.sessionMeter {
   width: 100%;
-  height: 4.1rem;
+  height: 0.65rem;
+  accent-color: var(--mo-accent);
   display: block;
 }
 
@@ -726,7 +727,9 @@
   border: 1px solid var(--mo-line);
   background: var(--mo-card);
   box-shadow: 0 6px 18px rgb(15 23 42 / 4%);
-  transition: border-color 140ms ease, transform 140ms ease;
+  transition:
+    border-color 140ms ease,
+    transform 140ms ease;
 }
 
 .pillarCard:hover {
@@ -851,7 +854,9 @@
   border: 1px solid #e2e8f0;
   text-decoration: none;
   color: #1c2226;
-  transition: transform 140ms ease, border-color 140ms ease;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease;
 }
 
 .quickTile:hover {
@@ -886,7 +891,7 @@
   height: 1.15rem;
 }
 
-.quickTileDark {
+.dashboard .quickTileDark {
   background: linear-gradient(135deg, #1c2226, #111619);
   border-color: #334155;
   color: #ffffff;
@@ -986,84 +991,298 @@
   }
 }
 
-@media (max-width: 560px) {
-  .quickTileGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .milestoneTrack {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.dashboard,
+.mainStack {
+  grid-template-columns: minmax(0, 1fr);
 }
-
-/* ── v6.1.0 Native Mobile App View Polish (Image 2 Parity) ─────── */
-@media (max-width: 64rem) {
-  .utilityIcons {
+.dashboard {
+  --mo-accent: #b3f51d;
+  --mo-line: #e9eaec;
+  --mo-text: #191c1e;
+}
+.dashboard > *,
+.mainStack > * {
+  min-width: 0;
+}
+.dashboard .whiteCard,
+.quickTile {
+  box-shadow: 0 5px 14px #191f2910;
+}
+.term,
+.wideCopy {
+  display: none;
+}
+@media (min-width: 64.01rem) and (max-width: 84rem) {
+  .statsStrip,
+  .quickTileGrid {
     display: none;
   }
-
-  .countdownCapsule {
+  .heroAthleteFrame {
+    height: 14rem;
     width: 100%;
-    justify-content: space-between;
-    padding: 0.7rem 0.9rem;
-    border-radius: 18px;
+    aspect-ratio: auto;
   }
-
-  .renewBtn {
-    width: 100%;
-    justify-content: center;
-    min-height: 2.6rem;
+  .heroAthleteImg {
+    object-position: 12% center;
+  }
+  .metricsRow {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-
-@media (max-width: 40rem) {
+@media (min-width: 84.01rem) {
+  .heroBanner {
+    background: #1b2023;
+    min-height: 17rem;
+    color: white;
+  }
+  .heroCopyCol {
+    display: none;
+  }
+  .wideCopy {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 0.6rem;
+    justify-items: start;
+    padding: 1rem;
+  }
+  .dashboard .wideCopy p {
+    color: white;
+  }
+  .wideCopy strong {
+    font-size: clamp(2rem, 3vw, 3rem);
+    line-height: 1.2;
+  }
+  .wideCopy em {
+    color: var(--mo-accent);
+  }
+  .wideCopy span {
+    border: 1px solid #ffffff64;
+    border-radius: 2rem;
+    padding: 0.3rem 0.9rem;
+    font-size: 0.8rem;
+  }
+  .heroBanner .heroAthleteFrame {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    aspect-ratio: auto;
+    border: 0;
+    background: none;
+    border-radius: 0;
+  }
+  .heroAthleteFrame .heroAthleteImg {
+    object-position: left 37%;
+    mask-image: linear-gradient(90deg, black 54%, transparent 77%);
+  }
+}
+@media (max-width: 64rem) {
   .dashboard {
     gap: 0.85rem;
   }
-
-  .heroBanner {
-    border-radius: 22px;
-    background: linear-gradient(155deg, #1c2226 0%, #111619 100%);
-    border-color: rgba(180, 240, 48, 0.22);
-    color: #ffffff;
-  }
-
-  .greetTitle {
-    color: #ffffff;
-    font-size: 1.25rem;
-  }
-
-  .greetSub {
-    color: #cbd5e1;
-    font-size: 0.82rem;
-  }
-
-  .heroAthleteFrame {
-    max-height: 12.5rem;
-    border-radius: 16px;
-  }
-
-  .whiteCard {
-    padding: 1rem;
-    border-radius: 20px;
-  }
-
-  .pillarsStrip {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 0.65rem;
-    padding-bottom: 0.25rem;
-  }
-
-  .pillarsStrip::-webkit-scrollbar {
+  .utilityIcons,
+  .statsStrip,
+  .heroBanner,
+  .timerUnit:first-child {
     display: none;
   }
-
-  .pillarCard {
-    flex: 0 0 11.5rem;
-    scroll-snap-align: start;
+  .topUtilityBar {
+    --athlete: url("/online/yalla-start-lime-holo-hero.jpg");
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+    padding: 1rem 1rem 1rem 44%;
+    gap: 0.4rem;
+    border-radius: 1.3rem;
+    color: white;
+    background: linear-gradient(100deg, #171a1c, #32363a);
+    isolation: isolate;
+  }
+  .topUtilityBar[data-athlete="female"] {
+    --athlete: url("/online/twin-female-front.jpg");
+  }
+  .topUtilityBar::before {
+    content: "";
+    position: absolute;
+    inset: 0 50% 0 0;
+    background: var(--athlete) 9% center/cover no-repeat;
+    mask-image: linear-gradient(90deg, black 50%, transparent);
+    z-index: -1;
+    border-radius: inherit;
+  }
+  .term {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .term span {
+    font-size: 0.75rem;
+    color: #c6ff52;
+  }
+  .termRing {
+    display: grid;
+    place-items: center;
+    width: clamp(4rem, 16vw, 8rem);
+    position: absolute;
+    left: 34%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(0.95rem, 3.7vw, 1.7rem);
+  }
+  .termRing svg,
+  .termRing b {
+    grid-area: 1/1;
+  }
+  .termRing b {
+    color: white;
+    z-index: 1;
+  }
+  .termRing svg {
+    width: 100%;
+    transform: rotate(-90deg);
+    background: #202428d9;
+    border-radius: 50%;
+  }
+  .termRing circle {
+    fill: none;
+    stroke: var(--mo-accent);
+    stroke-width: 4;
+  }
+  .term progress {
+    width: 100%;
+    height: 0.45rem;
+    accent-color: var(--mo-accent);
+  }
+  .countdownCapsule {
+    display: grid;
+    background: none;
+    box-shadow: none;
+    gap: 0.3rem;
+    padding: 0;
+  }
+  .timerBoxes {
+    justify-content: start;
+    max-width: 15rem;
+  }
+  .timerBoxes .timerUnit {
+    min-width: 0;
+    flex: 1;
+    padding: 0.2rem;
+  }
+  .countdownLabel {
+    font-size: 0.74rem;
+  }
+  .renewBtn {
+    min-height: 2rem;
+    font-size: 0.75rem;
+    padding: 0.3rem 0.55rem;
+  }
+  .quickTileGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .quickTileGrid .quickTile {
+    flex-direction: row;
+    text-align: start;
+    padding: 0.65rem;
+    gap: 0.4rem;
+    border-radius: 14px;
+  }
+  .quickTileGrid .quickTileDark {
+    background: linear-gradient(120deg, #e6ffc0, #fff);
+    border: 1px solid #bcf75d;
+    color: #161a1b;
+  }
+  .quickTileGrid .quickTileDark span {
+    color: #404644;
+  }
+  .quickTileGrid .quickTileIcon {
+    background: none;
+    color: #202427;
+    display: grid;
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .progressCard.whiteCard {
+    --mo-accent-text: #c8ff57;
+    background: linear-gradient(145deg, #41464a, #171b1d);
+    --mo-text: white;
+    --mo-muted: #e4e7eb;
+    --mo-surface: #ffffff09;
+    --mo-line: #ffffff19;
+    color: white;
+  }
+  .progressCard .softLinkBtn {
+    color: #caff61;
+    background: none;
+  }
+  .bentoGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .whiteCard {
+    padding: 0.85rem;
+  }
+}
+@media (max-width: 34rem) {
+  .quickTileGrid .quickTile {
+    flex-direction: column;
+    text-align: center;
+    padding: 0.5rem 0.2rem;
+    gap: 0.15rem;
+  }
+  .quickTile strong {
+    font-size: 0.73rem;
+  }
+  .quickTile div span {
+    font-size: 0.61rem;
+  }
+  .milestoneTrack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .topUtilityBar {
+    padding: 0.8rem 0.7rem 0.8rem 43%;
+  }
+  .termRing {
+    left: 31%;
+  }
+  .programSplit {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 0.45rem;
+  }
+  .phaseList li {
+    font-size: 0.72rem;
+  }
+}
+@media (min-width: 44rem) and (max-width: 64rem) {
+  .mainStack {
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: 0.7rem;
+  }
+  .metricsRow {
+    display: contents;
+  }
+  .mainStack > .whiteCard:first-child {
+    grid-area: 1/1;
+  }
+  .progressCard {
+    grid-area: 1/2;
+  }
+  .metricsRow > .whiteCard:last-child {
+    grid-area: 2/2;
+  }
+  .mainStack > .metricsRow:last-child > .whiteCard:first-child {
+    grid-area: 2/1;
+  }
+  .mainStack > .metricsRow:last-child > .whiteCard:last-child {
+    grid-area: 3/1 / auto/3;
+  }
+  .mainStack .measureRow {
+    flex-wrap: wrap;
+  }
+  .mainStack .measureRight {
+    flex-wrap: wrap;
+  }
+  .mainStack .milestoneTrack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

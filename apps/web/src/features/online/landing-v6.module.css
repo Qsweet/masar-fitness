@@ -1,6 +1,11 @@
 /* Yalla Start v6.0.0 — Bright Alabaster + Electric Lime + Deep Charcoal Landing System */
 
+.page > * {
+  min-width: 0;
+}
+
 .page {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 2.5rem;
   padding-block: 0.75rem 3.5rem;

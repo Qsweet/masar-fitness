@@ -98,7 +98,7 @@
     inset-block-end: max(0.65rem, env(safe-area-inset-bottom, 0px));
     z-index: 50;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0.2rem;
     padding: 0.42rem 0.45rem;
     border-radius: 24px;

@@ -22,7 +22,8 @@ const MOBILE_TABS: readonly (readonly [string, string, IconName])[] = [
   ["workout", "التمرين", "flame"],
   ["scan", "محلل 3D", "spark"],
   ["plan", "برنامجي", "check"],
-  ["week", "تقدمي", "award"],
+  ["week", "تقاريري", "award"],
+  ["account", "حسابي", "user"],
 ];
 
 const TUNNEL_SCREENS = new Set(["survey", "activate", "payment"]);
@@ -149,11 +150,11 @@ function PublicHeader({ screen, member, inTunnel }: { readonly screen: string; r
 }
 
 function OnlineMobileBar({ screen }: { readonly screen: string }) {
-  const activeTab = screen === "account" ? "week" : screen;
+
   return (
     <nav className="mo-mobile-bar" aria-label={t.brand}>
       {MOBILE_TABS.map(([href, label, icon]) => (
-        <Link key={href} href={`/online/${href}`} aria-current={activeTab === href ? "page" : undefined}>
+        <Link key={href} href={`/online/${href}`} aria-current={screen === href ? "page" : undefined}>
           <Icon name={icon} />
           <span>{label}</span>
         </Link>

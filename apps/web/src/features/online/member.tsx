@@ -8,6 +8,7 @@ import { type readPortal } from "@/server/online/portal";
 import { activityAction } from "@/server/online/portal-actions";
 import type { DigitalTwinSnapshot, LoggedSetSummary } from "@/server/online/twin";
 import { BentoTodayDashboard } from "./bento-today-dashboard";
+import { countCompletedSessions } from "./dashboard-progress";
 import { Card } from "./frame";
 import { HydrationTracker } from "./hydration-tracker";
 import { MealPlan } from "./meal-plan";
@@ -34,11 +35,11 @@ export function Today({ portal, preview, engagement, perks = [] }: {
   const { active, activity } = portal;
   const nutrition = resolveMemberNutrition(portal);
   const started = active !== undefined && activity.some((row) => row.activityKey === active.key);
-  const completed = activity.filter((entry) => entry.completedAt !== null).length;
+  const completed = countCompletedSessions(portal.program.sessions, activity);
   const isDayOne = completed === 0;
   return (
     <>
-      <BentoTodayDashboard portal={portal} engagement={engagement} started={started} completed={completed} />
+      <BentoTodayDashboard nutrition={nutrition} portal={portal} engagement={engagement} started={started} completed={completed} />
       {!isDayOne && (
         <PerkSpotlightModal gender={nutrition.gender} perks={perks} completedSessions={completed} streakDays={engagement.gamification.streakDays} />
       )}

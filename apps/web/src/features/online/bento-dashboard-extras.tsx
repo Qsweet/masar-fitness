@@ -119,10 +119,10 @@ export function JourneyAndNutritionRow({
   readonly waterTarget: number;
 }) {
   const milestones = [
-    { label: "تقييم أولي", done: hasScan || completed > 0 },
+    { label: "تقييم أولي", done: hasScan },
     { label: "خطة مخصصة", done: totalSessions > 0 },
     { label: "تنفيذ البرنامج", done: completed > 0 },
-    { label: "تحقيق الهدف", done: totalSessions > 0 && completed >= totalSessions },
+    { label: "إكمال الجلسات", done: totalSessions > 0 && completed >= totalSessions },
   ] as const;
 
   return (

@@ -35,7 +35,13 @@ function computeParts(targetMs: number, nowMs: number): CountdownParts {
   const hours = Math.floor((totalSec % secPerDay) / secPerHour);
   const minutes = Math.floor((totalSec % secPerHour) / SEC_PER_MIN);
   const seconds = totalSec % SEC_PER_MIN;
-  return { expired: false, days: pad2(days), hours: pad2(hours), minutes: pad2(minutes), seconds: pad2(seconds) };
+  return {
+    expired: false,
+    days: pad2(days),
+    hours: pad2(hours),
+    minutes: pad2(minutes),
+    seconds: pad2(seconds),
+  };
 }
 
 function countdownHeading(validTarget: boolean, isExpired: boolean): string {
@@ -51,7 +57,7 @@ function TimerBoxes({ parts }: { readonly parts: CountdownParts | null }) {
     { val: parts?.days ?? "--", label: "أيام" },
   ] as const;
   return (
-    <div className={styles.timerBoxes} dir="ltr">
+    <div className={styles.timerBoxes} dir="rtl">
       {cells.map((cell) => (
         <div key={cell.label} className={styles.timerUnit}>
           <strong>{cell.val}</strong>
@@ -62,10 +68,46 @@ function TimerBoxes({ parts }: { readonly parts: CountdownParts | null }) {
   );
 }
 
+const FULL_PERCENT = 100;
+function TermSummary({
+  plan,
+  day,
+  total,
+}: {
+  readonly plan: string;
+  readonly day: number;
+  readonly total: number;
+}) {
+  const pct = Math.round((day / total) * FULL_PERCENT);
+  return (
+    <div className={styles.term}>
+      <strong>الاشتراك الحالي</strong>
+      <span>{plan}</span>
+      <div className={styles.termRing}>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="17" pathLength="100" strokeDasharray={String(pct) + " 100"} />
+        </svg>
+        <b dir="ltr">{pct}%</b>
+      </div>
+      <small>
+        اليوم {day} من {total}
+      </small>
+      <progress value={day} max={total} aria-label="مدة البرنامج" />
+    </div>
+  );
+}
 export function BentoCountdownBar({
+  plan,
+  day,
+  total,
+  isF,
   expiresAtIso,
   renewHref,
 }: {
+  readonly plan: string;
+  readonly day: number;
+  readonly total: number;
+  readonly isF: boolean;
   readonly expiresAtIso: string | null;
   readonly renewHref: string;
 }) {
@@ -84,8 +126,8 @@ export function BentoCountdownBar({
         timer = undefined;
       }
     };
-    tick();
     timer = window.setInterval(tick, MS_PER_SEC);
+    tick();
     return () => {
       if (timer !== undefined) window.clearInterval(timer);
     };
@@ -93,7 +135,8 @@ export function BentoCountdownBar({
 
   const isExpired = parts?.expired === true;
   return (
-    <div className={styles.topUtilityBar}>
+    <div className={styles.topUtilityBar} data-athlete={isF ? "female" : "male"}>
+      <TermSummary plan={plan} day={day} total={total} />
       <div className={styles.countdownCapsule} role="region" aria-label="حالة الاشتراك">
         <span className={styles.countdownLabel}>{countdownHeading(validTarget, isExpired)}</span>
         {validTarget && !isExpired && <TimerBoxes parts={parts} />}

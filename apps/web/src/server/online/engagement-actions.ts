@@ -28,22 +28,17 @@ async function applyHydrationDelta(
   const initialWater = Math.max(0, Math.min(MAX_WATER_CUPS, waterDelta));
   const initialProtein = Math.max(0, Math.min(MAX_PROTEIN_GRAMS, proteinDelta));
 
-  await getDb().$executeRaw`
+  const [row] = await getDb().$queryRaw<{ waterCups: number; proteinGrams: number }[]>`
     INSERT INTO digital_hydration (order_id, recorded_on, water_cups, protein_grams, updated_at)
     VALUES (${orderId}::uuid, ${today}, ${initialWater}, ${initialProtein}, NOW())
     ON CONFLICT (order_id, recorded_on) DO UPDATE SET
       water_cups = LEAST(${MAX_WATER_CUPS}, GREATEST(0, digital_hydration.water_cups + ${waterDelta})),
       protein_grams = LEAST(${MAX_PROTEIN_GRAMS}, GREATEST(0, digital_hydration.protein_grams + ${proteinDelta})),
       updated_at = NOW()
+    RETURNING water_cups AS "waterCups", protein_grams AS "proteinGrams"
   `;
-  const row = await getDb().digitalHydration.findUnique({
-    where: { orderId_recordedOn: { orderId, recordedOn: today } },
-    select: { waterCups: true, proteinGrams: true },
-  });
-  return {
-    waterCups: row?.waterCups ?? initialWater,
-    proteinGrams: row?.proteinGrams ?? initialProtein,
-  };
+  if (!row) throw new Error("Hydration upsert returned no row");
+  return row;
 }
 
 /**
@@ -87,20 +82,20 @@ export async function submitCoachQuestionAction(form: FormData): Promise<void> {
     redirect("/online/plan?notice=unavailable");
   }
 
-  const db = getDb();
-  const openCount = await db.digitalSupportCase.count({
-    where: { orderId: enrollment.orderId, status: "open" },
-  });
-  if (openCount >= MAX_OPEN_CASES) {
-    redirect("/online/plan?notice=unavailable");
-  }
-  await db.digitalSupportCase.create({
-    data: {
-      orderId: enrollment.orderId,
-      question: sealText(question, supportCasePurpose(enrollment.orderId)),
-      status: "open",
-      scope: "private",
+  const { orderId } = enrollment;
+  const sealedQuestion = sealText(question, supportCasePurpose(orderId));
+  const saved = await getDb().$transaction(
+    async (tx) => {
+      // تسلسل الطلبات لنفس الاشتراك فقط، والعدّ بعد انتظار القفل يرى ما حفظه الطلب السابق.
+      await tx.$queryRaw`SELECT order_id FROM digital_enrollments WHERE order_id = ${orderId}::uuid FOR NO KEY UPDATE`;
+      const openCount = await tx.digitalSupportCase.count({ where: { orderId, status: "open" } });
+      if (openCount >= MAX_OPEN_CASES) return false;
+      await tx.digitalSupportCase.create({
+        data: { orderId, question: sealedQuestion, status: "open", scope: "private" },
+      });
+      return true;
     },
-  });
-  redirect("/online/plan?notice=saved");
+    { isolationLevel: "ReadCommitted" },
+  );
+  redirect(saved ? "/online/plan?notice=saved" : "/online/plan?notice=unavailable");
 }

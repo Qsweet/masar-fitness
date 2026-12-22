@@ -111,4 +111,15 @@ describe("الشراء الرقمي", () => {
     expect(await db.membership.count({ where: { orderId } })).toBe(0);
     expect(await db.digitalDelivery.count({ where: { orderId } })).toBe(3);
   });
+
+  it("يقبل غلاف السؤال المشفر ويحافظ على حد النص القديم ونطاق التذكرة", async () => {
+    const { orderId } = unwrap(await createOrder(db, purchase()));
+    const question = "enc:v1:" + "A".repeat(4040);
+    const create = (text: string, scope = "private") =>
+      db.digitalSupportCase.create({ data: { orderId, question: text, scope } });
+    await expect(create(question)).resolves.toMatchObject({ orderId });
+    await expect(create(question + "A")).rejects.toThrow();
+    await expect(create("س".repeat(501))).rejects.toThrow();
+    await expect(create(question, "unknown")).rejects.toThrow();
+  });
 });

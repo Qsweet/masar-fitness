@@ -12,3 +12,7 @@ onlyBuiltDependencies:
 overrides:
   # GHSA-7589-6fvf-x4pw (ReDoS) — ‎@prisma/config@7.10.1 يثبّت effect@3.20.0
   effect@<3.22.1: 3.22.5
+  # GHSA: حقن أوامر على ويندوز — تصل عبر prisma وeslint (cross-spawn@7.0.6)
+  cross-spawn@<7.1.1: 7.1.2
+  # GHSA: حقن SQL في mysql2 — تصل عبر prisma (لا نستعمل MySQL، لكن الفحص يحجب CI)
+  mysql2@<3.25.0: 3.27.0

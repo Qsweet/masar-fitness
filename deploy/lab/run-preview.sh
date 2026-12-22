@@ -24,11 +24,34 @@ key=$(cat private/data-key)
 printf 'DATABASE_URL=postgresql://app_staging:%s@postgres:5432/masar_staging\nONLINE_DATA_KEY=%s\n' "$password" "$key" >private/preview.env
 unset password key
 compose=(docker compose --env-file /dev/null -p masar_lab -f compose.yaml -f preview.yaml)
-"${compose[@]}" up -d --no-deps --wait --wait-timeout 150 preview
-"${compose[@]}" exec -T preview node deploy/lab/check-preview.mjs
+if [[ -f private/review.json ]]; then
+  [[ "$(docker network inspect -f '{{.Internal}} {{index .Labels "com.docker.compose.project"}}' masar_lab_review)" == 'true masar_lab' ]]
+  [[ "$(docker inspect -f '{{with index .NetworkSettings.Networks "masar_lab_review"}}connected{{end}}' masar-caddy-1)" == connected ]]
+  compose+=(-f https.yaml)
+fi
+
+previous=""
+if image=$(docker inspect -f '{{.Config.Image}}' masar_lab-preview-1 2>/dev/null); then
+  [[ "$image" =~ ^masar-lab-preview:([0-9a-f]{12})$ ]]
+  previous="${BASH_REMATCH[1]}"
+  docker image inspect "$image" >/dev/null
+fi
+
+start_preview() {
+  LAB_VERSION="$1" "${compose[@]}" up -d --no-deps --pull never --wait --wait-timeout 150 preview
+}
+rollback() {
+  if [[ -n "$previous" && "$previous" != "$LAB_VERSION" ]]; then
+    echo "Preview failed, restoring $previous" >&2
+    start_preview "$previous"
+  fi
+  exit 1
+}
+start_preview "$LAB_VERSION" || rollback
+"${compose[@]}" exec -T preview node deploy/lab/check-preview.mjs || rollback
 "${compose[@]}" exec -T preview node --input-type=module -e '
 for (const path of ["/ar","/en","/online","/online/program/be-strong-preview"]) {
   const res = await fetch("http://127.0.0.1:3000"+path);
   if (!res.ok) throw new Error(path+" "+res.status);
   console.log(path, res.status);
-}'
+}' || rollback

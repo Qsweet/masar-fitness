@@ -11,7 +11,7 @@ flock -n 8 || { echo "Production deployment busy. Retry later."; exit 1; }
 proxy=masar-caddy-1
 web=masar_lab-preview-1
 domain=preview.mastersway.co
-export LAB_VERSION=38121857e8a4 COMPOSE_DISABLE_ENV_FILE=1
+export COMPOSE_DISABLE_ENV_FILE=1
 compose=(docker compose --env-file /dev/null -p masar_lab -f compose.yaml -f preview.yaml -f https.yaml)
 check_active() {
   docker exec "$proxy" wget -qO- http://127.0.0.1:2019/config/ >private/current.json
@@ -35,7 +35,9 @@ if [[ "${1:-}" == off ]]; then
   exit 0
 fi
 [[ "$(getent ahostsv4 "$domain" | awk '{print $1}' | sort -u)" == 187.7.74.194 ]] || { echo "DNS mismatch"; exit 1; }
-[[ "$(docker inspect -f '{{.Config.Image}}' "$web")" == "masar-lab-preview:$LAB_VERSION" ]] || { echo 'Unexpected image'; exit 1; }
+image=$(docker inspect -f '{{.Config.Image}}' "$web")
+[[ "$image" =~ ^masar-lab-preview:([0-9a-f]{12})$ ]] || { echo 'Unexpected image'; exit 1; }
+export LAB_VERSION="${BASH_REMATCH[1]}"
 docker exec "$web" node deploy/lab/check-preview.mjs
 docker exec "$proxy" cat /etc/caddy/Caddyfile >private/original.Caddyfile
 adapt private/original.Caddyfile private/base.json

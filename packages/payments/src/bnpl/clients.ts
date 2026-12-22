@@ -27,14 +27,9 @@ function sarAmountString(minor: number): string {
   return (minor / HALALA_PER_SAR).toFixed(2);
 }
 
-/** ينشئ جلسة دفع مقسّط عبر Tabby API v2 (4 دفعات بدون فوائد بالريال السعودي). */
-export async function createTabbyCheckout(
-  config: TabbyConfig,
-  req: BnplCheckoutRequest,
-  fetcher: typeof fetch = fetch,
-): Promise<BnplSessionResult> {
+function tabbyPayload(config: TabbyConfig, req: BnplCheckoutRequest) {
   const amountStr = sarAmountString(req.amountMinor);
-  const payload = {
+  return {
     payment: {
       amount: amountStr,
       currency: req.currency,
@@ -64,24 +59,40 @@ export async function createTabbyCheckout(
       failure: req.failureUrl,
     },
   };
+}
+
+interface TabbyCheckoutResponse {
+  readonly id?: string;
+  readonly configuration?: {
+    readonly available_products?: { readonly installments?: { readonly web_url?: string }[] };
+  };
+}
+
+/** الجلسة من رد Tabby: المعرّف ورابط أول منتج تقسيط، وبغياب أحدهما التقسيط غير متاح لهذا الطلب. */
+function tabbySession(json: TabbyCheckoutResponse): BnplSessionResult {
+  const url = json.configuration?.available_products?.installments?.[0]?.web_url;
+  if (!json.id || !url) return { ok: false, reason: "tabby_unavailable" };
+  return { ok: true, sessionId: json.id, checkoutUrl: url };
+}
+
+/** ينشئ جلسة دفع مقسّط عبر Tabby API v2 (4 دفعات بدون فوائد بالريال السعودي). */
+export async function createTabbyCheckout(
+  config: TabbyConfig,
+  req: BnplCheckoutRequest,
+  fetcher: typeof fetch = fetch,
+): Promise<BnplSessionResult> {
   try {
-    const res = await fetcher("https://api.tabby.ai/api/v2/checkout", {
+    const res = await fetcher(`${config.apiBase}/api/v2/checkout`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${config.secretKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(tabbyPayload(config, req)),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) return { ok: false, reason: `tabby_http_${String(res.status)}` };
-    const json = (await res.json()) as {
-      id?: string;
-      configuration?: { available_products?: { installments?: { web_url?: string }[] } };
-    };
-    const url = json.configuration?.available_products?.installments?.[0]?.web_url;
-    if (!json.id || !url) return { ok: false, reason: "tabby_unavailable" };
-    return { ok: true, sessionId: json.id, checkoutUrl: url };
+    return tabbySession((await res.json()) as TabbyCheckoutResponse);
   } catch {
     return { ok: false, reason: "tabby_network_error" };
   }

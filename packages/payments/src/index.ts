@@ -30,8 +30,20 @@ export { startPayment } from "./start";
 export type { StartPaymentInput, StartPaymentResult } from "./start";
 export { syncAttempt } from "./sync";
 export type { SyncResult, SyncTrigger } from "./sync";
-export { bnplAvailability, parseBnplConfig } from "./bnpl/config";
-export type { BnplAvailability, BnplConfig, TabbyConfig, TamaraConfig } from "./bnpl/config";
+export {
+  DEFAULT_TABBY_API_BASE,
+  TABBY_API_BASES,
+  bnplAvailability,
+  parseBnplConfig,
+} from "./bnpl/config";
+export type {
+  BnplAvailability,
+  BnplConfig,
+  BnplConfigProblem,
+  TabbyApiBase,
+  TabbyConfig,
+  TamaraConfig,
+} from "./bnpl/config";
 export { createTabbyCheckout, createTamaraCheckout } from "./bnpl/clients";
 export type { BnplCheckoutRequest, BnplSessionResult } from "./bnpl/clients";
 export {
@@ -39,4 +51,10 @@ export {
   verifyAndCaptureTabbyPayment,
   verifyTamaraNotificationJwt,
 } from "./bnpl/verify";
-export type { BnplVerifyResult } from "./bnpl/verify";
+export type {
+  BnplExpectedOrder,
+  BnplOrderLookup,
+  BnplVerifiedPayment,
+  BnplVerifyFailure,
+  BnplVerifyResult,
+} from "./bnpl/verify";

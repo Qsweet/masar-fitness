@@ -4,6 +4,21 @@ For any release to production. Copy it into the release record and tick with evi
 
 **Production deployment needs the owner's explicit authorization for that release, and the owner performs it.**
 
+## 0. State of the next release
+
+At `dce96ac`, 2026-12-23. Production runs `79f2c9e`; nothing on the branch is deployed. The boxes below stay unticked because none has release evidence yet.
+
+| Section             | State today                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1. Code             | PARTIAL. All CI steps through the build pass; browser tests fail (15 failed, 654 did not run). Pull request 1 not merged |
+| 2. Release blockers | FAIL. 8 open, 1 not verified, 1 closed on the branch                                                                     |
+| 3. Data             | NOT VERIFIED. Seven migrations pending, not rehearsed on real data; off-host backup state unknown                        |
+| 4. Staging          | FAIL. No staging runs the production deploy path                                                                         |
+| 5. Server settings  | NOT VERIFIED. No timer is recorded as installed                                                                          |
+| 6. Release          | Not started. No owner authorization                                                                                      |
+
+Items marked **this release** apply to the first deployment of this branch. Drop them afterwards.
+
 ## 1. Code
 
 - [ ] Release commit is on the tracked branch and contains the commit now in production
@@ -17,35 +32,59 @@ For any release to production. Copy it into the release record and tick with evi
 - [ ] All ten global blockers in [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md) §4 are reviewed for this release
 - [ ] For each blocker still open, the owner has accepted the risk in writing. The release is then an exception, not "production-ready"
 
+- [ ] Every open item in [OWNER_DECISIONS.md](OWNER_DECISIONS.md) sections 1 and 3 is answered (section 3 because the health gate ships in this branch)
+
 ## 3. Data
 
 - [ ] Fresh off-host backup exists and a restore of it was verified
 - [ ] Pending migrations listed, additive, and rehearsed on a restored copy or an equivalent dataset, with duration recorded
 - [ ] Previous image confirmed to start on the new schema
+- [ ] **This release:** all seven rehearsed together: `20261223090000`, `20261224090000`, `20261224100000`, `20261224110000`, `20261224120000`, `20261225090000`, `20261225100000`
+- [ ] **This release:** the 5-second lock timeout in `20261223090000` is accepted or raised (EA-104)
+- [ ] **This release:** the old image is checked against `20261225100000`; no such test is recorded
+- [ ] **This release:** wallet reconciliation query run and results reviewed by the owner (EA-001)
 
 ## 4. Staging
 
 - [ ] The production deploy path ran on staging, including a forced failure that rolled back
 - [ ] Sandbox payment, duplicate notification, wallet payment, receipt and sign-in verified
 - [ ] No real customer data and no live keys on staging
+- [ ] **This release:** checked in a browser at 390 and 1440: health gate for a new and an existing member, freeze and resume, checkout with the e-mail field
 
 ## 5. Server settings (owner, names only)
 
 - [ ] Required variables are set, including site URL, admin key, data key and messaging values
 - [ ] Payment mode and providers match a recorded decision
 - [ ] Demo seed flag is off
-- [ ] Financial, tracking and backup timers are installed and active
+- [ ] Backup timer is installed and active
+- [ ] Financial and tracking timers are installed after the image, dry run first, then confirmed with `status.sh` ([OPERATIONS_JOBS.md](../OPERATIONS_JOBS.md) §4)
+- [ ] Digital delivery timer stays off until the receiver contract is agreed (EA-047)
+- [ ] `masar-update.timer` is stopped before the first step (EA-100)
 
 ## 6. Release
 
 - [ ] Quiet period chosen; staff and partners told about visible changes
+- [ ] **This release:** members told in advance that training stays locked until they answer the safety questions; support ready
+- [ ] **This release:** health gate wording approved by the owner after a specialist's review
+- [ ] **This release:** privacy text updated for e-mail and instalment data sharing (Decision 141)
 - [ ] Rollback target image is tagged and its commit noted
+- [ ] Rollback after a first freeze or a live instalment attempt follows the draining steps in [ROLLBACK_PLAN.md](../audit/ROLLBACK_PLAN.md); an image swap alone is not enough
 - [ ] Owner authorization recorded with date and commit
 
-## 7. After release
+## 7. Opening instalments (separate gate, never in the same step as the release)
+
+- [ ] Timers have run successfully and the image is confirmed stable
+- [ ] Sandbox accepted a real session from each provider; the missing `shipping_address` (Tabby) and `risk_assessment` (Tamara) are settled ([BNPL_ENGINE_INTEGRATION.md](BNPL_ENGINE_INTEGRATION.md) §6.1)
+- [ ] `PAYMENTS_MIN_PAYMENT_MINUTES` set; `TABBY_API_BASE` empty or the Saudi address
+- [ ] Tabby webhook registered with its header before the header value is set on the server; `expire` event enabled
+- [ ] Tamara: a second webhook **added**; the existing one, which belongs to another system, is not edited or deleted
+- [ ] First live Tamara orders confirmed as `fully_captured`, with a named owner for the weekly check
+
+## 8. After release
 
 - [ ] Health endpoint returns the expected version
 - [ ] No unfinished migration; no new error events
 - [ ] Club pages, Yalla Start, account sign-in, partner sign-in and admin checked by hand
+- [ ] **This release:** `pnpm online:legacy-freezes` run and compensation decided (ENG-003)
 - [ ] Open payment incidents and pending top-ups reviewed after 24 hours
 - [ ] `PROJECT_HANDOFF.md`, [PROJECT_STATUS.md](PROJECT_STATUS.md) and the Deployed column in the backlog updated

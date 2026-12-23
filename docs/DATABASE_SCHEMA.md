@@ -403,7 +403,7 @@ Refund:     requested → approved → processing → completed
 | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `people_slug_shape`، `people_text_limits`، `people_capacity`                                                             | معرّف لاتيني بشرطات ≤ 60؛ الاسم والصفة بالعربية 1..80؛ المؤهل ≤ 300، النبذة ≤ 1200؛ مؤلف أو مراجع |
 | `people_consent_recorded`                                                                                                | الموافقة بتاريخها ومن سجّلها، وغيابها بلا تاريخ ولا مسجّل                                         |
-| `blog_articles_slug_shape`، `_topic_known`، `_origin_known`                                                              | معرّف ≤ 100، الموضوعات الأربعة، المصادر الثلاثة                                                   |
+| `blog_articles_slug_shape`، `_topic_known`، `_origin_known`                                                              | معرّف ≤ 100، الموضوعات الستة، المصادر الثلاثة                                                     |
 | `blog_articles_published_shape`                                                                                          | المنشور له نسخة ظاهرة، وما له نسخة ظاهرة له تاريخا نشر                                            |
 | `blog_article_versions_doc_object`، `_locales_known`، `_origin_known`                                                    | `doc` كائن فيه `translations`؛ اللغات ⊆ {ar, en}؛ `staff` بمنشئ، والاستيراد والخط بلا منشئ        |
 | `blog_references_url_https`، `_text_limits`، `_year_range`، `_verified_pair`                                             | https فقط؛ الحدود؛ 1900..2100؛ التحقق بوقته وصاحبه معًا                                           |
@@ -417,7 +417,9 @@ Refund:     requested → approved → processing → completed
 - `assetUsage` يعدّ استعمال الصورة في نسخ المقالات وصور الأشخاص، فلا تُحذف من المكتبة.
 - `resetCommerceTables` يفرّغ جداول المدونة (ومنها مقالات النادي التجريبي، تعيدها البذرة).
 
-**ترحيل `20261210090000_blog_review_integrity` (القرارات 127–129):** `blog_article_versions.topic` (CHECK الموضوعات الأربعة) و`author_id` (FK إلى `people`) من النسخة نفسها؛ محفّز `people_staff_link_guard` (لا يتغير `staff_user_id` لشخص له مراجعة: `person_staff_link_locked`)؛ ومحفّزات `*_forbid_truncate` على النسخ والمراجع وصور النسخ والمراجعات.
+**ترحيل `20261210090000_blog_review_integrity` (القرارات 127–129):** `blog_article_versions.topic` (CHECK الموضوعات) و`author_id` (FK إلى `people`) من النسخة نفسها؛ محفّز `people_staff_link_guard` (لا يتغير `staff_user_id` لشخص له مراجعة: `person_staff_link_locked`)؛ ومحفّزات `*_forbid_truncate` على النسخ والمراجع وصور النسخ والمراجعات.
+
+**ترحيل `20261230090000_blog_topics_swimming_online` (القرار 150):** يضيف الموضوعين `swimming` و`online` إلى قيدي الموضوع على `blog_articles` و`blog_article_versions`. لا بيانات تتغير.
 
 ## 19. تجميد اشتراك يلا ستارت (ترحيل `20261224120000_digital_enrollment_freezes`، القرار 138)
 

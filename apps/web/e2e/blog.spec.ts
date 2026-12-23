@@ -1,16 +1,20 @@
+import { importableArticles } from "@masar/db/blog-import";
 import { expect, test, type Page } from "@playwright/test";
 import { allSitemapsXml } from "./quality-support";
 
 /**
- * المدونة على نسخة المعاينة (SITE_INDEXABLE غير مضبوط): المسودات الثلاث ظاهرة بشريطها وnoindex،
+ * المدونة على نسخة المعاينة (SITE_INDEXABLE غير مضبوط): المسودات المستوردة ظاهرة بشريطها وnoindex،
  * ولا تظهر أبدًا في خريطة الموقع ولا الخلاصة ولا llms.txt. السعر من بذرة المعاينة: «12 شهرًا + شهرين
  * مجانًا» 1,499 ر.س هي الأوفر شهريًا.
  */
-const SLUGS = [
+const BILINGUAL_SLUGS = [
   "choose-gym-membership-duration-buraidah",
   "how-much-exercise-per-week-who-guidelines",
   "training-while-fasting-ramadan-guide",
 ];
+/** الفهرس العربي: المنقولة وحزمة الإطلاق (القرار 150)، بأقسامه الستة */
+const SLUGS = importableArticles().map((item) => item.slug);
+const TOPICS = ["choosing", "training", "swimming", "recovery", "nutrition", "online"];
 const ARTICLE = "/blog/training-while-fasting-ramadan-guide";
 const DRAFT_BANNER = "مسودة بانتظار مراجعة المدرب";
 const SOURCES_IN_ARTICLE = 10;
@@ -20,7 +24,7 @@ function articleLinks(page: Page) {
 }
 
 test.describe("فهرس المدونة على المعاينة", () => {
-  test("/blog يعرض المسودات الثلاث بشريط المسودة، ورابط المدونة ظاهر", async ({ page }) => {
+  test("/blog يعرض كل المسودات بشريط المسودة، ورابط المدونة ظاهر", async ({ page }) => {
     const response = await page.goto("/blog");
     expect(response?.status()).toBe(200);
     await expect(articleLinks(page)).toHaveCount(SLUGS.length);
@@ -36,22 +40,39 @@ test.describe("فهرس المدونة على المعاينة", () => {
     await expect(cards).toHaveCount(SLUGS.length);
     await expect(cards.locator("img")).toHaveCount(SLUGS.length);
     await expect(cards.locator("time")).toHaveCount(0);
-    await expect(cards.first()).toContainText("اختيار الاشتراك");
+    await expect(cards.first()).toContainText("اختيار النادي والاشتراك");
     // الترويسة تطوي روابطها في قائمة على الجوال؛ التذييل يعرضها في كل المقاسات
     await expect(
       page.getByRole("contentinfo").getByRole("link", { name: "المدونة" }),
     ).toBeVisible();
   });
 
-  test("/en/blog بالإنجليزية بالمقالات نفسها", async ({ page }) => {
+  test("روابط الأقسام الستة تصل إلى أقسامها", async ({ page }) => {
+    await page.goto("/blog");
+    const nav = page.getByRole("navigation", { name: "أقسام المدونة" });
+    await expect(nav.getByRole("link")).toHaveCount(TOPICS.length);
+    for (const topic of TOPICS) {
+      await expect(nav.locator(`a[href="#topic-${topic}"]`)).toHaveCount(1);
+      await expect(page.locator(`#topic-${topic}`)).toHaveCount(1);
+    }
+    await nav.locator('a[href="#topic-swimming"]').click();
+    await expect(page.locator("#topic-swimming")).toBeInViewport();
+  });
+
+  test("/en/blog بالإنجليزية بما له ترجمة وحده", async ({ page }) => {
     await page.goto("/en/blog");
-    await expect(articleLinks(page)).toHaveCount(SLUGS.length);
+    await expect(articleLinks(page)).toHaveCount(BILINGUAL_SLUGS.length);
     await expect(
       page.locator('main a[href="/en/blog/training-while-fasting-ramadan-guide"]'),
     ).toHaveCount(1);
     await expect(page.getByRole("main").getByRole("note")).toContainText(
       "The articles here are drafts the coach has not reviewed yet.",
     );
+  });
+
+  test("زر اللغة في مقال عربي فقط يقود إلى فهرس المدونة لا إلى 404", async ({ page }) => {
+    await page.goto("/blog/learn-to-swim-for-adults");
+    await expect(page.locator('header a[hreflang="en"]')).toHaveAttribute("href", "/en/blog");
   });
 
   test("مقال غير موجود 404", async ({ request }) => {
@@ -113,6 +134,14 @@ test.describe("صفحة المقال على المعاينة", () => {
         "/memberships",
       );
     }
+  });
+
+  test("مقال البرنامج يقود إلى صفحته في النص وفي النهاية (القرار 151)", async ({ page }) => {
+    await page.goto("/blog/learn-to-swim-for-adults");
+    const cards = page.getByRole("main").getByRole("complementary");
+    const links = cards.locator('a[href="/programs/adult-swimming"]');
+    await expect(links).toHaveCount(2);
+    await expect(cards.locator('a[href="/memberships"]')).toHaveCount(0);
   });
 
   test("رابطا المرافق والمسبح إلى قسميهما في الرئيسية", async ({ page }) => {

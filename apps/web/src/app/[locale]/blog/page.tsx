@@ -6,7 +6,7 @@ import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PHOTOS } from "@/config/photos";
 import { ROUTES } from "@/config/routes";
-import { articlesInLocale } from "@/content/blog/visibility";
+import { alternatePathFor, articlesInLocale } from "@/content/blog/visibility";
 import { blogCrumbs } from "@/content/crumbs";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { isLocale } from "@/i18n/locales";
@@ -40,13 +40,14 @@ export default async function BlogPage({ params }: Props) {
   if (!isLocale(locale)) {
     notFound();
   }
-  const articles = articlesInLocale(await getVisibleArticles(), locale);
+  const visible = await getVisibleArticles();
+  const articles = articlesInLocale(visible, locale);
   if (articles.length === 0) {
     notFound();
   }
   const { dictionary } = await getSiteContent(locale);
   return (
-    <PageShell locale={locale} path={ROUTES.blog}>
+    <PageShell locale={locale} path={ROUTES.blog} alternatePath={alternatePathFor(locale, visible)}>
       <PageIntro
         title={dictionary.blog.title}
         lead={dictionary.blog.intro}

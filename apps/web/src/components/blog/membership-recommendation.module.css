@@ -41,5 +41,17 @@
 }
 
 .action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
   margin-top: 1rem;
+}
+
+.ask {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--white);
+  text-underline-offset: 0.3em;
 }

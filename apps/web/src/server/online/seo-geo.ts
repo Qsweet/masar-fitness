@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ONLINE_PATH } from "@/config/routes";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import type { JsonObject } from "@/server/json-ld";
 import { DEFAULT_YALLA_CMS, type YallaCmsConfig } from "./cms";
@@ -15,7 +16,7 @@ function resolveYallaCanonical(origin: string): {
   if (standaloneOrigin !== null) {
     return { baseOrigin: standaloneOrigin, canonicalUrl: `${standaloneOrigin}/` };
   }
-  return { baseOrigin: normalized, canonicalUrl: `${normalized}/ar/online` };
+  return { baseOrigin: normalized, canonicalUrl: `${normalized}${ONLINE_PATH}` };
 }
 
 const SEO_KEYWORDS = [

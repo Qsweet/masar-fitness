@@ -14,6 +14,8 @@ const IDENTITY: SiteIdentity = {
   logoUrl: "https://example.com/logo.png",
 };
 
+const PAGE = { imageUrl: "https://example.com/pool.jpg", section: "التمرين" };
+
 const CRUMBS = [
   { name: "الرئيسية", path: "/" },
   { name: "المدونة", path: "/blog" },
@@ -33,6 +35,7 @@ describe("articleGraph: المؤلف والمراجع", () => {
       article: article({ author: TEST_REVIEWER }),
       translation: translation(),
       crumbs: CRUMBS,
+      ...PAGE,
     });
     const posting = byType(authored, "WebPage").mainEntity as JsonObject;
     expect(posting.author).toMatchObject({
@@ -41,7 +44,12 @@ describe("articleGraph: المؤلف والمراجع", () => {
     });
     const english = articleGraph(
       { ...IDENTITY, locale: "en" },
-      { article: article({ author: TEST_REVIEWER }), translation: translation(), crumbs: CRUMBS },
+      {
+        article: article({ author: TEST_REVIEWER }),
+        translation: translation(),
+        crumbs: CRUMBS,
+        ...PAGE,
+      },
     );
     const author = (byType(english, "WebPage").mainEntity as JsonObject).author as JsonObject;
     expect(author).toMatchObject({
@@ -55,6 +63,7 @@ describe("articleGraph: المؤلف والمراجع", () => {
       article: without(article(), "reviewer"),
       translation: translation(),
       crumbs: CRUMBS,
+      ...PAGE,
     });
     expect(byType(data, "WebPage")).not.toHaveProperty("reviewedBy");
   });

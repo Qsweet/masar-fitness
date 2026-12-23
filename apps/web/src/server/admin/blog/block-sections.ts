@@ -11,6 +11,7 @@ import {
   isContentKind,
   isEditorKind,
   MAX_BLOCKS,
+  PLAN_INVALID,
   type BlockField,
   type ContentKind,
   type EditorKind,
@@ -57,7 +58,8 @@ function addBlock(
   }
   const block = blockFromFields(kind, read);
   if (typeof block === "string") {
-    assembly.issues.push({ field: blockName(index, "text"), reason: block });
+    const field = block === PLAN_INVALID ? "extra" : "text";
+    assembly.issues.push({ field: blockName(index, field), reason: block });
     return;
   }
   assembly.sections[assembly.sections.length - 1] = {

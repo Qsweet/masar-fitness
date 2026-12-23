@@ -17,6 +17,8 @@ interface SiteHeaderProps {
   readonly path: string;
   /** وجهة «اشترك»: قسم الاشتراكات في الصفحة نفسها إن وُجد، وإلا صفحة الاشتراكات. */
   readonly joinHref: string;
+  /** مسار بديل اللغة الأخرى لصفحة بلا ترجمة؛ غائب: الصفحة نفسها */
+  readonly alternatePath?: string | undefined;
   /** للمدونة مقال ظاهر بهذه اللغة */
   readonly showBlog: boolean;
   /** رابط السلة وعددها؛ null والشراء الإلكتروني مغلق (لا رابط إلى صفحة 404) */
@@ -90,6 +92,7 @@ function NavLinks(props: NavProps) {
 export function SiteHeader(props: SiteHeaderProps) {
   const { locale, path, joinHref, showBlog, cart, dictionary } = props;
   const alternate = otherLocale(locale);
+  const alternatePath = props.alternatePath ?? path;
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
@@ -106,7 +109,7 @@ export function SiteHeader(props: SiteHeaderProps) {
         </nav>
         <div className={styles.actions}>
           <Link
-            href={localizedPath(alternate, path)}
+            href={localizedPath(alternate, alternatePath)}
             hrefLang={alternate}
             lang={alternate}
             className={styles.language}

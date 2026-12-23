@@ -9,7 +9,7 @@
  */
 import { createDb, type Db } from "../src/client";
 import type { Prisma } from "../src/generated/prisma/client";
-import { importLegacyArticles } from "../src/blog/import";
+import { importArticles } from "../src/blog/import";
 import { ensureFriendsOffer } from "./seed-showcase";
 
 const CLUB_SLUG = "masar-al-abtal";
@@ -271,8 +271,8 @@ await linkAddon(db, addonId, planIds);
 await upsertDemoCoupons(db, clubId);
 await retireProducts(db);
 await ensureFriendsOffer(db, clubId);
-// المقالات الثلاث مسودات حقيقية لا بيانات تجريبية: الاستيراد نفسه الذي يشغّله الإقلاع (القرار 124)
-const blog = await importLegacyArticles(db, clubId);
+// المقالات مسودات حقيقية لا بيانات تجريبية: الاستيراد نفسه الذي يشغّله الإقلاع (القراران 124 و150)
+const blog = await importArticles(db, clubId);
 
 await db.$disconnect();
 process.stdout.write(

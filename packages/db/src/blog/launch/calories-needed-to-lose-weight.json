@@ -1,0 +1,302 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "calories-needed-to-lose-weight",
+    "topic": "nutrition",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "كم سعرة حرارية أحتاج لإنقاص وزني؟ احسبها في 3 خطوات",
+          "metaTitle": "كم سعرة أحتاج لإنقاص وزني؟ الحساب في 3 خطوات بأمثلة",
+          "description": "حساب السعرات الحرارية لإنقاص الوزن: معادلة ميفلين للرجال والنساء، ومعامل النشاط، وعجز معتدل، مع مثالين محلولين وكيف تعدّل الرقم بعد أسبوعين.",
+          "summary": "احسب ما يحرقه جسمك في الراحة بمعادلة ميفلين، ثم اضربه في معامل نشاطك، ثم اخصم 300 إلى 500 سعرة. لرجل وزنه 90 كيلو وطوله 175 سم وعمره 35 سنة، ويعمل مكتبيًا، يخرج الهدف بين 2,050 و2,250 سعرة في اليوم. هذا تقدير للبداية، والميزان خلال أسبوعين أو ثلاثة هو الذي يصححه.",
+          "keyTakeaways": [
+            "المعادلة تعطيك نقطة بداية، والمتابعة تعطيك رقمك الحقيقي.",
+            "خصم 300–500 سعرة أسهل في الالتزام من الحميات القاسية.",
+            "نزول نصف كيلو إلى كيلو في الأسبوع معدل معقول.",
+            "البروتين وتمارين المقاومة يحميان عضلاتك أثناء النزول."
+          ],
+          "sections": [
+            {
+              "id": "step-one",
+              "heading": "الخطوة 1: كم يحرق جسمك في الراحة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "استعمل معادلة ميفلين – سانت جيور، وقد بُنيت على قياسات 498 شخصًا سليمًا بين 19 و78 سنة: [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "الرجل: 10 × الوزن (كجم) + 6.25 × الطول (سم) − 5 × العمر + 5",
+                    "المرأة: 10 × الوزن (كجم) + 6.25 × الطول (سم) − 5 × العمر − 161"
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "مثال لرجل وزنه 90 كجم وطوله 175 سم وعمره 35 سنة: 900 + 1,094 − 175 + 5 = 1,824 سعرة. ومثال لامرأة وزنها 70 كجم وطولها 160 سم وعمرها 30 سنة: 700 + 1,000 − 150 − 161 = 1,389 سعرة."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "step-two",
+              "heading": "الخطوة 2: كيف أحسب نشاطي اليومي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اضرب الرقم في معامل نشاطك. هذه نطاقات تقرير منظمة الأغذية والزراعة ومنظمة الصحة العالمية وجامعة الأمم المتحدة: [2]"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["نمط يومك", "المعامل", "مثال"],
+                  "rows": [
+                    ["قليل الحركة", "1.40–1.69", "عمل مكتبي وسيارة، وتمرين خفيف أو بلا تمرين"],
+                    ["نشيط أو متوسط النشاط", "1.70–1.99", "عمل فيه حركة، أو ساعة تمرين يومية"],
+                    ["شديد النشاط", "2.00–2.40", "عمل بدني شاق أو تدريب طويل كل يوم"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "أغلب الناس يختارون فئة أعلى من واقعهم. إن ترددت بين رقمين فخذ الأقل. الرجل في المثال يعمل مكتبيًا ويتمرن ثلاثة أيام. نبدأ عمدًا بالحد الأدنى 1.4، وقد يكون احتياجه أعلى. الناتج 1,824 × 1.4 = 2,554 سعرة. والمرأة بالمعامل نفسه: 1,389 × 1.4 = 1,945 سعرة."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "step-three",
+              "heading": "الخطوة 3: كم أخصم لأنقص وزني؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اخصم 300 إلى 500 سعرة. يصير هدف الرجل في المثال 2,050–2,250 سعرة، وهدف المرأة 1,450–1,650."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ومعدل النزول الذي توصي به هيئة الخدمات الصحية البريطانية هو نصف كيلو إلى كيلو في الأسبوع، مع تجنب الحميات المفاجئة. [3] من يخصم 500 سعرة ينزل غالبًا قرب الحد الأدنى من هذا النطاق أو أقل منه قليلًا، ومن يخصم 300 ينزل نحو ربع كيلو."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وإن أردت خطة جاهزة، فلدى وزارة الصحة السعودية دليل فيه نماذج وجبات من 1200 إلى 2200 سعرة، بقوائم بدائل من أكلنا المعتاد. [4]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "faster",
+              "heading": "لماذا لا أخصم 1000 سعرة وأنتهي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لأن العجز الكبير قد يزيد خسارة العضلات، ويصعب الالتزام به. يذكر الموقف العلمي للجمعية الدولية للتغذية الرياضية (2026) أن الحميات الشديدة (1,200 سعرة فأقل في اليوم) تعطي نزولًا أكبر في المدى القصير، وقد تزيد خسارة الكتلة العضلية. ويذكر أيضًا أن الصيام المتقطع والحمية المستمرة متقاربان في النتيجة، وكذلك قليل الكربوهيدرات وقليل الدهون. [5]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "فاختر النمط الذي تستطيع أن تأكل به مع أهلك بعد ثلاثة أشهر. هذا هو الفارق الذي يبقى."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "online"
+                }
+              ]
+            },
+            {
+              "id": "check",
+              "heading": "كيف أعرف أن الرقم صحيح؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "جرّبه ثلاثة أسابيع، وسجّل وزنك في الظروف نفسها:"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "زن نفسك ثلاث مرات في الأسبوع على الأقل، صباحًا بعد الحمام.",
+                    "قارن متوسط الأسبوع بمتوسط الأسبوع الذي قبله، لا يومًا بيوم.",
+                    "إن نزل المتوسط ربع كيلو إلى نصف كيلو فاثبت على رقمك.",
+                    "إن لم يتحرك ثلاثة أسابيع كاملة فراجع دقة تسجيلك قبل أن تخفض 100–200 سعرة.",
+                    "أعد الحساب كلما نزلت خمسة كيلوجرامات، فالجسم الأخف يحرق أقل."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "exercise",
+              "heading": "هل يكفي التمرين وحده لإنقاص الوزن؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يساعد، وأثره أبطأ مما يتوقع الناس. جمع تحليل 116 تجربة على 6,880 بالغًا من ذوي الوزن الزائد أو السمنة، ووجد أن كل 30 دقيقة أسبوعيًا من التمرين الهوائي ارتبطت بنزول نحو نصف كيلو. [6] من يمشي 150 دقيقة في الأسبوع يتوقع بضعة كيلوجرامات على مدى أشهر، لا في الأسبوع الأول. الجمع بين الأكل والحركة هو الطريق الأوضح."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وحتى لا يذهب النزول من عضلاتك، أبقِ البروتين مرتفعًا كما في مقال "
+                    },
+                    {
+                      "type": "link",
+                      "text": "احتياجك اليومي من البروتين",
+                      "href": "/blog/daily-protein-needs-muscle"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "hidden",
+              "heading": "أين تختبئ السعرات التي لا نحسبها؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "زيت الطبخ وزيت السلطة والمكسرات «الصحية».",
+                    "العصير والقهوة المحلاة والمشروبات الغازية.",
+                    "التذوق أثناء الطبخ، وبقايا صحون الأطفال.",
+                    "عطلة نهاية أسبوع تمسح عجز خمسة أيام."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "من لا يستعمل هذا الحساب وحده؟",
+                  "text": "الحامل والمرضع، ومن هم دون 18 سنة، ومن لديه سكري أو مرض مزمن أو تاريخ مع اضطرابات الأكل. هؤلاء يحتاجون خطة مع طبيب أو أخصائي تغذية. ولا تنزل عن 1,200 سعرة للمرأة أو 1,500 للرجل من غير إشراف طبي."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/2305711/",
+        "title": "A new predictive equation for resting energy expenditure in healthy individuals — Mifflin MD et al. Am J Clin Nutr 51:241-7, doi:10.1093/ajcn/51.2.241",
+        "publisher": {
+          "ar": "Am J Clin Nutr — PubMed",
+          "en": "Am J Clin Nutr — PubMed"
+        },
+        "year": 1990,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "REE (males) = 10 x weight (kg) + 6.25 x height (cm) - 5 x age (y) + 5; REE (females) = 10 x weight (kg) + 6.25 x height (cm) - 5 x age (y) - 161"
+      },
+      {
+        "url": "https://www.fao.org/4/y5686e/y5686e07.htm",
+        "title": "Human energy requirements: Report of a Joint FAO/WHO/UNU Expert Consultation — 5. Energy requirements of adults",
+        "publisher": {
+          "ar": "منظمة الأغذية والزراعة (FAO)",
+          "en": "Food and Agriculture Organization (FAO)"
+        },
+        "year": 2004,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "1.40-1.69 Active or moderately active lifestyle 1.70-1.99 Vigorous or vigorously active lifestyle 2.00-2.40"
+      },
+      {
+        "url": "https://www.nhs.uk/live-well/healthy-weight/managing-your-weight/tips-to-help-you-lose-weight/",
+        "title": "Tips to help you lose weight",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2023,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "aim to lose 1 to 2lbs, or 0.5 to 1kg, a week"
+      },
+      {
+        "url": "https://www.moh.gov.sa/Ministry/About/Health%20Policies/022.pdf",
+        "title": "دليل السعرات الحرارية لخفض الوزن (1200–2200 سعرة حرارية)",
+        "publisher": {
+          "ar": "وزارة الصحة السعودية",
+          "en": "Saudi Ministry of Health"
+        },
+        "year": 2018,
+        "lang": "ar",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42867412/",
+        "title": "International Society of Sports Nutrition position stand: diets for body weight reduction — Aragon AA et al. J Int Soc Sports Nutr 23:2740266, doi:10.1080/15502783.2026.2740266",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2026,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "The evidence at-large shows a lack of differential effects between intermittent fasting variants (alternate-day fasting, time-restricted eating, and twice-weekly fasting) and continuous energy restriction on anthropometric outcomes"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/39724371/",
+        "title": "Aerobic Exercise and Weight Loss in Adults: A Systematic Review and Dose-Response Meta-Analysis — Jayedi A et al. JAMA Netw Open 7:e2452185, doi:10.1001/jamanetworkopen.2024.52185",
+        "publisher": {
+          "ar": "JAMA Netw Open — PubMed",
+          "en": "JAMA Netw Open — PubMed"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Each 30 minutes per week of aerobic exercise was associated with reduced body weight by 0.52 kg"
+      }
+    ]
+  }
+}

@@ -6,7 +6,7 @@
  *   DATABASE_URL=... pnpm --filter @masar/db blog:import
  */
 import { createDb } from "../src/client";
-import { importLegacyArticles } from "../src/blog/import";
+import { importArticles } from "../src/blog/import";
 import { oldestClubId } from "../src/content/read-release";
 
 async function main(): Promise<void> {
@@ -23,7 +23,7 @@ async function main(): Promise<void> {
       );
       return;
     }
-    const outcome = await importLegacyArticles(db, clubId);
+    const outcome = await importArticles(db, clubId);
     const line = {
       event: "blog.import",
       created: outcome.created.length,

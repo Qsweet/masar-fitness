@@ -5,7 +5,7 @@ import { isInternalHref } from "@/content/blog/schema";
 import type { Article, Block, Segment } from "@/content/blog/types";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
-import { MembershipRecommendation } from "./membership-recommendation";
+import { Recommendation } from "./recommendation";
 import styles from "./article.module.css";
 import { FaqBlock, ImageBlock, QuoteBlock } from "./added-blocks";
 
@@ -108,7 +108,9 @@ export function BlockView({
         <p>{note.text}</p>
       </aside>
     ),
-    recommendation: () => <MembershipRecommendation locale={locale} dictionary={dictionary} />,
+    recommendation: (target) => (
+      <Recommendation target={target} locale={locale} dictionary={dictionary} />
+    ),
     quote: (quote) => <QuoteBlock block={quote} />,
     faq: (faq) => <FaqBlock block={faq} />,
     image: (image) => <ImageBlock block={image} media={media} />,

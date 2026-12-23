@@ -5,11 +5,12 @@ import { JsonLd } from "@/components/json-ld";
 import { PageShell } from "@/components/page-shell";
 import { articlePath } from "@/config/routes";
 import { articleCrumbs } from "@/content/blog/crumbs";
-import { articleLocales, relatedArticles } from "@/content/blog/visibility";
+import { topicText } from "@/content/blog/topics";
+import { alternatePathFor, articleLocales, relatedArticles } from "@/content/blog/visibility";
 import { isLocale, LOCALES } from "@/i18n/locales";
 import { getVisibleArticle, getVisibleArticles } from "@/server/blog";
 import { pageMetadata } from "@/server/metadata";
-import { siteIdentity } from "@/server/site-identity";
+import { articleImageUrl, siteIdentity } from "@/server/site-identity";
 import { articleGraph } from "@/server/structured-data";
 import { getSiteContent } from "@/server/content/site-content";
 
@@ -63,9 +64,15 @@ export default async function ArticlePage({ params }: Props) {
     article,
     translation,
     crumbs: articleCrumbs(dictionary, translation.title, article.slug),
+    imageUrl: articleImageUrl(article, translation),
+    section: topicText(dictionary, article.topic).label,
   });
   return (
-    <PageShell locale={locale} path={articlePath(article.slug)}>
+    <PageShell
+      locale={locale}
+      path={articlePath(article.slug)}
+      alternatePath={alternatePathFor(locale, visible, article)}
+    >
       <ArticleView
         article={article}
         translation={translation}

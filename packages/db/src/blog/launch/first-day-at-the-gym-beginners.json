@@ -1,0 +1,290 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "first-day-at-the-gym-beginners",
+    "topic": "training",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "أول يوم في النادي: ماذا تفعل بالضبط من الباب إلى نهاية التمرين؟",
+          "metaTitle": "أول يوم نادي: وش تسوي بالضبط؟ خطة 45 دقيقة للمبتدئ",
+          "description": "خطة أول يوم في النادي للمبتدئ دقيقة بدقيقة: ماذا تحضر، وكيف تسخّن، وخمسة تمارين سهلة، وكيف تختار الوزن، ومتى ترجع للتمرين الثاني.",
+          "summary": "في أول يوم في النادي يكفيك 45 دقيقة: إحماء خفيف، ثم أربعة تمارين على الأجهزة بوزن سهل مع البلانك، ثم تهدئة قصيرة. اخرج وأنت تشعر أنك قادر على المزيد، فهدف اليوم أن ترجع بعد يومين لا أن تُرهق نفسك. لا تحتاج مكملات ولا جدولًا معقدًا ولا معرفة بأسماء العضلات.",
+          "keyTakeaways": [
+            "أول أسبوعين للتعرف على الحركة، والوزن الثقيل ينتظر.",
+            "خمسة تمارين تكفي لتدريب الجسم كله في أول حصة.",
+            "الوزن المناسب هو الذي تنهي به 12 تكرارًا ويبقى عندك ثلاثة على الأقل.",
+            "ألم العضلات في اليومين التاليين متوقع، أما ألم المفصل أو الصدر فتوقف عنده ولا تكمل."
+          ],
+          "sections": [
+            {
+              "id": "what-to-bring",
+              "heading": "ماذا أحضر معي في أول يوم؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "خذ معك أربعة أشياء: حذاءً رياضيًا نظيفًا، وملابس مريحة، ومنشفة، وقارورة ماء. وإن كنت ستدخل المسبح أو الجاكوزي بعد التمرين فأضف ملابس سباحة ونعالًا."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "كُل وجبة متوسطة قبل التمرين بساعتين أو ثلاث، ولا تجرب أول حصة وأنت جائع أو بعد غداء ثقيل. القفازات والحزام ومشروب الطاقة لا تلزمك في هذه المرحلة."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "first-45-minutes",
+              "heading": "وش أسوي في أول 45 دقيقة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "قسّم الوقت إلى أربع مراحل واضحة، حتى لا تقف حائرًا وسط الصالة:"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["الوقت", "ماذا تفعل", "لماذا"],
+                  "rows": [
+                    [
+                      "0–5 دقائق",
+                      "سجّل دخولك، واسأل عن أماكن الأجهزة وغرف التبديل",
+                      "تتخلص من توتر المكان"
+                    ],
+                    [
+                      "5–13 دقيقة",
+                      "مشي سريع أو دراجة، ثم تحريك الكتفين والركبتين",
+                      "ترفع حرارة جسمك تدريجيًا"
+                    ],
+                    [
+                      "13–38 دقيقة",
+                      "أربعة أجهزة ثم البلانك، مجموعتان لكل تمرين",
+                      "تمر على عضلات جسمك الكبيرة"
+                    ],
+                    ["38–45 دقيقة", "مشي هادئ وتنفس وشرب ماء", "يهدأ نبضك تدريجيًا"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "روتين الإحماء الذي تنشره هيئة الخدمات الصحية البريطانية لا يقل عن ست دقائق، ويبدأ بالمشي في المكان ثم رفع الركبتين وتدوير الكتفين. [1] يمكنك فعله بجانب أي جهاز."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "five-exercises",
+              "heading": "ما التمارين المناسبة لأول يوم؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ابدأ بالأجهزة الثابتة، لأنها تضبط مسار الحركة، فتركز أنت على العضلة العاملة:"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "ضغط الأرجل (Leg Press): ادفع المنصة ولا تقفل ركبتيك في الأعلى.",
+                    "سحب علوي أمامي (Lat Pulldown): اسحب البار إلى أعلى الصدر، وليس خلف الرقبة.",
+                    "ضغط الصدر على الجهاز (Chest Press): كتفاك ملتصقان بالمسند.",
+                    "سحب أرضي أو تجديف على الجهاز (Seated Row): اسحب بالكوعين، وظهرك ثابت.",
+                    "بلانك على الركبتين أو على أطراف القدمين: 20 ثانية مرتين."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "من كل تمرين مجموعتان، في كل مجموعة 10–12 تكرارًا، وبينهما دقيقة إلى دقيقتين راحة. هذا القدر يغطي عضلات جسمك الكبيرة، وهو ما توصي به منظمة الصحة العالمية في يومين أو أكثر من الأسبوع. [2]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "choose-weight",
+              "heading": "كيف أختار الوزن وأنا لا أعرف شيئًا؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ابدأ بأخف وزن على الجهاز، وزد درجة واحدة بعد كل مجموعة حتى تصل إلى وزن تنهي به 12 تكرارًا وتشعر أنك تستطيع ثلاثة أخرى. هذا وزنك لليوم. اكتبه في جوالك."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا حاجة إلى الوصول إلى العجز الكامل. جمعت مراجعة منهجية 15 دراسة، ووجدت أن التمرين حتى الفشل لا يبدو شرطًا لزيادة القوة أو حجم العضلات. [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وأحدث موقف علمي للكلية الأمريكية للطب الرياضي (2026)، المبني على 137 مراجعة منهجية، يقول إن أنواعًا كثيرة من تمارين المقاومة تنفع البالغ السليم، ويوصي بتمرين تدريجي يناسب الشخص. [4] فالبداية البسيطة ليست نسخة ناقصة من التمرين «الحقيقي»."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "memberships"
+                }
+              ]
+            },
+            {
+              "id": "embarrassed",
+              "heading": "أشعر بالإحراج، فماذا أفعل؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "هذا شعور شائع، ويخف عادة بعد الزيارة الثانية أو الثالثة. جرّب ما يلي:"
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "اختر وقتًا أهدأ في أول أسبوع، واسأل الاستقبال عنه.",
+                    "اسأل المدرب الموجود في الصالة: «كيف أضبط هذا الجهاز؟». السؤال أسرع من التخمين وأسلم.",
+                    "انسخ صورة الجهاز ورقم الوزن في جوالك، فتدخل المرة القادمة وأنت تعرف طريقك.",
+                    "لا تقارن نفسك بمن حولك، فقد يكون بعضهم هنا منذ عشر سنوات."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "next-session",
+              "heading": "متى أرجع للتمرين الثاني؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ارجع بعد يوم أو يومين، حتى لو كانت عضلاتك متعبة قليلًا. ألم العضلات بعد التمرين الجديد مألوف عند الرياضي المبتدئ والمحترف معًا. [5] خفف الوزن إن كان مزعجًا، ولا تلغِ الحصة."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "في أول شهر ضع هدفًا واحدًا: مرتان أو ثلاث في الأسبوع. وإن أردت معرفة الكمية المناسبة على المدى الطويل فاقرأ "
+                    },
+                    {
+                      "type": "link",
+                      "text": "كم دقيقة رياضة تحتاج في الأسبوع",
+                      "href": "/blog/how-much-exercise-per-week-who-guidelines"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "متى تتوقف وتراجع طبيبًا؟",
+                  "text": "توقف فورًا إن شعرت بألم أو ضغط في الصدر، أو دوخة شديدة، أو ضيق نفس غير معتاد، أو ألم حاد في مفصل. وإن لم يزل ألم الصدر خلال دقائق، أو صاحبه ضيق نفس أو تعرّق، فاتصل بالإسعاف 997. واستشر طبيبك قبل البدء إن كان لديك مرض في القلب أو ضغط أو سكري."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/",
+        "title": "How to warm up before exercising",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2023,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "This warm-up routine should take at least 6 minutes."
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+        "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour — Bull FC et al., Br J Sports Med 54(24):1451–1462, doi:10.1136/bjsports-2020-102955",
+        "publisher": {
+          "ar": "British Journal of Sports Medicine (BMJ) — عبر PubMed Central",
+          "en": "British Journal of Sports Medicine (BMJ) — via PubMed Central"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/33497853/",
+        "title": "Effects of resistance training performed to repetition failure or non-failure on muscular strength and hypertrophy: A systematic review and meta-analysis — Grgic J et al. J Sport Health Sci 11:202-211, doi:10.1016/j.jshs.2021.01.007",
+        "publisher": {
+          "ar": "J Sport Health Sci — PubMed",
+          "en": "J Sport Health Sci — PubMed"
+        },
+        "year": 2022,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Training to muscle failure does not seem to be required for gains in strength and muscle size."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41843416/",
+        "title": "American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews — Currier BS et al. Med Sci Sports Exerc 58:851-872, doi:10.1249/MSS.0000000000003897",
+        "publisher": {
+          "ar": "Med Sci Sports Exerc — PubMed",
+          "en": "Med Sci Sports Exerc — PubMed"
+        },
+        "year": 2026,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Healthy adults should perform progressive RT, with variable prescription consistent with our findings, to improve muscle function, size, and physical performance."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/12617692/",
+        "title": "Delayed onset muscle soreness: treatment strategies and performance factors — Cheung K et al. Sports Med 33:145-64, doi:10.2165/00007256-200333020-00005",
+        "publisher": {
+          "ar": "Sports Med — PubMed",
+          "en": "Sports Med — PubMed"
+        },
+        "year": 2003,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Delayed onset muscle soreness (DOMS) is a familiar experience for the elite or novice athlete."
+      }
+    ]
+  }
+}

@@ -6,25 +6,34 @@ export const blogEn: Widen<typeof blogAr> = {
     nav: "Blog",
     title: "Blog",
     intro:
-      "Clear answers on choosing a membership, training and recovery. No article is published before a coach reviews it.",
+      "Clear answers on choosing a gym, training, swimming, recovery and nutrition. No article is published before a coach reviews it.",
     metaDescription:
-      "Masters Way club articles on choosing a membership, training, recovery and nutrition, reviewed by a coach before publishing.",
+      "Masters Way club articles on choosing a membership, training, swimming, recovery and nutrition, reviewed by a coach before publishing.",
     feedTitle: "{club} blog",
     topics: {
       choosing: {
-        label: "Choosing a membership",
-        lead: "Duration, price and what suits you before you pay.",
+        label: "Choosing a gym and membership",
+        lead: "What to check in a gym, a coach and a term before you pay.",
       },
       training: {
         label: "Training",
         lead: "How to start, how often to train and how to progress.",
       },
-      recovery: { label: "Recovery", lead: "Pool, jacuzzi, steam and rest between sessions." },
+      swimming: {
+        label: "Swimming and the pool",
+        lead: "Learning to swim as an adult and training in the water.",
+      },
+      recovery: { label: "Recovery", lead: "Sauna, jacuzzi, steam and rest between sessions." },
       nutrition: {
         label: "Nutrition",
         lead: "Eating before and after training, with no medical promises.",
       },
+      online: {
+        label: "Online training",
+        lead: "Home workouts and choosing a remote coach, for men and women.",
+      },
     },
+    topicsNav: "Blog sections",
     draftBanner: "Draft awaiting the coach's review",
     draftNote: "Visible on the preview site only, and not published before review.",
     draftsNotice: "The articles here are drafts the coach has not reviewed yet.",
@@ -44,6 +53,15 @@ export const blogEn: Widen<typeof blogAr> = {
     recommendationLabel: "Club membership now",
     recommendationTitle: "Lowest price per month: {plan}",
     recommendationAction: "Compare memberships",
+    recommendationPlanAction: "Membership details",
+    programLabel: "A club programme",
+    programAction: "Programme details",
+    programAsk: "Ask on WhatsApp",
+    onlineLabel: "Online training",
+    onlineTitle: "Yalla Start",
+    onlineLine:
+      "A home programme for men and women (18+): home workouts, meals from the Saudi kitchen and coach review. In Arabic. One payment, no automatic renewal.",
+    onlineAction: "See Yalla Start",
     writtenBy: "Written by {name}",
     person: {
       metaDescription: "{name}, {role} at {club}.",

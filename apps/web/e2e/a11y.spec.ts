@@ -11,6 +11,8 @@ const PAGES = [
   // الجدول المتكدس على الجوال، ومراجع بلغة أخرى بخاصية lang
   "/blog/choose-gym-membership-duration-buraidah",
   "/blog/training-while-fasting-ramadan-guide",
+  // توصية برنامج النادي داخل المقال وفي آخره
+  "/blog/learn-to-swim-for-adults",
   "/location",
   "/programs/personal-training",
   "/programs/rehab",

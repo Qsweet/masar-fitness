@@ -28,6 +28,8 @@ interface PageShellProps {
   readonly locale: Locale;
   /** مسار الصفحة بلا بادئة لغة (مثل ‎/memberships‎). */
   readonly path: string;
+  /** وجهة زر اللغة حين لا ترجمة للصفحة (المدونة)؛ غائب: الصفحة نفسها باللغة الأخرى. */
+  readonly alternatePath?: string | undefined;
   /** الصفحة فيها قسم اشتراكات (#plans): زر الترويسة ينقل إليه بدل صفحة الاشتراكات. */
   readonly hasPlans?: boolean;
   /**
@@ -117,6 +119,7 @@ async function ShellFooter({
 export async function PageShell({
   locale,
   path,
+  alternatePath,
   hasPlans = false,
   children,
   mobileAction,
@@ -140,6 +143,7 @@ export async function PageShell({
       <SiteHeader
         locale={locale}
         path={path}
+        alternatePath={alternatePath}
         joinHref={joinHref}
         showBlog={showBlog}
         cart={cart}

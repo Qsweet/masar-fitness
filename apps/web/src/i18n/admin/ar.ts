@@ -11,6 +11,7 @@ import { shellAr } from "./shell-ar";
 import { settingsAr, settingsErrorsAr } from "./settings-ar";
 import { sliderAr } from "./slider-ar";
 import { overviewAr } from "./overview-ar";
+import { partnersAr, partnersErrorsAr, partnersNoticesAr } from "./partners-ar";
 import { salesAr, salesErrorsAr, salesNoticesAr } from "./sales-ar";
 
 /**
@@ -35,7 +36,7 @@ export const adminAr = {
     onlinePrograms: "برامج يلا ستارت",
     onlineCases: "تذاكر المدرب",
     onlineEnrollments: "مشتركو يلا ستارت",
-    partners: "شركاء المتجر",
+    partners: partnersAr.title,
     staff: "الموظفون",
     audit: "سجل التدقيق",
     integrations: integrationsAr.nav,
@@ -108,6 +109,7 @@ export const adminAr = {
     ...settingsErrorsAr,
     ...integrationsErrorsAr,
     ...blogErrorsAr,
+    ...partnersErrorsAr,
   },
   notices: {
     password_changed: "غُيّرت كلمة المرور، وأُلغيت جلساتك الأخرى.",
@@ -123,6 +125,7 @@ export const adminAr = {
     ...sliderNoticesAr,
     ...integrationsNoticesAr,
     ...blogNoticesAr,
+    ...partnersNoticesAr,
   },
   login: {
     title: "دخول الموظفين",
@@ -172,6 +175,7 @@ export const adminAr = {
     confirmation: "أعد كتابة الكلمة الجديدة",
   },
   overview: overviewAr,
+  partners: partnersAr,
   sales: salesAr,
   content: contentAr,
   slider: sliderAr,

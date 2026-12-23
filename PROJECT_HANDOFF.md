@@ -342,3 +342,14 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - **الاختبارات:** lint وformat وtypecheck وبناء Next ناجحة. وحدة كل الحزم 4359/0. تكامل `eligibility.integration.test.ts` ‏6/6. axe نظيف على الصفحة بالمظهرين. لم تُشغَّل e2e الكاملة.
 - **الحالة:** PUSHED TO GITHUB. لا طلب دمج ولا نشر. التراجع `git revert`.
 - **المتبقي:** الشركاء، ونبض المنظومة، وصفحات يلا ستارت في اللوحة (جدول الأولويات في المراجعة).
+
+## لوحة التحكم: شركاء المتجر وشريط النبض (Claude، 2026-12-23)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- `/admin/partners` قائمة وملخص، والإضافة في `partners/new` و`partners/offers/new` و`partners/codes`. المسارات في `config/admin-partners.ts`، النصوص في `i18n/admin/partners-ar.ts`، التحقق في `server/admin/partners/input.ts`.
+- إجراءات الشركاء صارت بتوقيع `AdminForm` (`AdminFormState`) وتنتهي بـ`redirect` مع `?done=`. العمولة تُدخل نسبة مئوية.
+- `AdminForm` يُبقي قيم الحقول عند الرفض: يمس كل نماذج اللوحة.
+- `EmpirePulseSnapshot`: `walletFloat` و`walletBonus` و`partnerSales` من نوع `Money`، و`expiringMemberships14d` انقسم إلى `expiringClub` و`expiringOnline`.
+- لا ترحيل ولا تغيير في `packages/db`.
+- مفتوح: أربعة اختبارات e2e للوحة تفشل على الفرع الأساس (صفحة مرفوضة تعيد 200 لا 404). التفصيل في `docs/engineering/ADMIN_PANEL_AUDIT.md`.

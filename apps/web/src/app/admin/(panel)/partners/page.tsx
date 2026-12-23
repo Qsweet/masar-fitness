@@ -1,146 +1,116 @@
+import { listAdminPartners } from "@masar/db";
+import { hasPermission } from "@masar/domain";
 import type { Metadata } from "next";
-import { listAdminPartners, type AdminPartnerRow } from "@masar/db";
-import { ButtonLink, PageHeader } from "@/components/admin/ui/kit";
+import { PartnerCard } from "@/components/admin/partners/partner-card";
+import styles from "@/components/admin/partners/partners.module.css";
+import { ButtonLink, EmptyState, Notice, PageHeader, noticeText } from "@/components/admin/ui/kit";
+import { MoneyStat, Stat, StatGrid } from "@/components/admin/ui/stats";
+import { PARTNER_ROUTES } from "@/config/admin-partners";
+import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
+import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
 import { requireStaff } from "@/server/admin/guard";
-import {
-  toggleOfferStatusAction,
-  togglePartnerStatusAction,
-} from "@/server/admin/actions/partners";
+import { summarizePartners, type PartnersSummary } from "@/server/admin/partners/summary";
 import { getDb } from "@/server/db";
-import { CreateOfferForm, CreatePartnerForm, UploadCodesForm } from "./partner-admin-forms";
-import styles from "./partner-admin.module.css";
 
-export const metadata: Metadata = { title: "شركاء متجر مسار" };
+type Query = Record<string, string | string[] | undefined>;
 
-const HALALA_PER_SAR = 100;
+const COUNT_PATTERN = /^\d{1,6}$/;
 
-function PartnerKpis({ partners }: { readonly partners: readonly AdminPartnerRow[] }) {
-  const allOffers = partners.flatMap((p) => p.offers);
-  const activeOffers = allOffers.filter((o) => o.active).length;
-  const availableCodes = allOffers.reduce((sum, o) => sum + o.availableCodesCount, 0);
-  const totalGmvSar = Math.round(
-    allOffers.reduce((sum, o) => sum + o.gmvMinor, 0) / HALALA_PER_SAR,
-  );
+export function generateMetadata(): Metadata {
+  return { title: getAdminDictionary().partners.title };
+}
 
+/** تنبيه النجاح: نص ثابت من القاموس، أو عدّاد الرموز المضافة من الرابط بعد التحقق أنه أرقام. */
+function successText(query: Query, dictionary: AdminDictionary): string | undefined {
+  const { done, added, total } = query;
+  const counted = typeof added === "string" && typeof total === "string";
+  if (done === "partner_codes_imported" && counted) {
+    return COUNT_PATTERN.test(added) && COUNT_PATTERN.test(total)
+      ? fill(dictionary.partners.codes.imported, {
+          added: formatNumber(Number(added)),
+          total: formatNumber(Number(total)),
+        })
+      : undefined;
+  }
+  return noticeText(done, dictionary);
+}
+
+function Summary({
+  summary,
+  text,
+}: {
+  summary: PartnersSummary;
+  text: AdminDictionary["partners"];
+}) {
+  const { stats } = text;
+  const count = (value: number) => ({ count: formatNumber(value) });
   return (
-    <section className={styles.kpiGrid} aria-label="ملخص شركاء المتجر">
-      <div className={styles.kpiCard}>
-        <span className={styles.kpiLabel}>إجمالي الشركاء</span>
-        <strong className={styles.kpiVal}>{formatNumber(partners.length)}</strong>
-      </div>
-      <div className={styles.kpiCard}>
-        <span className={styles.kpiLabel}>العروض النشطة في المتجر</span>
-        <strong className={styles.kpiVal}>{formatNumber(activeOffers)}</strong>
-      </div>
-      <div className={styles.kpiCard}>
-        <span className={styles.kpiLabel}>مخزون الأكواد الفريدة المتاح</span>
-        <strong className={styles.kpiVal}>{formatNumber(availableCodes)}</strong>
-      </div>
-      <div className={styles.kpiCard}>
-        <span className={styles.kpiLabel}>إجمالي مبيعات الشركاء (GMV)</span>
-        <strong className={styles.kpiVal}>{`${formatNumber(totalGmvSar)} ر.س`}</strong>
-      </div>
-    </section>
+    <StatGrid label={text.statsLabel}>
+      <Stat
+        label={stats.partners}
+        value={formatNumber(summary.partners)}
+        hint={fill(stats.partnersHint, count(summary.activePartners))}
+      />
+      <Stat
+        label={stats.offers}
+        value={formatNumber(summary.activeOffers)}
+        hint={fill(stats.offersHint, count(summary.offers))}
+      />
+      <Stat
+        label={stats.codes}
+        value={formatNumber(summary.availableCodes)}
+        hint={stats.codesHint}
+      />
+      <MoneyStat
+        label={stats.sales}
+        value={summary.sales}
+        hint={fill(stats.salesHint, count(summary.redeemed))}
+      />
+    </StatGrid>
   );
 }
 
-function PartnerDirectoryCard({ partner }: { readonly partner: AdminPartnerRow }) {
-  return (
-    <article className={styles.card}>
-      <div className={styles.partnerHead}>
-        <div>
-          <h3 className={styles.cardTitle}>{partner.nameAr}</h3>
-          <p className={styles.meta}>
-            <span dir="ltr">{partner.slug}</span> · {partner.cityAr} ·{" "}
-            {partner.hasPortalPin ? "بوابة الشريك مفعّلة (PIN)" : "بلا رمز بوابة"}
-          </p>
-        </div>
-        <div className={styles.partnerHead}>
-          <span className={partner.active ? styles.badgeActive : styles.badgePaused}>
-            {partner.active ? "نشط" : "موقوف"}
-          </span>
-          <form action={togglePartnerStatusAction}>
-            <input type="hidden" name="partnerId" value={partner.id} />
-            <input type="hidden" name="nextActive" value={partner.active ? "false" : "true"} />
-            <button type="submit" className={styles.ghostBtn}>
-              {partner.active ? "إيقاف الشريك" : "تفعيل الشريك"}
-            </button>
-          </form>
-        </div>
-      </div>
-      {partner.offers.length === 0 ? (
-        <p className={styles.meta}>لا توجد عروض مضافة لهذا الشريك بعد.</p>
-      ) : (
-        <ul className={styles.offerList}>
-          {partner.offers.map((offer) => (
-            <li key={offer.id} className={styles.offerItem}>
-              <div className={styles.offerInfo}>
-                <strong>
-                  {offer.titleAr} ({offer.benefitLabelAr})
-                </strong>
-                <span className={styles.meta}>
-                  النوع: {offer.redemptionMode} · الأكواد المتاحة: {offer.availableCodesCount} ·
-                  الاستفادات: {offer.totalClaimsCount} · المؤكدة: {offer.redeemedCount}
-                </span>
-              </div>
-              <form action={toggleOfferStatusAction}>
-                <input type="hidden" name="offerId" value={offer.id} />
-                <input type="hidden" name="nextActive" value={offer.active ? "false" : "true"} />
-                <button type="submit" className={styles.ghostBtn}>
-                  {offer.active ? "إيقاف العرض" : "تفعيل العرض"}
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
-    </article>
-  );
-}
-
-export default async function AdminPartnersPage() {
+/** شركاء المتجر: ملخص، ثم كل شريك ببطاقة فيها عروضه. الإضافة في صفحات مستقلة. */
+export default async function PartnersPage(props: { readonly searchParams: Promise<Query> }) {
   const { staff } = await requireStaff("promotions.read");
-  const partners = await listAdminPartners(getDb(), staff.clubId);
-  const partnerOptions = partners.map((p) => ({ id: p.id, nameAr: p.nameAr }));
-  const offerOptions = partners.flatMap((p) =>
-    p.offers.map((o) => ({ id: o.id, label: `${p.nameAr} — ${o.titleAr}` })),
-  );
-
+  const dictionary = getAdminDictionary();
+  const { partners: text } = dictionary;
+  const [query, rows] = await Promise.all([
+    props.searchParams,
+    listAdminPartners(getDb(), staff.clubId),
+  ]);
+  const canWrite = hasPermission(staff.role, "promotions.write");
+  const add = canWrite ? (
+    <ButtonLink href={PARTNER_ROUTES.create} variant="primary">
+      {text.add}
+    </ButtonLink>
+  ) : null;
   return (
     <>
-      <PageHeader
-        title="شركاء متجر مسار"
-        description="إدارة الشركاء السعوديين، نشر العروض والقسائم الحصرية، ورفع ملفات أكواد الخصم (CSV)."
-      >
-        <ButtonLink href="/admin/partners/export" variant="secondary">
-          تصدير تسوية CSV
-        </ButtonLink>
-        <ButtonLink href="/ar/store" variant="secondary">
-          معاينة المتجر
-        </ButtonLink>
-      </PageHeader>
-
-      <PartnerKpis partners={partners} />
-
-      <div className={styles.formsGrid}>
-        <CreatePartnerForm />
-        <CreateOfferForm partners={partnerOptions} />
-        <UploadCodesForm offers={offerOptions} />
-      </div>
-
-      <section className={styles.stack} aria-label="دليل الشركاء">
-        {partners.length === 0 ? (
-          <div className={styles.card}>
-            <p className={styles.meta}>
-              لا يوجد شركاء مسجّلون في قاعدة البيانات بعد — أضف أول شريك من النموذج أعلاه ليظهر
-              مباشرة في `/store`.
-            </p>
-          </div>
-        ) : (
-          partners.map((partner) => <PartnerDirectoryCard key={partner.id} partner={partner} />)
+      <PageHeader title={text.title} description={text.lead}>
+        {rows.length === 0 ? null : (
+          <ButtonLink href={PARTNER_ROUTES.export} variant="secondary">
+            {text.export}
+          </ButtonLink>
         )}
-      </section>
+        {rows.length === 0 ? null : add}
+      </PageHeader>
+      <Notice text={successText(query, dictionary)} />
+      {rows.length === 0 ? (
+        <EmptyState icon="store" title={text.empty.title} description={text.empty.lead}>
+          {add}
+        </EmptyState>
+      ) : (
+        <>
+          <Summary summary={summarizePartners(rows)} text={text} />
+          <div className={styles.list}>
+            {rows.map((partner) => (
+              <PartnerCard key={partner.id} partner={partner} text={text} canWrite={canWrite} />
+            ))}
+          </div>
+        </>
+      )}
     </>
   );
 }

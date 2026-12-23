@@ -22,6 +22,37 @@
   box-shadow: var(--a-shadow-1);
 }
 
+/* بلاطة برابط: الرابط في الاسم ويمتد على البلاطة كلها، فتبقى قائمة الوصف صحيحة ويُنقر أي موضع فيها */
+.stat:has(.link) {
+  position: relative;
+  transition: border-color var(--a-fast) var(--a-ease);
+}
+
+.stat:has(.link):hover {
+  border-color: var(--a-border-strong);
+}
+
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: 2px solid var(--a-focus);
+  outline-offset: 2px;
+}
+
 .label {
   color: var(--a-muted);
   font-size: var(--a-fs-small);

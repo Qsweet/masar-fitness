@@ -1,21 +1,30 @@
 import "server-only";
 import { getDb } from "@/server/db";
 import { activeDigitalEnrollmentWhere, countAwaitingPayment } from "@masar/db";
+import { money, type Money } from "@masar/domain";
 
-const DAYS_RADAR = 14;
+/** نافذة رصد الاشتراكات القريبة من نهايتها، بالأيام. */
+export const EXPIRY_WINDOW_DAYS = 14;
 const MS_PER_DAY = 86_400_000;
-const LOW_CODES_THRESHOLD = 10;
+/** عرض بمخزون رموز عند هذا الحد أو دونه يحتاج رموزًا جديدة. */
+export const LOW_CODES_THRESHOLD = 10;
 
 export interface EmpirePulseSnapshot {
-  readonly walletFloatMinor: number;
-  readonly walletBonusMinor: number;
+  /** مجموع أرصدة المحافظ النقدية. */
+  readonly walletFloat: Money;
+  /** مجموع أرصدة المكافآت: رصيد منحه النادي لا نقد مدفوع. */
+  readonly walletBonus: Money;
   readonly walletCount: number;
-  readonly partnerGmvMinor: number;
+  /** مجموع ما أبلغ به الشركاء من مبيعات مؤكدة. */
+  readonly partnerSales: Money;
   readonly partnerRedeemedCount: number;
   readonly lowCodeOffersCount: number;
   readonly yallaStartActiveEnrollments: number;
   readonly yallaStartOpenCases: number;
-  readonly expiringMemberships14d: number;
+  /** عضويات النادي التي تنتهي داخل النافذة. */
+  readonly expiringClub: number;
+  /** اشتراكات يلا ستارت التي تنتهي داخل النافذة. */
+  readonly expiringOnline: number;
   readonly awaitingPaymentOrders: number;
 }
 
@@ -38,22 +47,22 @@ async function queryWalletAndPartner(clubId: string) {
     }),
   ]);
   return {
-    walletFloatMinor: walletAgg._sum.balanceMinor ?? 0,
-    walletBonusMinor: walletAgg._sum.bonusBalanceMinor ?? 0,
+    walletFloat: money(walletAgg._sum.balanceMinor ?? 0),
+    walletBonus: money(walletAgg._sum.bonusBalanceMinor ?? 0),
     walletCount: walletAgg._count.id,
-    partnerGmvMinor: partnerAgg._sum.reportedOrderMinor ?? 0,
+    partnerSales: money(partnerAgg._sum.reportedOrderMinor ?? 0),
     partnerRedeemedCount: partnerAgg._count.id,
     lowCodeOffersCount: uniqueOffers.filter((o) => o._count.codePool <= LOW_CODES_THRESHOLD).length,
   };
 }
 
-/** يقرأ نبض الإمبراطورية الموحّد (المحفظة + الشركاء + يلا ستارت + رادار التجديد) في استعلامات متوازية خفيفة. */
+/** أرقام المحفظة والشركاء ويلا ستارت وما ينتهي قريبًا، في استعلامات متوازية. */
 export async function loadEmpirePulse(
   clubId: string,
   now: Date = new Date(),
 ): Promise<EmpirePulseSnapshot> {
   const db = getDb();
-  const horizon = new Date(now.getTime() + DAYS_RADAR * MS_PER_DAY);
+  const horizon = new Date(now.getTime() + EXPIRY_WINDOW_DAYS * MS_PER_DAY);
   const clubOfferFilter = { offer: { version: { product: { clubId } } } };
   // الطلب الرقمي المفعَّل حالته `fulfilled`: الشرط الموحّد للاشتراك الفعّال لا `paid` وحدها
   const activeEnrollment = { ...clubOfferFilter, ...activeDigitalEnrollmentWhere(now) };
@@ -87,7 +96,8 @@ export async function loadEmpirePulse(
     ...financial,
     yallaStartActiveEnrollments,
     yallaStartOpenCases,
-    expiringMemberships14d: expiringClub + expiringYallaStart,
+    expiringClub,
+    expiringOnline: expiringYallaStart,
     awaitingPaymentOrders: awaitingOrders,
   };
 }

@@ -127,5 +127,30 @@ export const overviewAr = {
     /** {enrolled} من {active} حسابًا نشطًا. */
     mfaCoverage: "{enrolled} من {active} حسابًا نشطًا",
   },
+  pulse: {
+    title: "المحفظة والشركاء ويلا ستارت",
+    queueLabel: "ما يحتاج متابعة",
+    queue: {
+      awaiting: "طلبات تنتظر الدفع",
+      cases: "استفسارات مشتركين مفتوحة",
+      /** {days}: نافذة الرصد بالأيام. */
+      expiringOnline: "اشتراكات يلا ستارت تنتهي خلال {days} يومًا",
+      /** {max}: حد المخزون المنخفض. */
+      lowCodes: "عروض شركاء رموزها {max} أو أقل",
+    },
+    wallet: "أرصدة محافظ العملاء",
+    /** {count}: عدد المحافظ، {bonus}: مجموع أرصدة المكافآت. */
+    walletHint: "عدد المحافظ: {count} · مكافآت: {bonus}",
+    partnerSales: "مبيعات عبر الشركاء",
+    /** {count}: الاستفادات المؤكدة. */
+    partnerSalesHint: "استفادات مؤكدة: {count}",
+    online: "مشتركو يلا ستارت",
+    /** {count}: الاستفسارات المفتوحة. */
+    onlineHint: "استفسارات مفتوحة: {count}",
+    /** {days}: نافذة الرصد بالأيام. */
+    expiring: "اشتراكات تنتهي خلال {days} يومًا",
+    /** {club} عضويات النادي، {online} اشتراكات يلا ستارت. */
+    expiringHint: "النادي: {club} · يلا ستارت: {online}",
+  },
   orderStatuses: orderStatusesAr,
 } as const;

@@ -137,6 +137,25 @@ export function TextAreaField({ id, label, hint, error, ...area }: TextAreaField
   );
 }
 
+type FileFieldProps = Omit<ComponentProps<"input">, "id" | "className" | "type"> & FieldText;
+
+/** حقل ملف بتسميته وتلميحه. النموذج المحيط يحتاج `encType="multipart/form-data"` بلا JavaScript. */
+export function FileField({ id, label, hint, error, ...input }: FileFieldProps) {
+  const text = { id, label, hint, error };
+  return (
+    <FieldShell {...text}>
+      <input
+        id={id}
+        type="file"
+        className={styles.fileInput}
+        aria-describedby={describedBy(text)}
+        aria-invalid={invalid(error)}
+        {...input}
+      />
+    </FieldShell>
+  );
+}
+
 type CheckboxFieldProps = Omit<ComponentProps<"input">, "id" | "className" | "type"> & {
   readonly id: string;
   readonly label: string;

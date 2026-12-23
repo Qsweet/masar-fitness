@@ -120,6 +120,24 @@
   line-height: 1.55;
 }
 
+/* حقل ملف: زر المتصفح بمقاس أزرار اللوحة وحدّها */
+.fileInput {
+  max-width: 100%;
+  font: inherit;
+}
+
+.fileInput::file-selector-button {
+  min-height: var(--a-control);
+  margin-inline-end: var(--a-3);
+  padding: 0 var(--a-4);
+  border: 1px solid var(--a-border-strong);
+  border-radius: var(--a-radius);
+  background: var(--a-raised);
+  color: var(--a-text);
+  font: inherit;
+  cursor: pointer;
+}
+
 .input[aria-invalid="true"] {
   border-color: var(--a-danger);
 }

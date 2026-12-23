@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { ADMIN_ROUTES } from "@/config/admin";
-import { formatNumber } from "@/i18n/format";
-import { loadEmpirePulse, type EmpirePulseSnapshot } from "@/server/admin/overview/empire-pulse";
+import type { AdminDictionary } from "@/i18n/admin";
+import { fill } from "@/i18n/fill";
+import { formatNumber, moneyParts } from "@/i18n/format";
+import {
+  EXPIRY_WINDOW_DAYS,
+  LOW_CODES_THRESHOLD,
+  loadEmpirePulse,
+  type EmpirePulseSnapshot,
+} from "@/server/admin/overview/empire-pulse";
+import { MoneyStat, Stat, StatGrid } from "../ui/stats";
 import styles from "./empire-pulse.module.css";
 
-const HALALA_PER_SAR = 100;
-
-function toSar(minor: number): string {
-  return `${formatNumber(Math.round(minor / HALALA_PER_SAR))} ر.س`;
-}
+type Text = AdminDictionary["overview"]["pulse"];
 
 interface QueueItem {
   readonly href: string;
@@ -16,99 +20,99 @@ interface QueueItem {
   readonly count: number;
 }
 
-function buildQueue(data: EmpirePulseSnapshot): readonly QueueItem[] {
-  const items: QueueItem[] = [];
-  if (data.awaitingPaymentOrders > 0) {
-    items.push({
+/** ما يحتاج متابعة الآن، كل بند برابط إلى قائمته. البند الذي عدده صفر لا يظهر. */
+function buildQueue(data: EmpirePulseSnapshot, text: Text): readonly QueueItem[] {
+  const days = String(EXPIRY_WINDOW_DAYS);
+  const items: readonly QueueItem[] = [
+    {
       href: `${ADMIN_ROUTES.orders}?tab=awaiting`,
-      label: "طلبات بانتظار الدفع",
+      label: text.queue.awaiting,
       count: data.awaitingPaymentOrders,
-    });
-  }
-  if (data.yallaStartOpenCases > 0) {
-    items.push({
-      href: ADMIN_ROUTES.onlineCases,
-      label: "تذاكر مدرب مفتوحة",
-      count: data.yallaStartOpenCases,
-    });
-  }
-  if (data.expiringMemberships14d > 0) {
-    items.push({
+    },
+    { href: ADMIN_ROUTES.onlineCases, label: text.queue.cases, count: data.yallaStartOpenCases },
+    {
       href: ADMIN_ROUTES.onlineEnrollments,
-      label: "اشتراكات تنتهي خلال 14 يومًا",
-      count: data.expiringMemberships14d,
-    });
-  }
-  if (data.lowCodeOffersCount > 0) {
-    items.push({
+      label: fill(text.queue.expiringOnline, { days }),
+      count: data.expiringOnline,
+    },
+    {
       href: ADMIN_ROUTES.partners,
-      label: "عروض شركاء بمخزون أكواد منخفض",
+      label: fill(text.queue.lowCodes, { max: String(LOW_CODES_THRESHOLD) }),
       count: data.lowCodeOffersCount,
-    });
-  }
-  return items;
+    },
+  ];
+  return items.filter((item) => item.count > 0);
 }
 
-function ActionQueueStrip({ items }: { readonly items: readonly QueueItem[] }) {
-  if (items.length === 0) return null;
+function Queue({ items, label }: { readonly items: readonly QueueItem[]; readonly label: string }) {
+  if (items.length === 0) {
+    return null;
+  }
   return (
-    <div className={styles.queueBar} role="region" aria-label="ما يحتاج قرارًا الآن">
-      <span className={styles.queueTitle}>ما يحتاج قرارًا الآن:</span>
-      {items.map((item) => (
-        <Link key={item.label} href={item.href} className={styles.queueChip}>
-          <span>{item.label}</span>
-          <strong className={styles.chipCount}>{formatNumber(item.count)}</strong>
-        </Link>
-      ))}
-    </div>
+    <nav className={styles.queue} aria-label={label}>
+      <span className={styles.queueTitle}>{label}</span>
+      <ul className={styles.queueList}>
+        {items.map((item) => (
+          <li key={item.href}>
+            <Link href={item.href} prefetch={false} className={styles.chip}>
+              {item.label}
+              <bdi className={styles.chipCount}>{formatNumber(item.count)}</bdi>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
-/** شريط النبض التنفيذي الموحّد في `/admin`: يجمع المحفظة + الشركاء + يلا ستارت + رادار التجديد. */
-export async function EmpirePulseSection({ clubId }: { readonly clubId: string }) {
-  const data = await loadEmpirePulse(clubId);
-  const queue = buildQueue(data);
+interface EmpirePulseProps {
+  readonly clubId: string;
+  readonly text: Text;
+}
 
+/**
+ * ما لا تغطيه مؤشرات المبيعات في «نظرة عامة»: أرصدة المحافظ، مبيعات الشركاء، مشتركو يلا ستارت، وما
+ * ينتهي قريبًا. فوقها بنود المتابعة. أرقام لحظية لا تتبع الفترة المختارة.
+ */
+export async function EmpirePulseSection({ clubId, text }: EmpirePulseProps) {
+  const data = await loadEmpirePulse(clubId);
+  const count = (value: number) => ({ count: formatNumber(value) });
+  const bonusParts = moneyParts(data.walletBonus, "ar");
+  const bonus = `${bonusParts.amount} ${bonusParts.unit}`;
   return (
-    <section className={styles.wrap} aria-label="نبض المنظومة الموحّد">
-      <ActionQueueStrip items={queue} />
-      <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>
-          نبض المنظومة الموحّد (المحفظة · الشركاء · يلا ستارت · التجديد)
-        </h2>
-        <span className={styles.sectionHint}>قراءة حيّة مباشرة من قاعدة البيانات</span>
-      </div>
-      <div className={styles.pulseGrid}>
-        <Link href={ADMIN_ROUTES.customers} className={styles.pulseCard}>
-          <span className={styles.pulseLabel}>الرصيد العائم بالمحافظ (Wallet Float)</span>
-          <p className={styles.pulseValue}>{toSar(data.walletFloatMinor)}</p>
-          <p className={styles.pulseMeta}>
-            رصيد مكافآت: {toSar(data.walletBonusMinor)} · {formatNumber(data.walletCount)} محفظة
-          </p>
-        </Link>
-        <Link href={ADMIN_ROUTES.partners} className={styles.pulseCard}>
-          <span className={styles.pulseLabel}>مبيعات شبكة الشركاء (Partner GMV)</span>
-          <p className={styles.pulseValue}>{toSar(data.partnerGmvMinor)}</p>
-          <p className={styles.pulseMeta}>
-            {formatNumber(data.partnerRedeemedCount)} استفادة مؤكدة ·{" "}
-            {formatNumber(data.lowCodeOffersCount)} عرض بمخزون منخفض
-          </p>
-        </Link>
-        <Link href={ADMIN_ROUTES.online} className={styles.pulseCard}>
-          <span className={styles.pulseLabel}>مشتركو يلا ستارت النشطون</span>
-          <p className={styles.pulseValue}>{formatNumber(data.yallaStartActiveEnrollments)}</p>
-          <p className={styles.pulseMeta}>
-            تذاكر مدرب مفتوحة: {formatNumber(data.yallaStartOpenCases)}
-          </p>
-        </Link>
-        <Link href={ADMIN_ROUTES.orders} className={styles.pulseCard}>
-          <span className={styles.pulseLabel}>رادار انتهاء الاشتراكات (14 يومًا)</span>
-          <p className={styles.pulseValue}>{formatNumber(data.expiringMemberships14d)}</p>
-          <p className={styles.pulseMeta}>
-            طلبات بانتظار الدفع: {formatNumber(data.awaitingPaymentOrders)}
-          </p>
-        </Link>
-      </div>
+    <section className={styles.wrap} aria-labelledby="pulse-title">
+      <Queue items={buildQueue(data, text)} label={text.queueLabel} />
+      <h2 id="pulse-title" className={styles.title}>
+        {text.title}
+      </h2>
+      <StatGrid label={text.title}>
+        <MoneyStat
+          label={text.wallet}
+          value={data.walletFloat}
+          hint={fill(text.walletHint, { ...count(data.walletCount), bonus })}
+          href={ADMIN_ROUTES.customers}
+        />
+        <MoneyStat
+          label={text.partnerSales}
+          value={data.partnerSales}
+          hint={fill(text.partnerSalesHint, count(data.partnerRedeemedCount))}
+          href={ADMIN_ROUTES.partners}
+        />
+        <Stat
+          label={text.online}
+          value={formatNumber(data.yallaStartActiveEnrollments)}
+          hint={fill(text.onlineHint, count(data.yallaStartOpenCases))}
+          href={ADMIN_ROUTES.online}
+        />
+        <Stat
+          label={fill(text.expiring, { days: String(EXPIRY_WINDOW_DAYS) })}
+          value={formatNumber(data.expiringClub + data.expiringOnline)}
+          hint={fill(text.expiringHint, {
+            club: formatNumber(data.expiringClub),
+            online: formatNumber(data.expiringOnline),
+          })}
+        />
+      </StatGrid>
     </section>
   );
 }

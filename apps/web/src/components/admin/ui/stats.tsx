@@ -1,4 +1,5 @@
 import type { Money } from "@masar/domain";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { moneyParts } from "@/i18n/format";
 import styles from "./stats.module.css";
@@ -26,12 +27,22 @@ interface StatProps {
   readonly unit?: string | undefined;
   /** سطر سياق تحت الرقم: لا رقم بلا مقارنة أو مصدر (ADMIN_REDESIGN §2). */
   readonly hint?: string | undefined;
+  /** يجعل البلاطة كلها رابطًا إلى القائمة التي يلخّصها الرقم. */
+  readonly href?: string | undefined;
 }
 
-export function Stat({ label, value, unit, hint }: StatProps) {
+export function Stat({ label, value, unit, hint, href }: StatProps) {
   return (
     <div className={styles.stat}>
-      <dt className={styles.label}>{label}</dt>
+      <dt className={styles.label}>
+        {href === undefined ? (
+          label
+        ) : (
+          <Link href={href} prefetch={false} className={styles.link}>
+            {label}
+          </Link>
+        )}
+      </dt>
       <dd className={styles.value}>
         <bdi>{value}</bdi>
         {unit === undefined ? null : <span className={styles.unit}>{unit}</span>}

@@ -118,17 +118,18 @@ describe("loadEmpirePulse: مؤشرات يلا ستارت", () => {
   it("يعدّ المشترك المفعَّل وحده، لا الطلب غير المدفوع", async () => {
     const pulse = await loadEmpirePulse(clubId, TEST_NOW);
     expect(pulse.yallaStartActiveEnrollments).toBe(1);
-    expect(pulse.expiringMemberships14d).toBe(0);
+    expect(pulse.expiringOnline).toBe(0);
     expect(pulse.awaitingPaymentOrders).toBe(1);
   });
 
   it("رادار التجديد يلتقطه في آخر 14 يومًا، ويسقط بعد الانتهاء", async () => {
     const near = await loadEmpirePulse(clubId, NEAR_END);
     expect(near.yallaStartActiveEnrollments).toBe(1);
-    expect(near.expiringMemberships14d).toBe(1);
+    expect(near.expiringOnline).toBe(1);
+    expect(near.expiringClub).toBe(0);
     const after = await loadEmpirePulse(clubId, AFTER_END);
     expect(after.yallaStartActiveEnrollments).toBe(0);
-    expect(after.expiringMemberships14d).toBe(0);
+    expect(after.expiringOnline).toBe(0);
   });
 
   it("المعلّق الذي بلغ مهلته لا يُعدّ منتظرًا: العدّ نفسه في الشريط الجانبي وبطاقة المؤشر", async () => {

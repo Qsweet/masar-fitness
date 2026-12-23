@@ -1,9 +1,13 @@
 import { expect, it, vi } from "vitest";
-import { patchEnrollmentMeta } from "./profile-writer";
+import { patchAccountMeta, patchEnrollmentMeta } from "./profile-writer";
 
 const mocks = vi.hoisted(() => ({ findUnique: vi.fn(), updateMany: vi.fn() }));
 vi.mock("../db", () => ({ getDb: () => ({ digitalEnrollment: mocks }) }));
-vi.mock("./auth", () => ({ currentEnrollment: () => Promise.resolve({ orderId: "a" }) }));
+const gate = vi.hoisted(() => ({ open: true }));
+vi.mock("./auth", () => ({
+  currentEnrollment: () => Promise.resolve({ orderId: "a" }),
+  isProgramOpen: () => gate.open,
+}));
 vi.mock("./vault", () => ({
   reveal: (value: string) => JSON.parse(value) as unknown,
   protect: (value: unknown) => JSON.stringify(value),
@@ -28,4 +32,14 @@ it("does not overwrite unreadable data", async () => {
   mocks.findUnique.mockResolvedValueOnce({ orderId: "a", profile: "bad", profileRevision: 1 });
   expect(await patchEnrollmentMeta((existing) => existing)).toBe(false);
   expect(mocks.updateMany).not.toHaveBeenCalled();
+});
+it("أثناء التجميد: بيانات البرنامج مرفوضة وبيانات الحساب متاحة", async () => {
+  gate.open = false;
+  mocks.updateMany.mockClear();
+  expect(await patchEnrollmentMeta((existing) => existing)).toBe(false);
+  expect(mocks.updateMany).not.toHaveBeenCalled();
+  mocks.findUnique.mockResolvedValueOnce({ orderId: "a", profile: null, profileRevision: 0 });
+  mocks.updateMany.mockResolvedValueOnce({ count: 1 });
+  expect(await patchAccountMeta((existing) => existing)).toBe(true);
+  gate.open = true;
 });

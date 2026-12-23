@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 Implemented and tested locally only (fake payment provider, local PostgreSQL, simulated deploy script). Nothing in this entry has been deployed to staging or production, and nothing was exercised against Tabby/Tamara sandboxes or a real Docker host. Findings, deployment plan and rollback plan: `docs/audit/`.
 
+### Added
+
+- **Yalla Start Freeze (EA-006, Decision 138, migration `20261224120000_digital_enrollment_freezes`):** One freeze per enrollment, 7 or 14 days. Program screens and actions are blocked while frozen, the account page stays open, and the elapsed time (capped at the requested length) is added to `expires_at` on resume or automatically. Audited, visible to staff, enforced by database constraints. Legacy freeze requests neither block nor count.
+- **Legacy Freeze Report (`pnpm online:legacy-freezes`):** Read-only owner command listing order reference, days, date and status of freezes requested under the old code.
+
 ### Fixed
 
 - **Wallet Debit Without Settlement (`server/wallet/pay-order.ts`, EA-001):** Paying an order from the wallet now locks the order first and rolls the debit back when settlement is refused; previously the debit was committed while the order stayed unpaid.

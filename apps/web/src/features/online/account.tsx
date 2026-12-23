@@ -1,6 +1,8 @@
+import { digitalFreezeState, effectiveDigitalExpiry } from "@masar/domain";
 import Link from "next/link";
 import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
 import { online as t } from "@/i18n/dictionaries/online-ar";
+import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
 import { signOut } from "@/server/online/auth-actions";
 import { readEnrollmentInvoice } from "@/server/online/portal";
 import { eraseProfile, updateReminder } from "@/server/online/portal-actions";
@@ -14,9 +16,16 @@ import { sanitizeProgramName } from "./online-display";
 const MS_PER_DAY = 86_400_000;
 const RENEW_URGENT_DAYS = 14;
 
-function computeDaysRemaining(expiresAt: Date | null): number | null {
+function computeDaysRemaining(expiresAt: Date | null, now: Date): number | null {
   if (!expiresAt) return null;
-  return Math.max(0, Math.ceil((expiresAt.getTime() - Date.now()) / MS_PER_DAY));
+  return Math.max(0, Math.ceil((expiresAt.getTime() - now.getTime()) / MS_PER_DAY));
+}
+
+/** أثناء التجميد يبقى المتبقي ثابتًا: النهاية الفعلية تتأخر بقدر ما ينقضي منه. */
+function passStatus(daysRemaining: number | null, isFrozen: boolean): string {
+  const remaining = daysRemaining === null ? "" : `متبقي ${String(daysRemaining)} يوماً`;
+  if (isFrozen) return `${freezeText.passFrozen} ${remaining}`;
+  return remaining === "" ? "اشتراك نشط ✓" : `${remaining} ✓`;
 }
 
 function VipMembershipCard({
@@ -40,16 +49,16 @@ function VipMembershipCard({
       <div id="invoice" className={styles.vipPass}>
         <div className={styles.vipTop}>
           <span className={styles.vipBrand}>YALLA START · VIP PASS</span>
-          <span className={styles.vipLive}>
-            {isFrozen
-              ? "مجمّد مؤقتاً ⏸"
-              : daysRemaining !== null
-                ? `متبقي ${String(daysRemaining)} يوماً ✓`
-                : "اشتراك نشط ✓"}
-          </span>
+          <span className={styles.vipLive}>{passStatus(daysRemaining, isFrozen)}</span>
         </div>
         <div className={styles.vipMetaRow}>
-          <span>{expiryText ? `${t.expires} ${expiryText}` : "اشتراك نشط"}</span>
+          <span>
+            {isFrozen
+              ? freezeText.passExpiry
+              : expiryText
+                ? `${t.expires} ${expiryText}`
+                : "اشتراك نشط"}
+          </span>
           <span dir="ltr" className={styles.vipRef}>
             {reference}
           </span>
@@ -57,9 +66,11 @@ function VipMembershipCard({
         <p className="mo-meta">{invoiceText}</p>
       </div>
       <div className={styles.actionRow}>
-        <Link className="mo-primary" href={renewSoon ? renewHref : "/online/today"}>
-          {renewSoon ? "تجديد وتمديد اشتراكك بضغطة ←" : "العودة إلى تمرين اليوم ←"}
-        </Link>
+        {(renewSoon || !isFrozen) && (
+          <Link className="mo-primary" href={renewSoon ? renewHref : "/online/today"}>
+            {renewSoon ? "تجديد وتمديد اشتراكك بضغطة ←" : "العودة إلى تمرين اليوم ←"}
+          </Link>
+        )}
         {!renewSoon && (
           <Link className="mo-secondary" href={renewHref}>
             تجديد وتمديد المدة
@@ -75,11 +86,15 @@ function VipMembershipCard({
 export async function Account({ portal, preview }: { portal: Portal; preview: boolean }) {
   const { enrollment } = portal;
   const invoice = await readEnrollmentInvoice(enrollment.orderId);
-  const expiryText = enrollment.expiresAt
+  const now = new Date();
+  const isFrozen = digitalFreezeState(enrollment.freeze, now) === "active";
+  const expiresAt =
+    enrollment.expiresAt && effectiveDigitalExpiry(enrollment.expiresAt, enrollment.freeze, now);
+  const expiryText = expiresAt
     ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
         dateStyle: "long",
         timeZone: "Asia/Riyadh",
-      }).format(enrollment.expiresAt)
+      }).format(expiresAt)
     : "";
   const invoiceText = preview
     ? t.invoiceDemo
@@ -87,7 +102,7 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
       ? invoice.externalRef
       : t.invoicePending;
 
-  const daysRemaining = computeDaysRemaining(enrollment.expiresAt);
+  const daysRemaining = computeDaysRemaining(expiresAt, now);
   const renewHref = `/online?gender=${portal.meta.gender ?? "male"}#subscribe`;
 
   return (
@@ -100,13 +115,15 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
         <VipMembershipCard
           expiryText={expiryText}
           daysRemaining={daysRemaining}
-          isFrozen={portal.meta.freezeRequest?.status === "active"}
+          isFrozen={isFrozen}
           reference={enrollment.order.reference}
           invoiceText={invoiceText}
           renewHref={renewHref}
         />
         <AccountAfterSales
-          freeze={portal.meta.freezeRequest}
+          freeze={enrollment.freeze}
+          legacyFreeze={portal.meta.freezeRequest}
+          now={now}
           feedback={portal.meta.npsFeedback}
           reference={enrollment.order.reference}
         />

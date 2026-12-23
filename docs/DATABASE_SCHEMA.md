@@ -418,3 +418,17 @@ Refund:     requested → approved → processing → completed
 - `resetCommerceTables` يفرّغ جداول المدونة (ومنها مقالات النادي التجريبي، تعيدها البذرة).
 
 **ترحيل `20261210090000_blog_review_integrity` (القرارات 127–129):** `blog_article_versions.topic` (CHECK الموضوعات الأربعة) و`author_id` (FK إلى `people`) من النسخة نفسها؛ محفّز `people_staff_link_guard` (لا يتغير `staff_user_id` لشخص له مراجعة: `person_staff_link_locked`)؛ ومحفّزات `*_forbid_truncate` على النسخ والمراجع وصور النسخ والمراجعات.
+
+## 19. تجميد اشتراك يلا ستارت (ترحيل `20261224120000_digital_enrollment_freezes`، القرار 138)
+
+`digital_enrollment_freezes`: `order_id` (المفتاح الأساسي وFK إلى `digital_enrollments` بـRESTRICT، فصف واحد لكل اشتراك)، `requested_days`، `started_at`، `ended_at`، `credited_ms`، `created_at`.
+
+| القيد أو المحفّز                                         | الشرط                                                                               |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `digital_freeze_requested_days`                          | 7 أو 14                                                                             |
+| `digital_freeze_credit`                                  | النهاية والرصيد معًا؛ الرصيد = المنقضي بالمللي ثانية ولا يتجاوز المدة المطلوبة      |
+| محفّز `digital_enrollment_freeze_integrity`              | يبدأ مفتوحًا داخل مدة الوصول؛ لا حذف ولا تعديل سوى الإغلاق مرة واحدة                |
+| محفّز `digital_enrollment_freeze_extension` (مؤجَّل)     | لا يُعتمد إغلاق بلا تمديد `expires_at` بالرصيد نفسه                                 |
+| محفّز `digital_enrollment_integrity` (أُعيد تعريف دالته) | `expires_at` = `paid_at` + مدة الوصول + رصيد التجميد المغلق؛ و`granted_at` لا يتغير |
+
+سطرا التدقيق: `online.freeze.started` و`online.freeze.ended` على الكيان `digital_enrollment`.

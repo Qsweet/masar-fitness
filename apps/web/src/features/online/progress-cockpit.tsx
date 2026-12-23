@@ -35,6 +35,7 @@ function ProgressStatsStrip({
   totalSessions,
   currentDay,
   totalDays,
+  remainingDays,
   recentKg,
   change,
   isF,
@@ -43,6 +44,7 @@ function ProgressStatsStrip({
   readonly totalSessions: number;
   readonly currentDay: number;
   readonly totalDays: number;
+  readonly remainingDays: number;
   readonly recentKg: number | undefined;
   readonly change: number | null;
   readonly isF: boolean;
@@ -64,7 +66,7 @@ function ProgressStatsStrip({
         <strong className={styles.statVal}>
           اليوم {currentDay} من {totalDays}
         </strong>
-        <span className={styles.statSub}>متبقي {Math.max(0, totalDays - currentDay)} يومًا</span>
+        <span className={styles.statSub}>متبقي {remainingDays} يومًا</span>
       </div>
       <div className={styles.statCard}>
         <span className={styles.statLabel}>أحدث قياس للوزن</span>
@@ -229,11 +231,7 @@ function resolveWeightChange(rows: readonly WeightPoint[]): number | null {
 
 function computeProgressSummary(portal: Portal, rows: readonly WeightPoint[]) {
   const recentKg = rows.at(-1)?.kg;
-  const journey = computeJourneyProgress(
-    portal.enrollment.grantedAt,
-    portal.enrollment.expiresAt,
-    portal.enrollment.offer.accessDays,
-  );
+  const journey = computeJourneyProgress(portal.enrollment);
   const nutrition = resolveAdaptiveMemberGoals({
     ...portal.meta,
     surveyGoal: portal.answers.goal,
@@ -247,6 +245,7 @@ function computeProgressSummary(portal: Portal, rows: readonly WeightPoint[]) {
     completed: portal.activity.filter((item) => item.completedAt !== null).length,
     totalDays: journey.total,
     currentDay: journey.currentDay,
+    remainingDays: journey.remaining,
     nutrition,
   };
 }
@@ -266,6 +265,7 @@ export async function ProgressCockpit({ portal }: { readonly portal: Portal }) {
         totalSessions={portal.program.sessions.length}
         currentDay={s.currentDay}
         totalDays={s.totalDays}
+        remainingDays={s.remainingDays}
         recentKg={s.recentKg}
         change={s.change}
         isF={s.isF}

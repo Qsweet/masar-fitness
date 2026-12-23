@@ -29,8 +29,8 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 | EA-004  | Pregnancy and breastfeeding not screened                         | P0       | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
 | EA-005  | Training safety gate can be bypassed                             | P0       | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
 | EA-006  | Yalla Start freeze does not freeze                               | P0       | 1     | Y       | Membership     | IN PROGRESS | N     | no       |
-| ENG-002 | Build the correct Yalla Start freeze                             | P0       | 1     | Y       | Membership     | READY       | N     | no       |
-| ENG-003 | List past freezers for the owner, read-only                      | P0       | 1     | Y       | Membership     | READY       | Y     | no       |
+| ENG-002 | Build the correct Yalla Start freeze                             | P0       | 1     | Y       | Membership     | IN PROGRESS | N     | no       |
+| ENG-003 | List past freezers for the owner, read-only                      | P0       | 1     | Y       | Membership     | IN PROGRESS | Y     | no       |
 | EA-001  | Wallet debit kept when settlement fails                          | P0       | 6     | M/Y     | Payments       | DONE        | N     | no       |
 | EA-002  | Tamara: activation without capture                               | P0       | 6     | M/Y     | Payments       | IN PROGRESS | Y     | no       |
 | EA-003  | Tabby/Tamara outside the payment engine                          | P0       | 6     | M/Y     | Payments       | IN PROGRESS | Y     | no       |
@@ -174,77 +174,77 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 
 ## 3. What remains on partly completed or externally blocked tasks
 
-| Task   | Status      | Remaining                                                                                                |
-| ------ | ----------- | -------------------------------------------------------------------------------------------------------- |
-| EA-002 | IN PROGRESS | Explicit capture or confirmed auto-capture; signature algorithm check; sandbox proof                     |
-| EA-003 | IN PROGRESS | Attempt record, periodic reconciliation, return page, expiry check at start                              |
-| EA-006 | IN PROGRESS | PARTIAL: new requests stopped locally (Decision 138). Real feature is ENG-002; past freezers are ENG-003 |
-| EA-007 | IN PROGRESS | Database proof for the second flag (EA-096); server values check by owner                                |
-| EA-008 | IN PROGRESS | Per-address limit, daily cap, counter across re-issued codes                                             |
-| EA-009 | IN PROGRESS | Salted PIN hash, minimum length, sign-in audit, shared limiter                                           |
-| EA-012 | IN PROGRESS | Header authentication, webhook registration, sandbox proof                                               |
-| EA-013 | IN PROGRESS | Instalment sessions still unseen (EA-095)                                                                |
-| EA-014 | IN PROGRESS | Cumulative cap per staff member                                                                          |
-| EA-015 | IN PROGRESS | Periodic reconciliation and closing of stale top-ups                                                     |
-| EA-019 | IN PROGRESS | Separate, gated migration step                                                                           |
-| EA-020 | IN PROGRESS | Check partner active flag at claim                                                                       |
-| EA-031 | IN REVIEW   | Fixed and tested locally on `72ac3aa`; merge and CI result pending (ENG-001)                             |
-| EA-032 | IN REVIEW   | Simulation only; prove on real Docker                                                                    |
-| EA-033 | BLOCKED     | CI triggers added; branch protection is an owner setting                                                 |
-| EA-034 | IN PROGRESS | Fail closed without a configured backup repository                                                       |
-| EA-036 | IN PROGRESS | E2E for online, partner, store, account; sandbox is ENG-007                                              |
-| EA-048 | IN PROGRESS | QR token still lost on re-order                                                                          |
-| EA-056 | IN PROGRESS | Remaining direct reads                                                                                   |
-| EA-065 | BLOCKED     | Depends on EA-105                                                                                        |
-| EA-070 | IN REVIEW   | Simulation only; prove on real Docker                                                                    |
-| EA-075 | IN PROGRESS | Type raised to tokens in `72ac3aa`; re-measure text and touch targets                                    |
-| EA-084 | IN PROGRESS | Architecture, status and README files                                                                    |
-| EA-094 | BLOCKED     | Code ready; owner sets the values                                                                        |
-| EA-101 | IN PROGRESS | Guards in the new script are simulated only; owner path decision                                         |
-| EA-105 | IN PROGRESS | Merged into the audit branch at `6c75049`; staging merge is the owner's                                  |
+| Task   | Status      | Remaining                                                                                                                  |
+| ------ | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| EA-002 | IN PROGRESS | Explicit capture or confirmed auto-capture; signature algorithm check; sandbox proof                                       |
+| EA-003 | IN PROGRESS | Attempt record, periodic reconciliation, return page, expiry check at start                                                |
+| EA-006 | IN PROGRESS | Correct freeze built and tested locally (ENG-002). Open until independent review and deployment; past freezers are ENG-003 |
+| EA-007 | IN PROGRESS | Database proof for the second flag (EA-096); server values check by owner                                                  |
+| EA-008 | IN PROGRESS | Per-address limit, daily cap, counter across re-issued codes                                                               |
+| EA-009 | IN PROGRESS | Salted PIN hash, minimum length, sign-in audit, shared limiter                                                             |
+| EA-012 | IN PROGRESS | Header authentication, webhook registration, sandbox proof                                                                 |
+| EA-013 | IN PROGRESS | Instalment sessions still unseen (EA-095)                                                                                  |
+| EA-014 | IN PROGRESS | Cumulative cap per staff member                                                                                            |
+| EA-015 | IN PROGRESS | Periodic reconciliation and closing of stale top-ups                                                                       |
+| EA-019 | IN PROGRESS | Separate, gated migration step                                                                                             |
+| EA-020 | IN PROGRESS | Check partner active flag at claim                                                                                         |
+| EA-031 | IN REVIEW   | Fixed and tested locally on `72ac3aa`; merge and CI result pending (ENG-001)                                               |
+| EA-032 | IN REVIEW   | Simulation only; prove on real Docker                                                                                      |
+| EA-033 | BLOCKED     | CI triggers added; branch protection is an owner setting                                                                   |
+| EA-034 | IN PROGRESS | Fail closed without a configured backup repository                                                                         |
+| EA-036 | IN PROGRESS | E2E for online, partner, store, account; sandbox is ENG-007                                                                |
+| EA-048 | IN PROGRESS | QR token still lost on re-order                                                                                            |
+| EA-056 | IN PROGRESS | Remaining direct reads                                                                                                     |
+| EA-065 | BLOCKED     | Depends on EA-105                                                                                                          |
+| EA-070 | IN REVIEW   | Simulation only; prove on real Docker                                                                                      |
+| EA-075 | IN PROGRESS | Type raised to tokens in `72ac3aa`; re-measure text and touch targets                                                      |
+| EA-084 | IN PROGRESS | Architecture, status and README files                                                                                      |
+| EA-094 | BLOCKED     | Code ready; owner sets the values                                                                                          |
+| EA-101 | IN PROGRESS | Guards in the new script are simulated only; owner path decision                                                           |
+| EA-105 | IN PROGRESS | Merged into the audit branch at `6c75049`; staging merge is the owner's                                                    |
 
 DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (approve Decision 130, the one-time edit of an applied migration).
 
 ## 4. Acceptance criteria for new tasks
 
-| Task    | Accepted when                                                                                                                                                                                     |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ENG-001 | Unit, integration, build and `format:check` pass on the merged branch; CI unit step green                                                                                                         |
-| ENG-002 | Decision 138 rule; additive migration; trigger accepts only a valid extension; audit row; staff view; concurrency and expiry tests; independent review                                            |
-| ENG-003 | Owner-run, writes nothing. The freeze data is inside an application-encrypted profile, so plain SQL cannot read it: a script using the server key is needed. Compensation is the owner's decision |
-| ENG-004 | Rule for the published freeze days against Decision 33 ("not extended"); then a recorded freeze or corrected text                                                                                 |
-| ENG-005 | Each failure on `72ac3aa` classified as defect, stale spec or environment; admin sales and settlement first; no skip without a reason                                                             |
-| ENG-006 | Quality sweep passes without raising budgets                                                                                                                                                      |
-| ENG-007 | Success, failure, duplicate, late and refund cases recorded per provider with sandbox keys only                                                                                                   |
-| ENG-008 | Brand and link follow the order; covered by a test                                                                                                                                                |
-| ENG-009 | Assets served from our origin with version and hash; both CDNs removed from CSP                                                                                                                   |
-| ENG-010 | Limits survive restart and hold across two processes                                                                                                                                              |
-| ENG-011 | Hide or build. No reader of the `ref` parameter and no reward writer were found; the share link also uses a hard-coded host instead of `SITE_URL`                                                 |
-| ENG-012 | Brand derivable per order; club resolved from configuration, not first row; negative tests per host and identity                                                                                  |
-| ENG-013 | No server import from UI folders; file-level cycle check in CI                                                                                                                                    |
-| ENG-014 | UI layer has no direct database call; done module by module                                                                                                                                       |
-| ENG-015 | Merged unit + integration report; threshold that only ratchets up                                                                                                                                 |
-| ENG-016 | Agreed thresholds enforced in CI                                                                                                                                                                  |
-| ENG-017 | Method in BASELINE_METRICS §10; mobile and desktop medians for the listed pages                                                                                                                   |
-| ENG-018 | Consent-aware, no paid service, p75 per device class                                                                                                                                              |
-| ENG-019 | Every applicable control marked with evidence                                                                                                                                                     |
-| ENG-020 | Failure logged and surfaced; tests exist                                                                                                                                                          |
-| ENG-021 | Approved periods; scheduled cleanup; extends EA-082                                                                                                                                               |
-| ENG-022 | Targets proposed from real constraints and approved                                                                                                                                               |
-| ENG-023 | axe and keyboard checks on every member screen                                                                                                                                                    |
-| ENG-024 | A second person reaches a green local run using only the docs                                                                                                                                     |
-| ENG-025 | Scheduled update proposals; overrides retired when upstream allows                                                                                                                                |
-| ENG-026 | Driver deprecation warning explained and removed before the next major                                                                                                                            |
-| ENG-027 | Indexes added only where measured                                                                                                                                                                 |
-| ENG-028 | Directive §22 criteria assessed with evidence                                                                                                                                                     |
-| ENG-029 | URLs, redirects, canonicals and events recorded before structural change                                                                                                                          |
-| ENG-030 | Recorded decision; enforced if separation is chosen                                                                                                                                               |
-| ENG-031 | Owner decides on the open list in Decision 137                                                                                                                                                    |
-| ENG-032 | Tool-based scan of all history; findings handled without printing values                                                                                                                          |
-| ENG-033 | Known capacity for browse and checkout; never against production                                                                                                                                  |
-| ENG-034 | Per-day price and riyal conversion use the domain; literals removed                                                                                                                               |
-| ENG-035 | Each item confirmed, then removed or justified                                                                                                                                                    |
-| ENG-036 | Every agent branch gets a CI result                                                                                                                                                               |
-| ENG-037 | Wire or remove; no row created that nothing consumes                                                                                                                                              |
-| ENG-038 | Second-round fixes were never re-reviewed (`docs/audit/TEST_REPORT.md`)                                                                                                                           |
-| ENG-039 | Scorecard criteria assessed per project                                                                                                                                                           |
+| Task    | Accepted when                                                                                                                                                                                                                                                                     |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ENG-001 | Unit, integration, build and `format:check` pass on the merged branch; CI unit step green                                                                                                                                                                                         |
+| ENG-002 | Decision 138 rule; additive migration; trigger accepts only a valid extension; audit row; staff view; concurrency and expiry tests; independent review. Built and tested locally 2026-12-23; independent review pending                                                           |
+| ENG-003 | Owner-run, writes nothing. The freeze data is inside an application-encrypted profile, so plain SQL cannot read it: a script using the server key is needed. Compensation is the owner's decision. Command `pnpm online:legacy-freezes` ready; the owner runs it after deployment |
+| ENG-004 | Rule for the published freeze days against Decision 33 ("not extended"); then a recorded freeze or corrected text                                                                                                                                                                 |
+| ENG-005 | Each failure on `72ac3aa` classified as defect, stale spec or environment; admin sales and settlement first; no skip without a reason                                                                                                                                             |
+| ENG-006 | Quality sweep passes without raising budgets                                                                                                                                                                                                                                      |
+| ENG-007 | Success, failure, duplicate, late and refund cases recorded per provider with sandbox keys only                                                                                                                                                                                   |
+| ENG-008 | Brand and link follow the order; covered by a test                                                                                                                                                                                                                                |
+| ENG-009 | Assets served from our origin with version and hash; both CDNs removed from CSP                                                                                                                                                                                                   |
+| ENG-010 | Limits survive restart and hold across two processes                                                                                                                                                                                                                              |
+| ENG-011 | Hide or build. No reader of the `ref` parameter and no reward writer were found; the share link also uses a hard-coded host instead of `SITE_URL`                                                                                                                                 |
+| ENG-012 | Brand derivable per order; club resolved from configuration, not first row; negative tests per host and identity                                                                                                                                                                  |
+| ENG-013 | No server import from UI folders; file-level cycle check in CI                                                                                                                                                                                                                    |
+| ENG-014 | UI layer has no direct database call; done module by module                                                                                                                                                                                                                       |
+| ENG-015 | Merged unit + integration report; threshold that only ratchets up                                                                                                                                                                                                                 |
+| ENG-016 | Agreed thresholds enforced in CI                                                                                                                                                                                                                                                  |
+| ENG-017 | Method in BASELINE_METRICS §10; mobile and desktop medians for the listed pages                                                                                                                                                                                                   |
+| ENG-018 | Consent-aware, no paid service, p75 per device class                                                                                                                                                                                                                              |
+| ENG-019 | Every applicable control marked with evidence                                                                                                                                                                                                                                     |
+| ENG-020 | Failure logged and surfaced; tests exist                                                                                                                                                                                                                                          |
+| ENG-021 | Approved periods; scheduled cleanup; extends EA-082                                                                                                                                                                                                                               |
+| ENG-022 | Targets proposed from real constraints and approved                                                                                                                                                                                                                               |
+| ENG-023 | axe and keyboard checks on every member screen                                                                                                                                                                                                                                    |
+| ENG-024 | A second person reaches a green local run using only the docs                                                                                                                                                                                                                     |
+| ENG-025 | Scheduled update proposals; overrides retired when upstream allows                                                                                                                                                                                                                |
+| ENG-026 | Driver deprecation warning explained and removed before the next major                                                                                                                                                                                                            |
+| ENG-027 | Indexes added only where measured                                                                                                                                                                                                                                                 |
+| ENG-028 | Directive §22 criteria assessed with evidence                                                                                                                                                                                                                                     |
+| ENG-029 | URLs, redirects, canonicals and events recorded before structural change                                                                                                                                                                                                          |
+| ENG-030 | Recorded decision; enforced if separation is chosen                                                                                                                                                                                                                               |
+| ENG-031 | Owner decides on the open list in Decision 137                                                                                                                                                                                                                                    |
+| ENG-032 | Tool-based scan of all history; findings handled without printing values                                                                                                                                                                                                          |
+| ENG-033 | Known capacity for browse and checkout; never against production                                                                                                                                                                                                                  |
+| ENG-034 | Per-day price and riyal conversion use the domain; literals removed                                                                                                                                                                                                               |
+| ENG-035 | Each item confirmed, then removed or justified                                                                                                                                                                                                                                    |
+| ENG-036 | Every agent branch gets a CI result                                                                                                                                                                                                                                               |
+| ENG-037 | Wire or remove; no row created that nothing consumes                                                                                                                                                                                                                              |
+| ENG-038 | Second-round fixes were never re-reviewed (`docs/audit/TEST_REPORT.md`)                                                                                                                                                                                                           |
+| ENG-039 | Scorecard criteria assessed per project                                                                                                                                                                                                                                           |

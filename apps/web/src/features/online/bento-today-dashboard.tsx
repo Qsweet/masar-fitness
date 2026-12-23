@@ -200,11 +200,7 @@ function DashboardHeader({
   totalSessions,
   pct,
 }: DashboardProps & { displayName: string; isF: boolean; totalSessions: number; pct: number }) {
-  const journey = computeJourneyProgress(
-    portal.enrollment.grantedAt,
-    portal.enrollment.expiresAt,
-    portal.enrollment.offer.accessDays,
-  );
+  const journey = computeJourneyProgress(portal.enrollment);
   const totalWeeks = Math.max(1, Math.ceil(journey.total / DAYS_PER_WEEK));
   const currentWeek = Math.max(
     1,

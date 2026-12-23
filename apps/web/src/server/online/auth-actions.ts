@@ -95,6 +95,7 @@ export async function enterAfterPayment(): Promise<void> {
       grantedAt: purchase.grantedAt,
       expiresAt: purchase.expiresAt,
       orderStatus: purchase.order.status,
+      freeze: purchase.freeze,
     })
   ) {
     redirect("/online/status");

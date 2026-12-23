@@ -24,7 +24,7 @@ Updated 2026-12-23. This page describes the engineering programme. The root `PRO
 
 - Plan card grid adopted (Decision 137); the highlighted plan now always follows the selected one.
 - A camera stream no longer stays open when permission arrives late.
-- Yalla Start freeze: new requests stopped, card hidden, server rejects (Decision 138). EA-006 is **PARTIAL**: until deployment the live card still costs members paid days, and the correct freeze is not built.
+- Yalla Start freeze: new requests stopped, card hidden, server rejects (Decision 138). EA-006 is **PARTIAL**: until deployment the live card still costs members paid days, and the correct freeze is built and tested locally only (ENG-002), awaiting independent review.
 
 ## Next three actions
 

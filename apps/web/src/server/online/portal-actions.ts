@@ -17,10 +17,10 @@ import {
   trainingNeedsReview,
 } from "@/features/online/model";
 import { getDb } from "../db";
-import { requireEnrollment } from "./auth";
+import { isProgramOpen, requireEnrollment, requireMember } from "./auth";
 import { ONLINE_GENDER_COOKIE } from "./gender";
 import { readAnswers, readPortal } from "./portal";
-import { patchEnrollmentMeta } from "./profile-writer";
+import { patchAccountMeta } from "./profile-writer";
 import { protect } from "./vault";
 
 function integer(value: FormDataEntryValue | null): number {
@@ -97,7 +97,7 @@ export async function recordWeight(form: FormData): Promise<void> {
 }
 
 export async function updateReminder(form: FormData): Promise<void> {
-  const profile = await requireEnrollment();
+  const profile = await requireMember();
   const time = form.get("time");
   const reminderTime = form.get("mode") === "off" ? null : time;
   if (
@@ -121,9 +121,9 @@ function fieldStr(form: FormData, key: string): string {
 }
 
 export async function updatePersonalProfile(form: FormData): Promise<void> {
-  await requireEnrollment();
+  const profile = await requireMember();
   const gender = parseOnlineGender(fieldStr(form, "gender"));
-  const saved = await patchEnrollmentMeta((existing) => ({
+  const saved = await patchAccountMeta((existing) => ({
     ...existing,
     gender,
     ageBracket: parseAgeBracket(fieldStr(form, "ageBracket")),
@@ -136,11 +136,11 @@ export async function updatePersonalProfile(form: FormData): Promise<void> {
     maxAge: GENDER_COOKIE_SECONDS,
     sameSite: "lax",
   });
-  redirect("/online/today?notice=saved");
+  redirect(isProgramOpen(profile) ? "/online/today?notice=saved" : "/online/account?notice=saved");
 }
 
 export async function eraseProfile(form: FormData): Promise<void> {
-  const profile = await requireEnrollment();
+  const profile = await requireMember();
   if (form.get("confirm") !== online.deleteProfile) redirect("/online/account");
   const db = getDb();
   await db.$transaction([

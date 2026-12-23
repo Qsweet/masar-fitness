@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { online as t } from "@/i18n/dictionaries/online-ar";
+import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
 import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
 import { BrandSignature } from "./brand";
 
@@ -268,6 +269,8 @@ const notices = {
   failed: t.failed,
   sent: t.linkSent,
   expired: t.linkExpired,
+  frozen: freezeText.noticeFrozen,
+  resumed: freezeText.noticeResumed,
 } as const;
 
 export function Notice({ value }: { value: string | undefined }) {

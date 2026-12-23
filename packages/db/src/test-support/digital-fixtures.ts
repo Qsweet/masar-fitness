@@ -1,5 +1,6 @@
 import type { Db } from "../client";
 import type { DigitalCheckout } from "../commerce/digital";
+import type { Prisma } from "../generated/prisma/client";
 import { TEST_NOW } from "./commerce-constants";
 import { createDigitalProgram, type TestProduct } from "./commerce-fixtures";
 import { createTestStaff } from "./staff-fixtures";
@@ -21,6 +22,7 @@ export async function createApprovedDigitalProgram(
   db: Db,
   clubId: string,
   priceMinor: number,
+  content: Prisma.InputJsonObject = { sessions: [] },
 ): Promise<ApprovedDigitalProgram> {
   const program = await createDigitalProgram(db, clubId, { priceMinor });
   const reviewer = await createTestStaff(db, clubId, { role: "owner" });
@@ -29,7 +31,7 @@ export async function createApprovedDigitalProgram(
       versionId: program.versionId,
       accessDays: TEST_DIGITAL_ACCESS_DAYS,
       termsVersion: TEST_DIGITAL_TERMS,
-      content: { sessions: [] },
+      content,
       approvedAt: TEST_NOW,
       approvedById: reviewer.id,
     },

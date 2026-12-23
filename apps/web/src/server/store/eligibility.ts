@@ -1,6 +1,5 @@
 import "server-only";
-import type { Db } from "@masar/db";
-import { DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES } from "@masar/domain";
+import { activeDigitalEnrollmentWhere, type Db } from "@masar/db";
 
 const ANNUAL_MONTHS_MIN = 12;
 
@@ -8,20 +7,6 @@ export interface MemberEligibilityFlags {
   readonly hasActiveClub: boolean;
   readonly hasActiveAzm: boolean;
   readonly hasAnnualClub: boolean;
-}
-
-/**
- * شرط اشتراك يلا ستارت الفعّال في `now`، مطابق لـ`isDigitalEnrollmentActive` في `@masar/domain`
- * ولشرط بوابة البرنامج (`server/online/auth.ts`): مُنح فعلًا، ولم تنتهِ مدته، وطلبه في حالة مدفوعة.
- * الطلب الرقمي ينتقل إلى `fulfilled` لحظة المنح، فالبحث عن `paid` وحدها لا يطابق المفعَّلين،
- * و`expiresAt = null` يعني «لم يُمنح بعد» لا «بلا نهاية».
- */
-export function activeDigitalEnrollmentWhere(now: Date) {
-  return {
-    grantedAt: { lte: now },
-    expiresAt: { gt: now },
-    order: { status: { in: [...DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES] } },
-  };
 }
 
 /** أهلية العميل لمزايا المتجر: اشتراك نادٍ فعّال، واشتراك يلا ستارت فعّال، وباقة سنوية. */

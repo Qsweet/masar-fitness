@@ -218,6 +218,7 @@ export async function enterPreview(): Promise<void> {
       grantedAt: purchase.grantedAt,
       expiresAt: purchase.expiresAt,
       orderStatus: purchase.order.status,
+      freeze: purchase.freeze,
     })
   ) {
     notFound();

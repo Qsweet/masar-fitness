@@ -98,10 +98,26 @@ export {
   type OnlineGoalId,
 } from "./online/profile";
 export {
+  canOpenDigitalProgram,
+  decideDigitalFreezeStart,
   DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES,
   isDigitalEnrollmentActive,
   type DigitalEnrollmentAccessFacts,
+  type DigitalFreezeStart,
 } from "./online/enrollment-state";
+export {
+  closeDigitalFreeze,
+  DIGITAL_FREEZE_DAYS,
+  digitalFreezeEndsAt,
+  digitalFreezeMs,
+  digitalFreezeState,
+  effectiveDigitalExpiry,
+  parseDigitalFreezeDays,
+  type ClosedDigitalFreeze,
+  type DigitalFreezeDays,
+  type DigitalFreezeFacts,
+  type DigitalFreezeState,
+} from "./online/enrollment-freeze";
 export {
   evaluateRppgBuffer,
   finalizeRppgReadiness,

@@ -1,10 +1,12 @@
 import "server-only";
 import { cache } from "react";
-import { DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES } from "@masar/domain";
+import { activeDigitalEnrollmentWhere, endDigitalEnrollmentFreeze } from "@masar/db";
+import { canOpenDigitalProgram, closeDigitalFreeze, digitalFreezeState } from "@masar/domain";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getDb } from "../db";
 import { getEnv } from "../env";
+import { logger } from "../logger";
 import { onlineEnabled } from "./config";
 import { digestToken, randomToken } from "./vault";
 
@@ -16,7 +18,6 @@ const SECONDS_PER_HOUR = 3600;
 const MS_PER_SECOND = 1000;
 const SESSION_SECONDS = SESSION_HOURS * SECONDS_PER_HOUR;
 const SESSION_MS = SESSION_SECONDS * MS_PER_SECOND;
-const ACTIVE_STATES = DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES;
 
 function isSecureOrigin(): boolean {
   return getEnv().SITE_URL.startsWith("https:");
@@ -28,14 +29,6 @@ function sessionCookieName(): string {
 
 function purchaseCookieName(): string {
   return isSecureOrigin() ? "__Host-masar_online_purchase" : "masar_online_purchase";
-}
-
-function activeAt(now: Date) {
-  return {
-    grantedAt: { lte: now },
-    expiresAt: { gt: now },
-    order: { status: { in: [...ACTIVE_STATES] } },
-  };
 }
 
 function cookieOptions(seconds: number) {
@@ -57,7 +50,7 @@ export async function readPurchase() {
   if (!token || !VALID_TOKEN.test(token)) return null;
   return getDb().digitalEnrollment.findFirst({
     where: { order: { publicToken: token } },
-    include: { order: true, item: true, offer: { select: { accessDays: true } } },
+    include: { order: true, item: true, freeze: true, offer: { select: { accessDays: true } } },
   });
 }
 
@@ -88,7 +81,7 @@ export async function claimSession(token: string): Promise<boolean> {
         purpose: "claim",
         consumedAt: null,
         expiresAt: { gt: now },
-        enrollment: activeAt(now),
+        enrollment: activeDigitalEnrollmentWhere(now),
       },
     });
     if (!claim) return false;
@@ -107,7 +100,7 @@ export async function claimSession(token: string): Promise<boolean> {
 export async function issueClaim(email: string) {
   const now = new Date();
   const enrollment = await getDb().digitalEnrollment.findFirst({
-    where: { email: email.trim().toLowerCase(), ...activeAt(now) },
+    where: { email: email.trim().toLowerCase(), ...activeDigitalEnrollmentWhere(now) },
     orderBy: { grantedAt: "desc" },
     select: { orderId: true },
   });
@@ -130,8 +123,7 @@ export async function issueClaim(email: string) {
   return token;
 }
 
-/** استعلام الاشتراك النشط مع memoization عبر React cache() لمنع تكرار الانضمام الرباعي في نفس الطلب. */
-export const currentEnrollment = cache(async () => {
+async function findSessionEnrollment() {
   const token = (await cookies()).get(sessionCookieName())?.value;
   if (!token || !VALID_TOKEN.test(token)) return null;
   const now = new Date();
@@ -140,12 +132,13 @@ export const currentEnrollment = cache(async () => {
       digest: digestToken(token),
       purpose: "session",
       expiresAt: { gt: now },
-      enrollment: activeAt(now),
+      enrollment: activeDigitalEnrollmentWhere(now),
     },
     select: {
       enrollment: {
         include: {
-          order: { select: { reference: true, customerName: true } },
+          order: { select: { reference: true, customerName: true, status: true } },
+          freeze: true,
           offer: { select: { content: true, accessDays: true } },
           item: { select: { nameAr: true } },
         },
@@ -153,12 +146,65 @@ export const currentEnrollment = cache(async () => {
     },
   });
   return proof?.enrollment ?? null;
+}
+
+type SessionEnrollment = NonNullable<Awaited<ReturnType<typeof findSessionEnrollment>>>;
+
+/**
+ * تجميد انقضت مدته يُغلق في أول دخول بعده: يُكتب الرصيد في `expires_at` مع سطر تدقيق. الحساب نفسه لا ينتظر هذه
+ * الكتابة، فشرط السريان وحالة التجميد محسوبان عند القراءة، ومن لم يدخل لا يخسر يومًا. لذلك لا يُسقط فشلها الصفحة:
+ * يُسجَّل، وتُستعمل القيم المحسوبة نفسها، ويُعاد الإغلاق في الطلب التالي.
+ */
+async function settleElapsedFreeze(enrollment: SessionEnrollment): Promise<SessionEnrollment> {
+  const now = new Date();
+  const { orderId, expiresAt, freeze } = enrollment;
+  if (freeze === null || expiresAt === null || digitalFreezeState(freeze, now) !== "elapsed") {
+    return enrollment;
+  }
+  try {
+    const ended = await endDigitalEnrollmentFreeze(getDb(), { orderId, now });
+    if (ended.ok) {
+      return { ...enrollment, expiresAt: ended.value.expiresAt, freeze: ended.value.freeze };
+    }
+    logger.error("online.freeze_settle_failed", { orderId, reason: ended.error.reason });
+  } catch (error) {
+    logger.error("online.freeze_settle_failed", { orderId, error });
+  }
+  const { endedAt, creditedMs } = closeDigitalFreeze(freeze, now);
+  return {
+    ...enrollment,
+    expiresAt: new Date(expiresAt.getTime() + creditedMs),
+    freeze: { ...freeze, endedAt, creditedMs },
+  };
+}
+
+/**
+ * اشتراك الجلسة الساري (ومنه المجمَّد) مع memoization عبر React cache() لمنع تكرار الانضمام الرباعي في نفس الطلب.
+ */
+export const currentEnrollment = cache(async () => {
+  const enrollment = await findSessionEnrollment();
+  return enrollment && settleElapsedFreeze(enrollment);
 });
 
-/** حارس إلزامي لكل صفحة وإجراء محمي في يلا ستارت: يغلق المسار تلقائياً عند إيقاف ONLINE_ENABLED. */
-export async function requireEnrollment() {
+/** هل شاشات البرنامج مفتوحة الآن؟ المجمَّد اشتراكه سارٍ وبرنامجه متوقف (القرار 138). */
+export function isProgramOpen(enrollment: SessionEnrollment): boolean {
+  return canOpenDigitalProgram({ ...enrollment, orderStatus: enrollment.order.status });
+}
+
+/** حارس صفحة الحساب وإجراءاتها: جلسة باشتراك سارٍ ولو كان مجمّدًا. */
+export async function requireMember() {
   if (!onlineEnabled()) notFound();
   return (await currentEnrollment()) ?? redirect("/online/sign-in");
+}
+
+/**
+ * حارس إلزامي لكل صفحة وإجراء من البرنامج في يلا ستارت: يغلق المسار تلقائياً عند إيقاف ONLINE_ENABLED، ويردّ
+ * المجمَّد إلى صفحة حسابه حيث يستأنف.
+ */
+export async function requireEnrollment() {
+  const enrollment = await requireMember();
+  if (!isProgramOpen(enrollment)) redirect("/online/account?notice=frozen");
+  return enrollment;
 }
 
 export async function clearSession() {

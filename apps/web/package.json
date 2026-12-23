@@ -12,7 +12,8 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "e2e": "playwright test --trace off",
     "slider:design": "tsx scripts/slider-kit/design.ts",
-    "slider:launch-kit": "tsx --conditions=react-server scripts/slider-kit/launch.ts"
+    "slider:launch-kit": "tsx --conditions=react-server scripts/slider-kit/launch.ts",
+    "online:legacy-freezes": "tsx --conditions=react-server scripts/list-legacy-freezes.ts"
   },
   "dependencies": {
     "@masar/db": "workspace:*",

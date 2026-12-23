@@ -29,6 +29,7 @@ function isReady(purchase: NonNullable<Awaited<ReturnType<typeof readPurchase>>>
     grantedAt: purchase.grantedAt,
     expiresAt: purchase.expiresAt,
     orderStatus: purchase.order.status,
+    freeze: purchase.freeze,
   });
 }
 

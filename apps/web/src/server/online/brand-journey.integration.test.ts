@@ -33,12 +33,22 @@ const env = {
   YALLA_START_DOMAIN: "yalla.example" as string | null,
   DATABASE_URL: process.env.DATABASE_URL ?? "",
   PAYMENTS: payments.value,
+  // مفتاح محدِّد المحاولات المشترك (القرار 147)
+  ADMIN_SECRET_KEY: new Uint8Array(32).fill(3),
 };
 let host = "yalla.example";
 let clientIp = 0;
 let sent: { readonly url: string; readonly body: string }[] = [];
 
 mockRuntime();
+// الإرسال يجري بعد الرد (`after`)، فيُجمع هنا ويُنتظر قبل قراءة ما أُرسل.
+const deferred: Promise<void>[] = [];
+vi.doMock("next/server", () => ({
+  after: (task: () => Promise<void>) => {
+    deferred.push(task());
+  },
+}));
+const flushDeferred = () => Promise.all(deferred.splice(0));
 vi.doMock("@/server/env", () => ({ getEnv: () => env }));
 vi.doMock("next/headers", () => ({
   headers: () => {
@@ -177,6 +187,7 @@ describe("الدخول بعد الدفع", () => {
 describe("رابط الدخول بالبريد", () => {
   async function linkFor(email: string): Promise<string> {
     expect(await target(sendSignIn(form({ email })))).toBe("/online/sign-in?notice=sent");
+    await flushDeferred();
     const mail = sent.find((call) => call.url === MAIL_URL);
     return (JSON.parse(mail?.body ?? "{}") as { url?: string }).url ?? "";
   }

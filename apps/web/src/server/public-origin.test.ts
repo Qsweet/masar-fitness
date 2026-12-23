@@ -19,6 +19,8 @@ const customer = { customerId: "c", clubId: "k", phoneE164: "+966500000000" };
 const enrollment = { orderId: "o", freeze: null, expiresAt: null };
 const db = {
   partner: { findUnique: () => Promise.resolve({ active: true }) },
+  // صف جلسة الشريك الحي (القرار 147)
+  partnerSession: { findFirst: () => Promise.resolve({ id: "ps" }) },
   customer: { findUnique: () => Promise.resolve(customer) },
   digitalAuthProof: {
     findFirst: () => Promise.resolve({ enrollment }),
@@ -46,7 +48,7 @@ vi.mock("next/headers", () => ({
 }));
 
 const { issuePartnerSessionToken } = await import("./partner/session-token");
-const partner = { id: "p", slug: "s", nameAr: "ش", nameEn: "P" };
+const partner = { id: "p", slug: "s", nameAr: "ش", nameEn: "P", sessionId: "ps" };
 const partnerToken = issuePartnerSessionToken(partner, new Uint8Array(32), Date.now());
 const origin = await import("./public-origin");
 const { readSessionToken, writeSessionCookie } = await import("./admin/cookie");

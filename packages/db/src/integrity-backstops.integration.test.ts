@@ -20,7 +20,7 @@ let partnerId: string;
 let customerIds: string[];
 
 async function clearPartnerAndWalletRows(): Promise<void> {
-  await db.$executeRaw`TRUNCATE partner_redemptions, partner_code_pool, partner_offers, partners,
+  await db.$executeRaw`TRUNCATE partner_sessions, partner_redemptions, partner_code_pool, partner_offers, partners,
     wallet_topups, wallet_ledger_entries, wallet_accounts`;
 }
 

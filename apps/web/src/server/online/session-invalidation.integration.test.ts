@@ -14,10 +14,19 @@ import {
 
 /** إبطال الجلسات القائمة عند النشر (القرار 149): جملة الترحيل نفسها على قاعدة حقيقية. */
 mockRuntime();
-vi.doMock("../checkout/throttle", () => ({
-  allowSubmitForMobile: () => true,
-  allowSubmitFromIp: () => true,
-  requestIp: () => Promise.resolve("203.0.113.1"),
+// الإرسال يجري بعد الرد (`after`)، فيُجمع هنا ويُنتظر قبل قراءة ما أُرسل.
+const deferred: Promise<void>[] = [];
+vi.doMock("next/server", () => ({
+  after: (task: () => Promise<void>) => {
+    deferred.push(task());
+  },
+}));
+const flushDeferred = () => Promise.all(deferred.splice(0));
+vi.doMock("../checkout/throttle", () => ({ requestIp: () => Promise.resolve("203.0.113.1") }));
+// المحدِّد المشترك له اختباراته؛ هنا يُختبر الترحيل وحده.
+vi.doMock("./throttle", () => ({
+  allowSignInLink: () => Promise.resolve("allowed"),
+  allowSignInClaim: () => Promise.resolve("allowed"),
 }));
 
 const { claimSession, clearSession, currentEnrollment, issueClaim, issueSessionForOrder } =
@@ -118,6 +127,7 @@ describe("ترحيل إبطال جلسات يلا ستارت", () => {
       return Promise.resolve(new Response(null, { status: 200 }));
     });
     expect(await target(sendSignIn(form({ email: await email() })))).toContain("notice=sent");
+    await flushDeferred();
     const proof = /activate#([\w-]{43})/u.exec(bodies[0] ?? "")?.[1] ?? "";
     expect(await target(activate(form({ proof })))).toBe("/online/today");
     expect((await currentEnrollment())?.orderId).toBe(orderId);

@@ -1,0 +1,19 @@
+# shellcheck shell=bash
+# قائمة المهام المجدولة التي يديرها deploy/jobs (يقرؤها install.sh وstatus.sh).
+# كل سطر: اسم الوحدة | مجلد وحداتها تحت deploy/ | auto أو optin | سكربت المهمة داخل صورة الموقع.
+# السكربت المذكور دليل الصورة: providers.ts للمطابقة لأنه يغطي تابي وتمارا، وصورة 79f2c9e لا تحويه.
+# optin: تُنسخ وحدتها ولا يُفعَّل مؤقتها إلا بطلب صريح (docs/OPERATIONS_JOBS.md).
+# النسخ الاحتياطي (backup/install.sh) وتحديث الموقع (bootstrap.sh) لهما مثبّتاهما ولا يُمسّان هنا.
+# shellcheck disable=SC2034
+APP_CONTAINER=masar-app-1
+# سجل مزوّدي المطابقة: صورة بلا هذا الملف تطابق Moyasar وحده وتخرج بصفر
+# shellcheck disable=SC2034
+PROVIDER_REGISTRY=packages/payments/scripts/providers.ts
+# shellcheck disable=SC2034
+JOBS=(
+  "masar-payments-reconcile|payments/systemd|auto|$PROVIDER_REGISTRY"
+  "masar-orders-expire|payments/systemd|auto|packages/db/prisma/expire-orders.ts"
+  "masar-tracking-dispatch|tracking/systemd|auto|packages/tracking/scripts/dispatch.ts"
+  "masar-tracking-purge|tracking/systemd|auto|packages/tracking/scripts/purge.ts"
+  "masar-digital-delivery|jobs/systemd|optin|packages/db/prisma/dispatch-digital-delivery.ts"
+)

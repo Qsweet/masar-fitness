@@ -66,7 +66,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 | EA-014  | Audit constraints and admin wallet credit                        | P1       | 6     | M/Y     | Payments       | IN PROGRESS | N     | no       |
 | EA-015  | Paid wallet top-up may never be credited                         | P1       | 6     | M/Y     | Payments       | IN PROGRESS | N     | no       |
 | EA-016  | Checkout UI promises what does not happen                        | P1       | 6     | M/Y     | Checkout       | READY       | Y     | no       |
-| EA-017  | Financial background jobs have no installer                      | P1       | 6     | S       | Payments       | READY       | Y     | no       |
+| EA-017  | Financial background jobs have no installer                      | P1       | 6     | S       | Payments       | IN PROGRESS | Y     | no       |
 | EA-095  | Wallet cannot see Tabby/Tamara sessions                          | P1       | 6     | M/Y     | Payments       | IN REVIEW   | N     | no       |
 | ENG-038 | Independent re-review of deploy script and BNPL fixes            | P1       | 6     | S       | Quality        | READY       | N     | no       |
 | EA-007  | Preview shortcuts fail open                                      | P1       | 7     | S       | Security       | IN PROGRESS | Y     | no       |
@@ -186,6 +186,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 | EA-013 | IN PROGRESS | Instalment sessions now seen (EA-095); closes with its review                                                                                                                                                      |
 | EA-014 | IN PROGRESS | Cumulative cap per staff member                                                                                                                                                                                    |
 | EA-015 | IN PROGRESS | Periodic reconciliation and closing of stale top-ups                                                                                                                                                               |
+| EA-017 | IN PROGRESS | PARTIAL: installer and units implemented, simulated tests only; not installed on the server; delivery contract open                                                                                                |
 | EA-019 | IN PROGRESS | Separate, gated migration step                                                                                                                                                                                     |
 | EA-020 | IN PROGRESS | Check partner active flag at claim                                                                                                                                                                                 |
 | EA-031 | IN REVIEW   | Fixed and tested locally on `72ac3aa`; merge and CI result pending (ENG-001)                                                                                                                                       |

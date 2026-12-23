@@ -40,27 +40,14 @@
 
 **مهمة المطابقة إلزامية متى ضُبط مزوّد دفع.** الإشعار يُرد عليه 2xx ثم يُعالَج بعد الرد؛ إن أُعيد تشغيل العملية في تلك اللحظة، أو لم يصل الإشعار، أو لم يعد العميل، فالمطابقة وحدها تحسم المحاولة. بلاها تبقى المحاولة حيّة وطلبها محجوزًا، ولا يُفعَّل اشتراك دُفع ثمنه. ومعها `orders:expire` (القرار 41). كل سطر `payment.webhook_processed` في السجل يذكر نتيجة معالجة الإشعار (`synced` أو `busy` أو `skipped:…` أو `unknown_reference` أو `provider_error`).
 
-مثال بمؤقت systemd (**غير مثبَّت**: يُنشأ على الخادم عند ربط المزوّد، والمسار واسم الخدمة بحسب الحزمة):
+الحصر والوحدات والتثبيت ومعرفة الفشل في [`OPERATIONS_JOBS.md`](OPERATIONS_JOBS.md). التثبيت بيد المالك وحده، ولا يثبّت الدفعُ إلى GitHub شيئًا:
 
-```ini
-# /etc/systemd/system/masar-payments-reconcile.service
-[Unit]
-Description=Masar payments reconcile
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app pnpm --filter @masar/payments payments:reconcile
-
-# /etc/systemd/system/masar-payments-reconcile.timer
-[Unit]
-Description=Run payments reconcile every 2 minutes
-[Timer]
-OnBootSec=2min
-OnUnitActiveSec=2min
-[Install]
-WantedBy=timers.target
+```bash
+cd /opt/masar
+sudo bash deploy/jobs/install.sh --dry-run
+sudo bash deploy/jobs/install.sh
+sudo bash deploy/jobs/status.sh
 ```
-
-ثم `systemctl enable --now masar-payments-reconcile.timer`، ومثله لـ`orders:expire` (`pnpm --filter @masar/db orders:expire`). الدورة تقفل نفسها فلا تتداخل دورتان، وتقرأ الإعداد من بيئة الحاوية نفسها. يُتحقق بعد التثبيت من `journalctl -u masar-payments-reconcile` أن السطر `Payments reconcile {…}` يظهر كل دورة.
 
 ## مرسِل تحويلات القياس (A5)
 

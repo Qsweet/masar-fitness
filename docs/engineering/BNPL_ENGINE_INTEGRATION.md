@@ -39,7 +39,7 @@ Two additive migrations. `20261225100000_order_customer_email`: nullable `orders
 
 1. Apply the migration (part of the normal start-up).
 2. Set `PAYMENTS_MIN_PAYMENT_MINUTES`. Without it no instalment session starts.
-3. Install the reconcile and expire timers (EA-017) **before** enabling keys. Without reconcile, an abandoned session keeps its order pending.
+3. Install the reconcile and expire timers (EA-017, `sudo bash deploy/jobs/install.sh`, see `docs/OPERATIONS_JOBS.md`) **before** enabling keys. Without reconcile, an abandoned session keeps its order pending.
 4. Tabby header, in this order: register the webhook with a header, then set `TABBY_WEBHOOK_HEADER_NAME` and `TABBY_WEBHOOK_HEADER_VALUE` (32+ characters). Set before registration, genuine notifications get 401; set partially, Tabby is disabled.
 5. Webhook events. Tabby: ask the Tabby team to enable the optional `expire` event for the store. Tamara: in the partner portal, select the declined, expired and cancelled events as well as approved. Without them nothing frees an abandoned order until the customer returns, tries to pay again, or reconciliation runs.
 6. Leave `TABBY_API_BASE` empty (KSA default) and check that the server's `deploy/.env` carries no old `https://api.tabby.ai`: it would override the default.

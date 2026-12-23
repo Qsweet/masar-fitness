@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/server/db";
-import { activeDigitalEnrollmentWhere } from "@masar/db";
+import { activeDigitalEnrollmentWhere, countAwaitingPayment } from "@masar/db";
 
 const DAYS_RADAR = 14;
 const MS_PER_DAY = 86_400_000;
@@ -79,7 +79,8 @@ export async function loadEmpirePulse(
     db.digitalEnrollment.count({
       where: { ...activeEnrollment, expiresAt: { gt: now, lte: horizon } },
     }),
-    db.order.count({ where: { clubId, status: "pending_payment" } }),
+    // العدّ نفسه الذي يعرضه الشريط الجانبي وبطاقة المؤشر: المعلّق الذي بلغ مهلته ليس منتظرًا
+    countAwaitingPayment(db, clubId, now),
   ]);
 
   return {

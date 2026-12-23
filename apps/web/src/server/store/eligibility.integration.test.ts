@@ -130,4 +130,11 @@ describe("loadEmpirePulse: مؤشرات يلا ستارت", () => {
     expect(after.yallaStartActiveEnrollments).toBe(0);
     expect(after.expiringMemberships14d).toBe(0);
   });
+
+  it("المعلّق الذي بلغ مهلته لا يُعدّ منتظرًا: العدّ نفسه في الشريط الجانبي وبطاقة المؤشر", async () => {
+    const order = await db.order.findUniqueOrThrow({ where: { id: unpaid.orderId } });
+    expect(order.status).toBe("pending_payment");
+    const pastDeadline = new Date(order.expiresAt.getTime() + 1);
+    expect((await loadEmpirePulse(clubId, pastDeadline)).awaitingPaymentOrders).toBe(0);
+  });
 });

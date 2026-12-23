@@ -1,15 +1,15 @@
 /**
  * بذر عضو تجريبي واحد («أحمد العتيبي» — 0550123456) باشتراك «رحلة الأبطال» مدفوع ونشط فعليًا
  * عبر محرك البيع الحقيقي (createOrder + markOrderPaid). للتطوير والمعاينة فقط؛ يرفض العمل بلا
- * SEED_DEMO_DATA=yes.
+ * SEED_DEMO_DATA=yes، وعلى قاعدة فيها عملاء غيره بلا متغير الإقرار (seed-guard.ts).
  */
 import { randomBytes } from "node:crypto";
 import { parseBuyer, type RequestLocale } from "@masar/domain";
 import { createDb, type Db } from "../src/client";
 import { createOrder, markOrderPaid } from "../src/commerce";
+import { assertDemoSeedAllowed, DEMO_PHONE_E164 } from "./seed-guard";
 
 const DEMO_PHONE_RAW = "0550123456";
-const DEMO_PHONE_E164 = "+966550123456";
 const DEMO_NAME = "أحمد العتيبي";
 const DEMO_PLAN_SLUG = "one-year";
 const DEMO_PRICE_MINOR = 149_900;
@@ -68,6 +68,7 @@ async function main() {
   }
   const db = createDb(url);
   try {
+    await assertDemoSeedAllowed(db, process.env);
     const existing = await db.customer.findFirst({
       where: { phoneE164: DEMO_PHONE_E164 },
       include: { memberships: { take: 1 } },

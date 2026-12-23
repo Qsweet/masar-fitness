@@ -19,6 +19,9 @@ services:
       retries: 20
 
   app:
+    # update.sh يبني بالوسم candidate ولا يحرّك latest إلا بعد الترحيل، فلا تشغّل أي `up` صورة لم تُعتمد.
+    # الاسم من المشروع: تمرين بمشروع آخر لا يكتب فوق صور الإنتاج.
+    image: ${COMPOSE_PROJECT_NAME}-app:${MASAR_APP_TAG:-latest}
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -37,7 +40,9 @@ services:
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
       BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
       YANDEX_SITE_VERIFICATION: ${YANDEX_SITE_VERIFICATION:-}
+      # البذرة التجريبية مطفأة (EA-035). تلزمها القيمتان معًا، وترفضها deploy/db-check.mjs على قاعدة فيها عملاء
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-}
+      SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION: ${SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION:-}
       # الشراء والدفع مغلقان ما لم تُكتب قيمهما في deploy/.env على الخادم (docs/PAYMENTS.md)
       CHECKOUT_ENABLED: ${CHECKOUT_ENABLED:-}
       CHECKOUT_PREVIEW: ${CHECKOUT_PREVIEW:-}

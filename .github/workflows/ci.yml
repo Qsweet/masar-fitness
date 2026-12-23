@@ -70,7 +70,7 @@ jobs:
         run: pnpm test
 
       - name: Deploy scripts (shellcheck)
-        run: shellcheck -x deploy/*.sh deploy/backup/*.sh deploy/tracking/*.sh deploy/jobs/*.sh
+        run: shellcheck -x deploy/*.sh deploy/backup/*.sh deploy/tracking/*.sh deploy/jobs/*.sh packages/db/src/test-support/*.sh
 
       # restic الرسمي بالإصدار نفسه المثبّت في deploy/compose.yml وببصمته من SHA256SUMS الموقَّع (القرار 80)،
       # لاختبار النسخ ثم الاسترجاع الحقيقي في test:integration
@@ -117,6 +117,8 @@ jobs:
         run: pnpm db:seed:demo
         env:
           SEED_DEMO_DATA: "yes"
+          # قاعدة اختبار قد تبقى فيها عملاء من اختبارات التكامل، والبذرة ترفضهم بلا هذا الإقرار (EA-035)
+          SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION: "yes"
 
       - name: Browser tests (production build, accessibility, seven screen sizes)
         run: pnpm e2e

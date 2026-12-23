@@ -67,7 +67,7 @@ require_config() {
 }
 
 compose() {
-  docker compose -f "$MASAR_DIR/deploy/compose.yml" --env-file "$ENV_FILE" "$@"
+  docker compose --project-name "${MASAR_PROJECT:-masar}" -f "$MASAR_DIR/deploy/compose.yml" --env-file "$ENV_FILE" "$@"
 }
 
 # قفل واحد لكل عمليات النسخ والفحص والاسترجاع: لا تعمل اثنتان معًا.

@@ -89,7 +89,7 @@ resolve_snapshot() {
     [ "$(printf '%s\n' "$id" | grep -c . || true)" -le 1 ] || die "أكثر من لقطة تبدأ بـ$SNAPSHOT: اكتب محارف أكثر"
   else
     recorded="$(status_read last-success.json | json_field snapshot)"
-    if [[ "$recorded" =~ ^[0-9a-f]{64}$ ]] && printf '%s\n' "$ids" | grep -qx "$recorded"; then
+    if [[ "$recorded" =~ ^[0-9a-f]{64}$ ]] && grep -qx "$recorded" <<<"$ids"; then
       id="$recorded"
     else
       log "لا لقطة نجاح مسجّلة في المستودع؛ آخر لقطة بالوسم $SNAPSHOT_TAG"

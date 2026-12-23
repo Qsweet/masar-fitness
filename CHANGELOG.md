@@ -36,6 +36,20 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 - **Database Backstops (migration `20261226130000_integrity_backstops`):** PostgreSQL now enforces the redemption cap and that a wallet balance never changes without a matching ledger entry. Run part A of `docs/audit/sql/integrity-detection.sql` before deploying it.
 - **Connection Timeouts (EA-081, partial):** Statements and idle transactions are limited to 30 seconds in the application, workers and scripts. The payment reconciliation lock is exempt from the idle limit.
 
+### Changed (deploy path, EA-019, EA-032, EA-034, EA-035, Decision 146)
+
+Simulated Docker and local PostgreSQL only; not run on a real Docker host and not deployed. **Ship the `deploy/` files on their own before any migration** (deployment plan, step 4): under the script now on the server, shipping both together stops the site.
+
+- **Migrations are a separate step before the container is replaced.** They run from the new image while the current site keeps serving; a failure aborts the deploy. `deploy/start.sh` only verifies the schema and creates it on an empty database.
+- **No migration without a successful backup.** The only exception is an empty database with `--first-install-without-backup`.
+- **`masar-app:previous` moves only after the new release is verified** (health, version, home page, schema). Status and history files, `deploy/deploy-status.sh`, `update.sh --dry-run`, and recovery of interrupted deploys.
+- **Demo seed is off when provisioning** and refused on a database with real rows, or in production without an explicit second flag.
+- **No default branch.** `update.sh` takes `BRANCH`, else the branch of `masar-update.service`, else refuses; the branch appears in the plan, log and status. A failed `git fetch` is recorded, and `--dry-run` writes no state.
+- **If scripts and migrations arrive together**, the next cycle first puts `masar-app:previous` back in service, then completes the deploy (mandatory backup, migrate, switch) if a backup repository is configured. Otherwise the site stays on the previous release and the status names the remedy.
+- `seed:demo` and `seed:demo-member` themselves refuse a database that has customers, unless `SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION=yes`.
+- **The old deploy script cannot come back to disk.** A branch head without `deploy/update-lib.sh` is refused even with `--force`, a rollback to an older release restores its image only, and `bootstrap.sh` refuses to run an old `update.sh`.
+- Restoring an older snapshot over production now applies its missing migrations before the site starts.
+
 ### Fixed (ENG-041)
 
 - **Price change vs. new order deadlock:** the admin catalog product lock is now `FOR NO KEY UPDATE`, so it no longer blocks the `order_items` foreign-key check and a concurrent price change and order both commit. No migration.

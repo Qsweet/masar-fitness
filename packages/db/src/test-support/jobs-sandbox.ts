@@ -24,7 +24,7 @@ export const systemd = join(dir, "systemd");
 const log = join(dir, "calls.log");
 
 const READ_ONLY =
-  /^(systemctl (show|list-timers|is-enabled|is-active|cat)( |$)|docker inspect |docker exec masar-app-1 test -f \/app\/\S+$)/;
+  /^(systemctl (show|list-timers|is-enabled|is-active|cat)( |$)|docker inspect |docker exec masar-app-1 (test -f \/app\/\S+|pnpm --silent --filter @masar\/db memberships:scheduled --count-due)$)/;
 
 const EXECUTABLE = 0o755;
 
@@ -72,7 +72,7 @@ export function resetSandbox(): void {
     `case "$1" in
   inspect) [ -n "\${NO_APP:-}" ] && exit 1
     case "$*" in *Health*) echo "true \${HEALTH:-healthy}" ;; *) echo true ;; esac ;;
-  exec) case "$*" in *"\${MISSING_SCRIPT:-nothing-missing}"*) exit 1 ;; esac ;;
+  exec) case "$*" in *"\${MISSING_SCRIPT:-nothing-missing}"*) exit 1 ;; *--count-due*) echo "\${DUE-0}" ;; esac ;;
 esac`,
   );
   stub(

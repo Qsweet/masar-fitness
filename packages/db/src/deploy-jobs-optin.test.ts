@@ -52,7 +52,8 @@ describe("مهمة اختيارية (optin)", () => {
     const result = run("install.sh", [], env, fixtureRepo());
     expect(result.status, result.output).toBe(0);
     expect(result.output).toContain(`systemctl disable --now ${OPTIONAL}.timer`);
-    expect(result.output).not.toContain("NOT enabled");
+    // مؤقت اختياري آخر في القائمة يطبع سطره هو، فيُفحص سطر هذه المهمة وحده
+    expect(result.output).not.toContain(`${OPTIONAL}.timer is copied but NOT enabled`);
     expect(result.changes.join("\n")).not.toContain(OPTIONAL);
   });
 

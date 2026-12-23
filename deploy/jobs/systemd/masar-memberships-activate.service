@@ -1,0 +1,10 @@
+[Unit]
+Description=Masar activate scheduled membership renewals that are due
+Documentation=file:///opt/masar/docs/OPERATIONS_JOBS.md
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app pnpm --filter @masar/db memberships:activate-scheduled
+TimeoutStartSec=10min

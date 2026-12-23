@@ -122,6 +122,10 @@ export const landingEn: LandingDictionary = {
     },
     currentMembership: "Current membership",
     daysRemaining: "{days} days remaining",
+    firstDay: "First day: {date}",
+    lastDay: "Last day: {date}",
+    pendingMembership:
+      "You have a registered membership that has not started yet. Its duration does not run down before it starts. Contact the club with any questions.",
     quickActions: {
       program: "Your training program",
       programSub: "Weekly workouts and active routines",

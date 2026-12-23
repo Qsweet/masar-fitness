@@ -2,12 +2,11 @@ import type { OrderDetail } from "@masar/db";
 import type { ReactNode } from "react";
 import { lookup, type AdminDictionary } from "@/i18n/admin";
 import { formatDateTime, formatPlainDay } from "@/i18n/admin/format";
-import { fill } from "@/i18n/fill";
-import { formatMonths } from "@/i18n/format";
 import { attemptMethodLabel, providerLabel } from "@/server/admin/sales/order-view";
 import { Cell, DataTable } from "../ui/data-table";
 import { Badge, Card, Facts, Ltr, type Tone } from "../ui/kit";
 import { Amount, PaymentMethod } from "./order-parts";
+import { membershipText } from "./membership-text";
 import styles from "./sales.module.css";
 
 type Sales = AdminDictionary["sales"];
@@ -86,14 +85,7 @@ export function OrderMembership({ detail, sales }: Pick<SectionProps, "detail" |
     return null;
   }
   const text = sales.orders.detail;
-  const day = (date: typeof membership.startsOn) =>
-    date === null ? text.membershipUnscheduled : formatPlainDay(date);
-  const months =
-    membership.bonusMonths === 0
-      ? formatMonths(membership.paidMonths, "ar")
-      : `${formatMonths(membership.paidMonths, "ar")} ${fill(text.bonus, {
-          bonus: formatMonths(membership.bonusMonths, "ar"),
-        })}`;
+  const { months, starts, ends } = membershipText(membership, sales);
   return (
     <Card title={text.membership}>
       <Facts
@@ -105,8 +97,8 @@ export function OrderMembership({ detail, sales }: Pick<SectionProps, "detail" |
             </Badge>,
           ],
           [text.membershipMonths, months],
-          [text.membershipStarts, day(membership.startsOn)],
-          [text.membershipEnds, day(membership.endsOn)],
+          [text.membershipStarts, starts],
+          [text.membershipEnds, ends],
         ]}
       />
     </Card>

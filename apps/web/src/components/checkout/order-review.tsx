@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
+import type { AnnualNotice } from "@/server/checkout/annual-notice";
 import type { ReviewView } from "./review-view";
 import { LineList, Totals } from "./totals";
 import summaryStyles from "./quote-summary.module.css";
@@ -17,6 +18,8 @@ interface OrderReviewProps {
   readonly payment?: ReactNode;
   /** معاينة الشراء: الطلب تجريبي، فلا خطوة دفع ولا رسالة برقمه إلى النادي. */
   readonly preview?: boolean;
+  /** مشتري باقة أقصر من سنة: مزايا السنوي تتوقف يوم الدفع. */
+  readonly annualNotice?: AnnualNotice | null;
 }
 
 function Buyer({ view, labels }: OrderReviewProps) {
@@ -165,11 +168,16 @@ export function OrderReview(props: OrderReviewProps) {
           <MemberQrPass
             code={`MASAR:${view.reference}`}
             memberName={view.customerName}
-            expiresOn={view.statusText}
+            note={view.statusText}
             isArabic={isArabic}
           />
         ) : null}
         <Buyer {...props} />
+        {props.annualNotice ? (
+          <p role="note" className={styles.panel} data-testid="annual-notice">
+            {labels.review.annualPerks[props.annualNotice]}
+          </p>
+        ) : null}
         {props.payment ?? <NextStep {...props} />}
       </div>
       <Lines {...props} />

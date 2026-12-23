@@ -1,0 +1,13 @@
+[Unit]
+Description=Run Masar scheduled membership activation every 15 minutes (proposed interval, owner to confirm)
+
+[Timer]
+# قيمة مقترحة تنتظر المالك. الحق لا يتوقف عليها (القراءة تشتق الحالة)، لكن بدء المدة يُكتب بيوم الدورة:
+# دورة بعد منتصف ليل الرياض (21:00 UTC) بدقائق تكتب يوم النهاية نفسه
+OnCalendar=*:4/15
+AccuracySec=5s
+RandomizedDelaySec=20s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

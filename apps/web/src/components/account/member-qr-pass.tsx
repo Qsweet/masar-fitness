@@ -6,14 +6,15 @@ import styles from "./member-portal.module.css";
 interface MemberQrPassProps {
   readonly code: string;
   readonly memberName: string;
-  readonly expiresOn: string;
+  /** سطر تحت الاسم: آخر يوم في الحساب، وحالة الطلب في صفحة الطلب. */
+  readonly note: string;
   readonly isArabic: boolean;
 }
 
 const QR_QUIET_ZONE = 2;
 
 /** بطاقة الدخول الرقمية بالـ QR للنادي (SVG متجه خالص عبر uqr بلا dangerouslySetInnerHTML). */
-export function MemberQrPass({ code, memberName, expiresOn, isArabic }: MemberQrPassProps) {
+export function MemberQrPass({ code, memberName, note, isArabic }: MemberQrPassProps) {
   const matrix = encode(code, { ecc: "M" });
   const total = matrix.size + QR_QUIET_ZONE * 2;
   const cells: { readonly x: number; readonly y: number }[] = [];
@@ -49,8 +50,8 @@ export function MemberQrPass({ code, memberName, expiresOn, isArabic }: MemberQr
           {isArabic ? "بطاقة الدخول السريع — QR Gate Pass" : "Club Entry Pass — QR"}
         </span>
         <strong className={styles.qrName}>{memberName}</strong>
-        <span className={styles.qrSub} dir="ltr">
-          {code} · {expiresOn}
+        <span className={styles.qrSub}>
+          <bdi dir="ltr">{code}</bdi> · {note}
         </span>
       </div>
     </div>

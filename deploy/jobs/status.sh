@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # حالة المؤقتات: آخر تشغيل والتالي ونتيجة آخر دورة. قراءة فقط.
+# والتجديدات العالقة إن كان مؤقت تفعيلها غير مفعّل: تُعدّ داخل الحاوية، قراءة فقط.
 # رمز الخروج 1 إن كان مؤقت مطلوب غير مفعّل أو متوقف، أو فشلت آخر دورة لأي مهمة مثبّتة، أو كانت صورة
-# الموقع العاملة لا تطابق تابي وتمارا.
+# الموقع العاملة لا تطابق تابي وتمارا، أو كان تجديد مدفوع عالقًا ومؤقت تفعيله غير مفعّل (أو تعذّر عدّها).
 # shellcheck source-path=SCRIPTDIR
 set -euo pipefail
 
@@ -42,6 +43,20 @@ check_script() {
   fi
 }
 
+# المؤقت اختياري، لكن تجديدًا مدفوعًا عالقًا ينتظر فعلًا من المالك، فيُعدّ مشكلة لا «optional»
+check_due_renewals() {
+  local due
+  due="$(docker exec "$APP_CONTAINER" pnpm --silent --filter @masar/db memberships:scheduled --count-due 2>/dev/null || true)"
+  if [[ ! "$due" =~ ^[0-9]+$ ]]; then
+    echo "  WARNING: cannot count due renewals (the app is not running, or its image is older than this job)"
+    problems=1
+  elif [ "$due" -gt 0 ]; then
+    echo "  WARNING: $due paid renewal(s) are due but NOT activated, and this timer is off."
+    echo "  See docs/OPERATIONS_JOBS.md, then: deploy/jobs/install.sh --with-membership-activation"
+    problems=1
+  fi
+}
+
 check_image
 for job in "${JOBS[@]}"; do
   IFS='|' read -r name _group mode script <<<"$job"
@@ -51,6 +66,9 @@ for job in "${JOBS[@]}"; do
   if [ "$(prop "$timer" LoadState)" != loaded ] || [ "$state" != active ]; then
     if [[ "$mode" == optin-* ]]; then
       echo "$name: not enabled (optional)"
+      if [ "$mode" = optin-membership-activation ]; then
+        check_due_renewals
+      fi
     else
       echo "$name: NOT RUNNING (timer $state)"
       problems=1

@@ -494,15 +494,15 @@ stateDiagram-v2
 
 ## 14. Renewal
 
-1. **Club:** a renewal is an ordinary new order. If the customer has a live membership at payment time, the new membership is created `scheduled` with no dates and reason `renewal_rule_undecided` (`membership-period.ts`, decision 35). The transition `scheduled -> active` is blocked by open policy `renewal_start` and **no code performs it** (EA-046): money is collected and the membership never becomes active by itself.
+1. **Club:** a renewal is an ordinary new order. If the customer has a live membership at payment time, the new membership is created `scheduled` with no dates and reason `renewal_rule_undecided` (`membership-period.ts`, decision 35). The transition `scheduled -> active` is blocked by open policy `renewal_start` and **no code performs it** (EA-046): money is collected and the membership never becomes active by itself. **Update 2026-12-23 (Decision 143, local only):** an `on_payment` renewal now starts on the payment day (club time), its end is extended by the days left on the previous membership, and the previous one is closed that day (`closed_on`). It stays `scheduled` only when the previous one is frozen or a provider reversal is open. Older stuck renewals count as active at read time (`membershipStanding`) and `memberships:activate-scheduled` gives them a full term from the day it runs. `on_first_visit` still has no activator.
 2. **Yalla Start:** the account card links to the offer when 14 or fewer days remain (`account.tsx:15,37,91`). A renewal is a new order and a new enrolment that starts immediately: the two periods overlap, remaining days are lost, and profile, measurements and progress do not carry over; the old session stays bound to the old order (EA-027).
 3. No automatic or recurring billing exists.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> scheduled: paid while another membership is live, or rule on_first_visit
-  [*] --> active: paid, rule on_payment, no live membership
-  scheduled --> active: BLOCKED (renewal_start undecided), no writer
+  [*] --> scheduled: rule on_first_visit, or previous frozen, or open reversal
+  [*] --> active: paid, rule on_payment (closes the current one, carries its days)
+  scheduled --> active: legacy stuck renewals, by memberships:activate-scheduled (Decision 143)
   active --> expired: derived at read time when today >= ends_on
 ```
 

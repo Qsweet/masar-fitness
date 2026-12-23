@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # قائمة المهام المجدولة التي يديرها deploy/jobs (يقرؤها install.sh وstatus.sh).
 # كل سطر: اسم الوحدة | مجلد وحداتها تحت deploy/ | auto أو optin-<خيار> | سكربت المهمة داخل صورة الموقع.
-# optin-<خيار>: تُنسخ وحدتها ولا يُفعَّل مؤقتها إلا بـ--with-<خيار> (docs/OPERATIONS_JOBS.md). لا مهمة كذلك اليوم.
+# optin-<خيار>: تُنسخ وحدتها ولا يُفعَّل مؤقتها إلا بـ--with-<خيار> (docs/OPERATIONS_JOBS.md).
 # السكربت المذكور دليل الصورة: providers.ts للمطابقة لأنه يغطي تابي وتمارا، وصورة 79f2c9e لا تحويه.
 # النسخ الاحتياطي (backup/install.sh) وتحديث الموقع (bootstrap.sh) لهما مثبّتاهما ولا يُمسّان هنا.
 # shellcheck disable=SC2034
@@ -17,4 +17,5 @@ JOBS=(
   "masar-tracking-purge|tracking/systemd|auto|packages/tracking/scripts/purge.ts"
   "masar-order-receipts|jobs/systemd|auto|apps/web/scripts/dispatch-order-receipts.ts"
   "masar-digital-delivery|jobs/systemd|auto|apps/web/scripts/dispatch-digital-delivery.ts"
+  "masar-memberships-activate|jobs/systemd|optin-membership-activation|packages/db/prisma/activate-scheduled-memberships.ts"
 )

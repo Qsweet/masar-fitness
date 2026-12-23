@@ -66,6 +66,16 @@ describe("OrderReview", () => {
     expect(html).not.toContain(labels.review.previewNotice);
   });
 
+  it.each(["current", "possible"] as const)("تنبيه مزايا السنوي (%s) يظهر قبل الدفع", (notice) => {
+    const view = toReviewView(ORDER, "ar", CONTACT_DEFAULT);
+    const props = { view, labels, payment: "PAY", annualNotice: notice };
+    const html = renderToStaticMarkup(createElement(OrderReview, props));
+    const text = labels.review.annualPerks[notice];
+    expect(html).toContain(text);
+    expect(html.indexOf(text)).toBeLessThan(html.indexOf("PAY"));
+    expect(render(false)).not.toContain(text);
+  });
+
   it("معاينة الشراء: الطلب تجريبي بلا رابط واتساب ولا خطوة دفع", () => {
     const html = render(true);
     expect(html).toContain(labels.review.previewNotice);

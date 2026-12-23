@@ -4,6 +4,7 @@ import { integrationsAuditAr } from "./integrations-ar";
 import { partnerAuditActionsAr, partnerAuditDetailsAr, partnerAuditReasonsAr } from "./partners-ar";
 import { sliderAuditActionsAr, sliderAuditDetailsAr } from "./media-ar";
 import {
+  membershipReasonsAr,
   salesAr,
   salesAuditActionsAr,
   salesAuditDetailsAr,
@@ -105,6 +106,7 @@ export const auditAr = {
     ...partnerAuditReasonsAr,
     ...salesAr.orders.cancel.reasons,
     ...salesErrorsAr,
+    ...membershipReasonsAr,
   },
   methods: {
     totp: "رمز التطبيق",

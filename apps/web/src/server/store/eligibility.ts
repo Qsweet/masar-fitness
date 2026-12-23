@@ -1,7 +1,7 @@
 import "server-only";
-import { activeDigitalEnrollmentWhere, type Db } from "@masar/db";
+import { activeDigitalEnrollmentWhere, loadMembershipStandings, type Db } from "@masar/db";
 
-const ANNUAL_MONTHS_MIN = 12;
+export const ANNUAL_MONTHS_MIN = 12;
 
 export interface MemberEligibilityFlags {
   readonly hasActiveClub: boolean;
@@ -16,19 +16,20 @@ export async function loadMemberEligibilityFlags(
   now: Date,
 ): Promise<MemberEligibilityFlags> {
   const active = activeDigitalEnrollmentWhere(now);
-  const [membership, enrollment] = await Promise.all([
-    db.membership.findFirst({
-      where: { customerId, status: "active", endsOn: { gte: now } },
-      select: { paidMonths: true },
-    }),
+  const [memberships, enrollment] = await Promise.all([
+    loadMembershipStandings(db, customerId, now),
     db.digitalEnrollment.findFirst({
       where: { ...active, order: { ...active.order, customerId } },
       select: { orderId: true },
     }),
   ]);
+  // بيانات قديمة قد تحمل ساريين متراكبين: أفضلهما يحكم، لا أسبقهما
+  const months = memberships
+    .filter(({ standing }) => standing.status === "active")
+    .map(({ record }) => record.paidMonths);
   return {
-    hasActiveClub: membership !== null,
+    hasActiveClub: months.length > 0,
     hasActiveAzm: enrollment !== null,
-    hasAnnualClub: membership !== null && membership.paidMonths >= ANNUAL_MONTHS_MIN,
+    hasAnnualClub: months.some((paid) => paid >= ANNUAL_MONTHS_MIN),
   };
 }

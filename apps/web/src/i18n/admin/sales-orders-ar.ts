@@ -102,6 +102,15 @@ export const salesOrdersAr = {
     membershipStarts: "يبدأ",
     membershipEnds: "ينتهي",
     membershipUnscheduled: "لم يُحدَّد بعد",
+    membershipActivationDue: "ساري، وتُثبَّت مدته عند التفعيل",
+    membershipHolds: {
+      first_visit: "ينتظر تسجيل أول زيارة",
+      queue: "ينتظر نهاية الاشتراك الذي قبله",
+      frozen: "للمراجعة: الاشتراك الذي قبله مجمَّد",
+      reversal: "للمراجعة: دفعة عكسها المزوّد",
+      refunded: "استُرد مبلغ طلبه",
+    },
+    carriedDays: "+ {days} يوم من السابق",
     attempts: "محاولات الدفع",
     attemptColumns: {
       started: "بدأت",

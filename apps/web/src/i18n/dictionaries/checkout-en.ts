@@ -92,6 +92,12 @@ export const checkoutEn: Dictionary["checkout"] = {
     previewNotice:
       "This is a test order on the preview version: it isn't paid and doesn't reach the club. To actually join, message us on WhatsApp.",
     startAgain: "Start a new order",
+    annualPerks: {
+      current:
+        "Your current membership is annual. Once you pay, the new membership starts on the payment day with your remaining days added, and the annual store perks stop that day.",
+      possible:
+        "If you have an active annual membership: once you pay, the new membership starts on the payment day with your remaining days added, and the annual store perks stop that day.",
+    },
   },
   errors: {
     "buyer.name_too_short": "Enter your name, at least two letters.",

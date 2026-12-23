@@ -177,7 +177,7 @@ interface PaidOrder {
 - الدفعة لا تُسجَّل مرتين: `UNIQUE(paid_provider, paid_provider_payment_id)`، ويُحوَّل خرقه إلى `payment.already_used`.
 - المبلغ والعملة: CHECK `orders_payment_matches` (`paid_amount_minor = total_minor` و`paid_currency = currency`) و`orders_payment_complete`.
 - `paid_*` لا تتغير بعد كتابتها، والطلب المنتهي أو الملغى أو المسترد نهائي، ولا عودة إلى `pending_payment` (trigger `orders_guard_update`).
-- لا اشتراك لطلب غير مدفوع (مفتاح أجنبي مركّب على `(order_id, order_paid_at)`)، ولا اشتراكان متراكبان لعميل واحد: قفل صف العميل يسلسل فحص الاشتراك الحي، والثاني `scheduled` بلا تواريخ.
+- لا اشتراك لطلب غير مدفوع (مفتاح أجنبي مركّب على `(order_id, order_paid_at)`)، ولا اشتراكان متراكبان لعميل واحد: قفل صف العميل يسلسل الفحص، والثاني يبدأ يوم دفعه بأيام الأول المتبقية ويُغلق الأول في المعاملة نفسها (القرار 143).
 
 ### شروط صلبة على المرحلة 4 قبل أي دفع حي
 

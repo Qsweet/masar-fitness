@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/server/db";
-import { activeDigitalEnrollmentWhere } from "@masar/db";
+import { activeDigitalEnrollmentWhere, countExpiringMemberships } from "@masar/db";
 
 const DAYS_RADAR = 14;
 const MS_PER_DAY = 86_400_000;
@@ -71,9 +71,7 @@ export async function loadEmpirePulse(
       where: activeEnrollment,
     }),
     db.digitalSupportCase.count({ where: { status: "open", enrollment: clubOfferFilter } }),
-    db.membership.count({
-      where: { clubId, status: "active", endsOn: { gte: now, lte: horizon } },
-    }),
+    countExpiringMemberships(db, clubId, now, DAYS_RADAR),
     // تجميد مفتوح: النهاية المخزَّنة لا تشمل رصيده، والفعلية تحتاج مقارنة عمودين لا يعبّر عنها هذا الشرط. فالعدد
     // تقريبي للمجمَّدين (14 يومًا كحد أقصى) ويصحّ عند إغلاق التجميد.
     db.digitalEnrollment.count({

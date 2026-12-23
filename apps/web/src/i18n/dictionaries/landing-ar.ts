@@ -129,6 +129,10 @@ export const landingAr = {
     },
     currentMembership: "عضويتك الحالية",
     daysRemaining: "{days} يوم متبقية",
+    firstDay: "أول يوم: {date}",
+    lastDay: "آخر يوم: {date}",
+    pendingMembership:
+      "لك اشتراك مسجَّل لم يبدأ بعد، ولا تنقص مدته قبل أن يبدأ. للاستفسار تواصل مع النادي.",
     quickActions: {
       program: "برنامجك التدريبي",
       programSub: "جدول التمارين الأسبوعي والخطط النشطة",

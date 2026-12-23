@@ -113,15 +113,15 @@ describe("markOrderPaid: التفعيل", () => {
     expect(membership).toMatchObject({ status: "scheduled", startsOn: null, endsOn: null });
   });
 
-  it("العميل ذو الاشتراك الحي يحصل على اشتراك مجدول لا متراكب", async () => {
-    unwrap(await pay(await newOrder()));
+  it("شراء ثانٍ يوم الشراء نفسه: يحل محل الأول بمدة الاثنين كاملة، ولا متراكب", async () => {
+    const first = unwrap(await pay(await newOrder()));
     const second = unwrap(await pay(await newOrder()));
-    const membership = await db.membership.findUniqueOrThrow({
-      where: { id: second.membershipId ?? "" },
-    });
-    expect(membership).toMatchObject({ status: "scheduled", startsOn: null });
-    const audit = await db.auditLog.findFirstOrThrow({ where: { entityId: membership.id } });
-    expect(audit.data).toMatchObject({ reason: "renewal_rule_undecided" });
+    const find = (id: string | null) =>
+      db.membership.findUniqueOrThrow({ where: { id: id ?? "" } });
+    const [closed, renewal] = [await find(first.membershipId), await find(second.membershipId)];
+    expect(closed).toMatchObject({ status: "expired", closedOn: renewal.startsOn });
+    expect(renewal).toMatchObject({ status: "active", startsOn: closed.startsOn });
+    expect(renewal.carriedDays).toBeGreaterThan(0);
   });
 
   it.each(["partially_refunded", "refunded"] as const)(

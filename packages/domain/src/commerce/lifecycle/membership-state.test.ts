@@ -14,9 +14,12 @@ import { plainDate } from "./plain-date";
 /** المتوقَّع لكل زوج: حالة تالية، أو سياسة حاجبة؛ وما سواهما انتقال غير صالح. */
 const EXPECTED: Record<string, MembershipStatus | `policy.undecided.${string}`> = {
   "scheduled/start_confirmed": "policy.undecided.renewal_start",
+  "scheduled/renewal_due": "active",
   "active/freeze": "policy.undecided.freeze_rules",
   "frozen/unfreeze": "policy.undecided.freeze_rules",
   "active/period_ended": "expired",
+  "active/renewed": "expired",
+  "scheduled/renewed": "expired",
   "scheduled/cancel": "policy.undecided.cancellation_rules",
   "active/cancel": "policy.undecided.cancellation_rules",
   "frozen/cancel": "policy.undecided.cancellation_rules",

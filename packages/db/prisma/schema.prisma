@@ -483,6 +483,12 @@ model Membership {
   status      MembershipStatus
   startsOn    DateTime?           @map("starts_on") @db.Date
   endsOn      DateTime?           @map("ends_on") @db.Date
+  /// أيام مرحَّلة من الاشتراك السابق، داخلة في ends_on (القرار 143)
+  carriedDays Int                 @default(0) @map("carried_days")
+  /// أُغلق السابق لأن تجديدًا حل محله: حدّ غير مشمول، وends_on الأصلي يبقى
+  closedOn    DateTime?           @map("closed_on") @db.Date
+  /// التجديد الذي حل محله؛ باسترداده تعود الأيام إلى صاحبها (تُشتق عند القراءة)
+  replacedById String?            @map("replaced_by_id") @db.Uuid
   cancelledAt DateTime?           @map("cancelled_at") @db.Timestamptz(3)
   createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -493,6 +499,8 @@ model Membership {
   orderItem OrderItem @relation(fields: [orderItemId, orderId, itemKind], references: [id, orderId, kind], onDelete: Restrict, onUpdate: Restrict)
   /// FK6: لا اشتراك إلا لطلب مدفوع
   paidOrder Order     @relation(fields: [orderId, orderPaidAt], references: [id, paidAt], onDelete: Restrict, onUpdate: Restrict)
+  replacedBy Membership?  @relation("MembershipReplacement", fields: [replacedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  replaces   Membership[] @relation("MembershipReplacement")
 
   @@index([customerId, status])
   @@index([clubId, status, createdAt])

@@ -18,14 +18,16 @@ const AUTO = [
   "masar-order-receipts",
   "masar-digital-delivery",
 ];
-const UNIT_FILES = AUTO.flatMap((n) => [`${n}.service`, `${n}.timer`]).sort();
+const MEMBERSHIPS = "masar-memberships-activate";
+const OPTIONAL = [MEMBERSHIPS];
+const UNIT_FILES = [...AUTO, ...OPTIONAL].flatMap((n) => [`${n}.service`, `${n}.timer`]).sort();
 const FOREIGN = ["masar-backup.timer", "masar-update.service", "other-app.timer"];
 
 beforeEach(resetSandbox);
 afterAll(removeSandbox);
 
 describe("مثبّت المهام المجدولة", () => {
-  it("يثبّت الوحدات ويفعّل المؤقتات كلها ومنها الإيصالات والتسليم الرقمي، وتكراره يعطي النتيجة نفسها", () => {
+  it("يثبّت الوحدات ويفعّل المؤقتات ومنها الإيصالات والتسليم الرقمي عدا الاختيارية، وتكراره يعطي النتيجة نفسها", () => {
     const first = run("install.sh");
     expect(first.status, first.output).toBe(0);
     expect(installed()).toEqual(UNIT_FILES);
@@ -38,6 +40,26 @@ describe("مثبّت المهام المجدولة", () => {
     expect(installed()).toEqual(UNIT_FILES);
     expect(second.changes).toEqual(first.changes);
     expect(second.calls.join("\n")).not.toMatch(/docker (compose|restart|stop|start|run)/);
+  });
+
+  it("تفعيل العضوية المجدولة يُفعَّل بطلبه الصريح فقط", () => {
+    const plain = run("install.sh");
+    expect(plain.output).toContain(
+      `${MEMBERSHIPS}.timer is copied but NOT enabled (use --with-membership-activation)`,
+    );
+    expect(plain.changes.join("\n")).not.toContain(MEMBERSHIPS);
+    const result = run("install.sh", ["--with-membership-activation"]);
+    expect(result.status, result.output).toBe(0);
+    expect(result.changes.at(-1)).toContain(` ${MEMBERSHIPS}.timer`);
+  });
+
+  it.each(OPTIONAL)("إعادة التثبيت بلا الخيار تقول إن %s ما زال يعمل ولا توقفه", (name) => {
+    const result = run("install.sh", [], { ALREADY_ON: `${name}.timer` });
+    expect(result.status, result.output).toBe(0);
+    expect(result.output).toContain(`${name}.timer is STILL RUNNING`);
+    expect(result.output).toContain(`systemctl disable --now ${name}.timer`);
+    expect(result.output).not.toContain(`${name}.timer is copied but NOT enabled`);
+    expect(result.changes.join("\n")).not.toContain(name);
   });
 
   it("حاوية بلا فحص صحة تُقبل بملاحظة", () => {
@@ -140,6 +162,7 @@ describe("مثبّت المهام المجدولة", () => {
     ["خيار مجهول", ["--now"], {}, "unknown argument"],
     ["خيار اختياري بلا مهمة", ["--with-digital-delivery"], {}, "unknown argument"],
     ["إزالة مع --force", ["--uninstall", "--force"], {}, "takes only --dry-run"],
+    ["إزالة مع خيار", ["--uninstall", "--with-membership-activation"], {}, "takes only --dry-run"],
     ["الموقع ما زال يقلع (ترحيل)", [], { HEALTH: "starting" }, "not healthy yet"],
     ["الموقع معطوب", [], { HEALTH: "unhealthy" }, "not healthy yet"],
     ["docker ليس في مساره", [], { MASAR_DOCKER_BIN: "/nonexistent/docker" }, "is missing"],
@@ -153,9 +176,10 @@ describe("مثبّت المهام المجدولة", () => {
 });
 
 describe("حالة المهام المجدولة", () => {
-  it("سليمة: خروج صفر", () => {
-    const result = run("status.sh");
+  it("سليمة: خروج صفر، والعالق لا يُعدّ ومؤقته يعمل لأن الدورة التالية تكتبه", () => {
+    const result = run("status.sh", [], { DUE: "3" });
     expect(result.status, result.output).toBe(0);
+    expect(result.calls.join("\n")).not.toContain("--count-due");
     expect(result.changes).toEqual([]);
   });
 
@@ -182,6 +206,24 @@ describe("حالة المهام المجدولة", () => {
     expect(stopped.output).toContain("masar-payments-reconcile: NOT RUNNING");
     const receipts = run("status.sh", [], { INACTIVE: "masar-order-receipts.timer" });
     expect(receipts.status).toBe(1);
+    for (const name of OPTIONAL) {
+      expect(run("status.sh", [], { INACTIVE: `${name}.timer` }).status).toBe(0);
+    }
+  });
+});
+
+describe("تجديدات عالقة ومؤقت التفعيل غير مفعّل", () => {
+  const off = { INACTIVE: `${MEMBERSHIPS}.timer` };
+
+  it.each([
+    ["عالق", { DUE: "3" }, "WARNING: 3 paid renewal(s) are due but NOT activated"],
+    ["تعذّر العدّ", { DUE: "" }, "WARNING: cannot count due renewals"],
+    ["صورة بلا الأمر", { MISSING_SCRIPT: "--count-due" }, "WARNING: cannot count due renewals"],
+  ])("%s: تحذير مميز وخروج 1 بلا أي تغيير", (_label, env, message) => {
+    const result = run("status.sh", [], { ...off, ...env });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(message);
+    expect(result.changes).toEqual([]);
   });
 });
 
@@ -190,7 +232,7 @@ describe("وحدات systemd", () => {
     const installer = readFileSync(join(ROOT, "deploy/jobs/install.sh"), "utf8");
     expect(installer).toContain("MASAR_DOCKER_BIN:-/usr/bin/docker");
     run("install.sh");
-    for (const name of AUTO) {
+    for (const name of [...AUTO, ...OPTIONAL]) {
       const service = readFileSync(join(systemd, `${name}.service`), "utf8");
       expect(service).toContain("ExecStart=/usr/bin/docker compose ");
     }
@@ -198,7 +240,7 @@ describe("وحدات systemd", () => {
 
   it("كل خدمة oneshot بمهلة، وكل مؤقت له أمر في package.json", () => {
     run("install.sh");
-    for (const name of AUTO) {
+    for (const name of [...AUTO, ...OPTIONAL]) {
       const service = readFileSync(join(systemd, `${name}.service`), "utf8");
       expect(service).toContain("Type=oneshot");
       expect(service).toMatch(/TimeoutStartSec=\d+min/);

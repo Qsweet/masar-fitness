@@ -4,7 +4,6 @@ export { findCustomerIdByPhone, getCustomerDetail, revealCustomerPhone } from ".
 export type {
   CustomerAssessmentView,
   CustomerDetail,
-  CustomerMembershipView,
   PhoneRevealTarget,
   RevealedPhone,
   RevealPhoneInput,
@@ -21,7 +20,7 @@ export type {
   OrderAttemptView,
   OrderDetail,
   OrderIncidentView,
-  OrderMembershipView,
   OrderPaymentView,
   OrderRefundView,
 } from "./order-detail";
+export type { AdminMembershipView } from "./membership-view";

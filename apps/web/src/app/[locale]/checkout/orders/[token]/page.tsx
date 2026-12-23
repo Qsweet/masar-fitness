@@ -14,6 +14,7 @@ import { PAY_NOTICE_PARAM, orderPath, parsePayNotice } from "@/config/payments";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { isLocale } from "@/i18n/locales";
 import { readAuthenticatedCustomer } from "@/server/account/session";
+import { annualPerksNotice } from "@/server/checkout/annual-notice";
 import { isCheckoutPreview, requireCheckout } from "@/server/checkout/flag";
 import { checkoutMetadata } from "@/server/checkout/metadata";
 import { getOrderView } from "@/server/checkout/order-view";
@@ -59,12 +60,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
   if (order === undefined) {
     notFound();
   }
-  const [{ dictionary, settings }, payment, purchase, walletBalanceMinor] = await Promise.all([
-    getSiteContent(locale),
-    getPaymentPanelState(order),
-    purchasePayload(order, locale),
-    resolveWalletBalanceForOrder(order.id, order.effectiveStatus === "pending_payment"),
-  ]);
+  const [{ dictionary, settings }, payment, purchase, walletBalanceMinor, annualNotice] =
+    await Promise.all([
+      getSiteContent(locale),
+      getPaymentPanelState(order),
+      purchasePayload(order, locale),
+      resolveWalletBalanceForOrder(order.id, order.effectiveStatus === "pending_payment"),
+      annualPerksNotice(order),
+    ]);
   const contact = settings["club.contact"];
   const review = toReviewView(order, locale, contact);
   const notice = parsePayNotice((await searchParams)[PAY_NOTICE_PARAM]);
@@ -99,6 +102,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         labels={dictionary.checkout}
         payment={paymentNode}
         preview={isCheckoutPreview()}
+        annualNotice={annualNotice}
       />
       {purchase === null ? null : (
         <PageEvent event="purchase" payload={purchase} onceKey={purchase.eventId} />

@@ -16,9 +16,11 @@ export type MembershipStatus = (typeof MEMBERSHIP_STATUSES)[number];
 
 export const MEMBERSHIP_EVENTS = [
   "start_confirmed",
+  "renewal_due",
   "freeze",
   "unfreeze",
   "period_ended",
+  "renewed",
   "cancel",
 ] as const;
 
@@ -30,13 +32,18 @@ const CANCELLABLE: readonly MembershipStatus[] = ["scheduled", "active", "frozen
 
 /**
  * جدول «آلات الحالة ← الاشتراك». الإنشاء نفسه تقرره `decideMembershipStart`.
- * لا انتقال للترقية، والتجميد والإلغاء وتأكيد البدء محجوبة حتى يحسمها المالك.
+ * لا انتقال للترقية، والتجميد والإلغاء وتأكيد البدء بيد موظف محجوبة حتى يحسمها المالك. `renewal_due`
+ * انتقال آلي: لم يبقَ قبل التجديد اشتراك حي (`membershipStanding`، القرار 143).
  */
 export const MEMBERSHIP_TRANSITIONS: readonly Transition<MembershipStatus, MembershipEvent>[] = [
   { from: "scheduled", event: "start_confirmed", to: "active", blockedBy: "renewal_start" },
+  { from: "scheduled", event: "renewal_due", to: "active" },
   { from: "active", event: "freeze", to: "frozen", blockedBy: "freeze_rules" },
   { from: "frozen", event: "unfreeze", to: "active", blockedBy: "freeze_rules" },
   { from: "active", event: "period_ended", to: "expired" },
+  // تجديد بدأ يوم دفعه وأخذ أيام هذا المتبقية (القرار 143)؛ والمجدول المقصود من بلغ تاريخ بدئه المكتوب
+  { from: "active", event: "renewed", to: "expired" },
+  { from: "scheduled", event: "renewed", to: "expired" },
   ...CANCELLABLE.map((from) => ({
     from,
     event: "cancel" as const,
@@ -53,7 +60,7 @@ export function nextMembershipStatus(
 }
 
 /**
- * الحالة كما يجب أن تُعرض: النشط يصير منتهيًا يوم `endsOn` لأنه حدّ غير مشمول.
+ * حالة الصف وحده (لحالة العميل استعمل `membershipStanding`): النشط يصير منتهيًا يوم `endsOn` لأنه حدّ غير مشمول.
  * لا كتابة للانتهاء في المرحلة 3، فالاشتقاق عند القراءة هو المرجع.
  */
 export function effectiveMembershipStatus(

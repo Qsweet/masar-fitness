@@ -6,6 +6,7 @@ export * from "./digital-fixtures";
 export * from "./payments-fixtures";
 export { assertTestDatabase, resetCommerceTables, truncateSalesState } from "./reset-database";
 export * from "./staff-fixtures";
+export * from "./legacy-renewal";
 export * from "./media-fixtures";
 export * from "./showcase-fixtures";
 export * from "./blog-fixtures";

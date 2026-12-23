@@ -58,11 +58,14 @@ vi.doMock("next/headers", () => ({
 
 const { startOnlinePayment } = await import("./purchase-actions");
 const { activate, enterAfterPayment, sendSignIn } = await import("./auth-actions");
+const { setPurchase } = await import("./auth");
 const { getPayments } = await import("../payments/runtime");
 
 beforeAll(async () => {
   await openProgram();
   vi.stubEnv("ONLINE_SALES_ENABLED", "yes");
+  vi.stubEnv("ONLINE_DATA_KEYS", "");
+  vi.stubEnv("ONLINE_DATA_KEY", "ab".repeat(32));
   vi.stubEnv("ONLINE_MAIL_URL", MAIL_URL);
   vi.stubEnv("ONLINE_MAIL_TOKEN", "mail-fixture");
   vi.stubEnv("PAYMENTS_MIN_PAYMENT_MINUTES", MIN_MINUTES);
@@ -139,7 +142,8 @@ describe("الدخول بعد الدفع", () => {
     host = "club.example";
     const member = await pendingMember();
     await payMember(member.orderId);
-    jar.set(PURCHASE, member.publicToken);
+    // كوكي مختوم كما يضعه الخادم بعد الشراء: الرمز الخام من رابط الطلب لا يفتح الحساب (EA-041)
+    await setPurchase(member.publicToken);
     const [address = "", proof = ""] = (await target(enterAfterPayment())).split("#");
     expect(address).toBe(`${YALLA}/online/activate`);
     expect(jar.has(SESSION)).toBe(false);
@@ -150,10 +154,21 @@ describe("الدخول بعد الدفع", () => {
     expect(jar.has(SESSION)).toBe(true);
   });
 
-  it("وعلى مضيف يلا ستارت يدخل مباشرة", async () => {
+  it("رمز الطلب الخام في الكوكي لا يدخل الحساب على أي مضيف", async () => {
     const member = await pendingMember();
     await payMember(member.orderId);
     jar.set(PURCHASE, member.publicToken);
+    expect(await target(enterAfterPayment())).toBe("/online/sign-in");
+    host = "club.example";
+    expect(await target(enterAfterPayment())).toBe("/online/sign-in");
+    expect(jar.has(SESSION)).toBe(false);
+  });
+
+  it("وعلى مضيف يلا ستارت يدخل مباشرة", async () => {
+    const member = await pendingMember();
+    await payMember(member.orderId);
+    // كوكي مختوم كما يضعه الخادم بعد الشراء: الرمز الخام من رابط الطلب لا يفتح الحساب (EA-041)
+    await setPurchase(member.publicToken);
     expect(await target(enterAfterPayment())).toBe("/online/today");
     expect(jar.has(SESSION)).toBe(true);
   });

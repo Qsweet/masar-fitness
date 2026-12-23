@@ -10,6 +10,7 @@ import {
   QuickActionTileBar,
   QuickStatsStrip,
 } from "./bento-dashboard-extras";
+import { HealthGateCard } from "./health-gate-card";
 import { HeroWelcomeBanner } from "./bento-hero";
 import { MetricsSplitRow } from "./bento-metrics";
 import type { Portal } from "./member";
@@ -243,6 +244,7 @@ function DashboardHeader({
 }
 export function BentoTodayDashboard(props: DashboardProps) {
   const { portal, nutrition, engagement, completed, started } = props;
+  const { clearance } = portal;
   const isF = nutrition.gender === "female";
   const displayName =
     /\S+/.exec(portal.enrollment.order.customerName)?.[0] ?? (isF ? "بطلة" : "بطل");
@@ -264,7 +266,11 @@ export function BentoTodayDashboard(props: DashboardProps) {
       <QuickActionTileBar />
       <div className={styles.bentoGrid}>
         <div className={styles.mainStack}>
-          <TodayProgramCard completed={completed} portal={portal} started={started} isF={isF} />
+          {clearance === "cleared" ? (
+            <TodayProgramCard completed={completed} portal={portal} started={started} isF={isF} />
+          ) : (
+            <HealthGateCard clearance={clearance} />
+          )}
           <MetricsSplitRow
             weights={props.weights}
             portal={portal}
@@ -273,15 +279,17 @@ export function BentoTodayDashboard(props: DashboardProps) {
             totalSessions={totalSessions}
             pct={pct}
           />
-          <JourneyAndNutritionRow
-            hasScan={hasScan}
-            completed={completed}
-            totalSessions={totalSessions}
-            proteinGrams={engagement.hydration.proteinGrams}
-            proteinTarget={nutrition.proteinGrams}
-            waterCups={engagement.hydration.waterCups}
-            waterTarget={nutrition.waterCups}
-          />
+          {clearance === "cleared" && (
+            <JourneyAndNutritionRow
+              hasScan={hasScan}
+              completed={completed}
+              totalSessions={totalSessions}
+              proteinGrams={engagement.hydration.proteinGrams}
+              proteinTarget={nutrition.proteinGrams}
+              waterCups={engagement.hydration.waterCups}
+              waterTarget={nutrition.waterCups}
+            />
+          )}
         </div>
         <MemberServices />
         <BentoChatPanel memberName={displayName} cases={engagement.cases} />

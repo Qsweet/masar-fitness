@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { questions, type Answers } from "@/features/online/model";
+import { logger } from "../logger";
 import { reveal } from "./vault";
 
 const answersSchema = z.partialRecord(
@@ -113,6 +114,8 @@ function openProfile(orderId: string, profile: unknown): unknown {
   try {
     return reveal(profile, `profile:${orderId}`);
   } catch {
+    // المعرّف وحده: لا نص الخطأ ولا أي جزء من الملف. قد يعني مفتاحًا ناقصًا على الخادم.
+    logger.error("online.profile_unreadable", { orderId });
     return undefined;
   }
 }

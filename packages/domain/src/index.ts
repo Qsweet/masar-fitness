@@ -98,6 +98,12 @@ export {
   type OnlineGoalId,
 } from "./online/profile";
 export {
+  resolveHealthClearance,
+  type HealthClearance,
+  type HealthScreeningFacts,
+  type ScreeningAnswer,
+} from "./online/health-screening";
+export {
   canOpenDigitalProgram,
   decideDigitalFreezeStart,
   DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES,
@@ -133,6 +139,7 @@ export {
   type ConciergeMiss,
   type ConciergeRequest,
   type ConciergeResult,
+  type ConciergeScope,
 } from "./online/smart-concierge";
 export {
   analyzeBodyAssessment,

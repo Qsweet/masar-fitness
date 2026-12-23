@@ -26,8 +26,8 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 
 | Task ID | Title                                                            | Priority | Phase | Project | Area           | Status      | Owner | Deployed |
 | ------- | ---------------------------------------------------------------- | -------- | ----- | ------- | -------------- | ----------- | ----- | -------- |
-| EA-004  | Pregnancy and breastfeeding not screened                         | P0       | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
-| EA-005  | Training safety gate can be bypassed                             | P0       | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
+| EA-004  | Pregnancy and breastfeeding not screened                         | P0       | 1     | Y       | Product safety | IN PROGRESS | Y     | no       |
+| EA-005  | Training safety gate can be bypassed                             | P0       | 1     | Y       | Product safety | IN REVIEW   | Y     | no       |
 | EA-006  | Yalla Start freeze does not freeze                               | P0       | 1     | Y       | Membership     | IN PROGRESS | N     | no       |
 | ENG-002 | Build the correct Yalla Start freeze                             | P0       | 1     | Y       | Membership     | IN PROGRESS | N     | no       |
 | ENG-003 | List past freezers for the owner, read-only                      | P0       | 1     | Y       | Membership     | IN PROGRESS | Y     | no       |
@@ -37,7 +37,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 | ENG-007 | Verify payment providers in sandbox                              | P0       | 6     | M/Y     | Payments       | BLOCKED     | Y     | no       |
 | EA-022  | Nutrition targets use default weight, age, goal                  | P1       | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
 | EA-023  | Invented meal calories and protein                               | P1       | 1     | Y       | Product safety | READY       | N     | no       |
-| EA-024  | Assistant ignores allergy and pregnancy                          | P1       | 1     | Y       | Product safety | READY       | Y     | no       |
+| EA-024  | Assistant ignores allergy and pregnancy                          | P1       | 1     | Y       | Product safety | IN REVIEW   | Y     | no       |
 | EA-027  | Renewal loses history and remaining days                         | P1       | 1     | Y       | Membership     | BLOCKED     | Y     | no       |
 | EA-029  | Unproven marketing claims and synthetic content                  | P1       | 1     | Y       | Marketing      | BLOCKED     | Y     | no       |
 | EA-030  | Formulas without bounds; camera pulse advice                     | P1       | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
@@ -75,7 +75,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 | EA-009  | Partner portal PIN and session                                   | P1       | 7     | S       | Security       | IN PROGRESS | N     | no       |
 | EA-010  | Outbound links to a domain not owned                             | P1       | 7     | S       | Security       | DONE        | Y     | no       |
 | EA-011  | Shared discount codes sent to every visitor                      | P1       | 7     | S       | Security       | DONE        | N     | no       |
-| EA-028  | Health data without consent or deletion path                     | P1       | 7     | Y       | Privacy        | BLOCKED     | Y     | no       |
+| EA-028  | Health data without consent or deletion path                     | P1       | 7     | Y       | Privacy        | IN PROGRESS | Y     | no       |
 | ENG-009 | Self-host camera models and WASM                                 | P1       | 7     | Y       | Security       | READY       | N     | no       |
 | ENG-019 | ASVS 5.0 L2 checklist, including file uploads                    | P1       | 7     | S       | Security       | READY       | N     | no       |
 | EA-037  | Renewal hidden on wide screens                                   | P1       | 8     | Y       | Frontend       | READY       | N     | no       |
@@ -121,7 +121,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 | ENG-008 | Receipt is club-branded for Yalla Start orders                   | P2       | 6     | Y       | Payments       | DONE        | N     | no       |
 | ENG-037 | Two delivery connectors are dead configuration                   | P2       | 6     | Y       | Payments       | BLOCKED     | Y     | no       |
 | EA-041  | Order token is a lasting health-account credential               | P2       | 7     | Y       | Privacy        | READY       | N     | no       |
-| EA-042  | Sales role reads health data, no read audit                      | P2       | 7     | Y       | Privacy        | BLOCKED     | Y     | no       |
+| EA-042  | Sales role reads health data, no read audit                      | P2       | 7     | Y       | Privacy        | IN PROGRESS | Y     | no       |
 | EA-043  | Account existence revealed by OTP request                        | P2       | 7     | M       | Security       | READY       | N     | no       |
 | EA-044  | Client address and body size in webhooks                         | P2       | 7     | S       | Security       | READY       | N     | no       |
 | EA-052  | CSP and Permissions-Policy tied to first load                    | P2       | 7     | S       | Security       | BACKLOG     | N     | no       |
@@ -180,6 +180,11 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 | ------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | EA-002 | IN PROGRESS | Lower priority since Decision 141: activation at `authorised` accepted; rely on account auto-capture, verify in Sandbox and on the first live orders that orders reach `fully_captured`; signature algorithm check |
 | EA-003 | IN REVIEW   | Built through the engine and tested locally; independent review, sandbox proof, timers (EA-017)                                                                                                                    |
+| EA-004 | IN PROGRESS | Built, tested locally and independently reviewed (Decision 142). Open until the owner approves the wording and the open decisions listed there; marketing copy still promises adapted sessions                     |
+| EA-005 | IN REVIEW   | Built, tested locally and independently reviewed (Decision 142); not deployed. Documented specialist clearance is EA-060                                                                                           |
+| EA-024 | IN REVIEW   | Built, tested locally and independently reviewed (Decision 142); not deployed                                                                                                                                      |
+| EA-028 | IN PROGRESS | Local report cleared on sign-out and deletion. Consent before saving scans, privacy text and retention need the owner and counsel                                                                                  |
+| EA-042 | IN PROGRESS | Pregnancy stage hidden from read-only staff. Separate health permission and read audit need the owner                                                                                                              |
 | EA-006 | IN PROGRESS | Correct freeze built and tested locally (ENG-002). Open until independent review and deployment; past freezers are ENG-003                                                                                         |
 | EA-007 | IN PROGRESS | Database proof for the second flag (EA-096); server values check by owner                                                                                                                                          |
 | EA-008 | IN PROGRESS | Per-address limit, daily cap, counter across re-issued codes                                                                                                                                                       |

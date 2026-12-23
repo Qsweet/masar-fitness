@@ -8,6 +8,7 @@ import { getDb } from "../db";
 import { requireEnrollment, requireMember } from "./auth";
 import { reveal } from "./vault";
 
+import { readHealthGate } from "./health-gate";
 import { readMemberProfile, type ExtendedProfileMeta } from "./profile-reader";
 export * from "./profile-reader";
 
@@ -52,6 +53,7 @@ async function loadPortal(enrollment: Awaited<ReturnType<typeof requireMember>>)
     active,
     answers,
     meta,
+    ...readHealthGate(enrollment),
   };
 }
 

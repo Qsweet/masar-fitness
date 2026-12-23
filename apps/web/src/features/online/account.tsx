@@ -10,8 +10,10 @@ import { AccountAfterSales } from "./account-after-sales";
 import { AccountProfileEditor } from "./account-profile-editor";
 import styles from "./account-luxury.module.css";
 import { Card } from "./frame";
-import { SupportLink, type Portal } from "./member";
+import { ClearLocalHealthForm } from "./local-health-data";
+import type { Portal } from "./member";
 import { sanitizeProgramName } from "./online-display";
+import { SupportLink } from "./support-link";
 
 const MS_PER_DAY = 86_400_000;
 const RENEW_URGENT_DAYS = 14;
@@ -143,9 +145,9 @@ function SurveyCard() {
         <Link className="mo-secondary" href="/online/survey">
           {t.edit}
         </Link>
-        <form action={signOut}>
+        <ClearLocalHealthForm action={signOut}>
           <button className="mo-secondary">{t.signOut}</button>
-        </form>
+        </ClearLocalHealthForm>
       </div>
       <details className="mo-terms">
         <summary>{t.deleteProfile}</summary>
@@ -153,13 +155,13 @@ function SurveyCard() {
           تنبيه: سيؤدي هذا الإجراء إلى حذف إجابات الاستبيان وسجل القياسات والتمارين والجاهزية
           والترطيب وطلبات المدرب نهائيًا ولا يمكن التراجع عنه.
         </p>
-        <form className="mo-form" action={eraseProfile}>
+        <ClearLocalHealthForm className="mo-form" action={eraseProfile}>
           <label className="mo-tick">
             <input type="checkbox" name="confirm" value={t.deleteProfile} required />
             {t.deleteProfile}
           </label>
           <button className="mo-secondary">{t.deleteProfile}</button>
-        </form>
+        </ClearLocalHealthForm>
       </details>
     </Card>
   );

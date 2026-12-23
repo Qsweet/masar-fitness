@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { Activation } from "@/features/online/activation";
 import { Card, Notice, OnlineFrame } from "@/features/online/frame";
+import { HealthGateCard } from "@/features/online/health-gate-card";
 import { Account } from "@/features/online/account";
 import { OnlineScanHub } from "@/features/online/online-scan-hub";
 import { Today, Workout } from "@/features/online/member";
@@ -99,9 +100,10 @@ async function renderCoreMemberScreen(
     );
   }
   if (screen === "workout") {
-    const loggedSets = portal.active
-      ? await readSessionSets(portal.enrollment.orderId, portal.active.key)
-      : [];
+    const loggedSets =
+      portal.active && portal.clearance === "cleared"
+        ? await readSessionSets(portal.enrollment.orderId, portal.active.key)
+        : [];
     return <Workout portal={portal} loggedSets={loggedSets} />;
   }
   if (screen === "plan") {
@@ -119,6 +121,7 @@ async function memberView(screen: string, preview: boolean, alternate: boolean) 
   }
   const portal = await readPortal();
   if (screen === "scan") {
+    if (portal.clearance !== "cleared") return <HealthGateCard clearance={portal.clearance} />;
     return (
       <OnlineScanHub
         gender={portal.meta.gender ?? "male"}

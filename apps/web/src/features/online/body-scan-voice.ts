@@ -166,6 +166,14 @@ export function saveBodyAssessmentLocally(report: BodyAssessmentReport): void {
   }
 }
 
+export function clearSavedBodyAssessment(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // التخزين غير متاح: لا شيء محفوظ
+  }
+}
+
 export function loadSavedBodyAssessment(): BodyAssessmentReport | null {
   if (typeof window === "undefined") return null;
   try {

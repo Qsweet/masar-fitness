@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { patchAccountMeta, patchEnrollmentMeta } from "./profile-writer";
+import { patchAccountMeta, patchMealsMeta, patchTrainingMeta } from "./profile-writer";
 import { savedRppgScanSchema, type SavedRppgScan } from "./profile-reader";
 
 const MAX_SHOPPING = 60;
@@ -26,7 +26,7 @@ function readFormStr(fd: FormData, key: string): string {
 export async function saveRppgScanAction(input: SavedRppgScan): Promise<{ saved: boolean }> {
   const parsed = savedRppgScanSchema.safeParse(input);
   if (!parsed.success) return { saved: false };
-  const ok = await patchEnrollmentMeta((existing) => ({
+  const ok = await patchTrainingMeta((existing) => ({
     ...existing,
     lastRppgScan: parsed.data,
   }));
@@ -42,7 +42,7 @@ export async function syncShoppingCheckedAction(
 ): Promise<{ saved: boolean }> {
   const parsed = shoppingArraySchema.safeParse(items);
   if (!parsed.success) return { saved: false };
-  const ok = await patchEnrollmentMeta((existing) => ({
+  const ok = await patchMealsMeta((existing) => ({
     ...existing,
     shoppingChecked: parsed.data,
   }));

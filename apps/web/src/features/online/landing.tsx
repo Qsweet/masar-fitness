@@ -23,7 +23,8 @@ import {
 } from "./landing-v6-sections";
 import styles from "./landing-v6.module.css";
 
-export interface ProgramLandingProps extends LandingOfferProps {
+/** مكوّن عميل في صفحة عامة: كل ما يمر هنا يصل إلى الزائر، فلا جلسات ولا محتوى مدفوع. */
+export interface ProgramLandingProps extends Omit<LandingOfferProps, "sessions"> {
   questionsTitle: string;
   initialGender?: OnlineGender;
   catalogTiers: readonly LandingTierOffer[];

@@ -1,4 +1,4 @@
-import { surveyText } from "@/i18n/dictionaries/online-ar";
+import { surveyOptionLabel, surveyText } from "@/i18n/dictionaries/online-ar";
 import { surveyFlowCopy } from "@/i18n/dictionaries/survey-flow-ar";
 import type { FoodOption } from "./food-catalog";
 import { FoodPicker, type FoodPickerCopy } from "./food-picker";
@@ -37,7 +37,9 @@ function ChoiceAnswers({ question, answer }: Omit<SurveyFieldProps, "food">) {
             defaultChecked={Array.isArray(answer) ? answer.includes(option) : option === answer}
             required={!multiple}
           />
-          <span>{question === "cooking" ? `${option} دقيقة` : option}</span>
+          <span>
+            {question === "cooking" ? `${option} دقيقة` : surveyOptionLabel(question, option)}
+          </span>
         </label>
       ))}
     </div>

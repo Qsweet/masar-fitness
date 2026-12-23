@@ -1,3 +1,11 @@
+import {
+  PREGNANCY_ANSWERS,
+  pregnancyQuestion,
+  SEX_ANSWERS,
+  sexQuestion,
+  type PregnancyAnswer,
+  type SexAnswer,
+} from "./health-screening-ar";
 import { onlineBrand } from "./online-brand-ar";
 
 export const online = {
@@ -125,4 +133,14 @@ export const surveyText = {
   equipment: ["وش الأدوات المتوفرة؟", ["بدون أدوات", "حصيرة", "أوزان منزلية"]],
   experience: ["كيف تصف خبرتك بالتمرين؟", ["مبتدئ", "متوسط", "متقدم"]],
   safety: ["هل توجد إصابة أو تعليمات مختص تؤثر على تمرينك؟", ["لا", "نعم", "أفضل عدم الإجابة"]],
+  // في آخر القائمة عمدًا: روابط الأسئلة الرقمية القديمة تتبع ترتيبها.
+  sex: [sexQuestion, Object.keys(SEX_ANSWERS) as SexAnswer[]],
+  pregnancy: [pregnancyQuestion, Object.keys(PREGNANCY_ANSWERS) as PregnancyAnswer[]],
 } as const;
+
+/** نص الخيار المعروض. الأسئلة التي تحفظ مفتاحًا تُترجم هنا، وغيرها يحفظ نصه. */
+export function surveyOptionLabel(question: keyof typeof surveyText, option: string): string {
+  const labels: Readonly<Record<string, string>> =
+    question === "sex" ? SEX_ANSWERS : question === "pregnancy" ? PREGNANCY_ANSWERS : {};
+  return labels[option] ?? option;
+}

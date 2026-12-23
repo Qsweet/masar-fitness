@@ -1,21 +1,23 @@
+import type { FemaleStage } from "@masar/domain";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { online as t, surveyText } from "@/i18n/dictionaries/online-ar";
+import { online as t, surveyOptionLabel, surveyText } from "@/i18n/dictionaries/online-ar";
 import { surveyFlowCopy as copy } from "@/i18n/dictionaries/survey-flow-ar";
 import { requireEnrollment } from "@/server/online/auth";
-import { hasSurveyConsent, readAnswers } from "@/server/online/portal";
+import { hasSurveyConsent, readMemberProfile } from "@/server/online/portal";
 import { applyAnswers } from "@/server/online/portal-actions";
 import { saveSurveyStage } from "@/server/online/survey-actions";
 import { getSurveyFoodCatalog } from "@/server/online/survey-content";
 import type { FoodOption } from "./food-catalog";
-import type { Answers } from "./model";
+import type { Answers, QuestionKey } from "./model";
 import { SurveyField } from "./survey-fields";
 import {
   resolveSurveyStage,
   resumeSurveyStage,
   stageAllowed,
   stageComplete,
+  stageFields,
   surveyStageHref,
   surveyStages,
   type SurveyStage,
@@ -30,22 +32,24 @@ export async function Survey({
   fromReview: boolean;
 }) {
   const enrollment = await requireEnrollment();
-  const answers = readAnswers(enrollment.orderId, enrollment.profile);
-  const resume = resumeSurveyStage(answers);
+  const { answers, meta } = readMemberProfile(enrollment.orderId, enrollment.profile);
+  const { femaleStage } = meta;
+  const resume = resumeSurveyStage(answers, femaleStage);
   const revision = enrollment.profileRevision;
   if (step === undefined) redirect(surveyStageHref(resume));
   if (step === "review") {
     if (resume !== undefined) redirect(surveyStageHref(resume));
-    return <SurveyReview answers={answers} revision={revision} />;
+    return <SurveyReview answers={answers} femaleStage={femaleStage} revision={revision} />;
   }
 
   const stage = resolveSurveyStage(step);
-  if (!stage || !stageAllowed(stage, answers)) redirect(surveyStageHref(resume));
+  if (!stage || !stageAllowed(stage, answers, femaleStage)) redirect(surveyStageHref(resume));
   if (step !== stage.id) redirect(surveyStageHref(stage, fromReview));
   return (
     <SurveyStagePage
       stage={stage}
       answers={answers}
+      femaleStage={femaleStage}
       revision={revision}
       askConsent={!hasSurveyConsent(answers)}
       fromReview={fromReview && resume === undefined}
@@ -54,8 +58,13 @@ export async function Survey({
   );
 }
 
-function SurveyProgress({ stage, answers }: { stage?: SurveyStage; answers: Answers }) {
-  const complete = surveyStages.filter((node) => stageComplete(node, answers)).length;
+interface MemberAnswers {
+  readonly answers: Answers;
+  readonly femaleStage: FemaleStage | undefined;
+}
+
+function SurveyProgress({ stage, answers, femaleStage }: MemberAnswers & { stage?: SurveyStage }) {
+  const complete = surveyStages.filter((node) => stageComplete(node, answers, femaleStage)).length;
   const index = stage === undefined ? surveyStages.length : surveyStages.indexOf(stage) + 1;
   return (
     <section className="ys-progress" aria-label={copy.progress}>
@@ -74,7 +83,11 @@ function SurveyProgress({ stage, answers }: { stage?: SurveyStage; answers: Answ
             key={node.id}
             aria-current={node === stage ? "step" : undefined}
             data-state={
-              node === stage ? "current" : stageComplete(node, answers) ? "done" : "pending"
+              node === stage
+                ? "current"
+                : stageComplete(node, answers, femaleStage)
+                  ? "done"
+                  : "pending"
             }
           >
             {copy.stageCopy[node.id].short}
@@ -107,16 +120,16 @@ function SurveyAside({ foodStage }: { foodStage: boolean }) {
   );
 }
 
-interface StagePageProps {
+interface StagePageProps extends MemberAnswers {
   readonly stage: SurveyStage;
-  readonly answers: Answers;
   readonly revision: number;
   readonly askConsent: boolean;
   readonly fromReview: boolean;
   readonly food: readonly FoodOption[];
 }
 
-function StageForm({ stage, answers, revision, askConsent, fromReview, food }: StagePageProps) {
+function StageForm(props: StagePageProps) {
+  const { stage, answers, femaleStage, revision, askConsent, fromReview, food } = props;
   const index = surveyStages.indexOf(stage);
   const previous = surveyStages[index - 1];
   const last = stage === surveyStages.at(-1);
@@ -126,7 +139,7 @@ function StageForm({ stage, answers, revision, askConsent, fromReview, food }: S
       <input type="hidden" name="revision" value={revision} />
       {fromReview && <input type="hidden" name="return" value="review" />}
       <div className="ys-field-grid">
-        {stage.fields.map((question) => (
+        {stageFields(stage, answers, femaleStage).map((question) => (
           <SurveyField key={question} question={question} answer={answers[question]} food={food} />
         ))}
       </div>
@@ -158,7 +171,7 @@ function StageForm({ stage, answers, revision, askConsent, fromReview, food }: S
 }
 
 function SurveyStagePage(props: StagePageProps) {
-  const { stage, answers } = props;
+  const { stage, answers, femaleStage } = props;
   const current = copy.stageCopy[stage.id];
   const foodStage = stage.id === "favorites" || stage.id === "exclude";
   return (
@@ -168,7 +181,7 @@ function SurveyStagePage(props: StagePageProps) {
         <h1>{current.title}</h1>
         <p>{current.description}</p>
       </header>
-      <SurveyProgress stage={stage} answers={answers} />
+      <SurveyProgress stage={stage} answers={answers} femaleStage={femaleStage} />
       <div className="ys-survey-layout">
         <StageForm {...props} />
         <SurveyAside foodStage={foodStage} />
@@ -177,7 +190,14 @@ function SurveyStagePage(props: StagePageProps) {
   );
 }
 
-function ReviewStage({ stage, answers }: { stage: SurveyStage; answers: Answers }) {
+function answerText(question: QuestionKey, answers: Answers): string {
+  return [answers[question] ?? []]
+    .flat()
+    .map((option) => surveyOptionLabel(question, option))
+    .join("، ");
+}
+
+function ReviewStage({ stage, answers, femaleStage }: MemberAnswers & { stage: SurveyStage }) {
   return (
     <section className="ys-review-card" aria-label={copy.stageCopy[stage.id].short}>
       <div className="ys-review-title">
@@ -191,10 +211,10 @@ function ReviewStage({ stage, answers }: { stage: SurveyStage; answers: Answers 
         </Link>
       </div>
       <dl>
-        {stage.fields.map((question) => (
+        {stageFields(stage, answers, femaleStage).map((question) => (
           <div key={question}>
             <dt>{surveyText[question][0]}</dt>
-            <dd>{[answers[question]].flat().filter(Boolean).join("، ") || copy.none}</dd>
+            <dd>{answerText(question, answers) || copy.none}</dd>
           </div>
         ))}
       </dl>
@@ -202,7 +222,7 @@ function ReviewStage({ stage, answers }: { stage: SurveyStage; answers: Answers 
   );
 }
 
-function SurveyReview({ answers, revision }: { answers: Answers; revision: number }) {
+function SurveyReview({ answers, femaleStage, revision }: MemberAnswers & { revision: number }) {
   return (
     <div className="ys-survey">
       <header className="ys-survey-header">
@@ -210,10 +230,10 @@ function SurveyReview({ answers, revision }: { answers: Answers; revision: numbe
         <h1>{t.review}</h1>
         <p>{copy.reviewIntro}</p>
       </header>
-      <SurveyProgress answers={answers} />
+      <SurveyProgress answers={answers} femaleStage={femaleStage} />
       <div className="ys-review-grid">
         {surveyStages.map((stage) => (
-          <ReviewStage key={stage.id} stage={stage} answers={answers} />
+          <ReviewStage key={stage.id} stage={stage} answers={answers} femaleStage={femaleStage} />
         ))}
       </div>
       <form action={applyAnswers} className="ys-save-row ys-review-save">

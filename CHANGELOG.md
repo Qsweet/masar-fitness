@@ -20,6 +20,8 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 - **Tabby/Tamara Inside the Payment Engine (EA-003, EA-095, Decision 139, migration `20261225090000_payment_attempt_resume_url`):** Every instalment session is a `payment_attempts` row and uses the same settlement, reconciliation, return-page sync and expiry protection as Moyasar. An open session blocks wallet and card payment of the same order with a visible notice, and the primary button resumes that session. Attempts that stay unreadable one hour past their deadline open a `stuck_pending` incident (Moyasar included). Optional Tabby webhook header authentication (`TABBY_WEBHOOK_HEADER_NAME`, `TABBY_WEBHOOK_HEADER_VALUE`). Starting a session now requires `PAYMENTS_MIN_PAYMENT_MINUTES`. Tamara capture is not implemented (EA-002), and no sandbox was used.
 - **Customer Email at Club Checkout (Decision 141, migration `20261225100000_order_customer_email`):** The club checkout form now requires an email address. It is stored on the order (`orders.customer_email`, nullable for existing rows) and sent to Tabby and Tamara. Orders without an email can still be paid.
 - **Instalment Payload Fields (EA-002, EA-003):** Tabby now receives `buyer_history.registered_since`; Tamara receives `shipping_amount`, `tax_amount`, `platform` and `is_mobile`. Tabby `shipping_address` and Tamara `risk_assessment` are still missing.
+
+- **Health Screening Gate (EA-004, EA-005, Decision 142):** Yalla Start training, plan, workout logging and camera scans now require a completed health screening with no unresolved risk, enforced on the server. "Prefer not to answer", missing answers and a deleted profile all block. Everyone answers a sex question that is independent of the visual identity, and members who answer female get a pregnancy/postpartum question; both live inside the encrypted profile, so every existing member is asked once. Wording awaits owner approval. No migration.
 - **Legacy Freeze Report (`pnpm online:legacy-freezes`):** Read-only owner command listing order reference, days, date and status of freezes requested under the old code.
 
 ### Fixed
@@ -30,6 +32,10 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 - **Receipt Brand and Link (ENG-008):** Yalla Start receipts use the Yalla Start name and link to its sign-in page.
 - **Duplicate Receipt (EA-106, partial):** An advisory database lock stops concurrent sends. A duplicate is still possible when the gateway accepts a message but answers after the 5 s timeout, or when recording the send fails. Retry is not guaranteed; a lost receipt is only a server log line (ENG-040).
 
+- **Paid Session Content on the Public Page:** `/online` no longer sends session blocks and coaching details to the browser.
+- **Instant Assistant Ignored Safety Answers (EA-024):** It no longer suggests exercises to uncleared members, or foods when an allergy, intolerance or unknown exclusion is recorded.
+- **Body Scan Report Left in the Browser (part of EA-028):** The locally stored report is cleared on sign-out and profile deletion.
+- **Pregnancy Stage in Admin Scans (part of EA-042):** Shown only to staff who can write reviews.
 - **Wallet Debit Without Settlement (`server/wallet/pay-order.ts`, EA-001):** Paying an order from the wallet now locks the order first and rolls the debit back when settlement is refused; previously the debit was committed while the order stayed unpaid.
 - **Wallet vs. Live Gateway Attempt (`server/wallet/pay-order.ts`, EA-013):** Wallet payment is refused while the order has a live `payment_attempts` row. Tabby/Tamara sessions are covered since they became attempts (EA-095).
 - **Wallet Top-up Ledger Result (`server/payments/wallet-topup-settlement.ts`, EA-015):** A top-up is no longer marked settled when the ledger credit is refused; it stays `pending` and logs `wallet.topup_ledger_error`.

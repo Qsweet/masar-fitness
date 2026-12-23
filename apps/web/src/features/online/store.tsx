@@ -70,7 +70,6 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
       name={sanitizeProgramName(offer.version.product.nameAr)}
       accessDays={offer.accessDays}
       {...labels}
-      sessions={offer.program.sessions}
       offerHref={`/online/program/${slug}`}
       questionsTitle={landing.questions}
       preview={preview}

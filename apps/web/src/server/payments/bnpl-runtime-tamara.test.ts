@@ -230,7 +230,7 @@ describe("إشعار تمارا order_approved: 200", () => {
       [{ ...DETAILS, total_amount: { amount: 10, currency: "SAR" } }],
       "amount_mismatch",
     ],
-    ["رفض دائم للتفويض 400", [DETAILS, httpError(400)], "capture_blocked"],
+    ["رفض دائم للتفويض 400", [DETAILS, httpError(400), DETAILS], "capture_blocked"],
     [
       "409 ثم الطلب منتهٍ عند تمارا",
       [DETAILS, httpError(409), { ...DETAILS, status: "expired" }],

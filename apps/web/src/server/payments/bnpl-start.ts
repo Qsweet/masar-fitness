@@ -12,6 +12,8 @@ export interface StartBnplInput {
   readonly locale: "ar" | "en";
   readonly returnUrl: string;
   readonly cancelUrl: string;
+  /** من طلب المتصفح (`requestIsMobile`). undefined: لم يُعرف. */
+  readonly isMobile: boolean | undefined;
 }
 
 export type StartBnplResult =
@@ -27,7 +29,7 @@ function failed(provider: BnplProvider, reason: string): StartBnplResult {
 async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null> {
   const order = await getDb().order.findUnique({
     where: { id: input.orderId },
-    include: { items: { take: 1 }, digitalEnrollment: true },
+    include: { items: { take: 1 }, customer: true, digitalEnrollment: true },
   });
   if (order?.status !== "pending_payment" || order.currency !== "SAR") {
     return null;
@@ -36,7 +38,11 @@ async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null
     locale: input.locale,
     buyerName: order.customerName,
     buyerPhoneE164: order.customerPhoneE164,
-    buyerEmail: order.digitalEnrollment?.email,
+    // بريد يلا ستارت على اشتراكه الرقمي. طلب نادٍ سابق للقرار 141 بلا بريد يبقى يُدفع بلا حقل
+    buyerEmail: order.customerEmail ?? order.digitalEnrollment?.email,
+    registeredSince: order.customer.createdAt,
+    vatMinor: order.vatMinor,
+    isMobile: input.isMobile,
     itemTitle: order.items[0]?.nameAr ?? order.reference,
     webhookUrl: `${getEnv().SITE_URL}/api/payments/webhooks/${input.provider}`,
   };

@@ -243,6 +243,7 @@ test("النشر وتغيير السعر والإخفاء تظهر فورًا ف
   await expect(page.getByTestId("confirm-total")).toContainText("2,400 ر.س");
   await page.getByLabel("الاسم", { exact: true }).fill("عميل قبل التغيير");
   await page.getByLabel("رقم الجوال", { exact: true }).fill(`05${String(Date.now()).slice(-8)}`);
+  await page.getByLabel("البريد الإلكتروني", { exact: true }).fill("buyer@example.com");
   await page.getByLabel("رقم الجوال", { exact: true }).press("Enter");
   await expect(page).toHaveURL(ORDER_URL);
   const orderUrl = page.url();

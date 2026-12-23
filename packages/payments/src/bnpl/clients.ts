@@ -3,15 +3,25 @@ import type { TabbyConfig, TamaraConfig } from "./config";
 const HALALA_PER_SAR = 100;
 const REQUEST_TIMEOUT_MS = 8_000;
 const INSTALMENTS_COUNT = 4;
+/** حد `consumer.email` في وثيقة تمارا. الحقل اختياري عندها، فالأطول لا يُرسل ولا يُقص. */
+const TAMARA_EMAIL_MAX = 128;
+/** `platform` نص حر في وثيقة تمارا، و«web» من أمثلتها. */
+const TAMARA_PLATFORM = "web";
 
 export interface BnplCheckoutRequest {
   readonly orderReference: string;
   readonly amountMinor: number;
+  /** ضريبة الطلب كما حُسبت بالهللة، وهي ضمن `amountMinor` لا فوقه. */
+  readonly vatMinor: number;
   readonly currency: "SAR";
   readonly locale: "ar" | "en";
   readonly buyerName: string;
   readonly buyerPhoneE164: string;
   readonly buyerEmail?: string | undefined;
+  /** تاريخ إنشاء سجل العميل عندنا. */
+  readonly registeredSince: Date;
+  /** نوع الجهاز من طلب المتصفح. undefined: لم يُعرف، فلا يُرسل تخمين. */
+  readonly isMobile?: boolean | undefined;
   readonly itemTitle: string;
   readonly successUrl: string;
   readonly cancelUrl: string;
@@ -45,6 +55,7 @@ function tabbyPayload(config: TabbyConfig, req: BnplCheckoutRequest) {
         phone: req.buyerPhoneE164,
         ...(req.buyerEmail ? { email: req.buyerEmail } : {}),
       },
+      buyer_history: { registered_since: req.registeredSince.toISOString() },
       order: {
         reference_id: req.orderReference,
         items: [
@@ -105,27 +116,35 @@ export async function createTabbyCheckout(
   }
 }
 
-/** ينشئ جلسة دفع مقسّط عبر Tamara Checkout API (4 دفعات بالريال السعودي). */
-export async function createTamaraCheckout(
-  config: TamaraConfig,
-  req: BnplCheckoutRequest,
-  fetcher: typeof fetch = fetch,
-): Promise<BnplSessionResult> {
-  const base = config.sandbox ? "https://api-sandbox.tamara.co" : "https://api.tamara.co";
-  const major = Number(sarAmountString(req.amountMinor));
-  const payload = {
+function sarMoney(minor: number) {
+  return { amount: Number(sarAmountString(minor)), currency: "SAR" as const };
+}
+
+function isTamaraEmail(email: string): boolean {
+  return email !== "" && email.length <= TAMARA_EMAIL_MAX;
+}
+
+/** `tax_amount` ضريبة مشمولة في الإجمالي، كما في مثال وثيقة تمارا؛ وصفه فيها يحتمل غير ذلك فيُؤكَّد معهم. */
+function tamaraPayload(req: BnplCheckoutRequest) {
+  const total = sarMoney(req.amountMinor);
+  const sendEmail = req.buyerEmail !== undefined && isTamaraEmail(req.buyerEmail);
+  return {
     order_reference_id: req.orderReference,
-    total_amount: { amount: major, currency: req.currency },
+    total_amount: total,
+    shipping_amount: sarMoney(0),
+    tax_amount: sarMoney(req.vatMinor),
     description: req.itemTitle,
     country_code: "SA",
     payment_type: "PAY_BY_INSTALMENTS",
     instalments: INSTALMENTS_COUNT,
+    platform: TAMARA_PLATFORM,
+    ...(req.isMobile === undefined ? {} : { is_mobile: req.isMobile }),
     locale: req.locale === "ar" ? "ar_SA" : "en_US",
     consumer: {
       first_name: req.buyerName,
       last_name: ".",
       phone_number: req.buyerPhoneE164,
-      ...(req.buyerEmail ? { email: req.buyerEmail } : {}),
+      ...(sendEmail ? { email: req.buyerEmail } : {}),
     },
     items: [
       {
@@ -134,7 +153,7 @@ export async function createTamaraCheckout(
         name: req.itemTitle,
         sku: req.orderReference,
         quantity: 1,
-        total_amount: { amount: major, currency: req.currency },
+        total_amount: total,
       },
     ],
     merchant_url: {
@@ -144,6 +163,15 @@ export async function createTamaraCheckout(
       notification: req.webhookUrl,
     },
   };
+}
+
+/** ينشئ جلسة دفع مقسّط عبر Tamara Checkout API (4 دفعات بالريال السعودي). */
+export async function createTamaraCheckout(
+  config: TamaraConfig,
+  req: BnplCheckoutRequest,
+  fetcher: typeof fetch = fetch,
+): Promise<BnplSessionResult> {
+  const base = config.sandbox ? "https://api-sandbox.tamara.co" : "https://api.tamara.co";
   try {
     const res = await fetcher(`${base}/checkout`, {
       method: "POST",
@@ -151,7 +179,7 @@ export async function createTamaraCheckout(
         Authorization: `Bearer ${config.apiToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(tamaraPayload(req)),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) return { ok: false, reason: `tamara_http_${String(res.status)}` };

@@ -436,3 +436,7 @@ Refund:     requested → approved → processing → completed
 ## 20. رابط العودة إلى جلسة الدفع (ترحيل `20261225090000_payment_attempt_resume_url`، القرار 139)
 
 `payment_attempts.resume_url`: نص اختياري، وقيد CHECK أن يكون رابط https. يُكتب لتابي وتمارا فقط لأن قراءة الجلسة عندهما لا تعيد الرابط. لا يُسجَّل في أي سجل.
+
+## 21. بريد العميل على الطلب (ترحيل `20261225100000_order_customer_email`، القرار 141)
+
+`orders.customer_email`: نص اختياري. القيد `orders_customer_email_shape` يشترط نصًا بلا حروف لاتينية كبيرة وشكل بريد و254 محرفًا على الأكثر. جزء من لقطة الطلب، فيرفض `orders_guard_update` تعديله. فارغ في الطلبات السابقة وفي طلبات يلا ستارت (بريدها في `digital_enrollments.email`). يدخل في بصمة منع التكرار حين يوجد.

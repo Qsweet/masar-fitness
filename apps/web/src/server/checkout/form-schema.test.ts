@@ -7,6 +7,7 @@ function formData(overrides: Record<string, string | string[] | undefined> = {})
   const fields: Record<string, string | string[] | undefined> = {
     name: "محمد",
     mobile: "0551234567",
+    email: "buyer@example.com",
     coupon: "",
     idempotencyKey: KEY,
     quotedTotalMinor: "280000",
@@ -31,6 +32,7 @@ describe("مخطط نموذج الشراء", () => {
       value: {
         name: "محمد",
         mobile: "0551234567",
+        email: "buyer@example.com",
         coupon: "",
         idempotencyKey: KEY,
         quotedTotalMinor: 280_000,
@@ -67,6 +69,16 @@ describe("مخطط نموذج الشراء", () => {
     });
   });
 
+  it("بريد غائب أو أطول من 254 خطأ على حقله، والـ254 يمر", () => {
+    for (const email of [undefined, "a".repeat(255)]) {
+      expect(parseCheckoutForm(formData({ email }))).toEqual({
+        ok: false,
+        errors: { email: "buyer.email_invalid" },
+      });
+    }
+    expect(parseCheckoutForm(formData({ email: "a".repeat(254) })).ok).toBe(true);
+  });
+
   it("الحد بالضبط مقبول: اسم 200 وجوال 32 وكوبون 64", () => {
     const result = parseCheckoutForm(
       formData({ name: "ا".repeat(200), mobile: "5".repeat(32), coupon: "A".repeat(64) }),
@@ -99,7 +111,7 @@ describe("مخطط نموذج الشراء", () => {
 
   it("القيم المكتوبة تُعاد كما هي مقصوصة على الحد", () => {
     expect(typedValues(formData({ name: "ب".repeat(250) })).name).toHaveLength(200);
-    expect(typedValues(new FormData())).toEqual({ name: "", mobile: "" });
+    expect(typedValues(new FormData())).toEqual({ name: "", mobile: "", email: "" });
   });
 });
 

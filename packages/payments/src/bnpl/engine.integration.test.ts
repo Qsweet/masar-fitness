@@ -35,6 +35,8 @@ const BUYER: BnplBuyerDetails = {
   locale: "ar",
   buyerName: "عميل اختبار",
   buyerPhoneE164: "+966500000001",
+  registeredSince: TEST_NOW,
+  vatMinor: 19_559,
   itemTitle: "اشتراك",
   webhookUrl: "https://site.example/api/payments/webhooks/x",
 };

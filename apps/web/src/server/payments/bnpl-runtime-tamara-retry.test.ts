@@ -189,6 +189,7 @@ describe("startBnplPayment", () => {
     locale: "ar" as const,
     returnUrl: "https://site.example/ok",
     cancelUrl: "https://site.example/cancel",
+    isMobile: undefined,
   };
 
   it("TABBY_API_BASE غير مسموح: لا جلسة ولا نداء، وسطر خطأ يسمّي المتغير", async () => {
@@ -196,7 +197,11 @@ describe("startBnplPayment", () => {
     vi.stubEnv("TABBY_MERCHANT_CODE", "MASAR_SA");
     vi.stubEnv("TABBY_API_BASE", "https://evil.example");
     const full = { ...ORDER, customerName: "عميل", customerPhoneE164: "+966500000001", items: [] };
-    findOrder.mockResolvedValue({ ...full, digitalEnrollment: null });
+    findOrder.mockResolvedValue({
+      ...full,
+      digitalEnrollment: null,
+      customer: { createdAt: new Date() },
+    });
     expect(await startBnplPayment(input)).toEqual({ ok: false });
     expect(providerCalls).toHaveLength(0);
     expect(logs.map((line) => [line.event, line.fields])).toEqual([

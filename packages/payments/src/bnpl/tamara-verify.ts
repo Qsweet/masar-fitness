@@ -195,22 +195,32 @@ function unsettledStatus(status: string): BnplVerifyFailure {
   );
 }
 
-/** الحكم من قراءة تمارا وحدها (بعد 409 أو رد تفويض لا يُقرأ مبلغه): مفوَّض مطابق ⇒ تسوية. */
-async function settleFromOrder(call: TamaraCall): Promise<BnplVerifyResult> {
+/**
+ * الحكم من قراءة تمارا وحدها (بعد 4xx أو رد تفويض لا يُقرأ مبلغه): مفوَّض أو محصَّل مطابق ⇒ تسوية.
+ * الحساب مفعَّل عليه التفويض والتحصيل الآليان (القرار 141)، فقد تسبق تمارا نداءنا بين القراءة والتفويض.
+ */
+async function settleFromOrder(
+  call: TamaraCall,
+  refusal?: BnplVerifyFailure,
+): Promise<BnplVerifyResult> {
   const read = await readBoundOrder(call);
   if (!read.ok) return read.failure;
+  if (refusal !== undefined && PENDING_STATUSES.includes(read.status)) return refusal;
   return SETTLED_STATUSES.includes(read.status) ? verified(call) : unsettledStatus(read.status);
 }
 
 type AuthoriseOutcome =
   | { readonly kind: "done"; readonly result: BnplVerifyResult }
-  | { readonly kind: "recheck" };
+  /** يُعاد قراءة الطلب. `refusal`: رفض يبقى حادثة إن وجدته القراءة ما زال ينتظر التفويض. */
+  | { readonly kind: "recheck"; readonly refusal?: BnplVerifyFailure };
 
 function httpFailure(status: number): AuthoriseOutcome {
   const reason = `tamara_authorise_http_${String(status)}`;
   if (status === HTTP_CONFLICT) return { kind: "recheck" };
   const permanent = status >= HTTP_CLIENT_ERROR_MIN && status < HTTP_SERVER_ERROR_MIN;
-  return { kind: "done", result: permanent ? incident(reason, "capture_blocked") : retry(reason) };
+  return permanent
+    ? { kind: "recheck", refusal: incident(reason, "capture_blocked") }
+    : { kind: "done", result: retry(reason) };
 }
 
 /** رد التفويض 2xx: المعرّف والحالة ثم `authorized_amount`. مبلغ لا يُقرأ ⇒ إعادة القراءة من تمارا. */
@@ -229,7 +239,7 @@ function judgeAuthorised(
   return { kind: "done", result: failure ?? verified(call) };
 }
 
-/** POST /orders/{order_id}/authorise. 409 تعارض حالة ⇒ إعادة القراءة؛ 4xx غيره دائم؛ 5xx والشبكة عابر. */
+/** POST /orders/{order_id}/authorise. 4xx ⇒ إعادة القراءة قبل أي حادثة؛ 5xx والشبكة عابر. */
 async function postAuthorise(call: TamaraCall): Promise<AuthoriseOutcome> {
   try {
     const res = await call.fetcher(`${call.orderUrl}/authorise`, {
@@ -251,7 +261,7 @@ async function postAuthorise(call: TamaraCall): Promise<AuthoriseOutcome> {
  * يحسم طلب تمارا بعد إشعار `order_approved`، ومصدر الحكم ردود تمارا وحدها:
  * 1. `GET /orders/{order_id}` يربط الطلب بمرجعنا وإجمالينا **قبل** أي تفويض (عدم التطابق حادثة بلا تفويض).
  * 2. `approved` ⇒ `POST .../authorise` ثم مطابقة `status` و`authorized_amount` من الرد.
- * 3. مفوَّض سلفًا (تفويض آلي، أو إعادة بعد عطل عندنا)، أو 409، أو مبلغ لا يُقرأ ⇒ الحكم من القراءة.
+ * 3. مفوَّض سلفًا (تفويض آلي، أو إعادة بعد عطل عندنا)، أو 4xx، أو مبلغ لا يُقرأ ⇒ الحكم من القراءة.
  */
 export async function authoriseTamaraOrder(
   config: TamaraConfig,
@@ -271,5 +281,5 @@ export async function authoriseTamaraOrder(
   if (SETTLED_STATUSES.includes(read.status)) return verified(call);
   if (read.status !== "approved") return unsettledStatus(read.status);
   const outcome = await postAuthorise(call);
-  return outcome.kind === "done" ? outcome.result : settleFromOrder(call);
+  return outcome.kind === "done" ? outcome.result : settleFromOrder(call, outcome.refusal);
 }

@@ -68,6 +68,7 @@ vi.mock("./throttle", () => ({
   allowPaymentCheck: () => checksAllowed,
 }));
 vi.mock("./runtime", () => ({ getPayments: fakePayments, paymentLogger: sink.logger }));
+vi.mock("./request-device", () => ({ requestIsMobile: () => Promise.resolve(true) }));
 vi.mock("./demo-guard", () => ({ requireDemoPayments: vi.fn() }));
 vi.mock("../tracking/stamp-order", () => ({ stampOrderTracking: vi.fn() }));
 vi.mock("../online/auth", () => ({ readPurchase: () => Promise.resolve(purchase) }));

@@ -209,6 +209,8 @@ describe("authoriseTamaraOrder: رد التفويض", () => {
 
   it.each([
     ["409 تعارض حالة", () => jsonReply({}, 409)],
+    ["400 بعد تفويض آلي سبقنا", () => jsonReply({}, 400)],
+    ["422 بعد تفويض آلي سبقنا", () => jsonReply({}, 422)],
     ["200 بلا authorized_amount", () => jsonReply({ ...REPLY, authorized_amount: undefined })],
     ["200 بمبلغ لا يُقرأ", () => jsonReply({ ...REPLY, authorized_amount: { amount: "abc" } })],
   ])("%s: تُعاد قراءة الطلب، ومفوَّض مطابق ⇒ تسوية", async (_label, reply) => {
@@ -237,15 +239,29 @@ describe("authoriseTamaraOrder: رد التفويض", () => {
     expect(result).toMatchObject({ ok: false, disposition, reason });
   });
 
-  it.each([400, 401, 403, 404, 422])("رفض دائم للتفويض %i: حادثة لا إعادة", async (status) => {
-    const { result, methods } = await run(jsonReply(ORDER), jsonReply({}, status));
+  it.each([400, 401, 403, 404, 422])(
+    "رفض التفويض %i والطلب ما زال approved: حادثة",
+    async (status) => {
+      const { result, methods } = await run(
+        jsonReply(ORDER),
+        jsonReply({}, status),
+        jsonReply(ORDER),
+      );
+      expect(result).toEqual({
+        ok: false,
+        disposition: "incident",
+        reason: `tamara_authorise_http_${String(status)}`,
+        incident: "capture_blocked",
+      });
+      expect(methods).toEqual(["GET", "POST", "GET"]);
+    },
+  );
+
+  it("رفض التفويض ثم تعذّرت القراءة: إعادة لا حادثة، فالحالة الفعلية مجهولة", async () => {
+    const { result } = await run(jsonReply(ORDER), jsonReply({}, 400), jsonReply({}, 500));
     expect(result).toEqual({
-      ok: false,
-      disposition: "incident",
-      reason: `tamara_authorise_http_${String(status)}`,
-      incident: "capture_blocked",
+      ...{ ok: false, disposition: "retry", reason: "tamara_order_http_500" },
     });
-    expect(methods).toEqual(["GET", "POST"]);
   });
 
   it.each([

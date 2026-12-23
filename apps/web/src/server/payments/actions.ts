@@ -19,6 +19,7 @@ import { requestIp } from "../checkout/throttle";
 import { getEnv } from "../env";
 import { refreshBeforeStart } from "./bnpl-engine";
 import { startBnplPayment } from "./bnpl-start";
+import { requestIsMobile } from "./request-device";
 import { getPayments } from "./runtime";
 import { requireDemoPayments } from "./demo-guard";
 import { allowPaymentStart, allowPaymentStartGlobally } from "./throttle";
@@ -54,7 +55,9 @@ async function redirectIfClubBnpl(
   const method = field(formData, "method");
   if (method !== "tabby" && method !== "tamara") return;
   const cancelUrl = `${getEnv().SITE_URL}${localizedPath(locale, orderPath(token))}`;
-  const bnpl = await startBnplPayment({ orderId, provider: method, locale, returnUrl, cancelUrl });
+  const isMobile = await requestIsMobile();
+  const target = { orderId, locale, returnUrl, cancelUrl, isMobile };
+  const bnpl = await startBnplPayment({ ...target, provider: method });
   if (bnpl.ok) redirect(bnpl.url);
   if (bnpl.blocked === "session_open") redirect(noticePath(locale, token, "session_open"));
   if (bnpl.blocked === "order_changed") redirect(localizedPath(locale, orderPath(token)));

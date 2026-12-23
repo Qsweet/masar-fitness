@@ -77,8 +77,18 @@ export class BnplSimulator {
     return payment;
   }
 
+  /** حساب تمارا بتفويض أو تحصيل آلي: الموافقة تنتقل وحدها إلى هذه الحالة. */
+  tamaraAuto: "authorised" | "fully_captured" | null = null;
+  /** تمارا تسبق نداءنا: الطلب ينتقل بين قراءتنا وتفويضنا، والنداء يُرفض برمز `reply`. */
+  tamaraRace: { readonly status: string; readonly reply: number } | null = null;
+
   /** العميل وافق عند المزوّد: ينتظر التحصيل (Tabby) أو التفويض (Tamara). */
   approve(payment: SimulatedPayment): void {
+    if (payment.provider === "tamara" && this.tamaraAuto !== null) {
+      payment.status = this.tamaraAuto;
+      payment.captured += 1;
+      return;
+    }
     payment.status = payment.provider === "tabby" ? "AUTHORIZED" : "approved";
   }
 
@@ -157,6 +167,11 @@ export class BnplSimulator {
   }
 
   private authorise(payment: SimulatedPayment): Response {
+    if (this.tamaraRace !== null && payment.status === "approved") {
+      payment.status = this.tamaraRace.status;
+      payment.captured += 1;
+      return Response.json({}, { status: this.tamaraRace.reply });
+    }
     if (payment.status !== "approved") return Response.json({}, { status: CONFLICT });
     payment.status = "authorised";
     payment.captured += 1;

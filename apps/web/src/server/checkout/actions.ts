@@ -1,13 +1,23 @@
 "use server";
 
-import { parseBuyer, parseCouponCode } from "@masar/domain";
+import {
+  err,
+  ok,
+  parseBuyer,
+  parseCouponCode,
+  type Buyer,
+  type CouponCode,
+  type DomainError,
+  type Result,
+} from "@masar/domain";
 import { redirect } from "next/navigation";
 import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
 import { stampOrderTracking } from "../tracking/stamp-order";
+import { parseCustomerEmail } from "./email";
 import { requireCheckout } from "./flag";
-import { parseCheckoutForm, typedValues } from "./form-schema";
+import { parseCheckoutForm, typedValues, type CheckoutForm } from "./form-schema";
 import { domainFieldErrors, stateAfterRejection, type CheckoutFormState } from "./form-state";
 import { placeOrder } from "./place-order";
 import { checkoutThrottledError, publicSubmitError } from "./public-errors";
@@ -17,9 +27,27 @@ function throttled(state: CheckoutFormState): CheckoutFormState {
   return { ...state, errors: domainFieldErrors([checkoutThrottledError()]) };
 }
 
+interface CheckoutDetails {
+  readonly buyer: Buyer;
+  readonly customerEmail: string;
+  readonly couponCode: CouponCode | null;
+}
+
+/** الاسم والجوال والبريد والكوبون معًا: كل أخطاء الحقول دفعة واحدة. */
+function readDetails(form: CheckoutForm): Result<CheckoutDetails, readonly DomainError[]> {
+  const buyer = parseBuyer({ name: form.name, mobile: form.mobile });
+  const email = parseCustomerEmail(form.email);
+  const coupon = parseCouponCode(form.coupon);
+  if (buyer.ok && email.ok && coupon.ok) {
+    return ok({ buyer: buyer.value, customerEmail: email.value, couponCode: coupon.value });
+  }
+  const single = [email, coupon].flatMap((result) => (result.ok ? [] : [result.error]));
+  return err([...(buyer.ok ? [] : buyer.error), ...single]);
+}
+
 /**
  * إجراء نموذج بيانات الشراء. الترتيب ثابت: العلم أولًا (404 بلا أي قراءة)، ثم حد العنوان، ثم شكل
- * النموذج، ثم الاسم والجوال والكوبون معًا، ثم حد الجوال، ثم الإنشاء، ثم التحويل إلى صفحة الطلب.
+ * النموذج، ثم الاسم والجوال والبريد والكوبون معًا، ثم حد الجوال، ثم الإنشاء، ثم التحويل إلى صفحة الطلب.
  * بعد النجاح تُفرَّغ السلة. لا قيمة من النموذج تُعتمد سعرًا: الإجمالي المرسل للمقارنة فقط، والسعر يُحسب من القاعدة.
  * الحدّان يبطئان السكربت لا يمنعان منتحل الجوال: التحقق من الجوال شرط قبل فتح البيع للعموم.
  */
@@ -36,20 +64,17 @@ export async function submitCheckout(
   if (!form.ok) {
     return { ...state, errors: form.errors };
   }
-  const buyer = parseBuyer({ name: form.value.name, mobile: form.value.mobile });
-  const coupon = parseCouponCode(form.value.coupon);
-  if (!buyer.ok || !coupon.ok) {
-    const errors = [...(buyer.ok ? [] : buyer.error), ...(coupon.ok ? [] : [coupon.error])];
-    return { ...state, errors: domainFieldErrors(errors) };
+  const details = readDetails(form.value);
+  if (!details.ok) {
+    return { ...state, errors: domainFieldErrors(details.error) };
   }
-  if (!allowSubmitForMobile(buyer.value.mobile)) {
+  if (!allowSubmitForMobile(details.value.buyer.mobile)) {
     return throttled(state);
   }
   const placed = await placeOrder({
     slug: form.value.slug,
     addonSlugs: form.value.addons,
-    couponCode: coupon.value,
-    buyer: buyer.value,
+    ...details.value,
     locale: form.value.locale,
     idempotencyKey: form.value.idempotencyKey,
     quotedTotalMinor: form.value.quotedTotalMinor,

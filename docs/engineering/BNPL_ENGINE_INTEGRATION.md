@@ -33,7 +33,7 @@ Customer-visible difference: after abandoning an instalment page, other methods 
 
 ## 3. Data model
 
-One additive migration, `20261225090000_payment_attempt_resume_url`: nullable `payment_attempts.resume_url` with an https check. Neither provider's read response returns the checkout URL, and a live attempt blocks a second session, so the customer needs the way back. `provider` was already open text. The URL is never logged.
+Two additive migrations. `20261225100000_order_customer_email`: nullable `orders.customer_email` with a shape check, protected from edits by the existing order trigger. `20261225090000_payment_attempt_resume_url`: nullable `payment_attempts.resume_url` with an https check. Neither provider's read response returns the checkout URL, and a live attempt blocks a second session, so the customer needs the way back. `provider` was already open text. The URL is never logged.
 
 ## 4. Deployment
 
@@ -43,7 +43,8 @@ One additive migration, `20261225090000_payment_attempt_resume_url`: nullable `p
 4. Tabby header, in this order: register the webhook with a header, then set `TABBY_WEBHOOK_HEADER_NAME` and `TABBY_WEBHOOK_HEADER_VALUE` (32+ characters). Set before registration, genuine notifications get 401; set partially, Tabby is disabled.
 5. Webhook events. Tabby: ask the Tabby team to enable the optional `expire` event for the store. Tamara: in the partner portal, select the declined, expired and cancelled events as well as approved. Without them nothing frees an abandoned order until the customer returns, tries to pay again, or reconciliation runs.
 6. Leave `TABBY_API_BASE` empty (KSA default) and check that the server's `deploy/.env` carries no old `https://api.tabby.ai`: it would override the default.
-7. Resolve the payload gaps in section 6.1, and confirm with Tamara whether auto-authorise and auto-capture are on.
+7. Resolve the payload gaps in section 6.1.
+8. Auto-capture is relied on (section 4.2). Verify it in Sandbox and on the first live orders.
 
 ### 4.1 Tamara Partners Portal webhook (observed 2026-12-23, owner screenshots)
 
@@ -51,6 +52,25 @@ One additive migration, `20261225090000_payment_attempt_resume_url`: nullable `p
 - Do not edit or delete that entry: another system may depend on it. Removing it is the owner's decision.
 - This application sends its own notification URL with every checkout session (`<SITE_URL>/api/payments/webhooks/tamara`). NOT VERIFIED: whether Tamara notifies the per-session URL, the portal URL, or both. Settle this in Sandbox.
 - At deployment, ADD a second Order webhook for this application (same events, plus Refunded when refunds exist, no headers). Do not add it before this batch is deployed: the live image can send a duplicate receipt when a notification arrives twice (EA-106).
+
+### 4.2 Tamara auto-authorise and auto-capture (Decision 141)
+
+The owner states both are enabled on the account. NOT VERIFIED by us. We send no capture.
+
+- An order found `authorised` or `fully_captured` is settled once, without calling authorise.
+- If Tamara moves the order between our read and our authorise call, any 4xx is followed by a re-read. Settled there: settled here. Still `approved`: 409 is retried, any other 4xx opens an incident. Unreadable: retried.
+- Capture visibility: every read stores the raw status in `payment_attempts.provider_status`. The documentation says auto-capture moves the order straight to fully captured, so the first read or the first daily recheck should show `fully_captured`, well inside the 7-day window. An order still `authorised` after 7 days is no longer read, and nothing alerts on it. The documented 21-day capture would therefore not be seen.
+
+- Staff note: an authorise call refused with a non-409 4xx while the order is still `approved` opens a `capture_blocked` incident. If Tamara auto-authorises minutes later, the order is settled once but that incident stays open on a paid order. Check the order status before acting on such an incident.
+
+Check on the first live orders, and weekly until trusted (read only). A row older than one day needs a look in the Tamara portal:
+
+```sql
+SELECT order_id, provider_session_id, provider_status, settled_at, last_checked_at
+FROM payment_attempts
+WHERE provider = 'tamara' AND status = 'captured' AND provider_status <> 'fully_captured'
+ORDER BY settled_at;
+```
 
 ## 5. Rollback to `79f2c9e`
 
@@ -73,32 +93,32 @@ The old image can settle a BNPL webhook on its own path, but cannot reconcile or
 
 "Verified" means read in the official public documentation on 2026-12-23, not observed.
 
-| Fact                                                                                                                                        | Status       | Source                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tabby statuses `CREATED, AUTHORIZED, CLOSED, REJECTED, EXPIRED`; `CLOSED` also covers a cancellation without capture                        | VERIFIED     | [Payment statuses](https://docs.tabby.ai/pay-in-4-custom-integration/payment-statuses)                                                                                                             |
-| Tabby capture only from `AUTHORIZED`; `reference_id` is the idempotency key; 20-minute default session                                      | VERIFIED     | [Payment processing](https://docs.tabby.ai/pay-in-4-custom-integration/payment-processing)                                                                                                         |
-| Tabby create response carries `payment.id`                                                                                                  | VERIFIED     | [Create a session](https://docs.tabby.ai/api-reference/checkout/create-a-session)                                                                                                                  |
-| Tabby webhook authentication is an optional static header registered with the webhook; no body signature is described                       | VERIFIED     | [Webhooks](https://docs.tabby.ai/pay-in-4-custom-integration/webhooks), [Register](https://docs.tabby.ai/api-reference/webhooks/register-a-webhook), [FAQ](https://docs.tabby.ai/introduction/faq) |
-| Tamara order statuses, and `authorised` "can consider the order as paid"                                                                    | VERIFIED     | [Status flow](https://docs.tamara.co/docs/online-order-status-flow), [Order details](https://docs.tamara.co/reference/getorderdetails)                                                             |
-| Uncaptured Tamara orders are not settled to the merchant; auto-capture 21 days after authorisation                                          | VERIFIED     | [Direct online checkout](https://docs.tamara.co/docs/direct-online-checkout), [Authorise](https://docs.tamara.co/reference/authoriseorder)                                                         |
-| Tamara capture requires `shipping_info.shipped_at` and `shipping_info.shipping_company`                                                     | VERIFIED     | [Capture](https://docs.tamara.co/reference/captureorder)                                                                                                                                           |
-| Tamara webhook JWT (HS256) and retry schedule                                                                                               | VERIFIED     | [Webhook subscription](https://docs.tamara.co/docs/webhook-subscription)                                                                                                                           |
-| Tabby payment becomes `EXPIRED` about 30 minutes after creation (20 plus about 10)                                                          | VERIFIED     | [Payment processing](https://docs.tabby.ai/pay-in-4-custom-integration/payment-processing)                                                                                                         |
-| Tabby `expire` webhook is optional and enabled by the Tabby team                                                                            | VERIFIED     | [Webhooks](https://docs.tabby.ai/pay-in-4-custom-integration/webhooks)                                                                                                                             |
-| Tamara webhook events are chosen in the partner portal; declined, expired and cancelled events exist                                        | VERIFIED     | [Webhook subscription](https://docs.tamara.co/docs/webhook-subscription), [Event list](https://docs.tamara.co/reference/getting-started-with-webhooks)                                             |
-| Tabby hosts: KSA `api.tabby.sa` and `checkout.tabby.sa`, UAE `api.tabby.ai` and `checkout.tabby.ai`; a cross-region call may return 404/403 | VERIFIED     | [Create a session](https://docs.tabby.ai/api-reference/checkout/create-a-session)                                                                                                                  |
-| Tabby captures the remainder itself after 21 days; only captured payments are settled; refund only from `CLOSED`, within 180 days           | VERIFIED     | [Payment processing](https://docs.tabby.ai/pay-in-4-custom-integration/payment-processing)                                                                                                         |
-| Tabby retries a non-200 webhook up to 4 more times, 1-minute timeout; 8 published source addresses                                          | VERIFIED     | [Webhooks](https://docs.tabby.ai/pay-in-4-custom-integration/webhooks)                                                                                                                             |
-| Tamara retries a webhook at 1, 3, 10, 25 and 60 minutes, then stops                                                                         | VERIFIED     | [Webhook subscription](https://docs.tamara.co/docs/webhook-subscription)                                                                                                                           |
-| Tamara `approved` not authorised within 72 hours expires; auto-authorise and auto-capture exist as account options                          | VERIFIED     | [Status flow](https://docs.tamara.co/docs/online-order-status-flow), [Direct online checkout](https://docs.tamara.co/docs/direct-online-checkout)                                                  |
-| How to enable those Tamara options, and how the "90 days, expired" rule interacts with the 21-day auto-capture                              | NOT VERIFIED | Not explained                                                                                                                                                                                      |
-| An idempotency key for creating a session, either provider                                                                                  | NOT VERIFIED | None documented; the engine's one-live-attempt rule limits duplicates on our side                                                                                                                  |
-| What to send as `shipping_company` for memberships and digital goods                                                                        | NOT VERIFIED | Not documented                                                                                                                                                                                     |
-| Meaning of Tamara `X-Idempotency-Key`                                                                                                       | NOT VERIFIED | Named without semantics                                                                                                                                                                            |
-| That either checkout payload is accepted: both omit documented required fields (section 6.1)                                                | NOT VERIFIED | Payloads unchanged here                                                                                                                                                                            |
-| How fast Tabby reports `EXPIRED` after a customer cancels                                                                                   | NOT VERIFIED | Not stated                                                                                                                                                                                         |
-| Cancelling an open online session, either provider                                                                                          | NOT VERIFIED | Documented for Tabby POS only; not used                                                                                                                                                            |
-| Real sandbox or live behaviour of any of the above                                                                                          | NOT VERIFIED | No provider call was made                                                                                                                                                                          |
+| Fact                                                                                                                                                                          | Status       | Source                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tabby statuses `CREATED, AUTHORIZED, CLOSED, REJECTED, EXPIRED`; `CLOSED` also covers a cancellation without capture                                                          | VERIFIED     | [Payment statuses](https://docs.tabby.ai/pay-in-4-custom-integration/payment-statuses)                                                                                                             |
+| Tabby capture only from `AUTHORIZED`; `reference_id` is the idempotency key; 20-minute default session                                                                        | VERIFIED     | [Payment processing](https://docs.tabby.ai/pay-in-4-custom-integration/payment-processing)                                                                                                         |
+| Tabby create response carries `payment.id`                                                                                                                                    | VERIFIED     | [Create a session](https://docs.tabby.ai/api-reference/checkout/create-a-session)                                                                                                                  |
+| Tabby webhook authentication is an optional static header registered with the webhook; no body signature is described                                                         | VERIFIED     | [Webhooks](https://docs.tabby.ai/pay-in-4-custom-integration/webhooks), [Register](https://docs.tabby.ai/api-reference/webhooks/register-a-webhook), [FAQ](https://docs.tabby.ai/introduction/faq) |
+| Tamara order statuses, and `authorised` "can consider the order as paid"                                                                                                      | VERIFIED     | [Status flow](https://docs.tamara.co/docs/online-order-status-flow), [Order details](https://docs.tamara.co/reference/getorderdetails)                                                             |
+| Uncaptured Tamara orders are not settled to the merchant; auto-capture 21 days after authorisation                                                                            | VERIFIED     | [Direct online checkout](https://docs.tamara.co/docs/direct-online-checkout), [Authorise](https://docs.tamara.co/reference/authoriseorder)                                                         |
+| Tamara capture requires `shipping_info.shipped_at` and `shipping_info.shipping_company`                                                                                       | VERIFIED     | [Capture](https://docs.tamara.co/reference/captureorder)                                                                                                                                           |
+| Tamara webhook JWT (HS256) and retry schedule                                                                                                                                 | VERIFIED     | [Webhook subscription](https://docs.tamara.co/docs/webhook-subscription)                                                                                                                           |
+| Tabby payment becomes `EXPIRED` about 30 minutes after creation (20 plus about 10)                                                                                            | VERIFIED     | [Payment processing](https://docs.tabby.ai/pay-in-4-custom-integration/payment-processing)                                                                                                         |
+| Tabby `expire` webhook is optional and enabled by the Tabby team                                                                                                              | VERIFIED     | [Webhooks](https://docs.tabby.ai/pay-in-4-custom-integration/webhooks)                                                                                                                             |
+| Tamara webhook events are chosen in the partner portal; declined, expired and cancelled events exist                                                                          | VERIFIED     | [Webhook subscription](https://docs.tamara.co/docs/webhook-subscription), [Event list](https://docs.tamara.co/reference/getting-started-with-webhooks)                                             |
+| Tabby hosts: KSA `api.tabby.sa` and `checkout.tabby.sa`, UAE `api.tabby.ai` and `checkout.tabby.ai`; a cross-region call may return 404/403                                   | VERIFIED     | [Create a session](https://docs.tabby.ai/api-reference/checkout/create-a-session)                                                                                                                  |
+| Tabby captures the remainder itself after 21 days; only captured payments are settled; refund only from `CLOSED`, within 180 days                                             | VERIFIED     | [Payment processing](https://docs.tabby.ai/pay-in-4-custom-integration/payment-processing)                                                                                                         |
+| Tabby retries a non-200 webhook up to 4 more times, 1-minute timeout; 8 published source addresses                                                                            | VERIFIED     | [Webhooks](https://docs.tabby.ai/pay-in-4-custom-integration/webhooks)                                                                                                                             |
+| Tamara retries a webhook at 1, 3, 10, 25 and 60 minutes, then stops                                                                                                           | VERIFIED     | [Webhook subscription](https://docs.tamara.co/docs/webhook-subscription)                                                                                                                           |
+| Tamara `approved` not authorised within 72 hours expires; auto-authorise and auto-capture exist as account options; the owner states both are on (Decision 141, not verified) | VERIFIED     | [Status flow](https://docs.tamara.co/docs/online-order-status-flow), [Direct online checkout](https://docs.tamara.co/docs/direct-online-checkout)                                                  |
+| How to enable those Tamara options, and how the "90 days, expired" rule interacts with the 21-day auto-capture                                                                | NOT VERIFIED | Not explained                                                                                                                                                                                      |
+| An idempotency key for creating a session, either provider                                                                                                                    | NOT VERIFIED | None documented; the engine's one-live-attempt rule limits duplicates on our side                                                                                                                  |
+| What to send as `shipping_company` for memberships and digital goods                                                                                                          | NOT VERIFIED | Not documented                                                                                                                                                                                     |
+| Meaning of Tamara `X-Idempotency-Key`                                                                                                                                         | NOT VERIFIED | Named without semantics                                                                                                                                                                            |
+| That either checkout payload is accepted: each omits one documented required object (section 6.1)                                                                             | NOT VERIFIED | No provider call was made                                                                                                                                                                          |
+| How fast Tabby reports `EXPIRED` after a customer cancels                                                                                                                     | NOT VERIFIED | Not stated                                                                                                                                                                                         |
+| Cancelling an open online session, either provider                                                                                                                            | NOT VERIFIED | Documented for Tabby POS only; not used                                                                                                                                                            |
+| Real sandbox or live behaviour of any of the above                                                                                                                            | NOT VERIFIED | No provider call was made                                                                                                                                                                          |
 
 ### 6.1 Our calls against the documentation (2026-12-23)
 
@@ -106,27 +126,31 @@ The old image can settle a BNPL webhook on its own path, but cannot reconcile or
 
 **Tabby base: `https://api.tabby.sa` by default** (Decision 139-A). Create, retrieve and capture all use the configured base. The CSP `form-action` origin follows it; it was fixed to `checkout.tabby.ai`, which would have blocked the redirect to the KSA page.
 
-**Tabby create session: incomplete.**
+**Tabby create session: one required object is missing.**
 
-| Missing required field                                | What we hold                   | Needed                                                                                   |
-| ----------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
-| `payment.buyer_history.registered_since`              | The customer's creation date   | Provider: is a first-time guest's date acceptable?                                       |
-| `payment.shipping_address` (`city`, `address`, `zip`) | Nothing: we collect no address | Provider: what to send for a membership or digital programme; no exemption is documented |
-| `payment.buyer.email` on club orders                  | Collected for Yalla Start only | Owner: collect it at club checkout, or provider: may it be omitted?                      |
+| Required field                                        | Sent now                                                                                                    |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `payment.buyer.email`                                 | `orders.customer_email` for club orders, the enrollment email for Yalla Start; omitted on older club orders |
+| `payment.buyer_history.registered_since`              | `customers.created_at`, ISO 8601 UTC. For a first purchase this is the order's own date                     |
+| `payment.shipping_address` (`city`, `address`, `zip`) | **Missing.** We hold no address. Provider: what to send for a membership or digital programme?              |
 
-`item.category` is sent (`Fitness & Coaching`); whether the value is accepted is not verified.
+`item.category` is sent (`Fitness & Coaching`); whether the value is accepted is not verified. Optional `order.tax_amount`, `loyalty_level` and `order_history` are not sent.
 
-**Tamara create checkout: incomplete.**
+**Tamara create checkout: one required object is missing.**
 
-| Missing required field | Note                                                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shipping_amount`      | 0 is allowed by the schema                                                                                                                              |
-| `tax_amount`           | "If additionally applied"; our prices include VAT, so the provider should confirm 0                                                                     |
-| `risk_assessment`      | Requires `is_premium_customer`, `account_creation_date`, `total_order_count`, `date_first_paid`, `date_last_paid`; first-time buyers have no paid dates |
-| `platform`             |                                                                                                                                                         |
-| `is_mobile`            | The start request does not pass the device today                                                                                                        |
+| Required field    | Sent now                                                                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shipping_amount` | 0 SAR                                                                                                                                                           |
+| `tax_amount`      | `orders.vat_minor`, converted exactly. See the question below                                                                                                   |
+| `platform`        | `web`. The documentation types it as a string and gives "web, mobile" as examples                                                                               |
+| `is_mobile`       | From `Sec-CH-UA-Mobile`, else the user agent, when the customer presses pay. Omitted if the browser sends neither. Not stored                                   |
+| `risk_assessment` | **Missing.** Requires `is_premium_customer`, `account_creation_date`, `total_order_count`, `date_first_paid`, `date_last_paid`; first-time buyers have no dates |
 
-Every required item field is sent, with the order reference as `sku`. `description` and `country_code` are sent. `shipping_address` is optional for digital services. `consumer.last_name` is sent as `.` because we hold one name field.
+`consumer.email` is optional and sent when we hold one of 128 characters or fewer (their limit).
+
+**`tax_amount` question for Tamara.** Our prices include VAT, so this tax is inside `total_amount`, not added to it. The [documentation](https://docs.tamara.co/reference/createcheckoutsession) points both ways: the field is described as "if additionally applied" and `total_amount` as "(item amount + tax amount + shipping amount - discount amount)", while its own example has an item total of 345 including tax 45 and an order total of 345. Ours follows the example. If they validate the formula literally, the session is refused and the value should be 0. Test this first in Sandbox.
+
+Every required item field is sent, with the order reference as `sku`. `shipping_address` is optional for digital services. `consumer.last_name` is sent as `.` because we hold one name field.
 
 No values were invented. Until the answers arrive, the provider may reject session creation, and the customer then sees the existing "could not open" notice.
 
@@ -144,6 +168,8 @@ One notification makes at most 4 provider calls of 8 seconds each, inside Tabby'
 ## 7. Tests
 
 - `packages/payments/src/bnpl/engine.integration.test.ts`: both providers on PostgreSQL.
+- `packages/payments/src/bnpl/tamara-auto.integration.test.ts`: auto-authorise and auto-capture before, during and after our calls.
+- `apps/web/src/server/payments/bnpl-payload.integration.test.ts`: the body sent, from real order rows.
 - `apps/web/src/server/payments/bnpl-flow.integration.test.ts`: start, webhook, return page, wallet, rollback and roll-forward.
 - `apps/web/src/server/payments/pay-switch.integration.test.ts`: switching method from the order page, `/online` and the wallet.
 - Unit: `payment-panel.test.ts`, `readings.test.ts`, `webhook-auth.test.ts`, `scripts/providers.test.ts`, `verify-review.test.ts`.
@@ -153,12 +179,12 @@ The simulator encodes our reading of the documentation. It cannot prove provider
 
 ## 8. Open
 
-1. **Tamara capture is not implemented** (EA-002). Provider: what shipping values apply to a membership? Owner: is auto-capture enabled on the merchant account? Until then, money arrives through a manual capture in the Tamara portal or the documented 21-day auto-capture.
+1. **Tamara capture is not implemented** (EA-002, lower priority). We rely on the account's auto-capture (section 4.2); verify in Sandbox and on the first live orders that orders reach `fully_captured`. If it proves off, a manual capture call needs shipping values the provider has not defined for a membership.
 2. Sandbox run for both providers before enabling keys.
 3. Without the Tabby header configured, the endpoint relies on re-reading the payment. The database lease limits reads for known attempts across processes; unknown ids are limited only by the in-memory limiter. The repository has no persistent rate limiter.
 4. Duplicate receipt under concurrency (EA-106) is unchanged and applies to BNPL too.
 5. A reversal found after settlement opens an incident; it does not revoke the membership (EA-045).
-6. **Tamara activation precedes the money.** The membership is activated at `authorised`, before any capture. This was already so; the return page and reconciliation can now trigger it too. Settled attempts are re-read daily for 7 days only, so the system never learns whether the money was captured (auto-capture is documented at 21 days). Owner: accept this, or require capture before activation?
+6. CLOSED by the owner (Decision 141): Tamara activation at `authorised`, before capture, is accepted. No behaviour change.
 7. A partial cancellation at Tamara after settlement (`updated`) opens no incident. Staff see it only in the Tamara portal.
 8. Deploy-window race, sessions opened by the old image only: `findBnplOrder` checks for a live attempt without locking the order. If a customer starts a new payment between that check and the capture, both could be charged. The window closes when the old sessions end (about 30 minutes). Avoid it by deploying the new image before any key is set.
 9. If keys change from test to live (or the reverse), attempts of the other mode are skipped, not read, and open no incident. Drain them first, as in section 5.

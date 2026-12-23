@@ -93,7 +93,7 @@ async function newOrder() {
 
 function begin(orderId: string, provider: Provider) {
   return startBnplPayment({
-    ...{ orderId, provider, locale: "ar" },
+    ...{ orderId, provider, locale: "ar", isMobile: undefined },
     returnUrl: "https://site.example/return",
     cancelUrl: "https://site.example/order",
   });

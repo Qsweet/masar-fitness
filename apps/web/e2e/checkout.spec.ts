@@ -10,6 +10,8 @@ const LABELS = {
   en: { name: "Name", mobile: "Mobile number", submit: "Confirm order", buy: "Buy now" },
 } as const;
 type Locale = keyof typeof LABELS;
+const EMAIL_LABELS = { ar: "البريد الإلكتروني", en: "Email address" } as const;
+const EMAIL = "buyer@example.com";
 const ORDER_URL = /\/checkout\/orders\/[A-Za-z0-9_-]{43}$/;
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NO_PAYMENT = /ادفع|دفع الآن|pay/i;
@@ -32,6 +34,7 @@ test.beforeEach(async ({ page }) => {
 async function fillBuyer(page: Page, locale: Locale, mobile: string, name = "محمد الاختبار") {
   await page.getByLabel(LABELS[locale].name, { exact: true }).fill(name);
   await page.getByLabel(LABELS[locale].mobile, { exact: true }).fill(mobile);
+  await page.getByLabel(EMAIL_LABELS[locale], { exact: true }).fill(EMAIL);
 }
 
 function submit(page: Page, locale: Locale) {
@@ -210,6 +213,7 @@ test.describe("الشراء والعلم مفتوح", () => {
       "اكتب رقم جوال سعودي صحيحًا، مثل 05XXXXXXXX.",
     );
     await expect(page.getByLabel(LABELS.ar.name, { exact: true })).toHaveValue("سالم");
+    await expect(page.getByLabel(EMAIL_LABELS.ar, { exact: true })).toHaveValue(EMAIL);
     await expect(page.getByRole("alert").filter({ hasText: "راجع ما يلي" })).toBeFocused();
     await expect(page).toHaveURL(/\/checkout\/three-months$/);
     await expectAxeClean(page);

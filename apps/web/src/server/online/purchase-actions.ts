@@ -21,6 +21,7 @@ import { getDb } from "../db";
 import { getEnv } from "../env";
 import { refreshBeforeStart } from "../payments/bnpl-engine";
 import { startBnplPayment } from "../payments/bnpl-start";
+import { requestIsMobile } from "../payments/request-device";
 import { getPayments } from "../payments/runtime";
 import { allowPaymentStart, allowPaymentStartGlobally } from "../payments/throttle";
 import { stampOrderTracking } from "../tracking/stamp-order";
@@ -164,6 +165,7 @@ async function redirectIfOnlineBnpl(
     locale: "ar",
     returnUrl: statusUrl,
     cancelUrl: `${getEnv().SITE_URL}/online/payment`,
+    isMobile: await requestIsMobile(),
   });
   if (bnpl.ok) redirect(bnpl.url);
   if (bnpl.blocked === "order_changed") redirect("/online/status");

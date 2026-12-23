@@ -46,11 +46,12 @@ export async function placeOrder(
 ): Promise<PlacedOrder> {
   const labels =
     prefix === ""
-      ? { name: "الاسم", mobile: "رقم الجوال" }
-      : { name: "Name", mobile: "Mobile number" };
+      ? { name: "الاسم", mobile: "رقم الجوال", email: "البريد الإلكتروني" }
+      : { name: "Name", mobile: "Mobile number", email: "Email address" };
   await page.goto(`${prefix}/checkout/three-months`);
   await page.getByLabel(labels.name, { exact: true }).fill("عميل الدفع");
   await page.getByLabel(labels.mobile, { exact: true }).fill(randomMobile());
+  await page.getByLabel(labels.email, { exact: true }).fill("buyer@example.com");
   // Enter إرسال ضمني حقيقي للنموذج، ويعمل وJavaScript معطَّل (فحص الثبات قبل النقر لا يعمل بلاه)
   await page.getByLabel(labels.mobile, { exact: true }).press("Enter");
   await expect(page).toHaveURL(ORDER_URL);

@@ -35,7 +35,15 @@ import { fetchTabbyPayment, verifyAndCaptureTabbyPayment } from "./verify";
 /** ما يلزم التقسيط لبدء جلسة زيادةً على طلب المحرك: بيانات المشتري لا تمر بالمحاولة ولا بسجلها. */
 export type BnplBuyerDetails = Pick<
   BnplCheckoutRequest,
-  "locale" | "buyerName" | "buyerPhoneE164" | "buyerEmail" | "itemTitle" | "webhookUrl"
+  | "locale"
+  | "buyerName"
+  | "buyerPhoneE164"
+  | "buyerEmail"
+  | "registeredSince"
+  | "vatMinor"
+  | "isMobile"
+  | "itemTitle"
+  | "webhookUrl"
 >;
 
 export interface BnplAdapterOptions {

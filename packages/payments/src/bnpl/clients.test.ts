@@ -20,11 +20,14 @@ const TAMARA: TamaraConfig = {
 const REQUEST: BnplCheckoutRequest = {
   orderReference: "MA-1001",
   amountMinor: 149_950,
+  vatMinor: 19_559,
   currency: "SAR",
   locale: "ar",
   buyerName: "سارة",
   buyerPhoneE164: "+966500000001",
   buyerEmail: "buyer@example.com",
+  registeredSince: new Date("2026-11-01T09:30:00.000Z"),
+  isMobile: true,
   itemTitle: "اشتراك 12 شهرًا",
   successUrl: "https://site.example/ok",
   cancelUrl: "https://site.example/cancel",
@@ -61,6 +64,7 @@ describe("createTabbyCheckout", () => {
             currency: "SAR",
             description: "اشتراك 12 شهرًا",
             buyer: { name: "سارة", phone: "+966500000001", email: "buyer@example.com" },
+            buyer_history: { registered_since: "2026-11-01T09:30:00.000Z" },
             order: {
               reference_id: "MA-1001",
               items: [
@@ -160,10 +164,14 @@ describe("createTamaraCheckout", () => {
         body: {
           order_reference_id: "MA-1001",
           total_amount: { amount: 1499.5, currency: "SAR" },
+          shipping_amount: { amount: 0, currency: "SAR" },
+          tax_amount: { amount: 195.59, currency: "SAR" },
           description: "اشتراك 12 شهرًا",
           country_code: "SA",
           payment_type: "PAY_BY_INSTALMENTS",
           instalments: 4,
+          platform: "web",
+          is_mobile: true,
           locale: "ar_SA",
           consumer: {
             first_name: "سارة",
@@ -199,6 +207,23 @@ describe("createTamaraCheckout", () => {
     expect(calls[0]?.url).toBe("https://api.tamara.co/checkout");
     expect(calls[0]?.body).toMatchObject({ locale: "en_US" });
     expect(JSON.stringify(calls[0]?.body)).not.toContain("email");
+  });
+
+  it("جهاز غير معروف لا يُرسل is_mobile، والحاسب false", async () => {
+    const { fetcher, calls } = fakeFetcher(jsonReply(OK), jsonReply(OK));
+    await createTamaraCheckout(TAMARA, { ...REQUEST, isMobile: undefined }, fetcher);
+    await createTamaraCheckout(TAMARA, { ...REQUEST, isMobile: false }, fetcher);
+    expect(calls[0]?.body).not.toHaveProperty("is_mobile");
+    expect(calls[1]?.body).toHaveProperty("is_mobile", false);
+  });
+
+  it("بريد فوق حد تمارا (128) لا يُرسل ولا يُقص، والحد نفسه يُرسل", async () => {
+    const { fetcher, calls } = fakeFetcher(jsonReply(OK), jsonReply(OK));
+    const atLimit = `${"a".repeat(116)}@example.com`;
+    await createTamaraCheckout(TAMARA, { ...REQUEST, buyerEmail: atLimit }, fetcher);
+    await createTamaraCheckout(TAMARA, { ...REQUEST, buyerEmail: `a${atLimit}` }, fetcher);
+    expect(calls[0]?.body).toHaveProperty("consumer.email", atLimit);
+    expect(calls[1]?.body).not.toHaveProperty("consumer.email");
   });
 
   it.each([400, 401, 503])("خطأ HTTP %i يرجع السبب بالحالة", async (status) => {

@@ -7,6 +7,7 @@ import type { Tx } from "./transaction";
 export interface OrderIds {
   readonly clubId: string;
   readonly customerId: string;
+  readonly customerEmail: string | null;
   readonly idempotencyKey: string;
   readonly fingerprint: string;
   readonly publicToken: string;
@@ -79,6 +80,7 @@ function headRow(draft: OrderDraft, ids: OrderIds): Prisma.OrderUncheckedCreateI
     customerId: ids.customerId,
     customerName: draft.buyer.name,
     customerPhoneE164: draft.buyer.mobile,
+    customerEmail: ids.customerEmail,
     locale: draft.locale,
     currency: draft.currency,
     vatRateBps: draft.vatRate,

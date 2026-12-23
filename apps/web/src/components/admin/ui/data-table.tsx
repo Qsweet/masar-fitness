@@ -97,13 +97,13 @@ interface CellProps {
   readonly strong?: boolean;
   /**
    * موضع الخلية في الصف المضغوط على الهاتف: العنوان والشارة في السطر الأول وبينهما `aside`، والقيمة
-   * و`meta` في الثاني.
+   * و`meta` في الثاني، و`actions` سطر ثالث بعرض الصف.
    */
   readonly slot?: CellSlot;
   readonly children: ReactNode;
 }
 
-export type CellSlot = "title" | "aside" | "badge" | "value" | "meta";
+export type CellSlot = "title" | "aside" | "badge" | "value" | "meta" | "actions";
 
 export function Cell({ label, align, nowrap, muted, strong, slot, children }: CellProps) {
   return (

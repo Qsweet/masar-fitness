@@ -1,6 +1,7 @@
 import type { FaqEntry } from "@/components/home/faq";
 import { articlePath, personPath, ROUTES } from "@/config/routes";
 import type { Crumb } from "@/content/blog/crumbs";
+import { articleWords } from "@/content/blog/reading-time";
 import type { Article, ArticleTranslation, BlogPerson } from "@/content/blog/types";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { faqNode, gymFacts, openingHours, type ClubData } from "./club-structured-data";
@@ -143,12 +144,8 @@ export function personNode(identity: SiteIdentity, person: BlogPerson): JsonObje
   };
 }
 
-function blogPosting(
-  identity: SiteIdentity,
-  article: Article,
-  translation: ArticleTranslation,
-  pageId: string,
-): JsonObject {
+function blogPosting(identity: SiteIdentity, input: ArticleGraphInput, pageId: string): JsonObject {
+  const { article, translation } = input;
   const organization = organizationNode(identity);
   return {
     "@type": "BlogPosting",
@@ -157,6 +154,9 @@ function blogPosting(
     description: translation.description,
     ...(article.publishedAt === undefined ? {} : { datePublished: article.publishedAt }),
     dateModified: article.updatedAt,
+    image: input.imageUrl,
+    articleSection: input.section,
+    wordCount: articleWords(translation),
     inLanguage: identity.locale,
     // مؤلف بشري حقيقي فقط إن وُجد؛ وإلا فالنادي كما كان
     author: article.author === undefined ? organization : personNode(identity, article.author),
@@ -187,6 +187,10 @@ export interface ArticleGraphInput {
   readonly translation: ArticleTranslation;
   /** مسار التنقل الظاهر في الصفحة: الرئيسية ← المدونة ← المقال */
   readonly crumbs: readonly Crumb[];
+  /** غلاف المقال، أو صورة موضوعه في فهرس المدونة إن لم يكن له غلاف؛ برابط مطلق */
+  readonly imageUrl: string;
+  /** اسم قسم المدونة الظاهر */
+  readonly section: string;
 }
 
 /** صفحة المقال: WebPage كيانها الرئيسي BlogPosting، والموقع الذي هي جزء منه، ومسار التنقل. */
@@ -208,7 +212,7 @@ export function articleGraph(identity: SiteIdentity, input: ArticleGraphInput): 
         isPartOf: { "@id": ids(identity.origin).website },
         breadcrumb: { "@id": breadcrumbId },
         ...review(identity, article),
-        mainEntity: blogPosting(identity, article, translation, pageId),
+        mainEntity: blogPosting(identity, input, pageId),
       },
       websiteNode(identity),
       breadcrumbNode(identity, breadcrumbId, input.crumbs),

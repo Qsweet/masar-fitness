@@ -1,0 +1,272 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "home-workout-no-equipment-beginners",
+    "topic": "online",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "تمارين منزلية بدون معدات لبناء العضلات: جدول 4 أسابيع للمبتدئين",
+          "metaTitle": "تمارين منزلية بدون معدات لبناء العضلات: جدول 4 أسابيع",
+          "description": "جدول تمارين منزلية بدون معدات للمبتدئين: ثلاثة أيام في الأسبوع لمدة 4 أسابيع، وكيف تصعّب التمرين بلا أوزان، ومتى تحتاج أكثر.",
+          "summary": "تستطيع بناء عضلات وقوة في البيت بلا معدات، بشرط أن تجعل التمرين أصعب مع الوقت. يكفي المبتدئ ستة تمارين للجسم كله، ثلاثة أيام في الأسبوع، نحو 25–30 دقيقة في أول أسبوعين و35–45 بعدهما. حين يصبح الضغط والقرفصاء سهلين فوق 20 تكرارًا، انتقل إلى نسخة أصعب، أو أضف وزنًا.",
+          "keyTakeaways": [
+            "العضلة تستجيب للجهد، سواء جاء من بار أم من وزن جسمك.",
+            "ستة تمارين تغطي الدفع والسحب والأرجل والبطن.",
+            "السحب أصعب ما يُدرَّب في البيت، وتحلّه شنطة ثقيلة أو حبل مقاومة.",
+            "ثلاثة أيام منتظمة تتفوق على ستة أيام تنقطع بعدها."
+          ],
+          "sections": [
+            {
+              "id": "does-it-build",
+              "heading": "هل تمارين البيت تبني عضلات فعلًا؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "نعم، إن اقتربت المجموعة من التعب. في تحليل ضم 28 دراسة أُديت فيها المجموعات حتى العجز لم يختلف نمو العضلات بين الأوزان الخفيفة والثقيلة، وتفوقت الثقيلة في القوة. [1] ووزن الجسم في أغلب التمارين المنزلية حمل خفيف أو متوسط، فهو كافٍ للنمو في البداية."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وفي تجربة على 30 طالبًا متمرسًا وُزعوا على ثلاث مجموعات، منها مجموعة ضابطة، تساوت زيادة القوة تقريبًا بين من تدربوا خمسة أسابيع على البنش، ومن تدربوا على الضغط مع حبل مقاومة بجهد عضلي مماثل. [2] والمهم في الدراستين واحد: جهد حقيقي يزيد مع الوقت."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "six-exercises",
+              "heading": "ما التمارين الستة الأساسية؟",
+              "blocks": [
+                {
+                  "type": "table",
+                  "head": ["التمرين", "العضلات", "نسخة أسهل", "نسخة أصعب"],
+                  "rows": [
+                    [
+                      "القرفصاء (سكوات)",
+                      "الفخذ والأرداف",
+                      "الجلوس على كرسي والوقوف",
+                      "قرفصاء بلغارية ورجلك الخلفية على كرسي"
+                    ],
+                    [
+                      "الضغط",
+                      "الصدر والكتف والذراع",
+                      "على الجدار أو طاولة ثابتة",
+                      "رفع القدمين على كرسي"
+                    ],
+                    ["جسر الأرداف", "الأرداف والفخذ الخلفي", "بالرجلين معًا", "برجل واحدة"],
+                    [
+                      "التجديف بشنطة",
+                      "الظهر والذراع",
+                      "شنطة فيها قارورتا ماء",
+                      "زد الوزن وأبطئ النزول"
+                    ],
+                    ["الطعن الخلفي", "الفخذ والتوازن", "مع الإمساك بالجدار", "حمل قارورتي ماء"],
+                    ["البلانك", "البطن والجذع", "على الركبتين", "رفع يد أو رجل بالتناوب"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اختر النسخة التي تنهي بها 8 تكرارات على الأقل بحركة نظيفة. وإن كنت تعود بعد انقطاع طويل، فابدأ بتمارين الجدار والكرسي، وهي قريبة مما تنشره هيئة الخدمات الصحية البريطانية لتمارين القوة في البيت. [3]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "four-weeks",
+              "heading": "ما جدول الأسابيع الأربعة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ثلاثة أيام غير متتالية، مثل الأحد والثلاثاء والخميس. أدِّ التمارين الستة بالترتيب، وارتح بين المجموعات دقيقة إلى دقيقة ونصف."
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["الأسبوع", "المجموعات", "التكرارات", "البلانك"],
+                  "rows": [
+                    ["1", "2", "8–10", "20 ثانية"],
+                    ["2", "2", "10–12", "25 ثانية"],
+                    ["3", "3", "10–12", "30 ثانية"],
+                    ["4", "3", "12–15", "40 ثانية"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ابدأ بإحماء خمس إلى ست دقائق: مشي في المكان، ورفع ركبتين، ودوائر كتف. وانتهِ بمشي هادئ في البيت حتى يهدأ نَفَسك."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "progression",
+              "heading": "كيف أصعّب التمرين بلا أوزان؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "بخمس طرق، واحدة في كل مرة:"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "أبطئ النزول إلى ثلاث ثوانٍ.",
+                    "توقف ثانية في أصعب نقطة.",
+                    "زد المدى: انزل أعمق ما دامت الحركة سليمة.",
+                    "انقل الوزن إلى رجل أو يد واحدة.",
+                    "احمل شنطة ظهر فيها كتب أو قوارير ماء."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "المجموعة المفيدة هي التي تنهيها ولا تستطيع بعدها إلا تكرارين أو ثلاثة."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "online"
+                }
+              ]
+            },
+            {
+              "id": "enough",
+              "heading": "هل يكفي هذا لصحتي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يغطي نصف المطلوب. توصي منظمة الصحة العالمية بتمارين تقوية للعضلات الكبيرة في يومين أو أكثر، ومعها 150–300 دقيقة من النشاط الهوائي المعتدل أسبوعيًا. [4] أضف مشيًا سريعًا نصف ساعة في أغلب الأيام، وستصل إليها."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "space-time",
+              "heading": "بيتي صغير وعندي أطفال، فكيف أتمرن؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "تحتاج مساحة سجادة واحدة. قسّم الحصة إلى جزأين إن قاطعك أحد، واجعل موعدك ثابتًا، قبل دوام الصباح مثلًا أو بعد نوم الأطفال. وإن سكنت في شقة فتجنب القفز، ولا تحتاج إليه أصلًا في هذا الجدول."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "when-more",
+              "heading": "متى أحتاج ناديًا أو مدربًا؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "حين تصل إلى آخر النسخ الصعبة، أو يكون هدفك قوة عالية، تصبح الأوزان أسرع طريق. وإن كنت تنقطع كلما تمرنت وحدك فأنت تحتاج متابعة أكثر من حاجتك إلى جدول. اقرأ "
+                    },
+                    {
+                      "type": "link",
+                      "text": "كيف تختار مدربًا شخصيًا أونلاين",
+                      "href": "/blog/how-to-choose-online-personal-trainer"
+                    },
+                    {
+                      "type": "text",
+                      "text": " قبل أن تدفع لأحد."
+                    }
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "تنبيه",
+                  "text": "تأكد أن الكرسي أو الطاولة ثابتة قبل أن تضع وزنك عليها. وتوقف إن شعرت بألم حاد في مفصل، أو دوخة، أو ألم في الصدر. الحامل ومن ولدت حديثًا ومن لديه حالة مزمنة يستشيرون الطبيب قبل البدء."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/33433148/",
+        "title": "Resistance Training Load Effects on Muscle Hypertrophy and Strength Gain: Systematic Review and Network Meta-analysis — Lopez P et al. Med Sci Sports Exerc 53:1206-1216, doi:10.1249/MSS.0000000000002585",
+        "publisher": {
+          "ar": "Med Sci Sports Exerc — PubMed",
+          "en": "Med Sci Sports Exerc — PubMed"
+        },
+        "year": 2021,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Although muscle hypertrophy improvements seem to be load independent, increases in muscle strength are superior in high-load RT programs."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24983847/",
+        "title": "Bench press and push-up at comparable levels of muscle activity results in similar strength gains — Calatayud J et al. J Strength Cond Res 29:246-53, doi:10.1519/JSC.0000000000000589",
+        "publisher": {
+          "ar": "J Strength Cond Res — PubMed",
+          "en": "J Strength Cond Res — PubMed"
+        },
+        "year": 2015,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "when the EMG values are comparable and the same conditions are reproduced, the aforementioned exercises can provide similar muscle strength gains"
+      },
+      {
+        "url": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
+        "title": "Strength exercises",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Attempt 3 sets of 5 to 10 repetitions."
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+        "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour — Bull FC et al., Br J Sports Med 54(24):1451–1462, doi:10.1136/bjsports-2020-102955",
+        "publisher": {
+          "ar": "British Journal of Sports Medicine (BMJ) — عبر PubMed Central",
+          "en": "British Journal of Sports Medicine (BMJ) — via PubMed Central"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      }
+    ]
+  }
+}

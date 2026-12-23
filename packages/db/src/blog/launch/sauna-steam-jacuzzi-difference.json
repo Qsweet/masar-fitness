@@ -1,0 +1,301 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "sauna-steam-jacuzzi-difference",
+    "topic": "recovery",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "الفرق بين الساونا والبخار والجاكوزي: الحرارة والمدة والفوائد",
+          "metaTitle": "الفرق بين الساونا والبخار والجاكوزي وفوائد كل منها",
+          "description": "الفرق بين الساونا والبخار والجاكوزي في الحرارة والرطوبة والإحساس، وكم تجلس في كل منها، وما تقوله الدراسات عن فائدتها بعد التمرين، ومن يتجنبها.",
+          "summary": "الساونا هواء حار جاف (80–100 درجة مئوية تقريبًا)، وغرفة البخار أبرد بكثير لكنها مشبعة بالرطوبة (نحو 43 درجة)، والجاكوزي ماء يغمر جسمك مباشرة. كلها مريحة بعد التمرين، والأدلة على أنها تسرّع تعافي العضلات غير محسومة حتى الآن. اختر ما يريحك، واجلس مدة قصيرة، واشرب ماء.",
+          "keyTakeaways": [
+            "الساونا جافة وأشد حرارة، والبخار رطب وألطف حرارة.",
+            "الجاكوزي يجمع الحرارة والطفو، ولهذا يريح المفاصل المتعبة.",
+            "5–20 دقيقة في الساونا هي المدة المعتادة، وأقل منها للمبتدئ.",
+            "لا يحرق أي منها الدهون، وما ينقص من وزنك بعدها ماء يعود بالشرب."
+          ],
+          "sections": [
+            {
+              "id": "difference",
+              "heading": "ما الفرق بين الساونا والبخار والجاكوزي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الفرق في الوسط الذي ينقل الحرارة: هواء جاف، أو هواء مشبع بالبخار، أو ماء. ومن هذا الفرق تأتي بقية الاختلافات."
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["المقارنة", "الساونا", "غرفة البخار", "الجاكوزي الحار"],
+                  "rows": [
+                    ["مصدر الحرارة", "هواء جاف", "هواء مشبع بالبخار", "ماء يغمر الجسم"],
+                    [
+                      "الحرارة المعتادة",
+                      "80–100 درجة مئوية",
+                      "نحو 43 درجة مئوية",
+                      "أقل من الاثنين، ويضبطها النادي"
+                    ],
+                    ["الرطوبة", "10–20%", "100%", "لا تنطبق"],
+                    [
+                      "الإحساس",
+                      "حر قوي وعرق يتبخر",
+                      "دفء كثيف وعرق لا يتبخر",
+                      "استرخاء وخفة في المفاصل"
+                    ],
+                    [
+                      "أول ما ينبهك للخروج",
+                      "دوخة أو خفقان",
+                      "ضيق من الهواء الرطب",
+                      "عطش أو ثقل في الرأس"
+                    ]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "أرقام الساونا والبخار من مراجعة علمية نُشرت عام 2024 عن العلاج الحراري. [1] وقد تختلف قليلًا من نادٍ لآخر."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "hotter",
+              "heading": "لماذا تبدو غرفة البخار أشد حرًا وهي أبرد؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لأن العرق لا يتبخر فيها. يبرّد الجسم نفسه بتبخر العرق، والهواء المشبع بالرطوبة يعطل هذه الآلية. لذلك تشعر في 43 درجة مع البخار بحر قد يقارب إحساسك في ساونا أعلى منها بكثير."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "after-workout",
+              "heading": "أيها أفضل بعد التمرين؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الذي يريحك، فالعلم لم يحسم أفضلية لواحد منها. راجع باحثون عام 2025 أربع عشرة دراسة عن الحرارة بعد التمرين، منها الساونا والماء الحار، فوجدوا نتائج متباينة في التعافي القريب: أربع دراسات بلا أثر، وأربع بأثر نافع، وواحدة بأثر سلبي. وخلصوا إلى أنه لا يمكن الخروج باستنتاج قاطع. [2]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وفي ألم العضلات بعد التمرين تحديدًا، وجد تحليل ضم 32 تجربة أن العلاج الحراري خفف الألم إجمالًا، وأن الأثر الأوضح كان للكمادات الحارة، ولم تصل بقية وسائل الحرارة إلى دلالة إحصائية. [3] استمتع بالدفء والاسترخاء، ولا تبنِ عليهما توقعات أكبر."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اختيار عملي بحسب حالتك:"
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "عضلاتك مشدودة ومفاصلك متعبة: الجاكوزي، لأن الماء يحمل وزنك.",
+                    "تريد هدوءًا وحرًا جافًا: الساونا.",
+                    "لا تحتمل الهواء الجاف: البخار، لوقت قصير.",
+                    "تفكر في الماء البارد: له استعمالاته الخاصة، وتختلف نتيجته بحسب هدفك من التمرين."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "how-long",
+              "heading": "كم أجلس في كل منها؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "تتراوح جلسة الساونا المعتادة بين 5 و20 دقيقة بحسب راحة الشخص، وتتخللها فترات تبريد. [1] وللمبتدئ هذا الترتيب:"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "ارتح بعد التمرين 10 دقائق، واشرب كوب ماء.",
+                    "استحم قبل الدخول، ففي هذا احترام لمن بعدك أيضًا.",
+                    "ابدأ بخمس دقائق فقط في أول مرة، واجلس على الدرجة السفلى في الساونا.",
+                    "اخرج عند أول شعور بدوخة، ولا تنتظر أن يخرج غيرك.",
+                    "برّد جسمك تدريجيًا خمس دقائق، واشرب ماء، ثم قرر هل تعود."
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "memberships"
+                }
+              ]
+            },
+            {
+              "id": "weight",
+              "heading": "هل تنقص الساونا أو الجاكوزي الوزن؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا ينقصان الدهون. ما ينقص على الميزان بعد الساونا هو ماء خرج بالعرق، ويعود مع أول قارورتين. من علامات الجفاف العطش والصداع والدوخة والبول الداكن، والتعرق الكثير بعد التمرين من أسبابه. [4]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "heart",
+              "heading": "ماذا عن فوائد الساونا للقلب؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ربطت دراسات متابعة، أغلبها من فنلندا، بين الاستعمال المنتظم للساونا وصحة أفضل للقلب والأوعية. [5] هذه علاقة إحصائية في بلد الساونا فيه عادة قديمة، ولا تثبت وحدها أن الساونا هي السبب. لا تعاملها بديلًا عن التمرين أو الدواء."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "who-avoids",
+              "heading": "من يتجنب الحرارة أو يستشير طبيبه أولًا؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "من لديه مرض في القلب، أو ضغط غير منضبط، أو يغمى عليه بسهولة.",
+                    "من يستعمل الأنسولين أو أدوية خافضة للسكر: قد تسرّع الحرارة امتصاص الأنسولين، فيهبط السكر. [1]",
+                    "الحامل، ومن لديه صرع.",
+                    "من يتناول مدرات بول أو أدوية تؤثر في الضغط أو التعرق.",
+                    "من لديه حمّى أو التهاب أو جرح مفتوح.",
+                    "من أصيب بالتواء أو شد حديث: يُنصح بتجنب الحرارة في أول أيام الإصابة. [6]"
+                  ]
+                },
+                {
+                  "type": "faq",
+                  "question": "هل أدخل الثلاثة في زيارة واحدة؟",
+                  "answer": "يمكنك ذلك إن كنت معتادًا، بمدد قصيرة وراحة وماء بينها. وفي أول أسبوع اكتفِ بواحد."
+                },
+                {
+                  "type": "faq",
+                  "question": "الساونا قبل التمرين أم بعده؟",
+                  "answer": "بعده لأغلب الناس. الحرارة الطويلة قبل التمرين تفقدك ماء قبل أن تبدأ."
+                },
+                {
+                  "type": "faq",
+                  "question": "هل أدخلها يوميًا؟",
+                  "answer": "الأصحاء المعتادون يفعلون ذلك في بعض البلدان. ابدأ بمرة أو مرتين في الأسبوع وراقب شعورك."
+                },
+                {
+                  "type": "note",
+                  "title": "السلامة",
+                  "text": "لا تدخل وحدك، ولا تدخل وأنت مرهق جدًا، ولا تنم داخل الساونا أو الجاكوزي. وإن شعرت بخفقان أو ألم في الصدر فاخرج واطلب المساعدة فورًا."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/38577299/",
+        "title": "The multifaceted benefits of passive heat therapies for extending the healthspan: A comprehensive review with a focus on Finnish sauna — Laukkanen JA et al. Temperature (Austin) 11:27-51, doi:10.1080/23328940.2023.2300623",
+        "publisher": {
+          "ar": "Temperature (Austin) — PubMed",
+          "en": "Temperature (Austin) — PubMed"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41032138/",
+        "title": "Effects of Post-Exercise Heat Exposure on Acute Recovery and Training-Induced Performance Adaptations: A Systematic Review — Ahokas EK et al. Sports Med Open 11:106, doi:10.1186/s40798-025-00910-0",
+        "publisher": {
+          "ar": "Sports Med Open — PubMed",
+          "en": "Sports Med Open — PubMed"
+        },
+        "year": 2025,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Based on the current evidence, it is not possible to draw definitive conclusions about the effects of post-exercise heat exposure on recovery and physical performance development."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/33493991/",
+        "title": "Heat and cold therapy reduce pain in patients with delayed onset muscle soreness: A systematic review and meta-analysis of 32 randomized controlled trials — Wang Y et al. Phys Ther Sport 48:177-187, doi:10.1016/j.ptsp.2021.01.004",
+        "publisher": {
+          "ar": "Phys Ther Sport — PubMed",
+          "en": "Phys Ther Sport — PubMed"
+        },
+        "year": 2021,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Other thermal therapies were not statistically significant"
+      },
+      {
+        "url": "https://www.nhs.uk/conditions/dehydration/",
+        "title": "Dehydration",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2026,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "sweat a lot after exercising"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/30077204/",
+        "title": "Cardiovascular and Other Health Benefits of Sauna Bathing: A Review of the Evidence — Laukkanen JA et al. Mayo Clin Proc 93:1111-1121, doi:10.1016/j.mayocp.2018.04.008",
+        "publisher": {
+          "ar": "Mayo Clin Proc — PubMed",
+          "en": "Mayo Clin Proc — PubMed"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://www.nhs.uk/conditions/sprains-and-strains/",
+        "title": "Sprains and strains",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "try to avoid heat (such as hot baths and heat packs), alcohol and massages for the first couple of days"
+      }
+    ]
+  }
+}

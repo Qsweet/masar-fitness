@@ -45,8 +45,12 @@ function articleText(translation: ArticleTranslation): string {
   ].join(" ");
 }
 
+/** كلمات جسم المقال: `wordCount` في البيانات المنظَّمة. */
+export function articleWords(translation: ArticleTranslation): number {
+  return countWords(articleText(translation));
+}
+
 /** دقائق القراءة التقريبية، مقرَّبة للأعلى ودقيقة واحدة على الأقل. تُحسب على الخادم. */
 export function readingMinutes(translation: ArticleTranslation, locale: Locale): number {
-  const words = countWords(articleText(translation));
-  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE[locale]));
+  return Math.max(1, Math.ceil(articleWords(translation) / WORDS_PER_MINUTE[locale]));
 }

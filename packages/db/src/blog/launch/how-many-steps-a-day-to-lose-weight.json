@@ -1,0 +1,252 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "how-many-steps-a-day-to-lose-weight",
+    "topic": "training",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "كم خطوة في اليوم لإنقاص الوزن؟ وهل رقم 10,000 ضروري؟",
+          "metaTitle": "كم خطوة في اليوم لإنقاص الوزن؟ وهل 10,000 ضرورية؟",
+          "description": "كم خطوة تحتاج في اليوم للصحة ولإنقاص الوزن؟ ما وجدته دراسات 2025 عن 7,000 خطوة، وكيف تزيد خطواتك 4 أسابيع حتى في حر بريدة.",
+          "summary": "نحو 7,000 خطوة في اليوم هدف ممتاز للصحة، و10,000 خيار جيد لمن يستطيع، وليست شرطًا. ولإنقاص الوزن، المهم أن تزيد خطواتك عن معدلك الحالي وتضبط أكلك معها. ابدأ بمعرفة متوسطك هذا الأسبوع، ثم أضف 1,000 خطوة كل أسبوع حتى تصل إلى رقم تستطيع المحافظة عليه.",
+          "keyTakeaways": [
+            "من 2,000 إلى 7,000 خطوة تأتي أكبر الفوائد المسجلة.",
+            "1,000 خطوة تستغرق نحو عشر دقائق مشي.",
+            "المشي وحده ينقص الوزن ببطء، ومع الأكل المضبوط أسرع.",
+            "المولات وجهاز المشي حل عملي لشهور الصيف."
+          ],
+          "sections": [
+            {
+              "id": "how-many",
+              "heading": "كم خطوة أحتاج في اليوم؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "استهدف 7,000 خطوة إن كنت بالغًا سليمًا، وزد إن استطعت. جمعت مراجعة في مجلة The Lancet Public Health عام 2025 بيانات 57 دراسة. وفي 14 دراسة منها تناولت الوفيات تبيّن أن المشي 7,000 خطوة في اليوم ارتبط بانخفاض 47% في خطر الوفاة لأي سبب مقارنة بالمشي 2,000 خطوة. وذكر الباحثون أن 7,000 قد تكون هدفًا أقرب إلى الواقع لبعض الناس من 10,000. [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وفي تحليل سابق ضم 15 دراسة و47,471 بالغًا، استمرت الفائدة عند من هم دون الستين حتى 8,000–10,000 خطوة، وعند من بلغوا الستين فأكثر حتى 6,000–8,000. [2]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "هذه دراسات متابعة تُظهر ارتباطًا، ولا تثبت وحدها أن الخطوات هي السبب."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "weight",
+              "heading": "وكم خطوة أحتاج لإنقاص الوزن؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا يوجد رقم واحد، لأن الوزن يتبع الفرق بين ما تأكل وما تحرق. الأوضح أن تحسب الدقائق: في تحليل ضم 116 تجربة، ارتبطت كل 30 دقيقة أسبوعيًا من التمرين الهوائي بنزول 0.52 كجم عند ذوي الوزن الزائد. [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["زيادتك اليومية", "وقتها التقريبي", "دقائقها في الأسبوع"],
+                  "rows": [
+                    ["1,000 خطوة", "10 دقائق", "70 دقيقة"],
+                    ["2,000 خطوة", "20 دقيقة", "140 دقيقة"],
+                    ["3,000 خطوة", "30 دقيقة", "210 دقائق"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الوقت محسوب على نحو 100 خطوة في الدقيقة، وهو مشي متوسط السرعة. وزيادة 2,000 خطوة تقربك من 150 دقيقة في الأسبوع، وهي الحد الأدنى الذي توصي به منظمة الصحة العالمية من النشاط المعتدل. [4] واربط ذلك بحساب أكلك من مقال "
+                    },
+                    {
+                      "type": "link",
+                      "text": "كم سعرة تحتاج لإنقاص وزنك",
+                      "href": "/blog/calories-needed-to-lose-weight"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "four-weeks",
+              "heading": "كيف أزيد خطواتي في أربعة أسابيع؟",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "الأسبوع الأول: لا تغيّر شيئًا. سجّل متوسط خطواتك في سبعة أيام.",
+                    "الأسبوع الثاني: أضف 1,000 خطوة، بمشي عشر دقائق بعد الغداء أو العشاء.",
+                    "الأسبوع الثالث: أضف 1,000 أخرى، وأوقف سيارتك أبعد قليلًا.",
+                    "الأسبوع الرابع: اجعل عشر دقائق من مشيك سريعة، تستطيع معها الكلام ولا تستطيع الإنشاد."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "إن كان متوسطك 3,000 فستصل إلى 5,000 في شهر. هذا تقدم حقيقي، فلا تقفز إلى 10,000 في اليوم الثاني ثم تتوقف بسبب ألم الكعب."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "online"
+                }
+              ]
+            },
+            {
+              "id": "summer",
+              "heading": "كيف أمشي في صيف القصيم؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "امشِ بعد الفجر أو بعد العشاء، وتجنب ما بين الضحى والعصر.",
+                    "استعمل المولات الكبيرة، فلفة كاملة على الدورين قد تعطيك 2,000 خطوة.",
+                    "جهاز المشي بميل خفيف يرفع الجهد من غير جري.",
+                    "خذ ماء معك، وتوقف إن شعرت بدوخة أو صداع."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "count-accuracy",
+              "heading": "هل عداد الجوال دقيق؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "دقته كافية للمقارنة مع نفسك، بشرط أن يكون الجوال معك. إن تركته على المكتب فلن يعد شيئًا. قارن أسبوعك بأسبوعك الماضي بالجهاز نفسه، ولا تقارن رقمك برقم صديقك على ساعة أخرى."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "enough",
+              "heading": "هل يغنيني المشي عن الحديد؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا يغني. المشي ممتاز للقلب والوزن، لكنه لا يعطي عضلات الجزء العلوي حملًا كافيًا. توصي منظمة الصحة العالمية بتمارين تقوية في يومين أو أكثر أسبوعيًا إلى جانب النشاط الهوائي. [4] ومن يكره النادي يبدأ من "
+                    },
+                    {
+                      "type": "link",
+                      "text": "جدول التمارين المنزلية بدون معدات",
+                      "href": "/blog/home-workout-no-equipment-beginners"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "faq",
+                  "question": "هل أمشي مرة واحدة أم أقسمها؟",
+                  "answer": "قسّمها كما يناسبك. ثلاث مرات من عشر دقائق تعطيك العدد نفسه."
+                },
+                {
+                  "type": "faq",
+                  "question": "هل المشي بعد الأكل مضر؟",
+                  "answer": "المشي الهادئ لا يضر أغلب الناس. اترك المشي السريع ساعة بعد وجبة ثقيلة."
+                },
+                {
+                  "type": "faq",
+                  "question": "هل تُحسب خطوات العمل والبيت؟",
+                  "answer": "نعم، كلها تُحسب."
+                },
+                {
+                  "type": "note",
+                  "title": "تنبيه",
+                  "text": "إن كان لديك قرحة قدم أو سكري مع ضعف إحساس في القدمين، أو ألم في الصدر عند المشي، فراجع طبيبك قبل زيادة خطواتك. وإن شعرت بألم في الصدر عند المشي فتوقف واطلب الرعاية الطبية فورًا."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/40713949/",
+        "title": "Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis — Ding D et al. Lancet Public Health 10:e668-e681, doi:10.1016/S2468-2667(25)00164-1",
+        "publisher": {
+          "ar": "Lancet Public Health — PubMed",
+          "en": "Lancet Public Health — PubMed"
+        },
+        "year": 2025,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Although 10 000 steps per day can still be a viable target for those who are more active, 7000 steps per day is associated with clinically meaningful improvements in health outcomes"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/35247352/",
+        "title": "Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts — Paluch AE et al. Lancet Public Health 7:e219-e228, doi:10.1016/S2468-2667(21)00302-9",
+        "publisher": {
+          "ar": "Lancet Public Health — PubMed",
+          "en": "Lancet Public Health — PubMed"
+        },
+        "year": 2022,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "until 6000-8000 steps per day and among adults younger than 60 years until 8000-10 000 steps per day"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/39724371/",
+        "title": "Aerobic Exercise and Weight Loss in Adults: A Systematic Review and Dose-Response Meta-Analysis — Jayedi A et al. JAMA Netw Open 7:e2452185, doi:10.1001/jamanetworkopen.2024.52185",
+        "publisher": {
+          "ar": "JAMA Netw Open — PubMed",
+          "en": "JAMA Netw Open — PubMed"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Each 30 minutes per week of aerobic exercise was associated with reduced body weight by 0.52 kg"
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+        "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour — Bull FC et al., Br J Sports Med 54(24):1451–1462, doi:10.1136/bjsports-2020-102955",
+        "publisher": {
+          "ar": "British Journal of Sports Medicine (BMJ) — عبر PubMed Central",
+          "en": "British Journal of Sports Medicine (BMJ) — via PubMed Central"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      }
+    ]
+  }
+}

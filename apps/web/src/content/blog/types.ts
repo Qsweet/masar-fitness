@@ -1,5 +1,6 @@
 import type { SlideImage } from "@masar/domain";
 import type { Locale } from "@/i18n/locales";
+import type { RecommendationTarget } from "./recommendation";
 import type { TopicId } from "./topics";
 
 /** تاريخ تقويمي بصيغة ISO ‏(YYYY-MM-DD). */
@@ -24,8 +25,8 @@ export type Block =
     }
   /** تنبيه بارز، مثل «متى تراجع مختصًا» */
   | { readonly type: "note"; readonly title: string; readonly text: string }
-  /** توصية حية من الكتالوج (سعر من القاعدة، تختفي إن لم يُعرض شيء للبيع) */
-  | { readonly type: "recommendation"; readonly kind: "memberships" }
+  /** توصية حية بما يُربط به المقال: اشتراك أو برنامج أو يلا ستارت (تختفي إن لم يكن معروضًا) */
+  | ({ readonly type: "recommendation" } & RecommendationTarget)
   /** اقتباس من مرجع، ومصدره اختياري (اسم المرجع كما في قائمة المراجع) */
   | { readonly type: "quote"; readonly text: string; readonly cite?: string | undefined }
   /** سؤال شائع وجوابه المباشر، ظاهران في النص (لا FAQPage: القرار 97) */

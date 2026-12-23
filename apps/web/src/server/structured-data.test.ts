@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Source } from "@/content/blog/types";
-import { article, translation, without } from "@/test/blog-fixtures";
+import { articleWords } from "@/content/blog/reading-time";
+import { article, LABELLED_SOURCE, translation, without } from "@/test/blog-fixtures";
 import { serializeJsonLd, type JsonObject } from "./json-ld";
 import { articleGraph, homeGraph, type SiteIdentity } from "./structured-data";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
@@ -23,15 +23,6 @@ function byType(data: JsonObject, type: string): JsonObject {
   }
   return node;
 }
-
-const LABELLED_SOURCE: Source = {
-  title: "Paper",
-  publisher: "Journal",
-  url: "https://example.org/paper",
-  year: 2020,
-  accessed: "2026-11-01",
-  lang: "en",
-};
 
 /** المعرّفات المعلنة (عقدة بـ@type) والمشار إليها (كائن فيه @id وحده) في الرسم كله. */
 function nodeIds(value: unknown, found = { declared: [] as string[], referenced: [] as string[] }) {
@@ -57,6 +48,12 @@ const CRUMBS = [
   { name: "المدونة", path: "/blog" },
   { name: "العنوان", path: "/blog/how-often-to-train" },
 ];
+const PAGE = {
+  crumbs: CRUMBS,
+  imageUrl: "https://example.com/pool.jpg",
+  section: "التمرين",
+};
+const PUBLISHED = { article: article(), translation: translation(), ...PAGE };
 
 describe("serializeJsonLd", () => {
   it("لا يمكن لنص المحتوى إغلاق وسم script، والناتج JSON بالقيم نفسها", () => {
@@ -232,9 +229,7 @@ describe("homeGraph", () => {
 describe("articleGraph", () => {
   it("WebPage كيانها BlogPosting بالتواريخ والمراجع، والمراجعة للمنشور", () => {
     const data = articleGraph(IDENTITY, {
-      article: article(),
-      translation: translation(),
-      crumbs: CRUMBS,
+      ...PUBLISHED,
     });
     const page = byType(data, "WebPage");
     expect(page.lastReviewed).toBe("2026-11-05");
@@ -254,6 +249,9 @@ describe("articleGraph", () => {
       datePublished: "2026-11-01",
       dateModified: "2026-11-10",
       inLanguage: "ar",
+      image: "https://example.com/pool.jpg",
+      articleSection: "التمرين",
+      wordCount: articleWords(translation()),
       mainEntityOfPage: { "@id": "https://example.com/blog/how-often-to-train#webpage" },
     });
     expect(posting.author).toMatchObject({ "@type": "Organization", name: "النادي" });
@@ -267,9 +265,7 @@ describe("articleGraph", () => {
     const data = articleGraph(
       { ...IDENTITY, locale: "en" },
       {
-        article: article(),
-        translation: translation(),
-        crumbs: CRUMBS,
+        ...PUBLISHED,
       },
     );
     const list = byType(data, "BreadcrumbList").itemListElement as JsonObject[];
@@ -284,7 +280,7 @@ describe("articleGraph", () => {
     const data = articleGraph(IDENTITY, {
       article: article(),
       translation: translation({ sources: [LABELLED_SOURCE] }),
-      crumbs: CRUMBS,
+      ...PAGE,
     });
     const website = byType(data, "WebSite");
     expect(byType(data, "WebPage").isPartOf).toEqual({ "@id": website["@id"] });
@@ -298,9 +294,7 @@ describe("articleGraph", () => {
 
   it("كل إشارة ({@id} وحده) إلى عقدة معلنة في الرسم نفسه", () => {
     const data = articleGraph(IDENTITY, {
-      article: article(),
-      translation: translation(),
-      crumbs: CRUMBS,
+      ...PUBLISHED,
     });
     const { declared, referenced } = nodeIds(data);
     expect(referenced.length).toBeGreaterThan(0);
@@ -314,7 +308,7 @@ describe("articleGraph", () => {
     const data = articleGraph(IDENTITY, {
       article: rest,
       translation: translation(),
-      crumbs: CRUMBS,
+      ...PAGE,
     });
     const page = byType(data, "WebPage");
     expect(page).not.toHaveProperty("lastReviewed");

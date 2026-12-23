@@ -1,5 +1,6 @@
 import { PageIntro } from "@/components/page-intro";
 import { readingMinutes } from "@/content/blog/reading-time";
+import { articleTarget } from "@/content/blog/recommendation";
 import type { Article, ArticleTranslation } from "@/content/blog/types";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
@@ -13,7 +14,7 @@ import {
 } from "./article-parts";
 import { CoverImage } from "./added-blocks";
 import { BlockView } from "./blocks";
-import { MembershipRecommendation } from "./membership-recommendation";
+import { Recommendation } from "./recommendation";
 import styles from "./article.module.css";
 
 interface ArticleViewProps {
@@ -66,7 +67,7 @@ export function ArticleView(props: ArticleViewProps) {
               ))}
             </section>
           ))}
-          <MembershipRecommendation {...context} />
+          <Recommendation target={articleTarget(translation)} {...context} />
           <Sources translation={translation} {...context} />
           <Related articles={related} {...context} />
         </div>

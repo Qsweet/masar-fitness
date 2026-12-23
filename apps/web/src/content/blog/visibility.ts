@@ -1,4 +1,5 @@
-import type { Locale } from "@/i18n/locales";
+import { articlePath, ROUTES } from "@/config/routes";
+import { LOCALES, type Locale } from "@/i18n/locales";
 import type { Article, ArticleTranslation } from "./types";
 
 /**
@@ -40,6 +41,19 @@ export function localesWithArticles(
 /** لغات المقال الفعلية: لا يُذكر في hreflang إلا ترجمة موجودة. */
 export function articleLocales(article: Article, locales: readonly Locale[]): Locale[] {
   return locales.filter((locale) => article.translations[locale] !== undefined);
+}
+
+/** زر اللغة في صفحات المدونة: ترجمة المقال، أو فهرس المدونة، أو الرئيسية، بأول صفحة موجودة باللغة الأخرى. */
+export function alternatePathFor(
+  locale: Locale,
+  visible: readonly Article[],
+  article?: Article,
+): string {
+  const others = LOCALES.filter((candidate) => candidate !== locale);
+  if (article !== undefined && articleLocales(article, others).length > 0) {
+    return articlePath(article.slug);
+  }
+  return localesWithArticles(visible, others).length > 0 ? ROUTES.blog : ROUTES.home;
 }
 
 const RELATED_LIMIT = 3;

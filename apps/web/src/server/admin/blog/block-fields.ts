@@ -50,7 +50,11 @@ const TO_FIELDS: BlockHandlers<Fields> = {
     text: lines([block.head, ...block.rows].map((row) => row.join(CELL_SEPARATOR))),
   }),
   note: (block) => ({ kind: "note", extra: block.title, text: block.text }),
-  recommendation: () => ({ kind: "recommendation" }),
+  recommendation: (block) => ({
+    kind: "recommendation",
+    text: block.kind,
+    extra: block.plan ?? "",
+  }),
   quote: (block) => ({ kind: "quote", text: block.text, extra: block.cite ?? "" }),
   faq: (block) => ({ kind: "faq", text: block.question, extra: block.answer }),
   image: (block) => ({
@@ -120,13 +124,26 @@ function image(read: Read) {
   };
 }
 
+/** كتلة جديدة بلا اختيار: الاشتراكات، كما كانت قبل ربط المقال بخدمة. */
+function recommendation(read: Read) {
+  const plan = nonBlank(read("extra"))?.trim();
+  return {
+    type: "recommendation",
+    kind: nonBlank(read("text")) ?? "memberships",
+    ...(plan === undefined ? {} : { plan }),
+  };
+}
+
+/** سبب رفض يخص حقل الباقة (`extra`) لا حقل الوجهة. */
+export const PLAN_INVALID = "blog.editor.plan_invalid";
+
 const FROM_FIELDS: Readonly<Record<ContentKind, (read: Read) => unknown>> = {
   paragraph: (read) => ({ type: "paragraph", segments: textToSegments(read("text")) }),
   list: (read) => ({ type: "list", items: splitLines(read("text")) }),
   steps: (read) => ({ type: "steps", items: splitLines(read("text")) }),
   table,
   note: (read) => ({ type: "note", title: read("extra"), text: read("text") }),
-  recommendation: () => ({ type: "recommendation", kind: "memberships" }),
+  recommendation,
   quote: (read) => {
     const cite = nonBlank(read("extra"));
     return { type: "quote", text: read("text"), ...(cite === undefined ? {} : { cite }) };
@@ -139,6 +156,9 @@ const FROM_FIELDS: Readonly<Record<ContentKind, (read: Read) => unknown>> = {
 export function blockFromFields(kind: ContentKind, read: Read): Block | string {
   const parsed = blockSchema.safeParse(FROM_FIELDS[kind](read));
   if (!parsed.success) {
+    if (kind === "recommendation" && nonBlank(read("extra")) !== undefined) {
+      return PLAN_INVALID;
+    }
     return kind === "table" ? "blog.editor.table_shape" : "blog.editor.block_invalid";
   }
   const block: Block = parsed.data;

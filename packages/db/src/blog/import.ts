@@ -1,13 +1,15 @@
 /**
- * استيراد المقالات القديمة (القرار 124): مرة واحدة لكل مقال. ما وُجد بمعرّفه في النادي لا يُمس أبدًا
- * (حتى لو عُدّل أو أُرشف)، فالتشغيل الثاني لا يغيّر شيئًا. النسخة الأولى بتاريخ المسودة الأصلي بمنطقة
- * النادي، فيبقى «آخر تحديث» كما كان. الفاعل `system`: لا موظف استورده.
+ * استيراد المقالات القديمة (القرار 124) وحزمة الإطلاق (القرار 150): مرة واحدة لكل مقال. ما وُجد بمعرّفه
+ * في النادي لا يُمس أبدًا (حتى لو عُدّل أو أُرشف)، فالتشغيل الثاني لا يغيّر شيئًا. النسخة الأولى بتاريخ
+ * المسودة الأصلي بمنطقة النادي، فيبقى «آخر تحديث» كما كان. الفاعل `system`: لا موظف استورده.
  */
 import { parseZonedDateTime } from "@masar/domain";
 import type { Db } from "../client";
 import { ensureTransaction, type Tx } from "../commerce/transaction";
 import { writeBlogAudit } from "./audit";
-import { legacyArticles, type LegacyArticle } from "./legacy";
+import type { ImportArticle } from "./article-payload";
+import { launchArticles } from "./launch";
+import { legacyArticles } from "./legacy";
 import { insertVersion } from "./version-insert";
 
 export interface ImportOutcome {
@@ -15,7 +17,7 @@ export interface ImportOutcome {
   readonly skipped: readonly string[];
 }
 
-function localesOf(item: LegacyArticle): ("ar" | "en")[] {
+function localesOf(item: ImportArticle): ("ar" | "en")[] {
   return (["ar", "en"] as const).filter((locale) => item.doc.translations[locale] !== undefined);
 }
 
@@ -27,7 +29,7 @@ function dayStart(day: string, timeZone: string): Date {
   return start.value;
 }
 
-async function importOne(tx: Tx, clubId: string, timeZone: string, item: LegacyArticle) {
+async function importOne(tx: Tx, clubId: string, timeZone: string, item: ImportArticle) {
   const at = dayStart(item.updatedOn, timeZone);
   const article = await tx.blogArticle.create({
     data: {
@@ -71,11 +73,16 @@ async function importOne(tx: Tx, clubId: string, timeZone: string, item: LegacyA
   });
 }
 
+/** كل ما يستورده الإقلاع: القديمة ثم حزمة الإطلاق بترتيب نشرها. */
+export function importableArticles(): readonly ImportArticle[] {
+  return [...legacyArticles(), ...launchArticles()];
+}
+
 /** يستورد ما ليس في النادي من الحمولة، تحت قفل استشاري فلا يتسابق إقلاعان. */
-export function importLegacyArticles(
+export function importArticles(
   db: Db,
   clubId: string,
-  items: readonly LegacyArticle[] = legacyArticles(),
+  items: readonly ImportArticle[] = importableArticles(),
 ): Promise<ImportOutcome> {
   return ensureTransaction(db, async (tx) => {
     const key = `blog-import:${clubId}`;

@@ -3,7 +3,7 @@ import styles from "./payment-brand-logos.module.css";
 
 function MadaLogo() {
   return (
-    <span className={styles.badge} dir="ltr" title="مدى mada" aria-label="مدى mada">
+    <span className={styles.badge} dir="ltr" title="مدى mada" role="img" aria-label="مدى mada">
       <svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true">
         <rect x="0" y="1" width="17" height="5.5" rx="2.5" fill="#00A859" />
         <rect x="0" y="9.5" width="17" height="5.5" rx="2.5" fill="#0072CE" />
@@ -19,6 +19,7 @@ function ApplePayLogo() {
       className={cx(styles.badge, styles.appleBadge)}
       dir="ltr"
       title="Apple Pay"
+      role="img"
       aria-label="Apple Pay"
     >
       <svg width="13" height="16" viewBox="0 0 16 20" fill="none" aria-hidden="true">
@@ -34,7 +35,7 @@ function ApplePayLogo() {
 
 function VisaLogo() {
   return (
-    <span className={styles.badge} dir="ltr" title="Visa" aria-label="Visa">
+    <span className={styles.badge} dir="ltr" title="Visa" role="img" aria-label="Visa">
       <span className={styles.visaText}>VISA</span>
     </span>
   );
@@ -42,7 +43,7 @@ function VisaLogo() {
 
 function MastercardLogo() {
   return (
-    <span className={styles.badge} dir="ltr" title="Mastercard" aria-label="Mastercard">
+    <span className={styles.badge} dir="ltr" title="Mastercard" role="img" aria-label="Mastercard">
       <svg width="28" height="18" viewBox="0 0 28 18" fill="none" aria-hidden="true">
         <circle cx="9.5" cy="9" r="7.5" fill="#EB001B" />
         <circle cx="18.5" cy="9" r="7.5" fill="#F79E1B" />
@@ -62,7 +63,7 @@ export function PaymentBrandLogos({
   readonly showSslCaption?: boolean;
 }) {
   return (
-    <div className={styles.wrap} aria-label="وسائل الدفع السعودية المعتمدة">
+    <div className={styles.wrap} role="group" aria-label="وسائل الدفع السعودية المعتمدة">
       <div className={styles.row}>
         <MadaLogo />
         <ApplePayLogo />

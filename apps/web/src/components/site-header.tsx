@@ -21,6 +21,8 @@ interface SiteHeaderProps {
   readonly alternatePath?: string | undefined;
   /** للمدونة مقال ظاهر بهذه اللغة */
   readonly showBlog: boolean;
+  /** منصة يلا ستارت مفتوحة؛ مغلقةً لا رابط إليها (‎/online‎ تردّ 404) */
+  readonly showOnline: boolean;
   /** رابط السلة وعددها؛ null والشراء الإلكتروني مغلق (لا رابط إلى صفحة 404) */
   readonly cart: CartLinkView | null;
   readonly dictionary: Dictionary;
@@ -31,9 +33,9 @@ function otherLocale(locale: Locale): Locale {
 }
 
 /** روابط التنقل بترتيب تصميم المالك: الرئيسية، العضويات، المرافق، البرامج، المدونة، تواصل. */
-type NavProps = Pick<SiteHeaderProps, "locale" | "showBlog" | "dictionary">;
+type NavProps = Pick<SiteHeaderProps, "locale" | "showBlog" | "showOnline" | "dictionary">;
 
-function navLinks({ locale, showBlog, dictionary }: NavProps) {
+function navLinks({ locale, showBlog, showOnline, dictionary }: NavProps) {
   const home = localizedPath(locale);
   const { nav } = dictionary;
   const yallaStartLabel = locale === "ar" ? "يلا ستارت" : "Yalla Start";
@@ -45,7 +47,7 @@ function navLinks({ locale, showBlog, dictionary }: NavProps) {
       label: nav.memberships,
       isYallaStart: false,
     },
-    { href: ONLINE_PATH, label: yallaStartLabel, isYallaStart: true },
+    ...(showOnline ? [{ href: ONLINE_PATH, label: yallaStartLabel, isYallaStart: true }] : []),
     { href: localizedPath(locale, "/store"), label: storeLabel, isYallaStart: false },
     { href: `${home}#facilities`, label: nav.facilities, isYallaStart: false },
     { href: `${home}#services`, label: nav.services, isYallaStart: false },
@@ -91,7 +93,8 @@ function NavLinks(props: NavProps) {
  * على الجوال قائمة <details> تعمل بلا JavaScript.
  */
 export function SiteHeader(props: SiteHeaderProps) {
-  const { locale, path, joinHref, showBlog, cart, dictionary } = props;
+  const { locale, path, joinHref, showBlog, showOnline, cart, dictionary } = props;
+  const nav = { locale, showBlog, showOnline, dictionary };
   const alternate = otherLocale(locale);
   const alternatePath = props.alternatePath ?? path;
   return (
@@ -106,7 +109,7 @@ export function SiteHeader(props: SiteHeaderProps) {
           />
         </Link>
         <nav aria-label={dictionary.nav.main} className={styles.nav}>
-          <NavLinks locale={locale} showBlog={showBlog} dictionary={dictionary} />
+          <NavLinks {...nav} />
         </nav>
         <div className={styles.actions}>
           <Link
@@ -139,7 +142,7 @@ export function SiteHeader(props: SiteHeaderProps) {
             className={styles.menu}
           >
             <nav aria-label={dictionary.nav.mobile} className={styles.menuPanel}>
-              <NavLinks locale={locale} showBlog={showBlog} dictionary={dictionary} />
+              <NavLinks {...nav} />
             </nav>
           </MobileMenu>
         </div>

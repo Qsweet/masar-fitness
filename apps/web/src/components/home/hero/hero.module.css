@@ -426,7 +426,8 @@
     margin-top: 0.45rem;
   }
 
-  .actions > * {
+  /* `.sr-only` مستثنى صراحةً لا اعتمادًا على ترتيب تحميل الملفات */
+  .actions > :where(:not(:global(.sr-only))) {
     width: 100%;
     justify-content: center;
   }

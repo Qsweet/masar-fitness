@@ -69,6 +69,8 @@ test("صفحات المحتوى بلا مخالفات وصول آلية في ا�
     await expect(page.getByText(TEXT_EMPTY, { exact: false })).toBeVisible();
     await expectAccessible(page, `${theme} خطأ النموذج`);
   }
+  // الصفحة العامة تظهر أقسامها بتلاشٍ: axe في أثنائه يقيس نصًا نصف شفاف فيبلّغ تباينًا لا يراه أحد
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/admin/content");
   await page.getByRole("link", { name: CONTENT.preview.draft }).click();
   await expect(page.getByTestId("preview-bar")).toBeVisible();

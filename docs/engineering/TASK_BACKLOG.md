@@ -1,6 +1,6 @@
 # Task Backlog
 
-The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 48 new items (ENG-001..ENG-041, ENG-071..ENG-077). Updated 2026-12-23.
+The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 54 new items (ENG-001..ENG-045, ENG-071..ENG-079). Updated 2026-12-23.
 
 ## 1. How to read it
 
@@ -17,10 +17,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 48 new
 | Priority  | BACKLOG | READY  | IN PROGRESS | IN REVIEW | BLOCKED | DONE  | Total   |
 | --------- | ------- | ------ | ----------- | --------- | ------- | ----- | ------- |
 | P0        | 0       | 0      | 5           | 2         | 1       | 1     | 9       |
-| P1        | 6       | 13     | 15          | 6         | 11      | 4     | 55      |
-| P2        | 30      | 15     | 4           | 4         | 12      | 1     | 66      |
-| P3        | 11      | 3      | 3           | 1         | 5       | 0     | 23      |
-| **Total** | **47**  | **31** | **27**      | **13**    | **29**  | **6** | **153** |
+| P1        | 7       | 11     | 11          | 12        | 11      | 4     | 56      |
+| P2        | 30      | 12     | 6           | 6         | 12      | 4     | 70      |
+| P3        | 12      | 4      | 3           | 1         | 5       | 0     | 25      |
+| **Total** | **49**  | **27** | **25**      | **21**    | **29**  | **9** | **160** |
 
 ## 2. Tasks
 
@@ -70,6 +70,11 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 48 new
 | EA-095  | Wallet cannot see Tabby/Tamara sessions                          | P1                                                                                                                           | 6     | M/Y     | Payments       | IN REVIEW   | N     | no       |
 | ENG-038 | Independent re-review of deploy script and BNPL fixes            | P1                                                                                                                           | 6     | S       | Quality        | READY       | N     | no       |
 | ENG-041 | Price change deadlocks with order creation (40P01)               | P1                                                                                                                           | 6     | M       | Database       | IN REVIEW   | N     | no       |
+| ENG-042 | Put global styles in `@layer` to end ties with modules           | P2                                                                                                                           | 2     | M/Y     | Delivery       | BACKLOG     | N     | no       |
+| ENG-043 | Split the slow `screens` browser project per size                | P3                                                                                                                           | 2     | M       | Delivery       | READY       | N     | no       |
+| ENG-044 | Watch the `admin-manage` navigation-list flake (1 in 140)        | P3                                                                                                                           | 2     | M       | Delivery       | BACKLOG     | N     | no       |
+| ENG-045 | Owner: restore or accept the `490ffa0` home page removals        | P2                                                                                                                           | 2     | M       | Delivery       | BLOCKED     | Y     | no       |
+| ENG-079 | Arabic text still shifts on slow networks (CLS up to 0.17)       | P2                                                                                                                           | 2     | M/Y     | Frontend       | BACKLOG     | N     | no       |
 | EA-007  | Preview shortcuts fail open                                      | P1                                                                                                                           | 7     | S       | Security       | IN PROGRESS | Y     | no       |
 | EA-008  | OTP attempt limits                                               | P1                                                                                                                           | 7     | S       | Security       | IN REVIEW   | N     | no       |
 | EA-009  | Partner portal PIN and session                                   | P1                                                                                                                           | 7     | S       | Security       | IN REVIEW   | N     | no       |
@@ -276,6 +281,11 @@ DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (appr
 | ENG-040 | Every settled order has one receipt row, retried by a job and shown to staff on failure (Decision 148); fixed locally and independently reviewed. Manual settlement still sends none: owner decision                                                                                                                                         |
 | ENG-076 | Reminder for a digital order uses the Yalla Start name and a resume link on its host. Today `packages/db/prisma/recover-abandoned-orders.ts:95` and `apps/web/src/server/admin/actions/abandoned.ts:34` send the club order page under the club name (Decision 144)                                                                          |
 | ENG-041 | Admin price change and customer order for the same product both commit; fixed locally (`catalog-admin/locks.ts`), test `catalog-admin-order-deadlock.integration.test.ts`; independent review pending                                                                                                                                        |
+| ENG-042 | Global sheets sit in a cascade layer; `pnpm --filter @masar/web css:order` passes; before/after screenshots identical                                                                                                                                                                                                                        |
+| ENG-043 | No single test takes seven full-page screenshots inside one 30 s limit; same pages and sizes covered                                                                                                                                                                                                                                         |
+| ENG-044 | `navLinks` now waits for the shell; 200 repeats pass, or the cause is found                                                                                                                                                                                                                                                                  |
+| ENG-045 | Owner answer recorded in `docs/DECISIONS.md`; specs assert the chosen state; `background-video.tsx` wired or deleted                                                                                                                                                                                                                         |
+| ENG-079 | A metric-matched Arabic fallback font is in place and a throttled-network CLS check runs in the browser suite. Measured after Decision 152 at 10 Mbps: `/privacy` 0.164 at 390 and 0.040 at 1440, `/` 0.030 at 390; the gate passes only because local fonts load instantly                                                                  |
 | ENG-071 | Settled before Yalla Start sales open: the text a customer accepted can be read back after an edit                                                                                                                                                                                                                                           |
 | ENG-072 | A cap set in the panel is stored and enforced                                                                                                                                                                                                                                                                                                |
 | ENG-073 | Detection run by the owner; each rule with 0 violations gets its constraint (`DATABASE_REVIEW_2026-12.md`, section 4)                                                                                                                                                                                                                        |

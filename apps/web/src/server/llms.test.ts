@@ -5,13 +5,14 @@ import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import type { Article } from "@/content/blog/types";
 
-const llms = (articles: readonly Article[]) =>
+const llms = (articles: readonly Article[], onlineOpen = false) =>
   buildLlmsTxt({
     origin: ORIGIN,
     yallaUrl: `${ORIGIN}/online`,
     articles,
     dictionaries: { ar: defaultDictionary("ar"), en: defaultDictionary("en") },
     contact: CONTACT_DEFAULT,
+    onlineOpen,
   });
 
 const ORIGIN = "https://example.com";
@@ -42,5 +43,10 @@ describe("buildLlmsTxt", () => {
     expect(text).toContain(`- [منشور](${ORIGIN}/blog/live): وصف قصير للمقال.`);
     expect(text).not.toContain("secret");
     expect(text).not.toContain("/en/blog");
+  });
+
+  it("رابط يلا ستارت يُعلن والمنصة مفتوحة فقط", () => {
+    expect(llms([])).not.toContain("/online");
+    expect(llms([], true)).toContain(`- [Yalla Start](${ORIGIN}/online)`);
   });
 });

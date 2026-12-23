@@ -5,6 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [Unreleased] — Quality gate (`claude/engineering-audit-v1`, not deployed)
+
+Implemented and tested locally only.
+
+### Fixed
+
+- **Admin permissions status:** a rejected or unknown admin page returned 200 instead of 404 (`loading.tsx` removed again).
+- **Page weight:** route-based CSS chunking (Decision 140) and system-page strings out of the full dictionaries.
+- **Header layout shift:** text weight 500 preloaded and a metric-matched Latin fallback (Decision 152).
+- **CI:** browser tests run in their own job with their own timeout.
+- **`/online` link** is hidden while the platform is closed; invalid preview configuration no longer takes public pages down.
+- Collapsed admin sidebar scrolls and its tooltip follows the link; floating chat no longer covers the quick buy bar; focus ring no longer depends on CSS file order.
+
+### Added
+
+- CSS order guard (`pnpm --filter @masar/web css:order`, in CI; `docs/CSS_ORDER.md`).
+
+---
+
 ## [Unreleased] — Engineering Audit Batch 1 (`claude/engineering-audit-v1`, not deployed)
 
 Implemented and tested locally only (fake payment provider, local PostgreSQL, simulated deploy script). Nothing in this entry has been deployed to staging or production, and nothing was exercised against Tabby/Tamara sandboxes or a real Docker host. Findings, deployment plan and rollback plan: `docs/audit/`.

@@ -130,3 +130,18 @@ export function orderLink(page: Page, reference: string): Locator {
 export function maskOf(phone: string): string {
   return `+966•••••${phone.slice(-VISIBLE_DIGITS)}`;
 }
+
+/** مجموعتا «المبيعات» و«يلا ستارت الرقمي» كما يراهما المالك والمدير والمبيعات (بلا «إعدادات البيع»). */
+export const SHOP_NAV = [
+  TEXT.nav.orders,
+  TEXT.nav.abandoned,
+  TEXT.nav.customers,
+  TEXT.nav.plans,
+  TEXT.nav.promotions,
+  TEXT.nav.showcase,
+  TEXT.nav.partners,
+  TEXT.nav.online,
+  TEXT.nav.onlinePrograms,
+  TEXT.nav.onlineCases,
+  TEXT.nav.onlineEnrollments,
+];

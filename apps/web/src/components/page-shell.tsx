@@ -7,6 +7,7 @@ import { hasVisibleBlog } from "@/server/blog";
 import { cartCount } from "@/server/cart/codec";
 import { readCart } from "@/server/cart/cookie";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
+import { onlineLinkVisible } from "@/server/online/config";
 import { pageTracking } from "@/server/tracking/page-tracking";
 import type { CartLinkView } from "./cart/cart-link";
 import { CART_PATH, ROUTES } from "@/config/routes";
@@ -137,6 +138,7 @@ export async function PageShell({
   // رابط المدونة لا يظهر ما دامت بلا مقال ظاهر بلغة الزائر (لا صفحة فارغة ولا رابط إلى 404)
   const showBlog = await hasVisibleBlog(locale);
   const cart = await cartLink(locale);
+  const showOnline = onlineLinkVisible();
   return (
     <>
       <Announcement {...content} />
@@ -146,6 +148,7 @@ export async function PageShell({
         alternatePath={alternatePath}
         joinHref={joinHref}
         showBlog={showBlog}
+        showOnline={showOnline}
         cart={cart}
         dictionary={dictionary}
       />
@@ -165,6 +168,7 @@ export async function PageShell({
           locale={locale}
           path={path}
           showBlog={showBlog}
+          showOnline={showOnline}
           whatsappHref={chat.href}
           dictionary={dictionary}
         />

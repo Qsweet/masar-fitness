@@ -38,7 +38,6 @@
   "التنقل الرئيسي",
   "/",
   "/memberships",
-  "/online",
   "/store",
   "/#facilities",
   "/#services",
@@ -52,7 +51,6 @@
   "قائمة الجوال",
   "/",
   "/memberships",
-  "/online",
   "/store",
   "/#facilities",
   "/#services",
@@ -157,7 +155,6 @@
   "التنقل السريع",
   "/",
   "/memberships",
-  "/online",
   "/trial",
   "/account"
  ]

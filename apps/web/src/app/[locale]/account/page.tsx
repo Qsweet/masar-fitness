@@ -11,6 +11,7 @@ import { DEMO_MEMBER_PHONE } from "@/server/account/demo";
 import { loadMemberSnapshot } from "@/server/account/lookup";
 import { readAuthenticatedCustomer } from "@/server/account/session";
 import { getMembershipPlans } from "@/server/catalog";
+import { onlineLinkVisible } from "@/server/online/config";
 import { getSiteContent } from "@/server/content/site-content";
 import { verifyPendingWalletTopupsForCustomer } from "@/server/payments/wallet-topup-settlement";
 
@@ -73,6 +74,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
             featuredPlanName={featuredPlanName}
             membershipsHref={localizedPath(locale, ROUTES.memberships)}
             aiHref={`${home}#masar-fit-ai`}
+            showOnline={onlineLinkVisible()}
             whatsappHref={whatsappHref}
           />
         </div>

@@ -22,6 +22,11 @@
     width: 3.15rem;
     height: 3.15rem;
   }
+
+  /* وفوق شريط فعل الصفحة (4.5rem) حين يوجد، فلا يغطيه */
+  .besideBar.quick {
+    bottom: calc(var(--tabbar-height) + 4.5rem + 0.9rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* على اللوح: فوق شريط الشراء */

@@ -12,6 +12,8 @@ interface TabBarProps {
   /** مسار الصفحة الحالية بلا بادئة لغة: يحدد التبويب النشط */
   readonly path: string;
   readonly showBlog: boolean;
+  /** منصة يلا ستارت مفتوحة؛ مغلقةً لا تبويب لها (‎/online‎ تردّ 404) */
+  readonly showOnline: boolean;
   readonly whatsappHref: string;
   readonly dictionary: Dictionary;
 }
@@ -27,10 +29,10 @@ interface Tab {
   readonly centerOrb?: boolean;
 }
 
-function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
+function tabs({ locale, showOnline, dictionary }: Omit<TabBarProps, "path">): Tab[] {
   const { tabs: labels } = dictionary;
   const home = localizedPath(locale);
-  return [
+  const all: Tab[] = [
     { key: "home", href: home, icon: "home", label: labels.home, section: ROUTES.home },
     {
       key: "memberships",
@@ -62,6 +64,7 @@ function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
       section: ACCOUNT_PATH,
     },
   ];
+  return showOnline ? all : all.filter((tab) => tab.href !== ONLINE_PATH);
 }
 
 function isActive(tab: Tab, path: string): boolean {

@@ -10,6 +10,7 @@ import { paymentAr } from "./payment-ar";
 import { privacyAr } from "./privacy-ar";
 import { signInLimitsAr } from "./sign-in-ar";
 import { siteAr } from "./site-ar";
+import { systemAr } from "../system-copy";
 
 /** القاموس العربي هو المرجع: شكله يحدد المفاتيح المطلوبة من كل لغة أخرى. */
 export const ar = {
@@ -109,8 +110,7 @@ export const ar = {
   },
   location: {
     directions: "افتح الخريطة",
-    whatsapp: "واتساب",
-    whatsappMessage: "مرحبًا، لديّ استفسار عن الاشتراك في نادي مسار الأبطال.",
+    ...systemAr.location,
   },
   memberships: {
     title: "الاشتراكات",
@@ -223,11 +223,7 @@ export const ar = {
     vatNumber: "الرقم الضريبي {number}",
     socialNames: { instagram: "إنستجرام", x: "إكس", snapchat: "سناب شات", tiktok: "تيك توك" },
   },
-  notFound: {
-    title: "الصفحة غير موجودة",
-    lead: "الرابط الذي فتحته غير صحيح أو أن الصفحة نُقلت.",
-    home: "العودة للرئيسية",
-  },
+  notFound: systemAr.notFound,
   checkout: checkoutAr,
   cart: cartAr,
   ...homeAr,
@@ -235,11 +231,7 @@ export const ar = {
   ...blogAr,
   ...landingAr,
   ...siteAr,
-  error: {
-    title: "تعذر تحميل الصفحة",
-    lead: "حدث خلل من جهتنا. حاول مرة أخرى، وإن استمر الخلل فراسلنا على واتساب.",
-    retry: "حاول مرة أخرى",
-  },
+  error: systemAr.error,
   tools: {
     footerLink: "حاسبة تكلفة الزيارة",
     costPerVisit: {

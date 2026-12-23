@@ -32,6 +32,7 @@ interface MemberPortalProps {
   readonly membershipsHref: string;
   readonly aiHref: string;
   readonly whatsappHref: string;
+  readonly showOnline: boolean;
 }
 
 function OrdersList({ orders }: { readonly orders: readonly MemberOrderRow[] }) {
@@ -160,6 +161,7 @@ export function MemberPortal(props: MemberPortalProps) {
       <PortalHeader
         locale={props.locale}
         copy={copy}
+        showOnline={props.showOnline}
         displayName={displayName}
         maskedPhone={member.maskedPhone}
         onLogout={() => {

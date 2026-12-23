@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isPreviewDatabase } from "../../config/preview-db";
-import { onlineEnabled, onlinePreview, onlineSalesOpen } from "./config";
+import { onlineEnabled, onlineLinkVisible, onlinePreview, onlineSalesOpen } from "./config";
 
 const payments = vi.hoisted(() => ({ mode: "off" }));
 vi.mock("../env", () => ({
@@ -89,4 +89,24 @@ it("accepts the staging role and rejects production or cross-database URLs", () 
   ]) {
     expect(isPreviewDatabase(new URL(url))).toBe(false);
   }
+});
+
+describe("onlineLinkVisible (روابط يلا ستارت في الصفحات العامة)", () => {
+  it("تتبع حالة المنصة", () => {
+    vi.stubEnv("ONLINE_PREVIEW", "");
+    vi.stubEnv("ONLINE_ENABLED", "");
+    expect(onlineLinkVisible()).toBe(false);
+    vi.stubEnv("ONLINE_ENABLED", "yes");
+    expect(onlineLinkVisible()).toBe(true);
+  });
+
+  it("ضبط معاينة غير صالح: مغلقة ومسجَّل بدل إسقاط الصفحة، والفحص الصريح يبقى يرمي", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubEnv("ONLINE_PREVIEW", "yes");
+    vi.stubEnv("ONLINE_SALES_ENABLED", "yes");
+    expect(onlineLinkVisible()).toBe(false);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("online.link_check_failed"));
+    expect(() => onlineEnabled()).toThrow("Invalid isolated online preview configuration");
+    log.mockRestore();
+  });
 });

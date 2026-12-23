@@ -70,10 +70,11 @@
    * وما سواها يطلبه صراحةً مع وزن العناوين.
    */
   --font-display:
-    var(--font-alexandria-latin), var(--font-alexandria-arabic), system-ui, sans-serif;
-  --font-text:
-    var(--font-alexandria-latin), var(--font-text-arabic), var(--font-alexandria-arabic), system-ui,
+    var(--font-alexandria-latin), "Masar Latin Fallback", var(--font-alexandria-arabic), system-ui,
     sans-serif;
+  --font-text:
+    var(--font-alexandria-latin), "Masar Latin Fallback", var(--font-text-arabic),
+    var(--font-alexandria-arabic), system-ui, sans-serif;
   --font: var(--font-text);
   /*
    * سلّم الأوزان: 400 للنص، 500 للتسميات والتنقل، 600 للتأكيد وعناوين البطاقات والأزرار، 700 لعناوين
@@ -293,6 +294,13 @@ textarea {
 :focus-visible {
   outline: 3px solid var(--yellow);
   outline-offset: 3px;
+}
+
+/*
+ * الفاصل الداخلي للحلقة بخصوصية (0,1,1): يغلب ظل أي صنف مفرد (زر، شريحة، خيار محدَّد) أيًا كان ترتيب
+ * تحميل الملفات، ويبقى أدنى من ‎.x:hover‎ و‎.x:focus-visible‎ وحلقة اللوحة (docs/CSS_ORDER.md).
+ */
+html :focus-visible {
   box-shadow: 0 0 0 3px var(--ink);
 }
 

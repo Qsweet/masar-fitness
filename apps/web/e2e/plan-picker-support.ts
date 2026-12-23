@@ -69,6 +69,8 @@ export async function choose(page: Page, slug: string): Promise<void> {
     .filter({ has: page.locator(`input[name="plan"][value="${slug}"]`) })
     .click();
   await expect(radio(page, slug)).toBeChecked();
+  // قد يستقر المؤشر فوق بطاقة بعد تحرك الصفحة، وحدّ البطاقة تحته بلون التحويم لا بلون الإبراز
+  await page.mouse.move(0, 0);
 }
 
 /**

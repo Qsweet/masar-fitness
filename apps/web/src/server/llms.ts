@@ -19,6 +19,8 @@ interface LlmsInput {
   readonly dictionaries: Readonly<Record<Locale, Dictionary>>;
   /** إعداد التواصل المنشور: العنوان والهاتف والخريطة. */
   readonly contact: SettingValues["club.contact"];
+  /** منصة يلا ستارت مفتوحة؛ مغلقةً لا يُعلن رابطها (‎/online‎ تردّ 404). */
+  readonly onlineOpen: boolean;
 }
 
 function yallaStartGeoSection(url: string, locale: Locale, depth: string): readonly string[] {
@@ -57,7 +59,7 @@ function localeSection(input: LlmsInput, locale: Locale, depth: string) {
     link(dictionary.locationPage.title, url(ROUTES.location)),
     ...PROGRAM_IDS.map((id) => link(dictionary.services.items[id].name, url(PROGRAM_ROUTES[id]))),
     link(dictionary.privacy.title, url(ROUTES.privacy)),
-    ...yallaStartGeoSection(input.yallaUrl, locale, depth),
+    ...(input.onlineOpen ? yallaStartGeoSection(input.yallaUrl, locale, depth) : []),
     ...(articles.length === 0
       ? []
       : [

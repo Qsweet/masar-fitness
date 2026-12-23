@@ -1,6 +1,7 @@
 import { getPublishedArticles } from "@/server/blog";
 import { getPublishedContent } from "@/server/content/site-content";
 import { buildLlmsTxt, buildYallaLlmsTxt } from "@/server/llms";
+import { onlineLinkVisible } from "@/server/online/config";
 import { clubOrigin, isYallaRequest, yallaHomeUrl } from "@/server/public-origin";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export async function GET(): Promise<Response> {
     articles: await getPublishedArticles(),
     dictionaries,
     contact: ar.settings["club.contact"],
+    onlineOpen: onlineLinkVisible(),
   });
   return new Response(text, { headers: TEXT_HEADERS });
 }

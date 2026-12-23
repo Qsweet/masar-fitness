@@ -1,6 +1,7 @@
 import { isPreviewDatabase } from "../../config/preview-db";
 import "server-only";
 import { getEnv } from "../env";
+import { logger } from "../logger";
 import { hasEncryptionKey } from "./vault";
 
 export const ONLINE_PATH = "/online";
@@ -23,6 +24,19 @@ export function onlinePreview(): boolean {
 
 export function onlineEnabled(): boolean {
   return onlinePreview() || process.env.ONLINE_ENABLED === "yes";
+}
+
+/**
+ * هل تُعرض روابط يلا ستارت في الصفحات العامة. ضبط معاينة غير صالح يرمي في `onlinePreview`: صفحة المنصة
+ * تبقى ترفضه، أما بقية الموقع (ومنها 404 وllms.txt) فتعدّها مغلقة ولا تسقط.
+ */
+export function onlineLinkVisible(): boolean {
+  try {
+    return onlineEnabled();
+  } catch (error) {
+    logger.error("online.link_check_failed", { error });
+    return false;
+  }
 }
 
 /** البيع يحتاج مفتاح البيانات أيضًا: كوكي الشراء يُختم به بعد إنشاء الطلب، وبلا مفتاح يبقى طلب معلّق. */

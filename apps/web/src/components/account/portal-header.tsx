@@ -14,6 +14,7 @@ interface PortalHeaderProps {
   readonly displayName: string;
   readonly maskedPhone: string;
   readonly onLogout: () => void;
+  readonly showOnline: boolean;
 }
 
 /** شريط الهوية التنفيذي العلوي لصفحة حسابي: الأفاتار الذهبي، الجوال المقنّع، اختصار يلا ستارت، وتسجيل الخروج. */
@@ -23,6 +24,7 @@ export function PortalHeader({
   displayName,
   maskedPhone,
   onLogout,
+  showOnline,
 }: PortalHeaderProps) {
   const initial = displayName.trim().charAt(0) || "م";
   return (
@@ -45,10 +47,12 @@ export function PortalHeader({
           وبـPermissions-Policy تسمح بالكاميرا (`proxy.ts` و`next.config.ts`). التنقل داخل التطبيق يُبقي
           ترويسات وثيقة ‎/account‎ فيتعطل فحص الكاميرا. الرابط نسبي، فيبقى على المضيف نفسه.
         */}
-        <a href={ONLINE_PATH} className={styles.ysShortcut}>
-          <span>{locale === "ar" ? "يلا ستارت" : "Yalla Start"}</span>
-          <Icon name="arrow" />
-        </a>
+        {showOnline ? (
+          <a href={ONLINE_PATH} className={styles.ysShortcut}>
+            <span>{locale === "ar" ? "يلا ستارت" : "Yalla Start"}</span>
+            <Icon name="arrow" />
+          </a>
+        ) : null}
         <button type="button" className={buttonClass("outline")} onClick={onLogout}>
           {copy.logout}
         </button>

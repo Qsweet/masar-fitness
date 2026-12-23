@@ -29,6 +29,9 @@ const ONLINE_CAMERA_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // تقسيم CSS حسب ما يستورده كل مسار (القرارات 110 و140): الافتراضي كان يدمج أنماط اللوحة والحساب في
+  // قطعة تحمّلها كل صفحة عامة. `graph` يغيّر ترتيب القطع، فلا تعتمد قاعدتان متساويتا الخصوصية على الترتيب.
+  experimental: { cssChunking: "graph" },
   reactStrictMode: true,
   poweredByHeader: false,
   images: {

@@ -41,6 +41,33 @@ test "$(git rev-parse HEAD)" = "$base"
 test -z "$(git status --porcelain --untracked-files=no)"
 test -s deploy/.env
 test ! -L deploy/.env
+stage=brand-hosts
+# Startup config is read after migrations, so a bad host must be caught here. Prints variable names only.
+function env_value() {
+  sed -n "s/^[[:space:]]*\(export[[:space:]]\+\)\?$2=//p" "$1" | tail -n 1 |
+    sed "s/\r\$//; s/[[:space:]]\+#.*\$//; s/^[[:space:]]*//; s/[[:space:]]*\$//; s/^\(['\"]\)\(.*\)\1\$/\2/" |
+    tr '[:upper:]' '[:lower:]'
+}
+function check_brand_hosts() {
+  local file=$1 yalla club
+  test "$(env_value "$file" ONLINE_ENABLED)" = yes || return 0
+  yalla=$(env_value "$file" YALLA_START_DOMAIN)
+  club=$(env_value "$file" SITE_URL | sed 's#^https\?://##; s#[:/].*$##')
+  if [[ -z "$yalla" ]]; then
+    echo 'STOP YALLA_START_DOMAIN is missing in deploy/.env while ONLINE_ENABLED=yes: the release would refuse to start' >&2
+    return 1
+  fi
+  if [[ ! "$yalla" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$ ]]; then
+    echo 'STOP YALLA_START_DOMAIN must be a host name only (no scheme, port or path)' >&2
+    return 1
+  fi
+  if [[ "${yalla#www.}" == "${club#www.}" ]]; then
+    echo 'STOP YALLA_START_DOMAIN must differ from the SITE_URL host' >&2
+    return 1
+  fi
+  echo 'BRAND HOSTS variables OK'
+}
+check_brand_hosts deploy/.env
 function healthy() {
   local service
   for service in app db; do

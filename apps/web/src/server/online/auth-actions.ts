@@ -5,12 +5,12 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
-import { getEnv } from "../env";
+import { yallaOrigin } from "../public-origin";
 import {
   claimSession,
   clearSession,
+  enterProgram,
   issueClaim,
-  issueSessionForOrder,
   purchaseCanEnter,
   readPurchase,
 } from "./auth";
@@ -61,7 +61,7 @@ export async function sendSignIn(form: FormData): Promise<void> {
     const token = await issueClaim(recipient);
     if (token !== null) {
       try {
-        const activateUrl = `${getEnv().SITE_URL}/online/activate#${token}`;
+        const activateUrl = `${yallaOrigin()}/online/activate#${token}`;
         await fetch(mail.url, {
           method: "POST",
           redirect: "error",
@@ -109,8 +109,7 @@ export async function enterAfterPayment(): Promise<void> {
     redirect("/online/status");
   }
   if (!(await purchaseCanEnter())) redirect("/online/sign-in");
-  await issueSessionForOrder(purchase.orderId);
-  redirect("/online/today");
+  redirect(await enterProgram(purchase.orderId));
 }
 
 export async function signOut(): Promise<void> {

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { createDb, createOrder, markOrderPaid, type Db } from "@masar/db";
 import {
   createApprovedDigitalProgram,
@@ -38,6 +39,7 @@ export function mockRuntime(): void {
   vi.doMock("@/server/env", () => ({ getEnv: () => ({ SITE_URL: "http://127.0.0.1:3100" }) }));
   vi.doMock("next/cache", () => ({ revalidatePath: vi.fn() }));
   vi.doMock("next/headers", () => ({
+    headers: () => Promise.resolve(new Headers({ host: "127.0.0.1:3100" })),
     cookies: () =>
       Promise.resolve({
         get: (name: string) => (jar.has(name) ? { value: jar.get(name) } : undefined),
@@ -72,7 +74,8 @@ export async function closeProgram(): Promise<void> {
   await testDb().$disconnect();
 }
 
-export async function paidMember(): Promise<string> {
+/** طلب يلا ستارت غير مدفوع: رقمه ورمزه (قيمة كوكي الشراء) وبريده. */
+export async function pendingMember() {
   if (!offer) throw new Error("openProgram first");
   jar.clear();
   phone += 1;
@@ -80,7 +83,14 @@ export async function paidMember(): Promise<string> {
     buyer: testBuyer(testPhone(phone)),
     digital: { ...offer.checkout, email: `member${String(phone)}@example.test` },
   });
-  const { orderId } = unwrap(await createOrder(testDb(), input));
+  const publicToken = randomBytes(KEY_BYTES).toString("base64url");
+  const { orderId } = unwrap(
+    await createOrder(testDb(), { ...input, publicToken, now: new Date() }),
+  );
+  return { orderId, publicToken, email: `member${String(phone)}@example.test` };
+}
+
+export async function payMember(orderId: string): Promise<void> {
   const payment = {
     provider: "test",
     providerPaymentId: orderId,
@@ -88,6 +98,11 @@ export async function paidMember(): Promise<string> {
     currency: "SAR",
   };
   unwrap(await markOrderPaid(testDb(), { orderId, payment, now: new Date(), actor: "provider" }));
+}
+
+export async function paidMember(): Promise<string> {
+  const { orderId } = await pendingMember();
+  await payMember(orderId);
   return orderId;
 }
 

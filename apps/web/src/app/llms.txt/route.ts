@@ -1,21 +1,25 @@
 import { getPublishedArticles } from "@/server/blog";
-import { getEnv } from "@/server/env";
 import { getPublishedContent } from "@/server/content/site-content";
-import { buildLlmsTxt } from "@/server/llms";
+import { buildLlmsTxt, buildYallaLlmsTxt } from "@/server/llms";
+import { clubOrigin, isYallaRequest, yallaHomeUrl } from "@/server/public-origin";
 
 export const dynamic = "force-dynamic";
 
-/** ‎/llms.txt‎: نص عادي بحقائق النادي وروابط الصفحات والمقالات المنشورة. المنشور دائمًا، بلا معاينة. */
+const TEXT_HEADERS = { "Content-Type": "text/plain; charset=utf-8" } as const;
+
+/** لكل مضيف نصه (القرار 144). على مضيف النادي: نص عادي بحقائق النادي وروابط الصفحات والمقالات المنشورة. المنشور دائمًا، بلا معاينة. */
 export async function GET(): Promise<Response> {
+  if (await isYallaRequest()) {
+    return new Response(buildYallaLlmsTxt(yallaHomeUrl()), { headers: TEXT_HEADERS });
+  }
   const [ar, en] = await Promise.all([getPublishedContent("ar"), getPublishedContent("en")]);
   const dictionaries = { ar: ar.dictionary, en: en.dictionary };
   const text = buildLlmsTxt({
-    origin: getEnv().SITE_URL,
+    origin: clubOrigin(),
+    yallaUrl: yallaHomeUrl(),
     articles: await getPublishedArticles(),
     dictionaries,
     contact: ar.settings["club.contact"],
   });
-  return new Response(text, {
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
-  });
+  return new Response(text, { headers: TEXT_HEADERS });
 }

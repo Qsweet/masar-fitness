@@ -67,13 +67,14 @@ function NavLinks(props: NavProps) {
     <>
       {navLinks(props).map((link) =>
         link.isYallaStart ? (
-          <Link key={link.href} href={link.href} className={styles.yallaStartPortal}>
+          // تنقل كامل لا `<Link>`: قد تكون يلا ستارت على مضيف آخر، ولوثيقتها ترويسات تخصها (الكاميرا)
+          <a key={link.href} href={link.href} className={styles.yallaStartPortal}>
             <span className={styles.yallaStartIconWrap} aria-hidden="true">
               <YallaStartPortalGlyph className={styles.yallaStartGlyph} />
             </span>
             <span className={styles.yallaStartLabel}>{link.label}</span>
             <span className={styles.yallaStartPulse} aria-hidden="true" />
-          </Link>
+          </a>
         ) : (
           <Link key={link.href} href={link.href} className={styles.link}>
             {link.label}

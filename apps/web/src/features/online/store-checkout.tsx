@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { bnplAvailability } from "@masar/payments";
-import Link from "next/link";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import type { OnlinePresetQuery } from "@/server/online/gender";
 import { buyOnline } from "@/server/online/purchase-actions";
 import { CheckoutSubmitButton } from "./checkout-submit";
+import { ClubLink } from "./club-link";
 import { ACTIVITY_LABELS, AGE_LABELS, FEMALE_STAGE_LABELS } from "./online-display";
 import { getGoalsForGender } from "./yalla-start-lab-sim";
 
@@ -42,17 +42,17 @@ function BuyerConsents() {
         <input type="checkbox" name="agreement" value="yes" required />
         <span>
           أوافق على{" "}
-          <Link href="/ar/terms" target="_blank">
+          <ClubLink path="/terms" newTab>
             الشروط والأحكام
-          </Link>{" "}
+          </ClubLink>{" "}
           و
-          <Link href="/ar/privacy" target="_blank">
+          <ClubLink path="/privacy" newTab>
             سياسة الخصوصية
-          </Link>{" "}
+          </ClubLink>{" "}
           و
-          <Link href="/ar/returns" target="_blank">
+          <ClubLink path="/returns" newTab>
             سياسة الاسترجاع
-          </Link>
+          </ClubLink>
           .
         </span>
       </label>

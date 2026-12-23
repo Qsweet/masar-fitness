@@ -1,11 +1,10 @@
 import { PROGRAM_IDS, type SettingValues } from "@masar/domain";
-import { articlePath, ONLINE_PATH, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
+import { articlePath, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
 import { addressLine } from "@/content/site/club-links";
 import type { Article } from "@/content/blog/types";
 import { articlesInLocale, isPublished } from "@/content/blog/visibility";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { DEFAULT_LOCALE, LOCALES, localizedPath, type Locale } from "@/i18n/locales";
-import { standaloneYallaOrigin } from "@/server/online/public-origin";
 
 /** سطر رابط بصيغة llms.txt: ‎- [الاسم](الرابط): وصف‎ */
 function link(name: string, url: string, note?: string): string {
@@ -14,14 +13,15 @@ function link(name: string, url: string, note?: string): string {
 
 interface LlmsInput {
   readonly origin: string;
+  /** صفحة يلا ستارت الأولى على مضيفها. */
+  readonly yallaUrl: string;
   readonly articles: readonly Article[];
   readonly dictionaries: Readonly<Record<Locale, Dictionary>>;
   /** إعداد التواصل المنشور: العنوان والهاتف والخريطة. */
   readonly contact: SettingValues["club.contact"];
 }
 
-function yallaStartGeoSection(origin: string, locale: Locale, depth: string): readonly string[] {
-  const url = standaloneYallaOrigin() ?? `${origin}${ONLINE_PATH}`;
+function yallaStartGeoSection(url: string, locale: Locale, depth: string): readonly string[] {
   if (locale === "ar") {
     return [
       "",
@@ -57,7 +57,7 @@ function localeSection(input: LlmsInput, locale: Locale, depth: string) {
     link(dictionary.locationPage.title, url(ROUTES.location)),
     ...PROGRAM_IDS.map((id) => link(dictionary.services.items[id].name, url(PROGRAM_ROUTES[id]))),
     link(dictionary.privacy.title, url(ROUTES.privacy)),
-    ...yallaStartGeoSection(origin, locale, depth),
+    ...yallaStartGeoSection(input.yallaUrl, locale, depth),
     ...(articles.length === 0
       ? []
       : [
@@ -106,4 +106,10 @@ export function buildLlmsTxt(raw: LlmsInput): string {
     }),
     "",
   ].join("\n");
+}
+
+/** llms.txt على مضيف يلا ستارت: تعريفها ورابطها بلغتيها، بلا صفحات النادي. */
+export function buildYallaLlmsTxt(yallaUrl: string): string {
+  const sections = LOCALES.flatMap((locale) => yallaStartGeoSection(yallaUrl, locale, "##"));
+  return ["# يلا ستارت — Yalla Start", ...sections, ""].join("\n");
 }

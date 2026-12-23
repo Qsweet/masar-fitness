@@ -138,6 +138,24 @@ describe("السقف الكلي لعرض الشريك تحت التزامن", ()
     expect(replay.ok && replay.value.replayed).toBe(true);
   });
 
+  it("شريك موقوف وعرضه مفعّل: لا كود جديد، ومن أخذ استفادته يسترجعها (EA-020)", async () => {
+    const offerId = await createOffer("shared_code", null);
+    const [first = "", second = ""] = customerIds;
+    await claimPartnerOffer(db, { offerId, customerId: first, periodKey: PERIOD });
+    await db.partner.update({ where: { id: partnerId }, data: { active: false } });
+    try {
+      const refused = await claimPartnerOffer(db, {
+        ...{ offerId, periodKey: PERIOD },
+        customerId: second,
+      });
+      expect(refused.ok ? null : refused.error.reason).toBe("partner_offer.unavailable");
+      const replay = await claimPartnerOffer(db, { offerId, customerId: first, periodKey: PERIOD });
+      expect(replay.ok && replay.value.replayed).toBe(true);
+    } finally {
+      await db.partner.update({ where: { id: partnerId }, data: { active: true } });
+    }
+  });
+
   it("عرض موقوف أو غير موجود مرفوض", async () => {
     const offerId = await createOffer("shared_code", null);
     await db.partnerOffer.update({ where: { id: offerId }, data: { active: false } });

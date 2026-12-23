@@ -5,7 +5,12 @@ const OFFER_ID = "018f4e2a-0000-7000-8000-0000000000f1";
 const previewShortcutsAllowed = vi.fn(() => false);
 vi.mock("@/server/preview-mode", () => ({ previewShortcutsAllowed }));
 const cookieValue = vi.fn((): string | undefined => undefined);
+let host = "club.example";
+vi.mock("@/server/env", () => ({
+  getEnv: () => ({ SITE_URL: "https://club.example", YALLA_START_DOMAIN: "yalla.example" }),
+}));
 vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers({ host })),
   cookies: () =>
     Promise.resolve({
       get: () => (cookieValue() === undefined ? undefined : { value: cookieValue() }),
@@ -60,5 +65,15 @@ describe("claimStorePerkAction: هوية المطالِب", () => {
     expect(previewShortcutsAllowed).not.toHaveBeenCalled();
     expect(findDemoCustomer).not.toHaveBeenCalled();
     expect(findOffer).toHaveBeenCalledTimes(1);
+  });
+
+  it("الجلسة نفسها على مضيف يلا ستارت لا تُقبل (القرار 144)", async () => {
+    host = "yalla.example";
+    cookieValue.mockReturnValue("session-token");
+    readCustomerSession.mockResolvedValue({ customerId: "real-customer" });
+    const result = await claimStorePerkAction(OFFER_ID, true);
+    host = "club.example";
+    expect(result.message).toContain("سجّل الدخول");
+    expect(readCustomerSession).not.toHaveBeenCalled();
   });
 });

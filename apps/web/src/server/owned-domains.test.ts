@@ -152,3 +152,36 @@ describe("خوادم الاستضافة وعناوين IP", () => {
     expect(hits).toEqual([]);
   });
 });
+
+/** أصل الروابط من `server/public-origin.ts` وحده (القرار 144): لا مضيف من ترويسة، ولا يلا ستارت على SITE_URL. */
+describe("أصل روابط العلامتين", () => {
+  const HOST_READERS = new Set([
+    "apps/web/src/proxy.ts",
+    "apps/web/src/server/public-origin.ts",
+    // حارس عنوان الجهاز لصفحة الدفع التجريبية: يقارن ولا يبني رابطًا
+    "apps/web/src/server/payments/demo-guard.ts",
+  ]);
+  const code = trackedFiles()
+    .filter((file) => file.startsWith("apps/web/src/") && !/\.test\.|\/src\/test\//u.test(file))
+    .filter((file) => existsSync(resolve(REPO_ROOT, file)))
+    .map((file) => ({
+      file,
+      text: readFileSync(resolve(REPO_ROOT, file), "utf8")
+        .split("\n")
+        .filter((line) => !COMMENT_LINE.test(line))
+        .join("\n"),
+    }));
+  const filesMatching = (pattern: RegExp) =>
+    code.filter(({ text }) => pattern.test(text)).map(({ file }) => file);
+
+  it("ترويسة المضيف تُقرأ في ثلاثة ملفات معروفة، وX-Forwarded-Host لا تُقرأ", () => {
+    expect(filesMatching(/\.get\("host"\)/iu).filter((file) => !HOST_READERS.has(file))).toEqual(
+      [],
+    );
+    expect(filesMatching(/x-forwarded-host/iu)).toEqual([]);
+  });
+
+  it("لا رابط ‎/online‎ مبنيًا على SITE_URL مباشرة", () => {
+    expect(filesMatching(/SITE_URL\}\/online/u)).toEqual([]);
+  });
+});

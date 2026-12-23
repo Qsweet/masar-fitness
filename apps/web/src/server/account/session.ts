@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { readCustomerSession } from "@masar/db";
 import { getDb } from "@/server/db";
+import { assertClubHost, onClubHost } from "@/server/public-origin";
 
 export const CUSTOMER_SESSION_COOKIE = "masar_customer_session";
 
@@ -14,6 +15,7 @@ export interface AuthenticatedCustomer {
 
 /** يخزّن توكن جلسة العميل في كوكي HttpOnly آمن لمدة الجلسة (30 يومًا). */
 export async function setCustomerSessionCookie(token: string, expiresAt: Date): Promise<void> {
+  await assertClubHost();
   const jar = await cookies();
   jar.set(CUSTOMER_SESSION_COOKIE, token, {
     httpOnly: true,
@@ -40,6 +42,7 @@ export async function revokeCustomerSessionCookie(): Promise<void> {
 
 /** يقرأ العميل الموثّق من كوكي الجلسة النشطة في قاعدة البيانات. */
 export async function readAuthenticatedCustomer(): Promise<AuthenticatedCustomer | null> {
+  if (!(await onClubHost())) return null;
   const jar = await cookies();
   const rawToken = jar.get(CUSTOMER_SESSION_COOKIE)?.value;
   if (rawToken === undefined || rawToken.length === 0) {

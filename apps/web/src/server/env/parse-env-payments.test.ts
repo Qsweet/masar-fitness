@@ -81,6 +81,7 @@ describe("parseEnv: الدفع اختياري ومغلق افتراضيًا", ()
       "SITE_URL",
       "SITE_VERIFICATION",
       "TRACKING_TRANSPORT",
+      "YALLA_START_DOMAIN",
     ]);
   });
 

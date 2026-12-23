@@ -4,9 +4,11 @@ import { activeDigitalEnrollmentWhere, endDigitalEnrollmentFreeze } from "@masar
 import { canOpenDigitalProgram, closeDigitalFreeze, digitalFreezeState } from "@masar/domain";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { ONLINE_PURCHASE_COOKIES, ONLINE_SESSION_COOKIES } from "@/config/brand-hosts";
 import { getDb } from "../db";
 import { getEnv } from "../env";
 import { logger } from "../logger";
+import { assertYallaHost, onYallaHost, yallaOrigin } from "../public-origin";
 import { onlineEnabled } from "./config";
 import { openPurchase, sealPurchase } from "./purchase-proof";
 import { digestToken, randomToken } from "./vault";
@@ -25,11 +27,11 @@ function isSecureOrigin(): boolean {
 }
 
 function sessionCookieName(): string {
-  return isSecureOrigin() ? "__Host-masar_online_session" : "masar_online_session";
+  return isSecureOrigin() ? ONLINE_SESSION_COOKIES.secure : ONLINE_SESSION_COOKIES.local;
 }
 
 function purchaseCookieName(): string {
-  return isSecureOrigin() ? "__Host-masar_online_purchase" : "masar_online_purchase";
+  return isSecureOrigin() ? ONLINE_PURCHASE_COOKIES.secure : ONLINE_PURCHASE_COOKIES.local;
 }
 
 function cookieOptions(seconds: number) {
@@ -72,17 +74,26 @@ function sessionData(orderId: string, digest: string) {
 
 /** يصدر جلسة مشترك موثّقة لمدة 30 يومًا في كوكي HttpOnly لطلب مدفوع ومفعّل. */
 export async function issueSessionForOrder(orderId: string) {
+  await assertYallaHost();
   const token = randomToken();
   await getDb().digitalAuthProof.create({ data: sessionData(orderId, digestToken(token)) });
   (await cookies()).set(sessionCookieName(), token, cookieOptions(SESSION_SECONDS));
 }
 
-export async function setPreviewSession(orderId: string) {
-  await issueSessionForOrder(orderId);
+/**
+ * يفتح البرنامج لصاحب كوكي الشراء، ويرد وجهته. شراء اكتمل على مضيف النادي (بدأ قبل الفصل) لا تُكتب له جلسة
+ * هناك: ينتقل برابط لمرة واحدة إلى مضيف يلا ستارت. الرابط للطلب نفسه لا للبريد: البريد يكتبه المشتري.
+ */
+export async function enterProgram(orderId: string): Promise<string> {
+  if (await onYallaHost()) {
+    await issueSessionForOrder(orderId);
+    return "/online/today";
+  }
+  return `${yallaOrigin()}/online/activate#${await issueClaimForOrder(orderId)}`;
 }
 
 export async function claimSession(token: string): Promise<boolean> {
-  if (!VALID_TOKEN.test(token)) return false;
+  if (!VALID_TOKEN.test(token) || !(await onYallaHost())) return false;
   const session = randomToken();
   const now = new Date();
   const digest = digestToken(token);
@@ -116,17 +127,22 @@ export async function issueClaim(email: string) {
     orderBy: { grantedAt: "desc" },
     select: { orderId: true },
   });
-  if (!enrollment) return null;
+  return enrollment ? issueClaimForOrder(enrollment.orderId) : null;
+}
+
+/** رابط دخول لمرة واحدة لطلب محدد؛ يلغي ما سبقه. */
+async function issueClaimForOrder(orderId: string): Promise<string> {
+  const now = new Date();
   const token = randomToken();
   await getDb().$transaction([
     getDb().digitalAuthProof.updateMany({
-      where: { orderId: enrollment.orderId, purpose: "claim", consumedAt: null },
+      where: { orderId, purpose: "claim", consumedAt: null },
       data: { consumedAt: now },
     }),
     getDb().digitalAuthProof.create({
       data: {
         digest: digestToken(token),
-        orderId: enrollment.orderId,
+        orderId,
         purpose: "claim",
         expiresAt: new Date(now.getTime() + CLAIM_MINUTES * MINUTE_MS),
       },
@@ -136,6 +152,7 @@ export async function issueClaim(email: string) {
 }
 
 async function findSessionEnrollment() {
+  if (!(await onYallaHost())) return null;
   const token = (await cookies()).get(sessionCookieName())?.value;
   if (!token || !VALID_TOKEN.test(token)) return null;
   const now = new Date();

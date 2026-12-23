@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import type { AuthenticatedPartner } from "@masar/db";
 import { getDb } from "../db";
 import { getEnv } from "../env";
+import { assertClubHost, onClubHost } from "../public-origin";
 import {
   issuePartnerSessionToken,
   PARTNER_SESSION_MAX_AGE_SECONDS,
@@ -30,6 +31,7 @@ export async function setPartnerSessionCookie(partner: AuthenticatedPartner): Pr
   if (key === null) {
     throw new Error("partner_session.signing_key_missing");
   }
+  await assertClubHost();
   const jar = await cookies();
   jar.set(PARTNER_COOKIE_NAME, issuePartnerSessionToken(partner, key, Date.now()), {
     httpOnly: true,
@@ -52,7 +54,7 @@ export async function clearPartnerSessionCookie(): Promise<void> {
  */
 export async function readPartnerSessionCookie(): Promise<AuthenticatedPartner | null> {
   const key = signingKey();
-  if (key === null) return null;
+  if (key === null || !(await onClubHost())) return null;
   const jar = await cookies();
   const raw = jar.get(PARTNER_COOKIE_NAME)?.value;
   if (raw === undefined) return null;

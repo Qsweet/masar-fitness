@@ -56,6 +56,9 @@ vi.mock("next/navigation", () => ({
     throw new Error("404");
   },
 }));
+vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers({ host: "site.example" })),
+}));
 vi.mock("../db", () => ({ getDb: () => db }));
 vi.mock("../env", () => ({ getEnv: () => ({ SITE_URL: "https://site.example" }) }));
 vi.mock("../logger", () => ({ logger: sink.logger }));

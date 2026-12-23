@@ -4,6 +4,7 @@ import { ADMIN_ROUTES } from "@/config/admin";
 import { resetYallaCmsAction, saveYallaCmsAction } from "@/server/admin/actions/online-cms";
 import { requireStaff } from "@/server/admin/guard";
 import { readYallaCms } from "@/server/online/cms";
+import { yallaHomeUrl } from "@/server/public-origin";
 import {
   HeroCmsSection,
   PricingAndFaqCmsSection,
@@ -54,7 +55,7 @@ export default async function AdminOnlineCmsPage({
         title="محرر محتوى يلا ستارت (Full Dynamic CMS)"
         description="عدّل كافة نصوص، صور، مزايا الباقات، الأسئلة الشائعة، وإعدادات SEO/GEO لصفحة yallastart.co لحظياً بدون أي كود."
       >
-        <ButtonLink href="/online" variant="secondary">
+        <ButtonLink href={yallaHomeUrl()} variant="secondary">
           معاينة الصفحة المباشرة ↗
         </ButtonLink>
         <ButtonLink href={ADMIN_ROUTES.online} variant="secondary">

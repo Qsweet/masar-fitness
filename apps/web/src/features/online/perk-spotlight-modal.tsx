@@ -1,9 +1,9 @@
 "use client";
 
 import type { OnlineGender } from "@masar/domain";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { MemberPerkSpotlight } from "@/server/online/member-perks";
+import { ClubLink } from "./club-link";
 import styles from "./perk-spotlight-modal.module.css";
 
 const STORAGE_KEY = "ys_perk_modal_seen_v1";
@@ -104,9 +104,9 @@ function PerkModalContent({
         ))}
       </ul>
       <div className={styles.actions}>
-        <Link href="/ar/store" className={styles.primaryBtn} onClick={onClose}>
+        <ClubLink path="/store" className={styles.primaryBtn} onClick={onClose}>
           {isF ? "استفيدي من خصومات المتجر الآن ←" : "استفد من خصومات المتجر الآن ←"}
-        </Link>
+        </ClubLink>
         <button type="button" className={styles.laterBtn} onClick={onClose}>
           لاحقاً
         </button>

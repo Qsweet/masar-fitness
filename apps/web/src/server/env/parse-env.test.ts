@@ -33,6 +33,7 @@ describe("parseEnv", () => {
       SITE_INDEXABLE: false,
       CHECKOUT_ENABLED: false,
       APP_VERSION: "dev",
+      YALLA_START_DOMAIN: null,
       PAYMENTS: { mode: "off" },
       PAYMENTS_ALLOW_FAKE: false,
       PAYMENTS_PUBLIC_SANDBOX: false,

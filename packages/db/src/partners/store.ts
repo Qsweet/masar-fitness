@@ -69,12 +69,15 @@ interface LockedOfferRow {
 
 /**
  * يقفل صف العرض `FOR UPDATE`: نقطة التسلسل لكل مطالبات العرض الواحد، فالعدّ ثم الإدراج بعدها لا
- * يتداخل مع مطالبة متزامنة. ترتيب الأقفال ثابت: العرض ثم كود المخزون.
+ * يتداخل مع مطالبة متزامنة. ترتيب الأقفال ثابت: العرض ثم كود المخزون. `active` للعرض وشريكه معًا:
+ * شريك موقوف لا يصدر عنه كود ولو بقي عرضه مفعّلًا (EA-020).
  */
 async function lockOffer(tx: Tx, offerId: string): Promise<LockedOfferRow | null> {
   const rows = await tx.$queryRaw<LockedOfferRow[]>`
-    SELECT id::text AS id, active, redemption_mode, shared_code, max_redemptions
-    FROM partner_offers WHERE id = ${offerId}::uuid FOR UPDATE`;
+    SELECT o.id::text AS id, (o.active AND p.active) AS active, o.redemption_mode, o.shared_code,
+      o.max_redemptions
+    FROM partner_offers o JOIN partners p ON p.id = o.partner_id
+    WHERE o.id = ${offerId}::uuid FOR UPDATE OF o`;
   return rows[0] ?? null;
 }
 

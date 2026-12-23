@@ -2,6 +2,7 @@ import { PAYMENT_ENV_VARIABLES, parsePaymentsConfig, type PaymentsConfig } from 
 import { z } from "zod";
 import { isSiteIndexable } from "../../config/indexability";
 import { isIndexNowKey, isVerificationToken } from "../../config/seo-env";
+import { brandEnvProblems } from "./brand-env";
 
 const postgresUrl = z
   .url()
@@ -39,6 +40,13 @@ const rawSchema = z.object({
   /** الرابط العام للموقع بلا شرطة أخيرة، مثل https://example.com */
   SITE_URL: webUrl.transform((value) => value.replace(/\/+$/, "")),
   SITE_INDEXABLE: z.string().optional().transform(isSiteIndexable),
+  /** مضيف يلا ستارت المستقل، اسم نطاق فقط (القرار 144). إلزامي في الإنتاج مع ONLINE_ENABLED=yes. */
+  YALLA_START_DOMAIN: optionalText.transform((value) => {
+    const domain = value?.trim().toLowerCase();
+    return domain === "" ? undefined : domain;
+  }),
+  /** يُقرأ هنا لفحص المضيف فقط؛ بوابة التشغيل في server/online/config.ts. */
+  ONLINE_ENABLED: optionalText,
   /** الشراء الإلكتروني: مغلق إلا بالقيمة "true" حرفيًا. */
   CHECKOUT_ENABLED: z
     .string()
@@ -207,9 +215,19 @@ const envSchema = rawSchema
       });
       return z.NEVER;
     }
+    const brandProblems = brandEnvProblems({
+      siteUrl: env.SITE_URL,
+      yallaDomain: env.YALLA_START_DOMAIN,
+      onlineEnabled: env.ONLINE_ENABLED === EXPLICIT_YES,
+      publicProduction: env.NODE_ENV === "production" && !isLoopback(env.SITE_URL),
+    });
+    for (const problem of brandProblems) {
+      context.addIssue({ code: "custom", path: [problem.variable], message: problem.message });
+    }
     // مفاتيح الدفع لا تبقى حقولًا خامًا في الإعداد: تُحمل داخل PAYMENTS وحده
     return {
       ...pick(env, CORE_KEYS),
+      YALLA_START_DOMAIN: env.YALLA_START_DOMAIN ?? null,
       PAYMENTS: payments.value,
       PAYMENTS_ALLOW_FAKE: env.PAYMENTS_ALLOW_FAKE === EXPLICIT_YES,
       PAYMENTS_PUBLIC_SANDBOX: env.PAYMENTS_PUBLIC_SANDBOX === EXPLICIT_YES,

@@ -15,7 +15,10 @@ const ORDER = {
   items: [{ kind: "membership" }, { kind: "addon" }],
 };
 
-vi.mock("@/server/env", () => ({ getEnv: () => ({ SITE_URL }) }));
+let yallaDomain: string | null = null;
+vi.mock("@/server/env", () => ({
+  getEnv: () => ({ SITE_URL, YALLA_START_DOMAIN: yallaDomain }),
+}));
 const findOrder = vi.fn((): Promise<unknown> => Promise.resolve(ORDER));
 const findAudit = vi.fn((): Promise<unknown> => Promise.resolve(null));
 type CreateAudit = (args: { readonly data: Record<string, unknown> }) => Promise<unknown>;
@@ -113,13 +116,13 @@ describe("dispatchOrderReceiptIfNeeded", () => {
   });
 
   it.each([
-    ["", `${SITE_URL}/online/sign-in`],
+    [null, `${SITE_URL}/online/sign-in`],
     ["start.example.test", "https://start.example.test/online/sign-in"],
-  ])("طلب يلا ستارت (المضيف «%s») باسمها ورابط دخولها", async (domain, link) => {
-    vi.stubEnv("YALLA_START_DOMAIN", domain);
+  ])("طلب يلا ستارت (المضيف %s) باسمها ورابط دخولها", async (domain, link) => {
+    yallaDomain = domain;
     findOrder.mockResolvedValue({ ...ORDER, items: [{ kind: "digital_program" }] });
     await dispatchOrderReceiptIfNeeded(ORDER.id);
-    vi.unstubAllEnvs();
+    yallaDomain = null;
     const text = sendCustomerMessage.mock.calls[0]?.[0].text ?? "";
     expect(text).toContain("يلا ستارت");
     expect(text).not.toContain("مسار الأبطال");

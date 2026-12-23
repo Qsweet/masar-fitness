@@ -1,6 +1,6 @@
 # Task Backlog
 
-The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new items (ENG-001..ENG-041). Updated 2026-12-23.
+The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 42 new items (ENG-001..ENG-041, ENG-076). Updated 2026-12-23.
 
 ## 1. How to read it
 
@@ -54,13 +54,13 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 | ENG-001 | Integrate, commit and verify the `72ac3aa` + grid + freeze batch | P1       | 2     | S       | Quality        | IN PROGRESS | N     | no       |
 | ENG-005 | Triage the pre-existing e2e failures                             | P1       | 2     | S       | Testing        | READY       | N     | no       |
 | ENG-015 | Coverage tooling and combined baseline                           | P1       | 2     | S       | Testing        | READY       | N     | no       |
-| EA-021  | Post-payment sign-in breaks across hosts                         | P1       | 3     | Y       | Architecture   | READY       | Y     | no       |
+| EA-021  | Post-payment sign-in breaks across hosts                         | P1       | 3     | Y       | Architecture   | IN REVIEW   | Y     | no       |
 | ENG-012 | Explicit brand key and cross-brand isolation tests               | P1       | 3     | M/Y     | Architecture   | BACKLOG     | N     | no       |
 | EA-025  | No workout personalisation; programme ends once                  | P1       | 4     | Y       | Product        | BACKLOG     | N     | no       |
 | EA-026  | No water/protein logging; readiness unwired                      | P1       | 4     | Y       | Product        | BACKLOG     | N     | no       |
 | EA-018  | Migrations fail on an empty database                             | P1       | 5     | S       | Database       | DONE        | Y     | no       |
 | EA-019  | Migrations run inside container boot                             | P1       | 5     | S       | Database       | IN PROGRESS | N     | no       |
-| EA-020  | Yalla Start eligibility and counters                             | P1       | 5     | Y       | Database       | IN PROGRESS | N     | no       |
+| EA-020  | Yalla Start eligibility and counters                             | P1       | 5     | Y       | Database       | IN REVIEW   | N     | no       |
 | EA-012  | Tabby: capture and status verification                           | P1       | 6     | M/Y     | Payments       | IN PROGRESS | Y     | no       |
 | EA-013  | Wallet payment ignores live gateway attempt                      | P1       | 6     | M/Y     | Payments       | IN PROGRESS | N     | no       |
 | EA-014  | Audit constraints and admin wallet credit                        | P1       | 6     | M/Y     | Payments       | IN PROGRESS | N     | no       |
@@ -99,7 +99,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 | ENG-016 | Gates for duplication, dead code and CSS                         | P2       | 2     | S       | Quality        | BACKLOG     | N     | no       |
 | ENG-036 | CI does not run on pushes to `codex/**`                          | P2       | 2     | S       | Delivery       | READY       | N     | no       |
 | ENG-039 | Score each project separately                                    | P2       | 2     | M/Y     | Quality        | BACKLOG     | N     | no       |
-| EA-051  | Yalla Start host serves every club page                          | P2       | 3     | M/Y     | Architecture   | BACKLOG     | N     | no       |
+| EA-051  | Yalla Start host serves every club page                          | P2       | 3     | M/Y     | Architecture   | IN REVIEW   | N     | no       |
 | EA-053  | One catch-all route for 13 screens                               | P2       | 3     | Y       | Architecture   | BACKLOG     | N     | no       |
 | EA-054  | Public page reads the drafts table                               | P2       | 3     | Y       | Architecture   | BACKLOG     | N     | no       |
 | ENG-013 | Enforce import boundaries inside the web app                     | P2       | 3     | S       | Architecture   | BACKLOG     | N     | no       |
@@ -118,6 +118,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 | EA-063  | Inactive order shows pay buttons                                 | P2       | 6     | Y       | Checkout       | READY       | N     | no       |
 | EA-106  | Duplicate receipt under concurrency                              | P2       | 6     | S       | Payments       | IN PROGRESS | N     | no       |
 | ENG-040 | Lost receipts need staff visibility or a resend job              | P2       | 6     | M/Y     | Payments       | READY       | N     | no       |
+| ENG-076 | Yalla Start abandoned-order reminder points to the club          | P2       | 6     | M/Y     | Payments       | READY       | N     | no       |
 | ENG-008 | Receipt is club-branded for Yalla Start orders                   | P2       | 6     | Y       | Payments       | DONE        | N     | no       |
 | ENG-037 | Two delivery connectors are dead configuration                   | P2       | 6     | Y       | Payments       | BLOCKED     | Y     | no       |
 | EA-041  | Order token is a lasting health-account credential               | P2       | 7     | Y       | Privacy        | READY       | N     | no       |
@@ -142,7 +143,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 | ENG-018 | Field Core Web Vitals collection                                 | P2       | 9     | M/Y     | Performance    | BACKLOG     | N     | no       |
 | ENG-033 | Load test on an isolated environment                             | P2       | 9     | S       | Performance    | BACKLOG     | N     | no       |
 | EA-076  | Programme pages canonical to the store page                      | P2       | 10    | Y       | SEO            | BACKLOG     | N     | no       |
-| EA-077  | Yalla Start host in no sitemap                                   | P2       | 10    | Y       | SEO            | BACKLOG     | N     | no       |
+| EA-077  | Yalla Start host in no sitemap                                   | P2       | 10    | Y       | SEO            | IN REVIEW   | N     | no       |
 | EA-078  | Yalla Start structured data wrong                                | P2       | 10    | Y       | SEO            | BACKLOG     | N     | no       |
 | ENG-029 | SEO, URL and tracking baseline inventory                         | P2       | 10    | M/Y     | SEO            | BACKLOG     | N     | no       |
 | EA-065  | Host image cleanup fix absent from deploy branch                 | P2       | 11    | S       | Delivery       | BLOCKED     | Y     | no       |
@@ -195,7 +196,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new
 | EA-015 | IN PROGRESS | Periodic reconciliation and closing of stale top-ups                                                                                                                                                                         |
 | EA-017 | IN PROGRESS | PARTIAL: installer and units implemented, simulated tests only; not installed on the server; delivery contract open                                                                                                          |
 | EA-019 | IN PROGRESS | Separate, gated migration step                                                                                                                                                                                               |
-| EA-020 | IN PROGRESS | Check partner active flag at claim                                                                                                                                                                                           |
+| EA-020 | IN REVIEW   | Partner flag checked at claim (local tests); independent review                                                                                                                                                              |
+| EA-021 | IN REVIEW   | Decision 144, local tests; real two-host deployment and two-host E2E pending                                                                                                                                                 |
+| EA-051 | IN REVIEW   | Decision 144, local tests; owner checks both hosts after deployment                                                                                                                                                          |
+| EA-077 | IN REVIEW   | Per-host robots, sitemap and llms.txt; Search Console ownership is the owner's                                                                                                                                               |
 | EA-031 | IN REVIEW   | Fixed and tested locally on `72ac3aa`; merge and CI result pending (ENG-001)                                                                                                                                                 |
 | EA-032 | IN REVIEW   | Simulation only; prove on real Docker                                                                                                                                                                                        |
 | EA-033 | BLOCKED     | CI triggers added; branch protection is an owner setting                                                                                                                                                                     |
@@ -257,6 +261,7 @@ DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (appr
 | ENG-038 | Second-round fixes were never re-reviewed (`docs/audit/TEST_REPORT.md`)                                                                                                                                                                                                           |
 | ENG-039 | Scorecard criteria assessed per project                                                                                                                                                                                                                                           |
 | ENG-040 | A failed receipt is visible to staff or resent; orders settled by reconciliation or manual settlement get one (today they do not, unless the customer reopens the club return page, `00-discovery/BUSINESS_WORKFLOWS.md:674`)                                                     |
+| ENG-076 | Reminder for a digital order uses the Yalla Start name and a resume link on its host. Today `packages/db/prisma/recover-abandoned-orders.ts:95` and `apps/web/src/server/admin/actions/abandoned.ts:34` send the club order page under the club name (Decision 144)               |
 | ENG-041 | Admin price change and customer order for the same product both commit; fixed locally (`catalog-admin/locks.ts`), test `catalog-admin-order-deadlock.integration.test.ts`; independent review pending                                                                             |
 
 ## Security review additions (2026-12-23)

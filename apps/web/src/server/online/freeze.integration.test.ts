@@ -44,6 +44,7 @@ vi.mock("@/server/db", () => ({ getDb: () => db }));
 vi.mock("@/server/env", () => ({ getEnv: () => ({ SITE_URL: "http://127.0.0.1:3100" }) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers({ host: "127.0.0.1:3100" })),
   cookies: () =>
     Promise.resolve({
       get: (name: string) => (jar.has(name) ? { value: jar.get(name) } : undefined),

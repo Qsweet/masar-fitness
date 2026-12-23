@@ -85,7 +85,8 @@ export function TabBar(props: TabBarProps) {
           if (tab.centerOrb === true) {
             return (
               <li key={tab.key} className={styles.centerSlot}>
-                <Link
+                {/* تنقل كامل لا `<Link>`: قد تكون يلا ستارت على مضيف آخر، ولوثيقتها ترويسات تخصها */}
+                <a
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
                   className={styles.centerOrbLink}
@@ -95,7 +96,7 @@ export function TabBar(props: TabBarProps) {
                     <span className={styles.centerOrbPulse} />
                   </span>
                   <span className={styles.centerOrbLabel}>{tab.label}</span>
-                </Link>
+                </a>
               </li>
             );
           }

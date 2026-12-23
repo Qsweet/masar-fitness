@@ -12,6 +12,7 @@ import {
 import { DEMO_MEMBER_PHONE } from "@/server/account/demo";
 import { getDb } from "@/server/db";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
+import { onClubHost } from "@/server/public-origin";
 import { loadMemberEligibilityFlags } from "./eligibility";
 
 const CUSTOMER_SESSION_COOKIE = "masar_customer_session";
@@ -31,7 +32,7 @@ async function resolveActiveCustomerId(): Promise<string | null> {
   const db = getDb();
   const jar = await cookies();
   const rawToken = jar.get(CUSTOMER_SESSION_COOKIE)?.value;
-  if (rawToken !== undefined && rawToken.length > 0) {
+  if (rawToken !== undefined && rawToken.length > 0 && (await onClubHost())) {
     const session = await readCustomerSession(db, rawToken);
     if (session !== null) return session.customerId;
   }
@@ -53,7 +54,8 @@ async function executeLiveClaim(
 ): Promise<ClaimStorePerkOutcome> {
   const db = getDb();
   const offer = await db.partnerOffer.findUnique({
-    where: { id: offerId },
+    // شريك موقوف: عرضه غير متاح ولو بقي مفعّلًا (EA-020)
+    where: { id: offerId, partner: { active: true } },
     select: {
       id: true,
       active: true,

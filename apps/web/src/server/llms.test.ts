@@ -8,6 +8,7 @@ import type { Article } from "@/content/blog/types";
 const llms = (articles: readonly Article[]) =>
   buildLlmsTxt({
     origin: ORIGIN,
+    yallaUrl: `${ORIGIN}/online`,
     articles,
     dictionaries: { ar: defaultDictionary("ar"), en: defaultDictionary("en") },
     contact: CONTACT_DEFAULT,

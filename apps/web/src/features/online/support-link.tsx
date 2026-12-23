@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { online as t } from "@/i18n/dictionaries/online-ar";
+import { clubOrigin } from "@/server/public-origin";
 
 export function SupportLink() {
   const support = process.env.ONLINE_SUPPORT_EMAIL;
@@ -8,8 +8,9 @@ export function SupportLink() {
       {t.help}
     </a>
   ) : (
-    <Link className="mo-link" href="/#contact">
+    // قسم التواصل في رئيسية النادي، وجذر مضيف يلا ستارت صفحة أخرى
+    <a className="mo-link" href={`${clubOrigin()}/#contact`}>
       {t.help}
-    </Link>
+    </a>
   );
 }

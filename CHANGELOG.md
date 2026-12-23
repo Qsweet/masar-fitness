@@ -18,6 +18,15 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 - **Support Link on Sign-In (ENG-068, partial):** for buyers who mistyped their email at purchase.
 - **Action Coverage Test:** every server action and HTTP route outside the admin panel must be registered with its guard or a reason for being public.
 
+### Fixed (brand hosts, Decision 144: EA-020, EA-021, EA-051, EA-077)
+
+- **BREAKING for deployment, check first:** the app refuses to start in public production when `ONLINE_ENABLED=yes` and `YALLA_START_DOMAIN` is missing, malformed or equal to the `SITE_URL` host. The refusal happens after database migrations in the current `start.sh`. `deploy/lab/production-preflight.sh` now checks the variable; how to confirm it by hand is in `docs/DEPLOYMENT.md`. No migration in this change.
+- **Unknown hosts and `www.`:** with a public `SITE_URL`, a page request for an unknown host is 404 and the club's `www.` redirects (308) to the club host. Only the device address stays open, for health and smoke checks, and no session is accepted there. `/api/` is unaffected.
+- **Sessions are read on their own host only:** staff, member and partner sessions on the club host, Yalla Start sessions on the Yalla Start host. Members signed in to Yalla Start on the club host must sign in again once.
+- **Post-payment return and sign-in link on the wrong host:** Moyasar, Tabby and Tamara return URLs now go to the configured host that holds the purchase cookie, and the e-mail sign-in link always uses the Yalla Start host. Origins come from `SITE_URL` and `YALLA_START_DOMAIN` only; request headers never enter a URL.
+- **Yalla Start host served the whole club site:** it now serves only its own pages; club, admin, account, partner and store paths redirect to the club host, and staff, member and partner cookies are refused there. `robots.txt`, `sitemap.xml` and `llms.txt` are per host.
+- **Suspended partner:** a new claim on a suspended partner's offer is refused; this includes customers who already took a code: the store answers "unavailable" and does not show it again.
+
 ### Fixed (ENG-041)
 
 - **Price change vs. new order deadlock:** the admin catalog product lock is now `FOR NO KEY UPDATE`, so it no longer blocks the `order_items` foreign-key check and a concurrent price change and order both commit. No migration.

@@ -8,6 +8,7 @@ import { online as t } from "@/i18n/dictionaries/online-ar";
 import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
 import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
 import { BrandSignature } from "./brand";
+import { ClubLink } from "./club-link";
 
 const SIDEBAR_TABS: readonly (readonly [string, string, IconName])[] = [
   ["today", "الرئيسية", "home"],
@@ -61,16 +62,16 @@ function OnlineStandaloneFooter() {
             <Link href="/online#goals">الأهداف والبرامج</Link>
             <Link href="/online#subscribe">الاشتراكات</Link>
             <Link href="/online/sign-in">دخول المشترك</Link>
-            <Link href="/ar/trial">تجربة يوم مجاني في النادي</Link>
+            <ClubLink path="/trial">تجربة يوم مجاني في النادي</ClubLink>
           </nav>
         </div>
         <div className="mo-footer-col">
           <strong>السياسات والامتثال</strong>
           <nav aria-label="السياسات القانونية">
-            <Link href="/ar/privacy">{onlineBrand.privacy}</Link>
-            <Link href="/ar/terms">{onlineBrand.terms}</Link>
-            <Link href="/ar/returns">سياسة الاستبدال والاسترجاع</Link>
-            <Link href="/ar/location">الموقع والتواصل والدعم</Link>
+            <ClubLink path="/privacy">{onlineBrand.privacy}</ClubLink>
+            <ClubLink path="/terms">{onlineBrand.terms}</ClubLink>
+            <ClubLink path="/returns">سياسة الاستبدال والاسترجاع</ClubLink>
+            <ClubLink path="/location">الموقع والتواصل والدعم</ClubLink>
           </nav>
         </div>
       </div>

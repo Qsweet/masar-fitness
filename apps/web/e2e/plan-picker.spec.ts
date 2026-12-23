@@ -40,7 +40,8 @@ test.describe("شبكة الاشتراكات", () => {
       await expect(tile).toBeVisible();
       await expect(tile).toContainText(`${plan.price} ر.س`);
       await expect(tile.getByRole("img", { name: plan.duration })).toBeVisible();
-      await expect(tile).toContainText(`أو 4 دفعات × ${plan.split} ر.س`);
+      // لا مزوّد تقسيط مفعَّل على هذا الخادم: لا يوعد الزائر بدفعات (السطر يُحسب على الخادم، plan-view.test.ts)
+      await expect(tile).not.toContainText("دفعات");
       // الاختيار لا يغيّر زر أي بطاقة: رسالتها باسم اشتراكها مهما كان المختار
       expect(await ctaMessage(page, plan.slug)).toContain(plan.nameAr);
       // الاسم المنطوق لرابط التفاصيل يسمّي الاشتراك (نص لقارئ الشاشة بعد التسمية الظاهرة)

@@ -81,6 +81,11 @@ export const ar = {
     startsOnActivation: "يبدأ من تاريخ التفعيل في النادي",
     /** في الملخص حين تتطابق مزايا كل الاشتراكات المعروضة (محسوب)، بدل تكرار القائمة. */
     includesAll: "يشمل جميع مرافق النادي",
+    installmentsExact: "أو {count} دفعات × {amount} {unit} عبر {providers}",
+    installmentsAbout: "أو {count} دفعات، كل دفعة نحو {amount} {unit} عبر {providers}",
+    installmentsTabby: "تابي",
+    installmentsTamara: "تمارا",
+    installmentsEither: "تابي أو تمارا",
     details: "تفاصيل الاشتراك",
     choose: "اختر",
     compare: "قارن الاشتراكات",

@@ -11,21 +11,18 @@ export const PLANS = [
     nameAr: "3 أشهر + شهر مجانًا",
     price: "699",
     duration: "4 أشهر، منها شهر مجانًا",
-    split: "175",
   },
   {
     slug: "six-months",
     nameAr: "6 أشهر + شهران مجانًا",
     price: "999",
     duration: "8 أشهر، منها شهران مجانًا",
-    split: "250",
   },
   {
     slug: "one-year",
     nameAr: "12 شهرًا + شهران مجانًا",
     price: "1,499",
     duration: "14 شهرًا، منها شهران مجانًا",
-    split: "375",
   },
 ] as const;
 export type SeedPlan = (typeof PLANS)[number];

@@ -1,3 +1,4 @@
+import { bnplAvailability } from "@masar/payments";
 import type { MembershipPlan } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -81,7 +82,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
       />
       <OffersShowcase offers={offers} dictionary={dictionary} />
       <PlansSection
-        plans={toPlanViews(plans, locale, checkoutEnabled, contact)}
+        plans={toPlanViews(plans, locale, checkoutEnabled, contact, bnplAvailability(process.env))}
         locale={locale}
         dictionary={dictionary}
         contact={contact}

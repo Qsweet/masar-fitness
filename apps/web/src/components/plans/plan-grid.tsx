@@ -49,17 +49,6 @@ function PlanPerks({
   );
 }
 
-const BNPL_INSTALLMENTS = 4;
-
-function installmentHint(priceNumber: string, unit: string, arabic: boolean): string | null {
-  const numeric = Number(priceNumber.replaceAll(",", ""));
-  if (!Number.isFinite(numeric) || numeric <= 0) return null;
-  const part = Math.ceil(numeric / BNPL_INSTALLMENTS);
-  return arabic
-    ? `أو ${String(BNPL_INSTALLMENTS)} دفعات × ${String(part)} ${unit} (وفق شروط تابي/تمارا)`
-    : `Or ${String(BNPL_INSTALLMENTS)} × ${String(part)} ${unit} (subject to Tabby/Tamara terms)`;
-}
-
 function PlanSummary({ plan }: { readonly plan: PlanView }) {
   return (
     <div className={styles.head}>
@@ -96,8 +85,6 @@ function PlanTile({
 }) {
   const viaWhatsapp = plan.purchase.kind === "whatsapp";
   const ctaLabel = viaWhatsapp ? planLabels.buyWhatsapp : labels.choose;
-  const arabic = /[\u0600-\u06FF]/u.test(labels.choose);
-  const splitHint = installmentHint(plan.price.amount, plan.price.unit, arabic);
   return (
     <article className={styles.card} data-plan={plan.slug}>
       {plan.isBestValue ? <span className={styles.badge}>{labels.bestValue}</span> : null}
@@ -107,7 +94,9 @@ function PlanTile({
           <Price parts={plan.price} unitClassName={styles.unit} />
         </p>
         <p className={styles.daily}>{plan.dailyText}</p>
-        {splitHint === null ? null : <p className={styles.bnplHint}>{splitHint}</p>}
+        {plan.installmentText === undefined ? null : (
+          <p className={styles.bnplHint}>{plan.installmentText}</p>
+        )}
       </div>
       <PlanPerks plan={plan} labels={labels} single={single} />
       <div className={styles.actions}>

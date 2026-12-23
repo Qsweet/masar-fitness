@@ -141,10 +141,21 @@ describe("شبكة البطاقات كما تصل بلا JavaScript (القرا�
     }
   });
 
-  it("سطر الدفعات الأربع تحت سعر كل بطاقة من إجماليها", () => {
-    const [three, twelve] = pair(render("ar", catalog));
-    expect(three).toContain("أو 4 دفعات × 175 ر.س");
-    expect(twelve).toContain("أو 4 دفعات × 375 ر.س");
+  it("سطر الدفعات لا يُكتب في الشبكة بلا مزوّد تقسيط مفعَّل، ويُكتب من الخادم حين يُفعَّل", () => {
+    expect(render("ar", catalog, true)).not.toContain("دفعات");
+    const dictionary = defaultDictionary("ar");
+    const html = renderToStaticMarkup(
+      createElement(PlansSection, {
+        plans: toPlanViews(catalog, "ar", true, CONTACT_DEFAULT, { tabby: true, tamara: false }),
+        locale: "ar",
+        dictionary,
+        contact: CONTACT_DEFAULT,
+        backdrop: false,
+      }),
+    );
+    const [three, twelve] = pair(html);
+    expect(three).toContain("أو 4 دفعات × 174.75 ر.س عبر تابي");
+    expect(twelve).toContain("أو 4 دفعات × 374.75 ر.س عبر تابي");
   });
 
   it("«يشمل جميع مرافق النادي» حين تتطابق مزايا الاشتراكات وحدها", () => {

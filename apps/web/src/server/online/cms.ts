@@ -6,6 +6,8 @@ import { getDb } from "../db";
 export const YALLA_CMS_ENTRY_KEY = "setting:yallastart.cms";
 export const YALLA_CMS_LOCALE = "*";
 
+type CmsTx = Parameters<Parameters<ReturnType<typeof getDb>["$transaction"]>[0]>[0];
+
 const MAX_SHORT = 160;
 const MAX_LONG = 500;
 const MAX_URL = 300;
@@ -208,39 +210,70 @@ export async function readYallaCms(): Promise<YallaCmsConfig> {
   }
 }
 
+const CMS_SECTIONS = Object.keys(yallaCmsSchema.shape) as (keyof YallaCmsConfig)[];
+
+/** أسماء الأقسام المختلفة بين نسختين، للتدقيق. الاسم وحده بلا محتوى. */
+function changedSections(before: YallaCmsConfig, after: YallaCmsConfig): string {
+  return CMS_SECTIONS.filter(
+    (section) => JSON.stringify(before[section]) !== JSON.stringify(after[section]),
+  ).join(", ");
+}
+
+interface CmsChange {
+  readonly clubId: string;
+  readonly staffId: string;
+  readonly action: "online_content_saved" | "online_content_reset";
+  readonly after: YallaCmsConfig;
+  readonly at: Date;
+}
+
+/** سطر تدقيق في معاملة الكتابة نفسها وقبلها: هذا المحتوى يُنشر فورًا بلا إصدار يُرجع إليه (ENG-050). */
+async function auditCmsChange(tx: CmsTx, change: CmsChange): Promise<void> {
+  const row = await tx.contentDraftEntry.findFirst({
+    where: { clubId: change.clubId, entryKey: YALLA_CMS_ENTRY_KEY, locale: YALLA_CMS_LOCALE },
+    select: { value: true },
+  });
+  const stored = yallaCmsSchema.safeParse(row?.value);
+  const before = stored.success ? stored.data : DEFAULT_YALLA_CMS;
+  await tx.auditLog.create({
+    data: {
+      clubId: change.clubId,
+      entityType: "content_draft",
+      entityId: change.clubId,
+      action: change.action,
+      actor: `staff:${change.staffId}`,
+      data: { sections: changedSections(before, change.after) },
+      createdAt: change.at,
+    },
+  });
+}
+
 export async function saveYallaCms(
   clubId: string,
   staffId: string,
   config: YallaCmsConfig,
 ): Promise<void> {
-  const valid = yallaCmsSchema.parse(config);
-  const now = new Date();
-  await getDb().contentDraftEntry.upsert({
-    where: {
-      clubId_entryKey_locale: {
-        clubId,
-        entryKey: YALLA_CMS_ENTRY_KEY,
-        locale: YALLA_CMS_LOCALE,
-      },
-    },
-    create: {
-      clubId,
-      entryKey: YALLA_CMS_ENTRY_KEY,
-      locale: YALLA_CMS_LOCALE,
-      value: valid,
-      updatedBy: staffId,
-      updatedAt: now,
-    },
-    update: {
-      value: valid,
-      updatedBy: staffId,
-      updatedAt: now,
-    },
+  const value = yallaCmsSchema.parse(config);
+  const at = new Date();
+  const key = { clubId, entryKey: YALLA_CMS_ENTRY_KEY, locale: YALLA_CMS_LOCALE };
+  const content = { value, updatedBy: staffId, updatedAt: at };
+  await getDb().$transaction(async (tx) => {
+    await auditCmsChange(tx, { clubId, staffId, action: "online_content_saved", after: value, at });
+    await tx.contentDraftEntry.upsert({
+      where: { clubId_entryKey_locale: key },
+      create: { ...key, ...content },
+      update: content,
+    });
   });
 }
 
-export async function resetYallaCms(clubId: string): Promise<void> {
-  await getDb().contentDraftEntry.deleteMany({
-    where: { clubId, entryKey: YALLA_CMS_ENTRY_KEY, locale: YALLA_CMS_LOCALE },
+export async function resetYallaCms(clubId: string, staffId: string): Promise<void> {
+  const at = new Date();
+  const after = DEFAULT_YALLA_CMS;
+  await getDb().$transaction(async (tx) => {
+    await auditCmsChange(tx, { clubId, staffId, action: "online_content_reset", after, at });
+    await tx.contentDraftEntry.deleteMany({
+      where: { clubId, entryKey: YALLA_CMS_ENTRY_KEY, locale: YALLA_CMS_LOCALE },
+    });
   });
 }

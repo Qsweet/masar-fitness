@@ -6,7 +6,14 @@ import { z } from "zod";
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
 import { getEnv } from "../env";
-import { claimSession, clearSession, issueClaim, issueSessionForOrder, readPurchase } from "./auth";
+import {
+  claimSession,
+  clearSession,
+  issueClaim,
+  issueSessionForOrder,
+  purchaseCanEnter,
+  readPurchase,
+} from "./auth";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
 import { digestToken } from "./vault";
 
@@ -85,6 +92,7 @@ export async function activate(form: FormData): Promise<void> {
 
 /**
  * دخول فوري بضغطة واحدة بعد الدفع المؤكّد عبر كوكي الشراء الموثّق دون إجبار العميل على فتح البريد الإلكتروني.
+ * الكوكي مختوم من الخادم: رمز رابط الطلب وحده يرد حامله إلى الدخول بالبريد (EA-041).
  */
 export async function enterAfterPayment(): Promise<void> {
   if (!onlineEnabled()) notFound();
@@ -100,6 +108,7 @@ export async function enterAfterPayment(): Promise<void> {
   ) {
     redirect("/online/status");
   }
+  if (!(await purchaseCanEnter())) redirect("/online/sign-in");
   await issueSessionForOrder(purchase.orderId);
   redirect("/online/today");
 }

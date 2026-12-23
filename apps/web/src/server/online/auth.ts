@@ -8,6 +8,7 @@ import { getDb } from "../db";
 import { getEnv } from "../env";
 import { logger } from "../logger";
 import { onlineEnabled } from "./config";
+import { openPurchase, sealPurchase } from "./purchase-proof";
 import { digestToken, randomToken } from "./vault";
 
 const VALID_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
@@ -42,14 +43,25 @@ function cookieOptions(seconds: number) {
 }
 
 export async function setPurchase(token: string) {
-  (await cookies()).set(purchaseCookieName(), token, cookieOptions(SESSION_SECONDS));
+  const sealed = sealPurchase(token, new Date());
+  (await cookies()).set(purchaseCookieName(), sealed, cookieOptions(SESSION_SECONDS));
 }
 
+async function purchaseProof() {
+  return openPurchase((await cookies()).get(purchaseCookieName())?.value, new Date());
+}
+
+/** هل ختم الخادم كوكي الشراء في هذا المتصفح؟ شرط إصدار جلسة الحساب (EA-041). */
+export async function purchaseCanEnter(): Promise<boolean> {
+  return (await purchaseProof())?.canEnter === true;
+}
+
+/** طلب كوكي الشراء، لعرض حالته ودفعه. لا يكفي وحده لإصدار جلسة: انظر `purchaseCanEnter`. */
 export async function readPurchase() {
-  const token = (await cookies()).get(purchaseCookieName())?.value;
-  if (!token || !VALID_TOKEN.test(token)) return null;
+  const proof = await purchaseProof();
+  if (proof === null) return null;
   return getDb().digitalEnrollment.findFirst({
-    where: { order: { publicToken: token } },
+    where: { order: { publicToken: proof.token } },
     include: { order: true, item: true, freeze: true, offer: { select: { accessDays: true } } },
   });
 }

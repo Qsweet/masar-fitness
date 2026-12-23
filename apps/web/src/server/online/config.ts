@@ -1,6 +1,7 @@
 import { isPreviewDatabase } from "../../config/preview-db";
 import "server-only";
 import { getEnv } from "../env";
+import { hasEncryptionKey } from "./vault";
 
 export const ONLINE_PATH = "/online";
 export const DEMO_SLUG = "be-strong-preview";
@@ -24,9 +25,12 @@ export function onlineEnabled(): boolean {
   return onlinePreview() || process.env.ONLINE_ENABLED === "yes";
 }
 
+/** البيع يحتاج مفتاح البيانات أيضًا: كوكي الشراء يُختم به بعد إنشاء الطلب، وبلا مفتاح يبقى طلب معلّق. */
 export function onlineSalesOpen(): boolean {
+  const preview = onlinePreview();
+  if (!hasEncryptionKey()) return false;
   return (
-    onlinePreview() ||
+    preview ||
     (onlineEnabled() &&
       process.env.ONLINE_SALES_ENABLED === "yes" &&
       getEnv().PAYMENTS.mode !== "off" &&

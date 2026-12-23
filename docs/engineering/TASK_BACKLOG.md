@@ -258,3 +258,9 @@ DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (appr
 | ENG-039 | Scorecard criteria assessed per project                                                                                                                                                                                                                                           |
 | ENG-040 | A failed receipt is visible to staff or resent; orders settled by reconciliation or manual settlement get one (today they do not, unless the customer reopens the club return page, `00-discovery/BUSINESS_WORKFLOWS.md:674`)                                                     |
 | ENG-041 | Admin price change and customer order for the same product both commit; fixed locally (`catalog-admin/locks.ts`), test `catalog-admin-order-deadlock.integration.test.ts`; independent review pending                                                                             |
+
+## Security review additions (2026-12-23)
+
+ENG-050 to ENG-070 are defined in [SECURITY_REVIEW_2026-12.md](SECURITY_REVIEW_2026-12.md) with severity, location and next step. They are not yet merged into the tables above. Status changes from that review, on code that is not committed: EA-041, ENG-050 and ENG-069 are IN REVIEW, ENG-068 is IN PROGRESS (support link only; the audited email-correction tool is not built), and EA-044 is IN PROGRESS (body limit done, client address open).
+
+Totals: open 4 High, 9 Medium, 16 Low; fixed 1 High, 3 Medium. The review rates EA-041, EA-042 and EA-028 High. ENG-051 is Medium with high priority. Owner decisions before deployment are in section 3 of the review.

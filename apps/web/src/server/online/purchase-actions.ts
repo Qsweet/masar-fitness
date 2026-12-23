@@ -25,7 +25,7 @@ import { requestIsMobile } from "../payments/request-device";
 import { getPayments } from "../payments/runtime";
 import { allowPaymentStart, allowPaymentStartGlobally } from "../payments/throttle";
 import { stampOrderTracking } from "../tracking/stamp-order";
-import { readPurchase, setPreviewSession, setPurchase } from "./auth";
+import { purchaseCanEnter, readPurchase, setPreviewSession, setPurchase } from "./auth";
 import { seedCheckoutProfile } from "./checkout-profile";
 import { onlineSalesOpen, onlinePreview } from "./config";
 import { onlineOffer } from "./offers";
@@ -228,6 +228,7 @@ export async function enterPreview(): Promise<void> {
   const purchase = await readPurchase();
   if (
     !purchase?.email.endsWith("@preview.invalid") ||
+    !(await purchaseCanEnter()) ||
     !isDigitalEnrollmentActive({
       grantedAt: purchase.grantedAt,
       expiresAt: purchase.expiresAt,

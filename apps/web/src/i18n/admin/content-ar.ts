@@ -278,11 +278,14 @@ export const contentAuditActionsAr = {
   content_published: "نُشر المحتوى",
   content_rolled_back: "استُرجع إصدار محتوى",
   content_draft_discarded: "تُجوهلت مسودة المحتوى",
+  online_content_saved: "نُشر محتوى صفحة يلا ستارت",
+  online_content_reset: "أُعيد محتوى صفحة يلا ستارت إلى الافتراضي",
 } as const;
 
 /** تسميات مفاتيح `data` في أسطر تدقيق المحتوى. */
 export const contentAuditDetailsAr = {
   target: "المساحة",
+  sections: "الأقسام",
   changedCount: "التغييرات",
   seq: "الإصدار",
   fromSeq: "من الإصدار",

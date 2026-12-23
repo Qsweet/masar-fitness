@@ -22,6 +22,7 @@ import {
   type BnplOrder,
   type BnplProvider,
 } from "./bnpl-settlement";
+import { readLimitedText } from "./read-limited-text";
 import { allowWebhookFromIp } from "./throttle";
 
 export type { BnplProvider } from "./bnpl-settlement";
@@ -44,13 +45,6 @@ function extractTamaraJwt(request: Request): string {
   if (fromQuery) return fromQuery;
   const auth = request.headers.get("authorization") ?? "";
   return auth.startsWith("Bearer ") ? auth.slice("Bearer ".length).trim() : "";
-}
-
-async function readBodyLimited(request: Request): Promise<string | null> {
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > WEBHOOK_MAX_BODY_BYTES) return null;
-  const text = await request.text();
-  return Buffer.byteLength(text, "utf8") <= WEBHOOK_MAX_BODY_BYTES ? text : null;
 }
 
 function parseJsonRecord(raw: string): Record<string, unknown> | null {
@@ -188,7 +182,7 @@ export async function handleBnplWebhook(
 ): Promise<Response> {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!allowWebhookFromIp(ip)) return reply(HTTP_TOO_MANY);
-  const raw = await readBodyLimited(request);
+  const raw = await readLimitedText(request, WEBHOOK_MAX_BODY_BYTES);
   if (raw === null) return reply(HTTP_TOO_LARGE);
   try {
     return await (provider === "tabby"

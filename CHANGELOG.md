@@ -9,6 +9,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 Implemented and tested locally only (fake payment provider, local PostgreSQL, simulated deploy script). Nothing in this entry has been deployed to staging or production, and nothing was exercised against Tabby/Tamara sandboxes or a real Docker host. Findings, deployment plan and rollback plan: `docs/audit/`.
 
+### Security (review of 2026-12-23, `docs/engineering/SECURITY_REVIEW_2026-12.md`)
+
+- **Order Link No Longer Opens the Health Account (EA-041):** the purchase cookie is now sealed by the server. Knowing an order link shows the order status but cannot create a Yalla Start session. Buyers with an older purchase cookie sign in by email; open sessions are not affected.
+- **Instalment Webhook Body Limit (EA-044, partial):** Tabby and Tamara notifications are cut off at the size limit while being read. The client-address half is still open.
+- **Yalla Start Content Editor (ENG-050):** saving or resetting the public page now needs `content.publish` instead of `content.write`, and writes an audit row naming the changed sections.
+- **Sales Need a Data Key (ENG-069):** Yalla Start sales show as closed unless a valid `ONLINE_DATA_KEY` is set. Before, a sale without it created an order the buyer could not reach.
+- **Support Link on Sign-In (ENG-068, partial):** for buyers who mistyped their email at purchase.
+- **Action Coverage Test:** every server action and HTTP route outside the admin panel must be registered with its guard or a reason for being public.
+
 ### Fixed (ENG-041)
 
 - **Price change vs. new order deadlock:** the admin catalog product lock is now `FOR NO KEY UPDATE`, so it no longer blocks the `order_items` foreign-key check and a concurrent price change and order both commit. No migration.

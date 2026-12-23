@@ -34,6 +34,15 @@ function encryptionKeyRing(): readonly Buffer[] {
   return valid;
 }
 
+/** هل مفتاح بيانات يلا ستارت مضبوط وصالح؟ يُسأل قبل فتح البيع؛ لا يخرج منه شيء عن المفتاح. */
+export function hasEncryptionKey(): boolean {
+  try {
+    return encryptionKeyRing().length > 0;
+  } catch {
+    return false;
+  }
+}
+
 function activeEncryptionKey(): Buffer {
   const first = encryptionKeyRing()[0];
   if (!first) throw new Error("ONLINE_DATA_KEY must be 32 bytes in hex");

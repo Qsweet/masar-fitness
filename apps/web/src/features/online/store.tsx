@@ -17,6 +17,7 @@ import { landingPriceLabels } from "./landing-price";
 import { sanitizeProgramName } from "./online-display";
 import { OfferCheckoutForm, PresetRecap } from "./store-checkout";
 import { OnlineCheckoutStepper, STEP_TWO } from "./store-stepper";
+import { SupportLink } from "./support-link";
 
 export { Payment } from "./store-payment";
 
@@ -182,6 +183,7 @@ export function SignIn({ preview }: { preview: boolean }) {
               </label>
               <button className="mo-primary">{t.linkRequest}</button>
             </form>
+            <SupportLink />
           </>
         )}
       </Card>

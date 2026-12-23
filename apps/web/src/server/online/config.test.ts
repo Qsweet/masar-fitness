@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isPreviewDatabase } from "../../config/preview-db";
-import { onlineEnabled, onlinePreview } from "./config";
+import { onlineEnabled, onlinePreview, onlineSalesOpen } from "./config";
+
+const payments = vi.hoisted(() => ({ mode: "off" }));
+vi.mock("../env", () => ({
+  getEnv: () => ({ DATABASE_URL: process.env.DATABASE_URL, PAYMENTS: payments }),
+}));
 
 beforeEach(() => {
+  payments.mode = "off";
   vi.stubEnv("DATABASE_URL", "postgresql://masar:masar@127.0.0.1:5432/masar_preview");
   vi.stubEnv("SITE_URL", "https://preview.example.com");
   vi.stubEnv("SITE_INDEXABLE", "false");
@@ -29,6 +35,45 @@ describe("online/config (حراس بيئة يلا ستارت)", () => {
     vi.stubEnv("ONLINE_SALES_ENABLED", "no");
     expect(onlinePreview()).toBe(true);
     expect(onlineEnabled()).toBe(true);
+  });
+});
+
+describe("البيع يحتاج مفتاح بيانات صالحًا: بلا مفتاح يفشل ختم الشراء بعد إنشاء الطلب", () => {
+  const KEY = "ab".repeat(32);
+
+  function openSales(): void {
+    payments.mode = "live";
+    vi.stubEnv("ONLINE_PREVIEW", "");
+    vi.stubEnv("ONLINE_ENABLED", "yes");
+    vi.stubEnv("ONLINE_SALES_ENABLED", "yes");
+    vi.stubEnv("ONLINE_MAIL_URL", "https://mail.example.test/send");
+    vi.stubEnv("ONLINE_MAIL_TOKEN", "fixture");
+    vi.stubEnv("ONLINE_DATA_KEYS", "");
+  }
+
+  it.each(["", "ab", "z".repeat(64)])("مفتاح غائب أو غير صالح (%j): مغلق", (key) => {
+    openSales();
+    vi.stubEnv("ONLINE_DATA_KEY", key);
+    expect(onlineSalesOpen()).toBe(false);
+  });
+
+  it("مفتاح مفرد أو حلقة مفاتيح صالحة: مفتوح", () => {
+    openSales();
+    vi.stubEnv("ONLINE_DATA_KEY", KEY);
+    expect(onlineSalesOpen()).toBe(true);
+    vi.stubEnv("ONLINE_DATA_KEY", "");
+    vi.stubEnv("ONLINE_DATA_KEYS", KEY);
+    expect(onlineSalesOpen()).toBe(true);
+  });
+
+  it("والمعاينة كذلك: تختم كوكي الشراء نفسه", () => {
+    vi.stubEnv("ONLINE_PREVIEW", "yes");
+    vi.stubEnv("ONLINE_SALES_ENABLED", "no");
+    vi.stubEnv("ONLINE_DATA_KEYS", "");
+    vi.stubEnv("ONLINE_DATA_KEY", "");
+    expect(onlineSalesOpen()).toBe(false);
+    vi.stubEnv("ONLINE_DATA_KEY", KEY);
+    expect(onlineSalesOpen()).toBe(true);
   });
 });
 

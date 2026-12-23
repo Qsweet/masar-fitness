@@ -65,7 +65,8 @@ const runtime = {
 };
 vi.mock("./runtime", () => ({ getPayments: () => runtime.current }));
 
-const { handleWebhook, readLimitedText } = await import("./webhook");
+const { handleWebhook } = await import("./webhook");
+const { readLimitedText } = await import("./read-limited-text");
 
 function post(body: string, headers: Record<string, string> = {}): Request {
   return new Request("http://127.0.0.1/api/payments/webhooks/moyasar", {

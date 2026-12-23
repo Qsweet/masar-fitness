@@ -40,12 +40,21 @@ let phone = 500;
 
 vi.mock("@/server/db", () => ({ getDb: () => db }));
 vi.mock("@/server/env", () => ({ getEnv: () => ({ SITE_URL }) }));
-vi.mock("../checkout/throttle", () => ({
-  allowSubmitForMobile: () => true,
-  allowSubmitFromIp: () => true,
-  requestIp: () => Promise.resolve("127.0.0.1"),
+vi.mock("../checkout/throttle", () => ({ requestIp: () => Promise.resolve("127.0.0.1") }));
+// المحدِّد المشترك له اختباراته؛ هنا يُقارن جسم الرسالتين.
+vi.mock("./throttle", () => ({
+  allowSignInLink: () => Promise.resolve("allowed"),
+  allowSignInClaim: () => Promise.resolve("allowed"),
+}));
+// نموذج الدخول يرسل بعد الرد (`after`)، فيُنتظر قبل قراءة ما أُرسل.
+const deferred: Promise<void>[] = [];
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<void>) => {
+    deferred.push(task());
+  },
 }));
 vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers({ host: new URL(SITE_URL).host })),
   cookies: () =>
     Promise.resolve({
       get: (name: string) => (jar.has(name) ? { value: jar.get(name) } : undefined),
@@ -169,6 +178,7 @@ describe("رسالة التفعيل", () => {
     const form = new FormData();
     form.set("email", email);
     await expect(sendSignIn(form)).rejects.toThrow("redirect:/online/sign-in?notice=sent");
+    await Promise.all(deferred.splice(0));
     const [worker, page] = [sentBody(0), sentBody(1)];
     (mailUrl === RESEND_URL ? resendSchema : signInSchema).parse(worker);
     const masked = (body: unknown) => JSON.stringify(body).replace(/#[\w-]{43}/u, "#token");

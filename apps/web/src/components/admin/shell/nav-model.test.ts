@@ -13,6 +13,13 @@ function labels(role: (typeof STAFF_ROLES)[number]): [string, string[]][] {
 }
 
 describe("مجموعات التنقل بحسب الدور", () => {
+  it("لا أيقونة تتكرر داخل مجموعة واحدة: الأيقونة تميّز القسم في الشريط المطوي", () => {
+    for (const group of navGroupsFor("owner", dictionary)) {
+      const icons = group.items.map((item) => item.icon);
+      expect(new Set(icons).size, group.label).toBe(icons.length);
+    }
+  });
+
   it("المالك يرى المجموعات الست، والمبيعات ثم المحتوى ثم المدونة بين «عام» و«الإدارة»", () => {
     expect(labels("owner")).toEqual([
       ["عام", ["نظرة عامة"]],

@@ -163,6 +163,7 @@ grep -oE '^(ADMIN_SECRET_KEY|MESSAGING_WEBHOOK_URL|MESSAGING_WEBHOOK_TOKEN|RESTI
 
 1. دمج `release/yalla-ui-e24b7d0` (`79f2c9e`) في `staging/isolated-databases` وفي `claude/engineering-audit-v1`، بطلب دمج، لا بدفع مباشر.
 2. حل التعارضات السبعة: في `order-receipt.ts` **فاعل الإنتاج يغلب** (`system` مع `data.source: "messaging"`)، وفي `packages/payments/src/config.test.ts` نسخة فرع التدقيق، والخمسة الباقية تنسيق.
+   **الحالة:** الدمج في `claude/engineering-audit-v1` IMPLEMENTED وTESTED محليًا وPUSHED TO GITHUB (2026-12-23). ملفات الواجهة في فرع الإصدار مطابقة حرفيًا لما في `staging`، فأضاف الدمج فعليًا تأكيد اختبار المتصفح لفاعل الإيصال فقط، ونجح ذلك الاختبار محليًا. `staging/isolated-databases` يكتسب `79f2c9e` عند دمج طلب الدمج رقم 1.
 3. CI أخضر على الناتج، أو الإخفاقات الباقية مقبولة كتابةً من المالك (`TEST_REPORT.md`).
 4. مراجعة مستقلة للمسارات المالية (`254a27b` و`eae5b45`) ولحل التعارض في الإيصال قبل الدمج. من كتب الكود لا يراجعه.
 

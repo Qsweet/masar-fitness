@@ -224,9 +224,21 @@
     display: block;
   }
 
-  /* التلميح يخرج من عرض الشريط: لا قص له (13 أيقونة تسعها الشاشة بلا تمرير) */
+  /*
+   * الأيقونات تتجاوز ارتفاع الشاشة عند كثرة الأقسام، فالقائمة تُمرَّر وزرّا الأسفل يبقيان ظاهرين.
+   * صندوق التمرير أعرض من الشريط بمقدار التلميح كي لا يقصّه، ولا يلتقط النقر خارج الروابط.
+   */
   :global([data-collapsed]) .scroll {
-    overflow: visible;
+    width: calc(100% + var(--tip-room));
+    padding-inline-end: calc(var(--a-3) + var(--tip-room));
+    scrollbar-width: none;
+    pointer-events: none;
+
+    --tip-room: 16rem;
+  }
+
+  :global([data-collapsed]) .navLink {
+    pointer-events: auto;
   }
 
   :global([data-collapsed]) .brand,

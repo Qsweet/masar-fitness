@@ -59,7 +59,6 @@ export const ar = {
     title: "اختر مدة اشتراكك",
     /** سطر الضريبة الوحيد في القسم (لا تحت كل سعر): الشروط وحدها تذكرها، ولا رقم ضريبي معروض (CLUB_FACTS §13) */
     lead: "سعر إجمالي يُدفع مرة واحدة. الأسعار شاملة الضريبة حسب شروط النادي.",
-    legend: "مدة الاشتراك",
     optionsLabel: "مدد الاشتراك",
     /** شارة الاشتراك الأقل تكلفة شهريًا (محسوب) بتسمية تصميم المالك */
     bestValue: "الأكثر قيمة",
@@ -79,11 +78,14 @@ export const ar = {
      * {monthly}: «107 ر.س»، {reference}: «175 ر.س» (بمسافة لا تنكسر)، {plan}: اسم الأقصر مدة. لا نسبة مئوية.
      */
     savings: "تدفع شهريًا نحو {monthly} بدل {reference} في {plan}",
-    /** المعلَن لقارئ الشاشة عند تغيير المدة. {plan}: الاسم، {total}: «1,499 ر.س»، {duration}: المدة كاملة */
-    selection: "{plan}: {total}، {duration}",
     startsOnActivation: "يبدأ من تاريخ التفعيل في النادي",
     /** في الملخص حين تتطابق مزايا كل الاشتراكات المعروضة (محسوب)، بدل تكرار القائمة. */
     includesAll: "يشمل جميع مرافق النادي",
+    installmentsExact: "أو {count} دفعات × {amount} {unit} عبر {providers}",
+    installmentsAbout: "أو {count} دفعات، كل دفعة نحو {amount} {unit} عبر {providers}",
+    installmentsTabby: "تابي",
+    installmentsTamara: "تمارا",
+    installmentsEither: "تابي أو تمارا",
     details: "تفاصيل الاشتراك",
     choose: "اختر",
     compare: "قارن الاشتراكات",
@@ -144,7 +146,6 @@ export const ar = {
     whatsappAlternative: "أو اشترك عبر واتساب",
     /** {plan}: اسم الاشتراك. */
     whatsappMessage: "مرحبًا، أرغب في اشتراك «{plan}».",
-    stickyLabel: "ملخص الاشتراك",
     /** صفحة الاشتراك: بطاقة السعر بجانب العنوان */
     priceLabel: "الإجمالي للشخص",
     termsEyebrow: "قبل أن تشترك",

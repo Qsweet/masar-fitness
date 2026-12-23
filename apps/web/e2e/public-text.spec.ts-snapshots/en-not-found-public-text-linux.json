@@ -1,9 +1,10 @@
 {
  "title": "Masters Way Sports Club",
  "head": [
+  "manifest /manifest.webmanifest",
   "robots noindex",
   "theme-color #0a0a0a",
-  "viewport width=device-width, initial-scale=1"
+  "viewport width=device-width, initial-scale=1, viewport-fit=cover"
  ],
  "jsonLd": [],
  "body": "",

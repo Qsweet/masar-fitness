@@ -114,7 +114,7 @@ export const landingAr = {
     loginLead: "أدخل رقم جوالك السعودي المسجل في النادي لاستعراض عضويتك وبرنامجك وحجوزاتك.",
     mobileLabel: "رقم الجوال (05XXXXXXXX)",
     mobilePlaceholder: "05XXXXXXXX",
-    mobileInvalid: "أدخل رقم جوال سعودي صحيح يبدأ بـ 05.",
+    mobileInvalid: "أدخل رقم جوال سعودي صحيح يبدأ بـ05.",
     loginAction: "دخول إلى حسابي",
     previewAction: "معاينة لوحة المشترك",
     previewBadge: "وضع المعاينة التفاعلي — الربط بالرسائل النصية (OTP) يُفعَّل عند الإطلاق.",

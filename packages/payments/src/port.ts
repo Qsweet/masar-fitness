@@ -64,12 +64,25 @@ export interface HostedPayment {
   /** صفحة الدفع على نطاق المزوّد. */
   readonly redirectUrl: string;
   readonly rawStatus: string;
+  /** يُحفظ على المحاولة حين لا يعيد المزوّد رابط الصفحة عند القراءة، ليعود إليه العميل. */
+  readonly resumeUrl?: string;
 }
 
 export interface SessionView {
   readonly snapshot: ProviderSessionSnapshot;
   /** صفحة الدفع إن كانت الجلسة ما زالت تُعرض، ليعود إليها العميل. */
   readonly redirectUrl: string | null;
+}
+
+/** جلسة مربوطة بطلبنا: ما يلزم مزوّدًا يحفظ مرجع الطلب لا معرّف المحاولة. القيم من قاعدتنا. */
+export interface BoundSession {
+  readonly attemptId: string;
+  readonly sessionId: string;
+  readonly orderReference: string;
+  readonly amountMinor: number;
+  readonly currency: string;
+  /** المحاولة حيّة وطلبها ينتظر الدفع. بدونه لا تفويض ولا تحصيل عند المزوّد. */
+  readonly mayComplete: boolean;
 }
 
 /**
@@ -98,6 +111,11 @@ export interface PaymentProvider {
   createHostedPayment(request: HostedPaymentRequest): Promise<Result<HostedPayment, ProviderError>>;
   /** يقرأ الجلسة وكل دفعاتها من المزوّد بالمفتاح السري: مصدر الحقيقة الوحيد قبل أي تفعيل. */
   fetchSession(sessionId: string): Promise<Result<SessionView, ProviderError>>;
+  /**
+   * لمزوّد تلزم دفعته خطوة بعد موافقة العميل (تحصيل Tabby، تفويض Tamara): يقرأ، ويطابق مرجع طلبنا
+   * ومبلغه، ثم يكمل الخطوة إن جازت، ويرجع اللقطة بعدها. إن وُجدت استعملتها المزامنة بدل `fetchSession`.
+   */
+  syncSession?(session: BoundSession): Promise<Result<SessionView, ProviderError>>;
   /** الجلسة التي تخصها دفعة، من قراءة خادمية (لإشعار لا يذكر جلسته). null إن لم تكن لجلسة. */
   fetchPaymentSession(paymentId: string): Promise<Result<string | null, ProviderError>>;
   /** يلغي الجلسة فلا تقبل دفعًا جديدًا. */

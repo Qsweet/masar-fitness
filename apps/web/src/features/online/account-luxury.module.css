@@ -12,8 +12,8 @@
 
 .fieldLabel {
   color: var(--mo-muted);
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   line-height: 1.4;
 }
 
@@ -49,14 +49,14 @@
 
 .genderCard strong {
   font-size: 0.96rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.38;
   letter-spacing: 0;
 }
 
 .genderCard span {
   color: var(--mo-muted);
-  font-size: 0.74rem;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -86,8 +86,8 @@
   background: rgb(255 255 255 / 4%);
   color: var(--mo-muted);
   font: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   cursor: pointer;
   transition:
     border-color 160ms ease,
@@ -105,7 +105,7 @@
   border-color: var(--mo-accent);
   background: linear-gradient(135deg, var(--mo-accent-hover), var(--mo-accent));
   color: var(--mo-ink);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%);
 }
 
@@ -137,9 +137,9 @@
 
 .vipBrand {
   color: var(--mo-accent-text);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
+  letter-spacing: 0;
 }
 
 .vipLive {
@@ -148,8 +148,8 @@
   background: rgb(34 197 94 / 16%);
   border: 1px solid rgb(34 197 94 / 42%);
   color: #86efac;
-  font-size: 0.76rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .vipMetaRow {
@@ -158,7 +158,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.84rem;
+  font-size: var(--text-small);
   color: var(--mo-muted);
 }
 
@@ -169,7 +169,7 @@
   border: 1px solid rgb(255 255 255 / 10%);
   color: var(--mo-text);
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.82rem;
+  font-size: var(--text-small);
 }
 
 .actionRow {

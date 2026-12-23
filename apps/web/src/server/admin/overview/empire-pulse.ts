@@ -1,5 +1,6 @@
 import "server-only";
 import { getDb } from "@/server/db";
+import { activeDigitalEnrollmentWhere, countAwaitingPayment } from "@masar/db";
 
 const DAYS_RADAR = 14;
 const MS_PER_DAY = 86_400_000;
@@ -54,20 +55,33 @@ export async function loadEmpirePulse(
   const db = getDb();
   const horizon = new Date(now.getTime() + DAYS_RADAR * MS_PER_DAY);
   const clubOfferFilter = { offer: { version: { product: { clubId } } } };
+  // الطلب الرقمي المفعَّل حالته `fulfilled`: الشرط الموحّد للاشتراك الفعّال لا `paid` وحدها
+  const activeEnrollment = { ...clubOfferFilter, ...activeDigitalEnrollmentWhere(now) };
 
-  const [financial, yallaStartActiveEnrollments, yallaStartOpenCases, expiringClub, expiringYallaStart, awaitingOrders] =
-    await Promise.all([
-      queryWalletAndPartner(clubId),
-      db.digitalEnrollment.count({
-        where: { ...clubOfferFilter, order: { status: "paid" }, OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] },
-      }),
-      db.digitalSupportCase.count({ where: { status: "open", enrollment: clubOfferFilter } }),
-      db.membership.count({ where: { clubId, status: "active", endsOn: { gte: now, lte: horizon } } }),
-      db.digitalEnrollment.count({
-        where: { ...clubOfferFilter, order: { status: "paid" }, expiresAt: { gte: now, lte: horizon } },
-      }),
-      db.order.count({ where: { clubId, status: "pending_payment" } }),
-    ]);
+  const [
+    financial,
+    yallaStartActiveEnrollments,
+    yallaStartOpenCases,
+    expiringClub,
+    expiringYallaStart,
+    awaitingOrders,
+  ] = await Promise.all([
+    queryWalletAndPartner(clubId),
+    db.digitalEnrollment.count({
+      where: activeEnrollment,
+    }),
+    db.digitalSupportCase.count({ where: { status: "open", enrollment: clubOfferFilter } }),
+    db.membership.count({
+      where: { clubId, status: "active", endsOn: { gte: now, lte: horizon } },
+    }),
+    // تجميد مفتوح: النهاية المخزَّنة لا تشمل رصيده، والفعلية تحتاج مقارنة عمودين لا يعبّر عنها هذا الشرط. فالعدد
+    // تقريبي للمجمَّدين (14 يومًا كحد أقصى) ويصحّ عند إغلاق التجميد.
+    db.digitalEnrollment.count({
+      where: { ...activeEnrollment, expiresAt: { gt: now, lte: horizon } },
+    }),
+    // العدّ نفسه الذي يعرضه الشريط الجانبي وبطاقة المؤشر: المعلّق الذي بلغ مهلته ليس منتظرًا
+    countAwaitingPayment(db, clubId, now),
+  ]);
 
   return {
     ...financial,

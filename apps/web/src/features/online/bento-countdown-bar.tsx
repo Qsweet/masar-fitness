@@ -87,7 +87,9 @@ function TermSummary({
         <svg viewBox="0 0 40 40" aria-hidden="true">
           <circle cx="20" cy="20" r="17" pathLength="100" strokeDasharray={String(pct) + " 100"} />
         </svg>
-        <b dir="ltr">{pct}%<span>من البرنامج</span></b>
+        <b dir="ltr">
+          {pct}%<span>من البرنامج</span>
+        </b>
       </div>
       <small>
         اليوم {day} من {total}

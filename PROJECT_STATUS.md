@@ -4,10 +4,11 @@
 
 > **Current Release Version:** `v3.0.0` (Masar Partner Perks Store `/store` + Partner Portal `/partner` + Migration #39)  
 > **Last Updated:** `2026-12-02`  
-> **Active Preview Branch:** `preview-v2` → Auto-deploying to `https://srv2195572.hstgr.cloud`  
+> **Active Preview Branch:** `preview-v2` → Auto-deploying to خادم الاستضافة  
 > **Database Schema Level:** `39 Prisma Migrations` (PostgreSQL 16 + Prisma 7.10.1 + Wallet Ledger + Partner Store)  
 > **Quality Status:** `2,310+` Domain/Payment/Security/AST Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings · Full `next build` Verified  
 > **Engineering References:**
+>
 > - [docs/engineering/SPRINT_0_HARDENING_ADR.md](docs/engineering/SPRINT_0_HARDENING_ADR.md) (ADR-001 — Security, DB #36, CAPI & DevOps)
 > - [docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md](docs/engineering/SPRINT_1_REVENUE_AND_RESILIENCE_ADR.md) (ADR-002 — Revenue, QR Pass, PDPL Vault, PWA & GEO 2.0)
 > - [docs/engineering/SPRINT_2_AZM_PORTAL_ADR.md](docs/engineering/SPRINT_2_AZM_PORTAL_ADR.md) (ADR-003 — AZM Kinetic Emblem, Mobile Orb & Interactive Lab)
@@ -23,30 +24,30 @@
 
 This repository powers the unified **Masar Al-Abtal (مسار الأبطال)** club platform, the **AZM (عَزْم)** digital training & nutrition portal, and the **Full Dynamic Admin Panel (`/admin`)**.
 
-| Package / Directory | Responsibility |
-| :--- | :--- |
-| `packages/domain` | Pure business logic, zero DB/Next.js dependencies (pricing, VAT, state machines, Digital Twin, Gamification, Coaching & Biomechanics engine, RBAC permissions). |
-| `packages/db` | Prisma 7 schema (`schema.prisma`), **36 SQL migrations**, tuned `pg.Pool` client (`src/client.ts`), seeds, staff CLI, and Outbox Worker (`prisma/dispatch-digital-delivery.ts`). |
-| `packages/payments` | Payment gateway adapters (Moyasar + local Fake provider) and server-to-server webhook verification. |
-| `packages/tracking` | Server-side CAPI conversion & analytics payloads (Meta, GA4, TikTok, Snap, X, OpenAI ChatGPT Ads). |
-| `apps/web` | Next.js 16 (App Router, React 19) web app: Public Club (`/`), AZM Portal (`/online/*`), and Admin Panel (`/admin/*` + `/admin/online/*`). |
-| `deploy/` | Production Docker + Caddy + systemd auto-deploy stack (`compose.yml`, `Dockerfile`, `bootstrap.sh`, `update.sh`, `backup/`, `tracking/`). |
-| `docs/engineering/` | Unicorn-grade Architecture Decision Records (ADRs) and operational runbooks (`SPRINT_0_HARDENING_ADR.md`). |
+| Package / Directory | Responsibility                                                                                                                                                                   |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/domain`   | Pure business logic, zero DB/Next.js dependencies (pricing, VAT, state machines, Digital Twin, Gamification, Coaching & Biomechanics engine, RBAC permissions).                  |
+| `packages/db`       | Prisma 7 schema (`schema.prisma`), **36 SQL migrations**, tuned `pg.Pool` client (`src/client.ts`), seeds, staff CLI, and Outbox Worker (`prisma/dispatch-digital-delivery.ts`). |
+| `packages/payments` | Payment gateway adapters (Moyasar + local Fake provider) and server-to-server webhook verification.                                                                              |
+| `packages/tracking` | Server-side CAPI conversion & analytics payloads (Meta, GA4, TikTok, Snap, X, OpenAI ChatGPT Ads).                                                                               |
+| `apps/web`          | Next.js 16 (App Router, React 19) web app: Public Club (`/`), AZM Portal (`/online/*`), and Admin Panel (`/admin/*` + `/admin/online/*`).                                        |
+| `deploy/`           | Production Docker + Caddy + systemd auto-deploy stack (`compose.yml`, `Dockerfile`, `bootstrap.sh`, `update.sh`, `backup/`, `tracking/`).                                        |
+| `docs/engineering/` | Unicorn-grade Architecture Decision Records (ADRs) and operational runbooks (`SPRINT_0_HARDENING_ADR.md`).                                                                       |
 
 ---
 
 ## 2. Module Status Matrix (`v2.1.0`)
 
-| Module | Route(s) | Admin Dynamic? | Status |
-| :--- | :--- | :---: | :---: |
-| **Masar Public Club, Kinetic UI & Checkout** | `/`, `/memberships`, `/cart`, `/checkout` | ✅ `/admin/content` & `/admin/sales` | Hardened & Verified |
-| **Member Portal (Preview-Gated)** | `/account` | ✅ DB-backed | Secured (`404` in prod until OTP) |
-| **AZM Landing & Onboarding** | `/online`, `/online/survey/*` | ✅ `/admin/online/programs` | Hardened & Verified |
-| **AZM Daily Hub & Digital Twin** | `/online/today` | ✅ `/admin/online/programs` | Honest Telemetry & Verified |
-| **AZM Workout Arena & PoseCoach** | `/online/workout` | ✅ Dynamic biomechanics & `imageUrl` | Camera Policy & Ref Fixed |
-| **AZM Nutrition, Shopping & Coach** | `/online/plan` | ✅ `/admin/online/cases` & `programs` | Persistent Checklist & Verified |
-| **AZM Progress & Weight Chart** | `/online/week`, `/online/account` | ✅ `/admin/online/enrollments` | Verified |
-| **Admin Panel + 2FA/TOTP + Audit** | `/admin/*`, `/admin/online/*` | ✅ Full RBAC (`115/115` AST Guard) | Trigger & RBAC Fixed |
+| Module                                       | Route(s)                                  |            Admin Dynamic?             |              Status               |
+| :------------------------------------------- | :---------------------------------------- | :-----------------------------------: | :-------------------------------: |
+| **Masar Public Club, Kinetic UI & Checkout** | `/`, `/memberships`, `/cart`, `/checkout` | ✅ `/admin/content` & `/admin/sales`  |        Hardened & Verified        |
+| **Member Portal (Preview-Gated)**            | `/account`                                |             ✅ DB-backed              | Secured (`404` in prod until OTP) |
+| **AZM Landing & Onboarding**                 | `/online`, `/online/survey/*`             |      ✅ `/admin/online/programs`      |        Hardened & Verified        |
+| **AZM Daily Hub & Digital Twin**             | `/online/today`                           |      ✅ `/admin/online/programs`      |    Honest Telemetry & Verified    |
+| **AZM Workout Arena & PoseCoach**            | `/online/workout`                         | ✅ Dynamic biomechanics & `imageUrl`  |     Camera Policy & Ref Fixed     |
+| **AZM Nutrition, Shopping & Coach**          | `/online/plan`                            | ✅ `/admin/online/cases` & `programs` |  Persistent Checklist & Verified  |
+| **AZM Progress & Weight Chart**              | `/online/week`, `/online/account`         |    ✅ `/admin/online/enrollments`     |             Verified              |
+| **Admin Panel + 2FA/TOTP + Audit**           | `/admin/*`, `/admin/online/*`             |  ✅ Full RBAC (`115/115` AST Guard)   |       Trigger & RBAC Fixed        |
 
 ---
 
@@ -75,7 +76,7 @@ pnpm --filter @masar/web exec vitest run src/app/text-font.test.ts src/server/ad
 
 ## 4. VPS Auto-Deployment Architecture (Hostinger Ubuntu 26.04)
 
-- **Preview Server:** `https://srv2195572.hstgr.cloud` (systemd drop-in `/etc/systemd/system/masar-update.service.d/branch.conf` pins `BRANCH="preview-v2"`).
+- **Preview Server:** خادم الاستضافة (systemd drop-in `/etc/systemd/system/masar-update.service.d/branch.conf` pins `BRANCH="preview-v2"`).
 - **Hardened Pull Pipeline (`deploy/update.sh`):**
   1. Acquires `/var/lock/masar-update.lock` (defers cleanly if `masar-backup.lock` is active).
   2. Tags `masar-app:latest` → `masar-app:previous` before building so rollback is always preserved.
@@ -87,6 +88,7 @@ pnpm --filter @masar/web exec vitest run src/app/text-font.test.ts src/server/ad
 ## 5. Prioritized Roadmap (Post-Sprint 0)
 
 ### Sprint 1 — Completed (`v2.2.0`) & Remaining External-Credential Integrations
+
 - [x] **BNPL 4× Anchoring, Club × AZM Cross-Sell & AZM Coupons:** Shipped in `v2.2.0`.
 - [x] **Digital QR Club Gate Pass (`uqr`), Gym-Floor RestTimer Audio/Haptics, Wake Lock & AZM Mobile Tab Bar:** Shipped in `v2.2.0`.
 - [x] **AES-256-GCM Support Case Vault, Atomic SQL Hydration, PDPL Activity Erasure, PWA Manifest & GEO 2.0:** Shipped in `v2.2.0`.
@@ -95,6 +97,7 @@ pnpm --filter @masar/web exec vitest run src/app/text-font.test.ts src/server/ad
 - [ ] **AZM Playwright E2E Suite & Multi-Stage `Dockerfile` (`output: "standalone"`):** Next engineering hardening batch.
 
 ### Sprint 2 — Uncopyable Competitive Moat (Weeks 3–6)
+
 - [ ] **`PoseCoach 2.0` (On-Device MediaPipe NPU Vision):** Real-time 30–60fps local joint tracking, automatic rep counting, Web Audio cues, and Screen Wake Lock API.
 - [ ] **AZM Telegram Bot + Mini App (`/tma`):** Free daily `reminderTime` workout notifications, 1-tap `initData` login, and viral referral links.
 - [ ] **Agentic Discovery (GEO 2.0):** Enrich `/llms.txt` with live plans/hours/facilities, add `/llms-full.txt`, and expose read-only `/api/ask` (NLWeb) + `/api/mcp`.

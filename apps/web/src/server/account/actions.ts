@@ -2,13 +2,14 @@
 
 import {
   createCustomerSession,
-  issueCustomerOtpChallenge,
+  issueCustomerOtpChallengeAfterCooldown,
   verifyCustomerOtpChallenge,
 } from "@masar/db";
 import { parseSaudiMobile } from "@masar/domain";
 import type { Locale } from "@/i18n/locales";
 import { getDb } from "@/server/db";
 import { sendCustomerMessage } from "@/server/messaging/transport";
+import { previewShortcutsAllowed } from "@/server/preview-mode";
 import { DEMO_MEMBER_PHONE } from "./demo";
 import { loadMemberSnapshot, type MemberSnapshot } from "./lookup";
 import { revokeCustomerSessionCookie, setCustomerSessionCookie } from "./session";
@@ -24,7 +25,7 @@ export interface MemberLookupResult {
 export interface RequestOtpResult {
   readonly ok: boolean;
   readonly message: string;
-  /** يُعرض فقط في بيئة المعاينة (`SITE_INDEXABLE !== "true"`) عند غياب بوابة SMS لتسهيل الاختبار. */
+  /** يُعرض فقط حين تُفتح اختصارات المعاينة (`previewShortcutsAllowed`) وتغيب بوابة SMS، لتسهيل الاختبار. */
   readonly previewCode?: string | undefined;
 }
 
@@ -32,10 +33,6 @@ export interface VerifyOtpResult {
   readonly ok: boolean;
   readonly message: string;
   readonly snapshot: MemberSnapshot | null;
-}
-
-function isProductionSite(): boolean {
-  return process.env.SITE_INDEXABLE === "true";
 }
 
 function otpText(code: string, locale: Locale): string {
@@ -52,15 +49,14 @@ async function dispatchOtpForCustomer(
 ): Promise<RequestOtpResult> {
   const db = getDb();
   const isArabic = locale === "ar";
-  const recent = await db.customerOtpChallenge.findFirst({
-    where: {
-      clubId,
-      phoneE164,
-      createdAt: { gt: new Date(Date.now() - OTP_COOLDOWN_MS) },
-    },
-    select: { id: true },
-  });
-  if (recent !== null) {
+  // فحص التهدئة والإصدار ذرّيان في القاعدة: طلبات متزامنة لا تنتج أكثر من رمز ولا أكثر من رسالة
+  const challenge = await issueCustomerOtpChallengeAfterCooldown(
+    db,
+    clubId,
+    phoneE164,
+    OTP_COOLDOWN_MS,
+  );
+  if (challenge === null) {
     return {
       ok: false,
       message: isArabic
@@ -68,7 +64,6 @@ async function dispatchOtpForCustomer(
         : "Please wait a minute before requesting a new code.",
     };
   }
-  const challenge = await issueCustomerOtpChallenge(db, clubId, phoneE164);
   const delivery = await sendCustomerMessage({
     phoneE164,
     text: otpText(challenge.code, locale),
@@ -82,14 +77,15 @@ async function dispatchOtpForCustomer(
         : "Verification SMS gateway is not active yet — please contact reception.",
     };
   }
+  // الرمز لا يرجع للمتصفح إلا في معاينة مثبتة: غياب الفهرسة وحده لا يكفي (يفشل مغلقًا)
   const previewCode =
-    !isProductionSite() && delivery.channel === "preview" ? challenge.code : undefined;
+    previewShortcutsAllowed() && delivery.channel === "preview" ? challenge.code : undefined;
   return { ok: true, message: sentMsg, previewCode };
 }
 
 /**
  * يصدر رمز تحقق OTP من 6 أرقام لرقم الجوال السعودي ويرسله عبر بوابة الرسائل المهيّأة.
- * يطبّق تهدئة 60 ثانية لمنع الإغراق ويخفي وجود الحساب في الإنتاج (PDPL Anti-Enumeration).
+ * يطبّق تهدئة 60 ثانية لمنع الإغراق ويخفي وجود الحساب خارج المعاينة المثبتة (PDPL Anti-Enumeration).
  */
 export async function requestMemberOtpAction(
   rawPhone: string,
@@ -121,14 +117,14 @@ export async function requestMemberOtpAction(
     ? "إذا كان رقمك مسجّلًا لدينا فقد أرسلنا رمز التحقق من 6 أرقام إلى جوالك."
     : "If your number is registered, a 6-digit verification code has been sent.";
   if (customer === null) {
-    return isProductionSite()
-      ? { ok: true, message: sentMsg }
-      : {
+    return previewShortcutsAllowed()
+      ? {
           ok: false,
           message: isArabic
             ? "لم يُعثر على عضوية مسجّلة بهذا الرقم بعد."
             : "No registered membership was found for this number yet.",
-        };
+        }
+      : { ok: true, message: sentMsg };
   }
   return dispatchOtpForCustomer(club.id, parsed.value, locale, sentMsg);
 }
@@ -175,13 +171,13 @@ export async function verifyMemberOtpAction(
 
 /**
  * دخول فوري للحساب التجريبي في بيئة المعاينة فقط (مع إنشاء جلسة حقيقية ليختبر المتجر `/store`).
- * مغلق تمامًا في الإنتاج (`SITE_INDEXABLE=true`).
+ * مغلق ما لم تُفتح اختصارات المعاينة بدليل صريح (`previewShortcutsAllowed`)، لا بغياب الفهرسة وحده.
  */
 export async function lookupMemberAction(
   rawPhone: string,
   locale: Locale,
 ): Promise<MemberLookupResult> {
-  if (isProductionSite()) {
+  if (!previewShortcutsAllowed()) {
     return { ok: false, snapshot: null };
   }
   const parsed = parseSaudiMobile(rawPhone);

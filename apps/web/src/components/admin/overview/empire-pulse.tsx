@@ -73,7 +73,9 @@ export async function EmpirePulseSection({ clubId }: { readonly clubId: string }
     <section className={styles.wrap} aria-label="نبض المنظومة الموحّد">
       <ActionQueueStrip items={queue} />
       <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>نبض المنظومة الموحّد (المحفظة · الشركاء · يلا ستارت · التجديد)</h2>
+        <h2 className={styles.sectionTitle}>
+          نبض المنظومة الموحّد (المحفظة · الشركاء · يلا ستارت · التجديد)
+        </h2>
         <span className={styles.sectionHint}>قراءة حيّة مباشرة من قاعدة البيانات</span>
       </div>
       <div className={styles.pulseGrid}>

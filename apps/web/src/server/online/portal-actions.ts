@@ -10,17 +10,13 @@ import {
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { online } from "@/i18n/dictionaries/online-ar";
-import {
-  MEASURE_RANGE,
-  completedSurvey,
-  timePattern,
-  trainingNeedsReview,
-} from "@/features/online/model";
+import { MEASURE_RANGE, completedSurvey, timePattern } from "@/features/online/model";
 import { getDb } from "../db";
-import { requireEnrollment } from "./auth";
+import { isProgramOpen, requireEnrollment, requireMember } from "./auth";
 import { ONLINE_GENDER_COOKIE } from "./gender";
-import { readAnswers, readPortal } from "./portal";
-import { patchEnrollmentMeta } from "./profile-writer";
+import { readMemberProfile } from "./portal";
+import { patchAccountMeta } from "./profile-writer";
+import { requireTrainingPortal } from "./training-guard";
 import { protect } from "./vault";
 
 function integer(value: FormDataEntryValue | null): number {
@@ -29,7 +25,8 @@ function integer(value: FormDataEntryValue | null): number {
 
 export async function applyAnswers(form: FormData): Promise<void> {
   const profile = await requireEnrollment();
-  if (!completedSurvey(readAnswers(profile.orderId, profile.profile))) redirect("/online/survey");
+  const { answers, meta } = readMemberProfile(profile.orderId, profile.profile);
+  if (!completedSurvey(answers, meta.femaleStage)) redirect("/online/survey");
   const changed = await getDb().digitalEnrollment.updateMany({
     where: { orderId: profile.orderId, profileRevision: integer(form.get("revision")) },
     data: { surveyCompletedAt: new Date(), profileRevision: { increment: 1 } },
@@ -39,9 +36,9 @@ export async function applyAnswers(form: FormData): Promise<void> {
 }
 
 export async function activityAction(form: FormData): Promise<void> {
-  const { enrollment, active, answers } = await readPortal();
+  const { enrollment, active } = await requireTrainingPortal();
   if (!active) redirect("/online/today");
-  if (active.key !== form.get("key") || trainingNeedsReview(answers)) redirect("/online/today");
+  if (active.key !== form.get("key")) redirect("/online/today");
   const db = getDb();
   if (form.get("mode") === "finish") {
     await db.digitalActivity.updateMany({
@@ -97,7 +94,7 @@ export async function recordWeight(form: FormData): Promise<void> {
 }
 
 export async function updateReminder(form: FormData): Promise<void> {
-  const profile = await requireEnrollment();
+  const profile = await requireMember();
   const time = form.get("time");
   const reminderTime = form.get("mode") === "off" ? null : time;
   if (
@@ -121,14 +118,18 @@ function fieldStr(form: FormData, key: string): string {
 }
 
 export async function updatePersonalProfile(form: FormData): Promise<void> {
-  await requireEnrollment();
+  const profile = await requireMember();
   const gender = parseOnlineGender(fieldStr(form, "gender"));
-  const saved = await patchEnrollmentMeta((existing) => ({
+  const saved = await patchAccountMeta((existing) => ({
     ...existing,
     gender,
     ageBracket: parseAgeBracket(fieldStr(form, "ageBracket")),
     dailyActivity: parseDailyActivity(fieldStr(form, "dailyActivity")),
-    femaleStage: gender === "female" ? parseFemaleStage(fieldStr(form, "femaleStage")) : "standard",
+    // الهوية مظهر ومعادلات تغذية: تبديلها لا يمحو مرحلة حمل محفوظة (القرار 142)
+    femaleStage:
+      gender === "female"
+        ? parseFemaleStage(fieldStr(form, "femaleStage"))
+        : (existing.femaleStage ?? "standard"),
   }));
   if (!saved) redirect("/online/account?notice=failed");
   (await cookies()).set(ONLINE_GENDER_COOKIE, gender, {
@@ -136,11 +137,11 @@ export async function updatePersonalProfile(form: FormData): Promise<void> {
     maxAge: GENDER_COOKIE_SECONDS,
     sameSite: "lax",
   });
-  redirect("/online/today?notice=saved");
+  redirect(isProgramOpen(profile) ? "/online/today?notice=saved" : "/online/account?notice=saved");
 }
 
 export async function eraseProfile(form: FormData): Promise<void> {
-  const profile = await requireEnrollment();
+  const profile = await requireMember();
   if (form.get("confirm") !== online.deleteProfile) redirect("/online/account");
   const db = getDb();
   await db.$transaction([

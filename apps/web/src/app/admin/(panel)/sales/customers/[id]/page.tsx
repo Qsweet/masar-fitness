@@ -82,6 +82,23 @@ function CustomerOrders({ orders, sales, now, timezone }: CustomerOrdersProps) {
   );
 }
 
+/** آخر طلبات العميل بكل حالاتها، صفحة واحدة بالحد المعروض. */
+function loadCustomerOrders(
+  db: ReturnType<typeof getDb>,
+  clubId: string,
+  customerId: string,
+  now: Date,
+): Promise<OrderListPage> {
+  return listOrders(db, {
+    clubId,
+    customerId,
+    tab: "all",
+    page: 1,
+    pageSize: CUSTOMER_ORDERS_SHOWN,
+    now,
+  });
+}
+
 export default async function CustomerPage(props: PageProps<"/admin/sales/customers/[id]">) {
   const { staff } = await requireStaff("customers.read");
   const { id } = await props.params;
@@ -92,14 +109,7 @@ export default async function CustomerPage(props: PageProps<"/admin/sales/custom
     notFound();
   }
   const [orders, wallet] = await Promise.all([
-    listOrders(db, {
-      clubId: staff.clubId,
-      customerId: customer.id,
-      tab: "all",
-      page: 1,
-      pageSize: CUSTOMER_ORDERS_SHOWN,
-      now,
-    }),
+    loadCustomerOrders(db, staff.clubId, customer.id, now),
     readWalletSummary(db, customer.id),
   ]);
   const { sales, errors } = getAdminDictionary();
@@ -129,7 +139,11 @@ export default async function CustomerPage(props: PageProps<"/admin/sales/custom
         }
         main={
           <>
-            <CustomerWalletCard customerId={customer.id} wallet={wallet} canCredit={canCreditWallet} />
+            <CustomerWalletCard
+              customerId={customer.id}
+              wallet={wallet}
+              canCredit={canCreditWallet}
+            />
             <CustomerOrders orders={orders} sales={sales} now={now} timezone={customer.timeZone} />
             <CustomerMemberships customer={customer} sales={sales} />
             <CustomerAssessments customer={customer} sales={sales} />

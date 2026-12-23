@@ -1,4 +1,5 @@
 import { err, ok } from "@masar/domain";
+import type * as Payments from "@masar/payments";
 import type { PaymentLogFields, ProviderNotification } from "@masar/payments";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +15,11 @@ vi.mock("next/server", () => ({
 const handlePaymentNotification = vi.fn(
   (): Promise<Record<string, unknown>> => Promise.resolve({ kind: "synced" }),
 );
-vi.mock("@masar/payments", () => ({ handlePaymentNotification }));
+// الباقي حقيقي: مسار تابي/تمارا يقرأ `parseBnplConfig` من البيئة، وبلا مفاتيح يرد 404.
+vi.mock("@masar/payments", async (importOriginal) => ({
+  ...(await importOriginal<typeof Payments>()),
+  handlePaymentNotification,
+}));
 vi.mock("../checkout/failure", () => ({ logCheckoutFailure: vi.fn() }));
 
 const logs: { level: string; event: string; fields: PaymentLogFields }[] = [];

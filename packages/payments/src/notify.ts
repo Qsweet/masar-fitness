@@ -3,7 +3,7 @@
  * (`syncAttempt`). لا حقل من جسمه يدخل في أي قرار، ومعرّفاته مراجع بحث لا أكثر.
  */
 import { findAttemptByPayment, findAttemptBySession, type PaymentAttemptRecord } from "@masar/db";
-import type { PaymentDeps } from "./deps";
+import type { SyncDeps } from "./deps";
 import type { ProviderNotification } from "./port";
 import { syncAttempt, type SyncResult } from "./sync";
 
@@ -14,14 +14,14 @@ export type NotificationResult =
   /** لا محاولة لنا بهذا المرجع: حدث لنظام آخر على حساب التاجر نفسه (الـCRM مثلًا)، يُتجاهل. */
   | { readonly kind: "unknown_reference" };
 
-async function sessionOfPayment(deps: PaymentDeps, paymentId: string): Promise<string | null> {
+async function sessionOfPayment(deps: SyncDeps, paymentId: string): Promise<string | null> {
   const session = await deps.provider.fetchPaymentSession(paymentId);
   return session.ok ? session.value : null;
 }
 
 /** المحاولة المقصودة: بمعرّف الجلسة، ثم بمعرّف الدفعة، ثم بقراءة جلسة الدفعة من المزوّد. */
 async function locateAttempt(
-  deps: PaymentDeps,
+  deps: SyncDeps,
   update: PaymentUpdate,
 ): Promise<PaymentAttemptRecord | undefined> {
   const { db, provider } = deps;
@@ -40,7 +40,7 @@ async function locateAttempt(
 }
 
 export async function handlePaymentNotification(
-  deps: PaymentDeps,
+  deps: SyncDeps,
   update: PaymentUpdate,
 ): Promise<NotificationResult> {
   const attempt = await locateAttempt(deps, update);

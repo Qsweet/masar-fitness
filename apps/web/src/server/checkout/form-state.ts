@@ -12,7 +12,7 @@ export type CheckoutNotice = "price_changed" | "data_changed";
  * والإجمالي منسَّق هنا على الخادم فلا يُحسب في المتصفح.
  */
 export interface CheckoutFormState {
-  readonly values: { readonly name: string; readonly mobile: string };
+  readonly values: { readonly name: string; readonly mobile: string; readonly email: string };
   readonly errors: CheckoutFieldErrors;
   readonly idempotencyKey: string;
   readonly quotedTotalMinor: number;
@@ -23,7 +23,7 @@ export interface CheckoutFormState {
 /** الحالة الأولى عند عرض الصفحة: مفتاح جديد لهذه النية والإجمالي المعروض. */
 export function initialCheckoutState(total: Money, locale: Locale): CheckoutFormState {
   return {
-    values: { name: "", mobile: "" },
+    values: { name: "", mobile: "", email: "" },
     errors: {},
     idempotencyKey: randomUUID(),
     quotedTotalMinor: total.amountMinor,
@@ -32,14 +32,13 @@ export function initialCheckoutState(total: Money, locale: Locale): CheckoutForm
   };
 }
 
+const VISIBLE_FIELDS: readonly CheckoutField[] = ["name", "mobile", "email", "coupon"];
+
 /** أخطاء المجال على حقولها؛ ما لا حقل ظاهر له يذهب إلى النموذج. */
 export function domainFieldErrors(errors: readonly DomainError[]): CheckoutFieldErrors {
   const result: CheckoutFieldErrors = {};
   for (const error of errors) {
-    const field: CheckoutField =
-      error.field === "name" || error.field === "mobile" || error.field === "coupon"
-        ? error.field
-        : "form";
+    const field = VISIBLE_FIELDS.find((known) => known === error.field) ?? "form";
     result[field] ??= error.reason;
   }
   return result;

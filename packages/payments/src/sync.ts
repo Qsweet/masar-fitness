@@ -6,12 +6,15 @@
 import {
   applyProviderSnapshot,
   claimAttemptSync,
+  readOrderForSync,
   recordSyncFailure,
   releaseAttemptSync,
+  type PaymentAttemptRecord,
   type SyncOutcome,
 } from "@masar/db";
-import type { PaymentDeps } from "./deps";
-import type { ProviderError } from "./port";
+import { isLiveAttempt, type Result } from "@masar/domain";
+import type { SyncDeps } from "./deps";
+import type { ProviderError, SessionView } from "./port";
 import { STUCK_ALERT_AFTER_MS, SYNC_LEASE_MS } from "./timing";
 
 export type SyncTrigger = "webhook" | "return" | "reconcile";
@@ -24,7 +27,19 @@ export type SyncResult =
   /** تعذّرت قراءة المزوّد: الحالة لم تتغير، والمطابقة تعيد لاحقًا. */
   | { readonly kind: "provider_error"; readonly error: ProviderError };
 
-function logOutcome(deps: PaymentDeps, outcome: SyncOutcome, trigger: SyncTrigger): void {
+/** سطر خطأ ثابت الاسم لكل حادثة جديدة: هو تنبيه الإدارة حتى تُبنى لوحة الحوادث (المرحلة 5). */
+function logIncidents(
+  deps: SyncDeps,
+  attempt: Pick<PaymentAttemptRecord, "id" | "orderId">,
+  incidents: SyncOutcome["openedIncidents"],
+): void {
+  const base = { attemptId: attempt.id, orderId: attempt.orderId, provider: deps.provider.id };
+  for (const incident of incidents) {
+    deps.logger.error("payment.incident_open", { ...base, incident });
+  }
+}
+
+function logOutcome(deps: SyncDeps, outcome: SyncOutcome, trigger: SyncTrigger): void {
   const base = {
     attemptId: outcome.attemptId,
     orderId: outcome.orderId,
@@ -40,14 +55,32 @@ function logOutcome(deps: PaymentDeps, outcome: SyncOutcome, trigger: SyncTrigge
   if (outcome.settlement === "paid") {
     deps.logger.info("payment.settled", base);
   }
-  // سطر خطأ ثابت الاسم لكل حادثة جديدة: هو تنبيه الإدارة حتى تُبنى لوحة الحوادث (المرحلة 5)
-  for (const incident of outcome.openedIncidents) {
-    deps.logger.error("payment.incident_open", { ...base, incident });
+  logIncidents(deps, { id: outcome.attemptId, orderId: outcome.orderId }, outcome.openedIncidents);
+}
+
+/** قراءة الجلسة. مزوّد التقسيط يُعطى مرجع طلبنا ومبلغه، ولا يكمل الدفع إلا لمحاولة حيّة وطلب قابل له. */
+async function readSession(
+  deps: SyncDeps,
+  attempt: PaymentAttemptRecord,
+  sessionId: string,
+): Promise<Result<SessionView, ProviderError>> {
+  const { db, provider } = deps;
+  if (provider.syncSession === undefined) {
+    return provider.fetchSession(sessionId);
   }
+  const order = await readOrderForSync(db, attempt.orderId);
+  return provider.syncSession({
+    attemptId: attempt.id,
+    sessionId,
+    orderReference: order.reference,
+    amountMinor: attempt.amountMinor,
+    currency: attempt.currency,
+    mayComplete: order.payable && isLiveAttempt(attempt.status, attempt.settledAt !== null),
+  });
 }
 
 export async function syncAttempt(
-  deps: PaymentDeps,
+  deps: SyncDeps,
   attemptId: string,
   trigger: SyncTrigger,
 ): Promise<SyncResult> {
@@ -68,9 +101,12 @@ export async function syncAttempt(
     await releaseAttemptSync(db, attemptId);
     return { kind: "skipped", reason: "no_session" };
   }
-  const view = await provider.fetchSession(attempt.providerSessionId);
+  const view = await readSession(deps, attempt, attempt.providerSessionId);
   if (!view.ok) {
-    await recordSyncFailure(db, attemptId, deps.clock());
+    const opened = await recordSyncFailure(db, attemptId, deps.clock(), {
+      stuckAlertAfterMs: STUCK_ALERT_AFTER_MS,
+      errorCode: view.error.code ?? view.error.kind,
+    });
     deps.logger.warn("payment.provider_error", {
       attemptId,
       provider: provider.id,
@@ -79,6 +115,7 @@ export async function syncAttempt(
       errorCode: view.error.code,
       httpStatus: view.error.httpStatus,
     });
+    logIncidents(deps, attempt, opened);
     return { kind: "provider_error", error: view.error };
   }
   const applied = await applyProviderSnapshot(db, {

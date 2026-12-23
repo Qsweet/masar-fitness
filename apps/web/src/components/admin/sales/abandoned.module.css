@@ -1,0 +1,37 @@
+/* أفعال صف «السلال المتروكة»: الزران في سطر، ونتيجتهما تحته. فوق رابط الصف فتبقى تُنقر. */
+
+.actions {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: end;
+  gap: var(--a-1);
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--a-2);
+}
+
+.outcome {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: var(--a-fs-caption);
+}
+
+.outcome:empty {
+  display: none;
+}
+
+/* الصف المضغوط على الهاتف: الزران بعرض الصف وبهدف لمس كامل */
+@media (width < 40rem) {
+  .actions {
+    justify-items: stretch;
+  }
+
+  .buttons > * {
+    flex: 1;
+    min-height: 2.75rem;
+  }
+}

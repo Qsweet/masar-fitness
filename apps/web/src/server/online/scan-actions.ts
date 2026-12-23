@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { patchEnrollmentMeta } from "./profile-writer";
+import { patchTrainingMeta } from "./profile-writer";
 import {
   savedBodyScanSchema,
   savedFormScanSchema,
@@ -13,7 +13,7 @@ export async function saveBodyScanAction(input: SavedBodyScan): Promise<{ saved:
   const parsed = savedBodyScanSchema.safeParse(input);
   if (!parsed.success) return { saved: false };
 
-  const saved = await patchEnrollmentMeta((existing) => ({
+  const saved = await patchTrainingMeta((existing) => ({
     ...existing,
     bodyScanBaseline: existing.bodyScanBaseline ?? parsed.data,
     bodyScanLatest: parsed.data,
@@ -28,7 +28,7 @@ export async function saveFormScanAction(input: SavedFormScan): Promise<{ saved:
   const parsed = savedFormScanSchema.safeParse(input);
   if (!parsed.success) return { saved: false };
 
-  const saved = await patchEnrollmentMeta((existing) => ({
+  const saved = await patchTrainingMeta((existing) => ({
     ...existing,
     lastFormScan: parsed.data,
   }));

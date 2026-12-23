@@ -18,6 +18,10 @@
 - [تعليم السباحة للكبار](http://127.0.0.1:3100/programs/adult-swimming)
 - [سياسة الخصوصية](http://127.0.0.1:3100/privacy)
 
+## يلا ستارت (Yalla Start) — منصة التدريب والتغذية الذكية
+
+- [يلا ستارت — Yalla Start](http://127.0.0.1:3100/online): منصة سعودية متكاملة للرجال والنساء (18+) تجمع بين التمارين المنزلية وتدريب النادي، خطط التغذية من المطبخ السعودي مع قائمة المقاضي، إشراف مدربين ومدربات معتمدين، وتحليل القوام والتمارين بالكاميرا (33 نقطة) محلياً بخصوصية 100% مع قياس النبض والاستشفاء (rPPG) المتوافق مع رؤية المملكة 2030.
+
 ## Masters Way Sports Club
 
 Masters Way Sports Club for men in Ar Rihab, Buraidah: strength floor, functional training, group classes, indoor pool, jacuzzi, sauna and steam room. Choose your duration and join.
@@ -36,3 +40,7 @@ Masters Way Sports Club for men in Ar Rihab, Buraidah: strength floor, functiona
 - [Sports injury rehabilitation](http://127.0.0.1:3100/en/programs/rehab)
 - [Adult swimming lessons](http://127.0.0.1:3100/en/programs/adult-swimming)
 - [Privacy policy](http://127.0.0.1:3100/en/privacy)
+
+### Yalla Start — AI-Powered Fitness & Nutrition Platform
+
+- [Yalla Start](http://127.0.0.1:3100/online): Saudi digital fitness & nutrition platform for men and women (18+) aligned with Saudi Vision 2030, featuring certified coaches, 33-point local on-device AI posture & rep coaching (zero video uploads), camera-based rPPG HRV readiness, and Saudi home-kitchen meal plans.

@@ -26,7 +26,7 @@
   color: var(--mo-text);
   font-family: var(--font-display);
   font-size: 1.16rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.42;
   letter-spacing: 0;
 }
@@ -51,7 +51,7 @@
   color: var(--mo-text);
   font: inherit;
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   cursor: pointer;
   transition:
     border-color 160ms ease,
@@ -98,12 +98,12 @@
   border: 1px solid var(--mo-line);
   border-radius: 0.95rem;
   background: var(--mo-surface);
-  font-size: 0.86rem;
+  font-size: var(--text-small);
 }
 
 .caseStatus {
   color: var(--mo-accent-text);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
 }
 
 .conciergeBox {
@@ -129,8 +129,8 @@
   border-radius: 999px;
   background: var(--mo-surface);
   color: var(--mo-accent-text);
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .conciergeTitle {
@@ -138,7 +138,7 @@
   color: var(--mo-text);
   font-family: var(--font-display);
   font-size: 0.98rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
   letter-spacing: 0;
 }
@@ -156,7 +156,7 @@
   display: grid;
   gap: 0.35rem;
   color: var(--mo-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-small);
   line-height: 1.55;
 }
 

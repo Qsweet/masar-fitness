@@ -8,7 +8,11 @@ import { updatePersonalProfile } from "@/server/online/portal-actions";
 import { ACTIVITY_OPTIONS, AGE_OPTIONS, FEMALE_STAGE_OPTIONS } from "./online-display";
 import styles from "./account-luxury.module.css";
 
-const GENDER_OPTS: readonly { readonly id: OnlineGender; readonly label: string; readonly sub: string }[] = [
+const GENDER_OPTS: readonly {
+  readonly id: OnlineGender;
+  readonly label: string;
+  readonly sub: string;
+}[] = [
   { id: "male", label: "للرجال", sub: "هوية يلا ستارت النعناعية ومعادلات رجالية" },
   { id: "female", label: "للنساء", sub: "هوية شامبين ومعادلات أنثوية" },
 ];
@@ -37,9 +41,45 @@ function PillGroup<T extends string>({
               role="radio"
               aria-checked={active}
               className={cx(styles.pillBtn, active && styles.pillActive)}
-              onClick={() => { onChange(opt.id); }}
+              onClick={() => {
+                onChange(opt.id);
+              }}
             >
               {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function GenderCards({
+  gender,
+  onChange,
+}: {
+  readonly gender: OnlineGender;
+  readonly onChange: (next: OnlineGender) => void;
+}) {
+  return (
+    <div className={styles.fieldGroup}>
+      <span className={styles.fieldLabel}>الوضع والهوية البصرية</span>
+      <div className={styles.genderGrid} role="radiogroup" aria-label="الوضع والهوية">
+        {GENDER_OPTS.map((opt) => {
+          const active = opt.id === gender;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              className={cx(styles.genderCard, active && styles.genderCardActive)}
+              onClick={() => {
+                onChange(opt.id);
+              }}
+            >
+              <strong>{opt.label}</strong>
+              <span>{opt.sub}</span>
             </button>
           );
         })}
@@ -55,7 +95,9 @@ function PillGroup<T extends string>({
 export function AccountProfileEditor({ meta }: { readonly meta: ExtendedProfileMeta }) {
   const [gender, setGender] = useState<OnlineGender>(meta.gender ?? "male");
   const [ageBracket, setAgeBracket] = useState<AgeBracket>(meta.ageBracket ?? "18_30");
-  const [dailyActivity, setDailyActivity] = useState<DailyActivity>(meta.dailyActivity ?? "moderate");
+  const [dailyActivity, setDailyActivity] = useState<DailyActivity>(
+    meta.dailyActivity ?? "moderate",
+  );
   const [femaleStage, setFemaleStage] = useState<FemaleStage>(meta.femaleStage ?? "standard");
 
   return (
@@ -63,34 +105,33 @@ export function AccountProfileEditor({ meta }: { readonly meta: ExtendedProfileM
       <input type="hidden" name="gender" value={gender} />
       <input type="hidden" name="ageBracket" value={ageBracket} />
       <input type="hidden" name="dailyActivity" value={dailyActivity} />
-      <input type="hidden" name="femaleStage" value={gender === "female" ? femaleStage : "standard"} />
+      <input
+        type="hidden"
+        name="femaleStage"
+        value={gender === "female" ? femaleStage : "standard"}
+      />
 
-      <div className={styles.fieldGroup}>
-        <span className={styles.fieldLabel}>الوضع والهوية البصرية</span>
-        <div className={styles.genderGrid} role="radiogroup" aria-label="الوضع والهوية">
-          {GENDER_OPTS.map((opt) => {
-            const active = opt.id === gender;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                className={cx(styles.genderCard, active && styles.genderCardActive)}
-                onClick={() => { setGender(opt.id); }}
-              >
-                <strong>{opt.label}</strong>
-                <span>{opt.sub}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <GenderCards gender={gender} onChange={setGender} />
 
-      <PillGroup title="الفئة العمرية" value={ageBracket} options={AGE_OPTIONS} onChange={setAgeBracket} />
-      <PillGroup title="نمط الحياة والحركة اليومية" value={dailyActivity} options={ACTIVITY_OPTIONS} onChange={setDailyActivity} />
+      <PillGroup
+        title="الفئة العمرية"
+        value={ageBracket}
+        options={AGE_OPTIONS}
+        onChange={setAgeBracket}
+      />
+      <PillGroup
+        title="نمط الحياة والحركة اليومية"
+        value={dailyActivity}
+        options={ACTIVITY_OPTIONS}
+        onChange={setDailyActivity}
+      />
       {gender === "female" && (
-        <PillGroup title="الحالة الحالية (لتكييف الأمان والتغذية)" value={femaleStage} options={FEMALE_STAGE_OPTIONS} onChange={setFemaleStage} />
+        <PillGroup
+          title="الحالة الحالية (لتكييف الأمان والتغذية)"
+          value={femaleStage}
+          options={FEMALE_STAGE_OPTIONS}
+          onChange={setFemaleStage}
+        />
       )}
 
       <button type="submit" className="mo-primary">

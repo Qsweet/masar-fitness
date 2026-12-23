@@ -5,7 +5,11 @@ import { ApplePayLogo, MadaLogo, TabbyLogo, TamaraLogo } from "@/components/chec
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
-import { MAX_MOBILE_INPUT_LENGTH, MAX_NAME_INPUT_LENGTH } from "@/config/checkout";
+import {
+  MAX_EMAIL_INPUT_LENGTH,
+  MAX_MOBILE_INPUT_LENGTH,
+  MAX_NAME_INPUT_LENGTH,
+} from "@/config/checkout";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -17,6 +21,9 @@ import { errorId, FIELD_IDS, FIELD_ORDER } from "./field-ids";
 import styles from "./fields.module.css";
 
 const MOBILE_HINT_ID = "buyer-mobile-hint";
+const EMAIL_HINT_ID = "buyer-email-hint";
+
+type BuyerField = "name" | "mobile" | "email";
 
 /** نصوص الشراء وحدها تُمرَّر من الخادم: القاموس لا يدخل حزمة المتصفح (ADMIN_A3_CONTENT §4.2). */
 type Labels = Pick<Dictionary, "checkout">;
@@ -100,7 +107,7 @@ function Summary({ state, ...props }: SummaryProps) {
 }
 
 /** خصائص الوصول للحقل: التلميح ورسالة الخطأ بجانبه مربوطان بـaria-describedby. */
-function fieldAria(field: "name" | "mobile", state: CheckoutFormState, hintId?: string) {
+function fieldAria(field: BuyerField, state: CheckoutFormState, hintId?: string) {
   const invalid = state.errors[field] !== undefined;
   return {
     "aria-describedby": cx(hintId, invalid && errorId(field)) || undefined,
@@ -109,7 +116,7 @@ function fieldAria(field: "name" | "mobile", state: CheckoutFormState, hintId?: 
 }
 
 interface FieldProps {
-  readonly field: "name" | "mobile";
+  readonly field: BuyerField;
   readonly label: string;
   readonly hint?: { readonly id: string; readonly text: string };
   readonly state: CheckoutFormState;
@@ -137,6 +144,33 @@ function Field({ field, label, hint, state, dictionary, children }: FieldProps) 
         </p>
       )}
     </div>
+  );
+}
+
+function EmailField({ state, dictionary }: { state: CheckoutFormState; dictionary: Labels }) {
+  const { form } = dictionary.checkout;
+  return (
+    <Field
+      field="email"
+      label={form.email}
+      hint={{ id: EMAIL_HINT_ID, text: form.emailHint }}
+      state={state}
+      dictionary={dictionary}
+    >
+      <input
+        id={FIELD_IDS.email}
+        name="email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        dir="ltr"
+        defaultValue={state.values.email}
+        maxLength={MAX_EMAIL_INPUT_LENGTH}
+        required
+        className={styles.input}
+        {...fieldAria("email", state, EMAIL_HINT_ID)}
+      />
+    </Field>
   );
 }
 
@@ -177,6 +211,7 @@ function BuyerFields({ state, dictionary }: { state: CheckoutFormState; dictiona
           {...fieldAria("mobile", state, MOBILE_HINT_ID)}
         />
       </Field>
+      <EmailField {...shared} />
     </div>
   );
 }

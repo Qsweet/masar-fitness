@@ -1,3 +1,4 @@
+import { parseBnplConfig } from "@masar/payments";
 import { describe, expect, it } from "vitest";
 import { buildCsp, paymentFormActionOrigins } from "./csp";
 import { trackingCsp } from "./tracking-csp";
@@ -63,6 +64,27 @@ describe("form-action وصفحة الدفع المستضافة", () => {
     ["نجمة", { ...moyasar, MOYASAR_HOSTED_PAGE_ORIGIN: "*" }],
   ])("%s: form-action يبقى 'self'", (_name, env) => {
     expect(formAction(env)).toBe("form-action 'self'");
+  });
+});
+
+describe("form-action وصفحة Tabby بحسب المنطقة", () => {
+  const keys = { TABBY_SECRET_KEY: "sk_test_fixture", TABBY_MERCHANT_CODE: "M" };
+
+  it.each([
+    [undefined, "https://checkout.tabby.sa"],
+    ["", "https://checkout.tabby.sa"],
+    ["https://api.tabby.sa", "https://checkout.tabby.sa"],
+    ["https://api.tabby.ai", "https://checkout.tabby.ai"],
+  ])("TABBY_API_BASE=%j: الأصل %s، ومنطقته منطقة نداءات الواجهة", (base, origin) => {
+    const env = { ...keys, TABBY_API_BASE: base };
+    expect(paymentFormActionOrigins(env)).toEqual([origin]);
+    expect(parseBnplConfig(env).tabby?.apiBase.replace("//api.", "//checkout.")).toBe(origin);
+  });
+
+  it("قيمة غير مسموحة تعطّل Tabby: لا أصل", () => {
+    expect(paymentFormActionOrigins({ ...keys, TABBY_API_BASE: "https://evil.example" })).toEqual(
+      [],
+    );
   });
 });
 

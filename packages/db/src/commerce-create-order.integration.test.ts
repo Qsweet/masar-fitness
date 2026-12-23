@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDb, createOrder, findOrderByPublicToken, type Db } from "./index";
 import {
   createAddon,
-  createDigitalProgram,
   createPlan,
   createTestClub,
   expiryAfter,
@@ -20,6 +19,7 @@ import {
   testPhone,
   unwrap,
 } from "./test-support/commerce-orders";
+import { createApprovedDigitalProgram } from "./test-support/digital-fixtures";
 import { resetCommerceTables } from "./test-support/reset-database";
 
 const PLAN_PRICE = 90_000;
@@ -191,14 +191,16 @@ describe("createOrder: السياسات غير المحسومة والحدود",
     const noRule = await createTestClub(db, { membershipStartRule: null });
     const planA = await createPlan(db, noWindow, { priceMinor: PLAN_PRICE, durationMonths: 1 });
     const planB = await createPlan(db, noRule, { priceMinor: PLAN_PRICE, durationMonths: 1 });
-    const program = await createDigitalProgram(db, noRule, { priceMinor: ADDON_PRICE });
+    const { program, checkout } = await createApprovedDigitalProgram(db, noRule, ADDON_PRICE);
     const blockedA = failure(await createOrder(db, orderInput(planA.slug, PLAN_PRICE)));
     const blockedB = failure(await createOrder(db, orderInput(planB.slug, PLAN_PRICE)));
     expect(blockedA).toMatchObject({ reason: "policy.undecided.order_payment_window" });
     expect(blockedB).toMatchObject({ reason: "policy.undecided.membership_start_rule" });
     expect(await db.order.count()).toBe(0);
     expect(await db.customer.count()).toBe(0);
-    unwrap(await createOrder(db, orderInput(program.slug, ADDON_PRICE)));
+    unwrap(await createOrder(db, orderInput(program.slug, ADDON_PRICE, { digital: checkout })));
+    const bare = failure(await createOrder(db, orderInput(program.slug, ADDON_PRICE)));
+    expect(bare).toMatchObject({ code: "conflict", reason: "cart.digital_offer_changed" });
   });
 
   it("too_many_pending عند الحد، ويتحرر الحد بعد إنهاء الطلبات في الإنشاء", async () => {

@@ -33,6 +33,15 @@ function single(value: SearchParams[string]): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+/** فترة العرض من معاملات الرابط بتقويم النادي. */
+function readRange(params: SearchParams, now: Date, timezone: string) {
+  return parseRange(
+    { range: single(params.range), from: single(params.from), to: single(params.to) },
+    now,
+    timezone,
+  );
+}
+
 /**
  * نظرة عامة v2 (ADMIN_REDESIGN §5.1): قبل البيع قائمة إطلاق مبنية على حالة النظام وإجراءات سريعة وأصفار
  * بسببها؛ ومع الطلبات مؤشرات الفترة بفروقها، والإيراد اليومي، والمبيعات حسب الاشتراك، والقمع. الفترة
@@ -49,11 +58,7 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
   const club = (await staffClub(staff.clubId)) ?? notFound();
   const now = new Date();
   const params = await props.searchParams;
-  const { range, issue } = parseRange(
-    { range: single(params.range), from: single(params.from), to: single(params.to) },
-    now,
-    club.timezone,
-  );
+  const { range, issue } = readRange(params, now, club.timezone);
   const hasOrders = await loadHasOrders(club);
   const dictionary = getAdminDictionary();
   const { overview } = dictionary;
@@ -64,7 +69,11 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
       <OverviewHeader
         eyebrow={fill(overview.today, { date: formatDay(now, club.timezone) })}
         title={fill(overview.greeting, { name: staff.displayName })}
-        lead={<Suspense fallback={null}><LeadText {...section} hasOrders={hasOrders} /></Suspense>}
+        lead={
+          <Suspense fallback={null}>
+            <LeadText {...section} hasOrders={hasOrders} />
+          </Suspense>
+        }
       >
         <RangeControl
           range={range}
@@ -89,7 +98,9 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
         <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
           <KpiCards club={club} range={range} text={overview.kpis} />
         </Slot>
-      ) : <KpiStrip currency={club.currency} text={overview.kpis} />}
+      ) : (
+        <KpiStrip currency={club.currency} text={overview.kpis} />
+      )}
       {hasOrders ? <PeriodSections {...section} /> : null}
       <SidePanels {...section} />
     </>

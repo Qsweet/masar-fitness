@@ -1,0 +1,109 @@
+import { createDb, createOrder, markOrderPaid, type Db } from "@masar/db";
+import {
+  createApprovedDigitalProgram,
+  createTestClub,
+  orderInput,
+  resetCommerceTables,
+  testBuyer,
+  testDatabaseUrl,
+  testPhone,
+  unwrap,
+  type ApprovedDigitalProgram,
+} from "@masar/db/test-support";
+import { vi } from "vitest";
+import { demoProgram } from "@/features/online/demo-program";
+
+/**
+ * مشترك يلا ستارت بجلسة وقاعدة وتشفير حقيقيين، ومحاكاة لحدود Next وحدها.
+ * استدعِ `mockRuntime` قبل الاستيراد الديناميكي لأي كود خادم.
+ */
+const PRICE = 49_900;
+const FIRST_PHONE = 900;
+const KEY_BYTES = 32;
+
+export class Redirected extends Error {}
+
+export const jar = new Map<string, string>();
+let connection: Db | undefined;
+let offer: ApprovedDigitalProgram | undefined;
+let phone = FIRST_PHONE;
+
+export function testDb(): Db {
+  if (!connection) throw new Error("openProgram first");
+  return connection;
+}
+
+export function mockRuntime(): void {
+  vi.doMock("@/server/db", () => ({ getDb: testDb }));
+  vi.doMock("@/server/env", () => ({ getEnv: () => ({ SITE_URL: "http://127.0.0.1:3100" }) }));
+  vi.doMock("next/cache", () => ({ revalidatePath: vi.fn() }));
+  vi.doMock("next/headers", () => ({
+    cookies: () =>
+      Promise.resolve({
+        get: (name: string) => (jar.has(name) ? { value: jar.get(name) } : undefined),
+        set: (name: string, value: string) => jar.set(name, value),
+        delete: (name: string) => jar.delete(name),
+      }),
+  }));
+  vi.doMock("next/navigation", () => ({
+    notFound: () => {
+      throw new Error("not found");
+    },
+    redirect: (path: string) => {
+      throw new Redirected(path);
+    },
+  }));
+}
+
+export async function openProgram(): Promise<void> {
+  vi.stubEnv("ONLINE_ENABLED", "yes");
+  vi.stubEnv("ONLINE_PREVIEW", "");
+  vi.stubEnv("ONLINE_DATA_KEYS", "");
+  vi.stubEnv("ONLINE_DATA_KEY", "ab".repeat(KEY_BYTES));
+  connection = createDb(testDatabaseUrl());
+  await resetCommerceTables(connection);
+  const clubId = await createTestClub(connection, { membershipStartRule: null });
+  offer = await createApprovedDigitalProgram(connection, clubId, PRICE, demoProgram);
+}
+
+export async function closeProgram(): Promise<void> {
+  vi.unstubAllEnvs();
+  await resetCommerceTables(testDb());
+  await testDb().$disconnect();
+}
+
+export async function paidMember(): Promise<string> {
+  if (!offer) throw new Error("openProgram first");
+  jar.clear();
+  phone += 1;
+  const input = orderInput(offer.program.slug, PRICE, {
+    buyer: testBuyer(testPhone(phone)),
+    digital: { ...offer.checkout, email: `member${String(phone)}@example.test` },
+  });
+  const { orderId } = unwrap(await createOrder(testDb(), input));
+  const payment = {
+    provider: "test",
+    providerPaymentId: orderId,
+    amountMinor: PRICE,
+    currency: "SAR",
+  };
+  unwrap(await markOrderPaid(testDb(), { orderId, payment, now: new Date(), actor: "provider" }));
+  return orderId;
+}
+
+/** وجهة إعادة التوجيه، أو `stayed`. */
+export async function target(work: Promise<unknown>): Promise<string> {
+  try {
+    await work;
+  } catch (error) {
+    if (error instanceof Redirected) return error.message;
+    throw error;
+  }
+  return "stayed";
+}
+
+export function form(fields: Readonly<Record<string, string>>): FormData {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+}

@@ -135,7 +135,11 @@ export function createArabicVoiceDirector(
     speak(text: string, force = false) {
       if (!isEnabled() || !hasSpeechSupport() || !text.trim()) return;
       const elapsed = Date.now() - lastSpokenAt;
-      if (!force && (elapsed < VOICE_COOLDOWN_MS / HALF_DIVISOR || (text === lastText && elapsed < VOICE_COOLDOWN_MS))) {
+      if (
+        !force &&
+        (elapsed < VOICE_COOLDOWN_MS / HALF_DIVISOR ||
+          (text === lastText && elapsed < VOICE_COOLDOWN_MS))
+      ) {
         return;
       }
       say(text);
@@ -159,6 +163,14 @@ export function saveBodyAssessmentLocally(report: BodyAssessmentReport): void {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(report));
   } catch {
     // ignore storage quota
+  }
+}
+
+export function clearSavedBodyAssessment(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // التخزين غير متاح: لا شيء محفوظ
   }
 }
 

@@ -16,13 +16,25 @@ export const metadata: Metadata = { title: "محرر محتوى يلا ستار�
 
 function NoticeBanner({ notice }: { readonly notice: string | undefined }) {
   if (notice === "saved") {
-    return <p className={styles.noticeOk} role="status">✓ تم حفظ ونشر التغييرات فوراً على صفحة يلا ستارت والـ SEO/GEO.</p>;
+    return (
+      <p className={styles.noticeOk} role="status">
+        ✓ تم حفظ ونشر التغييرات فوراً على صفحة يلا ستارت والـ SEO/GEO.
+      </p>
+    );
   }
   if (notice === "reset") {
-    return <p className={styles.noticeOk} role="status">✓ تمت استعادة النصوص والصور الافتراضية لـ يلا ستارت.</p>;
+    return (
+      <p className={styles.noticeOk} role="status">
+        ✓ تمت استعادة النصوص والصور الافتراضية لـ يلا ستارت.
+      </p>
+    );
   }
   if (notice === "invalid") {
-    return <p className={styles.noticeErr} role="alert">تعذّر الحفظ — تأكد من صحة الحقول وأن مسارات الصور تبدأ بـ / أو https://</p>;
+    return (
+      <p className={styles.noticeErr} role="alert">
+        تعذّر الحفظ — تأكد من صحة الحقول وأن مسارات الصور تبدأ بـ / أو https://
+      </p>
+    );
   }
   return null;
 }

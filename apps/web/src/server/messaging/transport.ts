@@ -1,4 +1,5 @@
 import "server-only";
+import { previewShortcutsAllowed } from "@/server/preview-mode";
 
 export type CustomerMessageKind = "otp" | "order_receipt" | "abandoned_recovery";
 
@@ -17,18 +18,18 @@ const WEBHOOK_TIMEOUT_MS = 5_000;
 
 /**
  * بوابة إرسال رسائل العملاء الموحّدة (WhatsApp / SMS عبر Webhook موثّق مثل Unifonic أو Taqnyat أو WhatsApp Cloud).
- * - في الإنتاج (`SITE_INDEXABLE=true`): لا تدّعي الإرسال عند غياب `MESSAGING_WEBHOOK_URL` (Fail-Closed).
- * - في المعاينة: تعيد `preview` لتسهيل اختبار التدفق دون مزوّد خارجي.
+ * - عند غياب `MESSAGING_WEBHOOK_URL` لا تدّعي الإرسال (Fail-Closed) إلا في معاينة مثبتة.
+ * - في المعاينة المثبتة (`previewShortcutsAllowed`) تعيد `preview` لاختبار التدفق دون مزوّد خارجي.
+ *   غياب `SITE_INDEXABLE=true` وحده لا يعدّ معاينة: نشر حقيقي غير مفهرس يبقى مغلقًا.
  */
 export async function sendCustomerMessage(
   input: CustomerMessageInput,
 ): Promise<CustomerMessageResult> {
   const url = process.env.MESSAGING_WEBHOOK_URL?.trim();
   if (url === undefined || url.length === 0) {
-    if (process.env.SITE_INDEXABLE === "true") {
-      return { delivered: false, channel: "unconfigured" };
-    }
-    return { delivered: true, channel: "preview" };
+    return previewShortcutsAllowed()
+      ? { delivered: true, channel: "preview" }
+      : { delivered: false, channel: "unconfigured" };
   }
   const token = process.env.MESSAGING_WEBHOOK_TOKEN?.trim();
   const headers: Record<string, string> = { "Content-Type": "application/json" };

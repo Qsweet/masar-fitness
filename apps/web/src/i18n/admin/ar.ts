@@ -25,7 +25,6 @@ export const adminAr = {
     label: "أقسام اللوحة",
     overview: "نظرة عامة",
     ...salesAr.nav,
-    abandoned: "السلال المتروكة",
     ...contentAr.nav,
     ...sliderAr.nav,
     ...settingsAr.nav,

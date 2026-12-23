@@ -5,7 +5,8 @@ import { foodText } from "@/i18n/dictionaries/online-food-ar";
 import type { EngagementSnapshot } from "@/server/online/engagement";
 import { MealPlan } from "./meal-plan";
 import type { Portal } from "./member";
-import { chooseMeals } from "./model";
+import { HealthGateCard } from "./health-gate-card";
+import { chooseMeals, foodNeedsReview } from "./model";
 import { resolveAdaptiveMemberGoals } from "./online-display";
 import { ShoppingAndCoachPanel } from "./shopping-and-coach";
 import { cx } from "@/lib/cx";
@@ -26,7 +27,9 @@ function PlanKpiStrip({
     <div className={styles.kpiGrid}>
       <div className={styles.kpiCard}>
         <span className={styles.kpiLabel}>السعرات اليومية</span>
-        <strong className={styles.kpiVal} dir="ltr">{calories.toLocaleString("en-US")} kcal</strong>
+        <strong className={styles.kpiVal} dir="ltr">
+          {calories.toLocaleString("en-US")} kcal
+        </strong>
         <span className={styles.kpiSub}>معايَرة لهدفك ووزنك</span>
       </div>
       <div className={styles.kpiCard}>
@@ -40,6 +43,17 @@ function PlanKpiStrip({
         <span className={styles.kpiSub}>≈ {waterLiters} لتر يوميًا</span>
       </div>
     </div>
+  );
+}
+
+function MealsSwapLink({ alternate }: { readonly alternate: boolean }) {
+  return (
+    <Link
+      className={styles.swapPill}
+      href={alternate ? "/online/plan" : "/online/plan?alternate=1"}
+    >
+      {alternate ? "العودة للوجبات الأساسية ↻" : "تبديل قائمة الوجبات ↻"}
+    </Link>
   );
 }
 
@@ -71,14 +85,7 @@ function DailyMealsPanel({
               : "وجبات من مطبخك السعودي محسوبة السعرات والبروتين لهدفك"}
           </p>
         </div>
-        {ready && foods.length > 0 && (
-          <Link
-            className={styles.swapPill}
-            href={alternate ? "/online/plan" : "/online/plan?alternate=1"}
-          >
-            {alternate ? "العودة للوجبات الأساسية ↻" : "تبديل قائمة الوجبات ↻"}
-          </Link>
-        )}
+        {ready && foods.length > 0 && <MealsSwapLink alternate={alternate} />}
       </div>
       {!ready ? (
         <div className={styles.emptyCallout}>
@@ -88,7 +95,9 @@ function DailyMealsPanel({
           </Link>
         </div>
       ) : foods.length === 0 ? (
-        <p role="status" className={styles.blockedNote}>{t.blockedFood}</p>
+        <p role="status" className={styles.blockedNote}>
+          {t.blockedFood}
+        </p>
       ) : (
         <MealPlan
           choices={foods}
@@ -103,13 +112,52 @@ function DailyMealsPanel({
   );
 }
 
+/** السعرات والوجبات: وصفة شخصية، فلا تظهر إلا بعد اجتياز بوابة السلامة. */
+function PlanPrescription({
+  portal,
+  alternate,
+  nutrition,
+  foods,
+}: {
+  readonly portal: Portal;
+  readonly alternate: boolean;
+  readonly nutrition: ReturnType<typeof resolveAdaptiveMemberGoals>;
+  readonly foods: ReturnType<typeof chooseMeals>;
+}) {
+  return (
+    <>
+      <PlanKpiStrip
+        calories={nutrition.calories}
+        proteinGrams={nutrition.proteinGrams}
+        waterCups={nutrition.waterCups}
+        waterLiters={nutrition.waterLiters}
+      />
+      <DailyMealsPanel
+        ready={portal.enrollment.surveyCompletedAt !== null}
+        foods={foods}
+        answers={portal.answers}
+        alternate={alternate}
+        calories={nutrition.calories}
+        proteinGrams={nutrition.proteinGrams}
+        isF={nutrition.gender === "female"}
+      />
+    </>
+  );
+}
+
 /**
  * قمرة «خطتي والمدرب» الفاخرة (`/online/plan`):
  * تخطيط تنفيذي متوازن بلا أي فراغات بصرية: شريط الماكروز، وجبات يومك بمكونات واضحة،
  * إيقاع الأسبوع البصري، الترطيب الفوري، قائمة المقاضي الذكية، واستشارة المدرب المختص.
  */
-export function PlanCockpit({ portal, alternate, engagement }: {
-  readonly portal: Portal; readonly alternate: boolean; readonly engagement: EngagementSnapshot;
+export function PlanCockpit({
+  portal,
+  alternate,
+  engagement,
+}: {
+  readonly portal: Portal;
+  readonly alternate: boolean;
+  readonly engagement: EngagementSnapshot;
 }) {
   const { enrollment, answers, program } = portal;
   const nutrition = resolveAdaptiveMemberGoals({
@@ -120,8 +168,11 @@ export function PlanCockpit({ portal, alternate, engagement }: {
   });
   const isF = nutrition.gender === "female";
   const ready = enrollment.surveyCompletedAt !== null;
-  const foods = ready ? chooseMeals(program.meals, answers, alternate) : [];
+  const { clearance, mealsOpen } = portal;
+  // قائمة المقاضي تصل إلى مكوّن عميل: لا وجبات أصلًا لمن وجباته مغلقة
+  const foods = ready && mealsOpen ? chooseMeals(program.meals, answers, alternate) : [];
   const shoppingItems = buildShoppingList(foods.flatMap((c) => (c.meal ? [c.meal] : [])));
+  const isCleared = clearance === "cleared";
 
   return (
     <div className={styles.wrap}>
@@ -136,25 +187,27 @@ export function PlanCockpit({ portal, alternate, engagement }: {
           </Link>
         </div>
       </header>
-      <PlanKpiStrip
-        calories={nutrition.calories}
-        proteinGrams={nutrition.proteinGrams}
-        waterCups={nutrition.waterCups}
-        waterLiters={nutrition.waterLiters}
-      />
-      <DailyMealsPanel
-        ready={ready}
-        foods={foods}
-        answers={answers}
-        alternate={alternate}
-        calories={nutrition.calories}
-        proteinGrams={nutrition.proteinGrams}
-        isF={isF}
-      />
+      {clearance !== "cleared" && <HealthGateCard clearance={clearance} />}
+      {mealsOpen && (
+        <PlanPrescription
+          portal={portal}
+          alternate={alternate}
+          nutrition={nutrition}
+          foods={foods}
+        />
+      )}
       <ShoppingAndCoachPanel
         shoppingItems={shoppingItems}
         cases={engagement.cases}
         initialChecked={portal.meta.shoppingChecked}
+        concierge={{
+          gender: portal.meta.gender,
+          femaleStage: portal.meta.femaleStage,
+          trainingCleared: isCleared,
+          foodCleared: mealsOpen && !foodNeedsReview(answers),
+        }}
+        withheldText={{ training: t.blockedTraining, food: t.blockedFood }}
+        showShopping={mealsOpen}
       />
     </div>
   );

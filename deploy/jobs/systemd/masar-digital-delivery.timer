@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Masar digital delivery every 5 minutes (proposed interval, owner to confirm)
+
+[Timer]
+# قيمة مقترحة: لا يفرض الكود إيقاعًا لهذا الطابور
+OnCalendar=*:3/5
+AccuracySec=5s
+RandomizedDelaySec=20s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

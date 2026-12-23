@@ -124,23 +124,15 @@ test.describe("التواصل والتذييل", () => {
     await expect(footer).toContainText("الاشتراك حاليًا عبر واتساب النادي");
   });
 
-  test("زر المحادثة العائم يفتح واتساب النادي، وعلى الهاتف ينتقل إلى الشريط الثابت", async ({
+  test("زر المحادثة العائم ظاهر في صفحة الاشتراكات على الهاتف والحاسوب ويفتح واتساب النادي", async ({
     page,
-    viewport,
   }) => {
     await page.goto("/memberships");
+    // لا شريط ملخص يحمل واتساب (القرار 137): الزر العائم طريقه الثابت في كل مقاس
     const chat = page.getByRole("link", { name: "راسلنا على واتساب" });
-    if ((viewport?.width ?? 0) < 768) {
-      // لا زر عائم فوق نص الواجهة: واتساب في الشريط الثابت حين يظهر
-      await expect(chat).toHaveCount(0);
-      await page.locator("#compare").scrollIntoViewIfNeeded();
-      const bar = page.getByRole("complementary", { name: "ملخص الاشتراك" });
-      await expect(bar.getByRole("link", { name: "راسلنا على واتساب" })).toBeVisible();
-    }
-    const href = await page
-      .getByRole("link", { name: "راسلنا على واتساب" })
-      .first()
-      .getAttribute("href");
+    await expect(chat).toHaveCount(1);
+    await expect(chat).toBeVisible();
+    const href = await chat.getAttribute("href");
     expect(new URL(href ?? "").origin).toBe("https://wa.me");
   });
 

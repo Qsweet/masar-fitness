@@ -21,7 +21,14 @@ export async function authenticatePartnerByPin(
 ): Promise<AuthenticatedPartner | null> {
   const partner = await db.partner.findUnique({
     where: { clubId_slug: { clubId, slug: slug.trim().toLowerCase() } },
-    select: { id: true, slug: true, nameAr: true, nameEn: true, active: true, portalPinDigest: true },
+    select: {
+      id: true,
+      slug: true,
+      nameAr: true,
+      nameEn: true,
+      active: true,
+      portalPinDigest: true,
+    },
   });
   if (!partner?.active || partner.portalPinDigest === null) {
     return null;

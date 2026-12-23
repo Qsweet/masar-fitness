@@ -52,6 +52,8 @@ export interface CreateOrderInput {
   readonly addonSlugs: readonly string[];
   readonly couponCode: CouponCode | null;
   readonly buyer: Buyer;
+  /** بريد مشتري النادي موحَّدًا بحروف صغيرة. بريد البرنامج الرقمي في `digital`. */
+  readonly customerEmail?: string;
   readonly locale: RequestLocale;
   /** UUID يولّده النموذج عند العرض؛ الضغطتان بالمفتاح نفسه طلب واحد. */
   readonly idempotencyKey: string;
@@ -79,6 +81,15 @@ interface StoredOrder {
   readonly requestFingerprint: string;
 }
 
+/** طلب بلا بريد ولا برنامج رقمي يحتفظ بصيغته السابقة، فبصمات الطلبات القائمة لا تتغير. */
+function fingerprintPayload(canonical: string, input: CreateOrderInput): string {
+  const { customerEmail, digital } = input;
+  if (digital !== undefined) {
+    return JSON.stringify([canonical, digital.versionId, digital.termsVersion, digital.email]);
+  }
+  return customerEmail === undefined ? canonical : JSON.stringify([canonical, customerEmail]);
+}
+
 /** بصمة الطلب: sha256 للصيغة المعيارية، 64 محرفًا ست عشريًا. */
 export function orderFingerprint(input: CreateOrderInput): string {
   const canonical = canonicalOrderRequest({
@@ -88,12 +99,7 @@ export function orderFingerprint(input: CreateOrderInput): string {
     buyer: input.buyer,
     locale: input.locale,
   });
-  const checkout = input.digital;
-  const payload =
-    checkout === undefined
-      ? canonical
-      : JSON.stringify([canonical, checkout.versionId, checkout.termsVersion, checkout.email]);
-  return createHash("sha256").update(payload).digest("hex");
+  return createHash("sha256").update(fingerprintPayload(canonical, input)).digest("hex");
 }
 
 function findByKey(client: Tx, idempotencyKey: string): Promise<StoredOrder | null> {
@@ -224,6 +230,7 @@ async function createInTransaction(
   const written = await insertOrderDraft(tx, draft.value, {
     clubId: context.cart.clubId,
     customerId: context.customerId,
+    customerEmail: input.customerEmail ?? null,
     idempotencyKey: input.idempotencyKey,
     fingerprint,
     publicToken: input.publicToken,

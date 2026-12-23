@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import type { JsonObject } from "@/server/json-ld";
 import { DEFAULT_YALLA_CMS, type YallaCmsConfig } from "./cms";
+import { standaloneYallaOrigin } from "./public-origin";
 
 const PUBLIC_INDEXABLE_SCREENS = new Set(["store", "program"]);
 const MAX_PUBLIC_FAQS = 4;
-function resolveYallaCanonical(origin: string): { readonly baseOrigin: string; readonly canonicalUrl: string } {
+function resolveYallaCanonical(origin: string): {
+  readonly baseOrigin: string;
+  readonly canonicalUrl: string;
+} {
   const normalized = origin.replace(/\/+$/, "");
-  const standalone = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
-  if (standalone) {
-    const standaloneOrigin = `https://${standalone}`;
+  const standaloneOrigin = standaloneYallaOrigin();
+  if (standaloneOrigin !== null) {
     return { baseOrigin: standaloneOrigin, canonicalUrl: `${standaloneOrigin}/` };
   }
   return { baseOrigin: normalized, canonicalUrl: `${normalized}/ar/online` };

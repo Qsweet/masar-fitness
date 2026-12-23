@@ -23,7 +23,7 @@ const globalForPayments = globalThis as typeof globalThis & {
   masarPayments?: PaymentRuntime | null;
 };
 
-const paymentLogger: PaymentLogger = {
+export const paymentLogger: PaymentLogger = {
   info: (event, fields = {}) => {
     logger.info(event, { ...fields });
   },

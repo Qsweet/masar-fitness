@@ -70,7 +70,7 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
       {
         key: "abandoned",
         href: ADMIN_ROUTES.abandoned,
-        icon: "clock",
+        icon: "cart",
         permission: "orders.read",
       },
       {
@@ -89,13 +89,13 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
       {
         key: "showcase",
         href: ADMIN_ROUTES.showcase,
-        icon: "clock",
+        icon: "calendar",
         permission: "promotions.read",
       },
       {
         key: "partners",
         href: ADMIN_ROUTES.partners,
-        icon: "promotions",
+        icon: "store",
         permission: "promotions.read",
       },
       {
@@ -109,23 +109,23 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
   {
     id: "online",
     sections: [
-      { key: "online", href: ADMIN_ROUTES.online, icon: "overview", permission: "catalog.read" },
+      { key: "online", href: ADMIN_ROUTES.online, icon: "activity", permission: "catalog.read" },
       {
         key: "onlinePrograms",
         href: ADMIN_ROUTES.onlinePrograms,
-        icon: "plans",
+        icon: "dumbbell",
         permission: "catalog.read",
       },
       {
         key: "onlineCases",
         href: ADMIN_ROUTES.onlineCases,
-        icon: "customers",
+        icon: "chat",
         permission: "customers.read",
       },
       {
         key: "onlineEnrollments",
         href: ADMIN_ROUTES.onlineEnrollments,
-        icon: "orders",
+        icon: "members",
         permission: "customers.read",
       },
     ],

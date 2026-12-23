@@ -18,7 +18,9 @@ function getPillars(isF: boolean): readonly PillarItem[] {
     {
       step: "الجلسة الأولى",
       tag: "تقييم قوام وتناسق",
-      title: isF ? "تقييم جسمكِ وقوامكِ بالصوت الذكي قبل أول تمرين" : "تقييم جسمك وقوامك بالصوت الذكي قبل أول تمرين",
+      title: isF
+        ? "تقييم جسمكِ وقوامكِ بالصوت الذكي قبل أول تمرين"
+        : "تقييم جسمك وقوامك بالصوت الذكي قبل أول تمرين",
       desc: "لا نبدأ بتمارين عشوائية — يلتقط النظام لقطة أمامية وجانبية بتوجيه صوتي عربي حي لتحديد أولوياتك العضلية وإضافة إحماء تصحيحي مخصص لبرنامجك.",
       points: [
         "رصد استواء الكتفين، الحوض، الركبتين، واستقامة الظهر",
@@ -72,7 +74,13 @@ function VisionPillarCard({ item }: { readonly item: PillarItem }) {
   );
 }
 
-function VisionTrustStrip({ isF, offerHref }: { readonly isF: boolean; readonly offerHref: string }) {
+function VisionTrustStrip({
+  isF,
+  offerHref,
+}: {
+  readonly isF: boolean;
+  readonly offerHref: string;
+}) {
   return (
     <div className={styles.trustStrip}>
       <div className={styles.trustList}>
@@ -107,11 +115,7 @@ export function LandingVisionShowcase({
   const pillars = getPillars(isF);
 
   return (
-    <section
-      id="vision-coach"
-      className={styles.section}
-      aria-labelledby="vision-showcase-title"
-    >
+    <section id="vision-coach" className={styles.section} aria-labelledby="vision-showcase-title">
       <div className={styles.header}>
         <div className={styles.badgeRow}>
           <span className={styles.exclusiveBadge}>
@@ -130,9 +134,8 @@ export function LandingVisionShowcase({
 
         <p className={styles.lead}>
           أكبر سبب للانقطاع إنك تتمرّن لحالك بدون ما أحد يصحّح لك أو يتابعك. في يلا ستارت نجمع{" "}
-          <strong>إشراف ومراجعة مدربين معتمدين</strong> مع كاميرا ذكية تعمل محلياً على جوالك
-          بالصوت السعودي — <strong>تُفتح لك بالكامل فور التفعيل</strong> بخصوصية 100% دون رفع أي
-          فيديو.
+          <strong>إشراف ومراجعة مدربين معتمدين</strong> مع كاميرا ذكية تعمل محلياً على جوالك بالصوت
+          السعودي — <strong>تُفتح لك بالكامل فور التفعيل</strong> بخصوصية 100% دون رفع أي فيديو.
         </p>
       </div>
 

@@ -11,8 +11,10 @@ export const metadata: Metadata = { title: "مراجعة مسوحات القوا
 
 const ISO_DATE_LEN = 10;
 
-function formatGenderBadge(row: AdminMemberScanRow): string {
+/** مرحلة الحمل صارت تأتي من فحص السلامة: تظهر لمن يكتب المراجعة فقط، لا لكل من يقرأ العملاء. */
+function formatGenderBadge(row: AdminMemberScanRow, showStage: boolean): string {
   if (row.gender === "female") {
+    if (!showStage) return "للنساء";
     if (row.femaleStage === "pregnant") return "للنساء · حامل";
     if (row.femaleStage === "postpartum_nursing") return "للنساء · بعد الولادة";
     return "للنساء";
@@ -115,7 +117,7 @@ function MemberScanReviewCard({
       <div className={styles.cardHead}>
         <div>
           <h2 className={styles.cardTitle}>
-            {item.programNameAr} · {formatGenderBadge(item)}
+            {item.programNameAr} · {formatGenderBadge(item, canWrite)}
           </h2>
           <p className={styles.meta} dir="ltr">
             {item.subscriberEmail}

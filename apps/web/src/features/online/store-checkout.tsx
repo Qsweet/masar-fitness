@@ -31,12 +31,47 @@ export function PresetRecap({ preset }: { readonly preset: OnlinePresetQuery }) 
   );
 }
 
+function BuyerConsents() {
+  return (
+    <>
+      <label className="mo-tick">
+        <input type="checkbox" name="adult" value="yes" required />
+        {t.age}
+      </label>
+      <label className="mo-tick">
+        <input type="checkbox" name="agreement" value="yes" required />
+        <span>
+          أوافق على{" "}
+          <Link href="/ar/terms" target="_blank">
+            الشروط والأحكام
+          </Link>{" "}
+          و
+          <Link href="/ar/privacy" target="_blank">
+            سياسة الخصوصية
+          </Link>{" "}
+          و
+          <Link href="/ar/returns" target="_blank">
+            سياسة الاسترجاع
+          </Link>
+          .
+        </span>
+      </label>
+    </>
+  );
+}
+
 function BuyerFields() {
   return (
     <>
       <label>
         {t.name}
-        <input name="name" autoComplete="name" maxLength={120} placeholder="مثال: خالد العتيبي" required />
+        <input
+          name="name"
+          autoComplete="name"
+          maxLength={120}
+          placeholder="مثال: خالد العتيبي"
+          required
+        />
       </label>
       <label>
         {t.email}
@@ -68,22 +103,16 @@ function BuyerFields() {
         <summary>هل لديك كود خصم؟</summary>
         <label>
           أدخل كود الخصم
-          <input name="coupon" autoComplete="off" maxLength={32} placeholder="مثال: VIP" dir="ltr" />
+          <input
+            name="coupon"
+            autoComplete="off"
+            maxLength={32}
+            placeholder="مثال: VIP"
+            dir="ltr"
+          />
         </label>
       </details>
-      <label className="mo-tick">
-        <input type="checkbox" name="adult" value="yes" required />
-        {t.age}
-      </label>
-      <label className="mo-tick">
-        <input type="checkbox" name="agreement" value="yes" required />
-        <span>
-          أوافق على{" "}
-          <Link href="/ar/terms" target="_blank">الشروط والأحكام</Link>{" "}
-          و<Link href="/ar/privacy" target="_blank">سياسة الخصوصية</Link>{" "}
-          و<Link href="/ar/returns" target="_blank">سياسة الاسترجاع</Link>.
-        </span>
-      </label>
+      <BuyerConsents />
     </>
   );
 }
@@ -112,7 +141,9 @@ export function OfferCheckoutForm({
       <input type="hidden" name="amount" value={amountMinor} />
       <input type="hidden" name="gender" value={preset.gender} />
       <input type="hidden" name="goal" value={preset.goalId} />
-      {preset.weightKg !== undefined && <input type="hidden" name="weight" value={preset.weightKg} />}
+      {preset.weightKg !== undefined && (
+        <input type="hidden" name="weight" value={preset.weightKg} />
+      )}
       {preset.days !== undefined && <input type="hidden" name="days" value={preset.days} />}
       <input type="hidden" name="age" value={preset.ageBracket} />
       <input type="hidden" name="activity" value={preset.dailyActivity} />

@@ -13,7 +13,7 @@ import {
   type PaymentAttemptRecord,
   type ReconcileRun,
 } from "@masar/db";
-import type { PaymentDeps } from "./deps";
+import type { SyncDeps } from "./deps";
 import { syncAttempt } from "./sync";
 import {
   ORPHAN_LOOKBACK_MS,
@@ -43,7 +43,7 @@ function ago(now: Date, ms: number): Date {
   return new Date(now.getTime() - ms);
 }
 
-async function failInterruptedStarts(deps: PaymentDeps, now: Date): Promise<number> {
+async function failInterruptedStarts(deps: SyncDeps, now: Date): Promise<number> {
   const stale = await listStaleCreatedAttempts(deps.db, {
     provider: deps.provider.id,
     createdBefore: ago(now, STALE_CREATED_AFTER_MS),
@@ -60,7 +60,7 @@ async function failInterruptedStarts(deps: PaymentDeps, now: Date): Promise<numb
 
 /** جلسة بلغت موعدها تُلغى عند المزوّد أولًا (أفضل جهد)، ثم تُقرأ حالتها النهائية. */
 async function cancelIfPastDeadline(
-  deps: PaymentDeps,
+  deps: SyncDeps,
   attempt: PaymentAttemptRecord,
   now: Date,
 ): Promise<boolean> {
@@ -72,7 +72,7 @@ async function cancelIfPastDeadline(
   return cancelled.ok;
 }
 
-async function syncLiveAttempts(deps: PaymentDeps, now: Date) {
+async function syncLiveAttempts(deps: SyncDeps, now: Date) {
   const candidates = await listLiveAttemptsForSync(deps.db, {
     provider: deps.provider.id,
     checkedBefore: ago(now, RECONCILE_BASE_INTERVAL_MS),
@@ -95,7 +95,7 @@ async function syncLiveAttempts(deps: PaymentDeps, now: Date) {
  * محاولة فشل بدؤها قد تكون تركت جلسة عند المزوّد (انقطاع بعد الإنشاء): تُبحث وتُلغى. المزوّد الذي
  * لا يُعرف بحثه بعد (`needs_sandbox_verification`) تُتخطى خطوته بتحذير واحد: الجلسة تنتهي بموعدها.
  */
-async function cancelOrphanSessions(deps: PaymentDeps, now: Date): Promise<number> {
+async function cancelOrphanSessions(deps: SyncDeps, now: Date): Promise<number> {
   const failed = await listFailedStarts(deps.db, {
     provider: deps.provider.id,
     endedAfter: ago(now, ORPHAN_LOOKBACK_MS),
@@ -123,7 +123,7 @@ async function cancelOrphanSessions(deps: PaymentDeps, now: Date): Promise<numbe
   return cancelled;
 }
 
-async function recheckSettled(deps: PaymentDeps, now: Date): Promise<number> {
+async function recheckSettled(deps: SyncDeps, now: Date): Promise<number> {
   const settled = await listSettledForRecheck(deps.db, {
     provider: deps.provider.id,
     settledAfter: ago(now, SETTLED_RECHECK_WINDOW_MS),
@@ -137,7 +137,7 @@ async function recheckSettled(deps: PaymentDeps, now: Date): Promise<number> {
 }
 
 /** دورة مطابقة واحدة بلا قفل. المستدعي المجدول يستعمل `runReconcile`. */
-export async function reconcileOnce(deps: PaymentDeps): Promise<ReconcileSummary> {
+export async function reconcileOnce(deps: SyncDeps): Promise<ReconcileSummary> {
   const now = deps.clock();
   const interrupted = await failInterruptedStarts(deps, now);
   const { synced, cancelled } = await syncLiveAttempts(deps, now);
@@ -149,6 +149,6 @@ export async function reconcileOnce(deps: PaymentDeps): Promise<ReconcileSummary
 }
 
 /** دورة مطابقة تحت قفلها: إن كانت دورة أخرى جارية رجعت `ran: false` فورًا. */
-export function runReconcile(deps: PaymentDeps): Promise<ReconcileRun<ReconcileSummary>> {
+export function runReconcile(deps: SyncDeps): Promise<ReconcileRun<ReconcileSummary>> {
   return withReconcileLock(deps.db, RECONCILE_MAX_DURATION_MS, () => reconcileOnce(deps));
 }

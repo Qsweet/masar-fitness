@@ -24,6 +24,9 @@ export const paymentEn: Dictionary["onlinePayment"] = {
     resumeLead:
       "You started the payment and it is not complete yet. Finish it on the provider's page, or refresh the status if you have paid.",
     resume: "Continue payment",
+    resumeWith: "Continue payment with {provider}",
+    payByCard: "Pay by card",
+    providers: { moyasar: "card", tabby: "Tabby", tamara: "Tamara" },
     refresh: "Refresh payment status",
     verifyingLead:
       "We are checking the payment status with the provider. This can take a few minutes.",
@@ -33,6 +36,8 @@ export const paymentEn: Dictionary["onlinePayment"] = {
     notices: {
       failed:
         "We could not open the payment page right now. Try again shortly, or message us on WhatsApp.",
+      session_open:
+        "This order has an open payment session with {provider}. Complete it, or wait for it to expire and then choose another method.",
       throttled: "Too many attempts in a short time. Wait a few minutes, then try again.",
     },
     demoNotice: "Demo mode: payment here is a simulation and no amount is charged.",

@@ -71,8 +71,12 @@ function PerkModalContent({
       <div className={styles.topRow}>
         <span className={styles.badge}>
           {isReward
-            ? isF ? "مكافأة التزامكِ في يلا ستارت" : "مكافأة التزامك في يلا ستارت"
-            : isF ? "هدية انضمامكِ · خصومات للنساء" : "هدية انضمامك · خصومات للرجال"}
+            ? isF
+              ? "مكافأة التزامكِ في يلا ستارت"
+              : "مكافأة التزامك في يلا ستارت"
+            : isF
+              ? "هدية انضمامكِ · خصومات للنساء"
+              : "هدية انضمامك · خصومات للرجال"}
         </span>
         <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="إغلاق">
           ✕
@@ -127,8 +131,12 @@ export function PerkSpotlightModal({
 
   useEffect(() => {
     if (milestone === null || perks.length === 0 || !shouldShowModal(milestone)) return;
-    const timer = window.setTimeout(() => { setOpen(true); }, SHOW_DELAY_MS);
-    return () => { window.clearTimeout(timer); };
+    const timer = window.setTimeout(() => {
+      setOpen(true);
+    }, SHOW_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [milestone, perks.length]);
 
   useEffect(() => {
@@ -140,7 +148,9 @@ export function PerkSpotlightModal({
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); };
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open, milestone]);
 
   if (!open || milestone === null || perks.length === 0) return null;

@@ -6,13 +6,7 @@ import { z } from "zod";
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
 import { getEnv } from "../env";
-import {
-  claimSession,
-  clearSession,
-  issueClaim,
-  issueSessionForOrder,
-  readPurchase,
-} from "./auth";
+import { claimSession, clearSession, issueClaim, issueSessionForOrder, readPurchase } from "./auth";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
 import { digestToken } from "./vault";
 
@@ -101,6 +95,7 @@ export async function enterAfterPayment(): Promise<void> {
       grantedAt: purchase.grantedAt,
       expiresAt: purchase.expiresAt,
       orderStatus: purchase.order.status,
+      freeze: purchase.freeze,
     })
   ) {
     redirect("/online/status");

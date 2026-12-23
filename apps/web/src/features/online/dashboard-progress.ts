@@ -1,5 +1,10 @@
-interface Session { readonly key: string }
-interface Activity { readonly activityKey: string; readonly completedAt: Date | null }
+interface Session {
+  readonly key: string;
+}
+interface Activity {
+  readonly activityKey: string;
+  readonly completedAt: Date | null;
+}
 
 /** Ignore retired sessions and duplicate events when a program is edited. */
 export function countCompletedSessions(

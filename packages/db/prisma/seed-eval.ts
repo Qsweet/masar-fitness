@@ -190,7 +190,10 @@ async function seedEvalPartner(
     },
     select: { id: true },
   });
-  let offer = await db.partnerOffer.findFirst({ where: { partnerId: partner.id }, select: { id: true } });
+  let offer = await db.partnerOffer.findFirst({
+    where: { partnerId: partner.id },
+    select: { id: true },
+  });
   offer ??= await db.partnerOffer.create({
     data: {
       partnerId: partner.id,

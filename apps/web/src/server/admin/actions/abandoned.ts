@@ -4,19 +4,23 @@ import { revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { requireStaff } from "@/server/admin/guard";
 import { getDb } from "@/server/db";
+import { getEnv } from "@/server/env";
 import { sendCustomerMessage } from "@/server/messaging/transport";
 
 const HALALA_PER_SAR = 100;
 
+/** نتيجة المتابعة بسبب ثابت؛ نصه من القاموس (`sales.abandoned.outcomes`). */
+export type AbandonedOutcome = "reminded" | "whatsapp_opened" | "not_found" | "gateway_unavailable";
+
 export interface AbandonedReminderResult {
   readonly ok: boolean;
-  readonly message: string;
+  readonly outcome: AbandonedOutcome;
 }
 
 export interface AbandonedWhatsAppResult {
   readonly ok: boolean;
   readonly whatsappUrl: string | null;
-  readonly message: string;
+  readonly outcome: AbandonedOutcome;
 }
 
 function buildRecoveryMessage(input: {
@@ -26,7 +30,8 @@ function buildRecoveryMessage(input: {
   readonly publicToken: string;
   readonly locale: string;
 }): string {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://masaralabtal.com").replace(/\/$/, "");
+  // مصدر واحد لعنوان الموقع: SITE_URL المتحقَّق منه عند الإقلاع. لا عنوان احتياطي مكتوب في الكود.
+  const base = getEnv().SITE_URL.replace(/\/$/, "");
   const isArabic = input.locale === "ar";
   const sar = (input.totalMinor / HALALA_PER_SAR).toFixed(2).replace(/\.00$/, "");
   const resumeUrl = `${base}/${isArabic ? "ar" : "en"}/checkout/orders/${input.publicToken}`;
@@ -56,7 +61,7 @@ export async function sendAbandonedReminderAction(
     },
   });
   if (order === null) {
-    return { ok: false, message: "تعذّر العثور على الطلب المعلّق." };
+    return { ok: false, outcome: "not_found" };
   }
   const delivery = await sendCustomerMessage({
     phoneE164: order.customerPhoneE164,
@@ -64,10 +69,7 @@ export async function sendAbandonedReminderAction(
     kind: "abandoned_recovery",
   });
   if (!delivery.delivered) {
-    return {
-      ok: false,
-      message: "بوابة الرسائل الآلية غير مهيّأة بعد — استخدم زر متابعة واتساب المباشر.",
-    };
+    return { ok: false, outcome: "gateway_unavailable" };
   }
   await db.auditLog.create({
     data: {
@@ -81,7 +83,7 @@ export async function sendAbandonedReminderAction(
     },
   });
   revalidatePath(ADMIN_ROUTES.abandoned);
-  return { ok: true, message: `تم إرسال تذكير الاسترداد للطلب ${order.reference}.` };
+  return { ok: true, outcome: "reminded" };
 }
 
 /**
@@ -107,7 +109,7 @@ export async function revealAbandonedWhatsAppAction(
     },
   });
   if (order === null) {
-    return { ok: false, whatsappUrl: null, message: "تعذّر العثور على الطلب." };
+    return { ok: false, whatsappUrl: null, outcome: "not_found" };
   }
   const digits = order.customerPhoneE164.replace(/[^\d]/g, "");
   const text = encodeURIComponent(buildRecoveryMessage(order));
@@ -126,6 +128,6 @@ export async function revealAbandonedWhatsAppAction(
   return {
     ok: true,
     whatsappUrl: `https://wa.me/${digits}?text=${text}`,
-    message: "تم فتح محادثة واتساب وتوثيق العملية في سجل التدقيق.",
+    outcome: "whatsapp_opened",
   };
 }

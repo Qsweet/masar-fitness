@@ -57,7 +57,7 @@ async function isSold(tx: Tx, versionId: string): Promise<boolean> {
   return rows[0]?.sold === true;
 }
 
-async function currentTerms(
+export async function currentTerms(
   tx: Tx,
   version: LockedVersion | undefined,
 ): Promise<ProductTerms | null> {
@@ -106,12 +106,20 @@ function changedTerms(
   return changed.filter((field) => field !== null).join(",");
 }
 
-async function openNewVersion(
-  writing: Writing,
-  change: VersionChange,
+/**
+ * يغلق النسخة السارية عند `now` ويفتح التالية من `now` بالشروط والمزايا المعطاة. مشترك بين تغيير السعر
+ * وتغيير مدة الوصول الرقمي. المستدعي يمسك قفل المنتج ثم النسخة ويكتب سطر التدقيق.
+ */
+export async function insertNextVersion(
+  tx: Tx,
+  next: {
+    readonly product: LockedProduct;
+    readonly version: LockedVersion | undefined;
+    readonly terms: ProductTerms;
+    readonly now: Date;
+  },
 ): Promise<Result<string, DomainError>> {
-  const { tx, product, version, input } = writing;
-  const { terms, now } = input;
+  const { product, version, terms, now } = next;
   if (version !== undefined) {
     // نسخة بدأت في هذه اللحظة أو بعدها لا تُغلق بمدى فارغ: كتابة متزامنة سبقت
     if (version.valid_from.getTime() >= now.getTime()) {
@@ -136,13 +144,26 @@ async function openNewVersion(
     select: { id: true },
   });
   await tx.productBenefit.createMany({ data: benefitRows(created.id, terms.benefits) });
+  return ok(created.id);
+}
+
+async function openNewVersion(
+  writing: Writing,
+  change: VersionChange,
+): Promise<Result<string, DomainError>> {
+  const { tx, product, version, input } = writing;
+  const { terms, now } = input;
+  const opened = await insertNextVersion(tx, { product, version, terms, now });
+  if (!opened.ok) {
+    return opened;
+  }
   await writeCatalogAudit(tx, {
     product,
     action: "product_version_created",
     actor: input.actor,
     at: now,
     data: {
-      versionId: created.id,
+      versionId: opened.value,
       previousVersionId: version?.id ?? null,
       priceMinor: terms.priceMinor,
       previousPriceMinor: version?.price_minor ?? null,
@@ -151,7 +172,7 @@ async function openNewVersion(
       changed: changedTerms(version, terms, change),
     },
   });
-  return ok(created.id);
+  return opened;
 }
 
 async function applyChange(

@@ -29,6 +29,8 @@ export interface AdminDigitalOfferRow {
   readonly termsVersion: string;
   readonly approvedAt: Date;
   readonly enrollmentsCount: number;
+  /** النسخة المعروضة للبيع الآن؛ السابقة تبقى لمن اشترى بها. */
+  readonly isCurrent: boolean;
   readonly program: Program;
 }
 
@@ -80,6 +82,7 @@ export async function readAdminOnlineOverview(clubId: string): Promise<AdminOnli
 
 /** قائمة برامج وعروض يلا ستارت مع محتواها المنظَّم للتحرير الفوري. */
 export async function listAdminDigitalOffers(clubId: string): Promise<AdminDigitalOfferRow[]> {
+  const now = new Date();
   const rows = await getDb().digitalOffer.findMany({
     where: { version: { product: { clubId } } },
     include: {
@@ -99,6 +102,9 @@ export async function listAdminDigitalOffers(clubId: string): Promise<AdminDigit
     termsVersion: row.termsVersion,
     approvedAt: row.approvedAt,
     enrollmentsCount: row._count.enrollments,
+    isCurrent:
+      row.version.validFrom <= now &&
+      (row.version.validUntil === null || row.version.validUntil > now),
     program: programSchema.parse(row.content),
   }));
 }

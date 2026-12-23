@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { claimPartnerOffer, readCustomerSession } from "@masar/db";
+import { claimPartnerOffer, readCustomerSession, type ClaimedPartnerPerk } from "@masar/db";
 import {
   computePartnerPeriodKey,
   isMemberEligibleForPerk,
@@ -11,6 +11,7 @@ import {
 } from "@masar/domain";
 import { DEMO_MEMBER_PHONE } from "@/server/account/demo";
 import { getDb } from "@/server/db";
+import { getEnv } from "@/server/env";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
 import { onClubHost } from "@/server/public-origin";
 import { loadMemberEligibilityFlags } from "./eligibility";
@@ -47,6 +48,35 @@ async function resolveActiveCustomerId(): Promise<string | null> {
   return demo?.id ?? null;
 }
 
+/** رسالة صادقة لكل حال: صدرت الآن، أو استُرجعت، أو استُعملت، أو سارية لا يمكن إعادة عرض رمزها. */
+function claimMessage(perk: ClaimedPartnerPerk, isArabic: boolean): string {
+  if (!perk.replayed) {
+    return isArabic ? "تم إصدار قسيمتك الحصرية بنجاح!" : "Your exclusive perk has been issued!";
+  }
+  if (perk.status !== "claimed") {
+    return isArabic
+      ? "استُعملت قسيمتك لهذه الفترة أو انتهت صلاحيتها."
+      : "Your voucher for this period has already been used or has expired.";
+  }
+  if (perk.qrToken === null && perk.codeIssued === null) {
+    return isArabic
+      ? "صدرت قسيمتك لهذه الفترة من قبل، وما زالت صالحة بالرمز الذي حفظته. إن لم تحفظه فتواصل مع إدارة مسار."
+      : "Your voucher for this period was already issued and the code you saved is still valid. If you no longer have it, contact Masar.";
+  }
+  return isArabic
+    ? "تم استرجاع قسيمتك الصادرة لهذه الفترة."
+    : "Retrieved your active voucher for this period.";
+}
+
+function claimFailureMessage(reason: string | undefined, isArabic: boolean): string {
+  if (reason === "partner_offer.unavailable") {
+    return isArabic ? "هذا العرض غير متاح حاليًا." : "This offer is currently unavailable.";
+  }
+  return isArabic
+    ? "نفد مخزون الأكواد لهذا العرض حاليًا — تواصل مع إدارة مسار."
+    : "Codes for this offer are currently exhausted.";
+}
+
 async function executeLiveClaim(
   offerId: string,
   customerId: string,
@@ -66,9 +96,7 @@ async function executeLiveClaim(
     },
   });
   if (offer === null) {
-    return failOutcome(
-      isArabic ? "هذا العرض غير متاح حاليًا." : "This offer is currently unavailable.",
-    );
+    return failOutcome(claimFailureMessage("partner_offer.unavailable", isArabic));
   }
   const flags = await loadMemberEligibilityFlags(db, customerId, new Date());
   const check = isMemberEligibleForPerk(
@@ -88,22 +116,21 @@ async function executeLiveClaim(
     );
   }
   const periodKey = computePartnerPeriodKey(offer.quotaPeriod as OfferQuotaPeriod, new Date());
-  const claimed = await claimPartnerOffer(db, { offerId: offer.id, customerId, periodKey });
+  const claimed = await claimPartnerOffer(db, {
+    offerId: offer.id,
+    customerId,
+    periodKey,
+    voucherKey: getEnv().ADMIN_SECRET_KEY,
+  });
   if (!claimed.ok) {
-    return failOutcome(
-      isArabic
-        ? "نفد مخزون الأكواد لهذا العرض حاليًا — تواصل مع إدارة مسار."
-        : "Codes for this offer are currently exhausted.",
-    );
+    return failOutcome(claimFailureMessage(claimed.error.reason, isArabic));
   }
-  const msg = claimed.value.replayed
-    ? isArabic
-      ? "تم استرجاع قسيمتك الصادرة لهذه الفترة."
-      : "Retrieved your active voucher for this period."
-    : isArabic
-      ? "تم إصدار قسيمتك الحصرية بنجاح!"
-      : "Your exclusive perk has been issued!";
-  return { ok: true, code: claimed.value.codeIssued, qrToken: claimed.value.qrToken, message: msg };
+  return {
+    ok: true,
+    code: claimed.value.codeIssued,
+    qrToken: claimed.value.qrToken,
+    message: claimMessage(claimed.value, isArabic),
+  };
 }
 
 /** يصدر كود خصم فريد أو قسيمة QR حية للعضو المؤهل من قاعدة البيانات. */

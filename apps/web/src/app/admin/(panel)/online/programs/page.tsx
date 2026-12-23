@@ -13,71 +13,105 @@ const DEFAULT_WATER = 8;
 const DEFAULT_PROTEIN = 140;
 const JSON_INDENT = 2;
 
-function OfferGoalFields({
-  accessDays,
-  water,
-  protein,
+const ACCESS_DAYS = { min: 7, max: 365 } as const;
+const WATER_CUPS = { min: 4, max: 24 } as const;
+const PROTEIN_GRAMS = { min: 40, max: 350 } as const;
+
+function NumberField({
+  name,
+  label,
+  range,
+  value,
   canWrite,
+  readOnly = false,
 }: {
-  readonly accessDays: number;
-  readonly water: number;
-  readonly protein: number;
+  readonly name: string;
+  readonly label: string;
+  readonly range: { readonly min: number; readonly max: number };
+  readonly value: number;
   readonly canWrite: boolean;
+  /** يُعرض ويُرسل كما هو ولا يُحرَّر. */
+  readonly readOnly?: boolean;
 }) {
   return (
+    <label className={styles.field}>
+      <span>{label}</span>
+      <input
+        name={name}
+        type="number"
+        min={range.min}
+        max={range.max}
+        defaultValue={value}
+        className={styles.input}
+        disabled={!canWrite}
+        readOnly={readOnly}
+        required
+      />
+    </label>
+  );
+}
+
+function OfferGoalFields({
+  offer,
+  canWrite,
+  canChangeDays,
+}: {
+  readonly offer: AdminDigitalOfferRow;
+  readonly canWrite: boolean;
+  readonly canChangeDays: boolean;
+}) {
+  const { goals } = offer.program;
+  return (
     <div className={styles.fieldsRow}>
-      <label className={styles.field}>
-        <span>مدة الوصول (أيام)</span>
-        <input
-          name="accessDays"
-          type="number"
-          min={7}
-          max={365}
-          defaultValue={accessDays}
-          className={styles.input}
-          disabled={!canWrite}
-          required
-        />
-      </label>
-      <label className={styles.field}>
-        <span>هدف أكواب الماء اليومي</span>
-        <input
-          name="waterCups"
-          type="number"
-          min={4}
-          max={24}
-          defaultValue={water}
-          className={styles.input}
-          disabled={!canWrite}
-          required
-        />
-      </label>
-      <label className={styles.field}>
-        <span>هدف البروتين اليومي (جم)</span>
-        <input
-          name="proteinGrams"
-          type="number"
-          min={40}
-          max={350}
-          defaultValue={protein}
-          className={styles.input}
-          disabled={!canWrite}
-          required
-        />
-      </label>
+      <NumberField
+        name="accessDays"
+        label="مدة الوصول (أيام)"
+        range={ACCESS_DAYS}
+        value={offer.accessDays}
+        canWrite={canWrite}
+        readOnly={!canChangeDays}
+      />
+      <NumberField
+        name="waterCups"
+        label="هدف أكواب الماء اليومي"
+        range={WATER_CUPS}
+        value={goals?.waterCups ?? DEFAULT_WATER}
+        canWrite={canWrite}
+      />
+      <NumberField
+        name="proteinGrams"
+        label="هدف البروتين اليومي (جم)"
+        range={PROTEIN_GRAMS}
+        value={goals?.proteinGrams ?? DEFAULT_PROTEIN}
+        canWrite={canWrite}
+      />
     </div>
   );
+}
+
+const ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  not_found: "البرنامج غير موجود.",
+  not_current:
+    "لم تُحفظ المدة: هذه النسخة لم تعد المعروضة للبيع. افتح النسخة الحالية وعدّل المدة فيها.",
+  publish_required: "تغيير مدة برنامج منشور يحتاج صلاحية النشر.",
+};
+
+/** ما الذي يحدث عند تغيير المدة؛ يُعرض قبل الحفظ لا بعده. */
+function daysNote(isCurrent: boolean): string {
+  return isCurrent
+    ? "تغيير المدة ينشئ نسخة جديدة للمشترين الجدد. المشتركون الحاليون يبقون على مدتهم ومحتواهم."
+    : "نسخة سابقة لا تُباع. مدتها ثابتة، وتعديل محتواها يصل إلى من اشترى بها.";
 }
 
 function OfferEditorCard({
   offer,
   canWrite,
+  canPublish,
 }: {
   readonly offer: AdminDigitalOfferRow;
   readonly canWrite: boolean;
+  readonly canPublish: boolean;
 }) {
-  const water = offer.program.goals?.waterCups ?? DEFAULT_WATER;
-  const protein = offer.program.goals?.proteinGrams ?? DEFAULT_PROTEIN;
   return (
     <article className={styles.card}>
       <div className={styles.cardHead}>
@@ -86,7 +120,8 @@ function OfferEditorCard({
           <p className={styles.meta}>
             {formatNumber(offer.program.sessions.length)} جلسات ·{" "}
             {formatNumber(offer.program.meals.length)} وجبات ·{" "}
-            {formatNumber(offer.enrollmentsCount)} مشترك
+            {formatNumber(offer.enrollmentsCount)} مشترك ·{" "}
+            {offer.isCurrent ? "النسخة الحالية" : "نسخة سابقة"}
           </p>
         </div>
         <span className={styles.badge} dir="ltr">
@@ -97,11 +132,11 @@ function OfferEditorCard({
       <form action={updateDigitalOfferContentAction} className={styles.stack}>
         <input type="hidden" name="versionId" value={offer.versionId} />
         <OfferGoalFields
-          accessDays={offer.accessDays}
-          water={water}
-          protein={protein}
+          offer={offer}
           canWrite={canWrite}
+          canChangeDays={offer.isCurrent && canPublish}
         />
+        <p className={styles.meta}>{daysNote(offer.isCurrent)}</p>
         <label className={styles.field}>
           <span>بنية البرنامج الكاملة (الجلسات، البيوميكانيك، الوجبات، الشروط — JSON)</span>
           <textarea
@@ -133,6 +168,7 @@ export default async function AdminOnlineProgramsPage({
   const { staff } = await requireStaff("catalog.read");
   const [offers, query] = await Promise.all([listAdminDigitalOffers(staff.clubId), searchParams]);
   const canWrite = hasPermission(staff.role, "catalog.write");
+  const canPublish = hasPermission(staff.role, "catalog.publish");
 
   return (
     <>
@@ -145,9 +181,14 @@ export default async function AdminOnlineProgramsPage({
           تم حفظ تحديث البرنامج ونشره بنجاح في منظومة يلا ستارت.
         </p>
       )}
+      {query.saved === "version" && (
+        <p className={styles.notice} role="status">
+          فُتحت نسخة جديدة بالمدة الجديدة. المشتركون الحاليون على مدتهم السابقة.
+        </p>
+      )}
       {query.error !== undefined && (
         <p className={styles.error} role="alert">
-          تعذّر الحفظ — تأكد من صحة بنية JSON والحقول المطلوبة.
+          {ERROR_MESSAGES[query.error] ?? "تعذّر الحفظ — تأكد من صحة بنية JSON والحقول المطلوبة."}
         </p>
       )}
       {offers.length === 0 ? (
@@ -159,7 +200,12 @@ export default async function AdminOnlineProgramsPage({
       ) : (
         <div className={styles.stack}>
           {offers.map((offer) => (
-            <OfferEditorCard key={offer.versionId} offer={offer} canWrite={canWrite} />
+            <OfferEditorCard
+              key={offer.versionId}
+              offer={offer}
+              canWrite={canWrite}
+              canPublish={canPublish}
+            />
           ))}
         </div>
       )}

@@ -1,6 +1,6 @@
 # Task Backlog
 
-The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 42 new items (ENG-001..ENG-041, ENG-076). Updated 2026-12-23.
+The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 48 new items (ENG-001..ENG-041, ENG-071..ENG-077). Updated 2026-12-23.
 
 ## 1. How to read it
 
@@ -16,11 +16,11 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 42 new
 
 | Priority  | BACKLOG | READY  | IN PROGRESS | IN REVIEW | BLOCKED | DONE  | Total   |
 | --------- | ------- | ------ | ----------- | --------- | ------- | ----- | ------- |
-| P0        | 0       | 2      | 2           | 1         | 3       | 1     | 9       |
-| P1        | 5       | 15     | 14          | 4         | 12      | 4     | 54      |
-| P2        | 30      | 16     | 4           | 1         | 12      | 1     | 64      |
-| P3        | 11      | 3      | 1           | 0         | 5       | 0     | 20      |
-| **Total** | **46**  | **36** | **21**      | **6**     | **32**  | **6** | **147** |
+| P0        | 0       | 0      | 5           | 2         | 1       | 1     | 9       |
+| P1        | 6       | 13     | 15          | 6         | 11      | 4     | 55      |
+| P2        | 30      | 15     | 4           | 4         | 12      | 1     | 66      |
+| P3        | 11      | 3      | 3           | 1         | 5       | 0     | 23      |
+| **Total** | **47**  | **31** | **27**      | **13**    | **29**  | **6** | **153** |
 
 ## 2. Tasks
 
@@ -110,8 +110,8 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 42 new
 | EA-057  | Duplicated constants and logic                                   | P2       | 4     | S       | Code           | BACKLOG     | N     | no       |
 | EA-062  | Reminder time saved, nothing sent                                | P2       | 4     | Y       | Product        | BACKLOG     | N     | no       |
 | ENG-034 | Money and commercial literals in UI components                   | P2       | 4     | M/Y     | Code           | BACKLOG     | N     | no       |
-| EA-048  | Partner redemption cap; QR voucher lost                          | P2       | 5     | S       | Database       | IN PROGRESS | N     | no       |
-| EA-049  | Editing access days hits immutability trigger                    | P2       | 5     | Y       | Database       | READY       | N     | no       |
+| EA-048  | Partner redemption cap; QR voucher lost                          | P2       | 5     | S       | Database       | IN REVIEW   | N     | no       |
+| EA-049  | Editing access days hits immutability trigger                    | P2       | 5     | Y       | Database       | IN REVIEW   | N     | no       |
 | ENG-026 | Trace overlapping queries on one connection                      | P2       | 5     | S       | Database       | BACKLOG     | N     | no       |
 | EA-045  | No refund or entitlement withdrawal                              | P2       | 6     | M/Y     | Payments       | BLOCKED     | Y     | no       |
 | EA-047  | Digital delivery worker: starvation, stuck rows                  | P2       | 6     | Y       | Payments       | READY       | N     | no       |
@@ -157,10 +157,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 42 new
 | EA-083  | Code hygiene items                                               | P3       | 4     | S       | Code           | BACKLOG     | N     | no       |
 | EA-086  | Unused testimonials file                                         | P3       | 4     | Y       | Product        | READY       | N     | no       |
 | ENG-035 | Triage unused files and exports                                  | P3       | 4     | S       | Code           | READY       | N     | no       |
-| EA-081  | Pool and timeouts unset                                          | P3       | 5     | S       | Database       | BACKLOG     | N     | no       |
-| EA-082  | Constraint and cleanup gaps                                      | P3       | 5     | S       | Database       | BACKLOG     | N     | no       |
+| EA-081  | Pool and timeouts unset                                          | P3       | 5     | S       | Database       | IN PROGRESS | N     | no       |
+| EA-082  | Constraint and cleanup gaps                                      | P3       | 5     | S       | Database       | IN PROGRESS | N     | no       |
 | EA-085  | Dates not in Riyadh time                                         | P3       | 5     | Y       | Product        | BACKLOG     | N     | no       |
-| ENG-027 | Measure query plans and unindexed foreign keys                   | P3       | 5     | S       | Database       | BACKLOG     | N     | no       |
+| ENG-027 | Measure query plans and unindexed foreign keys                   | P3       | 5     | S       | Database       | IN REVIEW   | N     | no       |
 | EA-080  | Coupon without price preview                                     | P3       | 6     | Y       | Checkout       | BACKLOG     | N     | no       |
 | EA-099  | Abandoned-order script not wired                                 | P3       | 6     | S       | Delivery       | BLOCKED     | Y     | no       |
 | EA-079  | Assorted hardening notes                                         | P3       | 7     | S       | Security       | BACKLOG     | N     | no       |
@@ -174,6 +174,12 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 42 new
 | ENG-025 | Dependency-update automation                                     | P3       | 11    | S       | Delivery       | BACKLOG     | N     | no       |
 | EA-084  | Documentation drift                                              | P3       | 12    | S       | Documentation  | IN PROGRESS | N     | no       |
 | EA-087  | Data key missing from secrets-to-keep list                       | P3       | 12    | S       | Documentation  | READY       | N     | no       |
+| ENG-077 | Wallet and partner rules held only in application code           | P2       | 5     | S       | Database       | IN REVIEW   | Y     | no       |
+| ENG-071 | Accepted terms text can change under the same version            | P1       | 5     | Y       | Database       | BACKLOG     | Y     | no       |
+| ENG-072 | Admin cannot set a partner offer cap                             | P3       | 5     | S       | Admin          | BACKLOG     | N     | no       |
+| ENG-073 | Ten data rules not enforced by the database                      | P2       | 5     | S       | Database       | BLOCKED     | Y     | no       |
+| ENG-074 | Abandoned-order recovery batch has no order                      | P3       | 6     | S       | Delivery       | BACKLOG     | N     | no       |
+| ENG-075 | Ledger and order tables accept TRUNCATE                          | P3       | 5     | S       | Database       | BACKLOG     | N     | no       |
 
 ## 3. What remains on partly completed or externally blocked tasks
 
@@ -196,7 +202,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 42 new
 | EA-015 | IN PROGRESS | Periodic reconciliation and closing of stale top-ups                                                                                                                                                                         |
 | EA-017 | IN PROGRESS | PARTIAL: installer and units implemented, simulated tests only; not installed on the server; delivery contract open                                                                                                          |
 | EA-019 | IN PROGRESS | Separate, gated migration step                                                                                                                                                                                               |
-| EA-020 | IN REVIEW   | Partner flag checked at claim (local tests); independent review                                                                                                                                                              |
+| EA-020 | IN REVIEW   | Fixed and tested locally; independent review                                                                                                                                                                                 |
 | EA-021 | IN REVIEW   | Decision 144, local tests; real two-host deployment and two-host E2E pending                                                                                                                                                 |
 | EA-051 | IN REVIEW   | Decision 144, local tests; owner checks both hosts after deployment                                                                                                                                                          |
 | EA-077 | IN REVIEW   | Per-host robots, sitemap and llms.txt; Search Console ownership is the owner's                                                                                                                                               |
@@ -205,11 +211,14 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 42 new
 | EA-033 | BLOCKED     | CI triggers added; branch protection is an owner setting                                                                                                                                                                     |
 | EA-034 | IN PROGRESS | Fail closed without a configured backup repository                                                                                                                                                                           |
 | EA-036 | IN PROGRESS | E2E for online, partner, store, account; sandbox is ENG-007                                                                                                                                                                  |
-| EA-048 | IN PROGRESS | QR token still lost on re-order                                                                                                                                                                                              |
+| EA-048 | IN REVIEW   | Fixed and tested locally; independent review. Reissue of old vouchers is an owner question                                                                                                                                   |
+| EA-049 | IN REVIEW   | Fixed and tested locally; independent review                                                                                                                                                                                 |
 | EA-056 | IN PROGRESS | Remaining direct reads                                                                                                                                                                                                       |
 | EA-065 | BLOCKED     | Depends on EA-105                                                                                                                                                                                                            |
 | EA-070 | IN REVIEW   | Simulation only; prove on real Docker                                                                                                                                                                                        |
 | EA-075 | IN PROGRESS | Type raised to tokens in `72ac3aa`; re-measure text and touch targets                                                                                                                                                        |
+| EA-081 | IN PROGRESS | `DB_POOL_MAX` on the preview                                                                                                                                                                                                 |
+| EA-082 | IN PROGRESS | Validate after the detection run; TRUNCATE guard (ENG-075); cleanup of expired rows                                                                                                                                          |
 | EA-084 | IN PROGRESS | Architecture, status and README files                                                                                                                                                                                        |
 | EA-094 | BLOCKED     | Code ready; owner sets the values                                                                                                                                                                                            |
 | EA-101 | IN PROGRESS | Guards in the new script are simulated only; owner path decision                                                                                                                                                             |
@@ -263,6 +272,12 @@ DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (appr
 | ENG-040 | A failed receipt is visible to staff or resent; orders settled by reconciliation or manual settlement get one (today they do not, unless the customer reopens the club return page, `00-discovery/BUSINESS_WORKFLOWS.md:674`)                                                     |
 | ENG-076 | Reminder for a digital order uses the Yalla Start name and a resume link on its host. Today `packages/db/prisma/recover-abandoned-orders.ts:95` and `apps/web/src/server/admin/actions/abandoned.ts:34` send the club order page under the club name (Decision 144)               |
 | ENG-041 | Admin price change and customer order for the same product both commit; fixed locally (`catalog-admin/locks.ts`), test `catalog-admin-order-deadlock.integration.test.ts`; independent review pending                                                                             |
+| ENG-071 | Settled before Yalla Start sales open: the text a customer accepted can be read back after an edit                                                                                                                                                                                |
+| ENG-072 | A cap set in the panel is stored and enforced                                                                                                                                                                                                                                     |
+| ENG-073 | Detection run by the owner; each rule with 0 violations gets its constraint (`DATABASE_REVIEW_2026-12.md`, section 4)                                                                                                                                                             |
+| ENG-074 | Oldest eligible orders are picked first, with a test                                                                                                                                                                                                                              |
+| ENG-075 | `TRUNCATE` is refused and the test suite resets without it                                                                                                                                                                                                                        |
+| ENG-077 | Migration `20261226130000` reviewed and deployed after part A of `docs/audit/sql/integrity-detection.sql` shows 0 violations; constraints validated in a later migration                                                                                                          |
 
 ## Security review additions (2026-12-23)
 

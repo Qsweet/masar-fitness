@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "../client";
 import { createTestClub } from "../test-support/commerce-fixtures";
-import { claimPartnerOffer } from "./store";
+import { claimPartnerOffer, redeemPartnerVoucher } from "./store";
 
 const url = process.env.DATABASE_URL;
 if (url === undefined || url === "") {
@@ -15,6 +15,9 @@ const PERIOD = "2026-12";
 const PARALLEL_CLAIMS = 20;
 const CAP = 3;
 const SUFFIX_LENGTH = 8;
+const KEY_BYTES = 32;
+const VOUCHER_KEY = new Uint8Array(KEY_BYTES).fill(7);
+const OTHER_KEY = new Uint8Array(KEY_BYTES).fill(9);
 
 let db: Db;
 let clubId: string;
@@ -60,7 +63,18 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-async function createOffer(mode: string, maxRedemptions: number | null): Promise<string> {
+interface OfferWindow {
+  readonly startsAt: Date;
+  readonly endsAt: Date | null;
+}
+/** نافذة مفتوحة منذ الأزل: لا تتوقف الاختبارات على فرق أجزاء الثانية بين الساعتين. */
+const OPEN_WINDOW: OfferWindow = { startsAt: new Date(0), endsAt: null };
+
+async function createOffer(
+  mode: string,
+  maxRedemptions: number | null,
+  window: OfferWindow = OPEN_WINDOW,
+): Promise<string> {
   const offer = await db.partnerOffer.create({
     data: {
       partnerId,
@@ -74,6 +88,7 @@ async function createOffer(mode: string, maxRedemptions: number | null): Promise
       redemptionMode: mode,
       sharedCode: mode === "shared_code" ? "MASAR-TEST" : null,
       maxRedemptions,
+      ...window,
     },
     select: { id: true },
   });
@@ -83,7 +98,7 @@ async function createOffer(mode: string, maxRedemptions: number | null): Promise
 function claimAll(offerId: string) {
   return Promise.all(
     customerIds.map((customerId) =>
-      claimPartnerOffer(db, { offerId, customerId, periodKey: PERIOD }),
+      claimPartnerOffer(db, { offerId, customerId, periodKey: PERIOD, voucherKey: VOUCHER_KEY }),
     ),
   );
 }
@@ -119,7 +134,7 @@ describe("السقف الكلي لعرض الشريك تحت التزامن", ()
     const [customerId = ""] = customerIds;
     const results = await Promise.all(
       Array.from({ length: PARALLEL_CLAIMS }, () =>
-        claimPartnerOffer(db, { offerId, customerId, periodKey: PERIOD }),
+        claimPartnerOffer(db, { offerId, customerId, periodKey: PERIOD, voucherKey: VOUCHER_KEY }),
       ),
     );
     expect(results.every((result) => result.ok)).toBe(true);
@@ -130,11 +145,26 @@ describe("السقف الكلي لعرض الشريك تحت التزامن", ()
   it("من أخذ استفادته يسترجعها بعد بلوغ السقف", async () => {
     const offerId = await createOffer("shared_code", 1);
     const [first = "", second = ""] = customerIds;
-    const claimed = await claimPartnerOffer(db, { offerId, customerId: first, periodKey: PERIOD });
+    const claimed = await claimPartnerOffer(db, {
+      offerId,
+      customerId: first,
+      periodKey: PERIOD,
+      voucherKey: VOUCHER_KEY,
+    });
     expect(claimed.ok).toBe(true);
-    const refused = await claimPartnerOffer(db, { offerId, customerId: second, periodKey: PERIOD });
+    const refused = await claimPartnerOffer(db, {
+      offerId,
+      customerId: second,
+      periodKey: PERIOD,
+      voucherKey: VOUCHER_KEY,
+    });
     expect(refused.ok).toBe(false);
-    const replay = await claimPartnerOffer(db, { offerId, customerId: first, periodKey: PERIOD });
+    const replay = await claimPartnerOffer(db, {
+      offerId,
+      customerId: first,
+      periodKey: PERIOD,
+      voucherKey: VOUCHER_KEY,
+    });
     expect(replay.ok && replay.value.replayed).toBe(true);
   });
 
@@ -160,13 +190,132 @@ describe("السقف الكلي لعرض الشريك تحت التزامن", ()
     const offerId = await createOffer("shared_code", null);
     await db.partnerOffer.update({ where: { id: offerId }, data: { active: false } });
     const [customerId = ""] = customerIds;
-    const paused = await claimPartnerOffer(db, { offerId, customerId, periodKey: PERIOD });
+    const paused = await claimPartnerOffer(db, {
+      offerId,
+      customerId,
+      periodKey: PERIOD,
+      voucherKey: VOUCHER_KEY,
+    });
     expect(paused.ok ? null : paused.error.reason).toBe("partner_offer.unavailable");
     const missing = await claimPartnerOffer(db, {
       offerId: randomUUID(),
       customerId,
       periodKey: PERIOD,
+      voucherKey: VOUCHER_KEY,
     });
     expect(missing.ok ? null : missing.error.reason).toBe("partner_offer.unavailable");
+  });
+});
+
+describe("قسيمة QR عند إعادة الطلب", () => {
+  const claim = (offerId: string, customerId: string, voucherKey: Uint8Array | null) =>
+    claimPartnerOffer(db, { offerId, customerId, periodKey: PERIOD, voucherKey });
+  const tokenOf = (result: Awaited<ReturnType<typeof claim>>) =>
+    result.ok ? result.value.qrToken : null;
+
+  it("ترجع الرمز نفسه، وتُصرف مرة واحدة، وبعد الصرف لا يُعاد الرمز", async () => {
+    const offerId = await createOffer("qr_voucher", 1);
+    const [customerId = "", other = ""] = customerIds;
+    const token = tokenOf(await claim(offerId, customerId, VOUCHER_KEY));
+    expect(token).toMatch(/^MASAR-PERK-[A-Za-z0-9_-]{32}$/);
+    const again = await claim(offerId, customerId, VOUCHER_KEY);
+    expect(again).toMatchObject({
+      ok: true,
+      value: { qrToken: token, status: "claimed", replayed: true },
+    });
+    expect(tokenOf(await claim(offerId, other, VOUCHER_KEY))).toBeNull();
+    expect((await redeemPartnerVoucher(db, partnerId, token ?? "", 5_000)).ok).toBe(true);
+    expect((await redeemPartnerVoucher(db, partnerId, token ?? "", 5_000)).ok).toBe(false);
+    expect(await claim(offerId, customerId, VOUCHER_KEY)).toMatchObject({
+      ok: true,
+      value: { qrToken: null, status: "redeemed", replayed: true },
+    });
+  });
+
+  it("لكل عضو رمزه: لا يتشارك عضوان رمزًا", async () => {
+    const offerId = await createOffer("qr_voucher", null);
+    const results = await Promise.all(
+      customerIds.map((customerId) => claim(offerId, customerId, VOUCHER_KEY)),
+    );
+    expect(new Set(results.map(tokenOf)).size).toBe(PARALLEL_CLAIMS);
+  });
+
+  it("تبدّل المفتاح لا يلغي القسيمة: لا يُعرض رمز خاطئ، والرمز الذي عند العميل يُصرف", async () => {
+    const offerId = await createOffer("qr_voucher", null);
+    const [customerId = ""] = customerIds;
+    const token = tokenOf(await claim(offerId, customerId, VOUCHER_KEY));
+    expect(await claim(offerId, customerId, OTHER_KEY)).toMatchObject({
+      ok: true,
+      value: { qrToken: null, status: "claimed", replayed: true },
+    });
+    expect((await redeemPartnerVoucher(db, partnerId, token ?? "", null)).ok).toBe(true);
+  });
+
+  it("بلا مفتاح لا تصدر قسيمة QR ولا تُستهلك حصة", async () => {
+    const offerId = await createOffer("qr_voucher", null);
+    const [customerId = ""] = customerIds;
+    const result = await claim(offerId, customerId, null);
+    expect(result.ok ? null : result.error.reason).toBe("partner_offer.unavailable");
+    expect(await db.partnerRedemption.count({ where: { offerId } })).toBe(0);
+  });
+});
+
+describe("من يستحق المطالبة", () => {
+  it("شريك موقوف: لا استفادة جديدة، والصادرة قبله تُسترجع", async () => {
+    const offerId = await createOffer("shared_code", null);
+    const [first = "", second = ""] = customerIds;
+    const input = { offerId, periodKey: PERIOD, voucherKey: VOUCHER_KEY };
+    expect((await claimPartnerOffer(db, { ...input, customerId: first })).ok).toBe(true);
+    await db.partner.update({ where: { id: partnerId }, data: { active: false } });
+    try {
+      const refused = await claimPartnerOffer(db, { ...input, customerId: second });
+      expect(refused.ok ? null : refused.error.reason).toBe("partner_offer.unavailable");
+      expect((await claimPartnerOffer(db, { ...input, customerId: first })).ok).toBe(true);
+    } finally {
+      await db.partner.update({ where: { id: partnerId }, data: { active: true } });
+    }
+  });
+
+  it("عميل نادٍ آخر مرفوض", async () => {
+    const offerId = await createOffer("shared_code", null);
+    const outsider = await db.customer.create({
+      data: { clubId: await createTestClub(db), phoneE164: "+966511199999" },
+      select: { id: true },
+    });
+    const refused = await claimPartnerOffer(db, {
+      offerId,
+      customerId: outsider.id,
+      periodKey: PERIOD,
+      voucherKey: VOUCHER_KEY,
+    });
+    expect(refused.ok ? null : refused.error.reason).toBe("partner_offer.unavailable");
+  });
+});
+
+describe("نافذة العرض", () => {
+  const NOW = new Date("2026-12-23T09:00:00.000Z");
+  const shift = (ms: number) => new Date(NOW.getTime() + ms);
+
+  async function claimAt(window: OfferWindow, mode = "shared_code") {
+    const offerId = await createOffer(mode, null, window);
+    const [customerId = ""] = customerIds;
+    const input = { offerId, customerId, periodKey: PERIOD, voucherKey: VOUCHER_KEY };
+    const result = await claimPartnerOffer(db, { ...input, now: NOW });
+    const issued = await db.partnerRedemption.count({ where: { offerId } });
+    return { input, issued, reason: result.ok ? null : result.error.reason };
+  }
+
+  it("عرض انتهى أو لم يبدأ: مرفوض بلا استفادة", async () => {
+    const refused = { issued: 0, reason: "partner_offer.unavailable" };
+    const ended = await claimAt({ startsAt: shift(-1000), endsAt: shift(-1) }, "qr_voucher");
+    expect(ended).toMatchObject(refused);
+    expect(await claimAt({ startsAt: shift(1), endsAt: null })).toMatchObject(refused);
+  });
+
+  it("الحدّان داخلان في النافذة كما في صفحة المتجر، والصادرة تُسترجع بعد الانتهاء", async () => {
+    const edge = await claimAt({ startsAt: NOW, endsAt: NOW });
+    expect(edge).toMatchObject({ issued: 1, reason: null });
+    const later = await claimPartnerOffer(db, { ...edge.input, now: shift(1) });
+    expect(later).toMatchObject({ ok: true, value: { replayed: true } });
   });
 });

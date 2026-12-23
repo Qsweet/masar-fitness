@@ -28,6 +28,14 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 - **Yalla Start host served the whole club site:** it now serves only its own pages; club, admin, account, partner and store paths redirect to the club host, and staff, member and partner cookies are refused there. `robots.txt`, `sitemap.xml` and `llms.txt` are per host.
 - **Suspended partner:** a new claim on a suspended partner's offer is refused; this includes customers who already took a code: the store answers "unavailable" and does not show it again.
 
+### Fixed (database review: EA-020, EA-048, EA-049, ENG-077)
+
+- **QR Voucher Lost on Re-order:** A member who asks again within the same period now gets the same voucher back. Vouchers issued before this change stay valid but cannot be shown again.
+- **Access Days Edit Failed:** Changing the days of a Yalla Start program now creates a new product version. Existing buyers keep the days they bought.
+- **Paused Partner:** Claims on offers of a paused partner, or outside the offer dates, are refused.
+- **Database Backstops (migration `20261226130000_integrity_backstops`):** PostgreSQL now enforces the redemption cap and that a wallet balance never changes without a matching ledger entry. Run part A of `docs/audit/sql/integrity-detection.sql` before deploying it.
+- **Connection Timeouts (EA-081, partial):** Statements and idle transactions are limited to 30 seconds in the application, workers and scripts. The payment reconciliation lock is exempt from the idle limit.
+
 ### Fixed (ENG-041)
 
 - **Price change vs. new order deadlock:** the admin catalog product lock is now `FOR NO KEY UPDATE`, so it no longer blocks the `order_items` foreign-key check and a concurrent price change and order both commit. No migration.

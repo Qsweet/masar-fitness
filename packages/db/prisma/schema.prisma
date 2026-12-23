@@ -277,6 +277,7 @@ model Customer {
   walletTopups       WalletTopup[]
   sessions           CustomerSession[]
   partnerRedemptions PartnerRedemption[]
+  partnerCodes       PartnerCodePool[]
 
   @@unique([clubId, phoneE164])
   @@map("customers")
@@ -1664,7 +1665,8 @@ model PartnerCodePool {
   claimedByCustomerId String?   @map("claimed_by_customer_id") @db.Uuid
   claimedAt           DateTime? @map("claimed_at") @db.Timestamptz(3)
 
-  offer PartnerOffer @relation(fields: [offerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  offer     PartnerOffer @relation(fields: [offerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  claimedBy Customer?    @relation(fields: [claimedByCustomerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([offerId, code])
   @@index([offerId, claimedAt], map: "partner_code_pool_available_idx")

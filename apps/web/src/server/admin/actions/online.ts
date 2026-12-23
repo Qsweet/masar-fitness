@@ -1,6 +1,7 @@
 "use server";
 
-import { staffActor } from "@masar/db";
+import { changeDigitalOffer, staffActor } from "@masar/db";
+import { hasPermission } from "@masar/domain";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -111,7 +112,20 @@ function parseProgramPayload(raw: string, waterCups: number, proteinGrams: numbe
   return { ...programParsed.data, goals: { waterCups, proteinGrams } };
 }
 
+/** رمز الخطأ في رابط العودة: أسباب معروفة فقط، وما عداها رسالة عامة. */
+const OFFER_ERROR_CODES: ReadonlyMap<string, string> = new Map([
+  ["catalog.product_not_found", "not_found"],
+  ["catalog.stale_edit", "not_current"],
+  ["catalog.version_overlap", "not_current"],
+  ["catalog.publish_required", "publish_required"],
+]);
+
+function offerErrorCode(reason: string | undefined): string {
+  return (reason === undefined ? undefined : OFFER_ERROR_CODES.get(reason)) ?? "invalid";
+}
+
 /**
+ * تغيير مدة الوصول يفتح نسخة جديدة من المنتج (EA-049)؛ ما سواها يُحفظ في مكانه.
  * تحديث محتوى برنامج يلا ستارت (الجلسات، الوجبات، البيوميكانيك، وأهداف الماء والبروتين) مع التحقق الصارم بـ Zod 4.
  */
 export async function updateDigitalOfferContentAction(formData: FormData): Promise<void> {
@@ -131,46 +145,27 @@ export async function updateDigitalOfferContentAction(formData: FormData): Promi
     parsed.data.waterCups,
     parsed.data.proteinGrams,
   );
-  const db = getDb();
-  const existing = await db.digitalOffer.findFirst({
-    where: { versionId: parsed.data.versionId, version: { product: { clubId: staff.clubId } } },
-    select: { versionId: true },
+  const changed = await changeDigitalOffer(getDb(), {
+    versionId: parsed.data.versionId,
+    clubId: staff.clubId,
+    accessDays: parsed.data.accessDays,
+    content: nextContent,
+    auditData: () => nextContent.goals,
+    canChangePublished: hasPermission(staff.role, "catalog.publish"),
+    staffId: staff.id,
+    actor: staffActor(staff.id),
+    now: new Date(),
   });
-  if (existing === null) {
-    redirect(`${ADMIN_ROUTES.onlinePrograms}?error=not_found`);
+  if (!changed.ok) {
+    redirect(`${ADMIN_ROUTES.onlinePrograms}?error=${offerErrorCode(changed.error.reason)}`);
   }
-  const now = new Date();
-  await db.$transaction([
-    db.digitalOffer.update({
-      where: { versionId: existing.versionId },
-      data: {
-        accessDays: parsed.data.accessDays,
-        content: nextContent,
-        approvedById: staff.id,
-      },
-    }),
-    db.auditLog.create({
-      data: {
-        clubId: staff.clubId,
-        entityType: "digital_offer",
-        entityId: existing.versionId,
-        action: "online.offer.updated",
-        actor: staffActor(staff.id),
-        data: {
-          staffId: staff.id,
-          accessDays: parsed.data.accessDays,
-          waterCups: parsed.data.waterCups,
-          proteinGrams: parsed.data.proteinGrams,
-        },
-        createdAt: now,
-      },
-    }),
-  ]);
   revalidatePath(ADMIN_ROUTES.onlinePrograms);
   revalidatePath("/online/today");
   revalidatePath("/online/workout");
   revalidatePath("/online/plan");
-  redirect(`${ADMIN_ROUTES.onlinePrograms}?saved=1`);
+  redirect(
+    `${ADMIN_ROUTES.onlinePrograms}?saved=${changed.value.written === "version" ? "version" : "1"}`,
+  );
 }
 
 async function persistCoachScanReview(args: {

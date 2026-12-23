@@ -11,7 +11,8 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 
 ### Security (review of 2026-12-23, `docs/engineering/SECURITY_REVIEW_2026-12.md`)
 
-- **Order Link No Longer Opens the Health Account (EA-041):** the purchase cookie is now sealed by the server. Knowing an order link shows the order status but cannot create a Yalla Start session. Buyers with an older purchase cookie sign in by email; open sessions are not affected.
+- **Order Link No Longer Opens the Health Account (EA-041):** the purchase cookie is now sealed by the server. Knowing an order link shows the order status but cannot create a Yalla Start session. Buyers with an older purchase cookie sign in by email.
+- **All Yalla Start Sessions End at Deployment (Decision 149, migration `20261226150000_invalidate_online_sessions`):** every subscriber signs in by email once. Rows are marked, not deleted, and pending sign-in links keep working. The new code also refuses sessions issued by the previous version.
 - **Instalment Webhook Body Limit (EA-044, partial):** Tabby and Tamara notifications are cut off at the size limit while being read. The client-address half is still open.
 - **Yalla Start Content Editor (ENG-050):** saving or resetting the public page now needs `content.publish` instead of `content.write`, and writes an audit row naming the changed sections.
 - **Sales Need a Data Key (ENG-069):** Yalla Start sales show as closed unless a valid `ONLINE_DATA_KEY` is set. Before, a sale without it created an order the buyer could not reach.

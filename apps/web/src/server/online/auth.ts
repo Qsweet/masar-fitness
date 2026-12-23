@@ -15,6 +15,7 @@ import { digestToken, randomToken } from "./vault";
 
 const VALID_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
 export const CLAIM_MINUTES = 15;
+const SESSION_DIGEST_SCOPE = "session:v2:";
 const SESSION_HOURS = 720;
 const MINUTE_MS = 60_000;
 const SECONDS_PER_HOUR = 3600;
@@ -68,6 +69,14 @@ export async function readPurchase() {
   });
 }
 
+/**
+ * بصمة الجلسة في نطاق مستقل عن بصمة رابط الدخول. الكود السابق لختم كوكي الشراء خزّن بصمة الرمز نفسه، فجلساته
+ * لا يجدها هذا الكود متى صدرت، ومنها ما يصدر بين الترحيل وتبديل الصورة (القرار 149).
+ */
+function sessionDigest(token: string): string {
+  return digestToken(`${SESSION_DIGEST_SCOPE}${token}`);
+}
+
 function sessionData(orderId: string, digest: string) {
   return { orderId, digest, purpose: "session", expiresAt: new Date(Date.now() + SESSION_MS) };
 }
@@ -76,7 +85,7 @@ function sessionData(orderId: string, digest: string) {
 export async function issueSessionForOrder(orderId: string) {
   await assertYallaHost();
   const token = randomToken();
-  await getDb().digitalAuthProof.create({ data: sessionData(orderId, digestToken(token)) });
+  await getDb().digitalAuthProof.create({ data: sessionData(orderId, sessionDigest(token)) });
   (await cookies()).set(sessionCookieName(), token, cookieOptions(SESSION_SECONDS));
 }
 
@@ -113,7 +122,7 @@ export async function claimSession(token: string): Promise<boolean> {
       data: { consumedAt: now },
     });
     if (changed.count !== 1) return false;
-    await tx.digitalAuthProof.create({ data: sessionData(claim.orderId, digestToken(session)) });
+    await tx.digitalAuthProof.create({ data: sessionData(claim.orderId, sessionDigest(session)) });
     return true;
   });
   if (linked) (await cookies()).set(sessionCookieName(), session, cookieOptions(SESSION_SECONDS));
@@ -158,7 +167,7 @@ async function findSessionEnrollment() {
   const now = new Date();
   const proof = await getDb().digitalAuthProof.findFirst({
     where: {
-      digest: digestToken(token),
+      digest: sessionDigest(token),
       purpose: "session",
       expiresAt: { gt: now },
       enrollment: activeDigitalEnrollmentWhere(now),
@@ -242,7 +251,7 @@ export async function clearSession() {
   const token = jar.get(name)?.value;
   if (token && VALID_TOKEN.test(token)) {
     await getDb().digitalAuthProof.deleteMany({
-      where: { digest: digestToken(token), purpose: "session" },
+      where: { digest: sessionDigest(token), purpose: "session" },
     });
   }
   jar.delete(name);

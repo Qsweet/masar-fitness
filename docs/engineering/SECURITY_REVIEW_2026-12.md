@@ -89,17 +89,18 @@ EA-041 is counted as fixed; EA-044 is counted as fixed for the body limit and it
 
 - The sealed cookie works more than once. Whoever steals it from the browser can replay it for 30 days.
 - The order link itself has no expiry and still shows order status.
-- Sessions issued before deployment stay valid for up to 30 days. The fix does not remove someone who already used an order link. See the first owner decision below.
+- Sessions issued before deployment are invalidated at deployment (Decision 149). The migration ends them, and the new code also refuses any session the previous version issued, including one issued between the migration and the switch.
+- Between the migration and the switch, the old version still accepts an order link. Access gained that way ends at the switch. If the switch fails and the old version stays, the issue stays with it.
 
 ### Before deployment
 
-| Item                    | Condition or decision                                                                                                                                                                                                                                                                               | Who   |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Existing sessions       | Choose one: invalidate all `digital_auth_proofs` rows with purpose `session` once at deployment, so every subscriber signs in by email again; or accept the risk in writing. Invalidation needs working sign-in email and a way to correct a wrong email (ENG-068) first. It is **not** implemented | Owner |
-| Sign-in email           | Confirm that it works on the server. Buyers with an old purchase cookie lose one-tap entry and depend on it                                                                                                                                                                                         | Owner |
-| Wrong email at purchase | Set `ONLINE_SUPPORT_EMAIL` so the support link opens an email. Agree how staff check identity until ENG-068 exists                                                                                                                                                                                  | Owner |
-| Data key                | Confirm that `ONLINE_DATA_KEY` is set. Without a valid key, Yalla Start sales are now closed                                                                                                                                                                                                        | Owner |
-| Thank-you text          | Enable the delivery job or change the text (ENG-070)                                                                                                                                                                                                                                                | Owner |
+| Item                    | Condition or decision                                                                                                                                                                                                    | Who                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| Existing sessions       | **CLOSED on 2026-12-23: invalidate.** Implemented as migration `20261226150000_invalidate_online_sessions` and a separate digest scope in `server/online/auth.ts`. Not deployed. Every subscriber signs in by email once | Decided by the owner |
+| Sign-in email           | **Required first.** Request a link on the server and confirm that it arrives and opens the account. All subscribers depend on it after deployment                                                                        | Owner                |
+| Wrong email at purchase | Set `ONLINE_SUPPORT_EMAIL` so the support link opens an email. Agree how staff check identity until ENG-068 exists                                                                                                       | Owner                |
+| Data key                | Confirm that `ONLINE_DATA_KEY` is set. Without a valid key, Yalla Start sales are now closed                                                                                                                             | Owner                |
+| Thank-you text          | Enable the delivery job or change the text (ENG-070)                                                                                                                                                                     | Owner                |
 
 ## 4. The live version (`79f2c9e`)
 
@@ -147,4 +148,6 @@ After merging with the other branches, check again:
 3. When the rate-limit guards are renamed, update their names in `action-coverage.test.ts`. Never delete a line to make it pass.
 4. These tests pass: `purchase-entry`, `brand-journey`, `action-coverage`, `bnpl-body-limit` and `pay-switch`.
 
-Checks run on the final code: targeted integration tests 90 of 90, and targeted web unit tests 444 of 444. Before the follow-ups, the unit tests of all packages were run: 2635 of 2638 passed in the web app, and the three failures were 5-second timeouts that passed when run alone with a 60-second limit. Lint, type checking and formatting passed on the changed files. No production build, full integration run or browser test was done.
+Follow-up for Decision 149: `server/online/session-invalidation.integration.test.ts` runs the migration statement on seeded rows (6 tests). Targeted integration after it: 96 of 96.
+
+Checks run before that follow-up: targeted integration tests 90 of 90, and targeted web unit tests 444 of 444. Before the follow-ups, the unit tests of all packages were run: 2635 of 2638 passed in the web app, and the three failures were 5-second timeouts that passed when run alone with a 60-second limit. Lint, type checking and formatting passed on the changed files. No production build, full integration run or browser test was done.

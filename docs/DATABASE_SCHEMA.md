@@ -442,3 +442,9 @@ Refund:     requested → approved → processing → completed
 ## 21. بريد العميل على الطلب (ترحيل `20261225100000_order_customer_email`، القرار 141)
 
 `orders.customer_email`: نص اختياري. القيد `orders_customer_email_shape` يشترط نصًا بلا حروف لاتينية كبيرة وشكل بريد و254 محرفًا على الأكثر. جزء من لقطة الطلب، فيرفض `orders_guard_update` تعديله. فارغ في الطلبات السابقة وفي طلبات يلا ستارت (بريدها في `digital_enrollments.email`). يدخل في بصمة منع التكرار حين يوجد.
+
+## إبطال جلسات يلا ستارت القائمة (ترحيل `20261226150000_invalidate_online_sessions`، القرار 149)
+
+لا تغيير في البنية. تحديث واحد على `digital_auth_proofs` لصفوف `purpose = 'session'` السارية: `expires_at` و`consumed_at` = وقت الترحيل، فيتميّز المُبطَل عن المنتهي وحده. صفوف `claim` لا تُمس.
+
+`digest` في صفوف الجلسة صار SHA-256 للنص `session:v2:` متبوعًا بالرمز، وفي صفوف `claim` يبقى SHA-256 للرمز نفسه.

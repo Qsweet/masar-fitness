@@ -67,7 +67,7 @@ async function shootStates(page: Page, name: string, path: string): Promise<void
 
 async function firstHref(page: Page, path: string, pattern: RegExp): Promise<string> {
   await page.goto(path);
-  // القائمة تصل بعد هيكل التحميل (loading.tsx)
+  // روابط الصفوف تُرسم مع القائمة
   await page.locator(`main a[href^="${path}/"]`).first().waitFor();
   const hrefs = await page
     .locator("main a[href]")

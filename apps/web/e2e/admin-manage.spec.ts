@@ -1,3 +1,4 @@
+import { ONLINE_NAV, SALES_NAV } from "./admin-nav";
 import type { Db } from "@masar/db";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
@@ -54,12 +55,9 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
   const expected = {
     owner: [
       TEXT.nav.overview,
-      TEXT.nav.orders,
-      TEXT.nav.customers,
-      TEXT.nav.plans,
-      TEXT.nav.promotions,
-      TEXT.nav.showcase,
+      ...SALES_NAV,
       TEXT.nav.salesSettings,
+      ...ONLINE_NAV,
       ...CONTENT_NAV,
       ...BLOG_NAV,
       TEXT.nav.staff,
@@ -69,26 +67,15 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
     ],
     manager: [
       TEXT.nav.overview,
-      TEXT.nav.orders,
-      TEXT.nav.customers,
-      TEXT.nav.plans,
-      TEXT.nav.promotions,
-      TEXT.nav.showcase,
+      ...SALES_NAV,
+      ...ONLINE_NAV,
       ...CONTENT_NAV,
       ...BLOG_NAV,
       TEXT.nav.audit,
       TEXT.nav.integrations,
       TEXT.nav.account,
     ],
-    sales: [
-      TEXT.nav.overview,
-      TEXT.nav.orders,
-      TEXT.nav.customers,
-      TEXT.nav.plans,
-      TEXT.nav.promotions,
-      TEXT.nav.showcase,
-      TEXT.nav.account,
-    ],
+    sales: [TEXT.nav.overview, ...SALES_NAV, ...ONLINE_NAV, TEXT.nav.account],
     editor: [...CONTENT_NAV, TEXT.nav.blog, TEXT.nav.account],
   } as const;
   for (const role of ["owner", "manager", "sales", "editor"] as const) {

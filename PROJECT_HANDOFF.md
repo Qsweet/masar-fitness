@@ -362,3 +362,11 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - `replySupportCaseAction` و`saveCoachScanReviewAction` انتقلا من `actions/online.ts` إلى `actions/online-support.ts` بتوقيع `AdminFormState`. الصلاحيات والتشفير وسجل التدقيق كما هي. اسم المدرب صار مطلوبًا بلا قيمة ثابتة بديلة.
 - نموذج الرد والتوجيه يظهر لمن يملك `catalog.write` وحده.
 - لم يُمَس: `features/online`، صفحتا البرامج ومحرر المحتوى، `packages/db`.
+
+## لوحة التحكم: الصفحة المرفوضة تعيد 404 (Claude، 2026-12-23)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج). يمس سلوك الرفض، فيحتاج مراجعة مستقلة قبل الدمج.
+
+- حُذف `app/admin/(panel)/loading.tsx`: كان يُرسل 200 قبل الحارس (القرار 66). لا تغيير في `requireStaff` ولا في الصلاحيات.
+- لا تُضِف `loading.tsx` تحت `/admin`. التحميل الجزئي بـ`Suspense` داخل الصفحة بعد الحارس.
+- قوائم الشريط لكل دور في e2e صارت في `e2e/admin-nav.ts`.

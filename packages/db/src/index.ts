@@ -45,12 +45,30 @@ export {
   type ClaimedPartnerPerk,
   type PartnerDashboardMetrics,
 } from "./partners/store";
+export { listPartnerRedemptions, type PartnerRedemptionLogRow } from "./partners/portal";
 export {
-  authenticatePartnerByPin,
-  listPartnerRedemptions,
+  signInPartner,
   type AuthenticatedPartner,
-  type PartnerRedemptionLogRow,
-} from "./partners/portal";
+  type PartnerSignIn,
+  type PartnerSignInInput,
+} from "./partners/sign-in";
+export { isPartnerSessionLive, revokePartnerSession } from "./partners/sessions";
+export {
+  clearPartnerSignInLock,
+  setPartnerPortalPin,
+  type PartnerAccessChange,
+  type PartnerPinState,
+} from "./partners/portal-access";
+export {
+  clearRateLimits,
+  consumeRateLimit,
+  findExhaustedRateLimits,
+  purgeExpiredRateLimits,
+  releaseRateLimit,
+  type RateLimitHit,
+  type RateLimitKey,
+  type RateLimitWindow,
+} from "./rate-limit/counters";
 export {
   createAdminPartner,
   createAdminPartnerOffer,
@@ -67,3 +85,10 @@ export { ensureTransaction, inTransaction } from "./commerce/transaction";
 export type { Tx } from "./commerce/transaction";
 export { Prisma } from "./generated/prisma/client";
 export type { Club } from "./generated/prisma/client";
+export {
+  clearCustomerSignInLock,
+  isCustomerSignInLocked,
+  type CustomerSignInCounters,
+  type CustomerSignInProbe,
+  type CustomerSignInUnlock,
+} from "./account/sign-in-lock";

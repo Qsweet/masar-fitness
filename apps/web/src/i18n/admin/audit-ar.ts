@@ -1,6 +1,7 @@
 import { blogAuditActionsAr } from "./blog-review-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
 import { integrationsAuditAr } from "./integrations-ar";
+import { partnerAuditActionsAr, partnerAuditDetailsAr, partnerAuditReasonsAr } from "./partners-ar";
 import { sliderAuditActionsAr, sliderAuditDetailsAr } from "./media-ar";
 import {
   salesAr,
@@ -51,6 +52,8 @@ export const auditAr = {
     blog_article: "مقال",
     person: "شخص (مؤلف أو مراجع)",
     content_generation: "خط توليد المقالات",
+    partner: "شريك متجر",
+    partner_offer: "عرض شريك",
   },
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",
@@ -80,6 +83,7 @@ export const auditAr = {
     ...sliderAuditActionsAr,
     ...integrationsAuditAr.actions,
     ...blogAuditActionsAr,
+    ...partnerAuditActionsAr,
   },
   details: {
     ip: "العنوان",
@@ -91,12 +95,14 @@ export const auditAr = {
     ...contentAuditDetailsAr,
     ...sliderAuditDetailsAr,
     ...integrationsAuditAr.details,
+    ...partnerAuditDetailsAr,
   },
   reasons: {
     bad_password: "كلمة مرور خاطئة",
     locked: "الحساب مقفل",
     disabled: "الحساب معطَّل",
     unknown_account: "لا حساب بهذا البريد",
+    ...partnerAuditReasonsAr,
     ...salesAr.orders.cancel.reasons,
     ...salesErrorsAr,
   },

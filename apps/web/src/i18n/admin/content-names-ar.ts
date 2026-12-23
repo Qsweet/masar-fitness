@@ -57,6 +57,7 @@ export const contentNamespacesAr = {
   fitnessAi: "التقييم الرياضي الذكي",
   paymentSelector: "اختيار طريقة الدفع",
   memberPortal: "بوابة حساب المشترك",
+  signInLimits: "رسائل حد محاولات الدخول",
 } as const satisfies Record<keyof Dictionary, string>;
 
 /** لماذا يبقى النص قراءةً. */

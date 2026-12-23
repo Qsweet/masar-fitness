@@ -3,24 +3,27 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import {
-  authenticatePartnerByPin,
   listPartnerRedemptions,
   readPartnerDashboardMetrics,
   redeemPartnerVoucher,
-  type AuthenticatedPartner,
+  signInPartner,
 } from "@masar/db";
+import { PARTNER_SESSION_MAX_AGE_SECONDS } from "@masar/domain";
 import { getDb } from "@/server/db";
 import { clientIp } from "../http/client-ip";
 import { previewShortcutsAllowed } from "../preview-mode";
+import { releaseLimits } from "../rate-limit/shared";
 import {
-  clearPartnerSessionCookie,
+  endPartnerSession,
   partnerSessionsAvailable,
   readPartnerSessionCookie,
   setPartnerSessionCookie,
 } from "./session";
-import { allowPartnerPinAttempt } from "./throttle";
+import type { PartnerSession } from "./session-token";
+import { reachesPartnerLock, reservePartnerPinAttempt } from "./throttle";
 
 const HALALA_PER_SAR = 100;
+const MS_PER_SECOND = 1_000;
 const ISO_DATETIME_SLICE_LEN = 16;
 
 export interface PartnerPortalLogView {
@@ -89,27 +92,39 @@ const SIGN_IN_REFUSALS = {
 type SignInRefusal = keyof typeof SIGN_IN_REFUSALS;
 
 /**
- * يتحقق من هوية الشريك أو يرجع سبب الرفض. الترتيب مقصود: بلا مفتاح توقيع حقيقي لا يُفحص أي رمز،
- * ثم حد المحاولات (لكل عنوان ولكل شريك، تُعدّ الصحيحة والخاطئة) قبل لمس القاعدة، فلا يُخمَّن
- * الرمز بلا سقف.
+ * يتحقق من هوية الشريك ويفتح جلسته أو يرجع سبب الرفض. الترتيب مقصود: بلا مفتاح توقيع حقيقي لا يُفحص
+ * أي رمز، ثم تُحجز محاولة على العنوان والمعرّف، ثم يُفحص الرمز. المحاولة الناجحة تُرد فلا يستهلك شريك
+ * يدخل كثيرًا حدّ نفسه، والفاشلة تبقى.
  */
-async function identifyPartner(
-  slug: string,
-  pin: string,
-): Promise<AuthenticatedPartner | SignInRefusal> {
+async function identifyPartner(slug: string, pin: string): Promise<PartnerSession | SignInRefusal> {
   if (!partnerSessionsAvailable()) {
     return "unavailable";
   }
   const ip = clientIp((await headers()).get("x-forwarded-for"));
-  if (!allowPartnerPinAttempt(ip, slug)) {
-    return "throttled";
+  const reserved = await reservePartnerPinAttempt(ip, slug);
+  if (!reserved.allowed) {
+    return reserved.scope === null ? "unavailable" : "throttled";
   }
   const db = getDb();
   const club = await db.club.findFirst({ select: { id: true } });
   if (club === null) {
     return "noClub";
   }
-  return (await authenticatePartnerByPin(db, club.id, slug, pin)) ?? "invalid";
+  const now = new Date();
+  const signedIn = await signInPartner(db, {
+    clubId: club.id,
+    slug,
+    pin,
+    ip,
+    now,
+    sessionExpiresAt: new Date(now.getTime() + PARTNER_SESSION_MAX_AGE_SECONDS * MS_PER_SECOND),
+    locksOnFailure: reachesPartnerLock(reserved),
+  });
+  if (signedIn === null) {
+    return "invalid";
+  }
+  await releaseLimits(reserved.leases);
+  return { ...signedIn.partner, sessionId: signedIn.sessionId };
 }
 
 /** يسجّل دخول الشريك إلى بوابة الشركاء (`/partner`) عبر `slug` ورمز `PIN`. */
@@ -144,7 +159,7 @@ export async function signInPartnerAction(
 
 /** يخرج الشريك من بوابة الشركاء. */
 export async function signOutPartnerAction(): Promise<void> {
-  await clearPartnerSessionCookie();
+  await endPartnerSession();
   revalidatePath("/ar/partner");
   revalidatePath("/en/partner");
 }

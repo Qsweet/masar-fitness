@@ -14,6 +14,12 @@ export interface CustomerMessageResult {
   readonly channel: "webhook" | "preview" | "unconfigured";
 }
 
+/** هل يمكن أن تخرج رسالة من هذا النشر أصلًا؟ حقيقة عن الإعداد لا عن المستلم. */
+export function customerMessagingAvailable(): boolean {
+  const url = process.env.MESSAGING_WEBHOOK_URL?.trim() ?? "";
+  return url.length > 0 || previewShortcutsAllowed();
+}
+
 const WEBHOOK_TIMEOUT_MS = 5_000;
 
 /**

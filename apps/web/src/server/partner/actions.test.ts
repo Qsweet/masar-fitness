@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_PARTNER_PIN_ATTEMPTS_PER_SLUG } from "./throttle";
 
 const KEY_BYTES = 32;
 const PARTNER = {
@@ -10,11 +9,17 @@ const PARTNER = {
   nameEn: "Cafe",
 };
 const CORRECT_PIN = "482913";
+const LEASES = [{ exhausted: false }];
 
 const state = vi.hoisted(() => ({
   key: null as Uint8Array | null,
   previewAllowed: false,
-  partnerActive: true,
+  sessionLive: true,
+  reserved: true,
+  limiterDown: false,
+  locks: false,
+  released: 0,
+  revoked: [] as string[],
   jar: new Map<string, string>(),
   pinChecks: 0,
   redeemCalls: 0,
@@ -38,13 +43,30 @@ vi.mock("../preview-mode", () => ({ previewShortcutsAllowed: () => state.preview
 vi.mock("@/server/db", () => ({
   getDb: () => ({
     club: { findFirst: () => Promise.resolve({ id: "club-1" }) },
-    partner: { findUnique: () => Promise.resolve({ active: state.partnerActive }) },
   }),
 }));
+vi.mock("../rate-limit/shared", () => ({
+  releaseLimits: () => {
+    state.released += 1;
+    return Promise.resolve();
+  },
+}));
+vi.mock("./throttle", () => ({
+  reservePartnerPinAttempt: () =>
+    Promise.resolve(
+      state.reserved
+        ? { allowed: true, leases: LEASES }
+        : { allowed: false, scope: state.limiterDown ? null : "partner.pin.slug" },
+    ),
+  reachesPartnerLock: () => state.locks,
+}));
+const signInPartner = vi.hoisted(() => vi.fn());
 vi.mock("@masar/db", () => ({
-  authenticatePartnerByPin: (_db: unknown, _clubId: string, _slug: string, pin: string) => {
-    state.pinChecks += 1;
-    return Promise.resolve(pin === CORRECT_PIN ? PARTNER : null);
+  signInPartner,
+  isPartnerSessionLive: () => Promise.resolve(state.sessionLive),
+  revokePartnerSession: (_db: unknown, sessionId: string) => {
+    state.revoked.push(sessionId);
+    return Promise.resolve();
   },
   listPartnerRedemptions: () => Promise.resolve([]),
   readPartnerDashboardMetrics: () =>
@@ -60,14 +82,28 @@ vi.mock("@masar/db", () => ({
   },
 }));
 
-const { loadPartnerPortalData, signInPartnerAction, verifyPartnerVoucherAction } =
-  await import("./actions");
+const {
+  loadPartnerPortalData,
+  signInPartnerAction,
+  signOutPartnerAction,
+  verifyPartnerVoucherAction,
+} = await import("./actions");
 
 beforeEach(() => {
-  Reflect.deleteProperty(globalThis, "masarPartnerLimiters");
   state.key = new Uint8Array(randomBytes(KEY_BYTES));
   state.previewAllowed = false;
-  state.partnerActive = true;
+  state.sessionLive = true;
+  state.reserved = true;
+  state.limiterDown = false;
+  state.locks = false;
+  state.released = 0;
+  state.revoked = [];
+  signInPartner.mockImplementation((_db: unknown, input: { readonly pin: string }) => {
+    state.pinChecks += 1;
+    return Promise.resolve(
+      input.pin === CORRECT_PIN ? { partner: PARTNER, sessionId: "session-1" } : null,
+    );
+  });
   state.jar.clear();
   state.pinChecks = 0;
   state.redeemCalls = 0;
@@ -88,29 +124,49 @@ describe("دخول الشريك برمز PIN", () => {
     expect(state.jar.size).toBe(1);
   });
 
-  it("بعد بلوغ الحد يُرفض حتى الرمز الصحيح ولا تُلمس القاعدة", async () => {
-    for (let index = 0; index < MAX_PARTNER_PIN_ATTEMPTS_PER_SLUG; index += 1) {
-      const wrong = await signInPartnerAction(PARTNER.slug, `00000${String(index)}`, true);
-      expect(wrong.ok).toBe(false);
-    }
-    expect(state.pinChecks).toBe(MAX_PARTNER_PIN_ATTEMPTS_PER_SLUG);
+  it("المحاولة الناجحة تُرد إلى الحد، والفاشلة تبقى معدودة", async () => {
+    await signInPartnerAction(PARTNER.slug, "000000", true);
+    expect(state.released).toBe(0);
+    await signInPartnerAction(PARTNER.slug, CORRECT_PIN, true);
+    expect(state.released).toBe(1);
+  });
+
+  it("تعطّل المحدِّد: «تعذّر التحقق» لا «محاولات كثيرة»", async () => {
+    state.reserved = false;
+    state.limiterDown = true;
+    const refused = await signInPartnerAction(PARTNER.slug, CORRECT_PIN, true);
+    expect(refused).toMatchObject({ ok: false, message: "تعذّر التحقق حاليًا." });
+    expect(state.pinChecks).toBe(0);
+  });
+
+  it("الحد يرفض حتى الرمز الصحيح قبل لمس القاعدة", async () => {
+    state.reserved = false;
     const locked = await signInPartnerAction(PARTNER.slug, CORRECT_PIN, true);
     expect(locked).toMatchObject({
       ok: false,
       message: "محاولات كثيرة. انتظر قليلًا ثم حاول من جديد.",
     });
-    expect(state.pinChecks).toBe(MAX_PARTNER_PIN_ATTEMPTS_PER_SLUG);
+    expect(state.pinChecks).toBe(0);
     expect(state.jar.size).toBe(0);
+  });
+
+  it("آخر محاولة قبل القفل تُعلَّم ليسجّل التدقيق القفل", async () => {
+    state.locks = true;
+    await signInPartnerAction(PARTNER.slug, "000000", true);
+    expect(signInPartner).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ ip: "203.0.113.7", locksOnFailure: true }),
+    );
   });
 });
 
 describe("قبول جلسة الشريك", () => {
-  it("جلسة صادرة تُرفض إن غاب المفتاح، أو تغيّر، أو عُطّل الشريك", async () => {
+  it("جلسة صادرة تُرفض إن غاب المفتاح، أو تغيّر، أو أُلغيت في القاعدة", async () => {
     await signInPartnerAction(PARTNER.slug, CORRECT_PIN, true);
     expect(await loadPartnerPortalData(true)).not.toBeNull();
-    state.partnerActive = false;
+    state.sessionLive = false;
     expect(await loadPartnerPortalData(true)).toBeNull();
-    state.partnerActive = true;
+    state.sessionLive = true;
     const issuedWith = state.key;
     state.key = new Uint8Array(randomBytes(KEY_BYTES));
     expect(await loadPartnerPortalData(true)).toBeNull();
@@ -118,6 +174,17 @@ describe("قبول جلسة الشريك", () => {
     expect(await loadPartnerPortalData(true)).toBeNull();
     state.key = issuedWith;
     expect(await loadPartnerPortalData(true)).not.toBeNull();
+  });
+});
+
+describe("خروج الشريك", () => {
+  it("يلغي الجلسة في القاعدة، فنسخة من الكوكي لا تكفي", async () => {
+    await signInPartnerAction(PARTNER.slug, CORRECT_PIN, true);
+    await signOutPartnerAction();
+    expect(state.revoked).toEqual(["session-1"]);
+    expect(state.jar.size).toBe(0);
+    await signOutPartnerAction();
+    expect(state.revoked).toHaveLength(1);
   });
 });
 

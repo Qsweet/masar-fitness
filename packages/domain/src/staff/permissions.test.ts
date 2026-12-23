@@ -19,6 +19,7 @@ const TABLE: Readonly<Record<Permission, readonly [boolean, boolean, boolean, bo
   "orders.settle": [true, true, false, false],
   "customers.read": [true, true, false, true],
   "customers.reveal_phone": [true, true, false, true],
+  "customers.unlock_sign_in": [true, true, false, true],
   "sales.settings": [true, false, false, false],
   "content.read": [true, true, true, false],
   "content.write": [true, true, true, false],

@@ -50,6 +50,13 @@ Simulated Docker and local PostgreSQL only; not run on a real Docker host and no
 - **The old deploy script cannot come back to disk.** A branch head without `deploy/update-lib.sh` is refused even with `--force`, a rollback to an older release restores its image only, and `bootstrap.sh` refuses to run an old `update.sh`.
 - Restoring an older snapshot over production now applies its missing migrations before the site starts.
 
+### Security (EA-008, EA-009, Decision 147, migration `20261226100000_shared_rate_limits_partner_sessions`)
+
+- **Shared authentication limiter:** customer OTP, Yalla Start sign-in links, partner PIN and staff sign-in now count attempts in PostgreSQL with a single atomic statement, survive restarts and fail closed. Subjects are stored as HMACs under `ADMIN_SECRET_KEY`, which customer and Yalla Start sign-in now also require. A missing key logs `auth.signing_key_missing` at startup, and visitors see "not available" instead of "too many attempts". No new environment variable.
+- **Customer OTP:** wrong guesses are counted across re-issued codes. The tight limits apply to a phone from one address, with a wider cap on the phone alone, so knowing a member's number is not enough to lock them out from one address; reception can clear a lock from the customer page (new permission `customers.unlock_sign_in`, audited). Sends have per-phone and per-address daily caps, and responses no longer reveal whether a phone or email is registered. The new daily numbers are PROPOSED until the owner approves them.
+- **Partner portal:** PINs use salted scrypt and are upgraded on the next successful sign-in. New PINs need 8 characters and cannot be repeated or sequential. Sessions can be revoked, sign-ins are audited, and admins can clear a lock or change a PIN. Existing partner sessions end once at deployment.
+- **Webhook address (EA-044, partial):** the rate-limit key is the address written by the proxy, not one chosen by the sender.
+
 ### Fixed (ENG-041)
 
 - **Price change vs. new order deadlock:** the admin catalog product lock is now `FOR NO KEY UPDATE`, so it no longer blocks the `order_items` foreign-key check and a concurrent price change and order both commit. No migration.

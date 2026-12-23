@@ -1,16 +1,20 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { AuthenticatedPartner } from "@masar/db";
+import { PARTNER_SESSION_MAX_AGE_SECONDS } from "@masar/domain";
 
-/** عمر جلسة الشريك: 12 ساعة (وردية عمل)، يُفرض من الحمولة الموقَّعة لا من عمر الكوكي وحده. */
-export const PARTNER_SESSION_MAX_AGE_SECONDS = 43_200;
 /** تسامح مع فرق ساعة بسيط بين الخوادم عند فحص وقت الإصدار. */
 const CLOCK_SKEW_SECONDS = 60;
 const MS_PER_SECOND = 1_000;
 /** فصل المجال: المفتاح نفسه يشفّر أسرار اللوحة، فتوقيع جلسة الشريك لا يصلح لأي غرض آخر. */
 const SIGNING_CONTEXT = "masar.partner-session.v1";
 
-interface SessionClaims extends AuthenticatedPartner {
+/** شريك بجلسة: `sessionId` صف `partner_sessions` الذي يُفحص مع كل قراءة ويُلغى عند الخروج وتغيير الرمز. */
+export interface PartnerSession extends AuthenticatedPartner {
+  readonly sessionId: string;
+}
+
+interface SessionClaims extends PartnerSession {
   /** وقت الإصدار والانتهاء بالثواني منذ الحقبة. */
   readonly iat: number;
   readonly exp: number;
@@ -35,14 +39,18 @@ function parseClaims(rawJson: string): SessionClaims | null {
   } catch {
     return null;
   }
-  const { id, slug, nameAr, nameEn, iat, exp } = parsed;
+  const { id, slug, nameAr, nameEn, sessionId, iat, exp } = parsed;
   if (!isText(id) || !isText(slug) || !isText(nameAr) || !isText(nameEn)) {
+    return null;
+  }
+  // كوكي صدر قبل جلسات القاعدة لا يمكن إلغاؤه، فلا يُقبل
+  if (!isText(sessionId)) {
     return null;
   }
   if (!isWholeNumber(iat) || !isWholeNumber(exp)) {
     return null;
   }
-  return { id, slug, nameAr, nameEn, iat, exp };
+  return { id, slug, nameAr, nameEn, sessionId, iat, exp };
 }
 
 /** هل الجلسة ضمن عمرها؟ ترفض المنتهية، والصادرة في المستقبل، وما يتجاوز عمره المعلن الحد. */
@@ -56,7 +64,7 @@ function isLive(claims: SessionClaims, nowSeconds: number): boolean {
 
 /** يصدر توكن جلسة موقَّعًا (`HMAC-SHA256`) يحمل وقت الإصدار والانتهاء داخل الحمولة. */
 export function issuePartnerSessionToken(
-  partner: AuthenticatedPartner,
+  partner: PartnerSession,
   key: Uint8Array,
   nowMs: number,
 ): string {
@@ -66,6 +74,7 @@ export function issuePartnerSessionToken(
     slug: partner.slug,
     nameAr: partner.nameAr,
     nameEn: partner.nameEn,
+    sessionId: partner.sessionId,
     iat,
     exp: iat + PARTNER_SESSION_MAX_AGE_SECONDS,
   };
@@ -75,13 +84,13 @@ export function issuePartnerSessionToken(
 
 /**
  * يتحقق من التوقيع بمقارنة ثابتة الزمن ثم من العمر على الخادم. يرجع `null` لأي توكن مزوَّر أو
- * منتهٍ أو بلا حقلَي الوقت (ومنها كل جلسة صدرت قبل إضافة الانتهاء).
+ * منتهٍ أو بلا حقلَي الوقت أو معرّف الجلسة (ومنها كل جلسة صدرت قبل إضافتها).
  */
 export function readPartnerSessionToken(
   token: string,
   key: Uint8Array,
   nowMs: number,
-): AuthenticatedPartner | null {
+): PartnerSession | null {
   const parts = token.split(".");
   const [payloadB64 = "", signatureB64 = ""] = parts;
   if (parts.length !== 2 || payloadB64 === "" || signatureB64 === "") {
@@ -96,5 +105,6 @@ export function readPartnerSessionToken(
   if (claims === null || !isLive(claims, Math.floor(nowMs / MS_PER_SECOND))) {
     return null;
   }
-  return { id: claims.id, slug: claims.slug, nameAr: claims.nameAr, nameEn: claims.nameEn };
+  const { id, slug, nameAr, nameEn, sessionId } = claims;
+  return { id, slug, nameAr, nameEn, sessionId };
 }

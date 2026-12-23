@@ -1,11 +1,14 @@
 import "server-only";
 import {
+  clearCustomerSignInLock,
   findCustomerIdByPhone,
+  isCustomerSignInLocked,
   revealCustomerPhone,
   staffActor,
   type PhoneRevealTarget,
 } from "@masar/db";
 import { DomainError, err, ok, parseSaudiMobile, type Result } from "@masar/domain";
+import { customerSignInCounters, customerSignInProbes } from "../../account/throttle";
 import { getDb } from "../../db";
 import { logger } from "../../logger";
 import type { StaffContext } from "../session";
@@ -54,4 +57,28 @@ export async function revealPhone(
     now,
   });
   return revealed.ok ? ok(revealed.value.phoneE164) : revealed;
+}
+
+/** هل العميل ممنوع من الدخول برمز الجوال الآن بسبب حد المحاولات؟ */
+export function isCustomerLocked(
+  context: StaffContext,
+  customerId: string,
+  now: Date,
+): Promise<boolean> {
+  const customer = { clubId: context.staff.clubId, customerId };
+  return isCustomerSignInLocked(getDb(), customer, customerSignInProbes, now);
+}
+
+/** يفك قفل دخول العميل ويكتب سطر تدقيقه. false: ليس في هذا النادي. */
+export function unlockCustomer(
+  context: StaffContext,
+  customerId: string,
+  at: Date,
+): Promise<boolean> {
+  const { clubId, id } = context.staff;
+  return clearCustomerSignInLock(
+    getDb(),
+    { clubId, customerId, actor: staffActor(id), at },
+    customerSignInCounters,
+  );
 }

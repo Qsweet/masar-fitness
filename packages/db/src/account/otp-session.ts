@@ -105,7 +105,8 @@ async function reserveAttempt(
 
 /**
  * يتحقق من رمز OTP: تُحجز المحاولة ذرّيًا أولًا (الصحيحة والخاطئة تُعدّان)، ثم تُقارن البصمة بزمن
- * ثابت، ثم يُستهلك التحدي مرة واحدة فقط. بعد 5 محاولات يُرفض حتى الرمز الصحيح.
+ * ثابت، ثم يُستهلك التحدي مرة واحدة فقط. بعد 5 محاولات يُرفض حتى الرمز الصحيح. هذا حد الرمز الواحد؛
+ * الحد عبر الرموز المتعاقبة لكل جوال وعنوان في طبقة الويب (`apps/web/src/server/account/throttle.ts`).
  */
 export async function verifyCustomerOtpChallenge(
   db: Db,
@@ -125,7 +126,15 @@ export async function verifyCustomerOtpChallenge(
     where: { id: reserved.id, consumedAt: null },
     data: { consumedAt: now },
   });
-  return consumed.count === 1;
+  if (consumed.count !== 1) {
+    return false;
+  }
+  // رمز أقدم ما زال في مهلته لا يفتح جلسة أخرى بعد نجاح الأحدث
+  await db.customerOtpChallenge.updateMany({
+    where: { clubId, phoneE164, consumedAt: null },
+    data: { consumedAt: now },
+  });
+  return true;
 }
 
 /** ينشئ جلسة عميل موثّقة لمدة 30 يومًا ويعيد التوكن الخام لتخزينه في كوكي `__Host- HttpOnly`. */

@@ -8,6 +8,9 @@ import {
   togglePartnerStatusAction,
 } from "@/server/admin/actions/partners";
 import { getDb } from "@/server/db";
+import { findLockedPartners } from "@/server/partner/throttle";
+import { PartnerPortalAccess } from "./partner-portal-access";
+import { pinStateText } from "./pin-state";
 import { CreateOfferForm, CreatePartnerForm, UploadCodesForm } from "./partner-admin-forms";
 import styles from "./partner-admin.module.css";
 
@@ -45,7 +48,13 @@ function PartnerKpis({ partners }: { readonly partners: readonly AdminPartnerRow
   );
 }
 
-function PartnerDirectoryCard({ partner }: { readonly partner: AdminPartnerRow }) {
+function PartnerDirectoryCard({
+  partner,
+  locked,
+}: {
+  readonly partner: AdminPartnerRow;
+  readonly locked: boolean;
+}) {
   return (
     <article className={styles.card}>
       <div className={styles.partnerHead}>
@@ -53,7 +62,7 @@ function PartnerDirectoryCard({ partner }: { readonly partner: AdminPartnerRow }
           <h3 className={styles.cardTitle}>{partner.nameAr}</h3>
           <p className={styles.meta}>
             <span dir="ltr">{partner.slug}</span> · {partner.cityAr} ·{" "}
-            {partner.hasPortalPin ? "بوابة الشريك مفعّلة (PIN)" : "بلا رمز بوابة"}
+            {pinStateText(partner.pinState)}
           </p>
         </div>
         <div className={styles.partnerHead}>
@@ -69,6 +78,7 @@ function PartnerDirectoryCard({ partner }: { readonly partner: AdminPartnerRow }
           </form>
         </div>
       </div>
+      <PartnerPortalAccess partnerId={partner.id} locked={locked} />
       {partner.offers.length === 0 ? (
         <p className={styles.meta}>لا توجد عروض مضافة لهذا الشريك بعد.</p>
       ) : (
@@ -102,6 +112,10 @@ function PartnerDirectoryCard({ partner }: { readonly partner: AdminPartnerRow }
 export default async function AdminPartnersPage() {
   const { staff } = await requireStaff("promotions.read");
   const partners = await listAdminPartners(getDb(), staff.clubId);
+  const lockedSlugs = await findLockedPartners(
+    partners.map((p) => p.slug),
+    new Date(),
+  );
   const partnerOptions = partners.map((p) => ({ id: p.id, nameAr: p.nameAr }));
   const offerOptions = partners.flatMap((p) =>
     p.offers.map((o) => ({ id: o.id, label: `${p.nameAr} — ${o.titleAr}` })),
@@ -138,7 +152,13 @@ export default async function AdminPartnersPage() {
             </p>
           </div>
         ) : (
-          partners.map((partner) => <PartnerDirectoryCard key={partner.id} partner={partner} />)
+          partners.map((partner) => (
+            <PartnerDirectoryCard
+              key={partner.id}
+              partner={partner}
+              locked={lockedSlugs.has(partner.slug)}
+            />
+          ))
         )}
       </section>
     </>

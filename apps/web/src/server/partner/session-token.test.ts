@@ -1,10 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
+import { PARTNER_SESSION_MAX_AGE_SECONDS } from "@masar/domain";
 import { describe, expect, it } from "vitest";
-import {
-  issuePartnerSessionToken,
-  PARTNER_SESSION_MAX_AGE_SECONDS,
-  readPartnerSessionToken,
-} from "./session-token";
+import { issuePartnerSessionToken, readPartnerSessionToken } from "./session-token";
 
 const KEY_BYTES = 32;
 const MS_PER_SECOND = 1_000;
@@ -16,6 +13,7 @@ const PARTNER = {
   slug: "cafe",
   nameAr: "مقهى",
   nameEn: "Cafe",
+  sessionId: "0193f0a0-0000-7000-8000-0000000000aa",
 };
 
 /** توكن بحمولة يختارها الاختبار وتوقيع صحيح بالمفتاح: يختبر فحص الحمولة لا التوقيع. */
@@ -67,6 +65,16 @@ describe("توكن جلسة الشريك", () => {
 
   it("حمولة موقَّعة بلا وقت إصدار وانتهاء (الصيغة القديمة) مرفوضة", () => {
     expect(readPartnerSessionToken(signedWith({ ...PARTNER }), KEY, NOW_MS)).toBeNull();
+  });
+
+  it("حمولة موقَّعة سارية بلا معرّف جلسة (كوكي ما قبل جلسات القاعدة) مرفوضة", () => {
+    const iat = NOW_MS / MS_PER_SECOND;
+    const { sessionId, ...legacy } = PARTNER;
+    const claims = { ...legacy, iat, exp: iat + PARTNER_SESSION_MAX_AGE_SECONDS };
+    expect(readPartnerSessionToken(signedWith(claims), KEY, NOW_MS)).toBeNull();
+    expect(readPartnerSessionToken(signedWith({ ...claims, sessionId }), KEY, NOW_MS)).toEqual(
+      PARTNER,
+    );
   });
 
   it("حمولة موقَّعة بعمر يتجاوز الحد أو بإصدار في المستقبل مرفوضة", () => {

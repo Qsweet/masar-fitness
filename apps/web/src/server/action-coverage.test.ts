@@ -33,8 +33,8 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
     submitNpsFeedbackAction: ["patchAccountMeta"],
   },
   "server/online/auth-actions.ts": {
-    sendSignIn: ["onlineEnabled", "allowSubmitFromIp", "allowSubmitForMobile"],
-    activate: ["onlineEnabled", "allowSubmitFromIp", "claimSession"],
+    sendSignIn: ["onlineEnabled", "allowSignInLink"],
+    activate: ["onlineEnabled", "allowSignInClaim", "claimSession"],
     enterAfterPayment: ["onlineEnabled", "readPurchase", "purchaseCanEnter"],
     signOut: ["onlineEnabled", "clearSession"],
   },
@@ -74,8 +74,9 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
   },
   "server/partner/actions.ts": {
     loadPartnerPortalData: ["readPartnerSessionCookie"],
-    signInPartnerAction: ["allowPartnerPinAttempt", "authenticatePartnerByPin"],
-    signOutPartnerAction: ["clearPartnerSessionCookie"],
+    // الحد المشترك (`reservePartnerPinAttempt`) وفحص الرمز داخل `identifyPartner` (القرار 147)
+    signInPartnerAction: ["identifyPartner"],
+    signOutPartnerAction: ["endPartnerSession"],
     verifyPartnerVoucherAction: ["readPartnerSessionCookie"],
   },
   "server/payments/actions.ts": {

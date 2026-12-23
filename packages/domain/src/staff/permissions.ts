@@ -33,6 +33,7 @@ export const PERMISSIONS = [
   "orders.settle",
   "customers.read",
   "customers.reveal_phone",
+  "customers.unlock_sign_in",
   "sales.settings",
   "content.read",
   "content.write",
@@ -55,7 +56,7 @@ export type Permission = (typeof PERMISSIONS)[number];
  * المالك كل شيء؛ المدير كل شيء عدا إدارة الموظفين وكتابة مفاتيح الربط الخادمية؛ المحرر المحتوى
  * والمدونة (A3/A4)؛ المبيعات الطلبات والعملاء (A2).
  */
-/** ما يقرؤه دور المبيعات ويفعله: يرى ويلغي معلّقًا ويكشف جوالًا، ولا يغيّر سعرًا ولا يسجّل دفعًا. */
+/** ما يقرؤه دور المبيعات ويفعله: يرى ويلغي معلّقًا ويكشف جوالًا ويفك قفل دخول عميل، ولا يغيّر سعرًا ولا يسجّل دفعًا. */
 const SALES_DESK: readonly Permission[] = [
   "catalog.read",
   "promotions.read",
@@ -63,6 +64,7 @@ const SALES_DESK: readonly Permission[] = [
   "orders.cancel",
   "customers.read",
   "customers.reveal_phone",
+  "customers.unlock_sign_in",
 ];
 
 /** ما يزيده المدير على المبيعات: الكتابة في الكتالوج والعروض، وتسجيل الدفع اليدوي. */

@@ -99,6 +99,15 @@ describe("حد محاولات رمز التحقق تحت التزامن", () => 
     expect(await verifyCustomerOtpChallenge(db, clubId, phone, issued.code, NOW)).toBe(true);
   });
 
+  it("بعد نجاح الرمز الأحدث لا يعمل رمز أقدم ما زال في مهلته", async () => {
+    const phone = nextPhone();
+    const older = await issueCustomerOtpChallenge(db, clubId, phone, NOW);
+    const later = new Date(NOW.getTime() + COOLDOWN_MS);
+    const newer = await issueCustomerOtpChallenge(db, clubId, phone, later);
+    expect(await verifyCustomerOtpChallenge(db, clubId, phone, newer.code, later)).toBe(true);
+    expect(await verifyCustomerOtpChallenge(db, clubId, phone, older.code, later)).toBe(false);
+  });
+
   it("الرمز المنتهي مرفوض ولا تُحجز عليه محاولة", async () => {
     const phone = nextPhone();
     const issued = await issueCustomerOtpChallenge(db, clubId, phone, NOW);

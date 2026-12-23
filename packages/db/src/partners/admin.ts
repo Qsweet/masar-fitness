@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type {
   OfferBenefitKind,
   OfferEligibilityTier,
@@ -7,13 +6,15 @@ import type {
   PartnerCategory,
 } from "@masar/domain";
 import type { Db } from "../client";
-import type { Prisma } from "../generated/prisma/client";
 import type {
   AdminPartnerOfferRow,
   AdminPartnerRow,
   CreateAdminPartnerInput,
   CreateAdminPartnerOfferInput,
 } from "./admin-types";
+import { writePartnerAudit } from "./audit";
+import { hashNewPartnerPin, partnerPinState } from "./portal-access";
+import { revokeAllPartnerSessions } from "./sessions";
 
 export type {
   AdminPartnerOfferRow,
@@ -23,10 +24,6 @@ export type {
 };
 
 const MAX_ADMIN_PARTNERS = 100;
-
-function sha256Hex(value: string): string {
-  return createHash("sha256").update(value).digest("hex");
-}
 
 interface OfferStats {
   totalClaimsCount: number;
@@ -81,7 +78,7 @@ export async function listAdminPartners(db: Db, clubId: string): Promise<AdminPa
     cityEn: p.cityEn,
     websiteUrl: p.websiteUrl,
     commissionBps: p.commissionBps,
-    hasPortalPin: p.portalPinDigest !== null,
+    pinState: partnerPinState(p),
     active: p.active,
     offers: p.offers.map((o) => {
       const s = statsMap.get(o.id);
@@ -109,42 +106,13 @@ export async function listAdminPartners(db: Db, clubId: string): Promise<AdminPa
   }));
 }
 
-interface PartnerAuditParams {
-  readonly clubId: string;
-  readonly actorStaffId: string;
-  readonly entityType: string;
-  readonly entityId: string;
-  readonly action: string;
-  readonly fromState?: string;
-  readonly toState?: string;
-  readonly data?: Prisma.InputJsonValue;
-}
-
-async function writePartnerAudit(
-  tx: Prisma.TransactionClient,
-  p: PartnerAuditParams,
-): Promise<void> {
-  await tx.auditLog.create({
-    data: {
-      clubId: p.clubId,
-      entityType: p.entityType,
-      entityId: p.entityId,
-      action: p.action,
-      fromState: p.fromState ?? null,
-      toState: p.toState ?? null,
-      actor: `staff:${p.actorStaffId}`,
-      data: p.data ?? {},
-      createdAt: new Date(),
-    },
-  });
-}
-
 /** ينشئ شريكًا تجاريًا جديدًا مع تشفير رمز بوابة الشريك وتسجيل ذري في `audit_log`. */
 export async function createAdminPartner(
   db: Db,
   input: CreateAdminPartnerInput,
 ): Promise<{ readonly id: string; readonly slug: string }> {
-  const cleanPin = input.portalPin?.trim() ?? "";
+  const rawPin = input.portalPin?.trim() ?? "";
+  const portalPinHash = rawPin.length > 0 ? await hashNewPartnerPin(rawPin) : null;
   return db.$transaction(async (tx) => {
     const created = await tx.partner.create({
       data: {
@@ -157,14 +125,15 @@ export async function createAdminPartner(
         cityEn: input.cityEn,
         websiteUrl: input.websiteUrl ?? null,
         commissionBps: input.commissionBps ?? 0,
-        portalPinDigest: cleanPin.length > 0 ? sha256Hex(cleanPin) : null,
+        portalPinHash,
+        portalPinShort: portalPinHash === null ? null : false,
         active: true,
       },
       select: { id: true, slug: true },
     });
     await writePartnerAudit(tx, {
       clubId: input.clubId,
-      actorStaffId: input.actorStaffId,
+      actor: `staff:${input.actorStaffId}`,
       entityType: "partner",
       entityId: created.id,
       action: "partner.created",
@@ -190,9 +159,11 @@ export async function toggleAdminPartnerActive(
   return db.$transaction(async (tx) => {
     const res = await tx.partner.updateMany({ where: { id: partnerId, clubId }, data: { active } });
     if (res.count === 0) return false;
+    // إلغاء فعلي لا فحص حالة فقط: إعادة التفعيل لا تحيي جلسة قديمة
+    if (!active) await revokeAllPartnerSessions(tx, partnerId, new Date());
     await writePartnerAudit(tx, {
       clubId,
-      actorStaffId,
+      actor: `staff:${actorStaffId}`,
       entityType: "partner",
       entityId: partnerId,
       action: "partner.status_changed",
@@ -234,7 +205,7 @@ export async function createAdminPartnerOffer(
     });
     await writePartnerAudit(tx, {
       clubId: input.clubId,
-      actorStaffId: input.actorStaffId,
+      actor: `staff:${input.actorStaffId}`,
       entityType: "partner_offer",
       entityId: created.id,
       action: "partner_offer.created",
@@ -261,7 +232,7 @@ export async function toggleAdminPartnerOfferActive(
     if (res.count === 0) return false;
     await writePartnerAudit(tx, {
       clubId,
-      actorStaffId,
+      actor: `staff:${actorStaffId}`,
       entityType: "partner_offer",
       entityId: offerId,
       action: "partner_offer.status_changed",
@@ -293,7 +264,7 @@ export async function importPartnerOfferCodes(
     });
     await writePartnerAudit(tx, {
       clubId,
-      actorStaffId,
+      actor: `staff:${actorStaffId}`,
       entityType: "partner_offer",
       entityId: offer.id,
       action: "partner_codes.imported",

@@ -13,6 +13,7 @@ import {
   CustomerAssessments,
   CustomerMemberships,
 } from "@/components/admin/sales/customer-sections";
+import { CustomerSignInCard } from "@/components/admin/sales/customer-sign-in-card";
 import { CustomerWalletCard } from "@/components/admin/sales/customer-wallet-card";
 import { OrdersTable } from "@/components/admin/sales/orders-table";
 import { RevealPhone } from "@/components/admin/sales/reveal-phone";
@@ -24,6 +25,8 @@ import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { formatDateTime } from "@/i18n/admin/format";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
+import { isCustomerLocked } from "@/server/admin/sales/customers";
+import type { StaffContext } from "@/server/admin/session";
 import { getDb } from "@/server/db";
 
 export function generateMetadata(): Metadata {
@@ -82,6 +85,18 @@ function CustomerOrders({ orders, sales, now, timezone }: CustomerOrdersProps) {
   );
 }
 
+/** حالة حد محاولات الدخول، وفكّه لمن يملك الصلاحية. */
+async function signInCard(context: StaffContext, customerId: string, now: Date) {
+  return (
+    <CustomerSignInCard
+      customerId={customerId}
+      locked={await isCustomerLocked(context, customerId, now)}
+      canUnlock={hasPermission(context.staff.role, "customers.unlock_sign_in")}
+      text={getAdminDictionary().sales.customers.detail.signIn}
+    />
+  );
+}
+
 /** آخر طلبات العميل بكل حالاتها، صفحة واحدة بالحد المعروض. */
 function loadCustomerOrders(
   db: ReturnType<typeof getDb>,
@@ -100,7 +115,8 @@ function loadCustomerOrders(
 }
 
 export default async function CustomerPage(props: PageProps<"/admin/sales/customers/[id]">) {
-  const { staff } = await requireStaff("customers.read");
+  const context = await requireStaff("customers.read");
+  const { staff } = context;
   const { id } = await props.params;
   const db = getDb();
   const now = new Date();
@@ -108,9 +124,10 @@ export default async function CustomerPage(props: PageProps<"/admin/sales/custom
   if (customer === undefined) {
     notFound();
   }
-  const [orders, wallet] = await Promise.all([
+  const [orders, wallet, signIn] = await Promise.all([
     loadCustomerOrders(db, staff.clubId, customer.id, now),
     readWalletSummary(db, customer.id),
+    signInCard(context, customer.id, now),
   ]);
   const { sales, errors } = getAdminDictionary();
   const text = sales.customers.detail;
@@ -130,12 +147,15 @@ export default async function CustomerPage(props: PageProps<"/admin/sales/custom
       />
       <DetailLayout
         aside={
-          <Card title={text.facts}>
-            <div className={salesStyles.stack}>
-              <Facts items={customerFacts(customer, text, reveal)} />
-              <p className={salesStyles.note}>{text.nameNote}</p>
-            </div>
-          </Card>
+          <>
+            <Card title={text.facts}>
+              <div className={salesStyles.stack}>
+                <Facts items={customerFacts(customer, text, reveal)} />
+                <p className={salesStyles.note}>{text.nameNote}</p>
+              </div>
+            </Card>
+            {signIn}
+          </>
         }
         main={
           <>

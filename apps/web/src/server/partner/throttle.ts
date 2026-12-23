@@ -1,45 +1,59 @@
 import "server-only";
-import { ADMIN_THROTTLE_WINDOW_MS, MAX_ADMIN_THROTTLE_KEYS } from "@/config/admin";
-import { createRateLimiter, type RateLimiter } from "../rate-limit/fixed-window";
+import { findExhaustedRateLimits, type RateLimitKey } from "@masar/db";
+import { PARTNER_PIN_LIMITS } from "@/config/auth-limits";
+import { getDb } from "../db";
+import { addressSubject } from "../http/client-ip";
+import { consumeLimits, rateLimitKey, type LimitOutcome } from "../rate-limit/shared";
 
-/** محاولات PIN لكل شريك (slug) في النافذة، من أي عنوان. */
-export const MAX_PARTNER_PIN_ATTEMPTS_PER_SLUG = 5;
-/** محاولات PIN لكل عنوان في النافذة، على أي شريك (فرع فيه أكثر من موظف خلف عنوان واحد). */
-export const MAX_PARTNER_PIN_ATTEMPTS_PER_IP = 20;
-/** أطول معرّف يُستعمل مفتاحًا: ما زاد يُقصّ فلا يكبر المفتاح بمدخل مختلق. */
+/** أطول معرّف يُستعمل مفتاحًا: ما زاد يُقصّ فلا يكبر المدخل المختلق. */
 const MAX_SLUG_KEY_LENGTH = 64;
+const SLUG_RULES = [PARTNER_PIN_LIMITS.slugWindow, PARTNER_PIN_LIMITS.slugDay] as const;
 
-interface PartnerLimiters {
-  readonly pinByIp: RateLimiter;
-  readonly pinBySlug: RateLimiter;
-}
-
-function limiter(limit: number): RateLimiter {
-  // refuse كحدود دخول اللوحة: نافذة حيّة لا تُحذف، فإغراق المحدِّد بمفاتيح مختلقة لا يمحو عدّاد أحد
-  const rule = { limit, windowMs: ADMIN_THROTTLE_WINDOW_MS };
-  return createRateLimiter(rule, MAX_ADMIN_THROTTLE_KEYS, "refuse");
-}
-
-// على globalThis كي تشترك فيها كل حزم المسارات (كما في حدود اللوحة والشراء)
-const globalForThrottle = globalThis as typeof globalThis & {
-  masarPartnerLimiters?: PartnerLimiters;
-};
-
-function limiters(): PartnerLimiters {
-  globalForThrottle.masarPartnerLimiters ??= {
-    pinByIp: limiter(MAX_PARTNER_PIN_ATTEMPTS_PER_IP),
-    pinBySlug: limiter(MAX_PARTNER_PIN_ATTEMPTS_PER_SLUG),
-  };
-  return globalForThrottle.masarPartnerLimiters;
+function slugSubject(slug: string): string {
+  return slug.trim().toLowerCase().slice(0, MAX_SLUG_KEY_LENGTH);
 }
 
 /**
- * محاولة دخول شريك برمز PIN: تُعدّ على العنوان وعلى المعرّف (موحَّدًا) معًا، صحيحة أو لا.
- * العنوان أولًا: عنوان تجاوز حدّه لا يستهلك من نافذة شريك آخر. الحد في ذاكرة العملية (عملية خادم
- * واحدة)، ويُصفَّر بإعادة التشغيل.
+ * يحجز محاولة دخول شريك على العنوان وعلى المعرّف (موحَّدًا) قبل فحص الرمز. الفاشلة تبقى معدودة، والناجحة
+ * يردّها المستدعي. العدّ في القاعدة: يصمد لإعادة التشغيل، وتعطّله يرفض الدخول.
  */
-export function allowPartnerPinAttempt(ip: string, slug: string): boolean {
-  const now = Date.now();
-  const slugKey = slug.trim().toLowerCase().slice(0, MAX_SLUG_KEY_LENGTH);
-  return limiters().pinByIp.consume(ip, now) && limiters().pinBySlug.consume(slugKey, now);
+export function reservePartnerPinAttempt(ip: string, slug: string): Promise<LimitOutcome> {
+  const address = addressSubject(ip);
+  return consumeLimits([
+    { rule: PARTNER_PIN_LIMITS.ipWindow, subject: address },
+    { rule: PARTNER_PIN_LIMITS.ipDay, subject: address },
+    ...SLUG_RULES.map((rule) => ({ rule, subject: slugSubject(slug) })),
+  ]);
+}
+
+/** هل بلغت هذه المحاولة حد الشريك نفسه؟ (حد العنوان ليس قفلًا للشريك.) */
+export function reachesPartnerLock(outcome: LimitOutcome): boolean {
+  const slugScopes: readonly string[] = SLUG_RULES.map((rule) => rule.scope);
+  return (
+    outcome.allowed &&
+    outcome.leases.some((lease) => lease.exhausted && slugScopes.includes(lease.key.scope))
+  );
+}
+
+/** عدّادات قفل الشريك، لفكّه من اللوحة. */
+export function partnerLockCounters(slug: string): readonly RateLimitKey[] {
+  return SLUG_RULES.map((rule) => rateLimitKey(rule, slugSubject(slug)));
+}
+
+/** معرّفات الشركاء المقفلين الآن، لعرضها في اللوحة. */
+export async function findLockedPartners(
+  slugs: readonly string[],
+  now: Date,
+): Promise<ReadonlySet<string>> {
+  const locked = await Promise.all(
+    SLUG_RULES.map(async (rule) => {
+      const slugByHash = new Map(
+        slugs.map((slug) => [rateLimitKey(rule, slugSubject(slug)).subjectHash, slug]),
+      );
+      const hashes = [...slugByHash.keys()];
+      const found = await findExhaustedRateLimits(getDb(), rule.scope, hashes, rule.limit, now);
+      return hashes.filter((hash) => found.has(hash)).map((hash) => slugByHash.get(hash) ?? "");
+    }),
+  );
+  return new Set(locked.flat());
 }

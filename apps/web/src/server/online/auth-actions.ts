@@ -2,9 +2,11 @@
 
 import { isDigitalEnrollmentActive } from "@masar/domain";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
-import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
+import { requestIp } from "../checkout/throttle";
+import { logger } from "../logger";
 import { yallaOrigin } from "../public-origin";
 import {
   claimSession,
@@ -15,10 +17,15 @@ import {
   readPurchase,
 } from "./auth";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
-import { digestToken } from "./vault";
+import { allowSignInClaim, allowSignInLink } from "./throttle";
 
 const MAIL_TIMEOUT_MS = 8000;
 const DEFAULT_MAIL_FROM = "يلا ستارت — مسار الأبطال <noreply@mastersway.co>";
+
+const REFUSED_SIGN_IN = {
+  limited: "/online/sign-in?notice=link_limited",
+  unavailable: "/online/sign-in?notice=service_off",
+} as const;
 
 function buildSignInMailBody(mailUrl: string, recipient: string, activateUrl: string): string {
   const isResend = new URL(mailUrl).hostname.toLowerCase() === "api.resend.com";
@@ -47,32 +54,43 @@ function buildSignInMailBody(mailUrl: string, recipient: string, activateUrl: st
   });
 }
 
+interface MailConfig {
+  readonly url: string;
+  readonly token: string;
+}
+
+/**
+ * يصدر الرابط ويرسله إن كان للبريد اشتراك سارٍ. يعمل بعد الرد، فلا يكشف زمن الرد وجود البريد؛ والعطل
+ * يُسجَّل للمشغّل بلا بريد ولا رابط.
+ */
+async function mailSignInLink(mail: MailConfig, recipient: string): Promise<void> {
+  try {
+    const token = await issueClaim(recipient);
+    if (token === null) return;
+    const activateUrl = `${yallaOrigin()}/online/activate#${token}`;
+    const response = await fetch(mail.url, {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(MAIL_TIMEOUT_MS),
+      headers: { Authorization: `Bearer ${mail.token}`, "Content-Type": "application/json" },
+      body: buildSignInMailBody(mail.url, recipient, activateUrl),
+    });
+    if (!response.ok) logger.error("online.sign_in_mail_failed", { status: response.status });
+  } catch (error) {
+    logger.error("online.sign_in_mail_failed", { error });
+  }
+}
+
 export async function sendSignIn(form: FormData): Promise<void> {
   if (!onlineEnabled() || onlinePreview()) notFound();
   const mail = mailConfig();
   const email = z.email().max(EMAIL_LENGTH_MAX).safeParse(form.get("email"));
-  if (
-    mail &&
-    email.success &&
-    allowSubmitFromIp(await requestIp()) &&
-    allowSubmitForMobile(digestToken(email.data.toLowerCase()))
-  ) {
+  if (mail && email.success) {
     const recipient = email.data.toLowerCase();
-    const token = await issueClaim(recipient);
-    if (token !== null) {
-      try {
-        const activateUrl = `${yallaOrigin()}/online/activate#${token}`;
-        await fetch(mail.url, {
-          method: "POST",
-          redirect: "error",
-          signal: AbortSignal.timeout(MAIL_TIMEOUT_MS),
-          headers: { Authorization: `Bearer ${mail.token}`, "Content-Type": "application/json" },
-          body: buildSignInMailBody(mail.url, recipient, activateUrl),
-        });
-      } catch {
-        // لا يكشف الرد وجود بريد أو يطبع بيانات الدخول.
-      }
-    }
+    const decision = await allowSignInLink(await requestIp(), recipient);
+    // الحد قبل البحث عن البريد وعلى كل بريد: إظهاره لا يكشف اشتراكًا، وإخفاؤه وعدٌ برسالة لن تصل
+    if (decision !== "allowed") redirect(REFUSED_SIGN_IN[decision]);
+    after(() => mailSignInLink(mail, recipient));
   }
   redirect("/online/sign-in?notice=sent");
 }
@@ -80,11 +98,9 @@ export async function sendSignIn(form: FormData): Promise<void> {
 export async function activate(form: FormData): Promise<void> {
   if (!onlineEnabled() || onlinePreview()) notFound();
   const token = form.get("proof");
-  if (
-    typeof token !== "string" ||
-    !allowSubmitFromIp(await requestIp()) ||
-    !(await claimSession(token))
-  ) {
+  const decision = await allowSignInClaim(await requestIp());
+  if (decision !== "allowed") redirect(REFUSED_SIGN_IN[decision]);
+  if (typeof token !== "string" || !(await claimSession(token))) {
     redirect("/online/sign-in?notice=expired");
   }
   redirect("/online/today");

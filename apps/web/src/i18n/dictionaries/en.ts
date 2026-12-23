@@ -8,6 +8,7 @@ import { blogEn } from "./blog-en";
 import { offersEn } from "./offers-en";
 import { paymentEn } from "./payment-en";
 import { privacyEn } from "./privacy-en";
+import { signInLimitsEn } from "./sign-in-en";
 import { siteEn } from "./site-en";
 
 export const en: Dictionary = {
@@ -232,4 +233,5 @@ export const en: Dictionary = {
   onlinePayment: paymentEn,
   consent: consentEn,
   privacy: privacyEn,
+  signInLimits: signInLimitsEn,
 };

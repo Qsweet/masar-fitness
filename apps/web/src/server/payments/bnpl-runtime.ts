@@ -7,6 +7,7 @@ import {
   type TamaraConfig,
 } from "@masar/payments";
 import { WEBHOOK_MAX_BODY_BYTES } from "@/config/payments";
+import { clientIp } from "../http/client-ip";
 import { logger } from "../logger";
 import { readBnplConfig } from "./bnpl-engine";
 import { syncBnplNotification } from "./bnpl-notification";
@@ -180,7 +181,7 @@ export async function handleBnplWebhook(
   request: Request,
   provider: BnplProvider,
 ): Promise<Response> {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = clientIp(request.headers.get("x-forwarded-for"));
   if (!allowWebhookFromIp(ip)) return reply(HTTP_TOO_MANY);
   const raw = await readLimitedText(request, WEBHOOK_MAX_BODY_BYTES);
   if (raw === null) return reply(HTTP_TOO_LARGE);

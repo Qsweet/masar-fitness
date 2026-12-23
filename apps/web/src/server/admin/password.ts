@@ -49,7 +49,7 @@ async function checkAgainstStored(
     return err(new DomainError("unauthenticated", "staff.session_ended"));
   }
   if (change.currentPassword !== null) {
-    if (!allowCurrentPasswordCheck(stored.id)) {
+    if (!(await allowCurrentPasswordCheck(stored.id))) {
       return rejection("staff.too_many_attempts", "currentPassword");
     }
     const current = normalizePassword(change.currentPassword);

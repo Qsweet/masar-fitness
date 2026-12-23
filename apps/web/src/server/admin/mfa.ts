@@ -113,7 +113,8 @@ async function rotateVerified(tx: Tx, context: StaffContext, now: Date): Promise
  */
 export async function verifySecondStep(attempt: MfaAttempt): Promise<MfaResult> {
   const staff = await credentialsOf(attempt.context);
-  const allowed = allowMfaAttempt(attempt.meta.ip, staff.id) && !isLockedOut(staff, attempt.now);
+  const allowed =
+    (await allowMfaAttempt(attempt.meta.ip, staff.id)) && !isLockedOut(staff, attempt.now);
   if (!allowed) {
     return null;
   }
@@ -182,7 +183,7 @@ export async function confirmEnrolment(
   attempt: Omit<MfaAttempt, "method">,
 ): Promise<EnrolmentDone | null> {
   const staff = await credentialsOf(attempt.context);
-  const step = allowMfaAttempt(attempt.meta.ip, staff.id)
+  const step = (await allowMfaAttempt(attempt.meta.ip, staff.id))
     ? matchingStep(staff, attempt.input, attempt.now)
     : null;
   if (step === null) {

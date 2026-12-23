@@ -113,6 +113,14 @@ describe("إشعار Tabby: ردود بلا معالجة", () => {
     allowWebhookFromIp.mockReturnValue(false);
     expect((await webhook()).status).toBe(429);
   });
+
+  it("مفتاح الحد آخر قيمة في x-forwarded-for (ما كتبه الوسيط) لا ما اختاره المرسِل", async () => {
+    allowWebhookFromIp.mockReturnValue(false);
+    const headers = { "x-forwarded-for": "1.1.1.1, 203.0.113.7", "x-real-ip": "2.2.2.2" };
+    const request = new Request("http://127.0.0.1/hook", { method: "POST", headers, body: "{}" });
+    await handleBnplWebhook(request, "tabby");
+    expect(allowWebhookFromIp).toHaveBeenCalledWith("203.0.113.7");
+  });
 });
 
 describe("إشعار Tabby: 200 لما عولج أو أُهمل أو رُفض رفضًا دائمًا", () => {

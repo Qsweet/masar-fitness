@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  clearPartnerSignInLock,
   createAdminPartner,
   createAdminPartnerOffer,
   importPartnerOfferCodes,
+  setPartnerPortalPin,
   toggleAdminPartnerActive,
   toggleAdminPartnerOfferActive,
   type CreateAdminPartnerInput,
@@ -16,11 +18,15 @@ import {
   OFFER_QUOTA_PERIODS,
   OFFER_REDEMPTION_MODES,
   PARTNER_CATEGORIES,
+  PARTNER_PIN_MAX_LENGTH,
+  PARTNER_PIN_MIN_LENGTH,
+  parseNewPartnerPin,
   parsePartnerCodesCsv,
 } from "@masar/domain";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { requireStaff } from "@/server/admin/guard";
 import { getDb } from "@/server/db";
+import { partnerLockCounters } from "@/server/partner/throttle";
 
 const MAX_COMMISSION_BPS = 10_000;
 const MIN_LABEL_LEN = 2;
@@ -78,6 +84,8 @@ export interface PartnerActionFeedback {
   readonly message: string;
 }
 
+const PIN_RULE_MESSAGE = `رمز بوابة الشريك من ${String(PARTNER_PIN_MIN_LENGTH)} إلى ${String(PARTNER_PIN_MAX_LENGTH)} خانة، بلا تكرار ولا تتابع مثل 12345678. لم يُحفظ شيء.`;
+
 function parsePartnerForm(
   clubId: string,
   actorStaffId: string,
@@ -118,6 +126,10 @@ export async function createPartnerAction(formData: FormData): Promise<PartnerAc
       message: "تحقق من المعرّف الإنجليزي (slug مثل healthy-bowl) واسم الشريك والتصنيف.",
     };
   }
+  // الرمز اختياري عند الإنشاء؛ متى كُتب فُرض حده الأدنى
+  if (typeof input.portalPin === "string" && !parseNewPartnerPin(input.portalPin).ok) {
+    return { ok: false, message: PIN_RULE_MESSAGE };
+  }
   try {
     await createAdminPartner(getDb(), input);
     revalidatePartnerPages();
@@ -135,6 +147,35 @@ export async function togglePartnerStatusAction(formData: FormData): Promise<voi
   if (!UUID_PATTERN.test(partnerId)) return;
   await toggleAdminPartnerActive(getDb(), staff.clubId, staff.id, partnerId, nextActive);
   revalidatePartnerPages();
+}
+
+/** يضع رمز دخول جديدًا للشريك ويخرج كل أجهزته. */
+export async function setPartnerPinAction(formData: FormData): Promise<PartnerActionFeedback> {
+  const { staff } = await requireStaff("promotions.write");
+  const partnerId = readField(formData, "partnerId");
+  const pin = parseNewPartnerPin(readField(formData, "portalPin"));
+  if (!pin.ok) {
+    return { ok: false, message: PIN_RULE_MESSAGE };
+  }
+  const change = { clubId: staff.clubId, actorStaffId: staff.id, partnerId, at: new Date() };
+  const changed =
+    UUID_PATTERN.test(partnerId) &&
+    (await setPartnerPortalPin(getDb(), { ...change, pin: pin.value }));
+  if (!changed) {
+    return { ok: false, message: "الشريك المحدد غير موجود ضمن هذا النادي." };
+  }
+  revalidatePartnerPages();
+  return { ok: true, message: "حُفظ الرمز الجديد، وخرجت كل أجهزة الشريك. سلّمه الرمز بنفسك." };
+}
+
+/** يفك قفل محاولات الدخول لشريك بلغ حدّه. */
+export async function unlockPartnerSignInAction(formData: FormData): Promise<void> {
+  const { staff } = await requireStaff("promotions.write");
+  const partnerId = readField(formData, "partnerId");
+  if (!UUID_PATTERN.test(partnerId)) return;
+  const change = { clubId: staff.clubId, actorStaffId: staff.id, partnerId, at: new Date() };
+  await clearPartnerSignInLock(getDb(), change, partnerLockCounters);
+  revalidatePath(ADMIN_ROUTES.partners);
 }
 
 function parseOfferForm(

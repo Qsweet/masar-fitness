@@ -448,3 +448,9 @@ Refund:     requested → approved → processing → completed
 لا تغيير في البنية. تحديث واحد على `digital_auth_proofs` لصفوف `purpose = 'session'` السارية: `expires_at` و`consumed_at` = وقت الترحيل، فيتميّز المُبطَل عن المنتهي وحده. صفوف `claim` لا تُمس.
 
 `digest` في صفوف الجلسة صار SHA-256 للنص `session:v2:` متبوعًا بالرمز، وفي صفوف `claim` يبقى SHA-256 للرمز نفسه.
+
+## 22. حدود المصادقة وجلسات الشريك (ترحيل `20261226100000_shared_rate_limits_partner_sessions`، القرار 147)
+
+- `rate_limit_counters`: صف لكل (`scope`، `subject_hash`)، مع `hits` و`window_ends_at`. `subject_hash` بصمة HMAC-SHA256 ست عشرية بقيد CHECK، فلا بيان شخصي بنص صريح. الصفوف مؤقتة ويحذف التطبيق المنتهي منها دفعات.
+- `partner_sessions`: صف لكل دخول شريك (`expires_at`، `revoked_at`)، ويُحذف مع شريكه.
+- `partners.portal_pin_hash`: تجزئة scrypt المملّحة، وتغلب `portal_pin_digest` القديم الذي يُمحى عند الترقية. `partners.portal_pin_short`: هل الرمز أقصر من الحد؟ فارغ ما دام مجهولًا (بصمة قديمة لم تُرقَّ).

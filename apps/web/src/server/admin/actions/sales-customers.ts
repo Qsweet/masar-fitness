@@ -1,11 +1,12 @@
 "use server";
 
 import type { PhoneRevealTarget } from "@masar/db";
-import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { notFound, redirect } from "next/navigation";
 import { customerPath } from "@/config/admin";
 import { failed, idField, textField, type AdminFormState } from "../form";
 import { requireStaff } from "../guard";
-import { lookupCustomer, revealPhone } from "../sales/customers";
+import { lookupCustomer, revealPhone, unlockCustomer } from "../sales/customers";
 import type { RevealState } from "../sales/form-state";
 
 const INVALID = "sales.invalid_request";
@@ -59,4 +60,14 @@ export async function revealPhoneAction(
   return revealed.ok
     ? { error: null, phone: revealed.value }
     : { error: revealed.error.reason, phone: null };
+}
+
+/** يفك قفل دخول عميل بلغ حد المحاولات (EA-008): يطلبه من الاستقبال حين يُقفل حسابه. */
+export async function unlockCustomerSignInAction(formData: FormData): Promise<void> {
+  const context = await requireStaff("customers.unlock_sign_in");
+  const customerId = idField(formData, "customerId");
+  if (customerId === null || !(await unlockCustomer(context, customerId, new Date()))) {
+    notFound();
+  }
+  revalidatePath(customerPath(customerId));
 }

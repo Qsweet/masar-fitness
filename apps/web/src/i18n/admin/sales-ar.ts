@@ -131,6 +131,7 @@ export const salesAuditActionsAr = {
   payment_attempt_settled: "سُوّيت محاولة الدفع",
   manual_payment_recorded: "سُجّل دفع يدوي",
   phone_revealed: "كُشف جوال عميل",
+  customer_sign_in_unlocked: "فُكّ قفل دخول عميل",
   ...catalogAuditActionsAr,
   ...showcaseAuditActionsAr,
 } as const;

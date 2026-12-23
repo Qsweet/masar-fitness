@@ -1,0 +1,277 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "creatine-benefits-dose-safety",
+    "topic": "nutrition",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "الكرياتين: فوائده وجرعته وهل يضر الكلى أو يسقط الشعر؟",
+          "metaTitle": "الكرياتين: الجرعة والفوائد وهل يضر الكلى أو الشعر؟",
+          "description": "الكرياتين باختصار مدعوم بالدراسات: 3–5 جرامات يوميًا، ماذا يعطيك فعلًا، وهل يضر الكلى أو يسقط الشعر، ومن يتجنبه، وماذا تقرأ على العبوة.",
+          "summary": "الكرياتين مونوهيدرات من أكثر المكملات دراسة، ويزيد القوة قليلًا حين يرافق تمارين الحديد. الجرعة المعتادة 3–5 جرامات يوميًا، في أي وقت، ولا تحتاج مرحلة تحميل. الأدلة لا تُظهر ضررًا على كلى الأصحاء بهذه الجرعة ولا تساقطًا في الشعر، لكن من لديه مرض في الكلى يسأل طبيبه أولًا.",
+          "keyTakeaways": [
+            "3–5 جرامات مونوهيدرات كل يوم، حتى في أيام الراحة.",
+            "مرحلة التحميل اختيارية، تسرّع البداية فقط.",
+            "زيادة الوزن في أول أيام الاستعمال ماء داخل العضلة، وليست دهونًا.",
+            "الكرياتين يضيف إلى تمرين منتظم، ولا يعوض غيابه."
+          ],
+          "sections": [
+            {
+              "id": "what",
+              "heading": "ما هو الكرياتين وماذا يفعل؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "مركّب يصنعه جسمك، وتأخذ بعضه من اللحوم والأسماك، ويخزنه في العضلات ليعطيها طاقة سريعة في الجهد القصير الشديد، مثل المجموعات الثقيلة والعدو القصير. وتذكر المعاهد الوطنية للصحة الأمريكية أن فائدته محدودة في أنشطة التحمل كالجري الطويل والسباحة. [1]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "benefit",
+              "heading": "كم سيزيد قوتي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "زيادة معقولة، وليست سحرًا. جمع تحليل نُشر عام 2024 نتائج 23 دراسة على بالغين دون الخمسين: من أخذوا الكرياتين مع تمارين المقاومة زادت قوة الجزء العلوي عندهم 4.43 كجم، والسفلي 11.35 كجم، أكثر ممن أخذوا مادة وهمية. وكانت الاستفادة أوضح عند الرجال، ولم تكن الزيادة عند النساء ذات دلالة إحصائية، وعدد الدراسات عليهن قليل. [2]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "dose",
+              "heading": "ما الجرعة الصحيحة ومتى آخذه؟",
+              "blocks": [
+                {
+                  "type": "table",
+                  "head": ["السؤال", "الجواب العملي"],
+                  "rows": [
+                    ["الكمية", "3–5 جرامات في اليوم، أو 0.1 جرام لكل كيلو من وزنك"],
+                    ["النوع", "مونوهيدرات"],
+                    ["الوقت", "أي وقت تتذكره، مع وجبة إن أزعج معدتك"],
+                    ["أيام الراحة", "نعم، الجرعة نفسها"],
+                    ["التحميل", "اختياري: 20 جرامًا مقسمة على أربع مرات، 5–7 أيام"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الجرعة اليومية من مراجعة فريق دولي من الباحثين، وهي المدى الذي وصفوه بأنه جيد التحمل. [3] ومن دون تحميل يمتلئ مخزون العضلة تدريجيًا خلال أسابيع. ومن يعاني اضطرابًا في المعدة يستغني عن التحميل بلا خسارة تُذكر."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "kidneys",
+              "heading": "هل الكرياتين يضر الكلى؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا تُظهر الأدلة ضررًا على كلى الأصحاء بالجرعات الموصى بها. يصف الموقف العلمي للجمعية الدولية للتغذية الرياضية الاستعمال قصير المدى وطويله بأنه آمن وجيد التحمل عند الأصحاء. [4]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وانتبه لنقطة تسبب قلقًا بلا داعٍ: قد يرفع الكرياتين نتيجة تحليل «الكرياتينين» في الدم من غير أن تتأثر وظيفة الكلى. [3] أخبر طبيبك أنك تستعمله قبل أي تحليل."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "hair",
+              "heading": "هل الكرياتين يسقط الشعر؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا يوجد دليل على ذلك حتى الآن. الفكرة جاءت من دراسة واحدة على لاعبي رجبي ارتفع عندهم هرمون DHT، ولم تقس الدراسة تساقط الشعر. وخلصت المراجعة إلى أن مجمل الأدلة لا يدل على أن الكرياتين يسبب تساقط الشعر أو الصلع. [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "personalTraining"
+                }
+              ]
+            },
+            {
+              "id": "weight",
+              "heading": "لماذا زاد وزني بعد أسبوع؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لأن العضلات تخزن معه ماء. من آثاره الشائعة احتباس الماء في الأيام الأولى. [3] إن كنت تنشّف فلا تفسر هذه الزيادة على أنها دهون، وتابع مقاس الخصر معها."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "worth-it",
+              "heading": "هل أحتاجه أصلًا؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "رتّب أولوياتك، واشترِه إن كانت الثلاثة الأولى ثابتة عندك:"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "تتمرن بالحديد مرتين أسبوعيًا على الأقل منذ شهرين، بجدول واضح.",
+                    "تصل إلى احتياجك من البروتين أغلب الأيام.",
+                    "تنام نومًا كافيًا.",
+                    "بعدها يأتي الكرياتين، إضافة صغيرة."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "إن كانت الأولى تنقصك فابدأ من "
+                    },
+                    {
+                      "type": "link",
+                      "text": "جدول المبتدئين",
+                      "href": "/blog/beginner-weight-training-plan-3-days"
+                    },
+                    {
+                      "type": "text",
+                      "text": "، وإن كانت الثانية فمن "
+                    },
+                    {
+                      "type": "link",
+                      "text": "احتياجك من البروتين",
+                      "href": "/blog/daily-protein-needs-muscle"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "buying",
+              "heading": "ماذا أقرأ على العبوة قبل الشراء؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "المكوّن واحد: Creatine Monohydrate، بلا خلطات طويلة بأسماء غامضة.",
+                    "الكمية في كل حصة مكتوبة بالجرام.",
+                    "ختم فحص مستقل من جهة معروفة إن وُجد.",
+                    "تسجيل المنتج لدى الهيئة العامة للغذاء والدواء، وشراؤه من بائع معروف.",
+                    "تجاهل عبارة «مستورد للمحترفين»، فهي لا تعني شيئًا."
+                  ]
+                },
+                {
+                  "type": "faq",
+                  "question": "هل أوقفه كل فترة؟",
+                  "answer": "لا تدعم المراجعات التي قرأناها ضرورة للتوقف الدوري عند الأصحاء. وإن توقفت عاد المخزون إلى مستواه المعتاد خلال أسابيع."
+                },
+                {
+                  "type": "faq",
+                  "question": "هل يمنع الصيام استعماله؟",
+                  "answer": "لا، خذه مع الإفطار أو السحور واشرب ماء كافيًا."
+                },
+                {
+                  "type": "faq",
+                  "question": "هل أخلطه مع القهوة؟",
+                  "answer": "يمكنك ذلك. المهم أن تأخذه كل يوم."
+                },
+                {
+                  "type": "note",
+                  "title": "من يسأل طبيبه أولًا؟",
+                  "text": "من لديه مرض أو قصور في الكلى، ومن يتناول أدوية تؤثر فيها، والحامل والمرضع، ومن هم دون 18 سنة. وتوقف وراجع طبيبك إن ظهر تورم أو تغير في البول."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/",
+        "title": "Dietary Supplements for Exercise and Athletic Performance — Fact Sheet for Consumers",
+        "publisher": {
+          "ar": "المعاهد الوطنية للصحة الأمريكية (NIH ODS)",
+          "en": "NIH Office of Dietary Supplements"
+        },
+        "year": 2021,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Creatine seems to have little value for endurance activities, such as distance running, cycling, or swimming."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/39519498/",
+        "title": "Effects of Creatine Supplementation and Resistance Training on Muscle Strength Gains in Adults <50 Years of Age: A Systematic Review and Meta-Analysis — Wang Z et al. Nutrients 16, doi:10.3390/nu16213665",
+        "publisher": {
+          "ar": "Nutrients — PubMed",
+          "en": "Nutrients — PubMed"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "creatine supplementation combined with resistance training significantly increased upper-body (WMD = 4.43 kg, p < 0.001) and lower-body strength (WMD = 11.35 kg, p < 0.001)"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/33557850/",
+        "title": "Common questions and misconceptions about creatine supplementation: what does the scientific evidence really show? — Antonio J et al. J Int Soc Sports Nutr 18:13, doi:10.1186/s12970-021-00412-w",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2021,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "The majority of available evidence does not support a link between creatine supplementation and hair loss / baldness."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28615996/",
+        "title": "International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine — Kreider RB et al. J Int Soc Sports Nutr 14:18, doi:10.1186/s12970-017-0173-z",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2017,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "These studies show that short and long-term supplementation (up to 30 g/day for 5 years) is safe and well-tolerated in healthy individuals"
+      }
+    ]
+  }
+}

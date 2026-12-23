@@ -1,4 +1,4 @@
-import type { Article, ArticleTranslation, BlogPerson } from "@/content/blog/types";
+import type { Article, ArticleTranslation, BlogPerson, Source } from "@/content/blog/types";
 import type { ValidationContext } from "@/content/blog/validate";
 
 /** بيانات اختبار فقط: مراجع ومقالات متخيَّلة لا تدخل الموقع. */
@@ -10,6 +10,15 @@ export const TEST_REVIEWER: BlogPerson = {
   bio: { ar: "", en: "" },
   locales: ["ar", "en"],
   photo: null,
+};
+
+export const LABELLED_SOURCE: Source = {
+  title: "Paper",
+  publisher: "Journal",
+  url: "https://example.org/paper",
+  year: 2020,
+  accessed: "2026-11-01",
+  lang: "en",
 };
 
 export const TEST_CONTEXT: ValidationContext = {

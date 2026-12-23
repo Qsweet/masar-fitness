@@ -1,0 +1,307 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "hot-cold-jacuzzi-after-workout",
+    "topic": "recovery",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "فوائد الجاكوزي الحار والبارد بعد التمرين: أيهما ومتى؟",
+          "metaTitle": "فوائد الجاكوزي الحار والبارد بعد التمرين: أيهما ومتى؟",
+          "description": "فوائد الجاكوزي الحار والبارد بعد التمرين بحسب الدراسات: ما الذي يخفف ألم العضلات، وكيف تبدّل بينهما، وكم دقيقة، ومن يتجنبهما.",
+          "summary": "الجاكوزي البارد يخفف ألم العضلات بعد التمرين الشاق مقارنة بالراحة، وأغلب الأدلة عليه منخفضة الجودة. الجاكوزي الحار يريح ويرخي، ولم يثبت أنه يسرّع عودة الأداء. ابدأ بدقائق قليلة في كل منهما، واختر البارد بعد حصة مرهقة، والحار حين يكون هدفك الاسترخاء.",
+          "keyTakeaways": [
+            "البارد لتخفيف ألم العضلات، والحار للراحة والاسترخاء.",
+            "التبديل بينهما لم يثبت أنه أفضل من البارد وحده في تخفيف الألم.",
+            "ابدأ في البارد بـ30–60 ثانية أول مرة، وزد تدريجيًا.",
+            "لا هذا ولا ذاك يعوض النوم والأكل."
+          ],
+          "sections": [
+            {
+              "id": "benefits",
+              "heading": "ما فائدة الجاكوزي بعد التمرين؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الفائدة الأوضح هي تخفيف الألم والإحساس بالتعب. الماء يحمل جزءًا كبيرًا من وزنك فترتاح المفاصل، والحرارة أو البرودة تغيّر إحساسك بالألم. أما أن الجاكوزي «يطرد السموم» أو «يذيب الدهون» فلا دليل عليه."
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["الهدف", "الأنسب", "قوة الدليل"],
+                  "rows": [
+                    [
+                      "تخفيف ألم العضلات في اليومين التاليين",
+                      "البارد",
+                      "يدعمه عدد من التجارب الصغيرة"
+                    ],
+                    ["الاسترخاء بعد يوم طويل", "الحار", "انطباع شخصي أكثر منه قياسًا"],
+                    ["استرجاع القفز والسرعة", "غير محسوم", "نتائج متباينة"],
+                    ["إنقاص الدهون", "لا يفيد أي منهما", "لا دليل"]
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "cold",
+              "heading": "ماذا يفعل الجاكوزي البارد؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يخفف ألم العضلات. جمعت مراجعة كوكرين 17 تجربة صغيرة على 366 مشاركًا، ووجدت ألمًا أقل بعد 24 إلى 96 ساعة عند من نزلوا الماء البارد مقارنة بمن ارتاحوا فقط. ووصف الباحثون جودة الدراسات بأنها منخفضة، وقالوا إن أغلبها لم يتتبع الآثار الجانبية. [1] واستعملت الدراسات ماءً تحت 15 درجة مئوية، فاسأل عن حرارة الماء قبل أن تقارن."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وفي تحليل أحدث (2024) ضم 57 دراسة و1,220 مشاركًا سليمًا، كان العلاج بالتبريد (Cryotherapy)، وهو غير الغطس في الماء البارد، الأعلى ترتيبًا لألم العضلات، وكان التبديل بين الحار والبارد الأفضل لمؤشر في الدم اسمه كرياتين كيناز. [2]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "hot",
+              "heading": "وماذا يفعل الجاكوزي الحار؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يرخي ويدفئ، وأثره في استرجاع الأداء غير واضح. خلصت مراجعة عام 2025 لأربع عشرة دراسة عن الحرارة بعد التمرين إلى أنه لا يمكن الجزم بأثرها في التعافي. [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وإن كنت تفاضل بينه وبين الساونا والبخار، فالمقارنة كاملة في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "الفرق بين الساونا والبخار والجاكوزي",
+                      "href": "/blog/sauna-steam-jacuzzi-difference"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "contrast",
+              "heading": "كيف أبدّل بين الحار والبارد؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "جرّب هذا الترتيب البسيط للمبتدئ، بعد أن تهدأ وتشرب ماء:"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "استحم أولًا.",
+                    "الحار: 3–5 دقائق، والماء لا يتجاوز صدرك.",
+                    "البارد: 30–60 ثانية في أول مرة، وادخل ببطء وأنت تتنفس بانتظام.",
+                    "كرر مرتين أو ثلاثًا إن كنت مرتاحًا.",
+                    "اختم بالحال التي تناسب وقتك: البارد ينبه، والحار يرخي قبل النوم."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "هذه مدد متحفظة للبداية. لم تتفق الدراسات على جرعة واحدة، فالحرارة والمدة اختلفتا كثيرًا بينها. [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "memberships"
+                }
+              ]
+            },
+            {
+              "id": "muscle",
+              "heading": "هل الماء البارد يضر بناء العضلات؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ربما يقلل المكاسب. جمع تحليل نُشر عام 2024 ثماني دراسات، ووجد أن الغطس في الماء البارد مباشرة بعد تمارين المقاومة قد يضعف نمو العضلات، مع أن جودة الدراسات متوسطة إلى ضعيفة. [6] الموقف الحذر بسيط: إن كان هدفك الأول زيادة حجم العضلات فلا تجعل البارد عادة بعد كل حصة حديد. احتفظ به للأيام التي يكون فيها الألم عائقًا أمام حصتك التالية."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "when",
+              "heading": "متى أستعمل كل واحد خلال الأسبوع؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "بعد حصة أرجل شاقة أو مباراة: البارد، ثم وجبة ونوم مبكر.",
+                    "في يوم الراحة: الحار 10 دقائق مع مشي خفيف قبله.",
+                    "قبل التمرين: اتركهما، فالإحماء بالحركة أفضل.",
+                    "مع إصابة حديثة متورمة: تجنب الحار في أول الأيام. [4]"
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وإن كان ألمك من أول أسابيع التمرين، فستجد خطة أوضح في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "ألم العضلات بعد التمرين",
+                      "href": "/blog/muscle-soreness-after-workout"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "hygiene",
+              "heading": "كيف أعرف أن الجاكوزي نظيف؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ماء صافٍ ترى قاعه، ولا رائحة نفاذة، ولا رغوة تبقى بعد توقف النوافير. وتذكر هيئة الصحة والسلامة البريطانية أن أحواض الجاكوزي بيئة معروفة لنمو جراثيم مثل الليجيونيلا إن أُهملت صيانتها. [5] اسأل ناديك: كم مرة يُفحص الماء؟ وساعد بالاستحمام قبل النزول."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "who-avoids",
+              "heading": "من يتجنب الجاكوزي الحار أو البارد؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "مرضى القلب والضغط غير المنضبط، فالتغير المفاجئ في الحرارة يجهد القلب.",
+                    "الحامل، ومن لديه صرع، ومن يستعمل الأنسولين، ومن تتأذى أصابعه من البرد (ظاهرة رينو): استشارة الطبيب أولًا.",
+                    "من لديه ضعف إحساس في القدمين بسبب السكري.",
+                    "من لديه جرح مفتوح أو التهاب جلدي أو حمّى.",
+                    "من يشعر بدوخة بعد التمرين: اجلس واشرب أولًا."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "السلامة",
+                  "text": "لا تغطس رأسك في الماء البارد، ولا تدخل أيًّا منهما وحدك. وإن شعرت بخدر شديد أو خفقان أو ضيق نفس فاخرج فورًا."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/22336838/",
+        "title": "Cold-water immersion (cryotherapy) for preventing and treating muscle soreness after exercise — Bleakley C et al. Cochrane Database Syst Rev 2012:CD008262, doi:10.1002/14651858.CD008262.pub2",
+        "publisher": {
+          "ar": "Cochrane Database Syst Rev — PubMed",
+          "en": "Cochrane Database Syst Rev — PubMed"
+        },
+        "year": 2012,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "The majority of trials did not undertake active surveillance of pre-defined adverse events."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/39294614/",
+        "title": "The effects of hydrotherapy and cryotherapy on recovery from acute post-exercise induced muscle damage-a network meta-analysis — Chen R et al. BMC Musculoskelet Disord 25:749, doi:10.1186/s12891-024-07315-2",
+        "publisher": {
+          "ar": "BMC Musculoskelet Disord — PubMed",
+          "en": "BMC Musculoskelet Disord — PubMed"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "We found that CWT was the best for recovering biochemical markers CK, and CRYO was best for muscle soreness and neuromuscular recovery."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41032138/",
+        "title": "Effects of Post-Exercise Heat Exposure on Acute Recovery and Training-Induced Performance Adaptations: A Systematic Review — Ahokas EK et al. Sports Med Open 11:106, doi:10.1186/s40798-025-00910-0",
+        "publisher": {
+          "ar": "Sports Med Open — PubMed",
+          "en": "Sports Med Open — PubMed"
+        },
+        "year": 2025,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Based on the current evidence, it is not possible to draw definitive conclusions"
+      },
+      {
+        "url": "https://www.nhs.uk/conditions/sprains-and-strains/",
+        "title": "Sprains and strains",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "try to avoid heat (such as hot baths and heat packs)"
+      },
+      {
+        "url": "https://www.hse.gov.uk/legionnaires/spa-pools.htm",
+        "title": "Spa-pool systems",
+        "publisher": {
+          "ar": "HSE (هيئة الصحة والسلامة البريطانية)",
+          "en": "Health and Safety Executive (HSE)"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11235606/",
+        "title": "Throwing cold water on muscle growth: A systematic review with meta-analysis of the effects of postexercise cold water immersion on resistance training-induced hypertrophy — Piñero A et al. Eur J Sport Sci 24(2):177-189, doi:10.1002/ejsc.12074",
+        "publisher": {
+          "ar": "European Journal of Sport Science — PubMed Central",
+          "en": "European Journal of Sport Science — PubMed Central"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "the application of CWI immediately following bouts of RT may attenuate hypertrophic changes"
+      }
+    ]
+  }
+}

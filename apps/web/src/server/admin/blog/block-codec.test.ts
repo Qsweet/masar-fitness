@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { legacyAsArticles } from "@/test/legacy-articles";
+import { LOCALES } from "@/i18n/locales";
+import { launchAsArticles, legacyAsArticles } from "@/test/legacy-articles";
 import { blockName, sectionsToFields } from "./block-fields";
 import { applyBlockOp, fieldsToSections } from "./block-sections";
 import { segmentsToText, textToSegments } from "./segments";
@@ -26,9 +27,9 @@ describe("الفقرة بروابطها", () => {
   });
 });
 
-describe("المقالات المنقولة تعود من حقول المحرر كما هي", () => {
-  for (const article of legacyAsArticles()) {
-    for (const locale of ["ar", "en"] as const) {
+describe("المقالات المستوردة تعود من حقول المحرر كما هي", () => {
+  for (const article of [...legacyAsArticles(), ...launchAsArticles()]) {
+    for (const locale of LOCALES.filter((item) => article.translations[item] !== undefined)) {
       it(`${article.slug} [${locale}]`, () => {
         const sections = article.translations[locale]?.sections ?? [];
         const result = fieldsToSections(sectionsToFields(sections));

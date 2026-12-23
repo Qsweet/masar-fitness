@@ -1,0 +1,249 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "muscle-soreness-after-workout",
+    "topic": "recovery",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "ألم العضلات بعد التمرين للمبتدئين: كم يستمر وكيف تخففه؟",
+          "metaTitle": "ألم العضلات بعد التمرين: كم يستمر وكيف تخففه؟",
+          "description": "ألم العضلات بعد أول تمرين طبيعي ويزول خلال أيام. ما يخففه فعلًا بحسب الدراسات، وهل تتمرن وأنت متألم، ومتى يكون الألم إصابة تحتاج طبيبًا.",
+          "summary": "ألم العضلات الذي يبدأ بعد التمرين بيوم ويشتد في اليومين التاليين اسمه ألم العضلات المتأخر، ويزول وحده غالبًا خلال أيام. الحركة الخفيفة والتدليك والماء البارد تخففه، أما الإطالة فأثرها يكاد لا يُذكر. إن كان الألم حادًا في مفصل، أو صار بولك داكنًا بلون الشاي، فهذا شيء آخر يحتاج طبيبًا.",
+          "keyTakeaways": [
+            "الألم المتأخر يأتي من حركة جديدة أو جهد غير معتاد، أما ربطه بحمض اللاكتيك فتفسير قديم لا يكفي.",
+            "الحركة الخفيفة أفضل مسكن مؤقت.",
+            "لا تلغِ التمرين: خفف الوزن، أو درّب عضلات أخرى.",
+            "غياب الألم لا يعني أن التمرين لم ينفع."
+          ],
+          "sections": [
+            {
+              "id": "why",
+              "heading": "لماذا تؤلمني عضلاتي بعد التمرين بيوم؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لأنك حمّلت العضلة جهدًا لم تعتده، وخصوصًا في مرحلة إنزال الوزن. هذا النوع من الحركة يسبب إجهادًا دقيقًا في الألياف أكثر من غيره. وتذكر مراجعة علمية أن الألم شائع عند العودة بعد انقطاع أو عند تجربة نشاط جديد، وأن له ست فرضيات مطروحة، أقربها ما يجمع أكثر من سبب. [1]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "how-long",
+              "heading": "كم يستمر ألم العضلات؟",
+              "blocks": [
+                {
+                  "type": "table",
+                  "head": ["الوقت", "ما تشعر به عادة", "ما تفعله"],
+                  "rows": [
+                    ["أول 12 ساعة", "تعب عام", "اشرب، وكُل وجبة فيها بروتين، ونم مبكرًا"],
+                    ["24–48 ساعة", "ألم وتيبس عند الدرج والجلوس", "مشي خفيف، وحركة لطيفة"],
+                    ["48–72 ساعة", "يبدأ بالانحسار", "تمرين خفيف، أو عضلات أخرى"],
+                    ["بعد 5–7 أيام", "يفترض أنه انتهى", "إن بقي قويًا فراجع مختصًا"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "هذه مدد تقريبية من الخبرة العملية. يطول الألم إن بالغت في أول حصة، ولهذا ننصح بخطة خفيفة في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "أول يوم في النادي",
+                      "href": "/blog/first-day-at-the-gym-beginners"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "what-works",
+              "heading": "ما الذي يخفف الألم فعلًا؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "رتّبنا الوسائل بحسب قوة ما وجدناه في المراجعات العلمية:"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["الوسيلة", "ماذا تقول الأبحاث"],
+                  "rows": [
+                    ["التدليك", "الأقوى أثرًا في الألم والإحساس بالتعب ضمن تحليل ضم 99 دراسة [2]"],
+                    [
+                      "الماء البارد",
+                      "يخفف الألم مقارنة بالراحة، بأدلة منخفضة الجودة (17 تجربة صغيرة) [3]"
+                    ],
+                    ["الحركة الخفيفة", "تسكّن الألم أثناءها، وأثرها مؤقت [1]"],
+                    [
+                      "الإطالة",
+                      "خفضته نقطة واحدة تقريبًا على مقياس من 100، أي أنه فرق لا تشعر به [4]"
+                    ]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "معنى ذلك أن أبسط خطة هي الأفضل: امشِ عشر دقائق، ودلّك العضلة برفق، ونم جيدًا. والإطالة مفيدة لأسباب أخرى كالمرونة، فلا تنتظر منها أن تزيل الألم."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "train-sore",
+              "heading": "هل أتمرن وعضلاتي تؤلمني؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "نعم إن كان الألم خفيفًا ويقل مع الإحماء، مع تخفيف الشدة. تنصح المراجعة نفسها من يتمرن يوميًا بأن يخفض شدة التمرين ومدته يومًا أو يومين بعد حصة سببت ألمًا شديدًا، لأن الألم يقلل مدى الحركة والقوة مؤقتًا. [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "جرّب حركة التمرين بلا وزن. هل يقل الألم بعد عشرة تكرارات؟",
+                    "إن قلّ، فتمرن بنصف أوزانك المعتادة.",
+                    "إن لم يقل، فدرّب عضلات أخرى أو امشِ.",
+                    "إن غيّر الألم طريقة مشيك أو حركتك، فخذ يوم راحة."
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "memberships"
+                }
+              ]
+            },
+            {
+              "id": "prevent",
+              "heading": "كيف أمنع الألم في المرة القادمة؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "ابدأ بمجموعتين لا خمس، وزد مجموعة كل أسبوع أو أسبوعين.",
+                    "لا تجمع ثلاثة تمارين جديدة في حصة واحدة.",
+                    "احذر الإنزال البطيء جدًا والقفز في أول أسبوعين.",
+                    "لا تغب عشرة أيام ثم تعد إلى أوزانك القديمة نفسها."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "سيخف الألم وحده بعد عدة حصص، لأن العضلة تتكيف مع الحركة المكررة. وهذا التكيف علامة تقدم."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "no-pain",
+              "heading": "لا أشعر بألم بعد التمرين، فهل تمريني ضعيف؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا. الألم يدل على أن الحركة جديدة عليك أكثر مما يدل على جودة تمرينك. المؤشر الأصدق هو سجلك: هل زادت أوزانك أو تكراراتك عن الشهر الماضي؟"
+                    }
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "متى يكون الألم إنذارًا؟",
+                  "text": "راجع الطبيب إن كان الألم حادًا ومفاجئًا أثناء التمرين، أو مع تورم أو كدمة، أو إن لم تستطع تحميل وزنك على الطرف المصاب [5]. واذهب إلى الطوارئ فورًا إن ظهرت واحدة من هذه: بول داكن بلون الشاي، أو ضعف أو تورم شديد في العضلة، أو ألم أشد بكثير مما تتوقعه. فقد يكون انحلالًا عضليًا يهدد الكلى."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/12617692/",
+        "title": "Delayed onset muscle soreness: treatment strategies and performance factors — Cheung K et al. Sports Med 33:145-64, doi:10.2165/00007256-200333020-00005",
+        "publisher": {
+          "ar": "Sports Med — PubMed",
+          "en": "Sports Med — PubMed"
+        },
+        "year": 2003,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Exercise is the most effective means of alleviating pain during DOMS, however the analgesic effect is also temporary."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29755363/",
+        "title": "An Evidence-Based Approach for Choosing Post-exercise Recovery Techniques to Reduce Markers of Muscle Damage, Soreness, Fatigue, and Inflammation: A Systematic Review With Meta-Analysis — Dupuy O et al. Front Physiol 9:403, doi:10.3389/fphys.2018.00403",
+        "publisher": {
+          "ar": "Front Physiol — PubMed",
+          "en": "Front Physiol — PubMed"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Massage seems to be the most effective method for reducing DOMS and perceived fatigue."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/22336838/",
+        "title": "Cold-water immersion (cryotherapy) for preventing and treating muscle soreness after exercise — Bleakley C et al. Cochrane Database Syst Rev 2012:CD008262, doi:10.1002/14651858.CD008262.pub2",
+        "publisher": {
+          "ar": "Cochrane Database Syst Rev — PubMed",
+          "en": "Cochrane Database Syst Rev — PubMed"
+        },
+        "year": 2012,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "There was some evidence that cold-water immersion reduces delayed onset muscle soreness after exercise compared with passive interventions involving rest or no intervention."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/21735398/",
+        "title": "Stretching to prevent or reduce muscle soreness after exercise — Herbert RD et al. Cochrane Database Syst Rev, CD004577, doi:10.1002/14651858.CD004577.pub3",
+        "publisher": {
+          "ar": "Cochrane Database Syst Rev — PubMed",
+          "en": "Cochrane Database Syst Rev — PubMed"
+        },
+        "year": 2011,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Post-exercise stretching reduced soreness at one day after exercise by, on average, one point on a 100-point scale"
+      },
+      {
+        "url": "https://www.nhs.uk/conditions/sprains-and-strains/",
+        "title": "Sprains and strains",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "you cannot put any weight on it or walk more than a few steps"
+      }
+    ]
+  }
+}

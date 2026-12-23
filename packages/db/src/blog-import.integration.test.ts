@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { importLegacyArticles, legacyArticles } from "./blog-import";
+import { importableArticles, importArticles, launchArticles, legacyArticles } from "./blog-import";
 import { createDb, findAdminArticle, listPublicArticles, saveBlogVersion, type Db } from "./index";
 import { createTestClub } from "./test-support/commerce-fixtures";
 import { testDatabaseUrl } from "./test-support/commerce-orders";
@@ -9,8 +9,8 @@ import { createTestStaff } from "./test-support/staff-fixtures";
 import { blogContent } from "./test-support/blog-fixtures";
 
 /**
- * نقل المقالات الثلاث من الكود إلى القاعدة (القرار 124): مرة واحدة لكل مقال، بمعرّفاتها وتاريخها
- * الأصلي ومراجعها بترتيبها، مسودات بلا مراجع بشري، وما وُجد لا يُمس.
+ * نقل المقالات الثلاث من الكود إلى القاعدة (القرار 124) ومعها حزمة الإطلاق (القرار 150): مرة واحدة لكل
+ * مقال، بمعرّفاتها وتاريخها الأصلي ومراجعها بترتيبها، مسودات بلا مراجع بشري، وما وُجد لا يُمس.
  */
 let db: Db;
 let clubId: string;
@@ -29,15 +29,18 @@ beforeEach(async () => {
   clubId = await createTestClub(db);
 });
 
-const SLUGS = [
+const LEGACY_SLUGS = [
   "choose-gym-membership-duration-buraidah",
   "how-much-exercise-per-week-who-guidelines",
   "training-while-fasting-ramadan-guide",
 ];
+const ITEMS = importableArticles();
+const SLUGS = ITEMS.map((item) => item.slug);
+const SORTED = [...SLUGS].sort();
 
-describe("استيراد المقالات القديمة", () => {
+describe("استيراد المقالات", () => {
   it("الحمولة: المقالات الثلاث بمعرّفاتها كما كانت روابطها، بلا حقل حالة (الحالة يقررها الاستيراد)", () => {
-    expect(legacyArticles().map((item) => item.slug)).toEqual(SLUGS);
+    expect(legacyArticles().map((item) => item.slug)).toEqual(LEGACY_SLUGS);
     const raw = JSON.parse(
       readFileSync(new URL("./blog/legacy-articles.json", import.meta.url), "utf8"),
     ) as {
@@ -46,34 +49,44 @@ describe("استيراد المقالات القديمة", () => {
     expect(raw.articles.every((item) => !Object.hasOwn(item, "status"))).toBe(true);
   });
 
-  it("ينشئ الثلاث مسودات بنسخة أولى بتاريخ المسودة الأصلي ومراجعها بترتيبها", async () => {
-    const outcome = await importLegacyArticles(db, clubId);
+  it("حزمة الإطلاق: عربية، وكل مرجع بعنوان https وتاريخ اطلاع", () => {
+    const launch = launchArticles();
+    expect(launch.map((item) => Object.keys(item.doc.translations))).toEqual(
+      launch.map(() => ["ar"]),
+    );
+    for (const reference of launch.flatMap((item) => item.references)) {
+      expect(reference.url).toMatch(/^https:\/\//u);
+      expect(reference.accessedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    }
+  });
+
+  it("ينشئ كل مقال مسودة بنسخة أولى بتاريخ المسودة الأصلي ومراجعها بترتيبها", async () => {
+    const outcome = await importArticles(db, clubId);
     expect(outcome).toEqual({ created: SLUGS, skipped: [] });
     const visible = await listPublicArticles(db, clubId, "visible");
-    expect(visible.map((item) => item.slug)).toEqual(SLUGS);
+    expect(visible.map((item) => item.slug).sort()).toEqual(SORTED);
     expect(await listPublicArticles(db, clubId, "published")).toEqual([]);
-    for (const [index, item] of legacyArticles().entries()) {
-      const record = visible[index];
+    for (const item of ITEMS) {
+      const record = visible.find((candidate) => candidate.slug === item.slug);
       expect(record?.status).toBe("draft");
       expect(record?.version.seq).toBe(1);
       expect(record?.version.origin).toBe("import");
-      expect(record?.version.locales).toEqual(["ar", "en"]);
+      expect(record?.version.locales).toEqual(Object.keys(item.doc.translations));
       // منتصف ليل يوم المسودة بتوقيت الرياض
       expect(record?.version.createdAt.toISOString()).toBe(
         new Date(`${item.updatedOn}T00:00:00+03:00`).toISOString(),
       );
       expect(record?.version.doc).toEqual(item.doc);
-      expect(record?.version.references.map((reference) => reference.url)).toEqual(
-        item.references.map((reference) => reference.url),
+      const references = record?.version.references ?? [];
+      expect(references.map(({ url, excerpt }) => ({ url, excerpt }))).toEqual(
+        item.references.map(({ url, excerpt }) => ({ url, excerpt })),
       );
-      expect(record?.version.references.every((reference) => reference.verifiedAt === null)).toBe(
-        true,
-      );
+      expect(references.every((reference) => reference.verifiedAt === null)).toBe(true);
     }
   });
 
   it("التشغيل الثاني لا يغيّر شيئًا، ولا يكتب فوق مقال عُدّل", async () => {
-    await importLegacyArticles(db, clubId);
+    await importArticles(db, clubId);
     const staff = await createTestStaff(db, clubId, { role: "manager" });
     const [first] = await listPublicArticles(db, clubId, "visible");
     const before = await findAdminArticle(db, clubId, first?.id ?? "");
@@ -87,16 +100,16 @@ describe("استيراد المقالات القديمة", () => {
       content: blogContent("عُدّل بعد الاستيراد"),
       now: new Date(),
     });
-    const again = await importLegacyArticles(db, clubId);
+    const again = await importArticles(db, clubId);
     expect(again.created).toEqual([]);
-    expect([...again.skipped].sort()).toEqual(SLUGS);
+    expect([...again.skipped].sort()).toEqual(SORTED);
     expect(await db.blogArticle.count({ where: { clubId } })).toBe(SLUGS.length);
     const after = await findAdminArticle(db, clubId, first?.id ?? "");
     expect(after?.current.seq).toBe(2);
   });
 
   it("كل مقال مستورد سطر تدقيق بالفاعل system", async () => {
-    await importLegacyArticles(db, clubId);
+    await importArticles(db, clubId);
     const rows = await db.auditLog.findMany({
       where: { clubId, entityType: "blog_article" },
       select: { action: true, actor: true },
@@ -109,7 +122,7 @@ describe("استيراد المقالات القديمة", () => {
 
   it("نادٍ آخر لا يتأثر", async () => {
     const other = await createTestClub(db);
-    await importLegacyArticles(db, clubId);
+    await importArticles(db, clubId);
     expect(await db.blogArticle.count({ where: { clubId: other } })).toBe(0);
   });
 });

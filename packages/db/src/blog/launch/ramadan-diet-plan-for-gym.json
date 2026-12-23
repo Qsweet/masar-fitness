@@ -1,0 +1,297 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "ramadan-diet-plan-for-gym",
+    "topic": "nutrition",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "نظام غذائي في رمضان للمتمرنين: للتنشيف وللتضخيم",
+          "metaTitle": "نظام غذائي في رمضان للتنشيف والتضخيم مع جدول وجبات",
+          "description": "نظام غذائي في رمضان لمن يتمرن بالحديد: كيف توزع البروتين والماء بين الإفطار والسحور، وجدول وجبات للتنشيف وآخر للتضخيم، ومتى تأكل حول التمرين.",
+          "summary": "في رمضان لا يتغير احتياجك اليومي من البروتين والسعرات، ويتغير توزيعه على ساعات الليل. اقسم أكلك على ثلاث محطات: إفطار، ووجبة بعد التراويح أو بعد التمرين، وسحور، وفي كل محطة نحو ثلث احتياجك من البروتين. من ينشّف يقلل النشويات والمقليات، ومن يضخّم يزيدها حول التمرين، والاثنان يشربان الماء على دفعات طوال الليل.",
+          "keyTakeaways": [
+            "ثلاث وجبات فيها بروتين تكفي بين المغرب والفجر.",
+            "أفضل موعد لأكبر وجبة نشويات هو حول التمرين المسائي.",
+            "السحور المتأخر الغني بالبروتين والألياف وجبة لا يفوّتها الصائم المتمرن.",
+            "المحافظة على العضلات في رمضان هدف ممتاز، وليس تنازلًا."
+          ],
+          "sections": [
+            {
+              "id": "what-changes",
+              "heading": "ماذا يتغير في رمضان لمن يتمرن؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يتغير التوقيت، أما الاحتياج فيبقى كما هو. تنصح مراجعة في تغذية الرياضيين خلال رمضان بأن يستغل الصائم ساعات الليل لتعويض ما يحتاجه، وأن تُنقل الحصة التدريبية قدر الإمكان إلى وقت يسمح بالأكل والشرب حولها. [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وهل تضيع العضلات؟ تابعت دراسة صغيرة 16 رجلًا يمارسون كمال الأجسام خلال رمضان: ثمانية تمرنوا عصرًا وهم صائمون، وثمانية ليلًا بعد الأكل. لم يتغير وزن المجموعتين ولا نسبة الدهون فيهما، لكن مؤشرات في البول والدم، مثل كثافة البول واليوريا وحمض اليوريك، ارتفعت عند المجموعتين. [2] العينة صغيرة والمشاركون متمرسون، فهي إشارة مطمئنة لا دليل قاطع، وتذكير بأهمية الماء ليلًا. وللتفصيل في اختيار وقت الحصة اقرأ "
+                    },
+                    {
+                      "type": "link",
+                      "text": "دليل التمرين في رمضان",
+                      "href": "/blog/training-while-fasting-ramadan-guide"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "distribution",
+              "heading": "كيف أوزع البروتين بين الإفطار والسحور؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "احسب احتياجك أولًا: نحو 1.6 جرام لكل كيلو من وزنك في اليوم. [3] من وزنه 75 كيلو يحتاج 120 جرامًا، أي 40 جرامًا في كل محطة من ثلاث. وإن أردت معرفة ما يعنيه هذا الرقم في طبقك، فجدول الأصناف في مقال "
+                    },
+                    {
+                      "type": "link",
+                      "text": "احتياجك من البروتين",
+                      "href": "/blog/daily-protein-needs-muscle"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["المحطة", "الوقت", "ما فيها"],
+                  "rows": [
+                    [
+                      "الإفطار",
+                      "مع أذان المغرب ثم بعد الصلاة",
+                      "تمر وماء، شوربة، بروتين، سلطة، نشويات بقدر"
+                    ],
+                    ["الوجبة الثانية", "بعد التمرين أو بعد التراويح", "بروتين ونشويات وفاكهة"],
+                    [
+                      "السحور",
+                      "قبل الفجر بنصف ساعة إلى ساعة",
+                      "بروتين كالبيض والزبادي، شوفان أو خبز أسمر، ماء"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "cutting",
+              "heading": "ما النظام المناسب للتنشيف في رمضان؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "قلّل السعرات من المقليات والحلى والمشروبات المحلاة أولًا، وأبقِ البروتين كما هو. هذا مثال ليوم واحد:"
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "المغرب: 3 تمرات وماء، ثم شوربة عدس.",
+                    "بعد الصلاة: 200 جرام صدر دجاج مشوي، وصحن سلطة كبير، ونصف كوب رز.",
+                    "بعد التمرين: زبادي يوناني 300 جرام مع حبة فاكهة.",
+                    "السحور: 3 بيضات، وكوب لبن أو زبادي، وشريحتا خبز أسمر، وخيار، وكوبا ماء."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا تبالغ في العجز. تحذّر الجمعية الدولية للتغذية الرياضية من أن الحميات الشديدة قد تزيد خسارة العضلات، وتعد تمرين المقاومة والبروتين الكافي ما يقلل هذه الخسارة. [4]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "bulking",
+              "heading": "وما النظام المناسب للتضخيم؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "المشكلة في التضخيم الرمضاني هي ضيق الوقت، لا نقص الطعام. اختر أكلًا كثيف الطاقة وسهل الهضم، ووزعه:"
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "المغرب: 3 تمرات، ولبن، وشوربة.",
+                    "بعد الصلاة: 200 جرام لحم أو دجاج، وكوب ونصف رز، وسلطة بزيت زيتون.",
+                    "بعد التمرين: ساندويتش تونة أو دجاج، وموزة، وكوب حليب.",
+                    "قبل النوم أو في السحور: شوفان بالحليب وزبدة الفول السوداني، و3 بيضات."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "إن أثقلك الأكل قبل التمرين فقسم وجبة الإفطار نصفين: نصف خفيف قبله، والباقي بعده."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "memberships"
+                }
+              ]
+            },
+            {
+              "id": "water",
+              "heading": "كم أشرب من الماء ومتى؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اشرب على دفعات من المغرب إلى الفجر، ولا تؤجل كل شيء إلى السحور. الجسم يفقد خلال نهار الصيام ماء يمكن تعويضه كاملًا في الليل، والنقص الكبير يضعف الأداء البدني والذهني. [5]"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "كوبان عند الإفطار، والباقي موزع على الليل.",
+                    "قارورة ترافقك في التمرين المسائي.",
+                    "كوبان مع السحور.",
+                    "راقب لون البول في الليل: الأصفر الداكن يعني أنك تحتاج المزيد."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "خفف القهوة والشاي قرب السحور، فهما قد يفسدان نومًا قصيرًا أصلًا."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "around-workout",
+              "heading": "ماذا آكل قبل التمرين وبعده في رمضان؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "إن تمرنت بعد الإفطار بساعتين فيكفيك إفطار متوسط قبله ووجبة بعده. وإن تمرنت قبل المغرب بقليل فاجعل الحصة أخف، وإفطارك هو وجبة ما بعد التمرين. وإن تمرنت بعد التراويح فكُل شيئًا صغيرًا قبل خروجك إلى الصلاة، كموزة أو تمرات."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mistakes",
+              "heading": "ما أخطاء الأكل الشائعة للمتمرن في رمضان؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "إلغاء السحور ثم الشكوى من ضعف الحصة.",
+                    "إفطار ضخم دفعة واحدة، ثم لا بروتين حتى الفجر.",
+                    "اعتبار السمبوسة «وجبة بروتين» لأن فيها لحمًا.",
+                    "البدء بتنشيف قاسٍ في أول أسبوع من الشهر."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "قبل الصيام مع التمرين",
+                  "text": "إن كان لديك سكري أو مرض في الكلى أو القلب، أو تتناول دواء بمواعيد، فناقش الصيام والتمرين مع طبيبك قبل رمضان. وإن شعرت بدوخة شديدة أو تشوش أو رجفة وتعرّق بارد فتوقف فورًا واطلب المساعدة، ولا تكمل الصيام إن كان فيه خطر عليك. ومريض السكري يقيس سكره حالًا ويتبع خطة طبيبه للإفطار."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/22551533/",
+        "title": "Ramadan fasting and the goals of sports nutrition around exercise — Burke LM, King C. J Sports Sci 30 Suppl 1:S21–31, doi:10.1080/02640414.2012.680484",
+        "publisher": {
+          "ar": "Journal of Sports Sciences (Taylor & Francis) — PubMed",
+          "en": "Journal of Sports Sciences (Taylor & Francis) — PubMed"
+        },
+        "year": 2012,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/23617897/",
+        "title": "Effect of fed- versus fasted state resistance training during Ramadan on body composition and selected metabolic parameters in bodybuilders — Trabelsi K et al. J Int Soc Sports Nutr 10:23, doi:10.1186/1550-2783-10-23",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2013,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Hypertrophic training in a fasted or in a fed state during Ramadan does not affect body mass and body composition of bodybuilders."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28698222/",
+        "title": "A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults — Morton RW et al. Br J Sports Med 52:376-384, doi:10.1136/bjsports-2017-097608",
+        "publisher": {
+          "ar": "Br J Sports Med — PubMed",
+          "en": "Br J Sports Med — PubMed"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42867412/",
+        "title": "International Society of Sports Nutrition position stand: diets for body weight reduction — Aragon AA et al. J Int Soc Sports Nutr 23:2740266, doi:10.1080/15502783.2026.2740266",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2026,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "These aggressive diets may increase lean mass loss, although adequate protein intake and resistance training may mitigate this risk."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/22594964/",
+        "title": "Hydration and performance during Ramadan — Maughan RJ, Shirreffs SM. J Sports Sci 30 Suppl 1:S33–41, doi:10.1080/02640414.2012.688140",
+        "publisher": {
+          "ar": "Journal of Sports Sciences (Taylor & Francis) — PubMed",
+          "en": "Journal of Sports Sciences (Taylor & Francis) — PubMed"
+        },
+        "year": 2012,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      }
+    ]
+  }
+}

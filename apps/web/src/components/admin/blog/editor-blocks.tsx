@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { RECOMMENDATION_KINDS } from "@/content/blog/recommendation";
 import type { AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 import { cx } from "@/lib/cx";
@@ -85,6 +86,26 @@ function ImageFields(props: BlockProps) {
   );
 }
 
+function RecommendationFields(props: BlockProps) {
+  const f = props.text.fields;
+  return (
+    <>
+      <SelectField
+        {...bind(props.form, props.index, "text")}
+        label={f.recommendation}
+        hint={f.recommendationHint}
+        options={RECOMMENDATION_KINDS.map((kind) => ({ value: kind, label: f.targets[kind] }))}
+      />
+      <TextField
+        {...bind(props.form, props.index, "extra")}
+        label={f.recommendationPlan}
+        hint={f.recommendationPlanHint}
+        dir="ltr"
+      />
+    </>
+  );
+}
+
 /** حقول كل نوع: النص الرئيسي، ثم الحقل الثاني والثالث بحسب النوع. */
 const FIELDS: Readonly<Record<EditorKind, (props: BlockProps) => ReactNode>> = {
   heading: (props) => (
@@ -132,7 +153,7 @@ const FIELDS: Readonly<Record<EditorKind, (props: BlockProps) => ReactNode>> = {
       <Field props={props} field="text" label={props.text.fields.tableRows} rows={ROWS.long} />
     </>
   ),
-  recommendation: (props) => <p className={styles.note}>{props.text.fields.recommendation}</p>,
+  recommendation: (props) => <RecommendationFields {...props} />,
 };
 
 function BlockFields(props: BlockProps) {

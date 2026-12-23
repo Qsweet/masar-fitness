@@ -15,6 +15,8 @@ const NO_PURCHASE_LINK = false;
 interface Props {
   readonly locale: Locale;
   readonly dictionary: Dictionary;
+  /** باقة بعينها يربطها المقال؛ غائبة أو غير معروضة للبيع: الأوفر شهريًا */
+  readonly planSlug?: string | undefined;
 }
 
 /** الكتالوج الحي، أو قائمة فارغة إن تعذرت القراءة: المقال يبقى مقروءًا والعطل مسجَّل في catalog.ts. */
@@ -30,13 +32,14 @@ async function livePlans() {
 }
 
 /**
- * توصية داخل المقال مربوطة بالكتالوج (PRODUCT_SPEC §7): السعر الحي للاشتراك الأوفر شهريًا
- * محسوبًا على الخادم، ورابط للمقارنة. لا شيء يُعرض إن لم يكن اشتراك معروضًا للبيع. لا سعر مكتوب هنا.
+ * توصية داخل المقال مربوطة بالكتالوج (PRODUCT_SPEC §7): السعر الحي للباقة المحددة أو الأوفر شهريًا
+ * محسوبًا على الخادم، ورابط صفحة الباقة أو المقارنة. لا شيء يُعرض إن لم يكن اشتراك معروضًا للبيع. لا سعر مكتوب هنا.
  */
-export async function MembershipRecommendation({ locale, dictionary }: Props) {
+export async function MembershipRecommendation({ locale, dictionary, planSlug }: Props) {
   const { settings } = await getSiteContent(locale);
   const views = toPlanViews(await livePlans(), locale, NO_PURCHASE_LINK, settings["club.contact"]);
-  const plan = views.find((view) => view.isBestValue) ?? views[0];
+  const linked = views.find((view) => view.slug === planSlug);
+  const plan = linked ?? views.find((view) => view.isBestValue) ?? views[0];
   if (plan === undefined) {
     return null;
   }
@@ -52,8 +55,11 @@ export async function MembershipRecommendation({ locale, dictionary }: Props) {
       <p className={styles.detail}>{plan.durationText}</p>
       {plan.monthlyText === undefined ? null : <p className={styles.detail}>{plan.monthlyText}</p>}
       <div className={styles.action}>
-        <ButtonLink href={localizedPath(locale, ROUTES.memberships)} variant="primary">
-          {blog.recommendationAction}
+        <ButtonLink
+          href={linked?.href ?? localizedPath(locale, ROUTES.memberships)}
+          variant="primary"
+        >
+          {linked === undefined ? blog.recommendationAction : blog.recommendationPlanAction}
         </ButtonLink>
       </div>
     </aside>

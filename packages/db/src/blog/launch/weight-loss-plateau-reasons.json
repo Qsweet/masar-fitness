@@ -1,0 +1,277 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "weight-loss-plateau-reasons",
+    "topic": "nutrition",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "ثبات الوزن مع الدايت: أسبابه وماذا تفعل خطوة بخطوة",
+          "metaTitle": "ثبات الوزن مع الدايت: أسبابه وكيف تكسره خطوة بخطوة",
+          "description": "ثبت وزنك مع الدايت والرياضة؟ كيف تفرّق بين ثبات حقيقي وماء عابر، والأسباب الخمسة الأكثر شيوعًا، وخطة أسبوعين لتحريك الميزان بلا تجويع.",
+          "summary": "لا تسمِّه ثباتًا قبل ثلاثة أسابيع كاملة لا يتغير فيها متوسط وزنك ولا مقاس خصرك. السبب غالبًا سعرات زادت من غير أن تنتبه، أو جسم صار أخف ويحرق أقل. راجع تسجيل أكلك أسبوعًا، وزد خطواتك، ثم أعد حساب سعراتك على وزنك الجديد قبل أن تخفضها.",
+          "keyTakeaways": [
+            "قارن متوسط الأسبوع بالأسبوع، لا يومًا بيوم.",
+            "الجسم الأخف يحتاج سعرات أقل، فالرقم القديم انتهت صلاحيته.",
+            "الملح والنشويات والنوم القليل تحرك الميزان كيلو أو اثنين خلال أيام.",
+            "الحل يبدأ بالدقة في التسجيل، لا بحذف وجبة."
+          ],
+          "sections": [
+            {
+              "id": "is-it-real",
+              "heading": "هل هو ثبات حقيقي أم ماء؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "انظر إلى متوسط ثلاثة أسابيع وإلى مقاس الخصر معًا:"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["ما تراه", "التفسير الأقرب", "ماذا تفعل"],
+                  "rows": [
+                    ["الوزن ثابت والخصر ينقص", "تخسر دهونًا وتحتفظ بعضل وماء", "استمر"],
+                    [
+                      "الوزن ارتفع كيلو في يومين",
+                      "ماء من ملح أو نشويات أو حصة شاقة",
+                      "انتظر أسبوعًا"
+                    ],
+                    [
+                      "الوزن والخصر ثابتان ثلاثة أسابيع",
+                      "انتهى العجز في السعرات",
+                      "اتبع الخطة أدناه"
+                    ],
+                    ["الوزن يرتفع أسبوعًا بعد أسبوع", "تأكل أكثر مما تظن", "سجّل كل شيء سبعة أيام"]
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "why",
+              "heading": "لماذا يثبت الوزن أصلًا؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لأن جسمك تغيّر وخطتك لم تتغير. تصف مراجعة علمية مسارًا يكاد يمر به كل من ينقص وزنه: نزول سريع، ثم ثبات، ثم استرجاع تدريجي عند كثيرين، لأسباب بيولوجية وسلوكية وبيئية. [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "خمسة أسباب تجتمع عادة:"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "وزنك أقل، فحرقك في الراحة والحركة أقل.",
+                    "قلّت حركتك اليومية من غير أن تشعر.",
+                    "زادت لقيمات لا تسجلها: زيت، ومكسرات، وتذوق.",
+                    "عطلة نهاية الأسبوع تمحو عجز أيام العمل.",
+                    "نوم قصير يرفع شهيتك ويقلل صبرك."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "metabolism",
+              "heading": "هل «خرب» معدل الحرق عندي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا، لكنه ينخفض. قد ينخفض حرق الراحة أكثر قليلًا مما يفسره نقص الوزن وحده، ويسمى ذلك التكيف الأيضي. ويذكر موقف الجمعية الدولية للتغذية الرياضية (2026) أنه ليس حتميًا، وأنه قد يخف كثيرًا حين يستقر الوزن. [2] أنت لم تكسر شيئًا، ولا يحتاج جسمك إلى «ديتوكس» حتى يعود."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "two-weeks",
+              "heading": "ما خطة الأسبوعين لكسر الثبات؟",
+              "blocks": [
+                {
+                  "type": "table",
+                  "head": ["الأيام", "ماذا تفعل"],
+                  "rows": [
+                    [
+                      "1–7",
+                      "سجّل كل ما تأكله وتشربه، وزِن بالميزان الزيت والرز والمكسرات. لا تغيّر شيئًا آخر"
+                    ],
+                    ["1–14", "زن نفسك 3 مرات أسبوعيًا إن كان ذلك يريحك، واكتب المتوسط"],
+                    ["8", "قارن سعراتك الفعلية بما كنت تظنه"],
+                    ["8–14", "أعد حساب هدفك على وزنك الحالي، وأضف 2,000 خطوة يوميًا"],
+                    [
+                      "15",
+                      "امنح التعديل أسبوعًا أو أسبوعين. إن لم يتحرك المتوسط بعدها فاخفض 100–200 سعرة من الدهون أو النشويات، ولا تنزل عن 1,200 سعرة للمرأة أو 1,500 للرجل بلا إشراف طبي"
+                    ]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "تفاصيل المعادلة في مقال "
+                    },
+                    {
+                      "type": "link",
+                      "text": "كم سعرة تحتاج لإنقاص وزنك",
+                      "href": "/blog/calories-needed-to-lose-weight"
+                    },
+                    {
+                      "type": "text",
+                      "text": ". واستعمل وزنك اليوم، لا وزن أول يوم."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "scale",
+              "heading": "كم مرة أزن نفسي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "مرة في الأسبوع أو كل يوم، بحسب ما يريحك. وجد تحليل أن من أضافوا وزن أنفسهم بانتظام إلى برنامج سلوكي زاد نزولهم 1.7 كجم في المتوسط، ولم يظهر فرق واضح بين الوزن اليومي والأسبوعي. وكانت المتابعة مع شخص آخر عاملًا مساعدًا. [3] إن كان الرقم يفسد يومك، فاكتفِ بمرة أسبوعيًا وبمقاس الخصر."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "online"
+                }
+              ]
+            },
+            {
+              "id": "eat-less",
+              "heading": "هل أقلل الأكل أكثر؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ليس قبل أن تتأكد من التسجيل. الحميات الشديدة قد تزيد خسارة العضلات، وتمارين المقاومة والبروتين الكافي يحدّان منها. [2] في دراسة على 10 أشخاص قالوا إنهم يأكلون أقل من 1,200 سعرة ولا ينزلون، كان ما سجلوه أقل من أكلهم الفعلي بنحو 47% في المتوسط. [4] الخطأ في التقدير شائع، ولا يعني أنك تكذب."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "diet-break",
+              "heading": "هل تفيدني استراحة من الدايت؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "قد تفيد نفسيًا. أسبوع إلى أسبوعين بسعرات تحافظ على وزنك، مع التمرين نفسه، قد يخفف عنك التعب ويسهّل الالتزام. وليس معناها أسبوعًا مفتوحًا. وإن كنت في حمية منذ أكثر من ثلاثة أشهر متواصلة فهي خيار معقول."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "exercise",
+              "heading": "هل أغيّر تمريني؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "زد حركتك قبل أن تغيّر جدولك. أقرب زيادة هي الخطوات، وطريقتها في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "كم خطوة تحتاج في اليوم",
+                      "href": "/blog/how-many-steps-a-day-to-lose-weight"
+                    },
+                    {
+                      "type": "text",
+                      "text": ". وأبقِ الحديد مرتين أو ثلاثًا أسبوعيًا، بالأوزان نفسها ما استطعت، فهو ما يدفع جسمك إلى الاحتفاظ بعضلاته."
+                    }
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "متى تراجع طبيبًا؟",
+                  "text": "إن ثبت وزنك أو زاد مع تعب شديد أو برودة دائمة أو تساقط شعر أو اضطراب في الدورة، فقد يكون السبب صحيًا كالغدة الدرقية. وبعض الأدوية تزيد الوزن، فناقشها مع طبيبك ولا توقفها بنفسك. وإن زاد وزنك بسرعة مع تورم في القدمين أو ضيق نفس فراجع الطبيب فورًا."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29156185/",
+        "title": "Maintenance of Lost Weight and Long-Term Management of Obesity — Hall KD et al. Med Clin North Am 102:183-197, doi:10.1016/j.mcna.2017.08.012",
+        "publisher": {
+          "ar": "Med Clin North Am — PubMed",
+          "en": "Med Clin North Am — PubMed"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Obesity interventions typically result in early weight loss followed by a weight plateau and progressive regain."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42867412/",
+        "title": "International Society of Sports Nutrition position stand: diets for body weight reduction — Aragon AA et al. J Int Soc Sports Nutr 23:2740266, doi:10.1080/15502783.2026.2740266",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2026,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "it is not an inevitable response, and it may attenuate substantially upon attainment of weight stability"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/26293454/",
+        "title": "Is self-weighing an effective tool for weight loss: a systematic literature review and meta-analysis — Madigan CD et al. Int J Behav Nutr Phys Act 12:104, doi:10.1186/s12966-015-0267-4",
+        "publisher": {
+          "ar": "Int J Behav Nutr Phys Act — PubMed",
+          "en": "Int J Behav Nutr Phys Act — PubMed"
+        },
+        "year": 2015,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "There was no significant difference in the interventions with weekly or daily weighing."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/1454084/",
+        "title": "Discrepancy between self-reported and actual caloric intake and exercise in obese subjects — Lichtman SW et al. N Engl J Med 327:1893-8, doi:10.1056/NEJM199212313272701",
+        "publisher": {
+          "ar": "N Engl J Med — PubMed",
+          "en": "N Engl J Med — PubMed"
+        },
+        "year": 1992,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "underreported their actual food intake by an average (+/- SD) of 47 +/- 16 percent"
+      }
+    ]
+  }
+}

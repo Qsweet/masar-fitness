@@ -3,11 +3,28 @@
 import type { OnlineGender } from "@masar/domain";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { online as t } from "@/i18n/dictionaries/online-ar";
-import { landing as copy } from "@/i18n/dictionaries/online-landing-ar";
+import type { online } from "@/i18n/dictionaries/online-ar";
+import type { landing } from "@/i18n/dictionaries/online-landing-ar";
 import type { Program } from "./model";
 
+type HeroCopy = Pick<
+  typeof landing,
+  | "description"
+  | "duration"
+  | "equipment"
+  | "firstSession"
+  | "home"
+  | "seeValue"
+  | "titleAccent"
+  | "titleLead"
+  | "total"
+  | "trustStrip"
+  | "tryDay"
+> &
+  Pick<typeof online, "days" | "minute">;
+
 export interface HeroProps {
+  readonly copy: HeroCopy;
   readonly firstSession: Program["sessions"][number];
   readonly priceLabel: string;
   readonly accessDays: number;
@@ -18,11 +35,13 @@ export interface HeroProps {
 }
 
 function HeroFacts({
+  copy,
   firstTitle,
   minutes,
   priceLabel,
   accessDays,
 }: {
+  readonly copy: HeroCopy;
   readonly firstTitle: string;
   readonly minutes: number;
   readonly priceLabel: string;
@@ -37,7 +56,7 @@ function HeroFacts({
       <div>
         <dt>{copy.duration}</dt>
         <dd>
-          {minutes} {t.minute}
+          {minutes} {copy.minute}
         </dd>
       </div>
       <div>
@@ -49,7 +68,7 @@ function HeroFacts({
         <dd className="bs-hero-price">
           <span>{priceLabel}</span>
           <small>
-            {accessDays} {t.days}
+            {accessDays} {copy.days}
           </small>
         </dd>
       </div>
@@ -94,6 +113,7 @@ function GenderToggle({
 }
 
 export function LandingHero({
+  copy,
   firstSession,
   priceLabel,
   accessDays,
@@ -130,6 +150,7 @@ export function LandingHero({
         </div>
         <p className="bs-trust-strip">{copy.trustStrip}</p>
         <HeroFacts
+          copy={copy}
           firstTitle={firstSession.title}
           minutes={firstSession.minutes}
           priceLabel={priceLabel}

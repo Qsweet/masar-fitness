@@ -119,8 +119,8 @@
     padding: 0.38rem 0.2rem;
     border-radius: 16px;
     color: #94a3b8;
-    font-size: 0.68rem;
-    font-weight: 700;
+    font-size: var(--text-small);
+    font-weight: var(--weight-heading);
     text-decoration: none;
     transition:
       background 140ms ease,
@@ -163,13 +163,13 @@
   }
 
   .bs-mobile-cta-meta strong {
-    font-size: 0.86rem;
-    font-weight: 800;
+    font-size: var(--text-small);
+    font-weight: var(--weight-heading);
     color: #ffffff;
   }
 
   .bs-mobile-cta-meta span {
-    font-size: 0.72rem;
+    font-size: var(--text-small);
     color: #cbd5e1;
   }
 
@@ -180,8 +180,8 @@
     border-radius: 999px;
     background: linear-gradient(135deg, #b4f030, #96d61c);
     color: #11181c;
-    font-weight: 900;
-    font-size: 0.86rem;
+    font-weight: var(--weight-heading);
+    font-size: var(--text-small);
   }
 }
 

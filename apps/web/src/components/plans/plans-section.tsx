@@ -99,7 +99,12 @@ export function PlansSection(props: PlansSectionProps) {
           <EmptyPlans dictionary={dictionary} chatHref={chatHref} />
         ) : (
           <>
-            <PlanGrid plans={plans} labels={dictionary.plans} planLabels={dictionary.plan} />
+            <PlanGrid
+              initialSlug={initialSlug}
+              plans={plans}
+              labels={dictionary.plans}
+              planLabels={dictionary.plan}
+            />
             {showCompare && plans.length > 1 ? (
               <MoreLinks locale={locale} dictionary={dictionary} />
             ) : null}

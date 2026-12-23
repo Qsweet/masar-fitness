@@ -12,7 +12,7 @@ interface DurationSwitchProps {
 }
 
 /** المدد المكررة بين الاشتراكات المعروضة: مقاطعها تحتاج اسم الاشتراك لتتميز. */
-function repeatedTerms(plans: readonly PlanView[]): ReadonlySet<string> {
+export function repeatedTerms(plans: readonly PlanView[]): ReadonlySet<string> {
   const seen = new Set<string>();
   const repeated = new Set<string>();
   for (const plan of plans) {

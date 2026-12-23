@@ -197,6 +197,7 @@ export function useBodyScanController(params: BodyScanParams) {
       startBodyScan({ params, s, getRt, isVoiceOn, cb }, overrideDev, overrideFacing),
     stop: () => {
       stopBodyScanRuntime(getRt(), params.videoRef.current);
+      s.setLoading(false);
       s.setCameraActive(false);
     },
     captureNow: () => {

@@ -13,8 +13,8 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--muted);
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 
 .trustLogos {

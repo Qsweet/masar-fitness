@@ -5,6 +5,8 @@
 }
 
 .tabs {
+  min-width: 0;
+  margin: 0;
   display: inline-flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -16,7 +18,15 @@
   background: var(--card);
 }
 
+.sub {
+  display: block;
+}
+.tab:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
 .tab {
+  text-align: center;
   min-height: var(--target);
   padding: 0.45rem 1.35rem;
   border: 0;
@@ -36,13 +46,13 @@
   color: var(--white);
 }
 
-.tabActive {
+.tab:has(:checked) {
   background: var(--yellow);
   color: var(--on-yellow);
   box-shadow: var(--glow-sm);
 }
 
-.tabActive:hover {
+.tab:has(:checked):hover {
   color: var(--on-yellow);
 }
 

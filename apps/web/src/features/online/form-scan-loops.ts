@@ -16,11 +16,10 @@ import { createArabicVoiceDirector, type ArabicVoiceDirector } from "./body-scan
 import {
   createPoseDetector,
   drawPoseOverlay,
-  listVideoInputDevices,
-  openCameraStream,
   type PoseDetectorHandle,
   type VideoInputDevice,
 } from "./form-scan-vision";
+import { connectCamera, stopCamera, type CameraRuntime } from "./scan-camera";
 
 const TARGET_FRAME_INTERVAL_MS = 33;
 const VIDEO_READY_STATE_DATA = 2;
@@ -28,9 +27,7 @@ const MS_PER_SEC = 1000;
 const PERCENT_MAX = 100;
 const PERCENT_IN_PROGRESS_MAX = 99;
 
-export interface ScanRuntime {
-  stream: MediaStream | null;
-  detector: PoseDetectorHandle | null;
+export interface ScanRuntime extends CameraRuntime {
   voice: ArabicVoiceDirector | null;
   session: FormScanSessionState | null;
   raf: number | null;
@@ -40,6 +37,7 @@ export interface ScanRuntime {
 
 export function createScanRuntime(): ScanRuntime {
   return {
+    cameraRequest: null,
     stream: null,
     detector: null,
     voice: null,
@@ -56,10 +54,7 @@ export function stopScanRuntime(runtime: ScanRuntime, video: HTMLVideoElement | 
     runtime.raf = null;
   }
   runtime.voice?.stop();
-  runtime.stream?.getTracks().forEach((track) => {
-    track.stop();
-  });
-  runtime.stream = null;
+  stopCamera(runtime);
   if (video) {
     video.pause();
     video.srcObject = null;
@@ -203,26 +198,10 @@ export async function startCameraSession(params: {
 }): Promise<void> {
   params.runtime.voice = createArabicVoiceDirector(params.isVoiceOn, params.gender);
   params.runtime.voice.unlock();
-  // 1. افتح الكاميرا أولاً ليظهر البث الحي فوراً للمشترك
-  const stream = await openCameraStream({
-    deviceId: params.deviceId,
-    facingMode: params.facingMode,
-  });
-  params.runtime.stream = stream;
-  const found = await listVideoInputDevices();
-  params.onDevices(found, stream.getVideoTracks()[0]?.getSettings().deviceId);
-  params.video.srcObject = stream;
-  await params.video.play();
-  params.onActive();
-  params.runtime.voice.speak(cameraIntroText(params.gender), true);
-
-  // 2. حمّل محرك الرؤية البيوميكانيكي بعد استقرار الكاميرا
-  let detector: PoseDetectorHandle;
-  try {
-    detector = await ensureRuntimeDetector(params.runtime, params.setLoading);
-  } catch {
-    throw new Error("VISION_ENGINE_LOAD_FAILED");
-  }
+  const detector = await connectCamera(params.runtime, params, () =>
+    params.runtime.voice?.speak(cameraIntroText(params.gender), true),
+  );
+  if (!detector || params.runtime.detector !== detector || !params.runtime.stream) return;
   params.runtime.session = createFormScanSession({
     exerciseId: params.exerciseId,
     heightCm: params.heightCm,

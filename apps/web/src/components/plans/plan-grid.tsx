@@ -7,27 +7,30 @@ import { Price } from "@/components/ui/price";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
 import { PurchaseButton } from "./purchase-button";
+import { repeatedTerms } from "./duration-switch";
+import { MonthStrip } from "./month-strip";
 import type { PlanView } from "./plan-view";
 import styles from "./plan-grid.module.css";
 
 interface PlanGridProps {
+  readonly initialSlug: string;
   readonly plans: readonly PlanView[];
   readonly labels: Dictionary["plans"];
   readonly planLabels: Dictionary["plan"];
 }
 
 function PlanPerks({
-  freezeText,
+  plan,
   labels,
 }: {
-  readonly freezeText: string;
+  readonly plan: PlanView;
   readonly labels: Dictionary["plans"];
 }) {
   return (
-    <ul className={styles.perks}>
+    <ul className={styles.perks} data-plan={plan.slug}>
       <li className={styles.perk}>
         <Icon name="check" />
-        <span>{freezeText}</span>
+        <span>{plan.freezeText}</span>
       </li>
       <li className={styles.perk}>
         <Icon name="check" />
@@ -50,6 +53,25 @@ function installmentHint(priceNumber: string, unit: string, arabic: boolean): st
   return arabic
     ? `أو ${String(BNPL_INSTALLMENTS)} دفعات × ${String(part)} ${unit} (وفق شروط تابي/تمارا)`
     : `Or ${String(BNPL_INSTALLMENTS)} × ${String(part)} ${unit} (subject to Tabby/Tamara terms)`;
+}
+
+function PlanSummary({ plan }: { readonly plan: PlanView }) {
+  return (
+    <div className={styles.head}>
+      <h3 className={styles.tier}>{plan.tier ?? plan.name}</h3>
+      {plan.strip === undefined ? (
+        <p className={styles.term}>{plan.durationText}</p>
+      ) : (
+        <MonthStrip
+          strip={plan.strip}
+          paidText={plan.term}
+          freeText={plan.bonusText}
+          label={plan.durationText}
+        />
+      )}
+      {plan.savingsText && <p className={styles.daily}>{plan.savingsText}</p>}
+    </div>
+  );
 }
 
 function PlanTile({
@@ -76,27 +98,16 @@ function PlanTile({
       data-selected={selected ? "" : undefined}
     >
       {plan.isBestValue ? <span className={styles.badge}>{labels.bestValue}</span> : null}
-      <div className={styles.head}>
-        <h3 className={styles.tier}>{plan.tier ?? plan.name}</h3>
-        <p className={styles.term}>
-          <span>{plan.term}</span>
-          {plan.bonusText === undefined ? null : (
-            <>
-              {" "}
-              <span className={styles.bonus}>{plan.bonusText}</span>
-            </>
-          )}
-        </p>
-      </div>
-      <div className={styles.priceWrap}>
+      <PlanSummary plan={plan} />
+      <div className={styles.priceWrap} data-plan={plan.slug}>
         <p className={styles.price}>
           <Price parts={plan.price} unitClassName={styles.unit} />
         </p>
         <p className={styles.daily}>{plan.dailyText}</p>
         {splitHint === null ? null : <p className={styles.bnplHint}>{splitHint}</p>}
       </div>
-      <PlanPerks freezeText={plan.freezeText} labels={labels} />
-      <div className={styles.actions}>
+      <PlanPerks plan={plan} labels={labels} />
+      <div className={styles.actions} data-plan={plan.slug}>
         <PurchaseButton
           purchase={plan.purchase}
           className={buttonClass(selected ? "primary" : "outline", true)}
@@ -113,39 +124,37 @@ function PlanTile({
   );
 }
 
-function defaultSelectedSlug(plans: readonly PlanView[]): string {
-  const best = plans.find((plan) => plan.isBestValue);
-  return best?.slug ?? plans[0]?.slug ?? "";
-}
-
-/**
- * شبكة بطاقات العضويات المتجاورة مع تبويبات المدة التفاعلية فوقها (سنوية / نصف سنوية / ربع سنوية):
- * كل الأسعار والمدد والمزايا ديناميكية بالكامل من قاعدة البيانات.
- */
-export function PlanGrid({ plans, labels, planLabels }: PlanGridProps) {
-  const [selectedSlug, setSelectedSlug] = useState(() => defaultSelectedSlug(plans));
+/** كل بطاقة تحتفظ برابط الشراء الخاص بها حتى قبل تحميل JavaScript. */
+export function PlanGrid({ initialSlug, plans, labels, planLabels }: PlanGridProps) {
+  const [selectedSlug, setSelectedSlug] = useState(initialSlug);
+  const repeated = repeatedTerms(plans);
   return (
     <div className={styles.wrap}>
       {plans.length > 1 ? (
-        <div className={styles.tabs} role="tablist" aria-label={labels.optionsLabel}>
-          {plans.map((plan) => {
-            const active = plan.slug === selectedSlug;
-            return (
-              <button
-                key={plan.slug}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={cx(styles.tab, active && styles.tabActive)}
-                onClick={() => {
+        <fieldset className={styles.tabs}>
+          <legend className="sr-only">{labels.optionsLabel}</legend>
+          {plans.map((plan) => (
+            <label key={plan.slug} className={styles.tab}>
+              <input
+                type="radio"
+                name="plan"
+                className="sr-only"
+                value={plan.slug}
+                checked={plan.slug === selectedSlug}
+                onChange={() => {
                   setSelectedSlug(plan.slug);
                 }}
-              >
+              />
+              <span>
                 {plan.term}
-              </button>
-            );
-          })}
-        </div>
+                {plan.bonusText && <span className="sr-only"> {plan.bonusText}</span>}
+              </span>
+              {repeated.has(plan.term) && (
+                <span className={styles.sub}>{plan.tier ?? plan.name}</span>
+              )}
+            </label>
+          ))}
+        </fieldset>
       ) : null}
       <div className={styles.grid}>
         {plans.map((plan) => (

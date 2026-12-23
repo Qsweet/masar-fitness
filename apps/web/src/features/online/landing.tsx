@@ -3,8 +3,7 @@
 import type { OnlineGender } from "@masar/domain";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { landing as copy } from "@/i18n/dictionaries/online-landing-ar";
+import { useState } from "react";
 import { buildOfferHref } from "./landing-options";
 import { cx } from "@/lib/cx";
 import type { YallaCmsConfig } from "@/server/online/cms";
@@ -23,11 +22,9 @@ import {
   type LandingGoalId,
 } from "./landing-v6-sections";
 import styles from "./landing-v6.module.css";
-import type { Program } from "./model";
 
 export interface ProgramLandingProps extends LandingOfferProps {
-  firstSession: Program["sessions"][number];
-  heroImage: ReactNode;
+  questionsTitle: string;
   initialGender?: OnlineGender;
   catalogTiers: readonly LandingTierOffer[];
   cms: YallaCmsConfig;
@@ -41,15 +38,6 @@ function persistGenderCookie(gender: OnlineGender) {
     document.cookie = `masar_online_gender=${gender}; Path=/; Max-Age=${String(GENDER_COOKIE_MAX_AGE)}; SameSite=Lax`;
   }
 }
-
-export const landingPhoto = {
-  src: "/online/yalla-start-lime-holo-hero.jpg",
-  alt: "تحليل القوام والتمارين بالذكاء الاصطناعي في يلا ستارت",
-  width: 1280,
-  height: 720,
-  loading: "eager",
-  fetchPriority: "high",
-} as const;
 
 function HeroVisualPanel({
   isF,
@@ -156,13 +144,19 @@ function HeroSection({
   );
 }
 
-function Questions({ faqs }: { readonly faqs: YallaCmsConfig["faqs"] }) {
+function Questions({
+  title,
+  faqs,
+}: {
+  readonly title: string;
+  readonly faqs: YallaCmsConfig["faqs"];
+}) {
   const items = faqs.slice(0, MAX_PUBLIC_FAQS);
   return (
     <section aria-labelledby="bs-faq-title">
       <div className={styles.sectionHead}>
         <h2 id="bs-faq-title" className={styles.sectionTitle}>
-          {copy.questions}
+          {title}
         </h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
       </div>
@@ -236,7 +230,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
         cmsPricing={props.cms.pricing}
       />
       <Vision2030TrustStrip />
-      <Questions faqs={props.cms.faqs} />
+      <Questions title={props.questionsTitle} faqs={props.cms.faqs} />
       <BottomDarkCtaBanner offerHref={personalizedHref} isF={isF} bottomCta={props.cms.bottomCta} />
       <MobileStickyCta priceLabel={props.priceLabel} href={personalizedHref} isF={isF} />
     </div>

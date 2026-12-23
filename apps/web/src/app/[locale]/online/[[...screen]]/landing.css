@@ -89,7 +89,7 @@
   border: 1px solid rgb(28 229 166 / 38%);
   border-radius: 2rem;
   padding: 0.38rem 0.85rem;
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   font-weight: var(--weight-strong);
   margin: 0;
 }
@@ -111,8 +111,8 @@
   background: transparent;
   color: #cbd5e1;
   font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   cursor: pointer;
   transition:
     background 180ms ease,
@@ -121,7 +121,7 @@
 .bs-gender-toggle button.bs-gender-active {
   background: #1ce5a6;
   color: #09090b;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
 }
 .bs[data-gender="female"] .bs-hero {
   border-color: rgb(232 168 124 / 36%);
@@ -212,9 +212,9 @@
 }
 .bs .bs-trust-strip {
   margin: 0.85rem 0 0;
-  font-size: 0.82rem;
+  font-size: var(--text-small);
   color: #94a3b8;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .bs .bs-text-link {
   text-decoration: underline;
@@ -232,7 +232,7 @@
 }
 .bs-hero-facts dt {
   color: #94a3b8;
-  font-size: 0.8rem;
+  font-size: var(--text-small);
 }
 .bs-hero-facts dd {
   margin: 0;
@@ -248,7 +248,7 @@
 }
 .bs-hero-price small {
   color: var(--mo-accent-hover);
-  font-size: 0.84rem;
+  font-size: var(--text-small);
   border-inline-start: 1px solid var(--mo-control);
   padding-inline-start: 0.5rem;
 }

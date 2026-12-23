@@ -9,7 +9,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
   position: relative;
-  font-size: clamp(0.78rem, 1.12vw, 1rem);
+  font-size: clamp(var(--text-small), 1.12vw, 1rem);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -123,7 +123,7 @@
 .chatHeader div span,
 .bubbleTime {
   display: block;
-  font-size: 0.78em;
+  font-size: max(var(--text-small), 0.78em);
   color: #565d63;
 }
 .topUtilityBar {
@@ -139,8 +139,8 @@
   box-shadow: 0 3px 0 #9dd824;
 }
 .countdownLabel {
-  font-size: 0.9em;
-  font-weight: 600;
+  font-size: max(var(--text-small), 0.9em);
+  font-weight: var(--weight-strong);
 }
 .timerBoxes {
   gap: 0.42em;
@@ -159,7 +159,7 @@
   font-variant-numeric: tabular-nums;
 }
 .timerUnit span {
-  font-size: 0.72em;
+  font-size: max(var(--text-small), 0.72em);
 }
 .dashboard .renewBtn,
 .dashboard .primaryLimeCta,
@@ -167,7 +167,7 @@
   background: linear-gradient(160deg, #cdff4c, #9eef00);
   border: 0;
   color: #111;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   border-radius: 3em;
   justify-content: center;
   min-height: 2.85em;
@@ -202,10 +202,10 @@
 }
 .greetTitle {
   font-size: 1.85em;
-  font-weight: 900;
+  font-weight: var(--weight-heading);
 }
 .greetSub {
-  font-size: 0.95em;
+  font-size: max(var(--text-small), 0.95em);
   margin-top: 0.35em;
 }
 .avatarBadge {
@@ -229,7 +229,7 @@
   font-size: 1.45em;
 }
 .goalWeek {
-  font-size: 0.84em;
+  font-size: max(var(--text-small), 0.84em);
   background: #10121466;
   padding: 0.35em 1em;
   border-radius: 3em;
@@ -258,7 +258,7 @@
 .ringLabel {
   display: grid;
   text-align: center;
-  font-size: 0.8em;
+  font-size: max(var(--text-small), 0.8em);
 }
 .ringLabel strong {
   font: bold 2.35em Arial;
@@ -316,7 +316,7 @@
 }
 .cardTitle {
   font-size: 1.12em;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.45;
 }
 .cardTitle svg,
@@ -331,14 +331,14 @@
   background: #f5f6f6;
   border-radius: 2em;
   padding: 0.45em 0.9em;
-  font-size: 0.82em;
+  font-size: max(var(--text-small), 0.82em);
   white-space: nowrap;
   color: #27292a;
 }
 .softLinkBtn {
   margin-top: auto;
   text-align: center;
-  font-weight: 650;
+  font-weight: var(--weight-heading);
   border: 1px solid #eee;
   white-space: normal;
 }
@@ -357,8 +357,8 @@
   gap: 0.42em;
   list-style: none;
   align-content: center;
-  font-size: 0.88em;
-  font-weight: 550;
+  font-size: max(var(--text-small), 0.88em);
+  font-weight: var(--weight-strong);
 }
 .phaseList li {
   display: flex;
@@ -415,7 +415,7 @@
 .miniTriGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  font-size: 0.72em;
+  font-size: max(var(--text-small), 0.72em);
   text-align: center;
   gap: 0.3em;
   margin-block: auto;
@@ -433,7 +433,7 @@
 }
 .measureRow,
 .macroRow {
-  font-size: 0.89em;
+  font-size: max(var(--text-small), 0.89em);
   padding: 0.6em 0.45em;
   background: #f8f9fa;
   border-radius: 0.7em;
@@ -447,7 +447,7 @@
 }
 .statEditLink {
   color: #425915;
-  font-size: 0.79em;
+  font-size: max(var(--text-small), 0.79em);
 }
 .milestoneTrack {
   display: flex;
@@ -462,7 +462,7 @@
   flex: 1;
   justify-items: center;
   gap: 0.5em;
-  font-size: 0.75em;
+  font-size: max(var(--text-small), 0.75em);
   position: relative;
   isolation: isolate;
 }
@@ -518,7 +518,7 @@
   border-radius: 1em;
   padding: 0.8em;
   background: white;
-  font-size: 0.9em;
+  font-size: max(var(--text-small), 0.9em);
   width: 92%;
   box-shadow: var(--shadow);
 }
@@ -557,7 +557,7 @@
   bottom: 0.5em;
   background: #000a;
   color: white;
-  font-size: 0.78em;
+  font-size: max(var(--text-small), 0.78em);
   padding: 0.2em 0.7em;
   border-radius: 1em;
 }
@@ -796,11 +796,11 @@
     border-radius: 3em;
     border: 1px solid #fff6;
     padding: 0.3em 0.9em;
-    font-size: 0.87em;
+    font-size: max(var(--text-small), 0.87em);
   }
   .wideCopy strong {
     font-size: clamp(2.2rem, 3.55vw, 3.75rem);
-    font-weight: 900;
+    font-weight: var(--weight-heading);
     line-height: 1.17;
   }
   .wideCopy em {
@@ -828,7 +828,7 @@
     gap: 0.2em;
   }
   .statCell span {
-    font-size: 0.85em;
+    font-size: max(var(--text-small), 0.85em);
   }
   .statCell strong {
     font-size: 1.25em;
@@ -921,7 +921,7 @@
     grid-area: 1/8/2/13;
   }
   .measurements .measureRow {
-    font-size: 0.94em;
+    font-size: max(var(--text-small), 0.94em);
   }
 
   .journeyRow > .whiteCard:first-child,
@@ -956,7 +956,7 @@
     padding: 0.85em;
     background: #f8faf9;
     border-radius: 1em;
-    font-weight: 700;
+    font-weight: var(--weight-heading);
   }
   .coachCard > a svg {
     width: 2.4em;
@@ -1037,7 +1037,7 @@
     border-radius: 50%;
     width: 1.65em;
     height: 1.65em;
-    font-size: 0.78em;
+    font-size: max(var(--text-small), 0.78em);
     margin-inline-end: 0.5em;
   }
 
@@ -1067,7 +1067,7 @@
 @media (max-width: 64rem) {
   .dashboard {
     --gap: clamp(0.48rem, 1.62vw, 1.02rem);
-    font-size: clamp(0.77rem, 2.05vw, 1.1rem);
+    font-size: clamp(var(--text-small), 2.05vw, 1.1rem);
   }
   .identity {
     display: flex;
@@ -1138,7 +1138,7 @@
     font-size: 1.18em;
   }
   .term > span {
-    font-size: 0.78em;
+    font-size: max(var(--text-small), 0.78em);
     color: #deff91;
     border: 1px solid #bdff3599;
     border-radius: 2em;
@@ -1190,13 +1190,13 @@
     right: 1.6em;
     bottom: 1.15em;
     color: white;
-    font-size: 0.85em;
+    font-size: max(var(--text-small), 0.85em);
   }
-  .term progress {
+  .dashboard .term progress {
     position: absolute;
     bottom: 1.25em;
     right: calc(1.5em + 7em);
-    width: calc(39% - 8.5em);
+    width: max(0px, calc(39% - 8.5em));
     height: 0.48em;
   }
   .countdownCapsule {
@@ -1204,10 +1204,10 @@
     background: none;
     box-shadow: none;
     gap: 0.4em;
-    padding: 0 0 1.8em;
+    padding: 0 0 2.6em;
   }
   .countdownLabel {
-    font-size: 0.82em;
+    font-size: max(var(--text-small), 0.82em);
     color: #e9eaeb;
   }
   .timerBoxes {
@@ -1226,12 +1226,13 @@
   .dashboard .renewBtn {
     position: absolute;
     bottom: 0.5em;
-    left: 41%;
-    width: 20%;
+    left: 51%;
+    transform: translateX(-50%);
+    width: max-content;
     padding: 0;
     background: transparent;
     color: #d1ff67;
-    font-size: 0.73em;
+    font-size: max(var(--text-small), 0.73em);
     white-space: nowrap;
   }
   .quickTileGrid {
@@ -1250,7 +1251,7 @@
     height: 2.2em;
   }
   .quickTile strong {
-    font-weight: 800;
+    font-weight: var(--weight-heading);
     font-size: 1.04em;
   }
   .quickTileDark {
@@ -1329,7 +1330,7 @@
     min-height: 7em;
   }
   .phaseList {
-    font-size: 0.77em;
+    font-size: max(var(--text-small), 0.77em);
   }
   .dashboard .primaryLimeCta {
     min-height: 2.55em;
@@ -1342,7 +1343,7 @@
     font-size: 1.02em;
   }
   .statEditLink {
-    font-size: 0.75em;
+    font-size: max(var(--text-small), 0.75em);
   }
 }
 @media (max-width: 33rem) {
@@ -1362,38 +1363,48 @@
   .topUtilityBar {
     min-height: 11.8em;
     margin-top: 1em;
-    padding: 0.75em 0.8em 0.75em 57%;
+    padding: 0.75em 0.6em 0.75em 54%;
   }
   .term > strong {
     font-size: 1em;
   }
   .termRing {
-    left: 46%;
+    left: 43%;
     width: 20%;
   }
   .term > span,
   .countdownLabel {
-    font-size: 0.74em;
+    font-size: max(var(--text-small), 0.74em);
   }
-  .term progress {
-    width: calc(43% - 7.15em);
-    right: 7em;
-    bottom: 1.15em;
+  .dashboard .term progress {
+    width: 40%;
+    right: 1em;
+    bottom: 0.65em;
   }
   .term small {
     right: 1em;
+  }
+  .timerBoxes {
+    gap: 0.15em;
+  }
+  .timerUnit {
+    padding-inline: 0;
+  }
+  .timerUnit span {
+    white-space: nowrap;
   }
   .timerUnit strong {
     font-size: 1.22em;
   }
   .dashboard .renewBtn {
-    left: 36%;
-    width: 20%;
+    left: 40%;
     bottom: 0.6em;
-    font-size: clamp(0.53rem, 2.4vw, 0.72rem);
+    font-size: var(--text-small);
     background: #232629dd;
   }
   .quickTile {
+    flex-direction: column;
+    text-align: center;
     padding: 0.65em 0.2em;
     justify-content: center;
     gap: 0.4em;
@@ -1408,7 +1419,7 @@
     height: 1.65em;
   }
   .quickTile div span {
-    font-size: 0.72em;
+    font-size: max(var(--text-small), 0.72em);
   }
   .program .cardHead,
   .journeyRow .cardHead {
@@ -1434,7 +1445,7 @@
     min-height: 7.5em;
   }
   .dashboard .primaryLimeCta {
-    font-size: 0.94em;
+    font-size: max(var(--text-small), 0.94em);
     padding: 0.35em 0.1em;
   }
   .progressCard .trendBox {
@@ -1446,11 +1457,11 @@
     width: 100%;
   }
   .miniTriGrid {
-    font-size: 0.65em;
+    font-size: max(var(--text-small), 0.65em);
     gap: 0.1em;
   }
   .milestoneNode {
-    font-size: clamp(0.53rem, 2.34vw, 0.71rem);
+    font-size: var(--text-small);
   }
   .journeyRow .cardHead {
     align-items: start;
@@ -1462,22 +1473,22 @@
     align-content: start;
   }
   .quickTile strong {
-    font-size: clamp(0.66rem, 2.8vw, 0.8rem);
+    font-size: var(--text-small);
   }
 
   .measureRow {
-    font-size: 0.76em;
+    font-size: max(var(--text-small), 0.76em);
     gap: 0.15em;
   }
   .statEditLink {
-    font-size: 0.8em;
+    font-size: max(var(--text-small), 0.8em);
   }
   .softLinkBtn {
-    font-size: 0.78em;
+    font-size: max(var(--text-small), 0.78em);
     padding: 0.25em;
   }
   .pillarCard {
-    font-size: 0.9em;
+    font-size: max(var(--text-small), 0.9em);
     padding: 0.6em;
   }
   .chatInput {
@@ -1510,7 +1521,7 @@
   color: var(--grass);
 }
 .dashboard .firstMeasurement p {
-  font-size: 0.82em;
+  font-size: max(var(--text-small), 0.82em);
   max-width: 24em;
   color: #434c51;
 }

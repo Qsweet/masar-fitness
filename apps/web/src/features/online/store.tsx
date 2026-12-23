@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { landing } from "@/i18n/dictionaries/online-landing-ar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { online as t } from "@/i18n/dictionaries/online-ar";
@@ -12,7 +12,7 @@ import {
   type OnlinePresetQuery,
 } from "@/server/online/gender";
 import { Card, moneyLabel } from "./frame";
-import { ProgramLanding, landingPhoto } from "./landing";
+import { ProgramLanding } from "./landing";
 import { landingPriceLabels } from "./landing-price";
 import { sanitizeProgramName } from "./online-display";
 import { OfferCheckoutForm, PresetRecap } from "./store-checkout";
@@ -72,8 +72,7 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
       {...labels}
       sessions={offer.program.sessions}
       offerHref={`/online/program/${slug}`}
-      heroImage={<Image {...landingPhoto} sizes="(min-width: 54rem) 50vw, 100vw" />}
-      firstSession={firstSession}
+      questionsTitle={landing.questions}
       preview={preview}
       initialGender={initialGender}
       catalogTiers={catalogTiers}

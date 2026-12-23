@@ -266,6 +266,7 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
   };
   const stopAll = () => {
     stopScanRuntime(getRuntime(), options.videoRef.current);
+    set.setEngineLoading(false);
     set.setCameraActive(false);
     set.setAnalyzingUpload(false);
   };

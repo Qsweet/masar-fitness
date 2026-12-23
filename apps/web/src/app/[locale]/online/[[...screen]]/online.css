@@ -141,8 +141,8 @@
   border-radius: 999px;
   background: rgb(255 255 255 / 4%);
   color: var(--mo-text);
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   transition:
     border-color 150ms ease,
     background-color 150ms ease;
@@ -297,7 +297,7 @@
   text-align: center;
   font: inherit;
   font-size: 0.94rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   letter-spacing: 0;
   cursor: pointer;
   text-decoration: none;
@@ -356,7 +356,7 @@
   background: rgb(255 255 255 / 4%);
   color: var(--mo-accent-text);
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   text-decoration: none;
   transition:
     border-color 160ms ease,
@@ -757,7 +757,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.88rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--mo-muted);
 }
 .mo-stepper li[data-state="active"] {
@@ -773,8 +773,8 @@
   height: 1.55rem;
   border-radius: 999px;
   border: 1px solid var(--mo-line);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
 }
 .mo-stepper li[data-state="active"] .mo-stepper-dot,
@@ -795,8 +795,8 @@
   border-radius: 999px;
   background: rgb(255 255 255 / 4%);
   color: var(--mo-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 .mo-celebrate {
   display: flex;
@@ -818,7 +818,7 @@
   background: var(--mo-accent);
   color: var(--mo-ink);
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   box-shadow: 0 8px 24px var(--yellow-glow);
 }
 .mo-celebrate h1 {
@@ -840,7 +840,7 @@
 }
 .mo-receipt-row span {
   color: var(--mo-muted);
-  font-size: 0.8rem;
+  font-size: var(--text-small);
 }
 .mo-next-steps {
   display: grid;
@@ -894,7 +894,7 @@
   padding: 0.68rem 0.9rem;
   border-radius: 0.85rem;
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   color: var(--mo-muted);
   transition:
     background-color 140ms ease,
@@ -926,7 +926,7 @@
   display: grid;
   gap: 0.3rem;
   padding: 0;
-  font-size: 0.78rem;
+  font-size: var(--text-small);
   color: #d1d5db;
 }
 .mo-sidebar-promo-btn {
@@ -937,8 +937,8 @@
   border-radius: 0.75rem;
   background: var(--mo-accent);
   color: var(--mo-ink);
-  font-size: 0.85rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 .mo-app-content {
   min-width: 0;
@@ -995,8 +995,8 @@
 .mo-landing .bs-nav a {
   padding: 0.42rem 0.8rem;
   border-radius: 999px;
-  font-size: 0.86rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   color: #334155;
   text-decoration: none;
   transition:
@@ -1061,7 +1061,7 @@
 
 .mo-footer-col strong {
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   color: #1c2226;
 }
 
@@ -1071,7 +1071,7 @@
 }
 
 .mo-footer-col nav a {
-  font-size: 0.84rem;
+  font-size: var(--text-small);
   color: #475569;
   text-decoration: none;
 }
@@ -1083,7 +1083,7 @@
 
 .mo-footer-desc {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: var(--text-small);
   line-height: 1.65;
   color: #475569;
   max-width: 24rem;
@@ -1100,7 +1100,7 @@
 
 .mo-footer-legal {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--text-small);
   color: #64748b;
 }
 

@@ -17,8 +17,8 @@
 .kicker {
   display: block;
   color: var(--mo-accent-text);
-  font-size: 0.84rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   margin-bottom: 0.25rem;
 }
 
@@ -26,7 +26,7 @@
   margin: 0;
   color: var(--mo-text);
   font-size: clamp(1.75rem, 3.8vw, 2.5rem);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
   letter-spacing: 0;
 }
@@ -58,14 +58,14 @@
 
 .kpiLabel {
   color: var(--mo-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .kpiVal {
   color: var(--mo-text);
   font-size: 1.28rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: 1.38;
   letter-spacing: 0;
@@ -73,7 +73,7 @@
 
 .kpiSub {
   color: var(--mo-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .mainSplit {
@@ -117,7 +117,7 @@
   margin: 0;
   color: var(--mo-text);
   font-size: 1.18rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.42;
   letter-spacing: 0;
 }
@@ -125,7 +125,7 @@
 .wrap .panelSub {
   margin: 0.2rem 0 0;
   color: var(--mo-muted);
-  font-size: 0.84rem;
+  font-size: var(--text-small);
   line-height: 1.55;
 }
 
@@ -138,8 +138,8 @@
   border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 42%);
   background: var(--mo-lift);
   color: var(--mo-accent-text);
-  font-size: 0.8rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   text-decoration: none;
   transition:
     transform 160ms ease,
@@ -157,8 +157,8 @@
   background: var(--mo-lift);
   border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 38%);
   color: var(--mo-accent-text);
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .weekStrip {
@@ -174,15 +174,15 @@
   min-height: 2.35rem;
   padding: 0.2rem;
   border-radius: 0.75rem;
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   text-align: center;
 }
 
 .dayActive {
   background: linear-gradient(135deg, var(--mo-accent-hover), var(--mo-accent));
   color: var(--mo-ink);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%);
 }
 
@@ -207,15 +207,15 @@
 .nextLabel {
   display: block;
   color: var(--mo-accent-text);
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .nextTitle {
   display: block;
   color: var(--mo-text);
   font-size: 0.96rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
 }
 
@@ -236,7 +236,7 @@
   border: 1px solid rgb(255 255 255 / 12%);
   background: var(--mo-surface);
   color: var(--mo-text);
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   line-height: 1.55;
 }
 

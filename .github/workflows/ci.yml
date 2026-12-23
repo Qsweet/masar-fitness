@@ -87,8 +87,14 @@ jobs:
           restic version
 
       # أدوات PostgreSQL 16 في صورة ubuntu-latest؛ بلاها يفشل اختبار النسخ بدل أن يُتخطى صامتًا
-      - name: PostgreSQL client tools
-        run: pg_dump --version && pg_restore --version && psql --version
+      # أدوات العميل بإصدار الخادم نفسه (16، كما في deploy/compose.yml): عميل المشغّل الأحدث يكتب في النسخة
+      # إعدادات لا يعرفها خادم 16 (transaction_timeout) فيفشل pg_restore في اختبارات النسخ الاحتياطي.
+      - name: PostgreSQL client tools (same major as the server)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/16/bin/pg_dump --version
 
       - name: Apply migrations
         run: pnpm db:migrate && pnpm --filter @masar/db migrate:status

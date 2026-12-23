@@ -6,8 +6,13 @@ const previewShortcutsAllowed = vi.fn(() => false);
 vi.mock("@/server/preview-mode", () => ({ previewShortcutsAllowed }));
 const cookieValue = vi.fn((): string | undefined => undefined);
 let host = "club.example";
+const VOUCHER_KEY = new Uint8Array([1]);
 vi.mock("@/server/env", () => ({
-  getEnv: () => ({ SITE_URL: "https://club.example", YALLA_START_DOMAIN: "yalla.example" }),
+  getEnv: () => ({
+    SITE_URL: "https://club.example",
+    YALLA_START_DOMAIN: "yalla.example",
+    ADMIN_SECRET_KEY: VOUCHER_KEY,
+  }),
 }));
 vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers({ host })),
@@ -27,8 +32,6 @@ vi.mock("@/server/db", () => ({
 const readCustomerSession = vi.fn((): Promise<unknown> => Promise.resolve(null));
 const claimPartnerOffer = vi.fn();
 vi.mock("@masar/db", () => ({ readCustomerSession, claimPartnerOffer }));
-const VOUCHER_KEY = new Uint8Array([1]);
-vi.mock("@/server/env", () => ({ getEnv: () => ({ ADMIN_SECRET_KEY: VOUCHER_KEY }) }));
 const loadMemberEligibilityFlags = vi.fn();
 vi.mock("./eligibility", () => ({ loadMemberEligibilityFlags }));
 

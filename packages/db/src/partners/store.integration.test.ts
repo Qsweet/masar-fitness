@@ -103,6 +103,9 @@ function claimAll(offerId: string) {
   );
 }
 
+/** حقول المطالبة الثابتة في هذا الملف. */
+const claim = (offerId: string) => ({ offerId, periodKey: PERIOD, voucherKey: VOUCHER_KEY });
+
 describe("السقف الكلي لعرض الشريك تحت التزامن", () => {
   it("20 مطالبة متوازية بسقف 3 تصدر 3 بالضبط والباقي مرفوض بسبب السقف", async () => {
     const offerId = await createOffer("qr_voucher", CAP);
@@ -171,15 +174,12 @@ describe("السقف الكلي لعرض الشريك تحت التزامن", ()
   it("شريك موقوف وعرضه مفعّل: لا كود جديد، ومن أخذ استفادته يسترجعها (EA-020)", async () => {
     const offerId = await createOffer("shared_code", null);
     const [first = "", second = ""] = customerIds;
-    await claimPartnerOffer(db, { offerId, customerId: first, periodKey: PERIOD });
+    await claimPartnerOffer(db, { ...claim(offerId), customerId: first });
     await db.partner.update({ where: { id: partnerId }, data: { active: false } });
     try {
-      const refused = await claimPartnerOffer(db, {
-        ...{ offerId, periodKey: PERIOD },
-        customerId: second,
-      });
+      const refused = await claimPartnerOffer(db, { ...claim(offerId), customerId: second });
       expect(refused.ok ? null : refused.error.reason).toBe("partner_offer.unavailable");
-      const replay = await claimPartnerOffer(db, { offerId, customerId: first, periodKey: PERIOD });
+      const replay = await claimPartnerOffer(db, { ...claim(offerId), customerId: first });
       expect(replay.ok && replay.value.replayed).toBe(true);
     } finally {
       await db.partner.update({ where: { id: partnerId }, data: { active: true } });

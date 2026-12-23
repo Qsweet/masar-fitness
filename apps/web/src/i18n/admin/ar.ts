@@ -10,6 +10,7 @@ import { integrationsAr, integrationsErrorsAr, integrationsNoticesAr } from "./i
 import { shellAr } from "./shell-ar";
 import { settingsAr, settingsErrorsAr } from "./settings-ar";
 import { sliderAr } from "./slider-ar";
+import { onlineAr, onlineErrorsAr, onlineNoticesAr } from "./online-ar";
 import { overviewAr } from "./overview-ar";
 import { partnersAr, partnersErrorsAr, partnersNoticesAr } from "./partners-ar";
 import { salesAr, salesErrorsAr, salesNoticesAr } from "./sales-ar";
@@ -34,7 +35,7 @@ export const adminAr = {
     blogGeneration: blogReviewAr.generation.title,
     online: "لوحة يلا ستارت",
     onlinePrograms: "برامج يلا ستارت",
-    onlineCases: "تذاكر المدرب",
+    onlineCases: onlineAr.cases.title,
     onlineEnrollments: "مشتركو يلا ستارت",
     partners: partnersAr.title,
     staff: "الموظفون",
@@ -110,6 +111,7 @@ export const adminAr = {
     ...integrationsErrorsAr,
     ...blogErrorsAr,
     ...partnersErrorsAr,
+    ...onlineErrorsAr,
   },
   notices: {
     password_changed: "غُيّرت كلمة المرور، وأُلغيت جلساتك الأخرى.",
@@ -126,6 +128,7 @@ export const adminAr = {
     ...integrationsNoticesAr,
     ...blogNoticesAr,
     ...partnersNoticesAr,
+    ...onlineNoticesAr,
   },
   login: {
     title: "دخول الموظفين",
@@ -174,6 +177,7 @@ export const adminAr = {
     nextHint: "12 حرفًا على الأقل. جملة من عدة كلمات أسهل حفظًا وأصعب تخمينًا.",
     confirmation: "أعد كتابة الكلمة الجديدة",
   },
+  online: onlineAr,
   overview: overviewAr,
   partners: partnersAr,
   sales: salesAr,

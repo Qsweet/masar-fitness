@@ -353,3 +353,12 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - `EmpirePulseSnapshot`: `walletFloat` و`walletBonus` و`partnerSales` من نوع `Money`، و`expiringMemberships14d` انقسم إلى `expiringClub` و`expiringOnline`.
 - لا ترحيل ولا تغيير في `packages/db`.
 - مفتوح: أربعة اختبارات e2e للوحة تفشل على الفرع الأساس (صفحة مرفوضة تعيد 200 لا 404). التفصيل في `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+
+## لوحة التحكم: صفحات يلا ستارت (Claude، 2026-12-23)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- `/admin/online` و`enrollments` و`cases` و`scans` على عدّة اللوحة وقاموس `i18n/admin/online-ar.ts`، ومكوّناتها في `components/admin/online`.
+- `replySupportCaseAction` و`saveCoachScanReviewAction` انتقلا من `actions/online.ts` إلى `actions/online-support.ts` بتوقيع `AdminFormState`. الصلاحيات والتشفير وسجل التدقيق كما هي. اسم المدرب صار مطلوبًا بلا قيمة ثابتة بديلة.
+- نموذج الرد والتوجيه يظهر لمن يملك `catalog.write` وحده.
+- لم يُمَس: `features/online`، صفحتا البرامج ومحرر المحتوى، `packages/db`.

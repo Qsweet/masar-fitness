@@ -1,105 +1,78 @@
+import { hasPermission } from "@masar/domain";
 import type { Metadata } from "next";
-import { ButtonLink, PageHeader } from "@/components/admin/ui/kit";
+import Link from "next/link";
+import styles from "@/components/admin/online/online.module.css";
+import { Card, PageHeader } from "@/components/admin/ui/kit";
+import { Stat, StatGrid } from "@/components/admin/ui/stats";
 import { ADMIN_ROUTES } from "@/config/admin";
+import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { formatNumber } from "@/i18n/format";
 import { requireStaff } from "@/server/admin/guard";
 import { readAdminOnlineOverview } from "@/server/admin/online/queries";
-import styles from "./online-admin.module.css";
 
-export const metadata: Metadata = { title: "لوحة يلا ستارت الرقمي" };
+type Text = AdminDictionary["online"]["home"];
+type SectionKey = keyof Text["sections"];
 
-function OnlineQuickCards() {
-  return (
-    <div className={styles.kpiGrid}>
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>محرر صفحة يلا ستارت (Full Dynamic CMS)</h2>
-        <p className={styles.meta}>
-          تحكّم كامل بنصوص، صور، مزايا الباقات الـ 3، الأسئلة الشائعة، وإعدادات SEO/GEO لنطاق
-          yallastart.co لحظياً.
-        </p>
-        <ButtonLink href={ADMIN_ROUTES.onlineContent} variant="primary">
-          فتح المحرر الديناميكي
-        </ButtonLink>
-      </div>
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>برامج يلا ستارت والبيوميكانيك</h2>
-        <p className={styles.meta}>
-          تعديل الجلسات، الوجبات، العضلات المستهدفة، وأهداف الماء والبروتين لكل برنامج.
-        </p>
-        <ButtonLink href={ADMIN_ROUTES.onlinePrograms} variant="secondary">
-          فتح محرر البرامج
-        </ButtonLink>
-      </div>
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>صندوق تذاكر المدرب</h2>
-        <p className={styles.meta}>
-          قراءة أسئلة المشتركين الواردة من التطبيق والرد عليها مباشرة مع سجل تدقيق كامل.
-        </p>
-        <ButtonLink href={ADMIN_ROUTES.onlineCases} variant="secondary">
-          فتح التذاكر
-        </ButtonLink>
-      </div>
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>مراجعة مسوحات القوام والأداء</h2>
-        <p className={styles.meta}>
-          مراجعة لقطات تقييم الجسم (33 نقطة) وتحليل التمارين 3D وإرسال توجيه المدرب المعتمد مباشرة
-          لحساب المشترك.
-        </p>
-        <ButtonLink href={ADMIN_ROUTES.onlineScans} variant="secondary">
-          فتح لوحة المسوحات
-        </ButtonLink>
-      </div>
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>مشتركو يلا ستارت</h2>
-        <p className={styles.meta}>
-          متابعة حالة التفعيل، الاستبيان، الجلسات المكتملة، وتواريخ الانتهاء.
-        </p>
-        <ButtonLink href={ADMIN_ROUTES.onlineEnrollments} variant="secondary">
-          عرض المشتركين
-        </ButtonLink>
-      </div>
-    </div>
-  );
+/** أقسام يلا ستارت بترتيب العمل اليومي أولًا. `people` تحتاج قراءة العملاء، وغيرها مفتوح لقارئ الكتالوج. */
+const SECTIONS: readonly { key: SectionKey; href: string; people: boolean }[] = [
+  { key: "cases", href: ADMIN_ROUTES.onlineCases, people: true },
+  { key: "scans", href: ADMIN_ROUTES.onlineScans, people: true },
+  { key: "enrollments", href: ADMIN_ROUTES.onlineEnrollments, people: true },
+  { key: "programs", href: ADMIN_ROUTES.onlinePrograms, people: false },
+  { key: "content", href: ADMIN_ROUTES.onlineContent, people: false },
+];
+
+export function generateMetadata(): Metadata {
+  return { title: getAdminDictionary().online.home.title };
 }
 
-export default async function AdminOnlineOverviewPage() {
+/** لوحة يلا ستارت: أربعة أرقام بروابطها، ثم أقسامه التي يحق للموظف فتحها. */
+export default async function OnlineHomePage() {
   const { staff } = await requireStaff("catalog.read");
+  const text = getAdminDictionary().online.home;
   const overview = await readAdminOnlineOverview(staff.clubId);
-
+  const seesPeople = hasPermission(staff.role, "customers.read");
+  const people = (href: string) => (seesPeople ? href : undefined);
   return (
     <>
-      <PageHeader
-        title="منظومة يلا ستارت — Yalla Start"
-        description="إدارة المحتوى الديناميكي، البرامج التدريبية والغذائية، تذاكر المدرب، ومتابعة المشتركين لحظياً."
-      >
-        <ButtonLink href={ADMIN_ROUTES.onlineContent} variant="primary">
-          محرر المحتوى (CMS)
-        </ButtonLink>
-        <ButtonLink href={ADMIN_ROUTES.onlinePrograms} variant="secondary">
-          إدارة البرامج
-        </ButtonLink>
-      </PageHeader>
-
-      <section className={styles.kpiGrid} aria-label="مؤشرات يلا ستارت">
-        <div className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>البرامج الرقمية المنشورة</span>
-          <strong className={styles.kpiVal}>{formatNumber(overview.offersCount)}</strong>
-        </div>
-        <div className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>المشتركون المفعّلون</span>
-          <strong className={styles.kpiVal}>{formatNumber(overview.activeEnrollments)}</strong>
-        </div>
-        <div className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>تذاكر المدرب المفتوحة</span>
-          <strong className={styles.kpiVal}>{formatNumber(overview.openCases)}</strong>
-        </div>
-        <div className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>إجمالي الجولات المسجّلة</span>
-          <strong className={styles.kpiVal}>{formatNumber(overview.totalSetsLogged)}</strong>
-        </div>
-      </section>
-
-      <OnlineQuickCards />
+      <PageHeader title={text.title} description={text.lead} />
+      <StatGrid label={text.statsLabel}>
+        <Stat
+          label={text.stats.offers}
+          value={formatNumber(overview.offersCount)}
+          hint={text.stats.offersHint}
+          href={ADMIN_ROUTES.onlinePrograms}
+        />
+        <Stat
+          label={text.stats.active}
+          value={formatNumber(overview.activeEnrollments)}
+          hint={text.stats.activeHint}
+          href={people(ADMIN_ROUTES.onlineEnrollments)}
+        />
+        <Stat
+          label={text.stats.cases}
+          value={formatNumber(overview.openCases)}
+          hint={text.stats.casesHint}
+          href={people(ADMIN_ROUTES.onlineCases)}
+        />
+        <Stat
+          label={text.stats.sets}
+          value={formatNumber(overview.totalSetsLogged)}
+          hint={text.stats.setsHint}
+        />
+      </StatGrid>
+      <Card title={text.sectionsLabel} flush>
+        <ul className={styles.sections}>
+          {SECTIONS.filter((section) => seesPeople || !section.people).map((section) => (
+            <li key={section.key} className={styles.section}>
+              <Link href={section.href} prefetch={false} className={styles.sectionLink}>
+                {text.sections[section.key].title}
+              </Link>
+              <p className={styles.sectionLead}>{text.sections[section.key].lead}</p>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </>
   );
 }

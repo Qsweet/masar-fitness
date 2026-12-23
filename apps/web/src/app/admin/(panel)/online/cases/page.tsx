@@ -1,99 +1,48 @@
+import { getSalesSettings } from "@masar/db";
+import { hasPermission } from "@masar/domain";
 import type { Metadata } from "next";
-import { EmptyState, PageHeader } from "@/components/admin/ui/kit";
-import { cx } from "@/lib/cx";
-import { replySupportCaseAction } from "@/server/admin/actions/online";
+import { CaseCard } from "@/components/admin/online/case-card";
+import styles from "@/components/admin/online/online.module.css";
+import { EmptyState, Notice, PageHeader, noticeText } from "@/components/admin/ui/kit";
+import { getAdminDictionary } from "@/i18n/admin";
 import { requireStaff } from "@/server/admin/guard";
-import { listAdminSupportCases, type AdminSupportCaseRow } from "@/server/admin/online/queries";
-import styles from "../online-admin.module.css";
+import { listAdminSupportCases } from "@/server/admin/online/queries";
+import { getDb } from "@/server/db";
 
-export const metadata: Metadata = { title: "تذاكر المدرب — يلا ستارت" };
+type Query = Record<string, string | string[] | undefined>;
 
-const ISO_DATE_LEN = 10;
-
-function CaseCard({ item }: { readonly item: AdminSupportCaseRow }) {
-  const isOpen = item.status === "open";
-  return (
-    <article className={styles.card}>
-      <div className={styles.cardHead}>
-        <div>
-          <h2 className={styles.cardTitle}>{item.programNameAr}</h2>
-          <p className={styles.meta} dir="ltr">
-            {item.subscriberEmail} · {item.createdAt.toISOString().slice(0, ISO_DATE_LEN)}
-          </p>
-        </div>
-        <span className={cx(styles.badge, isOpen ? styles.badgeOpen : styles.badgeDone)}>
-          {isOpen ? "بانتظار رد المدرب" : item.status === "answered" ? "تم الرد" : "مغلقة"}
-        </span>
-      </div>
-
-      <p>{item.question}</p>
-
-      <form action={replySupportCaseAction} className={styles.stack}>
-        <input type="hidden" name="caseId" value={item.id} />
-        <label className={styles.field}>
-          <span>رد المدرب (يظهر فوراً في شاشة المشترك)</span>
-          <textarea
-            name="answer"
-            rows={3}
-            defaultValue={item.answer ?? ""}
-            className={styles.textarea}
-            placeholder="اكتب توجيهك الرياضي أو الغذائي بوضوح..."
-            required
-          />
-        </label>
-        <div className={styles.actionsRow}>
-          <select
-            name="status"
-            defaultValue={item.status === "closed" ? "closed" : "answered"}
-            className={styles.select}
-            aria-label="حالة التذكرة"
-          >
-            <option value="answered">تم الرد (answered)</option>
-            <option value="closed">إغلاق التذكرة (closed)</option>
-          </select>
-          <button type="submit" className={styles.submitBtn}>
-            إرسال الرد للمشترك
-          </button>
-        </div>
-      </form>
-    </article>
-  );
+export function generateMetadata(): Metadata {
+  return { title: getAdminDictionary().online.cases.title };
 }
 
-export default async function AdminOnlineCasesPage({
-  searchParams,
-}: {
-  readonly searchParams: Promise<{ saved?: string; error?: string }>;
-}) {
+/** استفسارات مشتركي يلا ستارت للمدرب. القراءة لمن يرى العملاء، والرد لمن يعدّل الكتالوج. */
+export default async function OnlineCasesPage(props: { readonly searchParams: Promise<Query> }) {
   const { staff } = await requireStaff("customers.read");
-  const [cases, query] = await Promise.all([listAdminSupportCases(staff.clubId), searchParams]);
-
+  const dictionary = getAdminDictionary();
+  const text = dictionary.online.cases;
+  const [query, cases, club] = await Promise.all([
+    props.searchParams,
+    listAdminSupportCases(staff.clubId),
+    getSalesSettings(getDb(), staff.clubId),
+  ]);
+  const canReply = hasPermission(staff.role, "catalog.write");
   return (
     <>
-      <PageHeader
-        title="تذاكر وأسئلة المدرب"
-        description="الرد المباشر على أسئلة مشتركي يلا ستارت مع حفظ سجل التدقيق وتحديث شاشة المشترك فوراً."
-      />
-      {query.saved === "1" && (
-        <p className={styles.notice} role="status">
-          تم إرسال رد المدرب وتحديث حالة التذكرة بنجاح.
-        </p>
-      )}
-      {query.error !== undefined && (
-        <p className={styles.error} role="alert">
-          تعذّر حفظ الرد — تأكد من كتابة رد صالح.
-        </p>
-      )}
+      <PageHeader title={text.title} description={text.lead} />
+      <Notice text={noticeText(query.done, dictionary)} />
       {cases.length === 0 ? (
-        <EmptyState
-          icon="customers"
-          title="لا توجد تذاكر حالياً"
-          description="ستظهر هنا أسئلة المشتركين فور إرسالها من شاشة التغذية والمدرب."
-        />
+        <EmptyState icon="chat" title={text.empty.title} description={text.empty.lead} />
       ) : (
-        <div className={styles.stack}>
+        <div className={styles.list}>
           {cases.map((item) => (
-            <CaseCard key={item.id} item={item} />
+            <CaseCard
+              key={item.id}
+              item={item}
+              text={text}
+              errors={dictionary.errors}
+              timezone={club.timezone}
+              canReply={canReply}
+            />
           ))}
         </div>
       )}

@@ -75,7 +75,7 @@ function blogCrumbs({ nav, blog }: AdminDictionary): Record<string, string> {
 }
 
 export function crumbLabels(dictionary: AdminDictionary): Record<string, string> {
-  const { nav, staffNew, breadcrumbs, content, slider, settings, partners } = dictionary;
+  const { nav, staffNew, breadcrumbs, content, slider, settings, partners, online } = dictionary;
   const settingPages = Object.entries(settings.items).map(([id, item]): [string, string] => [
     contentSettingPath(id),
     item.title,
@@ -92,6 +92,8 @@ export function crumbLabels(dictionary: AdminDictionary): Record<string, string>
     [ADMIN_ROUTES.onlinePrograms]: nav.onlinePrograms,
     [ADMIN_ROUTES.onlineCases]: nav.onlineCases,
     [ADMIN_ROUTES.onlineEnrollments]: nav.onlineEnrollments,
+    [ADMIN_ROUTES.onlineScans]: online.scans.title,
+    [ADMIN_ROUTES.onlineContent]: online.home.sections.content.title,
     [ADMIN_ROUTES.partners]: nav.partners,
     [PARTNER_ROUTES.create]: partners.breadcrumbs.newPartner,
     [PARTNER_ROUTES.offerCreate]: partners.breadcrumbs.newOffer,

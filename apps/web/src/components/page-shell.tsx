@@ -134,10 +134,8 @@ export async function PageShell({
   };
   const showTabs = mobileAction !== null;
   const phoneBar = phoneBarOf(hasPlans, mobileAction);
-  const joinHref = hasPlans ? "#plans" : localizedPath(locale, ROUTES.memberships);
   // رابط المدونة لا يظهر ما دامت بلا مقال ظاهر بلغة الزائر (لا صفحة فارغة ولا رابط إلى 404)
   const showBlog = await hasVisibleBlog(locale);
-  const cart = await cartLink(locale);
   const showOnline = onlineLinkVisible();
   return (
     <>
@@ -146,10 +144,10 @@ export async function PageShell({
         locale={locale}
         path={path}
         alternatePath={alternatePath}
-        joinHref={joinHref}
+        joinHref={hasPlans ? "#plans" : localizedPath(locale, ROUTES.memberships)}
         showBlog={showBlog}
         showOnline={showOnline}
-        cart={cart}
+        cart={await cartLink(locale)}
         dictionary={dictionary}
       />
       <main id={MAIN_CONTENT_ID}>{children}</main>

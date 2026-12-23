@@ -1,0 +1,277 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "swimming-benefits-weight-loss",
+    "topic": "swimming",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "فوائد السباحة للجسم والوزن: ماذا تقول الدراسات وكم تحتاج؟",
+          "metaTitle": "فوائد السباحة للجسم والوزن: ماذا تقول الدراسات؟",
+          "description": "فوائد السباحة للقلب واللياقة والوزن من دراسات حديثة، وكم سعرة تحرق بحسب السرعة ووزنك، وخطة 6 أسابيع للمبتدئ، ومقارنتها بالمشي والحديد.",
+          "summary": "السباحة المنتظمة ترفع لياقة القلب والتنفس، وتخفض وزن الجسم ونسبة الدهون بقدر معتدل، وتخفف الحمل على المفاصل. شخص وزنه 80 كيلو يحرق نحو 230 سعرة في نصف ساعة من السباحة الحرة الهادئة. وهي لا تغني عن تمارين الحديد، فاجمع بينهما: حصتان من كل منهما في الأسبوع بداية جيدة.",
+          "keyTakeaways": [
+            "أوضح فائدة مثبتة للسباحة هي تحسن اللياقة القلبية التنفسية.",
+            "أثرها في الوزن معتدل، ويكبر مع ضبط الأكل.",
+            "الماء يحمل وزنك، فتتمرن من غير صدمات الجري.",
+            "المدة قبل السرعة: زد الدقائق أولًا."
+          ],
+          "sections": [
+            {
+              "id": "benefits",
+              "heading": "ما فوائد السباحة المثبتة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "أقواها اللياقة القلبية التنفسية. جمعت مراجعة منهجية 29 دراسة على سباحين غير محترفين، ووجدت أن التدرب على السباحة رفع الحد الأقصى لاستهلاك الأكسجين 6.32 مل/كجم/دقيقة في المتوسط مقارنة بعدم التدريب، عند فئات منها أطفال ومرضى ربو، و5.87 عند البالغين الأصحاء. ونقص وزن الجسم 2.90 كجم، ونسبة الدهون 1.92 نقطة، وزادت الكتلة الخالية من الدهون 1.96 كجم. [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وفي مراجعة أوسع نُشرت عام 2024 وضمت 76 دراسة لرياضات مختلفة، ارتبطت السباحة بانخفاض 24% في خطر الوفاة لأي سبب، مع تحسن في تركيب الجسم ودهون الدم. [2] الارتباط لا يثبت أن السباحة هي السبب، فالسباحون قد يختلفون عن غيرهم في أمور أخرى."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "calories",
+              "heading": "كم تحرق السباحة من السعرات؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يعتمد على وزنك وسرعتك. حسبنا التقديرات من دليل الأنشطة البدنية لعام 2024، الذي يعطي لكل نشاط قيمة بمضاعفات طاقة الراحة: [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": [
+                    "نوع السباحة",
+                    "القيمة (MET)",
+                    "30 دقيقة لوزن 70 كجم",
+                    "30 دقيقة لوزن 90 كجم"
+                  ],
+                  "rows": [
+                    ["ظهر ترفيهي", "4.8", "168 سعرة", "216 سعرة"],
+                    ["صدر ترفيهي", "5.3", "186 سعرة", "239 سعرة"],
+                    ["حرة هادئة", "5.8", "203 سعرات", "261 سعرة"],
+                    ["حرة سريعة", "9.8", "343 سعرة", "441 سعرة"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الطريقة: القيمة × وزنك × 0.5 ساعة. وهي أرقام لوقت السباحة المتصل، فاطرح وقت الوقوف عند الحافة. ومن يتوقف نصف الحصة يحرق قرابة نصف الرقم."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "weight-loss",
+              "heading": "هل السباحة تنقص الوزن والكرش؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "تساعد، بشرط ألا تأكل ما أحرقته في الساعة التالية. كثيرون يخرجون من المسبح جائعين، فجهّز وجبتك قبل أن تنزل الماء. واحسب هدفك اليومي من "
+                    },
+                    {
+                      "type": "link",
+                      "text": "دليل السعرات",
+                      "href": "/blog/calories-needed-to-lose-weight"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "والسباحة، كغيرها من التمارين، لا تنزل الدهون من موضع بعينه. ولا يوجد دليل كافٍ على أنها تصغّر محيط الخصر: في دراستين على مصابين بارتفاع الضغط زاد المحيط ولم ينقص. [1]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "vs-others",
+              "heading": "السباحة أم المشي أم الحديد؟",
+              "blocks": [
+                {
+                  "type": "table",
+                  "head": ["المقارنة", "السباحة", "المشي", "الحديد"],
+                  "rows": [
+                    ["لياقة القلب", "ممتازة", "جيدة", "محدودة"],
+                    ["الحمل على المفاصل", "منخفض", "متوسط", "بحسب التمرين"],
+                    ["بناء العضلات", "محدود", "ضعيف", "الأفضل"],
+                    ["ما تحتاجه", "مسبح ومهارة", "حذاء", "نادٍ أو معدات"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "توصي منظمة الصحة العالمية بالنشاط الهوائي وتمارين التقوية معًا، وليس بأحدهما. [4] لذلك أفضل برنامج يجمع حصتي سباحة وحصتي حديد."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "swimming"
+                }
+              ]
+            },
+            {
+              "id": "six-weeks",
+              "heading": "كيف أبدأ؟ خطة 6 أسابيع",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لمن يسبح 25 مترًا على الأقل، حصتان أو ثلاث في الأسبوع:"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "الأسبوعان 1–2: 20 دقيقة. اسبح طولًا وارتح 30–45 ثانية، وكرر.",
+                    "الأسبوعان 3–4: 25–30 دقيقة. اسبح طولين متصلين، وارتح 30 ثانية.",
+                    "الأسبوع 5: 30 دقيقة، نصفها ظهر أو صدر لتريح كتفيك.",
+                    "الأسبوع 6: 30–35 دقيقة، وفيها أربعة أطوال أسرع من المعتاد."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "إن كنت لم تصل إلى 25 مترًا بعد، فابدأ من "
+                    },
+                    {
+                      "type": "link",
+                      "text": "تعليم السباحة للكبار",
+                      "href": "/blog/learn-to-swim-for-adults"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "who-benefits",
+              "heading": "من يستفيد منها أكثر من غيره؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "من تتعبه ركبتاه أو ظهره من الجري، بعد استشارة مختص.",
+                    "من وزنه زائد ويريد جهدًا بلا صدمات.",
+                    "من يتمرن بالحديد ويحتاج كارديو لا يرهق رجليه.",
+                    "من يمل من الأجهزة ويريد هدفًا مهاريًا جديدًا."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mistakes",
+              "heading": "ما الذي يضيع فائدة السباحة؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "الوقوف الطويل عند الحافة أكثر من السباحة.",
+                    "البدء بأقصى سرعة، ثم الخروج بعد عشر دقائق.",
+                    "الاكتفاء بأسلوب واحد حتى يؤلمك الكتف.",
+                    "إهمال الماء: ستتعرق داخل المسبح أيضًا، فاشرب."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "تنبيه",
+                  "text": "لا تسبح وحدك، ولا تحبس نَفَسك لمسافات طويلة تحت الماء، فذلك قد يسبب فقدان الوعي. واستشر طبيبك أولًا إن كان لديك مرض في القلب أو صرع أو ربو غير منضبط."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29086218/",
+        "title": "Chronic Physiological Effects of Swim Training Interventions in Non-Elite Swimmers: A Systematic Review and Meta-Analysis — Lahart IM et al. Sports Med 48:337-359, doi:10.1007/s40279-017-0805-0",
+        "publisher": {
+          "ar": "Sports Med — PubMed",
+          "en": "Sports Med — PubMed"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Swimming had a significant and clinically meaningful effect on maximal oxygen uptake compared with the control in an analysis including multiple populations (mean difference 6.32 mL/kg/min"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/38658416/",
+        "title": "Health Benefits of Different Sports: a Systematic Review and Meta-Analysis of Longitudinal and Intervention Studies Including 2.6 Million Adult Participants — Oja P et al. Sports Med Open 10:46, doi:10.1186/s40798-024-00692-x",
+        "publisher": {
+          "ar": "Sports Med Open — PubMed",
+          "en": "Sports Med Open — PubMed"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "swimming reduces the risk of all-cause mortality by 24% (HR = 0.76; 95% CI: 0.63, 0.92) and improves body composition and blood lipids"
+      },
+      {
+        "url": "https://pacompendium.com/water-activities/",
+        "title": "Water Activities — 2024 Adult Compendium of Physical Activities",
+        "publisher": {
+          "ar": "Compendium of Physical Activities",
+          "en": "Compendium of Physical Activities"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "5.8 Swimming laps, freestyle, slow, recreational"
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+        "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour — Bull FC et al., Br J Sports Med 54(24):1451–1462, doi:10.1136/bjsports-2020-102955",
+        "publisher": {
+          "ar": "British Journal of Sports Medicine (BMJ) — عبر PubMed Central",
+          "en": "British Journal of Sports Medicine (BMJ) — via PubMed Central"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      }
+    ]
+  }
+}

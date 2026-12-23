@@ -17,6 +17,37 @@
   color: var(--muted);
 }
 
+/* روابط الأقسام: أهداف لمس بارتفاع 44 بكسل، تلتف على الجوال */
+.topicsNav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.topicsNav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--fg);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.topicsNav a:hover {
+  border-color: var(--yellow);
+}
+
+.topic h2 {
+  scroll-margin-top: 6rem;
+}
+
 .topic {
   padding-top: clamp(2.5rem, 5vw, 4rem);
 }
@@ -57,16 +88,23 @@
   overflow: hidden;
 }
 
-/* مقال وحيد في موضوعه: بطاقة بعرض الشبكة، صورتها بجانب نصها، حتى لا يبقى نصف الصف فارغًا */
+/* آخر مقال في عدد فردي (أو مقال وحيد): بطاقة بعرض الشبكة، صورتها بجانب نصها، حتى لا يبقى نصف الصف فارغًا */
 @media (width >= 48rem) {
-  .card:only-child {
+  .card:last-child:nth-child(odd) {
     grid-column: 1 / -1;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto;
   }
 
-  .card:only-child .body {
+  .card:last-child:nth-child(odd) .body {
     align-content: center;
+  }
+}
+
+/* على الجوال: صورة لأول مقال في القسم وحده، فلا يطول الفهرس بصور متشابهة */
+@media (width < 48rem) {
+  .card:not(:first-child) .photo {
+    display: none;
   }
 }
 

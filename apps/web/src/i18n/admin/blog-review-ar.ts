@@ -154,6 +154,8 @@ export const blogErrorsAr = {
   "blog.editor.heading_first": "يبدأ المحتوى بعنوان قسم.",
   "blog.editor.anchor_invalid": "حروف لاتينية صغيرة وأرقام بشرطات، ولا يتكرر.",
   "blog.editor.block_invalid": "الكتلة ناقصة أو فيها رابط غير صالح.",
+  "blog.editor.plan_invalid":
+    "معرّف الباقة حروف لاتينية صغيرة وأرقام بشرطات، ومع الاشتراكات وحدها. أفرغ الحقل مع بقية الوجهات.",
   "blog.editor.table_shape": "كل صف بعدد خلايا الرأس، والرأس خليتان على الأقل.",
   "blog.editor.too_many_blocks": "كتل كثيرة: الحد 150 كتلة.",
   "blog.editor.empty_section": "القسم بلا محتوى: أضف تحت العنوان كتلة واحدة على الأقل.",

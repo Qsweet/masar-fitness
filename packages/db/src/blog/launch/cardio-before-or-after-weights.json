@@ -1,0 +1,280 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "cardio-before-or-after-weights",
+    "topic": "training",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "الكارديو قبل الحديد أم بعده؟ الترتيب الصحيح بحسب هدفك",
+          "metaTitle": "الكارديو قبل الحديد أم بعده؟ الترتيب بحسب هدفك",
+          "description": "الكارديو قبل الحديد أم بعده؟ للقوة ابدأ بالحديد، ولحرق الدهون لا يهم الترتيب كثيرًا. جدول بحسب الهدف، ومدد مقترحة، وأسبوع تدريبي جاهز.",
+          "summary": "إن كان هدفك القوة أو العضلات فابدأ بالحديد ثم الكارديو. في تحليل لعشر دراسات، زادت القوة الحركية للجزء السفلي بفارق نحو 7 نقاط مئوية حين سبق الحديدُ الكارديو، ولم يختلف نمو العضلات ولا نسبة الدهون. وإن كان هدفك الجري أو تجهيز سباق فابدأ بما تتدرب له، والإحماء الخفيف قبل الاثنين لا يُحسب كارديو.",
+          "keyTakeaways": [
+            "إن كانت القوة هدفك فابدأ بالحديد.",
+            "نسبة الدهون لم تتأثر بالترتيب في الدراسات المجمعة.",
+            "5–10 دقائق إحماء قبل الحديد مطلوبة دائمًا.",
+            "فصل الاثنين في يومين حل ممتاز لمن عنده وقت."
+          ],
+          "sections": [
+            {
+              "id": "answer",
+              "heading": "ما الترتيب الأفضل: كارديو ثم حديد أم العكس؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الحديد ثم الكارديو لأغلب رواد النادي. جمع تحليل عشر دراسات استمرت خمسة أسابيع أو أكثر على بالغين أصحاء، وقارن الترتيبين في الحصة نفسها. تفوّق البدء بالحديد في القوة الحركية للجزء السفلي بفارق 6.91%، ولم يظهر فرق في نمو العضلات ولا اللياقة الهوائية ولا نسبة الدهون. [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "السبب العملي مفهوم: تدخل القرفصاء ورجلاك مرتاحتان. ويوصي موقف الكلية الأمريكية للطب الرياضي (2026) بوضع تمارين القوة في بداية الحصة. [2]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "by-goal",
+              "heading": "كيف أرتب بحسب هدفي؟",
+              "blocks": [
+                {
+                  "type": "table",
+                  "head": ["هدفك", "البداية", "بعدها"],
+                  "rows": [
+                    ["زيادة القوة", "الحديد", "كارديو خفيف 10–20 دقيقة، أو في يوم آخر"],
+                    ["بناء العضلات", "الحديد", "كارديو معتدل 15–25 دقيقة"],
+                    ["إنقاص الوزن", "الذي ستلتزم به أكثر", "الآخر"],
+                    ["سباق جري أو هايروكس", "الجري أو تمرين السباق", "القوة بحمل أقل"],
+                    ["صحة عامة", "لا فرق يُذكر", "نوّع بحسب مزاجك"]
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fat-loss",
+              "heading": "وإن كان هدفي حرق الدهون؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "رتّب كما تحب. نسبة الدهون لم تتغير باختلاف الترتيب في التحليل السابق. [1] الذي يغيّرها هو مجموع الدقائق في الأسبوع: كل 30 دقيقة أسبوعيًا من التمرين الهوائي ارتبطت بنزول 0.52 كجم عند ذوي الوزن الزائد. [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لذلك اسأل نفسك: أي ترتيب يجعلني أنهي الاثنين؟ إن كنت تهرب من الكارديو في آخر الحصة، فقدّمه أو انقله إلى يوم مستقل. ولا تلغِ الحديد من أجل الكارديو، فهو ما يحافظ على عضلاتك وأنت تنزل."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "warm-up",
+              "heading": "هل الإحماء على جهاز المشي كارديو؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا، هو إحماء. خمس إلى عشر دقائق بشدة خفيفة ترفع حرارتك ولا تتعبك. وتقترح هيئة الخدمات الصحية البريطانية روتينًا لا يقل عن ست دقائق قبل التمرين. [4]"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "5 دقائق مشي أو دراجة بشدة تسمح بالكلام.",
+                    "دقيقة لتحريك المفاصل التي ستعمل عليها.",
+                    "مجموعتان خفيفتان من أول تمرين في جدولك."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "how-much",
+              "heading": "كم دقيقة كارديو بعد الحديد؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ابدأ بـ15 دقيقة، وزد خمسًا كل أسبوعين حتى 25–30. اختر جهازًا لا يحمّل العضلات التي تعبت قبل قليل: بعد تمارين الأرجل يكون المشي الهادئ أرحم من جهاز الدرج."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وتحتاج في الأسبوع إلى 150–300 دقيقة نشاط معتدل [5]، وليس عليك أن تجمعها كلها داخل النادي. المشي بعد العشاء يُحسب، كما شرحنا في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "كم خطوة تحتاج في اليوم",
+                      "href": "/blog/how-many-steps-a-day-to-lose-weight"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "memberships"
+                }
+              ]
+            },
+            {
+              "id": "week",
+              "heading": "كيف يبدو أسبوع يجمع الاثنين؟",
+              "blocks": [
+                {
+                  "type": "table",
+                  "head": ["اليوم", "الحصة"],
+                  "rows": [
+                    ["الأحد", "حديد للجسم كله + 15 دقيقة دراجة"],
+                    ["الاثنين", "مشي سريع 30–40 دقيقة"],
+                    ["الثلاثاء", "حديد للجسم كله + 15 دقيقة تجديف"],
+                    ["الأربعاء", "سباحة 30 دقيقة أو راحة"],
+                    ["الخميس", "حديد للجسم كله + 15 دقيقة مشي على جهاز مائل"],
+                    ["الجمعة والسبت", "راحة أو مشي خفيف"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "المجموع 105–115 دقيقة كارديو إن سبحت الأربعاء، و75–85 إن ارتحت. أكمل الباقي بمشي سريع لتصل إلى 150. ولتفاصيل حصص الحديد خذ "
+                    },
+                    {
+                      "type": "link",
+                      "text": "جدول المبتدئين لثلاثة أيام",
+                      "href": "/blog/beginner-weight-training-plan-3-days"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "interference",
+              "heading": "هل الكارديو يأكل العضلات؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ليس بالجرعات المعتادة. وجد تحليل ضم 43 دراسة أن الجمع بين الكارديو والحديد لا يضعف نمو العضلات ولا القوة القصوى مقارنة بالحديد وحده، وقد يقلل القوة الانفجارية، خصوصًا في الحصة نفسها. [6] القلق منطقي أكثر عند من يجري مسافات طويلة ويأكل قليلًا ويرفع أثقالًا ثقيلة في الوقت نفسه. أما 20 دقيقة على الدراجة فلن تمسح تمرينك."
+                    }
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "تنبيه",
+                  "text": "أوقف الكارديو إن شعرت بألم في الصدر أو دوخة، واتصل بالإسعاف 997 إن لم يزل ألم الصدر خلال دقائق أو صاحبه ضيق نفس أو تعرّق. ومن لديه مرض في القلب أو ضغط غير منضبط يحدد شدته مع طبيبه أولًا."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28917030/",
+        "title": "The Role of Intra-Session Exercise Sequence in the Interference Effect: A Systematic Review with Meta-Analysis — Eddens L et al. Sports Med 48:177-188, doi:10.1007/s40279-017-0784-1",
+        "publisher": {
+          "ar": "Sports Med — PubMed",
+          "en": "Sports Med — PubMed"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "resistance-endurance exercise sequence had a positive effect for lower-body dynamic strength, in comparison to the alternate sequence (weighted mean difference, 6.91% change"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41843416/",
+        "title": "American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews — Currier BS et al. Med Sci Sports Exerc 58:851-872, doi:10.1249/MSS.0000000000003897",
+        "publisher": {
+          "ar": "Med Sci Sports Exerc — PubMed",
+          "en": "Med Sci Sports Exerc — PubMed"
+        },
+        "year": 2026,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "at the beginning of training sessions"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/39724371/",
+        "title": "Aerobic Exercise and Weight Loss in Adults: A Systematic Review and Dose-Response Meta-Analysis — Jayedi A et al. JAMA Netw Open 7:e2452185, doi:10.1001/jamanetworkopen.2024.52185",
+        "publisher": {
+          "ar": "JAMA Netw Open — PubMed",
+          "en": "JAMA Netw Open — PubMed"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Each 30 minutes per week of aerobic exercise was associated with reduced body weight by 0.52 kg"
+      },
+      {
+        "url": "https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/",
+        "title": "How to warm up before exercising",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2023,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "This warm-up routine should take at least 6 minutes."
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+        "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour — Bull FC et al., Br J Sports Med 54(24):1451–1462, doi:10.1136/bjsports-2020-102955",
+        "publisher": {
+          "ar": "British Journal of Sports Medicine (BMJ) — عبر PubMed Central",
+          "en": "British Journal of Sports Medicine (BMJ) — via PubMed Central"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/34757594/",
+        "title": "Compatibility of Concurrent Aerobic and Strength Training for Skeletal Muscle Size and Function: An Updated Systematic Review and Meta-Analysis — Schumann M et al. Sports Med 52:601-612, doi:10.1007/s40279-021-01587-7",
+        "publisher": {
+          "ar": "Sports Med — PubMed",
+          "en": "Sports Med — PubMed"
+        },
+        "year": 2022,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Concurrent aerobic and strength training does not compromise muscle hypertrophy and maximal strength development."
+      }
+    ]
+  }
+}

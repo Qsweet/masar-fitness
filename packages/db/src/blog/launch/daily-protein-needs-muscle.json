@@ -1,0 +1,289 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "daily-protein-needs-muscle",
+    "topic": "nutrition",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "كم أحتاج بروتين في اليوم لبناء العضلات؟ الرقم وجدول من الأكل السعودي",
+          "metaTitle": "كم أحتاج بروتين في اليوم لبناء العضلات؟ احسبها بوزنك",
+          "description": "كم تحتاج بروتين في اليوم لبناء العضلات؟ نحو 1.6 جرام لكل كيلو من وزنك. طريقة الحساب، وجدول أوزان، وكيف تصل إليه بالدجاج والبيض والعدس.",
+          "summary": "إن كنت تتمرن بالحديد فاستهدف نحو 1.6 جرام بروتين لكل كيلوجرام من وزنك في اليوم، أي 128 جرامًا لمن وزنه 80 كيلو. وزّعها على ثلاث وجبات أو أربع، واجعل أغلبها من الأكل العادي. الزيادة فوق ذلك لا تضيف غالبًا عضلات أكثر، والمسحوق وسيلة مريحة وليس شرطًا.",
+          "keyTakeaways": [
+            "الهدف العملي للمتمرن: 1.6 جرام لكل كيلو في اليوم.",
+            "المجموع اليومي أهم من توقيت الوجبة.",
+            "نصيب الوجبة الواحدة نحو 20–40 جرامًا، كل 3–4 ساعات.",
+            "صدر دجاج متوسط مع كوب عدس مطبوخ يعطيك قرابة نصف احتياجك."
+          ],
+          "sections": [
+            {
+              "id": "how-much",
+              "heading": "كم جرام بروتين أحتاج في اليوم؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الرقم الأوضح في الأبحاث هو 1.6 جرام لكل كيلوجرام. جمع تحليل منشور في المجلة البريطانية للطب الرياضي 49 دراسة و1,863 مشاركًا، ووجد أن زيادة البروتين تدعم القوة وحجم العضلات مع التمرين، وأن ما يتجاوز نحو 1.6 جرام لكل كيلو في اليوم لا يضيف كتلة خالية من الدهون. [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وتعطي الجمعية الدولية للتغذية الرياضية نطاقًا أوسع: 1.4–2.0 جرام لكل كيلو في اليوم لأغلب من يتمرنون. [2]"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["وزنك", "الهدف العملي (1.6 جم/كجم)", "النطاق (1.4–2.0 جم/كجم)"],
+                  "rows": [
+                    ["60 كجم", "96 جم", "84–120 جم"],
+                    ["70 كجم", "112 جم", "98–140 جم"],
+                    ["80 كجم", "128 جم", "112–160 جم"],
+                    ["90 كجم", "144 جم", "126–180 جم"],
+                    ["100 كجم", "160 جم", "140–200 جم"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "من لديه وزن زائد كبير يصل بهذا الحساب إلى رقم أعلى من حاجته. الأنسب له أن يحسب على وزن يستهدفه، أو يسأل أخصائي تغذية."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "saudi-food",
+              "heading": "كيف أصل إلى الرقم من أكلنا اليومي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "بتوزيع مصدر بروتين واضح على كل وجبة. هذه قيم من قاعدة بيانات وزارة الزراعة الأمريكية، لكل 100 جرام: [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["الصنف", "البروتين في 100 جم"],
+                  "rows": [
+                    ["صدر دجاج مشوي بلا جلد", "31 جم"],
+                    ["تونة معلبة بالماء، مصفاة", "26 جم"],
+                    ["لحم بقري مفروم قليل الدهن (نيء)", "20 جم"],
+                    ["بيض مسلوق (نحو حبتين)", "13 جم"],
+                    ["زبادي يوناني خالي الدسم", "10 جم"],
+                    ["عدس مطبوخ", "9 جم"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يوم كامل لمن وزنه 80 كيلو يبدو هكذا: زبادي يوناني 200 جرام في الفطور (20 جم)، و200 جرام صدر دجاج مع الرز في الغداء (62 جم)، و100 جرام صدر دجاج مع 200 جرام عدس في العشاء (49 جم). المجموع نحو 131 جرامًا، من غير مسحوق ومن غير حساب ما في الرز والخبز."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الوزن هنا للدجاج بعد طبخه. قطعة 200 جرام نيئة تخرج من الشواية أخف، فزن مرة أو مرتين حتى تعرف حجم حصتك بعينك."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "per-meal",
+              "heading": "هل يستفيد الجسم من أكثر من 30 جرامًا في الوجبة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "نعم. الجسم لا «يرمي» ما زاد على 30 جرامًا. خلصت مراجعة علمية إلى أن جزءًا من الزيادة يُستعمل في بناء الأنسجة، واقترحت هدفًا عمليًا: نحو 0.4 جرام لكل كيلو في الوجبة، على أربع وجبات على الأقل. [4] لمن وزنه 80 كيلو، هذا 32 جرامًا في كل وجبة."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وتوصي الجمعية الدولية للتغذية الرياضية بـ20–40 جرامًا للوجبة، موزعة كل 3–4 ساعات. [2]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "timing",
+              "heading": "هل أشرب البروتين بعد التمرين مباشرة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا تستعجل. وجد تحليل ضم 23 دراسة أن توقيت البروتين حول التمرين لم يُظهر أثرًا مستقلًا بعد ضبط العوامل الأخرى، وأن مجموع بروتين اليوم هو المؤشر الأقوى. [5] إن كانت وجبتك التالية خلال ساعتين أو ثلاث فأنت بخير."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "powder",
+              "heading": "هل مسحوق البروتين ضروري؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا. هو طعام مجفف مريح لمن يصعب عليه إكمال احتياجه من الوجبات. اسأل نفسك أولًا: كم ينقصني؟ إن كان النقص 20 جرامًا، فكوب زبادي يوناني يغطيه."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وإن اشتريت مسحوقًا فاقرأ البطاقة: كمية البروتين في الحصة، والسكر المضاف، وتسجيل المنتج لدى الهيئة العامة للغذاء والدواء."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "personalTraining"
+                }
+              ]
+            },
+            {
+              "id": "weight-loss",
+              "heading": "هل يتغير الرقم إن كنت أنزل وزني؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يبقى قريبًا أو يرتفع قليلًا. يذكر الموقف العلمي للجمعية الدولية للتغذية الرياضية (2026) عن حميات إنقاص الوزن أن تمرين المقاومة والبروتين الكافي عنصران لا غنى عنهما لتقليل خسارة العضلات أثناء العجز في السعرات. ويذكر 1.6–2.2 جرام لكل كيلو مع تمرين المقاومة، و1.9–3.2 لمن هو متمرس وقليل الدهون ويتبع عجزًا في السعرات. [6]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mistakes",
+              "heading": "ما الأخطاء الشائعة؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "حساب وزن اللحم على أنه بروتين: 100 جرام دجاج فيها 31 جرامًا، لا 100.",
+                    "تركيز البروتين كله في وجبة العشاء.",
+                    "الاعتماد على ألواح البروتين، وبعضها أقرب إلى الحلوى.",
+                    "نسيان الخضار والألياف والماء وسط مطاردة الرقم."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "من يحتاج رأي طبيبه أولًا؟",
+                  "text": "من لديه مرض في الكلى أو الكبد، أو نقرس، أو حمية طبية. هذه الأرقام للبالغين الأصحاء الذين يتمرنون."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28698222/",
+        "title": "A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults — Morton RW et al. Br J Sports Med 52:376-384, doi:10.1136/bjsports-2017-097608",
+        "publisher": {
+          "ar": "Br J Sports Med — PubMed",
+          "en": "Br J Sports Med — PubMed"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "protein intakes at amounts greater than ~1.6 g/kg/day do not further contribute RET-induced gains in FFM"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28642676/",
+        "title": "International Society of Sports Nutrition Position Stand: protein and exercise — Jäger R et al. J Int Soc Sports Nutr 14:20, doi:10.1186/s12970-017-0177-8",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2017,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://fdc.nal.usda.gov/",
+        "title": "FoodData Central (SR Legacy)",
+        "publisher": {
+          "ar": "وزارة الزراعة الأمريكية (USDA)",
+          "en": "U.S. Department of Agriculture"
+        },
+        "year": 2019,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29497353/",
+        "title": "How much protein can the body use in a single meal for muscle-building? Implications for daily protein distribution — Schoenfeld BJ et al. J Int Soc Sports Nutr 15:10, doi:10.1186/s12970-018-0215-1",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "to maximize anabolism one should consume protein at a target intake of 0.4 g/kg/meal across a minimum of four meals in order to reach a minimum of 1.6 g/kg/day"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24299050/",
+        "title": "The effect of protein timing on muscle strength and hypertrophy: a meta-analysis — Schoenfeld BJ et al. J Int Soc Sports Nutr 10:53, doi:10.1186/1550-2783-10-53",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2013,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "total protein intake was the strongest predictor of ES magnitude"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42867412/",
+        "title": "International Society of Sports Nutrition position stand: diets for body weight reduction — Aragon AA et al. J Int Soc Sports Nutr 23:2740266, doi:10.1080/15502783.2026.2740266",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2026,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Resistance training and sufficient protein intake are indispensable mitigators of lean mass loss in a sustained caloric deficit"
+      }
+    ]
+  }
+}

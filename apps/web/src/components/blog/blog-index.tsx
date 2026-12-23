@@ -2,6 +2,7 @@ import { revealProps } from "@/components/motion/reveal-props";
 import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button-link";
+import { topicPhoto } from "@/config/blog-photos";
 import { PHOTOS, type PhotoKey } from "@/config/photos";
 import { articlePath, ROUTES } from "@/config/routes";
 import { readingMinutes } from "@/content/blog/reading-time";
@@ -20,22 +21,6 @@ interface Props {
   readonly articles: readonly Listed[];
   readonly locale: Locale;
   readonly dictionary: Dictionary;
-}
-
-/**
- * صور البطاقات من صور النادي حسب الموضوع، بالتناوب داخل الموضوع الواحد حتى لا تتكرر صورة متجاورة.
- * الصورة زخرفية (alt فارغ): لا تضيف معلومة عن المقال، والعنوان بجانبها.
- */
-const TOPIC_PHOTOS: Readonly<Record<TopicId, readonly [PhotoKey, ...PhotoKey[]]>> = {
-  choosing: ["trainerPortrait", "dumbbellRacks", "legPress"],
-  training: ["functionalZone", "benchRow", "functionalSquat", "machinesTurf", "coachFloor"],
-  recovery: ["pool"],
-  nutrition: ["functionalPress"],
-};
-
-function topicPhoto(topic: TopicId, index: number): PhotoKey {
-  const photos = TOPIC_PHOTOS[topic];
-  return photos[index % photos.length] ?? photos[0];
 }
 
 function ArticleCard({
@@ -105,6 +90,27 @@ function DraftsNotice({ articles, locale, dictionary }: Props) {
   );
 }
 
+/** روابط الأقسام أعلى الفهرس: قسم واحد لا يحتاج فهرسًا. */
+function TopicsNav({
+  topics,
+  dictionary,
+}: Pick<Props, "dictionary"> & { readonly topics: readonly TopicId[] }) {
+  if (topics.length <= 1) {
+    return null;
+  }
+  return (
+    <nav aria-label={dictionary.blog.topicsNav} className={styles.topicsNav}>
+      <ul>
+        {topics.map((topic) => (
+          <li key={topic}>
+            <a href={`#topic-${topic}`}>{topicText(dictionary, topic).label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /** فهرس المدونة مجمّعًا بالموضوع بترتيب TOPIC_IDS، ولا يظهر موضوع بلا مقال. */
 export function BlogIndex({ articles, locale, dictionary }: Props) {
   const groups = TOPIC_IDS.map((topic) => ({
@@ -114,6 +120,7 @@ export function BlogIndex({ articles, locale, dictionary }: Props) {
   return (
     <div className="container">
       <DraftsNotice articles={articles} locale={locale} dictionary={dictionary} />
+      <TopicsNav topics={groups.map((group) => group.topic)} dictionary={dictionary} />
       {groups.map(({ topic, items }) => {
         const text = topicText(dictionary, topic);
         return (

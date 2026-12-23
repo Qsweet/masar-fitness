@@ -1,0 +1,264 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "eat-before-or-after-workout",
+    "topic": "nutrition",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "آكل قبل التمرين ولا بعده؟ التوقيت والكمية بأمثلة من أكلنا",
+          "metaTitle": "آكل قبل التمرين ولا بعده؟ التوقيت والكمية بأمثلة",
+          "description": "تأكل قبل التمرين أم بعده؟ جدول يوضح كم ساعة تنتظر بعد كل حجم وجبة، وأمثلة من أكلنا قبل التمرين وبعده، ومتى يهم التوقيت ومتى لا يهم.",
+          "summary": "كُل وجبة متوسطة قبل التمرين بساعتين أو ثلاث، ثم وجبة فيها بروتين خلال ساعات قليلة بعده. إن كنت تتمرن صباحًا ولا تشتهي الأكل، فلا بأس بحصة قصيرة على الريق ما دمت معتادًا عليها ولا تشعر بدوخة. مجموع بروتينك وسعراتك في اليوم أهم من الدقيقة التي تأكل فيها.",
+          "keyTakeaways": [
+            "وجبة كاملة: قبل التمرين بنحو ثلاث ساعات. وجبة خفيفة: قبله بساعة.",
+            "لا توجد «نافذة ذهبية» مدتها نصف ساعة تضيع بعدها عضلاتك.",
+            "بعد التمرين: 20–40 جرام بروتين مع نشويات وماء.",
+            "ما يناسب معدتك أهم من أي جدول."
+          ],
+          "sections": [
+            {
+              "id": "before-or-after",
+              "heading": "هل الأكل قبل التمرين أفضل أم بعده؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الاثنان معًا، بكميات مختلفة. ما قبل التمرين يعطيك طاقة لتؤدي، وما بعده يغذي التعافي. وإن اضطررت إلى اختيار واحد، فاختر ما يجعلك تتمرن وأنت مرتاح."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وعن بناء العضلات تحديدًا، وجد تحليل ضم 23 دراسة أن توقيت البروتين حول التمرين لا يُحدث فرقًا يُعتد به حين يُحسب مجموع بروتين اليوم. [1] ويذكر موقف الجمعية الدولية للتغذية الرياضية أن أثر التمرين في استجابة العضلة للبروتين يمتد 24 ساعة على الأقل. [2]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "how-long-before",
+              "heading": "كم ساعة أنتظر بعد الأكل قبل التمرين؟",
+              "blocks": [
+                {
+                  "type": "table",
+                  "head": ["ما أكلته", "انتظر تقريبًا", "مثال"],
+                  "rows": [
+                    ["وجبة كبيرة ودسمة", "3–4 ساعات", "كبسة لحم وسلطة"],
+                    ["وجبة متوسطة", "2–3 ساعات", "صدر دجاج ورز وخضار"],
+                    ["وجبة خفيفة", "60–90 دقيقة", "ساندويتش جبن أو بيض"],
+                    ["شيء صغير", "30–45 دقيقة", "موزة أو 3 تمرات"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "هذه مدد عملية تختلف من معدة لأخرى. ابدأ بها، ثم قصّر أو أطل نصف ساعة بحسب شعورك."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "what-before",
+              "heading": "ماذا آكل قبل التمرين؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اجعل أغلبه نشويات سهلة الهضم مع قليل من البروتين، وقلل الدهون والبقول، لأنها تبقى في المعدة وقتًا أطول."
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "قبل ثلاث ساعات: رز ودجاج، أو مكرونة بصلصة خفيفة.",
+                    "قبل ساعة ونصف: خبز أسمر مع بيضة أو لبنة.",
+                    "قبل نصف ساعة: موزة، أو تمر مع ماء.",
+                    "قهوة سوداء إن اعتدت عليها، وتجنبها قرب موعد نومك."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "what-after",
+              "heading": "الأكل بعد التمرين: بكم ساعة وماذا؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وجبتك العادية التالية تكفي إن كانت خلال ساعتين أو ثلاث. استهدف 20–40 جرام بروتين، وهو نطاق الوجبة الذي توصي به الجمعية الدولية للتغذية الرياضية كل 3–4 ساعات. [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["وقت تمرينك", "الوجبة التالية المناسبة"],
+                  "rows": [
+                    ["بعد الفجر", "فطور: 3 بيضات وخبز ولبن"],
+                    ["بعد الدوام", "غداء متأخر: دجاج ورز وسلطة"],
+                    ["بعد العشاء", "عشاء خفيف: تونة وخبز أسمر، أو زبادي يوناني وفاكهة"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ولمعرفة كم جرامًا تحتاج في اليوم كله، راجع "
+                    },
+                    {
+                      "type": "link",
+                      "text": "احتياجك اليومي من البروتين",
+                      "href": "/blog/daily-protein-needs-muscle"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "memberships"
+                }
+              ]
+            },
+            {
+              "id": "fasted",
+              "heading": "هل أتمرن على الريق لحرق الدهون؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يمكنك ذلك، ولا تتوقع منه ميزة كبيرة. ما ينقص الدهون هو عجز السعرات على مدى الأسابيع، لا حالة معدتك في تلك الساعة. يناسب هذا الأسلوب من يتمرن حصة قصيرة أو متوسطة الشدة بعد الفجر. واتركه إن شعرت بدوخة، أو كانت حصتك ثقيلة وطويلة."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "late",
+              "heading": "هل الأكل بعد تمرين الليل يزيد الوزن؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الذي يزيد الوزن هو مجموع اليوم. إن تمرنت العاشرة مساءً فكُل بعده وجبة خفيفة فيها بروتين، واترك المقليات والحلى التي تثقل نومك. وفي رمضان يتغير الترتيب كله، وله خطة منفصلة في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "نظام رمضان الغذائي للمتمرنين",
+                      "href": "/blog/ramadan-diet-plan-for-gym"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "water",
+              "heading": "كم أشرب حول التمرين؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اشرب كوبًا أو كوبين خلال الساعتين قبل التمرين، ورشفات أثناءه، ثم اشرب بعده على دفعات حتى يصير لون بولك أصفر فاتحًا. التعرق الكثير بعد التمرين من أسباب الجفاف المعروفة، ومن علاماته الصداع والدوخة والبول الداكن. [4]"
+                    }
+                  ]
+                },
+                {
+                  "type": "faq",
+                  "question": "أشعر بغثيان إن أكلت قبل التمرين، فماذا أفعل؟",
+                  "answer": "صغّر الوجبة وقدّمها ساعة، وقلل الدهون والحليب. وإن استمر الغثيان فاستشر طبيبًا."
+                },
+                {
+                  "type": "faq",
+                  "question": "هل مشروب الطاقة ضروري؟",
+                  "answer": "لا. الماء يكفي حصص الساعة، وكثير من هذه المشروبات سكر وكافيين."
+                },
+                {
+                  "type": "note",
+                  "title": "تنبيه",
+                  "text": "من يستعمل الأنسولين أو أدوية خافضة للسكر لا يتمرن على الريق ولا يغيّر مواعيد أكله إلا باتفاق مع طبيبه."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24299050/",
+        "title": "The effect of protein timing on muscle strength and hypertrophy: a meta-analysis — Schoenfeld BJ et al. J Int Soc Sports Nutr 10:53, doi:10.1186/1550-2783-10-53",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2013,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "no significant differences were found between treatment and control for strength or hypertrophy"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28642676/",
+        "title": "International Society of Sports Nutrition Position Stand: protein and exercise — Jäger R et al. J Int Soc Sports Nutr 14:20, doi:10.1186/s12970-017-0177-8",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2017,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "the anabolic effect of exercise is long-lasting (at least 24 h), but likely diminishes with increasing time post-exercise"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28919842/",
+        "title": "International society of sports nutrition position stand: nutrient timing — Kerksick CM et al. J Int Soc Sports Nutr 14:33, doi:10.1186/s12970-017-0189-4",
+        "publisher": {
+          "ar": "J Int Soc Sports Nutr — PubMed",
+          "en": "J Int Soc Sports Nutr — PubMed"
+        },
+        "year": 2017,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "Ingesting a 20-40 g protein dose (0.25-0.40 g/kg body mass/dose) of a high-quality source every three to 4 h"
+      },
+      {
+        "url": "https://www.nhs.uk/conditions/dehydration/",
+        "title": "Dehydration",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2026,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "sweat a lot after exercising"
+      }
+    ]
+  }
+}

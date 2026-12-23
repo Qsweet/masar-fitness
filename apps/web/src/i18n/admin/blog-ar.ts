@@ -23,10 +23,12 @@ export const blogAr = {
   liveBadge: "ظاهر في الموقع",
   origins: { manual: "يدوي", import: "منقول من الكود", pipeline: "خط التوليد" },
   topics: {
-    choosing: "اختيار الاشتراك",
+    choosing: "اختيار النادي والاشتراك",
     training: "التمرين",
+    swimming: "السباحة والمسبح",
     recovery: "الاستشفاء",
     nutrition: "التغذية",
+    online: "التدريب أونلاين (يلا ستارت)",
   },
   columns: {
     title: "العنوان",
@@ -101,7 +103,7 @@ export const blogAr = {
       image: "صورة",
       note: "تنبيه",
       table: "جدول",
-      recommendation: "توصية الاشتراك",
+      recommendation: "توصية بخدمة أو باقة",
     },
     fields: {
       heading: "العنوان (سؤال)",
@@ -121,7 +123,19 @@ export const blogAr = {
       noteText: "نص التنبيه",
       tableCaption: "عنوان الجدول (اختياري)",
       tableRows: "الصفوف: السطر الأول رأس الجدول، والخلايا يفصلها |",
-      recommendation: "توصية حية من الكتالوج بالسعر الحالي. لا نص هنا.",
+      recommendation: "الخدمة المربوطة بالمقال",
+      recommendationHint:
+        "الاسم والسعر والعرض من الكتالوج لحظة العرض. تظهر هنا وفي آخر المقال، وكتلة واحدة لكل مقال.",
+      recommendationPlan: "معرّف باقة بعينها (اختياري)",
+      recommendationPlanHint:
+        "الجزء الأخير من رابط صفحة الباقة، مع الاشتراكات وحدها. فارغ أو غير معروضة للبيع: الأوفر شهريًا.",
+      targets: {
+        memberships: "اشتراكات النادي",
+        personalTraining: "التدريب الشخصي",
+        swimming: "تعليم السباحة للكبار",
+        rehab: "تأهيل الإصابات الرياضية",
+        online: "يلا ستارت (أونلاين)",
+      },
     },
     /** {kind}: نوع الكتلة، {n}: رقمها، لقارئ الشاشة */
     blockLabel: "{kind} {n}",

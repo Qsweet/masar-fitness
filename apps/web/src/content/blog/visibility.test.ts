@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { article, draft, translation } from "@/test/blog-fixtures";
 import { readingMinutes, countWords } from "./reading-time";
 import {
+  alternatePathFor,
   articleLocales,
   articlesInLocale,
   localesWithArticles,
@@ -49,6 +50,26 @@ describe("قاعدة الظهور", () => {
     expect(related).toHaveLength(3);
     expect(related.map((a) => a.slug)).not.toContain("published");
     expect(related.map((a) => a.slug)).not.toContain("e");
+  });
+});
+
+describe("زر اللغة في صفحات المدونة", () => {
+  const arabicOnly = article({ slug: "arabic-only", translations: { ar: translation() } });
+  const bilingual = article({
+    slug: "bilingual",
+    translations: { ar: translation(), en: translation() },
+  });
+
+  it("مقال مترجم: صفحته نفسها، وغير مترجم: فهرس المدونة بتلك اللغة", () => {
+    const visible = [arabicOnly, bilingual];
+    expect(alternatePathFor("ar", visible, bilingual)).toBe("/blog/bilingual");
+    expect(alternatePathFor("ar", visible, arabicOnly)).toBe("/blog");
+    expect(alternatePathFor("ar", visible)).toBe("/blog");
+  });
+
+  it("لا مقال باللغة الأخرى أصلًا: الرئيسية، لا فهرس يرد 404", () => {
+    expect(alternatePathFor("ar", [arabicOnly], arabicOnly)).toBe("/");
+    expect(alternatePathFor("ar", [arabicOnly])).toBe("/");
   });
 });
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LOCALES } from "@/i18n/locales";
+import { RECOMMENDATION_KINDS } from "./recommendation";
 import { TOPIC_IDS } from "./topics";
 
 /** حدود الشكل. الوصف 155 حرفًا حتى لا يُقص في نتائج البحث، وعنوان البحث 70 (يُنصح بنحو 60). */
@@ -67,6 +68,17 @@ const distinct = (values: readonly string[]) => new Set(values).size === values.
 const DISTINCT_ITEMS = "list items must be distinct";
 const items = z.array(text).min(1).refine(distinct, DISTINCT_ITEMS);
 
+/** وجهة التوصية؛ الباقة المحددة معرّفها من الكتالوج، ومع الاشتراكات وحدها. */
+const recommendation = z
+  .strictObject({
+    type: z.literal("recommendation"),
+    kind: z.enum(RECOMMENDATION_KINDS),
+    plan: z.string().regex(SLUG_PATTERN, "plan: a catalogue slug").optional(),
+  })
+  .refine((block) => block.plan === undefined || block.kind === "memberships", {
+    error: "plan belongs to the memberships recommendation only",
+  });
+
 /** كتلة واحدة: يتحقق بها المحرر من كل كتلة قبل حفظ النسخة. */
 export const blockSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("paragraph"), segments: z.array(segment).min(1) }),
@@ -79,7 +91,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     rows: z.array(z.array(z.string())).min(1),
   }),
   z.strictObject({ type: z.literal("note"), title: text, text }),
-  z.strictObject({ type: z.literal("recommendation"), kind: z.literal("memberships") }),
+  recommendation,
   z.strictObject({ type: z.literal("quote"), text, cite: text.optional() }),
   z.strictObject({ type: z.literal("faq"), question: text, answer: text }),
   z.strictObject({

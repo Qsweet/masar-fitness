@@ -1,0 +1,271 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "womens-home-workout-plan",
+    "topic": "online",
+    "updatedOn": "2026-12-23",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "جدول تمارين للنساء في البيت: 3 أيام للمبتدئات بلا أجهزة",
+          "metaTitle": "جدول تمارين للنساء في البيت: 3 أيام للمبتدئات",
+          "description": "تمارين منزلية للنساء بدون أجهزة: جدول من ثلاثة أيام، مع نسخة أسهل وأصعب لكل تمرين، وإجابات عن التضخم والدورة الشهرية وبعد الولادة.",
+          "summary": "ثلاث حصص في الأسبوع، كل منها 25 دقيقة، تكفي المبتدئة لتقوى في البيت بلا أجهزة. ركزي على القرفصاء والجسر والضغط والسحب والبلانك، وزيدي الصعوبة كل أسبوع. تمارين المقاومة لا تحوّل جسمك إلى جسم لاعب كمال أجسام، وهي تزيد قوة النساء وعضلاتهن.",
+          "keyTakeaways": [
+            "ثلاثة أيام في الأسبوع بينها راحة.",
+            "زيدي التكرار أولًا، ثم الصعوبة، ثم الوزن.",
+            "لا دليل يستدعي إيقاف التمرين في أيام الدورة إن كنتِ مرتاحة.",
+            "بعد الولادة ابدئي بموافقة طبيبتك، بلا استعجال."
+          ],
+          "sections": [
+            {
+              "id": "plan",
+              "heading": "ما جدول الأيام الثلاثة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اختاري ثلاثة أيام غير متتالية. ابدئي بإحماء خمس دقائق: مشي في المكان، ورفع ركبتين، ودوائر كتف. ثم أدّي مجموعتين من كل تمرين في الأسبوعين الأولين، وثلاثًا بعدهما."
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["اليوم الأول: الجزء السفلي", "التكرارات", "نسخة أسهل", "نسخة أصعب"],
+                  "rows": [
+                    ["القرفصاء (سكوات)", "10–12", "الجلوس على كرسي والوقوف", "مع شنطة ثقيلة"],
+                    ["جسر الأرداف", "12–15", "مدى أقصر", "برجل واحدة"],
+                    ["الطعن الخلفي", "8 لكل ساق", "مع الإمساك بالجدار", "مع قارورتي ماء"],
+                    ["رفع الساق جانبًا", "12 لكل ساق", "مستلقية", "بحبل مقاومة"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "واليوم الثاني للجزء العلوي والبطن:"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["اليوم الثاني: الجزء العلوي", "التكرارات", "نسخة أسهل", "نسخة أصعب"],
+                  "rows": [
+                    ["الضغط", "6–10", "على الجدار", "على طاولة ثابتة ثم الأرض"],
+                    ["التجديف بشنطة", "10–12", "شنطة خفيفة", "شنطة أثقل ونزول أبطأ"],
+                    ["ضغط الكتف بقارورتي ماء", "10–12", "جالسة", "قارورتان أكبر"],
+                    ["البلانك", "20–40 ثانية", "على الركبتين", "رفع رجل بالتناوب"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اليوم الثالث يجمع تمرينين من كل يوم في دائرة: تمرين بعد تمرين، ثم راحة دقيقتين، ثلاث دورات."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "results",
+              "heading": "هل التمرين في البيت ينفع النساء؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "نعم. جمعت مراجعة 24 دراسة أُجريت على النساء وحدهن، فوجدت أن تمارين المقاومة تحسّن القوة بأثر كبير، وحجم العضلات بأثر متوسط. وكان عدد الحصص وعدد المجموعات مما يؤثر في مكاسب القوة. [1] المراجعة ليست خاصة بالتمرين المنزلي، والمبدأ واحد. وسرعة التقدم في البيت تعتمد على قدرتك على زيادة الصعوبة."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "bulky",
+              "heading": "هل تمارين المقاومة تضخّم جسمي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا يحدث ذلك صدفة. زيادة العضلات بطيئة وتحتاج وقتًا طويلًا وأوزانًا متدرجة وأكلًا كافيًا. الذي تلاحظه أغلب المبتدئات هو قوة أعلى وقوام مشدود."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ووجدت مراجعة قارنت الجنسين أن الرجال والنساء يتقاربون في الاستجابة النسبية لنمو العضلات وقوة الجزء السفلي، وأن النساء قد يتفوقن نسبيًا في قوة الجزء العلوي. [2] أي أن جسمك يستجيب للتمرين جيدًا، من نقطة بدايته هو."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "period",
+              "heading": "هل أتمرن أثناء الدورة الشهرية؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "نعم إن كنتِ مرتاحة. وجدت مراجعة واسعة أن الأداء قد ينخفض انخفاضًا طفيفًا جدًا في أول أيام الدورة، وأن الاختلاف كبير بين النساء، فنصحت كل امرأة بأن تبني قرارها على استجابتها هي. [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "يوم خفيف الأعراض: أكملي جدولك.",
+                    "يوم متعب: نصف المجموعات، أو مشي 20 دقيقة.",
+                    "ألم شديد أو نزيف غير معتاد: ارتاحي وراجعي طبيبتك."
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "online"
+                }
+              ]
+            },
+            {
+              "id": "after-birth",
+              "heading": "متى أبدأ بعد الولادة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "بعد موافقة طبيبتك. يختلف الموعد بين الولادة الطبيعية والقيصرية ومن امرأة لأخرى، والمشي القصير غالبًا أول ما يُسمح به. أخبري طبيبتك إن لاحظتِ تسرب بول أو ثقلًا في الحوض أو بروزًا في منتصف البطن عند الجهد، ولا تبدئي بتمارين البطن القوية قبل أن تفحصك."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "stay-consistent",
+              "heading": "كيف ألتزم مع البيت والأطفال؟",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "ثبّتي الموعد على حدث يومي: بعد خروج الأطفال إلى المدرسة، أو بعد نومهم.",
+                    "جهّزي الملابس والسجادة في الليلة السابقة.",
+                    "ضعي حدًا أدنى: عشر دقائق في الأيام المزدحمة تُحسب حصة.",
+                    "علّمي على التقويم كل حصة، ولا تتركي حصتين متتاليتين.",
+                    "اطلبي المتابعة إن كنتِ تنقطعين كل مرة."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وقبل الاشتراك مع مدربة أو برنامج، اقرئي "
+                    },
+                    {
+                      "type": "link",
+                      "text": "كيف تختارين برنامج التدريب أونلاين",
+                      "href": "/blog/how-to-choose-online-personal-trainer"
+                    },
+                    {
+                      "type": "text",
+                      "text": "، وخصوصًا سؤال التصوير والخصوصية."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "cardio",
+              "heading": "وماذا عن الكارديو؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "أضيفي مشيًا سريعًا 20–30 دقيقة في الأيام الأخرى. توصي منظمة الصحة العالمية البالغين بـ150–300 دقيقة من النشاط المعتدل أسبوعيًا مع تمارين التقوية. [4] ومن أرادت جدولًا أطول قليلًا للجسم كله، فهناك "
+                    },
+                    {
+                      "type": "link",
+                      "text": "جدول الأسابيع الأربعة بدون معدات",
+                      "href": "/blog/home-workout-no-equipment-beginners"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "تنبيه",
+                  "text": "الحامل، ومن لديها حالة مزمنة أو هشاشة عظام أو ألم مستمر، تستشير طبيبتها قبل البدء. وتوقفي فورًا إن شعرتِ بدوخة أو ألم في الصدر أو نزيف."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31820374/",
+        "title": "The Effect of Resistance Training in Women on Dynamic Strength and Muscular Hypertrophy: A Systematic Review with Meta-analysis — Hagstrom AD et al. Sports Med 50:1075-1093, doi:10.1007/s40279-019-01247-x",
+        "publisher": {
+          "ar": "Sports Med — PubMed",
+          "en": "Sports Med — PubMed"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "a total of 24 studies met the inclusion criteria and were eligible"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32218059/",
+        "title": "Sex Differences in Resistance Training: A Systematic Review and Meta-Analysis — Roberts BM et al. J Strength Cond Res 34:1448-1460, doi:10.1519/JSC.0000000000003521",
+        "publisher": {
+          "ar": "J Strength Cond Res — PubMed",
+          "en": "J Strength Cond Res — PubMed"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-23",
+        "excerpt": "males and females adapted to resistance training with similar effect sizes for hypertrophy and lower-body strength, but females had a larger effect for relative upper-body strength"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32661839/",
+        "title": "The Effects of Menstrual Cycle Phase on Exercise Performance in Eumenorrheic Women: A Systematic Review and Meta-Analysis — McNulty KL et al. Sports Med 50:1813-1827, doi:10.1007/s40279-020-01319-3",
+        "publisher": {
+          "ar": "Sports Med — PubMed",
+          "en": "Sports Med — PubMed"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+        "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour — Bull FC et al., Br J Sports Med 54(24):1451–1462, doi:10.1136/bjsports-2020-102955",
+        "publisher": {
+          "ar": "British Journal of Sports Medicine (BMJ) — عبر PubMed Central",
+          "en": "British Journal of Sports Medicine (BMJ) — via PubMed Central"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-23"
+      }
+    ]
+  }
+}

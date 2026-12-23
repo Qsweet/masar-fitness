@@ -21,6 +21,11 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 ### Fixed
 
 - **Tamara Auto-Authorise Race (`packages/payments/src/bnpl/tamara-verify.ts`, EA-002):** When Tamara authorises or captures an order between our read and our authorise call, any 4xx reply is now followed by a re-read and settles once. Previously only 409 was; other 4xx replies opened a false incident.
+
+- **Referral Card Removed (ENG-011):** The member account promised free days and wallet credit that no code granted, and its share link pointed at a hard-coded hosting server. The card is gone; a guard test now rejects unknown literal hosts in `apps/web/src`.
+- **Receipt Brand and Link (ENG-008):** Yalla Start receipts use the Yalla Start name and link to its sign-in page.
+- **Duplicate Receipt (EA-106, partial):** An advisory database lock stops concurrent sends. A duplicate is still possible when the gateway accepts a message but answers after the 5 s timeout, or when recording the send fails. Retry is not guaranteed; a lost receipt is only a server log line (ENG-040).
+
 - **Wallet Debit Without Settlement (`server/wallet/pay-order.ts`, EA-001):** Paying an order from the wallet now locks the order first and rolls the debit back when settlement is refused; previously the debit was committed while the order stayed unpaid.
 - **Wallet vs. Live Gateway Attempt (`server/wallet/pay-order.ts`, EA-013):** Wallet payment is refused while the order has a live `payment_attempts` row. Tabby/Tamara sessions are covered since they became attempts (EA-095).
 - **Wallet Top-up Ledger Result (`server/payments/wallet-topup-settlement.ts`, EA-015):** A top-up is no longer marked settled when the ledger credit is refused; it stays `pending` and logs `wallet.topup_ledger_error`.

@@ -4,7 +4,7 @@
 
 > **Current Release Version:** `v3.0.0` (Masar Partner Perks Store `/store` + Partner Portal `/partner` + Migration #39)  
 > **Last Updated:** `2026-12-02`  
-> **Active Preview Branch:** `preview-v2` → Auto-deploying to `https://srv2195572.hstgr.cloud`  
+> **Active Preview Branch:** `preview-v2` → Auto-deploying to خادم الاستضافة  
 > **Database Schema Level:** `39 Prisma Migrations` (PostgreSQL 16 + Prisma 7.10.1 + Wallet Ledger + Partner Store)  
 > **Quality Status:** `2,310+` Domain/Payment/Security/AST Tests Verified Green · `0` TypeScript Errors · `0` ESLint Errors/Warnings · Full `next build` Verified  
 > **Engineering References:**
@@ -76,7 +76,7 @@ pnpm --filter @masar/web exec vitest run src/app/text-font.test.ts src/server/ad
 
 ## 4. VPS Auto-Deployment Architecture (Hostinger Ubuntu 26.04)
 
-- **Preview Server:** `https://srv2195572.hstgr.cloud` (systemd drop-in `/etc/systemd/system/masar-update.service.d/branch.conf` pins `BRANCH="preview-v2"`).
+- **Preview Server:** خادم الاستضافة (systemd drop-in `/etc/systemd/system/masar-update.service.d/branch.conf` pins `BRANCH="preview-v2"`).
 - **Hardened Pull Pipeline (`deploy/update.sh`):**
   1. Acquires `/var/lock/masar-update.lock` (defers cleanly if `masar-backup.lock` is active).
   2. Tags `masar-app:latest` → `masar-app:previous` before building so rollback is always preserved.

@@ -1,6 +1,6 @@
 # Task Backlog
 
-The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new items (ENG-001..ENG-039). Updated 2026-12-23.
+The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 40 new items (ENG-001..ENG-040). Updated 2026-12-23.
 
 ## 1. How to read it
 
@@ -17,10 +17,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 | Priority  | BACKLOG | READY  | IN PROGRESS | IN REVIEW | BLOCKED | DONE  | Total   |
 | --------- | ------- | ------ | ----------- | --------- | ------- | ----- | ------- |
 | P0        | 0       | 2      | 2           | 1         | 3       | 1     | 9       |
-| P1        | 5       | 15     | 14          | 3         | 13      | 3     | 53      |
-| P2        | 30      | 17     | 3           | 1         | 12      | 0     | 63      |
+| P1        | 5       | 15     | 14          | 3         | 12      | 4     | 53      |
+| P2        | 30      | 16     | 4           | 1         | 12      | 1     | 64      |
 | P3        | 11      | 3      | 1           | 0         | 5       | 0     | 20      |
-| **Total** | **46**  | **37** | **20**      | **5**     | **33**  | **4** | **145** |
+| **Total** | **46**  | **36** | **21**      | **5**     | **32**  | **6** | **146** |
 
 ## 2. Tasks
 
@@ -48,7 +48,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 | EA-104  | Four pending migrations unproven on real data                    | P1       | 1     | S       | Database       | BLOCKED     | Y     | no       |
 | EA-105  | Release `79f2c9e` outside staging lineage                        | P1       | 1     | S       | Delivery       | IN PROGRESS | Y     | no       |
 | ENG-004 | Club freeze promise has no system support                        | P1       | 1     | M       | Membership     | BLOCKED     | Y     | no       |
-| ENG-011 | Referral card promises a reward that no code grants              | P1       | 1     | M/Y     | Product        | BLOCKED     | Y     | no       |
+| ENG-011 | Referral card promises a reward that no code grants              | P1       | 1     | M/Y     | Product        | DONE        | Y     | no       |
 | EA-031  | Quality gate red on the baseline                                 | P1       | 2     | S       | Quality        | IN REVIEW   | N     | no       |
 | EA-036  | Money and sensitive paths without tests                          | P1       | 2     | M/Y     | Testing        | IN PROGRESS | N     | no       |
 | ENG-001 | Integrate, commit and verify the `72ac3aa` + grid + freeze batch | P1       | 2     | S       | Quality        | IN PROGRESS | N     | no       |
@@ -115,8 +115,9 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 | EA-045  | No refund or entitlement withdrawal                              | P2       | 6     | M/Y     | Payments       | BLOCKED     | Y     | no       |
 | EA-047  | Digital delivery worker: starvation, stuck rows                  | P2       | 6     | Y       | Payments       | READY       | N     | no       |
 | EA-063  | Inactive order shows pay buttons                                 | P2       | 6     | Y       | Checkout       | READY       | N     | no       |
-| EA-106  | Duplicate receipt under concurrency                              | P2       | 6     | S       | Payments       | READY       | N     | no       |
-| ENG-008 | Receipt is club-branded for Yalla Start orders                   | P2       | 6     | Y       | Payments       | READY       | N     | no       |
+| EA-106  | Duplicate receipt under concurrency                              | P2       | 6     | S       | Payments       | IN PROGRESS | N     | no       |
+| ENG-040 | Lost receipts need staff visibility or a resend job              | P2       | 6     | M/Y     | Payments       | READY       | N     | no       |
+| ENG-008 | Receipt is club-branded for Yalla Start orders                   | P2       | 6     | Y       | Payments       | DONE        | N     | no       |
 | ENG-037 | Two delivery connectors are dead configuration                   | P2       | 6     | Y       | Payments       | BLOCKED     | Y     | no       |
 | EA-041  | Order token is a lasting health-account credential               | P2       | 7     | Y       | Privacy        | READY       | N     | no       |
 | EA-042  | Sales role reads health data, no read audit                      | P2       | 7     | Y       | Privacy        | BLOCKED     | Y     | no       |
@@ -220,7 +221,7 @@ DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (appr
 | ENG-008 | Brand and link follow the order; covered by a test                                                                                                                                                                                                                                |
 | ENG-009 | Assets served from our origin with version and hash; both CDNs removed from CSP                                                                                                                                                                                                   |
 | ENG-010 | Limits survive restart and hold across two processes                                                                                                                                                                                                                              |
-| ENG-011 | Hide or build. No reader of the `ref` parameter and no reward writer were found; the share link also uses a hard-coded host instead of `SITE_URL`                                                                                                                                 |
+| ENG-011 | Done: card removed (nothing read `ref`, nothing granted a reward). A real referral programme is an owner question (audit decision 26)                                                                                                                                             |
 | ENG-012 | Brand derivable per order; club resolved from configuration, not first row; negative tests per host and identity                                                                                                                                                                  |
 | ENG-013 | No server import from UI folders; file-level cycle check in CI                                                                                                                                                                                                                    |
 | ENG-014 | UI layer has no direct database call; done module by module                                                                                                                                                                                                                       |
@@ -249,3 +250,4 @@ DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (appr
 | ENG-037 | Wire or remove; no row created that nothing consumes                                                                                                                                                                                                                              |
 | ENG-038 | Second-round fixes were never re-reviewed (`docs/audit/TEST_REPORT.md`)                                                                                                                                                                                                           |
 | ENG-039 | Scorecard criteria assessed per project                                                                                                                                                                                                                                           |
+| ENG-040 | A failed receipt is visible to staff or resent; orders settled by reconciliation or manual settlement get one (today they do not, unless the customer reopens the club return page, `00-discovery/BUSINESS_WORKFLOWS.md:674`)                                                     |

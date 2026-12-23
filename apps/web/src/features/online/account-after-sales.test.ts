@@ -8,9 +8,6 @@ vi.mock("@/server/online/freeze-actions", () => ({
   resumeFreezeAction: vi.fn(),
   startFreezeAction: vi.fn(),
 }));
-vi.mock("@/components/account/member-referral-card", () => ({
-  MemberReferralCard: () => null,
-}));
 
 const { AccountAfterSales } = await import("./account-after-sales");
 const { freezeStaffText } = await import("./freeze-format");
@@ -33,7 +30,6 @@ function render(freeze: Props["freeze"], now = after(1), legacyFreeze?: Props["l
       legacyFreeze,
       now,
       feedback: undefined,
-      reference: "MSR-TEST",
     }),
   );
 }

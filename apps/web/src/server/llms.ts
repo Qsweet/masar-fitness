@@ -5,6 +5,7 @@ import type { Article } from "@/content/blog/types";
 import { articlesInLocale, isPublished } from "@/content/blog/visibility";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { DEFAULT_LOCALE, LOCALES, localizedPath, type Locale } from "@/i18n/locales";
+import { standaloneYallaOrigin } from "@/server/online/public-origin";
 
 /** سطر رابط بصيغة llms.txt: ‎- [الاسم](الرابط): وصف‎ */
 function link(name: string, url: string, note?: string): string {
@@ -20,8 +21,7 @@ interface LlmsInput {
 }
 
 function yallaStartGeoSection(origin: string, locale: Locale, depth: string): readonly string[] {
-  const standalone = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
-  const url = standalone ? `https://${standalone}` : `${origin}${ONLINE_PATH}`;
+  const url = standaloneYallaOrigin() ?? `${origin}${ONLINE_PATH}`;
   if (locale === "ar") {
     return [
       "",

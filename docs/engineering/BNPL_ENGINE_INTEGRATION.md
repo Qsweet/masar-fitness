@@ -182,7 +182,7 @@ The simulator encodes our reading of the documentation. It cannot prove provider
 1. **Tamara capture is not implemented** (EA-002, lower priority). We rely on the account's auto-capture (section 4.2); verify in Sandbox and on the first live orders that orders reach `fully_captured`. If it proves off, a manual capture call needs shipping values the provider has not defined for a membership.
 2. Sandbox run for both providers before enabling keys.
 3. Without the Tabby header configured, the endpoint relies on re-reading the payment. The database lease limits reads for known attempts across processes; unknown ids are limited only by the in-memory limiter. The repository has no persistent rate limiter.
-4. Duplicate receipt under concurrency (EA-106) is unchanged and applies to BNPL too.
+4. Duplicate receipt (EA-106) is PARTIAL: concurrent sends are blocked; a duplicate after a gateway timeout is still possible. Applies to BNPL too.
 5. A reversal found after settlement opens an incident; it does not revoke the membership (EA-045).
 6. CLOSED by the owner (Decision 141): Tamara activation at `authorised`, before capture, is accepted. No behaviour change.
 7. A partial cancellation at Tamara after settlement (`updated`) opens no incident. Staff see it only in the Tamara portal.

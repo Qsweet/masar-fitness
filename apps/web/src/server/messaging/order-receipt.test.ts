@@ -12,6 +12,7 @@ const ORDER = {
   customerPhoneE164: "+966512345678",
   totalMinor: 149_900,
   locale: "ar",
+  items: [{ kind: "membership" }, { kind: "addon" }],
 };
 
 vi.mock("@/server/env", () => ({ getEnv: () => ({ SITE_URL }) }));
@@ -19,12 +20,18 @@ const findOrder = vi.fn((): Promise<unknown> => Promise.resolve(ORDER));
 const findAudit = vi.fn((): Promise<unknown> => Promise.resolve(null));
 type CreateAudit = (args: { readonly data: Record<string, unknown> }) => Promise<unknown>;
 const createAudit = vi.fn<CreateAudit>(() => Promise.resolve({}));
-vi.mock("@/server/db", () => ({
-  getDb: () => ({
-    order: { findUnique: findOrder },
-    auditLog: { findFirst: findAudit, create: createAudit },
-  }),
-}));
+const claim = vi.fn(() => Promise.resolve([{ claimed: true }]));
+const logError = vi.fn();
+vi.mock("@/server/logger", () => ({ logger: { error: logError } }));
+vi.mock("@/server/db", () => {
+  const tx = { $queryRaw: claim, auditLog: { findFirst: findAudit, create: createAudit } };
+  return {
+    getDb: () => ({
+      order: { findUnique: findOrder },
+      $transaction: (work: (client: typeof tx) => Promise<void>) => work(tx),
+    }),
+  };
+});
 type SendMessage = (input: {
   readonly text: string;
 }) => Promise<{ delivered: boolean; channel: string }>;
@@ -85,5 +92,38 @@ describe("dispatchOrderReceiptIfNeeded", () => {
     sendCustomerMessage.mockResolvedValueOnce({ delivered: false, channel: "unconfigured" });
     await dispatchOrderReceiptIfNeeded(ORDER.id);
     expect(createAudit).not.toHaveBeenCalled();
+    expect(logError).toHaveBeenCalledWith("order.receipt_not_delivered", {
+      orderId: ORDER.id,
+      reference: ORDER.reference,
+      channel: "unconfigured",
+    });
+  });
+
+  it("من لم ينل الحجز لا يرسل", async () => {
+    claim.mockResolvedValueOnce([{ claimed: false }]);
+    await dispatchOrderReceiptIfNeeded(ORDER.id);
+    expect(sendCustomerMessage).not.toHaveBeenCalled();
+  });
+
+  it("طلب النادي باسم مسار الأبطال ورابط صفحة طلبه", async () => {
+    await dispatchOrderReceiptIfNeeded(ORDER.id);
+    const text = sendCustomerMessage.mock.calls[0]?.[0].text ?? "";
+    expect(text).toContain("مسار الأبطال");
+    expect(text).not.toContain("يلا ستارت");
+  });
+
+  it.each([
+    ["", `${SITE_URL}/online/sign-in`],
+    ["start.example.test", "https://start.example.test/online/sign-in"],
+  ])("طلب يلا ستارت (المضيف «%s») باسمها ورابط دخولها", async (domain, link) => {
+    vi.stubEnv("YALLA_START_DOMAIN", domain);
+    findOrder.mockResolvedValue({ ...ORDER, items: [{ kind: "digital_program" }] });
+    await dispatchOrderReceiptIfNeeded(ORDER.id);
+    vi.unstubAllEnvs();
+    const text = sendCustomerMessage.mock.calls[0]?.[0].text ?? "";
+    expect(text).toContain("يلا ستارت");
+    expect(text).not.toContain("مسار الأبطال");
+    expect(text).not.toContain(ORDER.publicToken);
+    expect(text.endsWith(`\n${link}`)).toBe(true);
   });
 });

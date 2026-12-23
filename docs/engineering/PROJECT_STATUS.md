@@ -34,18 +34,18 @@ Updated 2026-12-23. This page describes the engineering programme. The root `PRO
 
 ## Open owner decisions
 
-| #   | Decision                                                                                 | Tasks                           |
-| --- | ---------------------------------------------------------------------------------------- | ------------------------------- |
-| 1   | One deploy and rollback path, and authorization to deploy the fixes                      | EA-100, 101, 103, 105           |
-| 2   | Move the backup and its key off the server; retention; key rotation                      | EA-102                          |
-| 3   | Medical rules: pregnancy, injury, allergy, minors, formula limits                        | EA-004, 005, 022, 030, 059, 060 |
-| 4   | Renewal start date and carry-over of remaining days                                      | EA-027, 046                     |
-| 5   | Tabby and Tamara: keep on or off until sandbox proof; sandbox keys                       | EA-002, 003, 012, ENG-007       |
-| 6   | Referral card promises 7 days and wallet credit that no code grants: hide it or build it | ENG-011                         |
-| 7   | Club membership freeze: the site promises days the system cannot record                  | ENG-004                         |
-| 8   | Record or withdraw approval for live payments                                            | EA-098                          |
-| 9   | Health-data consent, access and retention                                                | EA-028, 042                     |
-| 10  | Refund policy                                                                            | EA-045                          |
+| #   | Decision                                                                                          | Tasks                           |
+| --- | ------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 1   | One deploy and rollback path, and authorization to deploy the fixes                               | EA-100, 101, 103, 105           |
+| 2   | Move the backup and its key off the server; retention; key rotation                               | EA-102                          |
+| 3   | Medical rules: pregnancy, injury, allergy, minors, formula limits                                 | EA-004, 005, 022, 030, 059, 060 |
+| 4   | Renewal start date and carry-over of remaining days                                               | EA-027, 046                     |
+| 5   | Tabby and Tamara: keep on or off until sandbox proof; sandbox keys                                | EA-002, 003, 012, ENG-007       |
+| 6   | Referral card removed (2026-12-23). Do you want a real referral programme (rule, amount, limits)? | ENG-011                         |
+| 7   | Club membership freeze: the site promises days the system cannot record                           | ENG-004                         |
+| 8   | Record or withdraw approval for live payments                                                     | EA-098                          |
+| 9   | Health-data consent, access and retention                                                         | EA-028, 042                     |
+| 10  | Refund policy                                                                                     | EA-045                          |
 
 The full list is in [ENGINEERING_AUDIT.md](../audit/ENGINEERING_AUDIT.md), section "قرارات تنتظر المالك". Its first item (Yalla Start freeze) is now decided except for compensation of past freezers.
 

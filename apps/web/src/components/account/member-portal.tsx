@@ -8,7 +8,6 @@ import { cx } from "@/lib/cx";
 import { signOutMemberAction } from "@/server/account/actions";
 import type { MemberOrderRow, MemberSnapshot } from "@/server/account/lookup";
 import { LoginGate } from "./login-gate";
-import { MemberReferralCard } from "./member-referral-card";
 import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
 import { OverviewPanel, type PortalCopy, type PortalTab } from "./member-portal-overview";
 import { PortalHeader } from "./portal-header";
@@ -87,17 +86,9 @@ function DetailPanel({
         </>
       ) : null}
       {tab === "settings" ? (
-        <>
-          <p className={styles.datesRow} dir="ltr">
-            {member.maskedPhone}
-          </p>
-          <MemberReferralCard
-            referenceCode={member.orders[0]?.reference ?? "MASAR"}
-            targetPath="/ar/trial"
-            title="ادعُ صديقك لتجربة مجانية واكسب رصيد محفظة"
-            rewardNote="شارك كودك الخاص مع أصدقائك لحجز تذكرة تجربة مجانية وكسب رصيد مكافآت في محفظتك."
-          />
-        </>
+        <p className={styles.datesRow} dir="ltr">
+          {member.maskedPhone}
+        </p>
       ) : null}
       <div className={styles.panelActions}>
         <a href={membershipsHref} className={buttonClass("primary")}>

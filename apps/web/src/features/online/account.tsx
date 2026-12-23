@@ -125,7 +125,6 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
           legacyFreeze={portal.meta.freezeRequest}
           now={now}
           feedback={portal.meta.npsFeedback}
-          reference={enrollment.order.reference}
         />
         <Card title="تخصيص هويتك ووضعك الشخصي">
           <AccountProfileEditor meta={portal.meta} />

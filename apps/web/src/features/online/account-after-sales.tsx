@@ -1,5 +1,4 @@
 import type { DigitalFreezeFacts } from "@masar/domain";
-import { MemberReferralCard } from "@/components/account/member-referral-card";
 import { submitNpsFeedbackAction } from "@/server/online/after-sales-actions";
 import type { FreezeRequestMeta, NpsFeedbackMeta } from "@/server/online/portal";
 import { FreezeSection } from "./account-freeze";
@@ -50,17 +49,14 @@ export function AccountAfterSales({
   legacyFreeze,
   now,
   feedback,
-  reference,
 }: {
   readonly freeze: DigitalFreezeFacts | null;
   readonly legacyFreeze: FreezeRequestMeta | undefined;
   readonly now: Date;
   readonly feedback: NpsFeedbackMeta | undefined;
-  readonly reference: string;
 }) {
   return (
     <>
-      <MemberReferralCard referenceCode={reference} targetPath="/online" />
       <FreezeSection freeze={freeze} legacy={legacyFreeze} now={now} />
       <NpsCard feedback={feedback} />
     </>

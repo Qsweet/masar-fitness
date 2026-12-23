@@ -1,6 +1,6 @@
 # Task Backlog
 
-The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 40 new items (ENG-001..ENG-040). Updated 2026-12-23.
+The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 41 new items (ENG-001..ENG-041). Updated 2026-12-23.
 
 ## 1. How to read it
 
@@ -17,10 +17,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 40 new
 | Priority  | BACKLOG | READY  | IN PROGRESS | IN REVIEW | BLOCKED | DONE  | Total   |
 | --------- | ------- | ------ | ----------- | --------- | ------- | ----- | ------- |
 | P0        | 0       | 2      | 2           | 1         | 3       | 1     | 9       |
-| P1        | 5       | 15     | 14          | 3         | 12      | 4     | 53      |
+| P1        | 5       | 15     | 14          | 4         | 12      | 4     | 54      |
 | P2        | 30      | 16     | 4           | 1         | 12      | 1     | 64      |
 | P3        | 11      | 3      | 1           | 0         | 5       | 0     | 20      |
-| **Total** | **46**  | **36** | **21**      | **5**     | **32**  | **6** | **146** |
+| **Total** | **46**  | **36** | **21**      | **6**     | **32**  | **6** | **147** |
 
 ## 2. Tasks
 
@@ -69,6 +69,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 40 new
 | EA-017  | Financial background jobs have no installer                      | P1       | 6     | S       | Payments       | IN PROGRESS | Y     | no       |
 | EA-095  | Wallet cannot see Tabby/Tamara sessions                          | P1       | 6     | M/Y     | Payments       | IN REVIEW   | N     | no       |
 | ENG-038 | Independent re-review of deploy script and BNPL fixes            | P1       | 6     | S       | Quality        | READY       | N     | no       |
+| ENG-041 | Price change deadlocks with order creation (40P01)               | P1       | 6     | M       | Database       | IN REVIEW   | N     | no       |
 | EA-007  | Preview shortcuts fail open                                      | P1       | 7     | S       | Security       | IN PROGRESS | Y     | no       |
 | EA-008  | OTP attempt limits                                               | P1       | 7     | S       | Security       | IN PROGRESS | N     | no       |
 | EA-009  | Partner portal PIN and session                                   | P1       | 7     | S       | Security       | IN PROGRESS | N     | no       |
@@ -251,3 +252,4 @@ DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (appr
 | ENG-038 | Second-round fixes were never re-reviewed (`docs/audit/TEST_REPORT.md`)                                                                                                                                                                                                           |
 | ENG-039 | Scorecard criteria assessed per project                                                                                                                                                                                                                                           |
 | ENG-040 | A failed receipt is visible to staff or resent; orders settled by reconciliation or manual settlement get one (today they do not, unless the customer reopens the club return page, `00-discovery/BUSINESS_WORKFLOWS.md:674`)                                                     |
+| ENG-041 | Admin price change and customer order for the same product both commit; fixed locally (`catalog-admin/locks.ts`), test `catalog-admin-order-deadlock.integration.test.ts`; independent review pending                                                                             |

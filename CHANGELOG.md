@@ -9,6 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 Implemented and tested locally only (fake payment provider, local PostgreSQL, simulated deploy script). Nothing in this entry has been deployed to staging or production, and nothing was exercised against Tabby/Tamara sandboxes or a real Docker host. Findings, deployment plan and rollback plan: `docs/audit/`.
 
+### Fixed (ENG-041)
+
+- **Price change vs. new order deadlock:** the admin catalog product lock is now `FOR NO KEY UPDATE`, so it no longer blocks the `order_items` foreign-key check and a concurrent price change and order both commit. No migration.
+
 ### Added
 
 - **Scheduled-job installer (EA-017, partial; not installed on any server):** `deploy/jobs/install.sh` (`--dry-run`, `--uninstall`) and `status.sh` for payment reconciliation, order expiry and tracking timers; a digital-delivery unit that stays disabled unless `--with-digital-delivery` is passed. Reconcile and expiry timers now use `OnCalendar` with `Persistent=true`. Inventory and operations: `docs/OPERATIONS_JOBS.md`. Scheduled-membership activation (EA-046) has no job and stays open.

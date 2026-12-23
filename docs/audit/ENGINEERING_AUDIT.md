@@ -1711,3 +1711,9 @@
 14. **قياس مؤكَّد:** حجما `member-athlete.png` و`member-row.png` (EA-038) أُعيد قياسهما في شجرة العمل وطابقا المصدر.
 
 لم يُسقط أي بند: لم نجد في بنود P0 وP1 التي راجعناها ادعاءً يناقضه الكود. البنود الموسومة «بحسب المصدر» في مستوى التحقق لم نراجع ملفاتها سطرًا بسطر، وكذلك أرقام الأسطر في EA-016 وEA-024 وEA-025 وEA-026؛ وEA-027 وEA-028 وEA-030 رُوجعت مواضعها جزئيًا (انظر «المنهج وحدوده»).
+
+## ملاحظة لاحقة: ENG-041 (2026-12-23)
+
+**تعانق تغيير السعر مع إنشاء الطلب (P1، أُصلح محليًا، غير منشور).** `lockProductInClub` (`packages/db/src/catalog-admin/locks.ts`) كان يقفل المنتج `FOR UPDATE` ثم ينتظر النسخة، و`createOrder` يمسك النسخة `FOR SHARE` (`commerce/create-order.ts` ثم `commerce/locks.ts`) ثم يدرج `order_items` (`commerce/write-order.ts`) ومفتاحه الأجنبي يطلب `FOR KEY SHARE` على المنتج: دورة، وخطأ 40P01 بلا إعادة محاولة (الخاسر قد يكون طلب العميل؛ لا مال مأخوذ). الإصلاح `FOR NO KEY UPDATE`؛ لا مسار يحذف منتجًا أو يغيّر `id` أو `kind` أو `slug`.
+
+**أقفال أخرى فُحصت ولم تتغير (لا دورة وُجدت؛ فحص قراءة لا اختبار):** `clubs FOR UPDATE` (`sales-settings/index.ts:69`، `tracking/save-integration.ts:36`) أقوى من اللازم ويؤخّر إدراج طلبات العملاء أثناء الحفظ، لكن صاحبه لا ينتظر قفلًا يمسكه العميل. و`promotions` (`commerce/locks.ts:50`، `promotions-admin/write-promotion.ts:185`) و`customers` (`commerce/locks.ts:25,35`) و`orders` (`payments/attempts.ts:50`، `commerce/mark-order-paid.ts:70`، `orders-admin/locks.ts:27`، `apps/web/src/server/wallet/pay-order.ts:64`) و`payment_attempts` (`payments/records.ts:87`) و`wallet_accounts` (`wallet/ledger.ts:21`) و`partner_offers` (`partners/store.ts:77`) و`digital_enrollments` (`commerce/digital-freeze.ts:42`).

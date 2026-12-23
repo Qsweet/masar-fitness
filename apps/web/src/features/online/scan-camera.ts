@@ -31,13 +31,40 @@ export function stopCamera(rt: CameraRuntime) {
   rt.stream = null;
 }
 
+/**
+ * تحميل محرك الرؤية وحده هو «جارٍ التحميل»: انتظار إذن الكاميرا قبله ليس تحميلًا، فلا يُعطَّل فيه زر
+ * البدء ولا يُكتب «جارٍ تحميل المحرك» والمتصفح ما زال يسأل الزائر، ويبقى له أن يلغي أو يغادر.
+ */
+async function loadDetector(
+  rt: CameraRuntime,
+  setLoading: (loading: boolean) => void,
+  current: () => boolean,
+): Promise<PoseDetectorHandle | null> {
+  setLoading(true);
+  try {
+    const detector = await createPoseDetector().catch(() => {
+      throw new Error("VISION_ENGINE_LOAD_FAILED");
+    });
+    if (!current()) {
+      detector.close();
+      return null;
+    }
+    rt.detector = detector;
+    return detector;
+  } finally {
+    // طلب قديم لا يطفئ مؤشر طلب أحدث؛ إيقاف الجلسة يطفئه في الشاشة نفسها
+    if (current()) setLoading(false);
+  }
+}
+
 // قد يصل إذن المستخدم بعد مغادرة الشاشة أو بعد فتح كاميرا ثانية.
 export async function connectCamera(rt: CameraRuntime, options: CameraOptions, greet: () => void) {
   stopCamera(rt);
   const request = Symbol();
   rt.cameraRequest = request;
   const current = () => rt.cameraRequest === request;
-  options.setLoading(true);
+  // طلب سابق أُلغي وهو يحمّل المحرك لا يترك مؤشره مضاءً على هذا الطلب (إذن مرفوض مثلًا)
+  options.setLoading(false);
   try {
     const stream = await openCameraStream({
       deviceId: options.deviceId,
@@ -56,21 +83,9 @@ export async function connectCamera(rt: CameraRuntime, options: CameraOptions, g
     if (!current()) return null;
     options.onActive();
     greet();
-    if (!rt.detector) {
-      const detector = await createPoseDetector().catch(() => {
-        throw new Error("VISION_ENGINE_LOAD_FAILED");
-      });
-      if (!current()) {
-        detector.close();
-        return null;
-      }
-      rt.detector = detector;
-    }
-    return rt.detector;
+    return rt.detector ?? (await loadDetector(rt, options.setLoading, current));
   } catch (error) {
     if (!current()) return null;
     throw error;
-  } finally {
-    if (current()) options.setLoading(false);
   }
 }

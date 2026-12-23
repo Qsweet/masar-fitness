@@ -1,75 +1,44 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** شريطا الهاتف الثابتان (شراء الاشتراك وفعل صفحة الاشتراك) والتركيز تحتهما. البيانات من بذرة المعاينة. */
+/**
+ * الشريط الثابت على الهاتف والتركيز تحته. شبكة الاشتراكات (القرار 137) بلا شريط «ملخص الاشتراك»: كل
+ * بطاقة بزر شرائها، فالشريط الثابت الباقي شريط فعل صفحة الاشتراك الواحد. البيانات من بذرة المعاينة.
+ */
 const ANNUAL = { slug: "one-year", price: "1,499" };
-const QUARTER = { slug: "three-months", price: "699" };
-const BAR = "ملخص الاشتراك";
+const SUMMARY_BAR = /ملخص الاشتراك|Membership summary/;
 
-function durations(page: Page) {
-  return page.getByRole("group", { name: "مدة الاشتراك" });
-}
-
-function card(page: Page) {
-  return page.locator("#plans [data-plan-card]");
-}
-
-/** المبدّل قرب أعلى الشاشة وزر شراء البطاقة تحتها: الحال التي يظهر فيها شريط الجوال. */
-async function scrollToSwitch(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const top = document.getElementById("plan-picker")?.getBoundingClientRect().top ?? 0;
-    window.scrollBy(0, top - 160);
+/** أسفل قسم الاشتراكات عند أسفل الشاشة: حيث كان شريط الملخص يظهر في التصميم السابق. */
+async function scrollPastPlans(page: Page): Promise<void> {
+  await page.locator("#plans").evaluate((section) => {
+    window.scrollBy(0, section.getBoundingClientRect().bottom - window.innerHeight + 200);
   });
 }
 
-test.describe("شريط الشراء الثابت", () => {
-  test("على الجوال: يظهر بالإجمالي من وصول المحدِّد، ويختفي ما دام زر بطاقته ظاهرًا", async ({
+test.describe("قسم الاشتراكات بلا شريط شراء ثابت", () => {
+  test("لا شريط ملخص يغطي الشبكة، وزر كل بطاقة يبقى قابلًا للنقر فوق شريط التبويب", async ({
     page,
-    viewport,
   }) => {
-    // تبدّل البطاقة فوري مع تقليل الحركة: زر واحد ظاهر بلا انتظار التلاشي
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    const bar = page.getByRole("complementary", { name: BAR });
-    await expect(bar).toBeHidden();
-    await scrollToSwitch(page);
-    if ((viewport?.width ?? 0) >= 1024) {
-      await expect(bar).toBeHidden();
-      return;
+    for (const path of ["/", "/memberships", "/en/memberships"]) {
+      await page.goto(path);
+      await scrollPastPlans(page);
+      await expect(page.getByRole("complementary", { name: SUMMARY_BAR }), path).toHaveCount(0);
+      await expect(page.locator("#plans [data-sticky-bar], main [data-sticky-bar]")).toHaveCount(0);
+      // كل زر شراء هو العنصر الأعلى عند مركزه بعد التمرير إليه: لا شريط ثابت يحجبه
+      const controls = page.locator("#plans article[data-plan]");
+      const count = await controls.count();
+      expect(count).toBeGreaterThan(0);
+      for (let index = 0; index < count; index++) {
+        const control = controls.nth(index).locator("a, button").first();
+        await control.scrollIntoViewIfNeeded();
+        const onTop = await control.evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return top !== null && node.contains(top);
+        });
+        expect(onTop, `${path} #${String(index)}`).toBe(true);
+      }
     }
-    await expect(bar).toBeVisible();
-    await expect(bar).toContainText(`${ANNUAL.price} ر.س`);
-    await expect(bar.getByRole("link", { name: "اشترك عبر واتساب" })).toBeInViewport();
-    // تغيير المدة يحدّث الشريط معها
-    await durations(page).locator(`input[value="${QUARTER.slug}"]`).check();
-    await expect(bar).toContainText(`${QUARTER.price} ر.س`);
-    // زر البطاقة ظاهر: الشريط يختفي فلا يتكرر
-    await card(page).getByRole("link", { name: "اشترك عبر واتساب" }).scrollIntoViewIfNeeded();
-    await expect(bar).toBeHidden();
-    // بعد القسم يبقى، وقبله (الواجهة) لا شريط
-    await page.locator("#services").scrollIntoViewIfNeeded();
-    await expect(bar).toBeVisible();
-    await page.evaluate(() => {
-      window.scrollTo(0, 0);
-    });
-    await expect(bar).toBeHidden();
-  });
-
-  test("يختفي أثناء الكتابة في حقل ويعود بعدها", async ({ page, viewport }) => {
-    test.skip((viewport?.width ?? 0) >= 1024, "الشريط الثابت خاص بالجوال");
-    await page.goto("/");
-    const bar = page.getByRole("complementary", { name: BAR });
-    await scrollToSwitch(page);
-    await expect(bar).toBeVisible();
-    // تركيز بلا تمرير: المحدِّد يبقى على الشاشة، فالاختفاء من الكتابة وحدها
-    const name = page.getByRole("textbox", { name: "الاسم" });
-    await name.evaluate((field: HTMLElement) => {
-      field.focus({ preventScroll: true });
-    });
-    await expect(bar).toBeHidden();
-    await name.evaluate((field: HTMLElement) => {
-      field.blur();
-    });
-    await expect(bar).toBeVisible();
   });
 });
 

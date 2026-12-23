@@ -1,4 +1,4 @@
-/* شبكة بطاقات العضويات الثلاث المتجاورة مع تبويبات المدة بتصميم Obsidian & Championship Gold. */
+/* شبكة بطاقات العضويات المتجاورة مع تبويبات المدة بتصميم Obsidian & Championship Gold. */
 .wrap {
   display: grid;
   gap: 2rem;
@@ -22,7 +22,8 @@
   display: block;
 }
 .tab:has(:focus-visible) {
-  outline: 2px solid currentColor;
+  /* لون النص العام لا لون المقطع: المقطع المختار نصه داكن فتضيع حلقته على خلفية المظهر الداكن */
+  outline: 3px solid var(--fg);
   outline-offset: 3px;
 }
 .tab {
@@ -72,17 +73,36 @@
   }
 }
 
+/*
+ * الإبراز كله من الراديو المختار (القرار 137)، لا من صنف يضعه React: البطاقة رقم k وزر شرائها
+ * بارزان حين يُختار المقطع رقم k، فيصدق ذلك قبل الترطيب وبعده وبلا JavaScript وعند استعادة
+ * المتصفح للنموذج. القيم متغيرات على البطاقة يرثها زرها، فقائمة محدِّدات واحدة تكفي الاثنين.
+ * حتى 12 اشتراكًا (ما بعدها يبقى بزره العادي بلا إبراز)، والاشتراك الوحيد بلا مبدّل بارز دائمًا.
+ */
 .card {
+  --edge: var(--line);
+  --edge-hover: var(--line-hover);
+  --wash: transparent;
+  --lift: var(--shadow);
+  --buy-bg: var(--glass);
+  --buy-fg: var(--fg);
+  --buy-ring: inset 0 0 0 1px var(--line-hover);
+  --buy-bg-hover: var(--yellow-soft);
+  --buy-fg-hover: var(--yellow);
+  --buy-ring-hover: inset 0 0 0 1px var(--yellow);
+
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 1.5rem;
   padding: 2rem 1.5rem 1.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: var(--radius-lg);
-  background: linear-gradient(160deg, var(--card-2) 0%, var(--card) 100%);
-  box-shadow: var(--shadow);
+  background:
+    radial-gradient(circle at 50% 0%, var(--wash), transparent 60%),
+    linear-gradient(160deg, var(--card-2) 0%, var(--card) 100%);
+  box-shadow: var(--lift);
   transition:
     border-color 240ms var(--ease),
     transform 240ms var(--ease),
@@ -90,20 +110,48 @@
 }
 
 .card:hover {
-  border-color: var(--line-hover);
+  border-color: var(--edge-hover);
   transform: translateY(-4px);
 }
 
-.featured {
-  border-color: var(--yellow);
-  background:
-    radial-gradient(circle at 50% 0%, var(--yellow-glow), transparent 60%),
-    linear-gradient(160deg, var(--card-2) 0%, var(--card) 100%);
-  box-shadow: var(--halo);
+/* selected-card:start */
+.wrap:has(.tab:nth-of-type(1) :checked) .card:nth-of-type(1),
+.wrap:has(.tab:nth-of-type(2) :checked) .card:nth-of-type(2),
+.wrap:has(.tab:nth-of-type(3) :checked) .card:nth-of-type(3),
+.wrap:has(.tab:nth-of-type(4) :checked) .card:nth-of-type(4),
+.wrap:has(.tab:nth-of-type(5) :checked) .card:nth-of-type(5),
+.wrap:has(.tab:nth-of-type(6) :checked) .card:nth-of-type(6),
+.wrap:has(.tab:nth-of-type(7) :checked) .card:nth-of-type(7),
+.wrap:has(.tab:nth-of-type(8) :checked) .card:nth-of-type(8),
+.wrap:has(.tab:nth-of-type(9) :checked) .card:nth-of-type(9),
+.wrap:has(.tab:nth-of-type(10) :checked) .card:nth-of-type(10),
+.wrap:has(.tab:nth-of-type(11) :checked) .card:nth-of-type(11),
+.wrap:has(.tab:nth-of-type(12) :checked) .card:nth-of-type(12),
+.solo .card {
+  --edge: var(--yellow);
+  --edge-hover: var(--yellow-hover);
+  --wash: var(--yellow-glow);
+  --lift: var(--halo);
+  --buy-bg: var(--yellow);
+  --buy-fg: var(--on-yellow);
+  --buy-ring: var(--glow-sm);
+  --buy-bg-hover: var(--yellow-hover);
+  --buy-fg-hover: var(--on-yellow);
+  --buy-ring-hover: var(--glow-sm);
+}
+/* selected-card:end */
+
+/* زر الشراء بألوان بطاقته: أصفر الفعل في المختارة وزجاجي في غيرها (يعلو صنف الزر العام بمحدِّد أخص) */
+.card .buy {
+  background: var(--buy-bg);
+  color: var(--buy-fg);
+  box-shadow: var(--buy-ring);
 }
 
-.featured:hover {
-  border-color: var(--yellow-hover);
+.card .buy:hover {
+  background: var(--buy-bg-hover);
+  color: var(--buy-fg-hover);
+  box-shadow: var(--buy-ring-hover);
 }
 
 .badge {
@@ -143,11 +191,6 @@
   color: var(--muted);
   font-size: 0.9375rem;
   font-weight: var(--weight-medium);
-}
-
-.bonus {
-  color: var(--yellow);
-  font-weight: var(--weight-strong);
 }
 
 .priceWrap {
@@ -222,4 +265,29 @@
 
 .details:hover {
   color: var(--yellow);
+}
+
+@media (width >= 48rem) {
+  /*
+   * البطاقات المتجاورة تتقاسم صفوفها (الرأس، السعر، المزايا، الشراء): بطاقة بلا شريط أشهر أو بلا
+   * سطر المقارنة يبقى سعرها على خط أسعار جاراتها. بلا دعم subgrid تبقى البطاقة عمودًا مرنًا كما كانت.
+   */
+  @supports (grid-template-rows: subgrid) {
+    .card {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      /* عمود واحد بعرض البطاقة كله (توزيع العمود المرن space-between لا يمدّ مسار الشبكة) */
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1.5rem;
+    }
+
+    .head {
+      align-content: start;
+    }
+
+    .actions {
+      align-self: end;
+    }
+  }
 }

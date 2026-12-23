@@ -17,6 +17,10 @@
   letter-spacing: 0;
   font: bold 10px Arial;
 }
+/* سطر العلامة اللاتيني وحده (lang="en") يستعيد تباعد حروفه؛ لا تباعد على العربية (القرار 111) */
+.mo-app-shell[data-screen] .ys-wordmark span:lang(en) {
+  letter-spacing: 0.24em;
+}
 .mo-app-shell[data-screen] .ys-wordmark strong {
   font-weight: var(--weight-heading);
   letter-spacing: 0;
@@ -169,4 +173,26 @@
 .mo-app-shell[data-screen="today"] + .mo-mobile-bar a[aria-current] svg {
   fill: #b6ff17;
   stroke: #b6ff17;
+}
+
+/*
+ * الهاتف الضيق (حتى 400px): ستة تبويبات بنص 14px لا تتسع لها خلايا متساوية (46px عند 320، و«الإعدادات»
+ * أعرض منها). كل خلية بعرض تسميتها والفراغ الباقي يتوزع بينها، والتسمية سطر واحد فلا يعلو الشريط.
+ */
+@media (max-width: 25rem) {
+  .mo-app-shell[data-screen] + .mo-mobile-bar {
+    grid-template-columns: repeat(6, auto);
+    justify-content: space-between;
+    gap: 0;
+    inset-inline: 0.3rem;
+    padding-inline: 0.3rem;
+  }
+  .mo-app-shell[data-screen] + .mo-mobile-bar a {
+    padding-inline: 0.25rem;
+    white-space: nowrap;
+  }
+  /* غير النشط بوزن التسميات (500): أضيق من وزن العناوين فيبقى بين التسميات فراغ ظاهر عند 320 */
+  .mo-app-shell[data-screen] + .mo-mobile-bar a:not([aria-current]) {
+    font-weight: var(--weight-medium);
+  }
 }

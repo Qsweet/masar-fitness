@@ -52,6 +52,21 @@ async function expectAxeClean(page: Page) {
   expect(summary).toEqual([]);
 }
 
+/**
+ * الإضافات والكوبون في لوحة مطوية (`details`) تُفتح بعنوانها، وتبقى مفتوحة حين في الرابط خيار. اللوحة
+ * عنصر أصلي فتعمل بلا JavaScript؛ الزائر يفتحها ثم يملأ، والاختبار كذلك.
+ */
+const OPTIONS_TITLE = { ar: "الإضافات والكوبون", en: "Add-ons and coupon" } as const;
+
+async function openOptions(page: Page, locale: Locale) {
+  const panel = page.locator("details", {
+    has: page.getByRole("heading", { name: OPTIONS_TITLE[locale] }),
+  });
+  await expect(panel).not.toHaveAttribute("open", "");
+  await panel.locator("summary").click();
+  await expect(panel).toHaveAttribute("open", "");
+}
+
 /** يكرر طلب الإرسال نفسه مرتين على الشبكة (ضغطتان حقيقيتان) ويجمع وجهة التحويل لكل منهما. */
 async function sendTwice(page: Page, path: string, destinations: string[]) {
   await page.route(
@@ -160,6 +175,7 @@ test.describe("الشراء والعلم مفتوح", () => {
 
   test("بالإنجليزية مع إضافة وكوبون DEMO10: الخصم باسمه والإجمالي واحد", async ({ page }) => {
     await page.goto("/en/checkout/one-year");
+    await openOptions(page, "en");
     await page.getByRole("checkbox", { name: /Demo add-on/ }).check();
     await page.getByLabel("Discount coupon").fill("demo10");
     await page.getByRole("button", { name: "Update summary" }).click();
@@ -246,6 +262,7 @@ test.describe("الشراء وJavaScript معطَّل", () => {
   test("الخيارات والخطأ والإنشاء تعمل بنماذج HTML عادية، والضغطتان طلب واحد", async ({ page }) => {
     await page.goto("/checkout/six-months");
     // بلا JavaScript لا يعمل فحص الثبات قبل النقر في Playwright؛ Enter إرسال ضمني حقيقي للنموذج
+    await openOptions(page, "ar");
     await page.getByLabel("كوبون الخصم").fill("DEMO10");
     await page.getByLabel("كوبون الخصم").press("Enter");
     await expect(page).toHaveURL(/coupon=DEMO10/);

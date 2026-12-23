@@ -8,23 +8,10 @@ import { savedRppgScanSchema, type SavedRppgScan } from "./profile-reader";
 
 const MAX_SHOPPING = 60;
 const MAX_ITEM_LEN = 120;
-const FREEZE_SEVEN = 7;
-const FREEZE_FOURTEEN = 14;
 const MAX_NPS = 10;
 const MAX_NPS_NOTE = 400;
 
 const shoppingArraySchema = z.array(z.string().trim().min(1).max(MAX_ITEM_LEN)).max(MAX_SHOPPING);
-
-const freezeFormSchema = z.object({
-  mode: z.enum(["freeze", "resume"]),
-  days: z.coerce
-    .number()
-    .int()
-    .refine((d) => d === FREEZE_SEVEN || d === FREEZE_FOURTEEN, {
-      error: "invalid_days",
-    }),
-  reasonAr: z.string().trim().min(1).max(MAX_ITEM_LEN).default("سفر أو إجازة"),
-});
 
 const npsFormSchema = z.object({
   score: z.coerce.number().int().min(1).max(MAX_NPS),
@@ -75,24 +62,9 @@ export async function toggleSubscriptionFreezeAction(formData: FormData): Promis
     revalidatePath("/online/today");
     redirect(ok ? "/online/account?notice=saved" : "/online/account?notice=failed");
   }
-  const parsed = freezeFormSchema.safeParse({
-    mode: "freeze",
-    days: readFormStr(formData, "days") || String(FREEZE_SEVEN),
-    reasonAr: readFormStr(formData, "reasonAr") || "سفر أو إجازة",
-  });
-  if (!parsed.success) redirect("/online/account?notice=failed");
-  const ok = await patchEnrollmentMeta((existing) => ({
-    ...existing,
-    freezeRequest: {
-      days: parsed.data.days,
-      reasonAr: parsed.data.reasonAr,
-      requestedAtIso: new Date().toISOString(),
-      status: "active",
-    },
-  }));
-  revalidatePath("/online/account");
-  revalidatePath("/online/today");
-  redirect(ok ? "/online/account?notice=saved" : "/online/account?notice=failed");
+  // طلب تجميد جديد مرفوض حتى يُبنى التجميد الذي يمدّد الاشتراك فعلًا (القرار 138): نموذج قديم مفتوح في
+  // متصفح لا يسجّل تجميدًا يخسر صاحبه أيامه.
+  redirect("/online/account?notice=failed");
 }
 
 export async function submitNpsFeedbackAction(formData: FormData): Promise<void> {

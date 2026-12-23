@@ -2,15 +2,35 @@ import { expect, type Page } from "@playwright/test";
 import { testDb } from "./payments-support";
 
 /**
- * عدّة اختبارات محدِّد الاشتراك (القراران 78 و79): مبدّل مقطّع فوق بطاقة كبيرة واحدة. البيانات من بذرة المعاينة، والخادم
- * الأول (الشراء مغلق): زر البطاقة رابط واتساب يسمّي الاشتراك المختار.
+ * عدّة اختبارات قسم الاشتراكات بشبكة البطاقات (القرار 137): مبدّل المدة فوق بطاقة لكل اشتراك بزر شرائها
+ * الخاص. البيانات من بذرة المعاينة، والخادم الأول (الشراء مغلق): زر كل بطاقة رابط واتساب يسمّي اشتراكها.
  */
 export const PLANS = [
-  { slug: "three-months", nameAr: "3 أشهر + شهر مجانًا", price: "699" },
-  { slug: "six-months", nameAr: "6 أشهر + شهران مجانًا", price: "999" },
-  { slug: "one-year", nameAr: "12 شهرًا + شهران مجانًا", price: "1,499" },
+  {
+    slug: "three-months",
+    nameAr: "3 أشهر + شهر مجانًا",
+    price: "699",
+    duration: "4 أشهر، منها شهر مجانًا",
+    split: "175",
+  },
+  {
+    slug: "six-months",
+    nameAr: "6 أشهر + شهران مجانًا",
+    price: "999",
+    duration: "8 أشهر، منها شهران مجانًا",
+    split: "250",
+  },
+  {
+    slug: "one-year",
+    nameAr: "12 شهرًا + شهران مجانًا",
+    price: "1,499",
+    duration: "14 شهرًا، منها شهران مجانًا",
+    split: "375",
+  },
 ] as const;
-export const VISIBLE = { useInnerText: true };
+export type SeedPlan = (typeof PLANS)[number];
+/** الاختيار الأول من الخادم: الأوفر شهريًا. */
+export const DEFAULT_PLAN = PLANS[2];
 export const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /** نادي بذرة المعاينة: الموقع العام يعرض باقاته، والاختبار يراها وحدها. */
@@ -33,65 +53,93 @@ export async function archiveLeftoverPlans(): Promise<void> {
   }
 }
 
-export function card(page: Page) {
-  return page.locator("#plans [data-plan-card]");
+/** بطاقة اشتراك بعينه في الشبكة. */
+export function card(page: Page, slug: string) {
+  return page.locator(`#plans article[data-plan="${slug}"]`);
 }
 
 export function radio(page: Page, slug: string) {
   return page.locator(`#plans input[name="plan"][value="${slug}"]`);
 }
 
-/** رسالة واتساب في زر الشراء الظاهر (الوحيد في شجرة الوصول). */
-export async function ctaMessage(page: Page): Promise<string> {
-  const link = card(page).getByRole("link", { name: /اشترك عبر واتساب/ });
+/**
+ * يختار المدة كما يفعل الزائر: نقرة على مقطعها في المبدّل. الراديو نفسه مخفي بصريًا داخل تسميته،
+ * فالنقر يقع على التسمية لا عليه.
+ */
+export async function choose(page: Page, slug: string): Promise<void> {
+  await page
+    .locator("#plans label")
+    .filter({ has: page.locator(`input[name="plan"][value="${slug}"]`) })
+    .click();
+  await expect(radio(page, slug)).toBeChecked();
+}
+
+/**
+ * يختار المدة بالنقر على بطاقتها (عنوانها لا زرها): تحسين يعمل بعد الترطيب وحده، فيُعاد حتى يستجيب.
+ * ثم يُبعَد المؤشر: حدّ البطاقة تحت المؤشر بلون التحويم لا بلون الإبراز.
+ */
+export async function chooseByCard(page: Page, slug: string): Promise<void> {
+  await expect(async () => {
+    await card(page, slug).getByRole("heading").click();
+    await expect(radio(page, slug)).toBeChecked({ timeout: 500 });
+  }).toPass();
+  await page.mouse.move(0, 0);
+}
+
+/** زر شراء البطاقة: أول عنصر تحكم فيها (رابط واتساب والشراء مغلق، وزر السلة وهو مفتوح). */
+export function buyControl(page: Page, slug: string) {
+  return card(page, slug).locator("a, button").first();
+}
+
+/** رسالة واتساب في زر شراء البطاقة. */
+export async function ctaMessage(page: Page, slug: string): Promise<string> {
+  const link = card(page, slug).getByRole("link", { name: /اشترك عبر واتساب|Join via WhatsApp/ });
   await expect(link).toHaveCount(1);
   const href = (await link.getAttribute("href")) ?? "";
   expect(new URL(href).hostname).toBe("wa.me");
   return new URL(href).searchParams.get("text") ?? "";
 }
 
-/** انتهت حركات القسم (تلاشي النسخة السابقة ودوران السعر)، فلا يُفحص منتصف الانتقال. */
-export async function settled(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () => (document.querySelector("#plans")?.getAnimations({ subtree: true }).length ?? 0) === 0,
-  );
+/**
+ * البطاقات البارزة كما يراها الزائر: حدّها وزر شرائها بلون خلفية مقطع المبدّل المختار (أصفر الفعل).
+ * تُقرأ الألوان المحسوبة لا أصناف الصفحة، فالاختبار يفشل إن برز غير المختار أو لم يبرز أحد.
+ */
+export function highlighted(page: Page): Promise<string[]> {
+  return page.locator("#plans").evaluate((section) => {
+    const tab = section.querySelector('input[name="plan"]:checked')?.closest("label");
+    const cards = [...section.querySelectorAll<HTMLElement>("article[data-plan]")];
+    const colour = (
+      element: Element | null | undefined,
+      property: "backgroundColor" | "borderTopColor",
+    ) => (element ? getComputedStyle(element)[property] : "");
+    // اشتراك واحد بلا مبدّل: المرجع زر بطاقته نفسها
+    const accent = tab
+      ? colour(tab, "backgroundColor")
+      : colour(cards[0]?.querySelector("a, button"), "backgroundColor");
+    return cards
+      .filter(
+        (item) =>
+          colour(item, "borderTopColor") === accent &&
+          colour(item.querySelector("a, button"), "backgroundColor") === accent,
+      )
+      .map((item) => item.dataset.plan ?? "");
+  });
+}
+
+/** البطاقة البارزة هذه وحدها، بعد انتهاء انتقال اللون. */
+export async function expectHighlighted(page: Page, slug: string): Promise<void> {
+  await expect
+    .poll(() => highlighted(page), { message: `البطاقة البارزة: ${slug}` })
+    .toEqual([slug]);
 }
 
 /**
- * المبلغ كما يُرى: الخانات مرتبة بموضعها على الشاشة، ولكل خانة رقمها الظاهر من إزاحة شريطها
- * (0–9 مرتين، الرقم في الدورة الثانية)، لا من نص الصفحة.
+ * الاشتراك مختار: راديوه وحده مفعّل، وبطاقته وحدها بارزة بزرها الأصفر (بعد انتهاء انتقال اللون)،
+ * وزر شرائها يسمّيه في رسالة واتساب.
  */
-/** الشريط 20 صفًا (0–9 مرتين): كل صف 5% من ارتفاعه، والرقم الظاهر في الدورة الثانية. */
-const STRIP = { percentPerRow: 5, cycle: 10 };
-
-export function shownAmount(page: Page, slug: string): Promise<string> {
-  return page
-    .locator(`#plans [data-plan-card] [data-variant][data-plan="${slug}"] [aria-hidden] > span`)
-    .evaluateAll(
-      (cells, { percentPerRow, cycle }) =>
-        cells
-          .map((cell) => {
-            const box = cell.getBoundingClientRect();
-            const glyph = cell.getAttribute("data-glyph");
-            if (glyph !== null) {
-              return { x: box.x, text: glyph };
-            }
-            const shift = getComputedStyle(cell, "::before").translate.split(" ")[1] ?? "0px";
-            const rows = shift.endsWith("%")
-              ? -Number.parseFloat(shift) / percentPerRow
-              : -Number.parseFloat(shift) / box.height;
-            return { x: box.x, text: String(Math.round(rows) - cycle) };
-          })
-          .sort((a, b) => a.x - b.x)
-          .map((cell) => cell.text)
-          .join(""),
-      STRIP,
-    );
-}
-
-export async function expectSelected(page: Page, plan: (typeof PLANS)[number]) {
+export async function expectSelected(page: Page, plan: SeedPlan) {
   await expect(radio(page, plan.slug)).toBeChecked();
-  await expect(card(page)).toContainText(`${plan.price} ر.س`, VISIBLE);
-  await expect(card(page)).toContainText(plan.nameAr, VISIBLE);
-  expect(await ctaMessage(page)).toContain(plan.nameAr);
+  await expect(page.locator('#plans input[name="plan"]:checked')).toHaveCount(1);
+  await expectHighlighted(page, plan.slug);
+  expect(await ctaMessage(page, plan.slug)).toContain(plan.nameAr);
 }

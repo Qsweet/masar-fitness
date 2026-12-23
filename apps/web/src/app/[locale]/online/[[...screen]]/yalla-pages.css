@@ -20,6 +20,10 @@
   letter-spacing: 0;
   text-transform: uppercase;
 }
+/* سطر العلامة اللاتيني وحده (lang="en") يستعيد تباعد حروفه؛ لا تباعد على العربية (القرار 111) */
+.mo[data-page] .ys-wordmark > span:lang(en) {
+  letter-spacing: 0.25em;
+}
 .mo[data-page] .mo-primary {
   background: linear-gradient(135deg, #caff59, #9fea08);
   color: #12191b;

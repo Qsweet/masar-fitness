@@ -14,14 +14,13 @@ function escapeRegExp(text: string): string {
 }
 
 function durations(page: Page) {
-  return page.getByRole("group", { name: "مدة الاشتراك" });
+  return page.getByRole("group", { name: "مدد الاشتراك" });
 }
 
-/** البطاقة الكبيرة: نسخة كل اشتراك فيها، والظاهرة المختار وحده (النص المرئي فقط). */
-function card(page: Page) {
-  return page.locator("#plans [data-plan-card]");
+/** بطاقة اشتراك بعينه في شبكة الاشتراكات (القرار 137): كل البطاقات ظاهرة معًا. */
+function card(page: Page, slug: string) {
+  return page.locator(`#plans article[data-plan="${slug}"]`);
 }
-const VISIBLE = { useInnerText: true };
 
 /** رأس صفحة الاشتراك الواحد: العنوان وبطاقة السعر وزر الشراء. */
 function offer(page: Page) {
@@ -29,33 +28,30 @@ function offer(page: Page) {
 }
 
 test.describe("الرئيسية", () => {
-  test("مبدّل المدد الثلاث من القاعدة، والأوفر شهريًا مختار ببطاقته", async ({ page }) => {
+  test("مبدّل المدد الثلاث من القاعدة، والأوفر شهريًا مختار وبطاقته بارزة بشارتها", async ({
+    page,
+  }) => {
     await page.goto("/");
     const options = durations(page).getByRole("radio");
     await expect(options).toHaveCount(3);
-    // ترتيب واحد بالمدة في كل المقاسات وفي جدول المقارنة: 3 ← 6 ← 12، والأوفر بشارته
+    // ترتيب واحد بالمدة في كل المقاسات وفي جدول المقارنة: 3 ← 6 ← 12
     await expect(options.nth(2)).toHaveValue(ANNUAL.slug);
     await expect(options.nth(2)).toBeChecked();
     await expect(durations(page).getByRole("radio", { name: /12 شهرًا/ })).toBeChecked();
-    // شارة «الأوفر شهريًا» محسوبة: على مقطع واحد فقط
-    await expect(durations(page).getByText("الأكثر قيمة", { exact: true })).toHaveCount(1);
-    await expect(durations(page).locator("label").nth(2)).toContainText("الأكثر قيمة");
+    // شارة «الأكثر قيمة» محسوبة: على بطاقة واحدة فقط، بطاقة الأوفر
+    await expect(page.locator("#plans").getByText("الأكثر قيمة", { exact: true })).toHaveCount(1);
+    const annual = card(page, ANNUAL.slug);
+    await expect(annual).toContainText("الأكثر قيمة");
 
-    await expect(card(page)).toContainText(ANNUAL.nameAr, VISIBLE);
-    await expect(card(page)).toContainText(`${ANNUAL.price} ر.س`, VISIBLE);
-    await expect(card(page)).toContainText("نحو 107 ر.س شهريًا", VISIBLE);
+    await expect(annual).toContainText(ANNUAL.nameAr);
+    await expect(annual).toContainText(`${ANNUAL.price} ر.س`);
     // اليومي بالصيغة نفسها: «نحو … يوميًا» لا علامة «≈» منفصلة في طرف السطر
-    await expect(card(page)).toContainText(/نحو [\d.]+ ر\.س يوميًا/, VISIBLE);
-    await expect(card(page)).toContainText("تجميد حتى 60 يومًا", VISIBLE);
-    await expect(card(page)).not.toContainText(QUARTER.nameAr, VISIBLE);
+    await expect(annual).toContainText(/نحو [\d.]+ ر\.س يوميًا/);
+    await expect(annual).toContainText("تجميد حتى 60 يومًا");
+    await expect(annual).not.toContainText(QUARTER.nameAr);
     // شريط الأشهر ببديله النصي، والمقارنة بالأقصر مدة بأرقام الخادم
-    await expect(
-      card(page).getByRole("img", { name: "14 شهرًا، منها شهران مجانًا" }),
-    ).toBeVisible();
-    await expect(card(page)).toContainText(
-      "تدفع شهريًا نحو 107 ر.س بدل 175 ر.س في انطلاقة الأبطال",
-      VISIBLE,
-    );
+    await expect(annual.getByRole("img", { name: "14 شهرًا، منها شهران مجانًا" })).toBeVisible();
+    await expect(annual).toContainText("تدفع شهريًا نحو 107 ر.س بدل 175 ر.س في انطلاقة الأبطال");
     // سطر الضريبة مرة واحدة تحت عنوان القسم، لا تحت كل سعر (الضريبة غير مؤكدة في صفحات المنتجات)
     await expect(page.locator("#plans").getByText(/الضريبة/)).toHaveCount(1);
     await expect(page.locator("#plans .lead").first()).toContainText(
@@ -63,19 +59,28 @@ test.describe("الرئيسية", () => {
     );
   });
 
-  test("اختيار مدة يبدّل البطاقة فورًا بلا انتقال", async ({ page }) => {
+  test("اختيار مدة يبقي الصفحة، وبطاقتها بسعرها ورابط صفحتها بجانب بقية البطاقات", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await durations(page).locator(`input[value="${QUARTER.slug}"]`).check();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(card(page)).toContainText(QUARTER.nameAr, VISIBLE);
-    await expect(card(page)).toContainText(`${QUARTER.price} ر.س`, VISIBLE);
-    await expect(card(page)).not.toContainText(ANNUAL.nameAr, VISIBLE);
-    await expect(card(page).getByRole("img", { name: "4 أشهر، منها شهر مجانًا" })).toBeVisible();
-    // الأقصر مدة هو المرجع: لا سطر مقارنة له
-    await expect(card(page)).not.toContainText("تدفع شهريًا", VISIBLE);
-    await card(page)
-      .getByRole("link", { name: /تفاصيل الاشتراك/ })
+    // الراديو مخفي بصريًا داخل تسميته: الزائر ينقر المقطع نفسه
+    await durations(page)
+      .locator("label")
+      .filter({ has: page.locator(`input[value="${QUARTER.slug}"]`) })
       .click();
+    await expect(durations(page).locator(`input[value="${QUARTER.slug}"]`)).toBeChecked();
+    await expect(page).toHaveURL(/\/$/);
+    const quarter = card(page, QUARTER.slug);
+    await expect(quarter).toContainText(QUARTER.nameAr);
+    await expect(quarter).toContainText(`${QUARTER.price} ر.س`);
+    await expect(quarter).not.toContainText(ANNUAL.nameAr);
+    await expect(quarter.getByRole("img", { name: "4 أشهر، منها شهر مجانًا" })).toBeVisible();
+    // الأقصر مدة هو المرجع: لا سطر مقارنة له
+    await expect(quarter).not.toContainText("تدفع شهريًا");
+    // البطاقات الأخرى باقية ظاهرة بأسعارها
+    await expect(card(page, ANNUAL.slug)).toBeVisible();
+    await expect(card(page, ANNUAL.slug)).toContainText(`${ANNUAL.price} ر.س`);
+    await quarter.getByRole("link", { name: /تفاصيل الاشتراك/ }).click();
     await expect(page).toHaveURL(/\/memberships\/three-months$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("انطلاقة الأبطال");
   });

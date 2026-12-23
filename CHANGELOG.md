@@ -23,6 +23,12 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 - **Partner Offer Cap (`packages/db/src/partners/store.ts`, EA-048):** `max_redemptions` is enforced under concurrency by locking the offer row.
 - **Quality Gate (EA-031):** Lint and typecheck are green again; payment config tests updated to the post-v7.0.0 behaviour. Five web unit tests and `format:check` remain red in member-dashboard files not touched by this batch.
 
+- **Plan Grid Selection (`components/plans/plan-grid.tsx`, decision 137):** The highlighted card and the filled yellow buy button now always follow the checked duration radio. Selection state moved from React state to one CSS `:has(:checked)` rule, so it is correct when a visitor picks a duration before hydration, after form restore, and with JavaScript disabled. Each card's button still buys that card's own plan.
+- **Plan Grid Row Alignment (`plan-grid.module.css`):** From 48rem the cards share header/price/perks/actions rows through `subgrid`, so prices and buy buttons line up across cards. Phone layout unchanged.
+- **Camera Loading State (`features/online/scan-camera.ts`):** The loading indicator now covers only the analysis-engine download, not the wait on the browser permission prompt, and a superseded request can no longer leave it stuck.
+- **Mobile Regressions From the 14px Minimum (`features/online`, member shell):** The goal-journey track is a vertical stepper below 33rem, the six-item member tab bar fits at 320px without wrapping or overflow, and the landing readiness badge keeps `92%` on one line. The Latin wordmark line regains letter-spacing via `:lang(en)`.
+- **Checkout Spec (`e2e/checkout.spec.ts`):** Add-on and coupon tests open the collapsed "additional options" disclosure introduced in `24cbdbc` before using it (stale spec, no product change).
+
 ### Security
 
 - **Fail-Closed Preview Shortcuts (`server/preview-mode.ts`, EA-007):** Echoed OTP codes, free wallet top-ups, the demo member and the interactive partner voucher are no longer enabled merely because `SITE_INDEXABLE` is not `true`; they require loopback, a validated `CHECKOUT_PREVIEW`, or `ONLINE_PREVIEW=yes` on a preview database with payments off.
@@ -48,6 +54,14 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 - **Audit Documents (`docs/audit/`):** Engineering audit register (99 findings), architecture, database, payment and UI/UX reviews, deployment plan, rollback plan, and a read-only wallet reconciliation query.
 
 ---
+
+### Removed
+
+- **Single-Card Plan Picker (decision 137):** `PlanPicker`, `DurationSwitch`, their styles, the phone "membership summary" bar strings (`plan.stickyLabel`, `plans.selection`, `plans.legend`) and the unused Yalla Start `landing-hero.tsx` with its CSS. `PlanCard` and `RollingPrice` stay for the admin plan preview.
+
+### Tests
+
+- Plan section unit tests and the `plan-picker*`, `sticky-bar`, `home-sections`, `pages`, `home-content` and `admin-catalog` browser specs rewritten for the card grid; new `plan-grid.dom.test.ts` applies the real stylesheet selector before and after hydration. Seven camera race tests added to `scan-camera.test.ts`. `public-text` snapshots regenerated after reviewing every diff (all changes predate release `79f2c9e`).
 
 ## [3.6.0] — 2026-12-03 (AZM UX Wave 3 — Sticky Mobile Subscribe CTA, Real Recovery Progress Bar & Upgraded Weight Chart)
 

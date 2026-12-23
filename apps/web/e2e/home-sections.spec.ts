@@ -21,14 +21,13 @@ const BENEFITS = [
 ];
 
 function durations(page: Page) {
-  return page.getByRole("group", { name: "مدة الاشتراك" });
+  return page.getByRole("group", { name: "مدد الاشتراك" });
 }
 
-/** البطاقة الكبيرة: نسخة كل اشتراك فيها، والظاهرة المختار وحده (النص المرئي فقط). */
-function card(page: Page) {
-  return page.locator("#plans [data-plan-card]");
+/** بطاقات شبكة الاشتراكات (القرار 137): بطاقة ظاهرة لكل اشتراك. */
+function cards(page: Page) {
+  return page.locator("#plans article[data-plan]");
 }
-const VISIBLE = { useInnerText: true };
 
 test.describe("الواجهة", () => {
   test("العنوان من تصميم المالك بسطرين، وفوقه سطر يسمّي النادي والمدينة", async ({ page }) => {
@@ -92,13 +91,16 @@ test.describe("المرافق", () => {
     await expect(section.getByText("ضمن الاشتراك")).toHaveCount(FACILITY_CARDS.length);
   });
 
-  test("مزايا صفحة الاشتراك بأسماء المرافق نفسها، والبطاقة تختصرها في سطر", async ({ page }) => {
+  test("مزايا صفحة الاشتراك بأسماء المرافق نفسها، وكل بطاقة تختصرها في سطر", async ({ page }) => {
     await page.goto("/");
-    // المزايا متطابقة: قائمة واحدة بثلاثة أسطر (التجميد، كل المرافق، البدء من التفعيل) لا تتكرر
-    const features = card(page).getByRole("list");
-    await expect(features).toHaveCount(1);
-    await expect(features.getByRole("listitem")).toHaveCount(3);
-    await expect(features).toContainText("يشمل جميع مرافق النادي", VISIBLE);
+    // المزايا متطابقة: في كل بطاقة قائمة واحدة بثلاثة أسطر (التجميد، كل المرافق، البدء من التفعيل)
+    await expect(cards(page)).toHaveCount(3);
+    for (const card of await cards(page).all()) {
+      const features = card.getByRole("list");
+      await expect(features).toHaveCount(1);
+      await expect(features.getByRole("listitem")).toHaveCount(3);
+      await expect(features).toContainText("يشمل جميع مرافق النادي");
+    }
     await page.goto(`/memberships/${ANNUAL.slug}`);
     const benefits = page.locator("section", {
       has: page.getByRole("heading", { name: "يشمل الاشتراك" }),
@@ -116,40 +118,50 @@ test.describe("المرافق", () => {
 });
 
 test.describe("بطاقات الأسعار", () => {
-  test("طرق الدفع لا تُعرض والشراء الإلكتروني مغلق: سطر واحد صادق بجانب زر واتساب", async ({
+  test("طرق الدفع لا تُعرض والشراء الإلكتروني مغلق: كل زر شراء واتساب صريح، والسطر الصادق في الصفحة", async ({
     page,
   }) => {
-    for (const [path, offer] of [
-      ["/", "#plans [data-plan-card]"],
-      ["/memberships", "#plans [data-plan-card]"],
-      [`/memberships/${ANNUAL.slug}`, "#top"],
-    ] as const) {
+    const note = "الدفع الإلكتروني المباشر قيد التجهيز. الاشتراك حاليًا عبر واتساب النادي.";
+    for (const path of ["/", "/memberships"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { name: "طرق الدفع" }), path).toHaveCount(0);
-      await expect(page.locator(offer), path).toContainText(
-        "الدفع الإلكتروني المباشر قيد التجهيز. الاشتراك حاليًا عبر واتساب النادي.",
+      // لا زر سلة ولا «اختر» يوهم بشراء إلكتروني: زر كل بطاقة رابط واتساب باسمه
+      await expect(page.locator("#plans form"), path).toHaveCount(0);
+      for (const card of await cards(page).all()) {
+        await expect(card.getByRole("link", { name: "اشترك عبر واتساب" }), path).toHaveAttribute(
+          "href",
+          /^https:\/\/wa\.me\//,
+        );
+      }
+      await expect(page.getByRole("contentinfo"), path).toContainText(
+        "الاشتراك حاليًا عبر واتساب النادي",
       );
     }
+    const planPage = `/memberships/${ANNUAL.slug}`;
+    await page.goto(planPage);
+    await expect(page.getByRole("heading", { name: "طرق الدفع" })).toHaveCount(0);
+    await expect(page.locator("#top")).toContainText(note);
   });
 
-  test("كل مدة: المدة كاملة والإجمالي والتجميد (5 أيام لكل شهر مدفوع)، وسطر التجميد وحده يتغير", async ({
+  test("كل بطاقة: المدة كاملة والإجمالي والتجميد (5 أيام لكل شهر مدفوع)، وكلها ظاهرة معًا", async ({
     page,
   }) => {
     await page.goto("/");
-    const options = durations(page).getByRole("radio");
-    await expect(options).toHaveCount(3);
+    await expect(durations(page).getByRole("radio")).toHaveCount(3);
     // ترتيب واحد بالمدة: 3 ← 6 ← 12 (الأوفر شهريًا آخرها بشارته)
     const expected = [
       ["4 أشهر، منها شهر مجانًا", "699", "تجميد حتى 15 يومًا"],
       ["8 أشهر، منها شهران مجانًا", "999", "تجميد حتى 30 يومًا"],
       ["14 شهرًا، منها شهران مجانًا", "1,499", "تجميد حتى 60 يومًا"],
     ] as const;
+    await expect(cards(page)).toHaveCount(expected.length);
     for (const [index, [duration, price, freeze]] of expected.entries()) {
-      await options.nth(index).check();
-      await expect(card(page).getByRole("img", { name: duration })).toBeVisible();
-      await expect(card(page)).toContainText(`${price} ر.س`, VISIBLE);
-      await expect(card(page)).toContainText(freeze, VISIBLE);
-      await expect(card(page)).toContainText("يبدأ من تاريخ التفعيل في النادي", VISIBLE);
+      const card = cards(page).nth(index);
+      await expect(card).toBeVisible();
+      await expect(card.getByRole("img", { name: duration })).toBeVisible();
+      await expect(card).toContainText(`${price} ر.س`);
+      await expect(card).toContainText(freeze);
+      await expect(card).toContainText("يبدأ من تاريخ التفعيل في النادي");
     }
   });
 

@@ -221,15 +221,17 @@ test("النشر وتغيير السعر والإخفاء تظهر فورًا ف
   expect(await sitemap(page)).not.toContain(planPage);
 
   await confirmStatus(page, plan, "publish");
-  // في المحدِّد: مقطع للباقة، وبطاقتها باسمها واسم فئتها من القاعدة باللغتين حين تُختار
-  const picked = page.locator("#plans [data-plan-card]");
+  // في شبكة الاشتراكات (القرار 137): مقطع للباقة وبطاقة لها باسم فئتها من القاعدة باللغتين، واسمها في
+  // رابط تفاصيلها وزر شرائها
+  const tile = page.locator(`#plans article[data-plan="${plan.slug}"]`);
   await page.goto("/memberships");
-  await page.locator(`#plans input[name="plan"][value="${plan.slug}"]`).check();
-  await expect(picked.getByText(names.nameAr, { exact: true })).toBeVisible();
-  await expect(picked.getByText(names.tierAr, { exact: true })).toBeVisible();
+  await expect(page.locator(`#plans input[name="plan"][value="${plan.slug}"]`)).toHaveCount(1);
+  await expect(tile.getByRole("heading", { name: names.tierAr, exact: true })).toBeVisible();
+  const details = tile.getByRole("link", { name: /^تفاصيل الاشتراك/ });
+  await expect(details).toHaveAttribute("href", planPage);
+  await expect(details).toContainText(names.nameAr);
   await page.goto("/en/memberships");
-  await page.locator(`#plans input[name="plan"][value="${plan.slug}"]`).check();
-  await expect(picked.getByText(names.tierEn, { exact: true })).toBeVisible();
+  await expect(tile.getByRole("heading", { name: names.tierEn, exact: true })).toBeVisible();
   expect(await sitemap(page)).toContain(planPage);
 
   // طلب بالسعر الأول عبر السلة وعرض السعر

@@ -1178,12 +1178,17 @@
     font: bold clamp(1rem, 4.65vw, 3rem) Arial;
     text-align: center;
   }
+  /*
+   * «من البرنامج» داخل الحلقة كان 6–7px (0.38em): لا يُقرأ ولا يتسع له قطر الحلقة بـ14px (القرار 111).
+   * يبقى لقارئ الشاشة وحده؛ والسطر تحت الحلقة («اليوم … من …») يقول المعنى نفسه بحجم مقروء.
+   */
   .termRing b span {
-    display: block;
-    font:
-      500 0.38em Alexandria,
-      Arial,
-      sans-serif;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .term small {
     position: absolute;
@@ -1460,8 +1465,32 @@
     font-size: max(var(--text-small), 0.65em);
     gap: 0.1em;
   }
+  /*
+   * الهاتف: بطاقة الرحلة في عمود ضيق، وأربعة أعمدة بنص 14px كانت تكسر الكلمة وتُخرج المسار من
+   * البطاقة. المسار يصير عموديًا: نقطة ثم تسميتها في سطر، والخط الواصل رأسي بين النقاط.
+   */
+  .milestoneTrack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6em;
+  }
   .milestoneNode {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    text-align: start;
     font-size: var(--text-small);
+  }
+  .milestoneNode .milestoneDot {
+    width: 2.4em;
+    height: 2.4em;
+  }
+  .milestoneNode:not(:last-child):after {
+    top: 50%;
+    right: auto;
+    inset-inline-start: calc(1.2em - 1.5px);
+    width: 3px;
+    height: calc(100% + 0.6em);
   }
   .journeyRow .cardHead {
     align-items: start;

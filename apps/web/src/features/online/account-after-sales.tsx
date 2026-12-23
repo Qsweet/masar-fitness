@@ -11,46 +11,24 @@ const MAX_NPS = 10;
 const NPS_CHOICES = Array.from({ length: MAX_NPS }, (_, idx) => idx + 1);
 const ISO_DATE_LEN = 10;
 
+/**
+ * التجميد الجديد موقوف (القرار 138): الطلب كان يُكتب في الملف فقط، فلا يُمدَّد الاشتراك ولا يُحجب الوصول،
+ * ويخسر المشترك أيام تجميده خلافًا لما وُعد به. تبقى البطاقة لمن جمّد سابقًا وحده ليستأنف.
+ */
 function FreezeCard({ freeze }: { readonly freeze: FreezeRequestMeta | undefined }) {
-  const isFrozen = freeze?.status === "active";
+  if (freeze?.status !== "active") return null;
   return (
-    <Card title="تجميد الاشتراك مؤقتاً (عند السفر أو الإجازة)">
-      {isFrozen ? (
-        <div className="mo-stack">
-          <p className="mo-meta">
-            اشتراكك مجمّد مؤقتاً لمدة <strong>{freeze.days} يوماً</strong> ({freeze.reasonAr}) منذ{" "}
-            <span dir="ltr">{freeze.requestedAtIso.slice(0, ISO_DATE_LEN)}</span>.
-          </p>
-          <form action={toggleSubscriptionFreezeAction}>
-            <input type="hidden" name="mode" value="resume" />
-            <button className="mo-primary">استئناف اشتراكي الآن ←</button>
-          </form>
-        </div>
-      ) : (
-        <form action={toggleSubscriptionFreezeAction} className="mo-form">
-          <input type="hidden" name="mode" value="freeze" />
-          <p className="mo-meta">
-            مسافر أو مشغول هالأسبوع؟ جمّد اشتراكك بضغطة زر وارجع متى ما جهزت بدون ما يضيع عليك يوم
-            واحد.
-          </p>
-          <label>
-            مدة التجميد المؤقت
-            <select name="days" defaultValue="7">
-              <option value="7">7 أيام (أسبوع واحد)</option>
-              <option value="14">14 يوماً (أسبوعان)</option>
-            </select>
-          </label>
-          <label>
-            السبب (اختياري)
-            <select name="reasonAr" defaultValue="سفر أو إجازة">
-              <option value="سفر أو إجازة">سفر أو إجازة</option>
-              <option value="انشغال عمل أو دراسة">انشغال عمل أو دراسة</option>
-              <option value="راحة أو تعافٍ صحي">راحة أو تعافٍ صحي</option>
-            </select>
-          </label>
-          <button className="mo-secondary">تفعيل التجميد المؤقت</button>
+    <Card title="اشتراكك مجمّد مؤقتاً">
+      <div className="mo-stack">
+        <p className="mo-meta">
+          سجّلنا طلب تجميد لمدة <strong>{freeze.days} يوماً</strong> ({freeze.reasonAr}) منذ{" "}
+          <span dir="ltr">{freeze.requestedAtIso.slice(0, ISO_DATE_LEN)}</span>.
+        </p>
+        <form action={toggleSubscriptionFreezeAction}>
+          <input type="hidden" name="mode" value="resume" />
+          <button className="mo-primary">استئناف اشتراكي الآن ←</button>
         </form>
-      )}
+      </div>
     </Card>
   );
 }

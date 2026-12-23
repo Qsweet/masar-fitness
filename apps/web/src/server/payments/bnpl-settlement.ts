@@ -1,5 +1,5 @@
 import "server-only";
-import { markOrderPaid } from "@masar/db";
+import { getOrderPaymentSummary, markOrderPaid } from "@masar/db";
 import { incidentKindForRejection, type IncidentKind } from "@masar/domain";
 import type { BnplExpectedOrder, BnplVerifiedPayment, BnplVerifyFailure } from "@masar/payments";
 import { getDb } from "../db";
@@ -16,7 +16,8 @@ export interface BnplOrder {
   readonly id: string;
   readonly clubId: string;
   readonly reference: string;
-  readonly status: string;
+  /** ينتظر الدفع وبلا محاولة حيّة عند أي مزوّد: شرط التحصيل والتفويض خارج المحرك. */
+  readonly payable: boolean;
   readonly totalMinor: number;
   readonly currency: string;
   readonly paidProvider: string | null;
@@ -41,17 +42,25 @@ const ORDER_SELECT = {
   paidProviderPaymentId: true,
 } as const;
 
+/**
+ * طلب جلسة تقسيط بلا محاولة (فُتحت قبل دخول المحرك). محاولة حيّة عند مزوّد آخر تجعله غير قابل: لا
+ * نحصّل جلسة قديمة والعميل يدفع الطلب نفسه الآن بطريق آخر.
+ */
 export async function findBnplOrder(reference: string): Promise<BnplOrder | null> {
-  return getDb().order.findUnique({ where: { reference }, select: ORDER_SELECT });
+  const db = getDb();
+  const order = await db.order.findUnique({ where: { reference }, select: ORDER_SELECT });
+  if (order === null) return null;
+  const { status, ...rest } = order;
+  const pending = status === "pending_payment";
+  const live = pending && (await getOrderPaymentSummary(db, order.id)).liveAttempt !== null;
+  return { ...rest, payable: pending && !live };
 }
-
-/** `payable` بمعيار التسوية نفسه (`decideSettlement`): الطلب `pending_payment`. */
 export function toExpectedOrder(order: BnplOrder): BnplExpectedOrder {
   return {
     reference: order.reference,
     amountMinor: order.totalMinor,
     currency: order.currency,
-    payable: order.status === "pending_payment",
+    payable: order.payable,
   };
 }
 

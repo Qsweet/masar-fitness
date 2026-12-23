@@ -267,6 +267,7 @@ const notices = {
   conflict: t.conflict,
   saved: t.saved,
   failed: t.failed,
+  session_open: t.sessionOpen,
   sent: t.linkSent,
   expired: t.linkExpired,
   frozen: freezeText.noticeFrozen,

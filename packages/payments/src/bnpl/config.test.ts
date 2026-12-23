@@ -10,17 +10,20 @@ describe("parseBnplConfig", () => {
     expect(parseBnplConfig({ TABBY_API_BASE: "https://evil.example" }).problems).toEqual([]);
   });
 
-  it.each([undefined, "", "   "])("TABBY_API_BASE غائب (%j): الافتراضي api.tabby.ai", (base) => {
-    expect(parseBnplConfig({ ...TABBY_ENV, TABBY_API_BASE: base })).toEqual({
-      tabby: {
-        secretKey: "sk_test_fixture",
-        merchantCode: "MASAR_SA",
-        apiBase: "https://api.tabby.ai",
-      },
-      tamara: null,
-      problems: [],
-    });
-  });
+  it.each([undefined, "", "   "])(
+    "TABBY_API_BASE غائب (%j): الافتراضي السعودي api.tabby.sa",
+    (base) => {
+      expect(parseBnplConfig({ ...TABBY_ENV, TABBY_API_BASE: base })).toEqual({
+        tabby: {
+          secretKey: "sk_test_fixture",
+          merchantCode: "MASAR_SA",
+          apiBase: "https://api.tabby.sa",
+        },
+        tamara: null,
+        problems: [],
+      });
+    },
+  );
 
   it.each(["https://api.tabby.ai", "https://api.tabby.sa", " https://api.tabby.sa "])(
     "القيمة المسموحة «%s» تُعتمد",

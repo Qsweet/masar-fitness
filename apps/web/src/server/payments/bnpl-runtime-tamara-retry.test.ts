@@ -20,7 +20,12 @@ const createIncidents = vi.fn();
 const markOrderPaid = vi.fn();
 const dispatchReceipt = vi.fn();
 
-vi.mock("@masar/db", () => ({ markOrderPaid }));
+vi.mock("@masar/db", () => ({
+  markOrderPaid,
+  // جلسة بلا محاولة (فُتحت قبل دخول المحرك): هذا الملف يثبّت مسارها القائم
+  findAttemptBySession: () => Promise.resolve(undefined),
+  getOrderPaymentSummary: () => Promise.resolve({ liveAttempt: null }),
+}));
 vi.mock("../db", () => ({
   getDb: () => ({
     order: { findUnique: findOrder },

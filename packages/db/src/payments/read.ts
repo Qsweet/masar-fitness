@@ -43,6 +43,33 @@ export async function findLatestAttemptForOrder(
   return row === null ? undefined : toAttemptRecord(row);
 }
 
+/**
+ * مزوّد المحاولة الحيّة للطلب، أو null. به تعرض الصفحة إكمال الجلسة المفتوحة نفسها: محاولة حيّة
+ * واحدة للطلب، ومزوّد غيرها يُرفض (`payment.attempt_in_progress`).
+ */
+export async function findLiveAttemptProvider(db: Db, orderId: string): Promise<string | null> {
+  const rows = await db.$queryRaw<{ provider: string }[]>`
+    SELECT a.provider FROM payment_attempts a
+    WHERE a.order_id = ${orderId}::uuid AND payment_attempt_is_live(a.status, a.settled_at)
+    LIMIT 1`;
+  return rows[0]?.provider ?? null;
+}
+
+export interface OrderForSync {
+  readonly reference: string;
+  /** الطلب ما زال ينتظر الدفع: شرط أي تحصيل عند المزوّد. */
+  readonly payable: boolean;
+}
+
+/** ما تحتاجه مزامنة مزوّد يربط الدفعة بمرجع طلبنا (التقسيط) لا بمعرّف المحاولة. */
+export async function readOrderForSync(db: Db, orderId: string): Promise<OrderForSync> {
+  const order = await db.order.findUniqueOrThrow({
+    where: { id: orderId },
+    select: { reference: true, status: true },
+  });
+  return { reference: order.reference, payable: order.status === "pending_payment" };
+}
+
 export interface OrderPaymentSummary {
   readonly liveAttempt: { readonly status: AttemptStatus; readonly deadlineAt: Date } | null;
   /** آخر محاولة انتهت بلا مال (فشل أو انتهاء جلسة)، لتنبيه العميل قبل إعادة المحاولة. */

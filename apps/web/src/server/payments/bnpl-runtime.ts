@@ -1,20 +1,15 @@
 import "server-only";
 import {
   authoriseTamaraOrder,
-  createTabbyCheckout,
-  createTamaraCheckout,
-  parseBnplConfig,
+  checkTabbyWebhook,
   verifyAndCaptureTabbyPayment,
   verifyTamaraNotificationJwt,
-  type BnplCheckoutRequest,
-  type BnplConfig,
-  type BnplSessionResult,
   type TamaraConfig,
 } from "@masar/payments";
 import { WEBHOOK_MAX_BODY_BYTES } from "@/config/payments";
-import { getDb } from "../db";
-import { getEnv } from "../env";
 import { logger } from "../logger";
+import { readBnplConfig } from "./bnpl-engine";
+import { syncBnplNotification } from "./bnpl-notification";
 import {
   concludeBnplFailure,
   findBnplOrder,
@@ -30,6 +25,7 @@ import {
 import { allowWebhookFromIp } from "./throttle";
 
 export type { BnplProvider } from "./bnpl-settlement";
+export { startBnplPayment } from "./bnpl-start";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -41,68 +37,6 @@ const HTTP_UNAVAILABLE = 503;
 
 function reply(status: number, body: Readonly<Record<string, unknown>> = {}): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
-
-/** إعدادات التقسيط، مع سطر خطأ لكل خلل ضبط (اسم المتغير فقط، بلا قيمته). */
-function readBnplConfig(): BnplConfig {
-  const cfg = parseBnplConfig(process.env);
-  for (const problem of cfg.problems) {
-    logger.error("payment.bnpl_config_invalid", { variable: problem.variable });
-  }
-  return cfg;
-}
-
-async function dispatchBnplSession(
-  cfg: BnplConfig,
-  provider: BnplProvider,
-  req: BnplCheckoutRequest,
-): Promise<BnplSessionResult> {
-  if (provider === "tabby") {
-    return cfg.tabby
-      ? createTabbyCheckout(cfg.tabby, req)
-      : { ok: false, reason: "tabby_disabled" };
-  }
-  return cfg.tamara
-    ? createTamaraCheckout(cfg.tamara, req)
-    : { ok: false, reason: "tamara_disabled" };
-}
-
-export async function startBnplPayment(input: {
-  readonly orderId: string;
-  readonly provider: BnplProvider;
-  readonly locale: "ar" | "en";
-  readonly returnUrl: string;
-  readonly cancelUrl: string;
-}): Promise<{ readonly ok: true; readonly url: string } | { readonly ok: false }> {
-  const cfg = readBnplConfig();
-  const order = await getDb().order.findUnique({
-    where: { id: input.orderId },
-    include: { items: { take: 1 }, digitalEnrollment: true },
-  });
-  if (order?.status !== "pending_payment" || order.currency !== "SAR") {
-    return { ok: false };
-  }
-  const siteUrl = getEnv().SITE_URL;
-  const req: BnplCheckoutRequest = {
-    orderReference: order.reference,
-    amountMinor: order.totalMinor,
-    currency: "SAR",
-    locale: input.locale,
-    buyerName: order.customerName,
-    buyerPhoneE164: order.customerPhoneE164,
-    buyerEmail: order.digitalEnrollment?.email,
-    itemTitle: order.items[0]?.nameAr ?? order.reference,
-    successUrl: input.returnUrl,
-    cancelUrl: input.cancelUrl,
-    failureUrl: input.cancelUrl,
-    webhookUrl: `${siteUrl}/api/payments/webhooks/${input.provider}`,
-  };
-  const session = await dispatchBnplSession(cfg, input.provider, req);
-  if (!session.ok) {
-    logger.warn("payment.bnpl_start_failed", { provider: input.provider, reason: session.reason });
-    return { ok: false };
-  }
-  return { ok: true, url: session.checkoutUrl };
 }
 
 function extractTamaraJwt(request: Request): string {
@@ -155,12 +89,19 @@ function conclusionReply(provider: BnplProvider, conclusion: BnplConclusion): Re
  * جسم إشعار Tabby منبّه فقط: يؤخذ منه معرّف الدفعة، والقرار كله من رد المزوّد ومن طلبنا (الذي يُجلب
  * بالمرجع الوارد في رد المزوّد) قبل أي تحصيل.
  */
-async function processTabbyWebhook(raw: string): Promise<Response> {
+async function processTabbyWebhook(request: Request, raw: string): Promise<Response> {
   const cfg = readBnplConfig().tabby;
   if (!cfg) return reply(HTTP_NOT_FOUND);
+  if (checkTabbyWebhook(cfg, request.headers) === "rejected") {
+    logger.warn("payment.tabby_webhook_auth_failed", {});
+    return reply(HTTP_UNAUTHORIZED);
+  }
   const body = parseJsonRecord(raw);
   const paymentId = typeof body?.id === "string" ? body.id.trim() : "";
   if (!paymentId) return reply(HTTP_BAD_REQUEST);
+  const synced = await syncBnplNotification("tabby", paymentId);
+  if (synced !== undefined) return conclusionReply("tabby", synced);
+  // لا محاولة بهذا المرجع: جلسة فُتحت قبل دخول تابي المحرك، تُحسم بمسارها القائم
   const found: { order: BnplOrder | null } = { order: null };
   const verified = await verifyAndCaptureTabbyPayment(cfg, paymentId, async (reference) => {
     found.order = await findBnplOrder(reference);
@@ -188,7 +129,7 @@ async function tamaraPrecheck(ref: BnplEventRef, order: BnplOrder): Promise<Bnpl
     await openBnplIncident(ref, order, "order_already_paid", "tamara_order_already_paid");
     return "incident";
   }
-  if (order.status !== "pending_payment") {
+  if (!order.payable) {
     await openBnplIncident(ref, order, "late_payment_not_payable", "tamara_order_not_payable");
     return "incident";
   }
@@ -230,6 +171,9 @@ async function processTamaraWebhook(request: Request, raw: string): Promise<Resp
   }
   const { eventType, tamaraOrderId, orderRef } = parseTamaraPayload(raw);
   if (!tamaraOrderId || !orderRef) return reply(HTTP_BAD_REQUEST);
+  // كل حدث لمحاولة عندنا منبّه للقراءة (الرفض والانتهاء يحرّران الطلب فورًا)
+  const synced = await syncBnplNotification("tamara", tamaraOrderId);
+  if (synced !== undefined) return conclusionReply("tamara", synced);
   if (eventType !== "order_approved") return reply(HTTP_OK, { received: true, outcome: "ignored" });
   return conclusionReply("tamara", await processTamaraApproval(cfg, tamaraOrderId, orderRef));
 }
@@ -248,7 +192,7 @@ export async function handleBnplWebhook(
   if (raw === null) return reply(HTTP_TOO_LARGE);
   try {
     return await (provider === "tabby"
-      ? processTabbyWebhook(raw)
+      ? processTabbyWebhook(request, raw)
       : processTamaraWebhook(request, raw));
   } catch (error) {
     logger.error("payment.bnpl_webhook_failed", { provider, error });

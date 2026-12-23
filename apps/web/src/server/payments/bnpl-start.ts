@@ -1,0 +1,86 @@
+import "server-only";
+import { readMinPaymentMinutes, startPayment, type BnplBuyerDetails } from "@masar/payments";
+import { getDb } from "../db";
+import { getEnv } from "../env";
+import { logger } from "../logger";
+import { bnplDeps, bnplProvider, readBnplConfig, refreshBeforeStart } from "./bnpl-engine";
+import type { BnplProvider } from "./bnpl-settlement";
+
+export interface StartBnplInput {
+  readonly orderId: string;
+  readonly provider: BnplProvider;
+  readonly locale: "ar" | "en";
+  readonly returnUrl: string;
+  readonly cancelUrl: string;
+}
+
+export type StartBnplResult =
+  | { readonly ok: true; readonly url: string }
+  /** `blocked`: لا عطل، بل جلسة أخرى مفتوحة، أو طلب لم يعد قابلًا للدفع فتُعرض حالته الفعلية. */
+  | { readonly ok: false; readonly blocked?: "session_open" | "order_changed" };
+
+function failed(provider: BnplProvider, reason: string): StartBnplResult {
+  logger.warn("payment.bnpl_start_failed", { provider, reason });
+  return { ok: false };
+}
+
+async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null> {
+  const order = await getDb().order.findUnique({
+    where: { id: input.orderId },
+    include: { items: { take: 1 }, digitalEnrollment: true },
+  });
+  if (order?.status !== "pending_payment" || order.currency !== "SAR") {
+    return null;
+  }
+  return {
+    locale: input.locale,
+    buyerName: order.customerName,
+    buyerPhoneE164: order.customerPhoneE164,
+    buyerEmail: order.digitalEnrollment?.email,
+    itemTitle: order.items[0]?.nameAr ?? order.reference,
+    webhookUrl: `${getEnv().SITE_URL}/api/payments/webhooks/${input.provider}`,
+  };
+}
+
+/**
+ * يبدأ دفعًا بالتقسيط عبر المحرك نفسه (`startPayment`): صف محاولة تحت قفل الطلب بمبلغه بالهللة، ثم
+ * جلسة المزوّد، ثم `pending`. المحاولة الحيّة تحجب المحفظة والبطاقة والدفع اليدوي وإنهاء الطلب.
+ */
+export async function startBnplPayment(input: StartBnplInput): Promise<StartBnplResult> {
+  const cfg = readBnplConfig();
+  const buyer = await loadBuyer(input);
+  if (buyer === null) {
+    return { ok: false };
+  }
+  const provider = bnplProvider(cfg, input.provider, buyer);
+  if (provider === null) {
+    return failed(input.provider, `${input.provider}_disabled`);
+  }
+  const minPaymentMinutes = readMinPaymentMinutes(process.env);
+  if (minPaymentMinutes === null) {
+    logger.error("payment.bnpl_config_invalid", { variable: "PAYMENTS_MIN_PAYMENT_MINUTES" });
+    return failed(input.provider, "min_payment_minutes_missing");
+  }
+  await refreshBeforeStart(input.orderId, input.provider);
+  const started = await startPayment(
+    { ...bnplDeps(provider), minPaymentMinutes },
+    {
+      orderId: input.orderId,
+      describe: (reference) => reference,
+      successUrl: input.returnUrl,
+      backUrl: input.cancelUrl,
+    },
+  );
+  if (started.ok) {
+    // لا صفحة تُعرض الآن: صفحة العودة تقرأ الحالة من المزوّد ثم تعرض الطلب
+    const { value } = started;
+    return { ok: true, url: value.kind === "redirect" ? value.url : input.returnUrl };
+  }
+  const { reason } = started.error;
+  if (reason === "payment.attempt_in_progress") {
+    return { ok: false, blocked: "session_open" };
+  }
+  return reason === "order.not_payable"
+    ? { ok: false, blocked: "order_changed" }
+    : failed(input.provider, reason);
+}

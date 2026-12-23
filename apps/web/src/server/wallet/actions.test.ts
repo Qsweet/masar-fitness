@@ -46,7 +46,7 @@ vi.mock("@/server/checkout/failure", () => ({ logCheckoutFailure }));
 const payOrderFromWallet = vi.fn(
   (): Promise<unknown> => Promise.resolve(ok({ orderId: "order-1", reference: "MA-000123" })),
 );
-vi.mock("./pay-order", () => ({ payOrderFromWallet }));
+vi.mock("./pay-order-refresh", () => ({ payOrderFromWalletRefreshing: payOrderFromWallet }));
 
 const { createWalletTopupAction, payOrderWithWalletAction } = await import("./actions");
 

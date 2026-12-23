@@ -1,7 +1,8 @@
 import "server-only";
-import { getOrderPaymentSummary, type OrderView } from "@masar/db";
+import { findLiveAttemptProvider, getOrderPaymentSummary, type OrderView } from "@masar/db";
 import { paymentDeadline, paymentDisplayState, type PaymentDisplayState } from "@masar/domain";
 import { FAKE_PROVIDER_ID } from "@masar/payments";
+import { payMethodOf, type PayMethod } from "@/config/payments";
 import { getDb } from "../db";
 import { guardCheckout } from "../checkout/failure";
 import { getPayments } from "./runtime";
@@ -12,6 +13,8 @@ export interface PaymentPanelState {
   readonly retrying: boolean;
   /** المزوّد المضبوط محاكاة (وضع العرض التجريبي): تُعرض لافتته. */
   readonly demo: boolean;
+  /** طريقة المحاولة الحيّة: بها وحدها يُكمَل الدفع. null بلا محاولة حيّة. */
+  readonly liveMethod: PayMethod | null;
 }
 
 /**
@@ -23,8 +26,11 @@ export async function getPaymentPanelState(order: OrderView): Promise<PaymentPan
   if (payments === null) {
     return null;
   }
-  const summary = await guardCheckout("payment.summary_read_failed", () =>
-    getOrderPaymentSummary(getDb(), order.id),
+  const [summary, liveProvider] = await guardCheckout("payment.summary_read_failed", () =>
+    Promise.all([
+      getOrderPaymentSummary(getDb(), order.id),
+      findLiveAttemptProvider(getDb(), order.id),
+    ]),
   );
   const now = payments.deps.clock();
   const canStart = paymentDeadline({
@@ -44,5 +50,6 @@ export async function getPaymentPanelState(order: OrderView): Promise<PaymentPan
     state,
     retrying: summary.lastAttemptFailed,
     demo: payments.deps.provider.id === FAKE_PROVIDER_ID,
+    liveMethod: liveProvider === null ? null : payMethodOf(liveProvider),
   };
 }

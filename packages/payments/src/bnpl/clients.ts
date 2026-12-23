@@ -20,7 +20,13 @@ export interface BnplCheckoutRequest {
 }
 
 export type BnplSessionResult =
-  | { readonly ok: true; readonly sessionId: string; readonly checkoutUrl: string }
+  | {
+      readonly ok: true;
+      readonly sessionId: string;
+      readonly checkoutUrl: string;
+      /** معرّف دفعة Tabby (`payment.id`) الذي تُقرأ به حالتها. تمارا لا تفرّق: معرّفها `sessionId`. */
+      readonly paymentId?: string | undefined;
+    }
   | { readonly ok: false; readonly reason: string };
 
 function sarAmountString(minor: number): string {
@@ -63,6 +69,7 @@ function tabbyPayload(config: TabbyConfig, req: BnplCheckoutRequest) {
 
 interface TabbyCheckoutResponse {
   readonly id?: string;
+  readonly payment?: { readonly id?: string };
   readonly configuration?: {
     readonly available_products?: { readonly installments?: { readonly web_url?: string }[] };
   };
@@ -72,7 +79,7 @@ interface TabbyCheckoutResponse {
 function tabbySession(json: TabbyCheckoutResponse): BnplSessionResult {
   const url = json.configuration?.available_products?.installments?.[0]?.web_url;
   if (!json.id || !url) return { ok: false, reason: "tabby_unavailable" };
-  return { ok: true, sessionId: json.id, checkoutUrl: url };
+  return { ok: true, sessionId: json.id, checkoutUrl: url, paymentId: json.payment?.id };
 }
 
 /** ينشئ جلسة دفع مقسّط عبر Tabby API v2 (4 دفعات بدون فوائد بالريال السعودي). */

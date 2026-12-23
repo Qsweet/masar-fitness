@@ -12,7 +12,7 @@ import { getEnv } from "@/server/env";
 import { dispatchOrderReceiptIfNeeded } from "@/server/messaging/order-receipt";
 import { getPayments, type PaymentRuntime } from "@/server/payments/runtime";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
-import { payOrderFromWallet } from "./pay-order";
+import { payOrderFromWalletRefreshing } from "./pay-order-refresh";
 
 const HALALA_PER_SAR = 100;
 const TOPUP_EXPIRY_MS = 1_800_000;
@@ -208,7 +208,7 @@ async function sendReceiptSafely(orderId: string): Promise<void> {
   }
 }
 
-/** يسدّد طلبًا معلّقًا بالكامل من رصيد المحفظة داخل معاملة واحدة ذرّية (انظر `payOrderFromWallet`). */
+/** يسدّد طلبًا معلّقًا بالكامل من رصيد المحفظة داخل معاملة واحدة ذرّية (انظر `payOrderFromWalletRefreshing`). */
 export async function payOrderWithWalletAction(
   publicToken: string,
   locale: Locale,
@@ -221,7 +221,7 @@ export async function payOrderWithWalletAction(
       message: pickText(isArabic, "يرجى تسجيل الدخول أولًا.", "Please sign in first."),
     };
   }
-  const paid = await payOrderFromWallet(getDb(), {
+  const paid = await payOrderFromWalletRefreshing(getDb(), {
     publicToken,
     customerId: auth.customerId,
     now: new Date(),

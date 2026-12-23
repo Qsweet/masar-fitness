@@ -6,7 +6,7 @@ export type {
   PaymentEnvVariable,
   PaymentsConfig,
 } from "./config";
-export type { PaymentDeps } from "./deps";
+export type { PaymentDeps, SyncDeps } from "./deps";
 export { createProvider } from "./factory";
 export type { ProviderRuntime } from "./factory";
 export { FAKE_PROVIDER_ID, FakeProviderStore } from "./fake/fake-provider";
@@ -17,6 +17,7 @@ export { handlePaymentNotification } from "./notify";
 export type { NotificationResult } from "./notify";
 export { ProviderError } from "./port";
 export type {
+  BoundSession,
   HostedPayment,
   HostedPaymentRequest,
   NotificationRejection,
@@ -58,3 +59,10 @@ export type {
   BnplVerifyFailure,
   BnplVerifyResult,
 } from "./bnpl/verify";
+export { createTabbyProvider, createTamaraProvider } from "./bnpl/adapter";
+export type { BnplAdapterOptions, BnplBuyerDetails } from "./bnpl/adapter";
+export { TABBY_PROVIDER_ID } from "./bnpl/tabby-reading";
+export { TAMARA_PROVIDER_ID } from "./bnpl/tamara-reading";
+export { checkTabbyWebhook } from "./bnpl/webhook-auth";
+export type { TabbyWebhookAuth } from "./bnpl/webhook-auth";
+export { readMinPaymentMinutes } from "./config";

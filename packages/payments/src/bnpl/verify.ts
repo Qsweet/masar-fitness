@@ -69,6 +69,24 @@ async function readTabbyPayment(call: TabbyCall): Promise<TabbyRead> {
   }
 }
 
+function tabbyCall(config: TabbyConfig, paymentId: string, fetcher: typeof fetch): TabbyCall {
+  return {
+    paymentUrl: `${config.apiBase}/api/v2/payments/${encodeURIComponent(paymentId)}`,
+    paymentId,
+    headers: { Authorization: `Bearer ${config.secretKey}`, "Content-Type": "application/json" },
+    fetcher,
+  };
+}
+
+/** قراءة دفعة Tabby وحدها، بلا قرار ولا تحصيل. */
+export function fetchTabbyPayment(
+  config: TabbyConfig,
+  paymentId: string,
+  fetcher: typeof fetch,
+): Promise<TabbyRead> {
+  return readTabbyPayment(tabbyCall(config, paymentId, fetcher));
+}
+
 interface CaptureAttempt {
   /** لقطة رد التحصيل إن كان 2xx وجسمه كائن JSON. */
   readonly snapshot: TabbyPaymentSnapshot | null;
@@ -161,12 +179,7 @@ export async function verifyAndCaptureTabbyPayment(
   lookupOrder: BnplOrderLookup,
   fetcher: typeof fetch = fetch,
 ): Promise<BnplVerifyResult> {
-  const call: TabbyCall = {
-    paymentUrl: `${config.apiBase}/api/v2/payments/${encodeURIComponent(paymentId)}`,
-    paymentId,
-    headers: { Authorization: `Bearer ${config.secretKey}`, "Content-Type": "application/json" },
-    fetcher,
-  };
+  const call = tabbyCall(config, paymentId, fetcher);
   const read = await readTabbyPayment(call);
   if (!read.ok) return read.failure;
   const early = decideTabbyWithoutOrder(read.snapshot);

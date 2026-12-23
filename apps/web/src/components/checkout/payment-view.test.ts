@@ -128,6 +128,24 @@ describe("toPaymentPanelView", () => {
     expect(toPaymentPanelView(ORDER, verifying, "ar", TOKEN, CONTACT_DEFAULT)?.notice).toBeNull();
   });
 
+  it.each([
+    ["tabby", "أكمل الدفع عبر تابي"],
+    ["tamara", "أكمل الدفع عبر تمارا"],
+    ["moyasar", "أكمل الدفع"],
+  ] as const)("resume بجلسة %s مفتوحة: الزر الأساسي يكملها هي", (liveMethod, payLabel) => {
+    const resume = input({ state: "resume", liveMethod });
+    const view = toPaymentPanelView(ORDER, resume, "ar", TOKEN, CONTACT_DEFAULT);
+    expect(view).toMatchObject({ payMethod: liveMethod, payLabel });
+  });
+
+  it("طريقة أخرى رُفضت لجلسة مفتوحة: تنبيه يسمّيها في resume، ولا يبقى بعد انتهائها", () => {
+    const blocked = { notice: "session_open", liveMethod: "tabby" } as const;
+    const view = (state: "resume" | "pay") =>
+      toPaymentPanelView(ORDER, input({ state, ...blocked }), "ar", TOKEN, CONTACT_DEFAULT);
+    expect(view("resume")?.notice).toContain("جلسة دفع مفتوحة عبر تابي");
+    expect(view("pay")).toMatchObject({ notice: null, payMethod: "moyasar" });
+  });
+
   it("لافتة الوضع التجريبي تظهر مع مزوّد الاختبار فقط", () => {
     const demo = toPaymentPanelView(ORDER, input({ demo: true }), "ar", TOKEN, CONTACT_DEFAULT);
     expect(demo?.demoNotice).toBe(ar.onlinePayment.panel.demoNotice);

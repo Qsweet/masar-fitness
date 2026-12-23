@@ -23,7 +23,7 @@ function PayOrderForm({ view }: PaymentPanelProps) {
       <button
         type="submit"
         name="method"
-        value="moyasar"
+        value={view.payMethod}
         className={buttonClass("primary", true)}
         data-testid="pay-now"
       >
@@ -31,12 +31,22 @@ function PayOrderForm({ view }: PaymentPanelProps) {
         <span>{view.payLabel}</span>
         <Icon name="arrow" />
       </button>
-      {bnpl.tabby && (
+      {view.payMethod !== "moyasar" && (
+        <button
+          type="submit"
+          name="method"
+          value="moyasar"
+          className={buttonClass("outline", true)}
+        >
+          <span>{defaultDictionary(view.locale).onlinePayment.panel.payByCard}</span>
+        </button>
+      )}
+      {bnpl.tabby && view.payMethod !== "tabby" && (
         <button type="submit" name="method" value="tabby" className={buttonClass("outline", true)}>
           <span>{isAr ? "قسّطها على 4 دفعات عبر تابي (Tabby)" : "Split in 4 with Tabby"}</span>
         </button>
       )}
-      {bnpl.tamara && (
+      {bnpl.tamara && view.payMethod !== "tamara" && (
         <button type="submit" name="method" value="tamara" className={buttonClass("outline", true)}>
           <span>{isAr ? "قسّطها على 4 دفعات عبر تمارا (Tamara)" : "Split in 4 with Tamara"}</span>
         </button>

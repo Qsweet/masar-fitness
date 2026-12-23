@@ -3,17 +3,17 @@
  * cron عند النشر: `pnpm --filter @masar/payments payments:reconcile`. جدولتها شرط قبل أي دفع حي.
  * تقرأ الإعداد من البيئة نفسها التي يقرؤها الموقع، ولا تطبع أي قيمة منه.
  */
-import { createDb } from "@masar/db";
+import { createDb, type Db } from "@masar/db";
 import {
-  createProvider,
-  parsePaymentsConfig,
   runReconcile,
   type PaymentLogEvent,
   type PaymentLogFields,
   type PaymentLogger,
+  type PaymentProvider,
 } from "../src/index";
+import { reconcileProviders } from "./providers";
 
-const EXIT_INVALID_CONFIG = 1;
+const EXIT_FAILURE = 1;
 
 function write(level: string, event: PaymentLogEvent, fields: PaymentLogFields = {}): void {
   const line = JSON.stringify({ ...fields, level, event, time: new Date().toISOString() });
@@ -34,30 +34,40 @@ const logger: PaymentLogger = {
 
 function fail(message: string): never {
   process.stderr.write(`${message}\n`);
-  process.exit(EXIT_INVALID_CONFIG);
+  process.exit(EXIT_FAILURE);
+}
+
+/** دورة مزوّد واحد. عطله يُسجَّل ولا يوقف مطابقة المزوّد التالي. */
+async function reconcileProvider(db: Db, provider: PaymentProvider): Promise<void> {
+  try {
+    const run = await runReconcile({ db, provider, logger, clock });
+    const summary = run.ran ? JSON.stringify(run.value) : "skipped: another cycle is running";
+    process.stdout.write(`Payments reconcile ${provider.id} ${summary}\n`);
+  } catch (error) {
+    const reason = error instanceof Error ? error.name : "unknown";
+    write("error", "payment.provider_error", { provider: provider.id, reason });
+    process.exitCode = EXIT_FAILURE;
+  }
 }
 
 const databaseUrl = process.env.DATABASE_URL;
 if (databaseUrl === undefined || databaseUrl === "") {
   fail("DATABASE_URL is required.");
 }
-const parsed = parsePaymentsConfig(process.env);
-if (!parsed.ok) {
-  const problems = parsed.error.map((problem) => `${problem.variable}: ${problem.message}`);
-  fail(`Invalid payments configuration:\n- ${problems.join("\n- ")}`);
+const clock = (): Date => new Date();
+const { providers, problems } = reconcileProviders(process.env, clock);
+if (problems.length > 0) {
+  process.stderr.write(`Invalid payments configuration:\n- ${problems.join("\n- ")}\n`);
+  process.exitCode = EXIT_FAILURE;
 }
-const config = parsed.value;
-if (config.mode === "off") {
+if (providers.length === 0 && problems.length === 0) {
   process.stdout.write("Payments are off: nothing to reconcile.\n");
-} else if (config.provider === "fake") {
-  // حالة مزوّد الاختبار في ذاكرة عملية الموقع: قراءتها من هنا تُظهر كل جلسة مفقودة
-  fail("The fake provider lives inside the web process and cannot be reconciled from a script.");
-} else {
-  const db = createDb(databaseUrl);
-  const clock = (): Date => new Date();
-  const provider = createProvider(config, { fetch, clock });
-  const deps = { db, provider, logger, clock, minPaymentMinutes: config.minPaymentMinutes };
-  const run = await runReconcile(deps).finally(() => db.$disconnect());
-  const summary = run.ran ? JSON.stringify(run.value) : "skipped: another cycle is running";
-  process.stdout.write(`Payments reconcile ${summary}\n`);
+}
+const db = createDb(databaseUrl);
+try {
+  for (const provider of providers) {
+    await reconcileProvider(db, provider);
+  }
+} finally {
+  await db.$disconnect();
 }

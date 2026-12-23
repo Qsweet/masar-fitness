@@ -19,6 +19,8 @@ export interface TabbyPaymentSnapshot {
   /** null: القائمة موجودة لكن لا تُقرأ (ليست مصفوفة أو فيها مبلغ مرفوض). الغائبة = فارغة. */
   readonly captures: TabbyLedger | null;
   readonly refunds: TabbyLedger | null;
+  /** `is_test` من رد المزوّد، أو null إن غاب. */
+  readonly isTest: boolean | null;
 }
 
 export type TabbyDecision =
@@ -60,6 +62,7 @@ export function parseTabbyPayment(json: unknown): TabbyPaymentSnapshot | null {
     reference: text(order.reference_id),
     captures: parseLedger(json.captures),
     refunds: parseLedger(json.refunds),
+    isTest: typeof json.is_test === "boolean" ? json.is_test : null,
   };
 }
 

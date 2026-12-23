@@ -12,12 +12,13 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 ### Added
 
 - **Yalla Start Freeze (EA-006, Decision 138, migration `20261224120000_digital_enrollment_freezes`):** One freeze per enrollment, 7 or 14 days. Program screens and actions are blocked while frozen, the account page stays open, and the elapsed time (capped at the requested length) is added to `expires_at` on resume or automatically. Audited, visible to staff, enforced by database constraints. Legacy freeze requests neither block nor count.
+- **Tabby/Tamara Inside the Payment Engine (EA-003, EA-095, Decision 139, migration `20261225090000_payment_attempt_resume_url`):** Every instalment session is a `payment_attempts` row and uses the same settlement, reconciliation, return-page sync and expiry protection as Moyasar. An open session blocks wallet and card payment of the same order with a visible notice, and the primary button resumes that session. Attempts that stay unreadable one hour past their deadline open a `stuck_pending` incident (Moyasar included). Optional Tabby webhook header authentication (`TABBY_WEBHOOK_HEADER_NAME`, `TABBY_WEBHOOK_HEADER_VALUE`). Starting a session now requires `PAYMENTS_MIN_PAYMENT_MINUTES`. Tamara capture is not implemented (EA-002), and no sandbox was used.
 - **Legacy Freeze Report (`pnpm online:legacy-freezes`):** Read-only owner command listing order reference, days, date and status of freezes requested under the old code.
 
 ### Fixed
 
 - **Wallet Debit Without Settlement (`server/wallet/pay-order.ts`, EA-001):** Paying an order from the wallet now locks the order first and rolls the debit back when settlement is refused; previously the debit was committed while the order stayed unpaid.
-- **Wallet vs. Live Gateway Attempt (`server/wallet/pay-order.ts`, EA-013):** Wallet payment is refused while the order has a live `payment_attempts` row. Tabby/Tamara sessions are not recorded as attempts and are still not seen (EA-095, open).
+- **Wallet vs. Live Gateway Attempt (`server/wallet/pay-order.ts`, EA-013):** Wallet payment is refused while the order has a live `payment_attempts` row. Tabby/Tamara sessions are covered since they became attempts (EA-095).
 - **Wallet Top-up Ledger Result (`server/payments/wallet-topup-settlement.ts`, EA-015):** A top-up is no longer marked settled when the ledger credit is refused; it stays `pending` and logs `wallet.topup_ledger_error`.
 - **Admin Wallet Credit (`server/admin/actions/sales-wallet.ts`, EA-014):** Ledger entry and audit row are written in one transaction, duplicate submissions are idempotent via a form-issued request id, and fractional SAR amounts are rejected instead of rounded.
 - **Store Eligibility & Admin Pulse (`server/store/eligibility.ts`, `server/admin/overview/empire-pulse.ts`, EA-020):** Yalla Start eligibility and admin counters now use the real active-enrollment condition (granted, not expired, paid order status) instead of `status = 'paid'`.
@@ -54,7 +55,7 @@ Implemented and tested locally only (fake payment provider, local PostgreSQL, si
 
 ### Added
 
-- **`TABBY_API_BASE`:** Optional regional Tabby API base, restricted to `https://api.tabby.ai` (default) or `https://api.tabby.sa`; any other value disables Tabby.
+- **`TABBY_API_BASE`:** Optional regional Tabby API base, restricted to `https://api.tabby.sa` (default, owner decision 139-A) or `https://api.tabby.ai`; any other value disables Tabby. The CSP checkout origin follows the same region.
 - **Tests:** Unit and integration coverage for Tabby/Tamara verification and webhooks, wallet pay/top-up/admin credit, OTP sessions, partner claims and sessions, audit-log constraints, and store eligibility.
 - **Audit Documents (`docs/audit/`):** Engineering audit register (99 findings), architecture, database, payment and UI/UX reviews, deployment plan, rollback plan, and a read-only wallet reconciliation query.
 

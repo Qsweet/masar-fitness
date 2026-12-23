@@ -16,11 +16,11 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 
 | Priority  | BACKLOG | READY  | IN PROGRESS | IN REVIEW | BLOCKED | DONE  | Total   |
 | --------- | ------- | ------ | ----------- | --------- | ------- | ----- | ------- |
-| P0        | 0       | 2      | 3           | 0         | 3       | 1     | 9       |
-| P1        | 5       | 16     | 14          | 2         | 13      | 3     | 53      |
+| P0        | 0       | 2      | 2           | 1         | 3       | 1     | 9       |
+| P1        | 5       | 15     | 14          | 3         | 13      | 3     | 53      |
 | P2        | 30      | 17     | 3           | 1         | 12      | 0     | 63      |
 | P3        | 11      | 3      | 1           | 0         | 5       | 0     | 20      |
-| **Total** | **46**  | **38** | **21**      | **3**     | **33**  | **4** | **145** |
+| **Total** | **46**  | **37** | **20**      | **5**     | **33**  | **4** | **145** |
 
 ## 2. Tasks
 
@@ -33,7 +33,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 | ENG-003 | List past freezers for the owner, read-only                      | P0       | 1     | Y       | Membership     | IN PROGRESS | Y     | no       |
 | EA-001  | Wallet debit kept when settlement fails                          | P0       | 6     | M/Y     | Payments       | DONE        | N     | no       |
 | EA-002  | Tamara: activation without capture                               | P0       | 6     | M/Y     | Payments       | IN PROGRESS | Y     | no       |
-| EA-003  | Tabby/Tamara outside the payment engine                          | P0       | 6     | M/Y     | Payments       | IN PROGRESS | Y     | no       |
+| EA-003  | Tabby/Tamara outside the payment engine                          | P0       | 6     | M/Y     | Payments       | IN REVIEW   | Y     | no       |
 | ENG-007 | Verify payment providers in sandbox                              | P0       | 6     | M/Y     | Payments       | BLOCKED     | Y     | no       |
 | EA-022  | Nutrition targets use default weight, age, goal                  | P1       | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
 | EA-023  | Invented meal calories and protein                               | P1       | 1     | Y       | Product safety | READY       | N     | no       |
@@ -67,7 +67,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 | EA-015  | Paid wallet top-up may never be credited                         | P1       | 6     | M/Y     | Payments       | IN PROGRESS | N     | no       |
 | EA-016  | Checkout UI promises what does not happen                        | P1       | 6     | M/Y     | Checkout       | READY       | Y     | no       |
 | EA-017  | Financial background jobs have no installer                      | P1       | 6     | S       | Payments       | READY       | Y     | no       |
-| EA-095  | Wallet cannot see Tabby/Tamara sessions                          | P1       | 6     | M/Y     | Payments       | READY       | N     | no       |
+| EA-095  | Wallet cannot see Tabby/Tamara sessions                          | P1       | 6     | M/Y     | Payments       | IN REVIEW   | N     | no       |
 | ENG-038 | Independent re-review of deploy script and BNPL fixes            | P1       | 6     | S       | Quality        | READY       | N     | no       |
 | EA-007  | Preview shortcuts fail open                                      | P1       | 7     | S       | Security       | IN PROGRESS | Y     | no       |
 | EA-008  | OTP attempt limits                                               | P1       | 7     | S       | Security       | IN PROGRESS | N     | no       |
@@ -174,34 +174,34 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 39 new
 
 ## 3. What remains on partly completed or externally blocked tasks
 
-| Task   | Status      | Remaining                                                                                                                  |
-| ------ | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
-| EA-002 | IN PROGRESS | Explicit capture or confirmed auto-capture; signature algorithm check; sandbox proof                                       |
-| EA-003 | IN PROGRESS | Attempt record, periodic reconciliation, return page, expiry check at start                                                |
-| EA-006 | IN PROGRESS | Correct freeze built and tested locally (ENG-002). Open until independent review and deployment; past freezers are ENG-003 |
-| EA-007 | IN PROGRESS | Database proof for the second flag (EA-096); server values check by owner                                                  |
-| EA-008 | IN PROGRESS | Per-address limit, daily cap, counter across re-issued codes                                                               |
-| EA-009 | IN PROGRESS | Salted PIN hash, minimum length, sign-in audit, shared limiter                                                             |
-| EA-012 | IN PROGRESS | Header authentication, webhook registration, sandbox proof                                                                 |
-| EA-013 | IN PROGRESS | Instalment sessions still unseen (EA-095)                                                                                  |
-| EA-014 | IN PROGRESS | Cumulative cap per staff member                                                                                            |
-| EA-015 | IN PROGRESS | Periodic reconciliation and closing of stale top-ups                                                                       |
-| EA-019 | IN PROGRESS | Separate, gated migration step                                                                                             |
-| EA-020 | IN PROGRESS | Check partner active flag at claim                                                                                         |
-| EA-031 | IN REVIEW   | Fixed and tested locally on `72ac3aa`; merge and CI result pending (ENG-001)                                               |
-| EA-032 | IN REVIEW   | Simulation only; prove on real Docker                                                                                      |
-| EA-033 | BLOCKED     | CI triggers added; branch protection is an owner setting                                                                   |
-| EA-034 | IN PROGRESS | Fail closed without a configured backup repository                                                                         |
-| EA-036 | IN PROGRESS | E2E for online, partner, store, account; sandbox is ENG-007                                                                |
-| EA-048 | IN PROGRESS | QR token still lost on re-order                                                                                            |
-| EA-056 | IN PROGRESS | Remaining direct reads                                                                                                     |
-| EA-065 | BLOCKED     | Depends on EA-105                                                                                                          |
-| EA-070 | IN REVIEW   | Simulation only; prove on real Docker                                                                                      |
-| EA-075 | IN PROGRESS | Type raised to tokens in `72ac3aa`; re-measure text and touch targets                                                      |
-| EA-084 | IN PROGRESS | Architecture, status and README files                                                                                      |
-| EA-094 | BLOCKED     | Code ready; owner sets the values                                                                                          |
-| EA-101 | IN PROGRESS | Guards in the new script are simulated only; owner path decision                                                           |
-| EA-105 | IN PROGRESS | Merged into the audit branch at `6c75049`; staging merge is the owner's                                                    |
+| Task   | Status      | Remaining                                                                                                                       |
+| ------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| EA-002 | IN PROGRESS | Capture (shipping values for a membership are undocumented) or confirmed auto-capture; signature algorithm check; sandbox proof |
+| EA-003 | IN REVIEW   | Built through the engine and tested locally; independent review, sandbox proof, timers (EA-017)                                 |
+| EA-006 | IN PROGRESS | Correct freeze built and tested locally (ENG-002). Open until independent review and deployment; past freezers are ENG-003      |
+| EA-007 | IN PROGRESS | Database proof for the second flag (EA-096); server values check by owner                                                       |
+| EA-008 | IN PROGRESS | Per-address limit, daily cap, counter across re-issued codes                                                                    |
+| EA-009 | IN PROGRESS | Salted PIN hash, minimum length, sign-in audit, shared limiter                                                                  |
+| EA-012 | IN PROGRESS | Webhook registration with the header by the owner; sandbox proof                                                                |
+| EA-013 | IN PROGRESS | Instalment sessions now seen (EA-095); closes with its review                                                                   |
+| EA-014 | IN PROGRESS | Cumulative cap per staff member                                                                                                 |
+| EA-015 | IN PROGRESS | Periodic reconciliation and closing of stale top-ups                                                                            |
+| EA-019 | IN PROGRESS | Separate, gated migration step                                                                                                  |
+| EA-020 | IN PROGRESS | Check partner active flag at claim                                                                                              |
+| EA-031 | IN REVIEW   | Fixed and tested locally on `72ac3aa`; merge and CI result pending (ENG-001)                                                    |
+| EA-032 | IN REVIEW   | Simulation only; prove on real Docker                                                                                           |
+| EA-033 | BLOCKED     | CI triggers added; branch protection is an owner setting                                                                        |
+| EA-034 | IN PROGRESS | Fail closed without a configured backup repository                                                                              |
+| EA-036 | IN PROGRESS | E2E for online, partner, store, account; sandbox is ENG-007                                                                     |
+| EA-048 | IN PROGRESS | QR token still lost on re-order                                                                                                 |
+| EA-056 | IN PROGRESS | Remaining direct reads                                                                                                          |
+| EA-065 | BLOCKED     | Depends on EA-105                                                                                                               |
+| EA-070 | IN REVIEW   | Simulation only; prove on real Docker                                                                                           |
+| EA-075 | IN PROGRESS | Type raised to tokens in `72ac3aa`; re-measure text and touch targets                                                           |
+| EA-084 | IN PROGRESS | Architecture, status and README files                                                                                           |
+| EA-094 | BLOCKED     | Code ready; owner sets the values                                                                                               |
+| EA-101 | IN PROGRESS | Guards in the new script are simulated only; owner path decision                                                                |
+| EA-105 | IN PROGRESS | Merged into the audit branch at `6c75049`; staging merge is the owner's                                                         |
 
 DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (approve Decision 130, the one-time edit of an applied migration).
 

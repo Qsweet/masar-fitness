@@ -596,6 +596,8 @@ model PaymentAttempt {
   providerPaymentId String?              @map("provider_payment_id")
   /// آخر حالة خام قُرئت من المزوّد
   providerStatus    String?              @map("provider_status")
+  /// صفحة الدفع عند مزوّد لا يعيد رابطها عند القراءة (تابي وتمارا). لا تُكتب في السجل
+  resumeUrl         String?              @map("resume_url")
   providerMode      String               @map("provider_mode")
   /// لا يُكمل العميل الدفع بعده: expires_at ناقص الهامش (الشرط الصلب 1)
   deadlineAt        DateTime             @map("deadline_at") @db.Timestamptz(3)

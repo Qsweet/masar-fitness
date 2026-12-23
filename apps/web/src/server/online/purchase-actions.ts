@@ -19,7 +19,8 @@ import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
 import { getDb } from "../db";
 import { getEnv } from "../env";
-import { startBnplPayment } from "../payments/bnpl-runtime";
+import { refreshBeforeStart } from "../payments/bnpl-engine";
+import { startBnplPayment } from "../payments/bnpl-start";
 import { getPayments } from "../payments/runtime";
 import { allowPaymentStart, allowPaymentStartGlobally } from "../payments/throttle";
 import { stampOrderTracking } from "../tracking/stamp-order";
@@ -165,7 +166,18 @@ async function redirectIfOnlineBnpl(
     cancelUrl: `${getEnv().SITE_URL}/online/payment`,
   });
   if (bnpl.ok) redirect(bnpl.url);
-  redirect("/online/status?notice=failed");
+  if (bnpl.blocked === "order_changed") redirect("/online/status");
+  redirect(`/online/status?notice=${bnpl.blocked ?? "failed"}`);
+}
+
+/** وجهة العميل بعد بدء البطاقة: صفحة المزوّد، أو حالة الطلب بتنبيه إن حجبتها جلسة أخرى مفتوحة. */
+function onlineStartTarget(started: Awaited<ReturnType<typeof startPayment>>): string {
+  if (started.ok) {
+    return started.value.kind === "redirect" ? started.value.url : "/online/status";
+  }
+  return started.error.reason === "payment.attempt_in_progress"
+    ? "/online/status?notice=session_open"
+    : "/online/status";
 }
 
 export async function startOnlinePayment(form?: FormData): Promise<void> {
@@ -179,14 +191,14 @@ export async function startOnlinePayment(form?: FormData): Promise<void> {
   await redirectIfOnlineBnpl(form, purchase.orderId, status);
   const payment = getPayments();
   if (!payment) notFound();
+  await refreshBeforeStart(purchase.orderId, payment.deps.provider.id);
   const started = await startPayment(payment.deps, {
     orderId: purchase.orderId,
     describe: (reference) => reference,
     successUrl: status,
     backUrl: status,
   });
-  if (started.ok && started.value.kind === "redirect") redirect(started.value.url);
-  redirect("/online/status");
+  redirect(onlineStartTarget(started));
 }
 
 export async function settlePreview(form: FormData): Promise<void> {

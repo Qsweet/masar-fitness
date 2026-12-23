@@ -125,8 +125,23 @@ type TamaraRead =
   | { readonly ok: true; readonly status: string }
   | { readonly ok: false; readonly failure: BnplVerifyFailure };
 
-/** يقرأ الطلب من تمارا ويطابقه لطلبنا. كل فشل في القراءة عابر: لا حكم بلا رد المزوّد. */
-async function readBoundOrder(call: TamaraCall): Promise<TamaraRead> {
+export type TamaraOrderRead =
+  | { readonly ok: true; readonly data: Readonly<Record<string, unknown>> }
+  | { readonly ok: false; readonly failure: BnplVerifyFailure };
+
+type OrderCall = Pick<TamaraCall, "orderUrl" | "headers" | "fetcher">;
+
+function orderCall(config: TamaraConfig, orderId: string, fetcher: typeof fetch): OrderCall {
+  const base = config.sandbox ? "https://api-sandbox.tamara.co" : "https://api.tamara.co";
+  return {
+    orderUrl: `${base}/orders/${encodeURIComponent(orderId)}`,
+    headers: { Authorization: `Bearer ${config.apiToken}`, "Content-Type": "application/json" },
+    fetcher,
+  };
+}
+
+/** GET /orders/{order_id}. كل فشل في القراءة عابر: لا حكم بلا رد المزوّد. */
+async function readOrder(call: OrderCall): Promise<TamaraOrderRead> {
   try {
     const res = await call.fetcher(call.orderUrl, {
       method: "GET",
@@ -135,12 +150,29 @@ async function readBoundOrder(call: TamaraCall): Promise<TamaraRead> {
     });
     if (!res.ok) return { ok: false, failure: retry(`tamara_order_http_${String(res.status)}`) };
     const data: unknown = await res.json();
-    if (!isRecord(data)) return { ok: false, failure: retry("tamara_order_invalid_body") };
-    const failure = bindingFailure(data, call);
-    return failure === null ? { ok: true, status: statusOf(data) } : { ok: false, failure };
+    return isRecord(data)
+      ? { ok: true, data }
+      : { ok: false, failure: retry("tamara_order_invalid_body") };
   } catch {
     return { ok: false, failure: retry("tamara_order_network_error") };
   }
+}
+
+/** قراءة طلب تمارا وحدها، بلا قرار ولا تفويض. */
+export function fetchTamaraOrder(
+  config: TamaraConfig,
+  tamaraOrderId: string,
+  fetcher: typeof fetch,
+): Promise<TamaraOrderRead> {
+  return readOrder(orderCall(config, tamaraOrderId, fetcher));
+}
+
+/** يقرأ الطلب من تمارا ويطابقه لطلبنا. */
+async function readBoundOrder(call: TamaraCall): Promise<TamaraRead> {
+  const read = await readOrder(call);
+  if (!read.ok) return read;
+  const failure = bindingFailure(read.data, call);
+  return failure === null ? { ok: true, status: statusOf(read.data) } : { ok: false, failure };
 }
 
 function verified(call: TamaraCall): BnplVerifiedPayment {
@@ -228,11 +260,8 @@ export async function authoriseTamaraOrder(
   expectedAmountMinor: number,
   fetcher: typeof fetch = fetch,
 ): Promise<BnplVerifyResult> {
-  const base = config.sandbox ? "https://api-sandbox.tamara.co" : "https://api.tamara.co";
   const call: TamaraCall = {
-    orderUrl: `${base}/orders/${encodeURIComponent(tamaraOrderId)}`,
-    headers: { Authorization: `Bearer ${config.apiToken}`, "Content-Type": "application/json" },
-    fetcher,
+    ...orderCall(config, tamaraOrderId, fetcher),
     tamaraOrderId,
     reference: expectedReference,
     amountMinor: expectedAmountMinor,

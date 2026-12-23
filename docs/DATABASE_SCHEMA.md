@@ -432,3 +432,7 @@ Refund:     requested → approved → processing → completed
 | محفّز `digital_enrollment_integrity` (أُعيد تعريف دالته) | `expires_at` = `paid_at` + مدة الوصول + رصيد التجميد المغلق؛ و`granted_at` لا يتغير |
 
 سطرا التدقيق: `online.freeze.started` و`online.freeze.ended` على الكيان `digital_enrollment`.
+
+## 20. رابط العودة إلى جلسة الدفع (ترحيل `20261225090000_payment_attempt_resume_url`، القرار 139)
+
+`payment_attempts.resume_url`: نص اختياري، وقيد CHECK أن يكون رابط https. يُكتب لتابي وتمارا فقط لأن قراءة الجلسة عندهما لا تعيد الرابط. لا يُسجَّل في أي سجل.

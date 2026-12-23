@@ -184,7 +184,7 @@ describe("الزحف والبيانات المنظَّمة لكل مضيف", () 
     expect(buildOnlineMetadata("store", CLUB).alternates?.canonical).toBe(`${YALLA}/`);
     expect(JSON.stringify(buildOnlineJsonLdGraph(CLUB))).not.toContain(CLUB);
     env.YALLA_START_DOMAIN = null;
-    expect(buildOnlineMetadata("store", CLUB).alternates?.canonical).toBe(`${CLUB}/ar/online`);
+    expect(buildOnlineMetadata("store", CLUB).alternates?.canonical).toBe(`${CLUB}/online`);
     expect(JSON.stringify(buildOnlineJsonLdGraph(CLUB))).toContain("BreadcrumbList");
   });
 });

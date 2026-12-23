@@ -4,8 +4,8 @@
 # المؤقتات (`enable --now`) قد يطلق مهامًا فورًا، وهي تكتب في القاعدة: مرسِل القياس فورًا (مضت OnBootSec)،
 # ومؤقتات Persistent فورًا إن فاتها موعد منذ آخر تشغيل (إعادة تثبيت بعد إزالة)، ومنها تفريغ القياس.
 #   install.sh --dry-run                  يطبع ما سيفعله ولا يغيّر شيئًا
-#   install.sh                            ينسخ الوحدات ويفعّل المؤقتات (عدا التسليم الرقمي)
-#   install.sh --with-digital-delivery    ومعها مؤقت التسليم الرقمي (اقرأ الوثيقة أولًا)
+#   install.sh                            ينسخ الوحدات ويفعّل مؤقتات `auto` في units.sh
+#   install.sh --with-<خيار>              ومعها مؤقت المهمة optin-<خيار> (اقرأ الوثيقة أولًا)
 #   install.sh --force                    يستبدل وحدة محجوبة (masked) أيضًا
 #   install.sh --uninstall [--dry-run]    يوقف المؤقتات ويحذف وحداتها
 # وحدة موجودة تختلف تُحفظ نسختها بجانبها (.bak-الوقت) قبل الكتابة فوقها.
@@ -22,8 +22,8 @@ SYSTEMD_DIR="${MASAR_SYSTEMD_DIR:-/etc/systemd/system}"
 DOCKER_BIN="${MASAR_DOCKER_BIN:-/usr/bin/docker}"
 DRY_RUN=0
 UNINSTALL=0
-WITH_DIGITAL=0
 FORCE=0
+OPTINS=""
 REFUSED=0
 
 die() {
@@ -32,7 +32,24 @@ die() {
 }
 
 usage() {
-  echo "usage: install.sh [--dry-run] [--with-digital-delivery] [--force] | --uninstall [--dry-run]"
+  local job _name _group mode _script options=""
+  for job in "${JOBS[@]}"; do
+    IFS='|' read -r _name _group mode _script <<<"$job"
+    if [[ "$mode" == optin-* ]]; then
+      options="$options [--with-${mode#optin-}]"
+    fi
+  done
+  echo "usage: install.sh [--dry-run]$options [--force] | --uninstall [--dry-run]"
+}
+
+# خيار لا مهمة له يُرفض كأي خيار مجهول
+is_optin() {
+  local job _name _group mode _script
+  for job in "${JOBS[@]}"; do
+    IFS='|' read -r _name _group mode _script <<<"$job"
+    [ "$mode" = "optin-$1" ] && return 0
+  done
+  return 1
 }
 
 # كل أمر يغيّر الخادم يمر من هنا، فلا يفوت التجربة الجافة تغيير
@@ -50,8 +67,11 @@ parse_args() {
     case "$arg" in
       --dry-run) DRY_RUN=1 ;;
       --uninstall) UNINSTALL=1 ;;
-      --with-digital-delivery) WITH_DIGITAL=1 ;;
       --force) FORCE=1 ;;
+      --with-*)
+        is_optin "${arg#--with-}" || die "unknown argument: $arg ($(usage))"
+        OPTINS="$OPTINS ${arg#--with-} "
+        ;;
       -h | --help)
         usage
         exit 0
@@ -59,7 +79,7 @@ parse_args() {
       *) die "unknown argument: $arg ($(usage))" ;;
     esac
   done
-  if [ "$UNINSTALL" -eq 1 ] && [ $((WITH_DIGITAL + FORCE)) -gt 0 ]; then
+  if [ "$UNINSTALL" -eq 1 ] && { [ -n "$OPTINS" ] || [ "$FORCE" -eq 1 ]; }; then
     die "--uninstall takes only --dry-run"
   fi
 }
@@ -130,11 +150,11 @@ install_unit() {
 
 # مؤقت اختياري لم يُطلب هذه المرة وقد فُعّل سابقًا: يبقى، ويُقال ذلك صراحةً
 report_optional_timer() {
-  local timer="$1"
+  local timer="$1" option="$2"
   if systemctl is-enabled --quiet "$timer" 2>/dev/null || systemctl is-active --quiet "$timer" 2>/dev/null; then
     echo "WARNING: $timer is STILL RUNNING from an earlier install. To stop it: systemctl disable --now $timer"
   else
-    echo "note: $timer is copied but NOT enabled (use --with-digital-delivery)"
+    echo "note: $timer is copied but NOT enabled (use --with-$option)"
   fi
 }
 
@@ -152,10 +172,10 @@ install_units() {
       [ -f "$source" ] || die "missing unit file $source"
       install_unit "$name.$suffix" "$source"
     done
-    if [ "$mode" = auto ] || [ "$WITH_DIGITAL" -eq 1 ]; then
+    if [ "$mode" = auto ] || [[ "$OPTINS" == *" ${mode#optin-} "* ]]; then
       timers+=("$name.timer")
     else
-      report_optional_timer "$name.timer"
+      report_optional_timer "$name.timer" "${mode#optin-}"
     fi
   done
   run systemctl daemon-reload

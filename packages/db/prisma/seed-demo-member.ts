@@ -51,6 +51,7 @@ async function seedDemoOrder(db: Db): Promise<string> {
     },
     actor: "system",
     now,
+    withoutReceipt: true,
   });
   if (!paidResult.ok) {
     throw new Error(`markOrderPaid failed: ${paidResult.error.reason}`);

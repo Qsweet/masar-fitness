@@ -29,8 +29,9 @@ vi.doMock("./throttle", () => ({
   allowSignInClaim: () => Promise.resolve("allowed"),
 }));
 
-const { claimSession, clearSession, currentEnrollment, issueClaim, issueSessionForOrder } =
+const { claimSession, clearSession, currentEnrollment, issueSessionForOrder } =
   await import("./auth");
+const { issueClaim } = await import("./claims");
 const { activate, sendSignIn } = await import("./auth-actions");
 const { digestToken, randomToken } = await import("./vault");
 

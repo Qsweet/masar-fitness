@@ -44,7 +44,11 @@ describe("sendCustomerMessage", () => {
   it("ببوابة مهيّأة: يرسل إليها بالرمز السري ولا يسأل عن المعاينة", async () => {
     vi.stubEnv("MESSAGING_WEBHOOK_URL", HOOK);
     vi.stubEnv("MESSAGING_WEBHOOK_TOKEN", "hook-token");
-    expect(await sendCustomerMessage(MESSAGE)).toEqual({ delivered: true, channel: "webhook" });
+    expect(await sendCustomerMessage(MESSAGE)).toEqual({
+      delivered: true,
+      channel: "webhook",
+      outcome: { kind: "accepted", status: 200 },
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe(HOOK);
@@ -55,6 +59,9 @@ describe("sendCustomerMessage", () => {
   it("فشل البوابة لا يُحسب إرسالًا", async () => {
     vi.stubEnv("MESSAGING_WEBHOOK_URL", HOOK);
     fetchMock.mockRejectedValueOnce(new Error("network down"));
-    expect(await sendCustomerMessage(MESSAGE)).toEqual({ delivered: false, channel: "webhook" });
+    expect(await sendCustomerMessage(MESSAGE)).toMatchObject({
+      delivered: false,
+      channel: "webhook",
+    });
   });
 });

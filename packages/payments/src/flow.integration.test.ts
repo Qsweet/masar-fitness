@@ -165,6 +165,7 @@ describe("syncAttempt", () => {
       outcome: { status: "captured", settlement: "paid", paidOrder: { status: "fulfilled" } },
     });
     expect(await orderStatus(orderId)).toBe("fulfilled");
+    expect(await db.orderReceipt.count({ where: { orderId } })).toBe(1);
     expect(await db.membership.count({ where: { orderId } })).toBe(1);
     const events = harness.logs.map((line) => line.event);
     expect(events).toEqual(["payment.attempt_created", "payment.sync", "payment.settled"]);

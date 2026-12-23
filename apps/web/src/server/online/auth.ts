@@ -9,15 +9,14 @@ import { getDb } from "../db";
 import { getEnv } from "../env";
 import { logger } from "../logger";
 import { assertYallaHost, onYallaHost, yallaOrigin } from "../public-origin";
+import { issueClaimForOrder } from "./claims";
 import { onlineEnabled } from "./config";
 import { openPurchase, sealPurchase } from "./purchase-proof";
 import { digestToken, randomToken } from "./vault";
 
 const VALID_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
-export const CLAIM_MINUTES = 15;
 const SESSION_DIGEST_SCOPE = "session:v2:";
 const SESSION_HOURS = 720;
-const MINUTE_MS = 60_000;
 const SECONDS_PER_HOUR = 3600;
 const MS_PER_SECOND = 1000;
 const SESSION_SECONDS = SESSION_HOURS * SECONDS_PER_HOUR;
@@ -127,37 +126,6 @@ export async function claimSession(token: string): Promise<boolean> {
   });
   if (linked) (await cookies()).set(sessionCookieName(), session, cookieOptions(SESSION_SECONDS));
   return linked;
-}
-
-export async function issueClaim(email: string) {
-  const now = new Date();
-  const enrollment = await getDb().digitalEnrollment.findFirst({
-    where: { email: email.trim().toLowerCase(), ...activeDigitalEnrollmentWhere(now) },
-    orderBy: { grantedAt: "desc" },
-    select: { orderId: true },
-  });
-  return enrollment ? issueClaimForOrder(enrollment.orderId) : null;
-}
-
-/** رابط دخول لمرة واحدة لطلب محدد؛ يلغي ما سبقه. */
-async function issueClaimForOrder(orderId: string): Promise<string> {
-  const now = new Date();
-  const token = randomToken();
-  await getDb().$transaction([
-    getDb().digitalAuthProof.updateMany({
-      where: { orderId, purpose: "claim", consumedAt: null },
-      data: { consumedAt: now },
-    }),
-    getDb().digitalAuthProof.create({
-      data: {
-        digest: digestToken(token),
-        orderId,
-        purpose: "claim",
-        expiresAt: new Date(now.getTime() + CLAIM_MINUTES * MINUTE_MS),
-      },
-    }),
-  ]);
-  return token;
 }
 
 async function findSessionEnrollment() {

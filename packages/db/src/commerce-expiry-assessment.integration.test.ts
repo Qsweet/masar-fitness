@@ -33,6 +33,8 @@ const run = promisify(execFile);
 const PLAN_PRICE = 90_000;
 const DEADLINE = expiryAfter(TEST_NOW);
 const SCRIPT_TIMEOUT_MS = 60_000;
+/** البذرة تُشغَّل مرتين، كل مرة بمهلة سكربت. */
+const SEED_TIMEOUT_MS = 2 * SCRIPT_TIMEOUT_MS;
 
 let db: Db;
 let plan: TestProduct;
@@ -128,14 +130,18 @@ describe("expireDueOrders", () => {
     expect(await expireAllDueOrders(db, { now: DEADLINE, limit: batch })).toBe(0);
   });
 
-  it("سكربت orders:expire يُنهي المستحق بدفعات ويطبع العدد", async () => {
-    const orderId = await newOrder();
-    const { stdout } = await run("pnpm", ["--silent", "orders:expire"], {
-      timeout: SCRIPT_TIMEOUT_MS,
-    });
-    expect(stdout).toMatch(/^Expired \d+ overdue orders\.\n$/);
-    expect(await statusOf(orderId)).toBe("expired");
-  });
+  it(
+    "سكربت orders:expire يُنهي المستحق بدفعات ويطبع العدد",
+    async () => {
+      const orderId = await newOrder();
+      const { stdout } = await run("pnpm", ["--silent", "orders:expire"], {
+        timeout: SCRIPT_TIMEOUT_MS,
+      });
+      expect(stdout).toMatch(/^Expired \d+ overdue orders\.\n$/);
+      expect(await statusOf(orderId)).toBe("expired");
+    },
+    SCRIPT_TIMEOUT_MS,
+  );
 });
 
 describe("createAssessmentRequest", () => {
@@ -179,13 +185,17 @@ describe("createAssessmentRequest", () => {
   });
 });
 
-it("البذرة التجريبية تُشغَّل مرتين بلا خطأ", async () => {
-  const env = { ...process.env, SEED_DEMO_DATA: "yes" };
-  for (let pass = 0; pass < 2; pass += 1) {
-    const { stdout } = await run("pnpm", ["--silent", "seed:demo"], {
-      env,
-      timeout: SCRIPT_TIMEOUT_MS,
-    });
-    expect(stdout).toMatch(/^Seeded /);
-  }
-});
+it(
+  "البذرة التجريبية تُشغَّل مرتين بلا خطأ",
+  async () => {
+    const env = { ...process.env, SEED_DEMO_DATA: "yes" };
+    for (let pass = 0; pass < 2; pass += 1) {
+      const { stdout } = await run("pnpm", ["--silent", "seed:demo"], {
+        env,
+        timeout: SCRIPT_TIMEOUT_MS,
+      });
+      expect(stdout).toMatch(/^Seeded /);
+    }
+  },
+  SEED_TIMEOUT_MS,
+);

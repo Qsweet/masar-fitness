@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { VerifiedPayment } from "@masar/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { settleInTransaction } from "./commerce/mark-order-paid";
 import { createDb, createOrder, expireDueOrders, markOrderPaid, type Db } from "./index";
 import { createPlan, createTestClub, type TestProduct } from "./test-support/commerce-fixtures";
 import { failure, orderInput, testDatabaseUrl, unwrap } from "./test-support/commerce-orders";
@@ -82,6 +83,10 @@ describe("markOrderPaid: التفعيل", () => {
     const replay = unwrap(await pay(orderId, verified, new Date(PAID_AT.getTime() + MINUTE_MS)));
     expect(replay).toEqual({ ...paid, replayed: true });
     expect(await db.membership.count()).toBe(1);
+    // صف إيصال واحد مع التسوية، والتكرار لا يضيف ولا يعيد الأول (ENG-040)
+    expect(await db.orderReceipt.findMany({ select: { orderId: true, state: true } })).toEqual([
+      { orderId, state: "pending" },
+    ]);
   });
 
   it("الطلب الرقمي يُسلَّم بمنح الوصول بلا اشتراك نادٍ، مرة واحدة", async () => {
@@ -196,5 +201,59 @@ describe("markOrderPaid: الرفض يُكتب في التدقيق ويُعتم�
   it("طلب غير موجود: not_found", async () => {
     const missing = failure(await pay(randomUUID()));
     expect(missing).toMatchObject({ code: "not_found", reason: "order.not_found" });
+  });
+});
+
+/** صف الإيصال والتسوية معاملة واحدة (القرار 148): لا طلب مدفوع بلا صف، ولا صف لطلب لم يُدفع. */
+describe("markOrderPaid: ذرّية صف الإيصال", () => {
+  /** يجعل كل إدراج في الجدول يفشل ما دام الاختبار يعمل. */
+  async function withFailingInsert(table: string, body: () => Promise<void>): Promise<void> {
+    await db.$executeRawUnsafe(
+      `CREATE FUNCTION test_insert_fails() RETURNS trigger LANGUAGE plpgsql AS
+       $$ BEGIN RAISE EXCEPTION 'test insert failure'; END $$`,
+    );
+    try {
+      await db.$executeRawUnsafe(
+        `CREATE TRIGGER test_insert_fails BEFORE INSERT ON ${table}
+         FOR EACH ROW EXECUTE FUNCTION test_insert_fails()`,
+      );
+      await body();
+    } finally {
+      await db.$executeRawUnsafe(`DROP FUNCTION test_insert_fails() CASCADE`);
+    }
+  }
+
+  async function expectUnpaid(orderId: string): Promise<void> {
+    const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+    expect(order).toMatchObject({ status: "pending_payment", paidAt: null });
+    expect(await db.orderReceipt.count({ where: { orderId } })).toBe(0);
+    expect(await db.membership.count({ where: { orderId } })).toBe(0);
+  }
+
+  it.each([
+    ["إدراج صف الإيصال", "order_receipts"],
+    ["خطوة بعده (الاشتراك)", "memberships"],
+  ])("فشل %s يتراجع عن الطلب والصف معًا، والإعادة تسوّي مرة واحدة", async (_step, table) => {
+    const orderId = await newOrder();
+    const verified = payment();
+    await withFailingInsert(table, async () => {
+      await expect(pay(orderId, verified)).rejects.toThrow("test insert failure");
+      await expectUnpaid(orderId);
+    });
+    expect(unwrap(await pay(orderId, verified))).toMatchObject({ replayed: false });
+    expect(await db.orderReceipt.count({ where: { orderId } })).toBe(1);
+  });
+
+  it("الصف موجود قبل الاعتماد في معاملة المستدعي نفسها، ويتراجع معها", async () => {
+    const orderId = await newOrder();
+    const rollback = new Error("rollback");
+    const settle = db.$transaction(async (tx) => {
+      const input = { orderId, payment: payment(), actor: "provider", now: PAID_AT } as const;
+      unwrap(await settleInTransaction(tx, input));
+      expect(await tx.orderReceipt.count({ where: { orderId } })).toBe(1);
+      throw rollback;
+    });
+    await expect(settle).rejects.toBe(rollback);
+    await expectUnpaid(orderId);
   });
 });

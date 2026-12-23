@@ -24,15 +24,15 @@
 
 This repository powers the unified **Masar Al-Abtal (مسار الأبطال)** club platform, the **AZM (عَزْم)** digital training & nutrition portal, and the **Full Dynamic Admin Panel (`/admin`)**.
 
-| Package / Directory | Responsibility                                                                                                                                                                   |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/domain`   | Pure business logic, zero DB/Next.js dependencies (pricing, VAT, state machines, Digital Twin, Gamification, Coaching & Biomechanics engine, RBAC permissions).                  |
-| `packages/db`       | Prisma 7 schema (`schema.prisma`), **36 SQL migrations**, tuned `pg.Pool` client (`src/client.ts`), seeds, staff CLI, and Outbox Worker (`prisma/dispatch-digital-delivery.ts`). |
-| `packages/payments` | Payment gateway adapters (Moyasar + local Fake provider) and server-to-server webhook verification.                                                                              |
-| `packages/tracking` | Server-side CAPI conversion & analytics payloads (Meta, GA4, TikTok, Snap, X, OpenAI ChatGPT Ads).                                                                               |
-| `apps/web`          | Next.js 16 (App Router, React 19) web app: Public Club (`/`), AZM Portal (`/online/*`), and Admin Panel (`/admin/*` + `/admin/online/*`).                                        |
-| `deploy/`           | Production Docker + Caddy + systemd auto-deploy stack (`compose.yml`, `Dockerfile`, `bootstrap.sh`, `update.sh`, `backup/`, `tracking/`).                                        |
-| `docs/engineering/` | Unicorn-grade Architecture Decision Records (ADRs) and operational runbooks (`SPRINT_0_HARDENING_ADR.md`).                                                                       |
+| Package / Directory | Responsibility                                                                                                                                                         |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/domain`   | Pure business logic, zero DB/Next.js dependencies (pricing, VAT, state machines, Digital Twin, Gamification, Coaching & Biomechanics engine, RBAC permissions).        |
+| `packages/db`       | Prisma 7 schema (`schema.prisma`), **36 SQL migrations**, tuned `pg.Pool` client (`src/client.ts`), seeds, staff CLI. The delivery workers live in `apps/web/scripts`. |
+| `packages/payments` | Payment gateway adapters (Moyasar + local Fake provider) and server-to-server webhook verification.                                                                    |
+| `packages/tracking` | Server-side CAPI conversion & analytics payloads (Meta, GA4, TikTok, Snap, X, OpenAI ChatGPT Ads).                                                                     |
+| `apps/web`          | Next.js 16 (App Router, React 19) web app: Public Club (`/`), AZM Portal (`/online/*`), and Admin Panel (`/admin/*` + `/admin/online/*`).                              |
+| `deploy/`           | Production Docker + Caddy + systemd auto-deploy stack (`compose.yml`, `Dockerfile`, `bootstrap.sh`, `update.sh`, `backup/`, `tracking/`).                              |
+| `docs/engineering/` | Unicorn-grade Architecture Decision Records (ADRs) and operational runbooks (`SPRINT_0_HARDENING_ADR.md`).                                                             |
 
 ---
 

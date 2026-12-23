@@ -57,6 +57,14 @@ Simulated Docker and local PostgreSQL only; not run on a real Docker host and no
 - **Partner portal:** PINs use salted scrypt and are upgraded on the next successful sign-in. New PINs need 8 characters and cannot be repeated or sequential. Sessions can be revoked, sign-ins are audited, and admins can clear a lock or change a PIN. Existing partner sessions end once at deployment.
 - **Webhook address (EA-044, partial):** the rate-limit key is the address written by the proxy, not one chosen by the sender.
 
+### Fixed (ENG-040, EA-017, EA-047, EA-106, Decision 148)
+
+- **Every paid order gets one receipt attempt path:** settlement inserts an `order_receipts` row in its own transaction, whichever route settled it (webhook, return page, Tabby/Tamara, wallet, periodic reconciliation). A new `masar-order-receipts` timer sends what the site did not. Manual payments still send no receipt, pending an owner decision.
+- **No automatic resend after an ambiguous result:** the claim and attempt time are committed before sending. A timeout, a dropped connection or a crash goes to staff review; so does any 5xx reply, because the gateway may already have delivered. A 4xx reply or a refused connection is retried up to six times and then goes to review.
+- **Yalla Start activation mail:** the delivery worker now sends the same sign-in mail as the sign-in form instead of a payload the mail receiver cannot read. Unconfigured targets no longer block it, and its timer is enabled by default (`--with-digital-delivery` is removed; the installer keeps a generic `optin-<flag>` mode). The mail now states the 15-minute validity and links to a fresh one. No target sends rows older than 24 hours. Not tried against a real mail provider.
+- **Staff visibility:** message status on the order page, and an overview alert for undelivered messages from the last seven days. There is no resend button.
+- Migration `20261226110000_customer_message_queue` adds a table and columns, and closes pending activation rows of enrollments older than 24 hours as `skipped`. Orders paid before it get no receipt row.
+
 ### Fixed (ENG-041)
 
 - **Price change vs. new order deadlock:** the admin catalog product lock is now `FOR NO KEY UPDATE`, so it no longer blocks the `order_items` foreign-key check and a concurrent price change and order both commit. No migration.
@@ -78,7 +86,7 @@ Simulated Docker and local PostgreSQL only; not run on a real Docker host and no
 
 - **Referral Card Removed (ENG-011):** The member account promised free days and wallet credit that no code granted, and its share link pointed at a hard-coded hosting server. The card is gone; a guard test now rejects unknown literal hosts in `apps/web/src`.
 - **Receipt Brand and Link (ENG-008):** Yalla Start receipts use the Yalla Start name and link to its sign-in page.
-- **Duplicate Receipt (EA-106, partial):** An advisory database lock stops concurrent sends. A duplicate is still possible when the gateway accepts a message but answers after the 5 s timeout, or when recording the send fails. Retry is not guaranteed; a lost receipt is only a server log line (ENG-040).
+- **Duplicate Receipt (EA-106):** First closed for concurrent sends with an advisory lock; superseded by Decision 148 above.
 
 - **Paid Session Content on the Public Page:** `/online` no longer sends session blocks and coaching details to the browser.
 - **Instant Assistant Ignored Safety Answers (EA-024):** It no longer suggests exercises to uncleared members, or foods when an allergy, intolerance or unknown exclusion is recorded.

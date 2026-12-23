@@ -26,10 +26,10 @@ const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 vi.mock("../logger", () => ({ logger }));
 const issueClaim = vi.fn((email: string) => Promise.resolve(email === MEMBER ? "claim" : null));
 const claimSession = vi.fn(() => Promise.resolve(true));
+vi.mock("./claims", () => ({ CLAIM_MINUTES: 15, issueClaim }));
 vi.mock("./auth", () => ({
   claimSession,
   clearSession: vi.fn(),
-  issueClaim,
   issueSessionForOrder: vi.fn(),
   readPurchase: vi.fn(),
 }));

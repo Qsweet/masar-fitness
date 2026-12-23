@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Masar payment receipts every minute (proposed interval, owner to confirm)
+
+[Timer]
+# قيمة مقترحة: أول إعادة بعد دقيقة من الفشل (سياسة nextAttemptAt)
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

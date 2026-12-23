@@ -61,7 +61,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { currentEnrollment, issueClaim, issueSessionForOrder, requireEnrollment, requireMember } =
+const { issueClaim } = await import("./claims");
+const { currentEnrollment, issueSessionForOrder, requireEnrollment, requireMember } =
   await import("./auth");
 const { readAccountPortal, readPortal } = await import("./portal");
 const { closeLegacyFreezeAction, resumeFreezeAction, startFreezeAction } =

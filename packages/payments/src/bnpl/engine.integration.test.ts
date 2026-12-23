@@ -123,6 +123,7 @@ describe.each(PROVIDERS)("%s في محرك الدفع", (id) => {
       ...{ status: "captured", settlementResult: "paid", providerPaymentId: payment.id },
     });
     expect(await db.membership.count({ where: { orderId } })).toBe(1);
+    expect(await db.orderReceipt.count({ where: { orderId } })).toBe(1);
     expect(await kinds(orderId)).toEqual([]);
   });
 
@@ -133,6 +134,7 @@ describe.each(PROVIDERS)("%s في محرك الدفع", (id) => {
     expect(await reconcileOnce(deps)).toMatchObject({ synced: 1 });
     expect((await order(orderId)).status).toBe("fulfilled");
     expect(await db.membership.count({ where: { orderId } })).toBe(1);
+    expect(await db.orderReceipt.count({ where: { orderId } })).toBe(1);
   });
 
   it("رد التحصيل وما بعده انقطع: لا تسوية ولا حادثة، ثم تُسوّى مرة من القراءة التالية", async () => {

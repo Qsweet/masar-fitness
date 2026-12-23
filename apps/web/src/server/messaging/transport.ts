@@ -1,7 +1,10 @@
 import "server-only";
+import type { MessageOutcome } from "@masar/domain";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
+import { postMessage } from "./post-message";
 
 export type CustomerMessageKind = "otp" | "order_receipt" | "abandoned_recovery";
+export type CustomerMessageChannel = "webhook" | "preview" | "unconfigured";
 
 export interface CustomerMessageInput {
   readonly phoneE164: string;
@@ -11,7 +14,9 @@ export interface CustomerMessageInput {
 
 export interface CustomerMessageResult {
   readonly delivered: boolean;
-  readonly channel: "webhook" | "preview" | "unconfigured";
+  readonly channel: CustomerMessageChannel;
+  /** نتيجة الاتصال بالبوابة: تميّز الفشل المؤكد عن الغامض. غائبة حين لم يجرِ اتصال. */
+  readonly outcome?: MessageOutcome;
 }
 
 /** هل يمكن أن تخرج رسالة من هذا النشر أصلًا؟ حقيقة عن الإعداد لا عن المستلم. */
@@ -21,6 +26,30 @@ export function customerMessagingAvailable(): boolean {
 }
 
 const WEBHOOK_TIMEOUT_MS = 5_000;
+const HTTP_OK = 200;
+
+function webhookUrl(): string | null {
+  const url = process.env.MESSAGING_WEBHOOK_URL?.trim();
+  return url === undefined || url.length === 0 ? null : url;
+}
+
+/** القناة المتاحة الآن. `unconfigured`: لا بوابة، فلا تُحجز رسالة ولا تُحسب محاولة. */
+export function customerMessageChannel(): CustomerMessageChannel {
+  if (webhookUrl() !== null) {
+    return "webhook";
+  }
+  return previewShortcutsAllowed() ? "preview" : "unconfigured";
+}
+
+/** نتيجة تصلح لقرار الطابور، ومنها القناتان بلا اتصال. */
+export function messageOutcome(result: CustomerMessageResult): MessageOutcome {
+  if (result.outcome !== undefined) {
+    return result.outcome;
+  }
+  return result.delivered
+    ? { kind: "accepted", status: HTTP_OK }
+    : { kind: "not_sent", reason: result.channel };
+}
 
 /**
  * بوابة إرسال رسائل العملاء الموحّدة (WhatsApp / SMS عبر Webhook موثّق مثل Unifonic أو Taqnyat أو WhatsApp Cloud).
@@ -31,30 +60,21 @@ const WEBHOOK_TIMEOUT_MS = 5_000;
 export async function sendCustomerMessage(
   input: CustomerMessageInput,
 ): Promise<CustomerMessageResult> {
-  const url = process.env.MESSAGING_WEBHOOK_URL?.trim();
-  if (url === undefined || url.length === 0) {
-    return previewShortcutsAllowed()
-      ? { delivered: true, channel: "preview" }
-      : { delivered: false, channel: "unconfigured" };
+  const url = webhookUrl();
+  if (url === null) {
+    const channel = customerMessageChannel();
+    return { delivered: channel === "preview", channel };
   }
   const token = process.env.MESSAGING_WEBHOOK_TOKEN?.trim();
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (token !== undefined && token.length > 0) {
     headers.Authorization = `Bearer ${token}`;
   }
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        phone: input.phoneE164,
-        text: input.text,
-        kind: input.kind,
-      }),
-      signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
-    });
-    return { delivered: res.ok, channel: "webhook" };
-  } catch {
-    return { delivered: false, channel: "webhook" };
-  }
+  const outcome = await postMessage({
+    url,
+    headers,
+    body: JSON.stringify({ phone: input.phoneE164, text: input.text, kind: input.kind }),
+    timeoutMs: WEBHOOK_TIMEOUT_MS,
+  });
+  return { delivered: outcome.kind === "accepted", channel: "webhook", outcome };
 }

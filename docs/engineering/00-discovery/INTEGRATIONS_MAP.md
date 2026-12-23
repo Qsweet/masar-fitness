@@ -88,7 +88,7 @@ Internal ledger (`packages/db/src/wallet`, `web/server/wallet`). Paying an order
 | Auth        | Optional Bearer `MESSAGING_WEBHOOK_TOKEN`; URL from `MESSAGING_WEBHOOK_URL`.                                                                                                                                                        |
 | Timeout     | 5 s, no retry, no queue.                                                                                                                                                                                                            |
 | If it fails | Unconfigured → `delivered: false` (fail-closed), except in a proven preview (`web/server/preview-mode.ts`). A failed receipt does not affect the order: activation already happened. A failed OTP means the customer cannot log in. |
-| Idempotency | Receipt: check-then-send-then-record in `audit_logs`; **not atomic**, two concurrent calls can send twice (stated in `web/server/messaging/order-receipt.ts:31-33`). OTP and recovery: none at transport level.                     |
+| Idempotency | Receipt: claimed in `order_receipts` before sending; an ambiguous result is never resent (Decision 148). No provider idempotency key. OTP and recovery: none at transport level.                                                    |
 | Data shared | **Mobile number (E.164) and message text**, which contains the OTP code or the order reference, amount and a link carrying the order's public token.                                                                                |
 | Tests       | `web/server/messaging/transport.test.ts`, `order-receipt.test.ts`, `order-receipt.integration.test.ts`.                                                                                                                             |
 
@@ -101,14 +101,13 @@ Internal ledger (`packages/db/src/wallet`, `web/server/wallet`). Paying an order
 | Timeout     | Bounded by `AbortSignal.timeout`; `redirect: "error"`; errors swallowed so the response never reveals whether the address exists.                                                                                            |
 | If it fails | The customer sees the same "sent" notice and receives nothing; no retry, no log line. Sales are closed entirely when mail is not configured (`onlineSalesOpen`, `web/server/online/config.ts`).                              |
 | Data shared | **E-mail address** and a one-time token in the URL fragment.                                                                                                                                                                 |
-| Tests       | No dedicated test of `sendSignIn` was found (`git grep -l sendSignIn` returns only the action and its caller).                                                                                                               |
+| Tests       | `web/server/online/delivery.integration.test.ts` compares the form's request with the worker's.                                                                                                                              |
 
 ### 3.3 Digital delivery connectors
 
-`packages/db/prisma/dispatch-digital-delivery.ts` drains `digital_delivery` rows (`FOR UPDATE SKIP LOCKED`) for targets `activation`, `nadaro`, `daftra`, POSTing `{orderId, target}` with Bearer token and an `Idempotency-Key` header; 10 s timeout; failure moves the row to `review` (no automatic retry).
+`apps/web/src/server/online/delivery.ts` (run by `@masar/web digital:dispatch`) claims `digital_delivery` rows for configured targets only. `activation` sends the same sign-in mail as the sign-in form (3.2). `nadaro` and `daftra` still receive `{orderId, target}` with a Bearer token and an `Idempotency-Key` header. Retry rules: `docs/OPERATIONS_JOBS.md` section 3 (Decision 148).
 
-- `activation` uses `ONLINE_MAIL_URL` / `ONLINE_MAIL_TOKEN`.
-- `nadaro` and `daftra` read `NADARO_WEBHOOK_URL` / `NADARO_WEBHOOK_TOKEN` and `DAFTRA_WEBHOOK_URL` / `DAFTRA_WEBHOOK_TOKEN`. **These four variables are not passed by `deploy/compose.yml` and are absent from `deploy/.env.example`**, and no systemd unit runs the worker (EA-017). Rows for these targets therefore stay `pending`.
+- `NADARO_*` and `DAFTRA_*` **are not passed by `deploy/compose.yml` and are absent from `deploy/.env.example`**, so nothing is sent; after 24 hours the rows move to `review` (`too_old`).
 - What `nadaro` and `daftra` are (training-content platform, invoicing system) is not documented in code beyond their names.
 - Data shared: order id only.
 

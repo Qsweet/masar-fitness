@@ -1,113 +1,31 @@
-import { spawnSync } from "node:child_process";
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-
-/**
- * مثبّت المهام المجدولة (deploy/jobs، docs/OPERATIONS_JOBS.md) بأوامر `id` و`docker` و`systemctl` مزيفة
- * في PATH، ومجلد systemd مؤقت: بلا root وبلا Docker وبلا systemd.
- */
-const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "masar-jobs-"));
-const bin = join(dir, "bin");
-const masar = join(dir, "masar");
-const systemd = join(dir, "systemd");
-const log = join(dir, "calls.log");
+import {
+  installed,
+  removeSandbox,
+  resetSandbox,
+  ROOT,
+  run,
+  systemd,
+} from "./test-support/jobs-sandbox";
 
 const AUTO = [
   "masar-payments-reconcile",
   "masar-orders-expire",
   "masar-tracking-dispatch",
   "masar-tracking-purge",
+  "masar-order-receipts",
+  "masar-digital-delivery",
 ];
-const DIGITAL = "masar-digital-delivery";
-const UNIT_FILES = [...AUTO, DIGITAL].flatMap((n) => [`${n}.service`, `${n}.timer`]).sort();
+const UNIT_FILES = AUTO.flatMap((n) => [`${n}.service`, `${n}.timer`]).sort();
 const FOREIGN = ["masar-backup.timer", "masar-update.service", "other-app.timer"];
 
-const READ_ONLY =
-  /^(systemctl (show|list-timers|is-enabled|is-active|cat)( |$)|docker inspect |docker exec masar-app-1 test -f \/app\/\S+$)/;
-
-function stub(name: string, body: string): void {
-  writeFileSync(join(bin, name), `#!/bin/sh\necho "${name} $*" >> "${log}"\n${body}\n`);
-  chmodSync(join(bin, name), 0o755);
-}
-
-function run(script: string, args: string[] = [], env: Record<string, string> = {}) {
-  writeFileSync(log, "");
-  const result = spawnSync("bash", [`deploy/jobs/${script}`, ...args], {
-    cwd: ROOT,
-    env: {
-      PATH: `${bin}:${process.env.PATH ?? ""}`,
-      MASAR_DIR: masar,
-      MASAR_SYSTEMD_DIR: systemd,
-      MASAR_DOCKER_BIN: join(bin, "docker"),
-      ...env,
-    },
-    encoding: "utf8",
-  });
-  const calls = readFileSync(log, "utf8").split("\n").filter(Boolean);
-  // كل أمر يُعدّ تغييرًا إلا قائمة قراءة صريحة، فلا يمر restart ولا mask ولا docker compose
-  const changes = calls.filter((c) => /^(systemctl|docker) /.test(c) && !READ_ONLY.test(c));
-  return { status: result.status, output: result.stdout + result.stderr, calls, changes };
-}
-
-const installed = () => readdirSync(systemd).sort();
-
-beforeEach(() => {
-  rmSync(dir, { recursive: true, force: true });
-  for (const path of [bin, join(masar, "deploy"), systemd]) {
-    mkdirSync(path, { recursive: true });
-  }
-  writeFileSync(join(masar, "deploy/compose.yml"), "name: masar\n");
-  writeFileSync(join(masar, "deploy/.env"), "");
-  stub("id", 'echo "${FAKE_UID:-0}"');
-  stub(
-    "docker",
-    `case "$1" in
-  inspect) [ -n "\${NO_APP:-}" ] && exit 1
-    case "$*" in *Health*) echo "true \${HEALTH:-healthy}" ;; *) echo true ;; esac ;;
-  exec) case "$*" in *"\${MISSING_SCRIPT:-nothing-missing}"*) exit 1 ;; esac ;;
-esac`,
-  );
-  stub(
-    "systemctl",
-    `case "$1" in
-  is-enabled)
-    [ "\${MASKED_BY_SYSTEMD:-none}" = "$2" ] && { echo masked; exit 1; }
-    case "$*" in *"\${ALREADY_ON:-nothing-on}"*) exit 0 ;; esac
-    exit 1 ;;
-  is-active) case "$*" in *"\${ALREADY_ON:-nothing-on}"*) exit 0 ;; esac; exit 3 ;;
-esac
-if [ "$1" = show ]; then
-  case "$*" in
-    *LoadState*) echo loaded ;;
-    *ActiveState*) case "$2" in "\${INACTIVE:-none}") echo inactive ;; *) echo active ;; esac ;;
-    *ExecMainExitTimestamp*) echo "Tue 2026-12-22 10:00:00 UTC" ;;
-    *Result*) case "$2" in "\${FAILED:-none}") echo exit-code ;; *) echo success ;; esac ;;
-    *) echo 0 ;;
-  esac
-fi`,
-  );
-});
-
-afterAll(() => {
-  rmSync(dir, { recursive: true, force: true });
-});
+beforeEach(resetSandbox);
+afterAll(removeSandbox);
 
 describe("مثبّت المهام المجدولة", () => {
-  it("يثبّت الوحدات ويفعّل المؤقتات عدا التسليم الرقمي، وتكراره يعطي النتيجة نفسها", () => {
+  it("يثبّت الوحدات ويفعّل المؤقتات كلها ومنها الإيصالات والتسليم الرقمي، وتكراره يعطي النتيجة نفسها", () => {
     const first = run("install.sh");
     expect(first.status, first.output).toBe(0);
     expect(installed()).toEqual(UNIT_FILES);
@@ -120,21 +38,6 @@ describe("مثبّت المهام المجدولة", () => {
     expect(installed()).toEqual(UNIT_FILES);
     expect(second.changes).toEqual(first.changes);
     expect(second.calls.join("\n")).not.toMatch(/docker (compose|restart|stop|start|run)/);
-  });
-
-  it("التسليم الرقمي يُفعَّل بطلبه الصريح فقط", () => {
-    const result = run("install.sh", ["--with-digital-delivery"]);
-    expect(result.status, result.output).toBe(0);
-    expect(result.changes.at(-1)).toContain(`${DIGITAL}.timer`);
-  });
-
-  it("إعادة التثبيت بلا الخيار تقول إن مؤقت التسليم ما زال يعمل ولا توقفه", () => {
-    const result = run("install.sh", [], { ALREADY_ON: `${DIGITAL}.timer` });
-    expect(result.status, result.output).toBe(0);
-    expect(result.output).toContain("STILL RUNNING");
-    expect(result.output).toContain(`systemctl disable --now ${DIGITAL}.timer`);
-    expect(result.output).not.toContain("NOT enabled");
-    expect(result.changes.join("\n")).not.toContain(DIGITAL);
   });
 
   it("حاوية بلا فحص صحة تُقبل بملاحظة", () => {
@@ -233,7 +136,9 @@ describe("مثبّت المهام المجدولة", () => {
     ["لا حاوية موقع", [], { NO_APP: "1" }, "absent or not running"],
     ["لا مشروع على الخادم", [], { MASAR_DIR: "/nonexistent" }, "not a Masar server"],
     ["صورة بلا المهمة", [], { MISSING_SCRIPT: "providers.ts" }, "deploy the new image first"],
+    ["صورة بلا مرسِل الإيصالات", [], { MISSING_SCRIPT: "order-receipts" }, "deploy the new image"],
     ["خيار مجهول", ["--now"], {}, "unknown argument"],
+    ["خيار اختياري بلا مهمة", ["--with-digital-delivery"], {}, "unknown argument"],
     ["إزالة مع --force", ["--uninstall", "--force"], {}, "takes only --dry-run"],
     ["الموقع ما زال يقلع (ترحيل)", [], { HEALTH: "starting" }, "not healthy yet"],
     ["الموقع معطوب", [], { HEALTH: "unhealthy" }, "not healthy yet"],
@@ -261,14 +166,22 @@ describe("حالة المهام المجدولة", () => {
     expect(result.changes).toEqual([]);
   });
 
-  it("دورة فاشلة أو مؤقت مطلوب متوقف: خروج 1، والاختياري المتوقف لا يُعدّ", () => {
+  it("صورة أقدم بلا مرسِل الإيصالات: pnpm يخرج بصفر، فالحالة تقول إن المهمة لا تعمل", () => {
+    const result = run("status.sh", [], { MISSING_SCRIPT: "dispatch-order-receipts" });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("has no /app/apps/web/scripts/dispatch-order-receipts.ts");
+    expect(result.output.match(/NOT DOING ANYTHING/g)).toHaveLength(1);
+  });
+
+  it("دورة فاشلة أو مؤقت متوقف: خروج 1", () => {
     const failed = run("status.sh", [], { FAILED: "masar-orders-expire.service" });
     expect(failed.status).toBe(1);
     expect(failed.output).toContain("journalctl -u masar-orders-expire.service");
     const stopped = run("status.sh", [], { INACTIVE: "masar-payments-reconcile.timer" });
     expect(stopped.status).toBe(1);
     expect(stopped.output).toContain("masar-payments-reconcile: NOT RUNNING");
-    expect(run("status.sh", [], { INACTIVE: `${DIGITAL}.timer` }).status).toBe(0);
+    const receipts = run("status.sh", [], { INACTIVE: "masar-order-receipts.timer" });
+    expect(receipts.status).toBe(1);
   });
 });
 
@@ -277,21 +190,24 @@ describe("وحدات systemd", () => {
     const installer = readFileSync(join(ROOT, "deploy/jobs/install.sh"), "utf8");
     expect(installer).toContain("MASAR_DOCKER_BIN:-/usr/bin/docker");
     run("install.sh");
-    for (const name of [...AUTO, DIGITAL]) {
+    for (const name of AUTO) {
       const service = readFileSync(join(systemd, `${name}.service`), "utf8");
       expect(service).toContain("ExecStart=/usr/bin/docker compose ");
     }
   });
 
   it("كل خدمة oneshot بمهلة، وكل مؤقت له أمر في package.json", () => {
-    for (const name of [...AUTO, DIGITAL]) {
-      run("install.sh");
+    run("install.sh");
+    for (const name of AUTO) {
       const service = readFileSync(join(systemd, `${name}.service`), "utf8");
       expect(service).toContain("Type=oneshot");
       expect(service).toMatch(/TimeoutStartSec=\d+min/);
       const match = /exec -T app pnpm --filter @masar\/(\w+) (\S+)$/m.exec(service);
       const manifest = JSON.parse(
-        readFileSync(join(ROOT, `packages/${match?.[1] ?? ""}/package.json`), "utf8"),
+        readFileSync(
+          join(ROOT, match?.[1] === "web" ? "apps" : "packages", match?.[1] ?? "", "package.json"),
+          "utf8",
+        ),
       ) as { scripts: Record<string, string> };
       expect(manifest.scripts).toHaveProperty([match?.[2] ?? ""]);
     }

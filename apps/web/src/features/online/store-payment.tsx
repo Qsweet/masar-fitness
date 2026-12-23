@@ -79,7 +79,7 @@ function ThankYouLaunchpad({
       <ol className="mo-next-steps" aria-label="وش يصير الحين؟">
         <li>حسابك وخطة يومك الأول جاهزين للدخول الفوري الآن.</li>
         <li>اضغط الزر تحت عشان تفصّل جدولك وتبدأ أول خطوة خلال دقيقة.</li>
-        <li>أرسلنا نسخة رابط الدخول على بريدك الإلكتروني كاحتياط متى احتجتها.</li>
+        <li>{t.afterPayMail}</li>
       </ol>
       <EnterAfterPayment preview={preview} />
     </Card>

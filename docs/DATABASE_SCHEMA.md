@@ -454,3 +454,9 @@ Refund:     requested → approved → processing → completed
 - `rate_limit_counters`: صف لكل (`scope`، `subject_hash`)، مع `hits` و`window_ends_at`. `subject_hash` بصمة HMAC-SHA256 ست عشرية بقيد CHECK، فلا بيان شخصي بنص صريح. الصفوف مؤقتة ويحذف التطبيق المنتهي منها دفعات.
 - `partner_sessions`: صف لكل دخول شريك (`expires_at`، `revoked_at`)، ويُحذف مع شريكه.
 - `partners.portal_pin_hash`: تجزئة scrypt المملّحة، وتغلب `portal_pin_digest` القديم الذي يُمحى عند الترقية. `partners.portal_pin_short`: هل الرمز أقصر من الحد؟ فارغ ما دام مجهولًا (بصمة قديمة لم تُرقَّ).
+
+## 22. طابور رسائل العميل (القرار 148، ترحيل `20261226110000_customer_message_queue`)
+
+- `order_receipts`: `order_id` (PK، FK)، `club_id`، `state` (`pending`/`sending`/`sent`/`review`/`skipped`)، `attempts`، `next_attempt_at`، `claim_token`، `attempted_at` (يُكتب قبل الإرسال)، `sent_at`، `last_status`، `last_reason`، `created_at`، `updated_at`. يُدرج في معاملة التسوية. لا نص رسالة ولا جوال.
+- `digital_delivery`: أعمدة `attempts` و`next_attempt_at` و`claim_token` و`attempted_at` و`last_status` و`last_reason`، وحالة `skipped`.
+- الترحيل يغيّر صفوفًا قائمة في `digital_delivery`: `activation` المعلّقة لاشتراك أقدم من 24 ساعة تصير `skipped` بسبب `predates_queue`.

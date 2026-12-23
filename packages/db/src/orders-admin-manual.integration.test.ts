@@ -166,6 +166,9 @@ describe("recordManualPayment: النجاح", () => {
       recordedBy: staff.id,
     });
     expect(detail?.membership?.status).toBe("active");
+    // لا إيصال آليًا للدفع اليدوي حتى يقرر المالك (القرار 148)
+    expect(await db.orderReceipt.count({ where: { orderId } })).toBe(0);
+    expect(detail?.messages).toEqual([]);
     expect(detail?.timeline.map((entry) => entry.action).sort()).toEqual([
       "manual_payment_recorded",
       "membership_created",

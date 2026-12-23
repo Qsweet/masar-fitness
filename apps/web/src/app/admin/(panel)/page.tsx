@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { EmpirePulseSection } from "@/components/admin/overview/empire-pulse";
 import { OverviewHeader, RangeControl } from "@/components/admin/overview/header";
 import { KpiCards, KpiStrip } from "@/components/admin/overview/kpis";
+import { MessagesAlertSection } from "@/components/admin/overview/messages-alert";
 import {
   BackupAlertSection,
   LaunchSection,
@@ -12,6 +13,7 @@ import {
   PeriodSections,
   SidePanels,
   Slot,
+  type SectionProps,
 } from "@/components/admin/overview/sections";
 import { CardSkeleton, KpiSkeleton } from "@/components/admin/overview/skeleton";
 import { Alert } from "@/components/admin/ui/kit";
@@ -39,6 +41,20 @@ function readRange(params: SearchParams, now: Date, timezone: string) {
     { range: single(params.range), from: single(params.from), to: single(params.to) },
     now,
     timezone,
+  );
+}
+
+/** تنبيهات تسبق الأرقام: النسخ الاحتياطي ورسائل العميل التي لم تصل. */
+function AlertSections(section: SectionProps) {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <BackupAlertSection {...section} />
+      </Suspense>
+      <Slot fallback={null} dictionary={section.dictionary}>
+        <MessagesAlertSection {...section} />
+      </Slot>
+    </>
   );
 }
 
@@ -83,9 +99,7 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
         />
       </OverviewHeader>
       {issue === null ? null : <Alert tone="info">{overview.range.issues[issue]}</Alert>}
-      <Suspense fallback={null}>
-        <BackupAlertSection {...section} />
-      </Suspense>
+      <AlertSections {...section} />
       <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
         <EmpirePulseSection clubId={staff.clubId} />
       </Slot>

@@ -1,4 +1,5 @@
 import { errorPageAr } from "./error-ar";
+import { messagesAr } from "./messages-ar";
 import { salesOrderActionsAr } from "./sales-actions-ar";
 import { salesCustomersAr } from "./sales-customers-ar";
 import {
@@ -49,6 +50,7 @@ export const salesAr = {
   },
   errorPage: errorPageAr,
   statuses: salesStatusesAr,
+  messages: messagesAr,
   orders: { ...salesOrdersAr, ...salesOrderActionsAr },
   customers: salesCustomersAr,
   plans: salesPlansAr,

@@ -129,6 +129,7 @@ describe("payOrderFromWallet: السداد الناجح", () => {
     expect(await debitCount(target.orderId)).toBe(1);
     const order = await db.order.findUniqueOrThrow({ where: { id: target.orderId } });
     expect(order.paidProvider).toBe("masar_wallet");
+    expect(await db.orderReceipt.count({ where: { orderId: target.orderId } })).toBe(1);
     expect(await db.membership.count({ where: { orderId: target.orderId } })).toBe(1);
   });
 
@@ -181,6 +182,7 @@ describe("payOrderFromWallet: لا خصم بلا تسوية", () => {
     expect(await balanceOf(target.customerId)).toBe(TOPUP);
     expect(await debitCount(target.orderId)).toBe(0);
     expect(await orderStatus(target.orderId)).toBe("pending_payment");
+    expect(await db.orderReceipt.count({ where: { orderId: target.orderId } })).toBe(0);
     // مفتاح الخصم لم يُستهلك: إعادة المحاولة تسدّد فعلًا
     unwrap(await pay(target));
     expect(await balanceOf(target.customerId)).toBe(TOPUP - target.totalMinor);

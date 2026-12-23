@@ -17,6 +17,7 @@ import type { Db } from "../client";
 import { plainDateFromColumn } from "../commerce/load-customer";
 import { ORDER_VIEW_INCLUDE, toOrderView, type OrderView } from "../commerce/read-order";
 import type { Prisma } from "../generated/prisma/client";
+import { loadOrderMessages, type OrderMessageView } from "../messaging/read-messages";
 import type { AuditRow } from "../staff/read-audit";
 import { ADMIN_VISIBLE_PHONE_DIGITS } from "./list-orders";
 import { toManualPaymentView, type ManualPaymentView } from "./manual-payment-view";
@@ -76,6 +77,8 @@ export interface OrderDetail {
   readonly incidents: readonly OrderIncidentView[];
   readonly manualPayment: ManualPaymentView | null;
   readonly refunds: readonly OrderRefundView[];
+  /** إيصال الدفع ورسالة الدخول إلى يلا ستارت. فارغة لطلب بلا رسالة. */
+  readonly messages: readonly OrderMessageView[];
   /** أحداث الطلب واشتراكه ومحاولاته ودفعته اليدوية، الأقدم أولًا. */
   readonly timeline: readonly AuditRow[];
 }
@@ -167,6 +170,10 @@ export async function getOrderDetail(
   if (row === null) {
     return undefined;
   }
+  const [messages, timeline] = await Promise.all([
+    loadOrderMessages(db, row.id),
+    loadTimeline(db, row),
+  ]);
   const today = plainDateInZone(now, row.club.timezone);
   return {
     order: toOrderView(row, now, ADMIN_VISIBLE_PHONE_DIGITS),
@@ -188,6 +195,7 @@ export async function getOrderDetail(
       status: refund.status,
       requestedAt: refund.requestedAt,
     })),
-    timeline: await loadTimeline(db, row),
+    messages,
+    timeline,
   };
 }

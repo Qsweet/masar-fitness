@@ -219,6 +219,7 @@ export async function settlePreview(form: FormData): Promise<void> {
     orderId: purchase.orderId,
     now: new Date(),
     actor: "provider",
+    withoutReceipt: true,
     payment: {
       provider: "preview",
       providerPaymentId: purchase.orderId,

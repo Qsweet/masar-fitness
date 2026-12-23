@@ -53,6 +53,7 @@ model Club {
   trackingIntegrations TrackingIntegration[]
   orderTracking        OrderTracking[]
   trackingOutbox       TrackingOutbox[]
+  orderReceipts        OrderReceipt[]
   showcaseOffers       ShowcaseOffer[]
   people               Person[]
   blogArticles         BlogArticle[]
@@ -376,6 +377,7 @@ model Order {
   trackingOutbox    TrackingOutbox[]
   browserPurchase   TrackingBrowserPurchase?
   digitalEnrollment DigitalEnrollment?
+  receipt           OrderReceipt?
 
   /// دفعة المزوّد تسوّي طلبًا واحدًا فقط
   @@unique([paidProvider, paidProviderPaymentId])
@@ -1026,6 +1028,30 @@ model TrackingOutbox {
   @@map("tracking_outbox")
 }
 
+/// إيصال الدفع (القرار 148): صف لكل طلب يصير مدفوعًا، يُدرج في معاملة التسوية نفسها أيًّا كان طريقها.
+/// `sending` ووقت المحاولة يُكتبان قبل الاتصال بالبوابة، و`review` ما لم يصل أو قد يكون وصل: يراه الموظف.
+model OrderReceipt {
+  orderId       String    @id @map("order_id") @db.Uuid
+  clubId        String    @map("club_id") @db.Uuid
+  state         String    @default("pending")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @map("next_attempt_at") @db.Timestamptz(3)
+  claimToken    String?   @map("claim_token") @db.Uuid
+  attemptedAt   DateTime? @map("attempted_at") @db.Timestamptz(3)
+  sentAt        DateTime? @map("sent_at") @db.Timestamptz(3)
+  lastStatus    Int?      @map("last_status")
+  lastReason    String?   @map("last_reason")
+  createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  club  Club  @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([state, nextAttemptAt])
+  @@index([clubId, state, updatedAt])
+  @@map("order_receipts")
+}
+
 /// أول عرض لصفحة الطلب المدفوع حمل الجوال المجزّأ إلى المتصفح: مرة واحدة لكل طلب (القرار 89-1).
 model TrackingBrowserPurchase {
   orderId   String   @id @map("order_id") @db.Uuid
@@ -1427,6 +1453,13 @@ model DigitalDelivery {
   state       String   @default("pending")
   externalRef String?  @map("external_ref")
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  attempts    Int      @default(0)
+  nextAttemptAt DateTime @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  claimToken  String?  @map("claim_token") @db.Uuid
+  /// يُكتب قبل الاتصال بالمستقبِل: صف بقي `sending` بعد مهلته «ربما وصل» ولا يُعاد آليًا
+  attemptedAt DateTime? @map("attempted_at") @db.Timestamptz(3)
+  lastStatus  Int?     @map("last_status")
+  lastReason  String?  @map("last_reason")
 
   enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
 

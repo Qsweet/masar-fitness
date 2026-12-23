@@ -7,52 +7,16 @@ import { z } from "zod";
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { requestIp } from "../checkout/throttle";
 import { logger } from "../logger";
-import { yallaOrigin } from "../public-origin";
-import {
-  claimSession,
-  clearSession,
-  enterProgram,
-  issueClaim,
-  purchaseCanEnter,
-  readPurchase,
-} from "./auth";
+import { claimSession, clearSession, enterProgram, purchaseCanEnter, readPurchase } from "./auth";
+import { issueClaim } from "./claims";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
+import { sendSignInMail } from "./sign-in-mail";
 import { allowSignInClaim, allowSignInLink } from "./throttle";
-
-const MAIL_TIMEOUT_MS = 8000;
-const DEFAULT_MAIL_FROM = "يلا ستارت — مسار الأبطال <noreply@mastersway.co>";
 
 const REFUSED_SIGN_IN = {
   limited: "/online/sign-in?notice=link_limited",
   unavailable: "/online/sign-in?notice=service_off",
 } as const;
-
-function buildSignInMailBody(mailUrl: string, recipient: string, activateUrl: string): string {
-  const isResend = new URL(mailUrl).hostname.toLowerCase() === "api.resend.com";
-  if (!isResend) {
-    return JSON.stringify({
-      template: "masar_online_sign_in",
-      email: recipient,
-      url: activateUrl,
-    });
-  }
-  const envFrom = process.env.ONLINE_MAIL_FROM?.trim();
-  const from = envFrom && envFrom.length > 0 ? envFrom : DEFAULT_MAIL_FROM;
-  const html = [
-    '<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#f4f6f9;color:#1c2226;border-radius:16px;">',
-    '<h2 style="margin:0 0 12px;color:#1c2226;">رابط دخولك المباشر إلى يلا ستارت</h2>',
-    '<p style="margin:0 0 20px;line-height:1.7;color:#475569;">اضغط على الزر أدناه لفتح حسابك وبرنامجك التدريبي مباشرة (الرابط صالح لمرة واحدة فقط):</p>',
-    `<p style="margin:0 0 20px;"><a href="${activateUrl}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#a6e22e;color:#11181c;font-weight:bold;text-decoration:none;">دخول حسابي الآن ←</a></p>`,
-    '<p style="margin:0;font-size:12px;color:#64748b;">إذا لم تطلب هذا الرابط، يمكنك تجاهل الرسالة بأمان.</p>',
-    "</div>",
-  ].join("");
-  return JSON.stringify({
-    from,
-    to: [recipient],
-    subject: "رابط دخولك المباشر إلى يلا ستارت — Yalla Start",
-    html,
-  });
-}
 
 interface MailConfig {
   readonly url: string;
@@ -60,22 +24,19 @@ interface MailConfig {
 }
 
 /**
- * يصدر الرابط ويرسله إن كان للبريد اشتراك سارٍ. يعمل بعد الرد، فلا يكشف زمن الرد وجود البريد؛ والعطل
+ * يصدر الرابط ويرسله إن كان للبريد اشتراك سارٍ. يعمل بعد الرد، فلا يكشف زمن الرد وجود البريد؛ وفشله
  * يُسجَّل للمشغّل بلا بريد ولا رابط.
  */
 async function mailSignInLink(mail: MailConfig, recipient: string): Promise<void> {
   try {
     const token = await issueClaim(recipient);
     if (token === null) return;
-    const activateUrl = `${yallaOrigin()}/online/activate#${token}`;
-    const response = await fetch(mail.url, {
-      method: "POST",
-      redirect: "error",
-      signal: AbortSignal.timeout(MAIL_TIMEOUT_MS),
-      headers: { Authorization: `Bearer ${mail.token}`, "Content-Type": "application/json" },
-      body: buildSignInMailBody(mail.url, recipient, activateUrl),
-    });
-    if (!response.ok) logger.error("online.sign_in_mail_failed", { status: response.status });
+    const outcome = await sendSignInMail(mail, recipient, token);
+    if (outcome.kind === "accepted") return;
+    logger.error(
+      "online.sign_in_mail_failed",
+      "status" in outcome ? { status: outcome.status } : { reason: outcome.reason },
+    );
   } catch (error) {
     logger.error("online.sign_in_mail_failed", { error });
   }

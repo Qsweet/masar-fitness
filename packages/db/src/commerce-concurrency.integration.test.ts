@@ -25,6 +25,8 @@ const PLAN_PRICE = 90_000;
 const DISCOUNTED = 81_000;
 const CLIENTS = 20;
 const RACE_ROUNDS = 100;
+/** مئة جولة تأخذ 7 إلى 9 ثوانٍ على جهاز مزدحم، وحد Vitest الافتراضي 5. */
+const RACE_TIMEOUT_MS = 30_000;
 const MINUTE_MS = 60_000;
 const ONCE = couponCode("RACE1");
 /** بعد المهلة بدقيقة: الإنهاء والدفع كلاهما ممكن، والفائز من يأخذ قفل الصف أولًا. */
@@ -126,30 +128,34 @@ describe("سباقات الدفع", () => {
     expect(await db.membership.count()).toBe(1);
   });
 
-  it("الإنهاء يسابق الدفع مئة مرة: منتهٍ بلا اشتراك أو مدفوع باشتراك واحد", async () => {
-    for (let round = 0; round < RACE_ROUNDS; round += 1) {
-      const input = orderInput(plan.slug, PLAN_PRICE, {
-        buyer: testBuyer(testPhone(1000 + round)),
-      });
-      const { orderId } = unwrap(await createOrder(db, input));
-      const payment = fullPayment(`race-${String(round)}`);
-      const [paid] = await Promise.all([
-        markOrderPaid(pick(round), { orderId, payment, actor: "provider", now: AFTER_DEADLINE }),
-        expireDueOrders(pick(round + 1), { now: AFTER_DEADLINE, limit: 10 }),
-      ]);
-      const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
-      const memberships = await db.membership.count({ where: { orderId } });
-      if (paid.ok) {
-        expect([order.status, memberships]).toEqual(["fulfilled", 1]);
-      } else {
-        expect([paid.error.reason, order.status, memberships]).toEqual([
-          "order.not_payable",
-          "expired",
-          0,
+  it(
+    "الإنهاء يسابق الدفع مئة مرة: منتهٍ بلا اشتراك أو مدفوع باشتراك واحد",
+    async () => {
+      for (let round = 0; round < RACE_ROUNDS; round += 1) {
+        const input = orderInput(plan.slug, PLAN_PRICE, {
+          buyer: testBuyer(testPhone(1000 + round)),
+        });
+        const { orderId } = unwrap(await createOrder(db, input));
+        const payment = fullPayment(`race-${String(round)}`);
+        const [paid] = await Promise.all([
+          markOrderPaid(pick(round), { orderId, payment, actor: "provider", now: AFTER_DEADLINE }),
+          expireDueOrders(pick(round + 1), { now: AFTER_DEADLINE, limit: 10 }),
         ]);
+        const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+        const memberships = await db.membership.count({ where: { orderId } });
+        if (paid.ok) {
+          expect([order.status, memberships]).toEqual(["fulfilled", 1]);
+        } else {
+          expect([paid.error.reason, order.status, memberships]).toEqual([
+            "order.not_payable",
+            "expired",
+            0,
+          ]);
+        }
       }
-    }
-  });
+    },
+    RACE_TIMEOUT_MS,
+  );
 
   it("ترتيب حتمي: الإنهاء يتخطى صفًا مقفولًا بلا انتظار، ثم الدفع بعد التحرير ينجح", async () => {
     const { orderId } = unwrap(await createOrder(db, orderInput(plan.slug, PLAN_PRICE)));

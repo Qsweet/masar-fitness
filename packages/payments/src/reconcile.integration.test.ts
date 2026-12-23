@@ -94,6 +94,11 @@ describe("reconcileOnce", () => {
     const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
     expect(order.status).toBe("fulfilled");
     expect(await db.membership.count({ where: { orderId } })).toBe(1);
+    // المطابقة لا تنادي مرسِل الإيصال: الصف يُدرج مع التسوية فيرسله المؤقت (ENG-040)
+    expect(await db.orderReceipt.findUnique({ where: { orderId } })).toMatchObject({
+      state: "pending",
+      attempts: 0,
+    });
   });
 
   it("بلوغ الموعد: تُلغى الجلسة عند المزوّد ثم تصير المحاولة expired، ثم يُنهى الطلب", async () => {

@@ -132,7 +132,7 @@ sequenceDiagram
 
 1. الشراء من `/online`: `web/server/online/purchase-actions.ts` ينشئ الطلب، يختم بيانات الإسناد، يزرع ملفًا أوليًا (`seedCheckoutProfile`)، ويضبط كوكي الشراء بقيمة `publicToken`.
 2. عند التسوية: `markOrderPaid` يستدعي `grantDigitalEnrollment` (المدة = `accessDays` × 24 ساعة، `packages/db/src/commerce/digital.ts`)، ثم ينقل الطلب إلى `fulfilled` في المعاملة نفسها (`packages/db/src/commerce/mark-order-paid.ts:175`). من يبحث عن `status='paid'` لا يجد المشتركين (EA-020).
-3. تُنشأ صفوف `digital_delivery` (activation وnadaro وdaftra) ليرسلها `digital:dispatch`. لا وحدة systemd تشغّله في `deploy/` (EA-017)، وفيه تجويع (EA-047).
+3. تُنشأ صفوف `digital_delivery` (activation وnadaro وdaftra)، وصف `order_receipts` لكل طلب، ويرسلها `masar-digital-delivery` و`masar-order-receipts` (`docs/OPERATIONS_JOBS.md` البند 3، القرار 148). غير مثبَّتين على الخادم.
 4. الدخول: `enterAfterPayment` يصدر جلسة 30 يومًا لحامل كوكي الشراء إن كان الاستحقاق نشطًا، أو رابط بريدي عبر `issueClaim` و`claimSession`.
 5. الحراسة: `requireEnrollment` يحوّل غير النشط إلى تسجيل الدخول. الصفحة `web/app/[locale]/online/[[...screen]]/page.tsx` catch-all واحدة لكل الشاشات العامة والمحمية (EA-053).
 6. البيانات: الملف والوزن والجاهزية والدعم مشفّرة AES-256-GCM مع AAD مربوط بالطلب. سجلات التمارين والماء غير مشفّرة (بحسب مراجع الأمان).

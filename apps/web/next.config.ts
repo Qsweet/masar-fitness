@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   // تقسيم CSS حسب ما يستورده كل مسار (القرارات 110 و140): الافتراضي كان يدمج أنماط اللوحة والحساب في
   // قطعة تحمّلها كل صفحة عامة. `graph` يغيّر ترتيب القطع، فلا تعتمد قاعدتان متساويتا الخصوصية على الترتيب.
   experimental: { cssChunking: "graph" },
+  // استيراد ملف فيديو يعيد رابطه المجزّأ في ‎/_next/static/media‎، فيأخذ التخزين الدائم وحده (ENG-090)
+  turbopack: { rules: { "*.mp4": { type: "asset" } } },
   reactStrictMode: true,
   poweredByHeader: false,
   images: {

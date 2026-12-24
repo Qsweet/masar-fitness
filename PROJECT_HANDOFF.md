@@ -413,3 +413,10 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 
 - زر واتساب يرتفع فوق شريط فعل الصفحة على الهاتف؛ شارات البطاقات بدور `img`.
 - أحد عشر إخفاقًا باقيًا في `footer` و`home-sections` و`home-content` اختبارات قديمة لتصميم غيّره المالك. تحديثها ينتظر تأكيده. الجدول في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+
+## اختبارات الموقع العام محدَّثة للتصميم المعتمد (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- بتأكيد المالك أن التصميم الحالي معتمد: حُدّثت `footer.spec.ts` و`home-content.spec.ts` و`home-sections.spec.ts`. مجموعة الموقع والشراء والدفع 390 ناجحة بلا فشل.
+- الباقي: ميزانية JS للرئيسية في مشروع الجودة.

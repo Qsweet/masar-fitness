@@ -136,25 +136,33 @@ test.describe("التواصل والتذييل", () => {
     expect(new URL(href ?? "").origin).toBe("https://wa.me");
   });
 
-  test("شريط التبويب السفلي على الهاتف: العضويات والمدونة وواتساب، والنشط بالأصفر", async ({
+  test("شريط التبويب السفلي على الهاتف: أربع وجهات، والنشط معلَّم، ولا يلا ستارت وهي مغلقة", async ({
     page,
     viewport,
   }) => {
     test.skip((viewport?.width ?? 0) >= 768, "الشريط خاص بالهاتف");
-    await page.goto("/blog");
+    await page.goto("/memberships");
     const bar = page.getByRole("navigation", { name: "التنقل السريع" });
     await expect(bar).toBeVisible();
+    const tabs = [
+      { name: "الرئيسية", href: "/" },
+      { name: "العضويات", href: "/memberships" },
+      { name: "تجربة مجانية", href: "/trial" },
+      { name: "حسابي", href: "/account" },
+    ];
+    await expect(bar.getByRole("link")).toHaveCount(tabs.length);
+    for (const tab of tabs) {
+      const link = bar.getByRole("link", { name: tab.name });
+      await expect(link).toHaveAttribute("href", tab.href);
+      const box = await link.boundingBox();
+      expect(box?.height ?? 0, tab.name).toBeGreaterThanOrEqual(44);
+    }
     await expect(bar.getByRole("link", { name: "العضويات" })).toHaveAttribute(
-      "href",
-      "/memberships",
-    );
-    await expect(bar.getByRole("link", { name: "المدونة" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    const whatsapp = bar.getByRole("link", { name: "واتساب" });
-    expect(new URL((await whatsapp.getAttribute("href")) ?? "").origin).toBe("https://wa.me");
-    const box = await whatsapp.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await expect(bar.locator('[aria-current="page"]')).toHaveCount(1);
+    // يلا ستارت مغلقة على هذا الخادم: لا زر أوسط يقود إلى 404
+    await expect(bar.getByRole("link", { name: "يلا ستارت" })).toHaveCount(0);
   });
 });

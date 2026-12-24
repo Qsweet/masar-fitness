@@ -30,28 +30,29 @@ function cards(page: Page) {
 }
 
 test.describe("الواجهة", () => {
-  test("العنوان من تصميم المالك بسطرين، وفوقه سطر يسمّي النادي والمدينة", async ({ page }) => {
+  test("العنوان من تصميم المالك بسطرين، وتحته سطر التعريف وفعل العضويات", async ({ page }) => {
     await page.goto("/");
     const title = page.getByRole("heading", { level: 1 });
     await expect(title).toContainText("أقوى نسخة منك");
     await expect(title).toContainText("تبدأ هنا.");
-    await expect(page.locator("#top")).toContainText("نادي مسار الأبطال الرياضي · للرجال في بريدة");
+    const hero = page.locator("#top");
+    await expect(hero).toContainText(
+      "تجربة رياضية متكاملة تصنع الفرق في لياقتك وصحتك وأسلوب حياتك.",
+    );
+    await expect(hero.getByRole("link", { name: "اكتشف العضويات" })).toHaveAttribute(
+      "href",
+      "#plans",
+    );
   });
 
-  test("الفيديو صامت متكرر بزر إيقاف ظاهر، و«شاهد الفيديو» يفتح حوارًا بأدوات التحكم", async ({
+  test("الواجهة صورة ثابتة بلا فيديو خلفية، و«شاهد الفيديو» يفتح حوارًا بأدوات التحكم", async ({
     page,
   }) => {
     await page.goto("/");
     const hero = page.locator("#top");
-    const pause = hero.getByRole("button", { name: "أوقف الفيديو" });
-    await expect(pause).toBeVisible();
-    // الزر غير محجوب بزر المحادثة العائم ولا بشريط التبويب: هو العنصر الأعلى عند مركزه
-    const box = await pause.boundingBox();
-    const hit = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.closest("button")?.textContent ?? "",
-      [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2],
-    );
-    expect(hit).toContain("أوقف الفيديو");
+    // لا فيديو يعمل تلقائيًا خلف العنوان: الفيديو في الحوار وحده، بطلب الزائر
+    await expect(hero.locator(":scope > video")).toHaveCount(0);
+    await expect(hero.getByRole("button", { name: "أوقف الفيديو" })).toHaveCount(0);
     await hero.getByRole("button", { name: /شاهد الفيديو/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
@@ -71,7 +72,9 @@ test.describe("الواجهة", () => {
 });
 
 test.describe("المرافق", () => {
-  test("خمس بطاقات بصور النادي، والمسبح بمرساته وعمقه، وكلها ضمن الاشتراك", async ({ page }) => {
+  test("خمس بطاقات بصور النادي، والمسبح بمرساته وعمقه، وسطر واحد يقول إنها ضمن الاشتراك", async ({
+    page,
+  }) => {
     await page.goto("/");
     const section = page.locator("#facilities");
     // لا عدد في السطر التعريفي، ولا بطاقة بلا صورة
@@ -86,9 +89,9 @@ test.describe("المرافق", () => {
     await expect(list.getByRole("listitem")).toHaveCount(6);
     await expect(list).toContainText("ساونا");
     await expect(list).toContainText("غرفة بخار");
-    await expect(section.locator("#water")).toContainText("متدرج العمق");
     await expect(section.locator("#water")).toContainText("عمق من 1.5 إلى 3.5 متر");
-    await expect(section.getByText("ضمن الاشتراك")).toHaveCount(FACILITY_CARDS.length);
+    // لا شارة «ضمن الاشتراك» على كل بطاقة: السطر التعريفي يقولها مرة واحدة للقسم كله
+    await expect(section.getByText("ضمن الاشتراك", { exact: true })).toHaveCount(0);
   });
 
   test("مزايا صفحة الاشتراك بأسماء المرافق نفسها، وكل بطاقة تختصرها في سطر", async ({ page }) => {

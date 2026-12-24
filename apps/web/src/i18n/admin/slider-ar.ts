@@ -53,6 +53,7 @@ export const sliderAr = {
       personalTraining: "برنامج التدريب الشخصي",
       rehab: "برنامج تأهيل الإصابات",
       swimming: "برنامج تعليم السباحة",
+      trial: "التجربة المجانية",
     },
     anchors: {
       plans: "الرئيسية: الاشتراكات",

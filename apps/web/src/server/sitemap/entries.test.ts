@@ -26,13 +26,15 @@ function all(value: SitemapInput) {
 }
 
 describe("قسم الصفحات", () => {
-  it("الرئيسية والأداة والخصوصية باللغتين وبدائلها المتبادلة", () => {
+  it("الرئيسية والأداة والتجربة المجانية والخصوصية باللغتين وبدائلها المتبادلة", () => {
     const urls = segmentUrls("pages", input());
     expect(locs(urls)).toEqual([
       `${ORIGIN}/`,
       `${ORIGIN}/en`,
       `${ORIGIN}/tools/cost-per-visit`,
       `${ORIGIN}/en/tools/cost-per-visit`,
+      `${ORIGIN}/trial`,
+      `${ORIGIN}/en/trial`,
       `${ORIGIN}/privacy`,
       `${ORIGIN}/en/privacy`,
     ]);

@@ -18,6 +18,7 @@ const REQUIRED_TYPES: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^\/(?:en\/)?memberships$/, ["CollectionPage", "ItemList", "BreadcrumbList"]],
   [PLAN, ["WebPage", "Product", "Offer", "BreadcrumbList"]],
   [/^\/(?:en\/)?tools\/cost-per-visit$/, ["WebPage", "BreadcrumbList"]],
+  [/^\/(?:en\/)?trial$/, ["WebPage", "BreadcrumbList"]],
   [/^\/(?:en\/)?privacy$/, ["WebPage", "BreadcrumbList"]],
   [/^\/(?:en\/)?location$/, ["WebPage", "BreadcrumbList"]],
   [/^\/(?:en\/)?programs\/[^/]+$/, ["WebPage", "BreadcrumbList"]],

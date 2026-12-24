@@ -13,6 +13,7 @@ export const ROUTES = {
   personalTraining: "/programs/personal-training",
   rehab: "/programs/rehab",
   swimming: "/programs/adult-swimming",
+  trial: "/trial",
 } as const;
 
 /**

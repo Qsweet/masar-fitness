@@ -60,10 +60,15 @@
   padding: 0.25rem 0.7rem;
 }
 
-/* الصف أو القائمة بحسب ما يتسع: القيم من site-header-fit.module.css. سطر واحد دائمًا */
+/*
+ * الصف أو القائمة بحسب ما يتسع: القيم من site-header-fit.module.css. ونص أعرض من المحسوب (تباعد حروف يفرضه
+ * الزائر، WCAG 1.4.12، أو خط نظام أعرض) ينزل إلى سطر ثانٍ: لا حرف يُقص ولا رابط يخرج من الشاشة.
+ */
 .nav {
   display: var(--nav-row, none);
-  gap: 0.15rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.15rem;
   min-width: 0;
   margin-inline: auto;
 }
@@ -83,15 +88,6 @@
 
 .link:hover {
   color: var(--accent-fg);
-}
-
-/* احتياط: نص أعرض من المحسوب (خط بديل) يُقص بعلامة حذف، ولا يلتف الصف ولا يخرج من الشاشة */
-.nav .link {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  line-height: var(--target);
-  text-overflow: ellipsis;
 }
 
 .actions {
@@ -121,7 +117,7 @@
   align-items: center;
   gap: 0.4rem;
   min-height: var(--target);
-  padding-inline: 0.85rem;
+  padding-inline: var(--account-pad, 0.85rem);
   border: 1px solid var(--line-hover);
   border-radius: var(--radius-sm);
   background: var(--glass);
@@ -152,7 +148,7 @@
   align-items: center;
   gap: 0.45rem;
   min-height: var(--target);
-  padding-inline: 1.25rem;
+  padding-inline: var(--cta-pad, 1.25rem);
   border-radius: var(--radius-sm);
   background: var(--yellow);
   color: var(--on-yellow);
@@ -258,11 +254,11 @@
   }
 
   .actions {
-    gap: 0.5rem;
+    gap: var(--actions-gap, 0.5rem);
   }
 
   .language {
-    padding-inline: 0.5rem;
+    padding-inline: var(--language-pad, 0.5rem);
     font-size: 0.95rem;
   }
 

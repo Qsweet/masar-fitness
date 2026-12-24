@@ -272,7 +272,7 @@ export default defineConfig({
         ...FIRST,
         "mobile-390",
         "desktop-1440",
-        "header-online",
+        ...Object.keys(HEADER_URLS),
         "screens",
         "checkout-390",
         "checkout-1440",

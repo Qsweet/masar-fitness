@@ -406,3 +406,10 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - `showOnline` من `onlineEnabled()` في `PageShell`: لا رابط يلا ستارت في الترويسة ولا زر أوسط في شريط التبويب حين تكون مغلقة. لقطات `public-text` حُدّثت لذلك.
 - التنقل الكامل في الترويسة يظهر بعتبة لكل لغة وحالة (`data-online`، `data-cart`). من يضيف رابطًا إلى التنقل يعيد القياس. الجدول في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
 - لم يُمَس `features/online` ولا `server/online`.
+
+## الموقع العام: زر واتساب المحجوب وشارات الدفع، وتصنيف الإخفاقات (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- زر واتساب يرتفع فوق شريط فعل الصفحة على الهاتف؛ شارات البطاقات بدور `img`.
+- أحد عشر إخفاقًا باقيًا في `footer` و`home-sections` و`home-content` اختبارات قديمة لتصميم غيّره المالك. تحديثها ينتظر تأكيده. الجدول في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.

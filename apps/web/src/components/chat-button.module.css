@@ -22,6 +22,11 @@
     width: 3.15rem;
     height: 3.15rem;
   }
+
+  /* شريط فعل الصفحة يظهر فوق شريط التبويب بعد التمرير: الزر يرتفع فوقه فلا يُحجب (ارتفاعه في page-shell) */
+  .besideBar.quick {
+    bottom: calc(var(--tabbar-height) + 4.5rem + 0.9rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* على اللوح: فوق شريط الشراء */

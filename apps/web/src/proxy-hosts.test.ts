@@ -92,6 +92,11 @@ describe("مضيف يلا ستارت", () => {
     expect(page.admin).toBeNull();
   });
 
+  it("رفض صورة على مضيف مجهول لا يُخزَّن (القراران 156 و160)", async () => {
+    const refused = await visit("evil.test", "/online/training.webp");
+    expect(refused).toMatchObject({ status: 404, cache: "private, no-store" });
+  });
+
   it("إرسال إلى مسار نادٍ مرفوض 404، وإلى مسار يلا ستارت يمر", async () => {
     expect((await visit("yalla.example", "/admin/login", { method: "POST" })).status).toBe(404);
     expect((await visit("yalla.example", "/online/payment", { method: "POST" })).status).toBe(200);

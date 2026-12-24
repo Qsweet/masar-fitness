@@ -19,10 +19,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | Priority  | BACKLOG | READY  | IN PROGRESS | IN REVIEW | BLOCKED | DONE   | Total   |
 | --------- | ------- | ------ | ----------- | --------- | ------- | ------ | ------- |
 | P0        | 0       | 0      | 2           | 5         | 3       | 1      | 11      |
-| P1        | 5       | 8      | 11          | 13        | 10      | 13     | 60      |
-| P2        | 29      | 9      | 6           | 10        | 12      | 8      | 74      |
-| P3        | 12      | 4      | 5           | 2         | 6       | 0      | 29      |
-| **Total** | **46**  | **21** | **24**      | **30**    | **31**  | **22** | **174** |
+| P1        | 5       | 7      | 11          | 14        | 10      | 13     | 60      |
+| P2        | 28      | 8      | 7           | 11        | 12      | 8      | 74      |
+| P3        | 11      | 4      | 5           | 3         | 6       | 0      | 29      |
+| **Total** | **44**  | **19** | **25**      | **33**    | **31**  | **22** | **174** |
 
 ## 2. Tasks
 
@@ -79,7 +79,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | ENG-092 | `auth-limits` 24 h test times out and fails its neighbours                 | P3       | 7     | S       | Delivery       | IN REVIEW   | N     | no       |
 | ENG-093 | `LIMIT … SKIP LOCKED` inside `IN` can exceed its limit                     | P2       | 7     | S       | Database       | IN REVIEW   | N     | no       |
 | ENG-045 | Owner: restore or accept the `490ffa0` home page removals                  | P2       | 2     | M       | Delivery       | DONE        | N     | f5e9f30  |
-| ENG-079 | Arabic text still shifts on slow networks (CLS up to 0.17)                 | P2       | 2     | M/Y     | Frontend       | BACKLOG     | N     | no       |
+| ENG-079 | Arabic text still shifts on slow networks (CLS up to 0.17)                 | P2       | 2     | M/Y     | Frontend       | IN REVIEW   | N     | no       |
 | EA-007  | Preview shortcuts fail open                                                | P1       | 7     | S       | Security       | IN PROGRESS | Y     | b40e41e  |
 | EA-008  | OTP attempt limits                                                         | P1       | 7     | S       | Security       | IN REVIEW   | N     | b40e41e  |
 | EA-009  | Partner portal PIN and session                                             | P1       | 7     | S       | Security       | IN REVIEW   | N     | b40e41e  |
@@ -92,7 +92,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | EA-039  | Dark-theme leftovers break contrast                                        | P1       | 8     | Y       | Accessibility  | READY       | N     | no       |
 | EA-040  | Focus indicator nearly invisible                                           | P1       | 8     | Y       | Accessibility  | READY       | N     | no       |
 | ENG-023 | Accessibility and e2e coverage of the member area                          | P1       | 8     | Y       | Accessibility  | IN PROGRESS | N     | no       |
-| EA-038  | 2 MB raw PNGs loaded from CSS                                              | P1       | 9     | Y       | Performance    | READY       | N     | no       |
+| EA-038  | 2 MB raw PNGs loaded from CSS                                              | P1       | 9     | Y       | Performance    | IN REVIEW   | N     | no       |
 | EA-032  | Failed deploy not retried or detected                                      | P1       | 11    | S       | Delivery       | IN REVIEW   | N     | 2e3e621  |
 | EA-033  | Deploy branch has no blocking CI gate                                      | P1       | 11    | S       | Delivery       | BLOCKED     | Y     | no       |
 | EA-034  | Pre-migration backup can be skipped silently                               | P1       | 11    | S       | Delivery       | DONE        | N     | 2e3e621  |
@@ -149,7 +149,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | EA-075  | Very small text on mobile                                                  | P2       | 8     | Y       | Accessibility  | IN PROGRESS | N     | b40e41e  |
 | EA-058  | Whole public site `force-dynamic`, no cache                                | P2       | 9     | M/Y     | Performance    | BACKLOG     | N     | no       |
 | ENG-006 | Bring JS and CSS under budget                                              | P2       | 9     | M/Y     | Performance    | DONE        | N     | b40e41e  |
-| ENG-017 | Lighthouse baseline                                                        | P2       | 9     | M/Y     | Performance    | READY       | N     | no       |
+| ENG-017 | Lighthouse baseline                                                        | P2       | 9     | M/Y     | Performance    | IN PROGRESS | N     | no       |
 | ENG-018 | Field Core Web Vitals collection                                           | P2       | 9     | M/Y     | Performance    | BACKLOG     | N     | no       |
 | ENG-033 | Load test on an isolated environment                                       | P2       | 9     | S       | Performance    | BACKLOG     | N     | no       |
 | EA-076  | Programme pages canonical to the store page                                | P2       | 10    | Y       | SEO            | BACKLOG     | N     | no       |
@@ -201,7 +201,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | ENG-087 | Google sign-in, after launch                                               | P3       | 7     | M/Y     | Security       | BLOCKED     | Y     | no       |
 | ENG-088 | Browser tests for the signed-in Yalla Start portal                         | P1       | 2     | Y       | Testing        | IN PROGRESS | N     | no       |
 | ENG-089 | `auth-limits` integration test fails now and then                          | P2       | 2     | S       | Testing        | IN PROGRESS | N     | no       |
-| ENG-090 | Fingerprint video names in `public/media` before long caching              | P3       | 9     | M       | Performance    | BACKLOG     | N     | no       |
+| ENG-090 | Fingerprint video names in `public/media` before long caching              | P3       | 9     | M       | Performance    | IN REVIEW   | N     | no       |
 
 ## 3. What remains, and what was not exercised
 
@@ -261,7 +261,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | ENG-091 | One test per page and theme, same 84 axe audits; no test near 30 s. Done and tested locally. Still open: in three CI runs the `?` dialog never opened after the palette closed; not reproduced locally, cause unknown. The test now waits for the palette to close and fails at that step in 5 s. Close after 20 CI runs without it, or when the cause is found                                            |
 | ENG-092 | The test makes about 400 transactions, not 2,480, and a timed-out test ends before the next one starts. Fixed and tested locally; `auth-lockout.integration.test.ts` has the same shape and is not changed                                                                                                                                                                                                 |
 | ENG-093 | Fixed and tested locally at all six sites with a `MATERIALIZED` CTE. All six exceeded their limit with stale statistics. Receipts and digital deliveries claimed beyond one were never sent and went to staff review; no row was claimed twice. `batch-limit-shape.test.ts` rejects `LIMIT` inside `IN (SELECT …)`. Open: independent review, CI, and the read-only production count in `docs/PROGRESS.md` |
-| ENG-079 | BACKLOG                                                                                                                                                                                                                                                                                                                                                                                                    | Fallback text is still unmeasured in CI. A separate header fix for the fallback font is being prepared and is not deployed                                                                                                                               |
+| ENG-079 | IN REVIEW                                                                                                                                                                                                                                                                                                                                                                                                  | Fallbacks matched in width for Android and Linux; slow-network check in the browser suite. Remaining: review, Arial on Windows and Apple, a real phone, and proof that CI has DejaVu Sans (else the check is skipped)                                    |
+| ENG-090 | IN REVIEW                                                                                                                                                                                                                                                                                                                                                                                                  | Video URL carries a content hash and a one-year cache. Remaining: review and deployment                                                                                                                                                                  |
+| EA-038  | IN REVIEW                                                                                                                                                                                                                                                                                                                                                                                                  | Both PNGs are WebP under 0.25 MB; old names still work by rewrite until the Codex styles are updated. Remaining: review and deployment                                                                                                                   |
+| ENG-017 | IN PROGRESS                                                                                                                                                                                                                                                                                                                                                                                                | Ten public pages measured (PERFORMANCE_REVIEW_2026-12). Remaining: cart, checkout, account and admin                                                                                                                                                     |
 | ENG-080 | READY                                                                                                                                                                                                                                                                                                                                                                                                      | `backup-ar.ts:12-14` and `overview-launch-ar.ts:87,90` say «خارج الخادم». The repository is ON the server, so an owner could believe the data is safe elsewhere                                                                                          |
 | ENG-081 | BLOCKED                                                                                                                                                                                                                                                                                                                                                                                                    | On-server backup works: restore drill of 60 tables and 589 rows, daily and weekly timers. Loss of the server still loses everything                                                                                                                      |
 

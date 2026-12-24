@@ -6,6 +6,7 @@ import { CLUB_FACTS } from "@/config/club-facts";
 import { PHOTOS } from "@/config/photos";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import type { OfferView } from "./home-view";
 import styles from "./cta-band.module.css";
 
@@ -28,7 +29,7 @@ export function CtaBand({
         src={PHOTOS.functionalZone}
         alt=""
         fill
-        placeholder="blur"
+        placeholder={softPlaceholder(PHOTOS.functionalZone)}
         sizes="100vw"
       />
       <div className={styles.scrim} aria-hidden="true" />

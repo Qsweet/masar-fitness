@@ -70,8 +70,8 @@
    * وما سواها يطلبه صراحةً مع وزن العناوين.
    */
   --font-display:
-    var(--font-alexandria-latin), "Masar Latin Fallback", var(--font-alexandria-arabic), system-ui,
-    sans-serif;
+    var(--font-alexandria-latin), "Masar Latin Fallback", var(--font-alexandria-arabic),
+    var(--font-display-local), system-ui, sans-serif;
   --font-text:
     var(--font-alexandria-latin), "Masar Latin Fallback", var(--font-text-arabic),
     var(--font-alexandria-arabic), system-ui, sans-serif;

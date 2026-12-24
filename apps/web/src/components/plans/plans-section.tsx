@@ -9,6 +9,7 @@ import { ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import { PlanGrid } from "./plan-grid";
 import { initialPlanSlug, type PlanView } from "./plan-view";
 import styles from "./plans-section.module.css";
@@ -82,7 +83,7 @@ export function PlansSection(props: PlansSectionProps) {
           className={styles.backdrop}
           src={PHOTOS.machinesTurf}
           alt=""
-          placeholder="blur"
+          placeholder={softPlaceholder(PHOTOS.machinesTurf)}
           sizes="100vw"
         />
       ) : null}

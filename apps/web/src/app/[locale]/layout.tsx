@@ -11,7 +11,7 @@ import { parseTheme, THEME_COOKIE } from "@/config/theme";
 import { directionOf, isLocale, LOCALES } from "@/i18n/locales";
 import { getSiteContent } from "@/server/content/site-content";
 import { fontVariables } from "../fonts";
-import { TEXT_FONT_PRELOADS, TEXT_FONT_TYPE } from "../text-font";
+import { TEXT_FONT_TYPE, textFontPreloads } from "../text-font";
 import "../text-font.css";
 import "../globals.css";
 import "../patterns.css";
@@ -58,7 +58,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     >
       <head>
         {/* أوزان النص فوق الطيّة تُحمَّل مسبقًا (القراران 111 و152)؛ خطا العناوين يحمّلهما next/font */}
-        {TEXT_FONT_PRELOADS.map((href) => (
+        {textFontPreloads(locale).map((href) => (
           <link
             key={href}
             rel="preload"

@@ -201,8 +201,11 @@
   gap: 1.5em;
 }
 .greetTitle {
+  font-family: var(--font-display);
   font-size: 1.85em;
   font-weight: var(--weight-heading);
+  line-height: var(--leading-heading);
+  text-wrap: balance;
 }
 .greetSub {
   font-size: max(var(--text-small), 0.95em);

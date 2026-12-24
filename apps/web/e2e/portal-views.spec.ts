@@ -3,6 +3,7 @@ import { THEME_COOKIE, type ThemeMode } from "../src/config/theme";
 import { healthGateText } from "../src/i18n/dictionaries/health-screening-ar";
 import { online as t } from "../src/i18n/dictionaries/online-ar";
 import { freezeText } from "../src/i18n/dictionaries/online-freeze-ar";
+import { surveyFlowCopy } from "../src/i18n/dictionaries/survey-flow-ar";
 import { MAN, WOMAN } from "../src/test/health-screening-fixtures";
 import { axeViolations, horizontalOverflow, main, test, watchPage } from "./portal-checks";
 import { signedInMember } from "./portal-support";
@@ -20,12 +21,13 @@ declare global {
 const CLS_BUDGET = 0.001;
 const SETTLE_MS = 500;
 
-/**
- * عيبان قائمان في الواجهة، لكل منهما اختبار `test.fail` أسفل الملف: يمر ما بقي العيب ويفشل متى أُصلح،
- * فيُحذف حينها هو واستثناؤه. كل فحص آخر على الشاشتين كامل.
- */
+/** حتى هذا العرض تُمرَّر قائمة مراحل الاستبيان أفقيًا (`survey.css`). */
 const STAGES_SCROLL_UP_TO = 760;
-const STAGES_NOT_FOCUSABLE = "scrollable-region-focusable (serious): ol";
+/** حول حدود تخطيطات «اليوم» الثلاثة (64rem و84rem)، والمقاسات المعتادة. */
+const TODAY_WIDTHS = [390, 768, 1024, 1025, 1343, 1344, 1440, 1920];
+/** أكثر من عناصر الترويسة قبل قائمة المراحل. */
+const MAX_TABS = 30;
+const KEY_REPEAT_MS = 250;
 
 function h1(page: Page) {
   return page.getByRole("heading", { level: 1 });
@@ -39,19 +41,10 @@ async function useTheme(page: Page, origin: string, theme: ThemeMode): Promise<v
   await page.context().addCookies([{ name: THEME_COOKIE, value: theme, url: origin }]);
 }
 
-async function expectHealthy(
-  page: Page,
-  screen: string,
-  problems: readonly string[],
-): Promise<void> {
+async function expectHealthy(page: Page, problems: readonly string[]): Promise<void> {
   await page.waitForLoadState("networkidle");
-  const width = widthOf(page);
-  if (screen !== "today") await expect.soft(h1(page)).toHaveCount(1);
-  const known = screen === "survey/review" && width <= STAGES_SCROLL_UP_TO;
-  const violations = await axeViolations(page);
-  expect
-    .soft(violations.filter((violation) => !known || violation !== STAGES_NOT_FOCUSABLE))
-    .toEqual([]);
+  await expect.soft(h1(page)).toHaveCount(1);
+  expect.soft(await axeViolations(page)).toEqual([]);
   expect.soft(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   expect.soft(problems).toEqual([]);
 }
@@ -66,7 +59,7 @@ for (const theme of THEMES) {
       expect((await page.goto(`/online/${screen}`))?.status()).toBe(200);
       await expect(page).toHaveURL(`${origin}/online/${screen}`);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      await expectHealthy(page, screen, problems);
+      await expectHealthy(page, problems);
     });
   }
 
@@ -79,7 +72,7 @@ for (const theme of THEMES) {
     for (const screen of ["today", "plan"]) {
       await page.goto(`/online/${screen}`);
       await expect(main(page).getByText(healthGateText.title)).toBeVisible();
-      await expectHealthy(page, screen, problems);
+      await expectHealthy(page, problems);
     }
   });
 }
@@ -133,18 +126,36 @@ test("التجميد يوقف البرنامج ويبقي الحساب، وال�
   await expect(page).toHaveURL(`${origin}/online/today`);
 });
 
-test("«اليوم» لها عنوان رئيسي واحد", async ({ page, db, origin }) => {
-  test.fail(true, "h1 في بطاقة الترحيب، وهي مخفية حتى 64rem ومن 84rem فما فوق (المقاسان هنا)");
+test("«اليوم» لها عنوان رئيسي واحد بكل عرض", async ({ page, db, origin }) => {
   await signedInMember(page, db, origin, { profile: MAN });
   await page.goto("/online/today");
-  await expect(main(page)).toBeVisible();
-  expect(await h1(page).count()).toBe(1);
+  for (const width of TODAY_WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.soft(h1(page), `عند ${String(width)}`).toHaveCount(1);
+    await expect.soft(h1(page), `عند ${String(width)}`).toHaveText(/مرحباً \S+/u);
+  }
 });
 
 test("مراحل الاستبيان تُمرَّر بلوحة المفاتيح", async ({ page, db, origin }) => {
-  test.fail(widthOf(page) <= STAGES_SCROLL_UP_TO, "قائمة المراحل تُمرَّر أفقيًا ولا تأخذ التركيز");
   await signedInMember(page, db, origin, { profile: MAN });
   await page.goto("/online/survey/review");
   await expect(h1(page)).toBeVisible();
-  expect(await axeViolations(page)).not.toContain(STAGES_NOT_FOCUSABLE);
+  expect(await axeViolations(page)).toEqual([]);
+  if (widthOf(page) > STAGES_SCROLL_UP_TO) return;
+
+  const stages = page.getByRole("list", { name: surveyFlowCopy.progress });
+  const last = stages.getByRole("listitem").last();
+  await expect(last).not.toBeInViewport();
+  for (let step = 0; step < MAX_TABS; step += 1) {
+    await page.keyboard.press("Tab");
+    if (await stages.evaluate((list) => list === document.activeElement)) break;
+  }
+  await expect(stages).toBeFocused();
+  await expect(stages).toHaveCSS("outline-style", "solid");
+  // من اليمين إلى اليسار: السهم الأيسر يتقدم في المراحل. التمرير ناعم، فلا تُحسب الضغطات بعددها
+  await expect(async () => {
+    await page.keyboard.press("ArrowLeft");
+    // دون الواحد لكسور البكسل
+    await expect(last).toBeInViewport({ ratio: 0.99, timeout: KEY_REPEAT_MS });
+  }).toPass();
 });

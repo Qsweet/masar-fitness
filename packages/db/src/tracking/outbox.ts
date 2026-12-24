@@ -54,7 +54,8 @@ function claimed(row: ClaimRow): ClaimedEvent | null {
 
 /**
  * يحجز حتى `limit` حدثًا حيًّا حان وقته، الأقدم أولًا، برمز جديد ومهلة `leaseMs` يختارها المرسِل أطول
- * من أسوأ زمن لدفعته.
+ * من أسوأ زمن لدفعته. الاختيار في CTE مُجسَّد يجري مرة واحدة: داخل `IN` قد يعيده المخطِّط لكل صف، فتتجاوز
+ * الدفعة `limit` ومعه المهلة المحسوبة منه (ENG-093).
  */
 export async function claimDueEvents(
   db: Db,
@@ -65,14 +66,15 @@ export async function claimDueEvents(
   const lease = new Date(now.getTime() + leaseMs);
   const token = randomUUID();
   const rows = await db.$queryRaw<ClaimRow[]>`
-    UPDATE tracking_outbox SET next_attempt_at = ${lease}, updated_at = ${now},
-      claim_token = ${token}::uuid
-    WHERE id IN (
+    WITH due AS MATERIALIZED (
       SELECT id FROM tracking_outbox
       WHERE status = 'pending' AND kind = 'live' AND next_attempt_at <= ${now}
       ORDER BY next_attempt_at, id LIMIT ${limit} FOR UPDATE SKIP LOCKED)
-    RETURNING id::text, club_id::text, order_id::text, provider, event_name, event_id, attempts,
-      event_time, claim_token::text`;
+    UPDATE tracking_outbox t SET next_attempt_at = ${lease}, updated_at = ${now},
+      claim_token = ${token}::uuid
+    FROM due WHERE t.id = due.id
+    RETURNING t.id::text, t.club_id::text, t.order_id::text, t.provider, t.event_name, t.event_id,
+      t.attempts, t.event_time, t.claim_token::text`;
   return rows.map(claimed).filter((event): event is ClaimedEvent => event !== null);
 }
 

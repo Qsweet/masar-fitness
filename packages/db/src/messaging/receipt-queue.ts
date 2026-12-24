@@ -55,7 +55,8 @@ export async function enqueueOrderReceipt(
 
 /**
  * يحجز إيصالًا واحدًا حان وقته: لطلب بعينه، أو الأقدم. null: لا شيء، أو أخذه غيرنا. ما سجّلته صورة
- * أقدم مرسَلًا في التدقيق (بعد تراجع ثم تقدّم) لا يُحجز.
+ * أقدم مرسَلًا في التدقيق (بعد تراجع ثم تقدّم) لا يُحجز. الاختيار في CTE مُجسَّد يجري مرة واحدة: داخل `IN` قد
+ * يعيده المخطِّط لكل صف فيحجز أكثر من واحد، وما زاد لا يعود للمستدعي فلا يُرسل وينتهي في المراجعة (ENG-093).
  */
 export async function claimOrderReceipt(
   db: Db,
@@ -64,16 +65,17 @@ export async function claimOrderReceipt(
 ): Promise<ReceiptClaim | null> {
   const token = randomUUID();
   const rows = await db.$queryRaw<{ order_id: string; club_id: string; attempts: number }[]>`
-    UPDATE order_receipts SET state = 'sending', attempts = attempts + 1, attempted_at = ${now},
-      claim_token = ${token}::uuid, updated_at = ${now}
-    WHERE order_id IN (
+    WITH due AS MATERIALIZED (
       SELECT r.order_id FROM order_receipts r
       WHERE r.state = 'pending' AND r.next_attempt_at <= ${now}
         AND (${orderId}::uuid IS NULL OR r.order_id = ${orderId}::uuid)
         AND NOT EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'order'
           AND a.entity_id = r.order_id AND a.action = ${RECEIPT_SENT_ACTION})
       ORDER BY r.next_attempt_at, r.order_id LIMIT 1 FOR UPDATE OF r SKIP LOCKED)
-    RETURNING order_id::text, club_id::text, attempts`;
+    UPDATE order_receipts q SET state = 'sending', attempts = q.attempts + 1, attempted_at = ${now},
+      claim_token = ${token}::uuid, updated_at = ${now}
+    FROM due WHERE q.order_id = due.order_id
+    RETURNING q.order_id::text, q.club_id::text, q.attempts`;
   const row = rows[0];
   return row === undefined
     ? null

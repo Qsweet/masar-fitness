@@ -121,10 +121,13 @@ export async function isRateLimitScopeExhausted(
 /**
  * حذف محدود للنوافذ المنتهية. يُستدعى مع كل نافذة جديدة (لا مهمة مجدولة جديدة): كل إضافة تحذف حتى
  * `PURGE_BATCH`، فحجم الجدول محدود بالنوافذ الحيّة. `SKIP LOCKED`: لا ينتظر محاولة جارية ولا يعطّلها.
+ * الاختيار في CTE مُجسَّد (`MATERIALIZED`) يجري مرة واحدة: داخل `IN` قد يعيده المخطِّط لكل صف فيتجاوز الحد (ENG-093).
  */
 export async function purgeExpiredRateLimits(db: Db, now: Date): Promise<number> {
   return db.$executeRaw`
-    DELETE FROM rate_limit_counters WHERE (scope, subject_hash) IN (
+    WITH expired AS MATERIALIZED (
       SELECT scope, subject_hash FROM rate_limit_counters WHERE window_ends_at <= ${now}
-      ORDER BY window_ends_at LIMIT ${PURGE_BATCH} FOR UPDATE SKIP LOCKED)`;
+      ORDER BY window_ends_at LIMIT ${PURGE_BATCH} FOR UPDATE SKIP LOCKED)
+    DELETE FROM rate_limit_counters c USING expired
+    WHERE c.scope = expired.scope AND c.subject_hash = expired.subject_hash`;
 }

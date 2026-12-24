@@ -1832,3 +1832,36 @@ X (Twitter) منصة إعلانات خامسة في المتصفح وحده (ا�
 - **التحقق:** format وlint وtypecheck ناجحة. وحدة الويب 3119/3119. التكامل على قاعدة جديدة: 731 و77 و195 ناجحة، و12 متخطاة لغياب restic. مشروعا اللوحة كاملين: 262 ناجحة و3 فاشلة في ملفات لم تُمس (`admin-contenta11y`، `admin-contentpublish`، `admin-cataloga11y`)، ثم نجحت الثلاثة 18 من 18 وحدها.
 - لم يُشغَّل على CI، ولا بقية مشاريع المتصفح.
 - **الحالة:** IMPLEMENTED، TESTED محليًا.
+
+### 2026-12-24 · حد دفعات الطوابير لا يُتجاوز (ENG-093، Claude، فوق `0165f9c`)
+
+- **الخلل:** `WHERE key IN (SELECT … LIMIT n FOR UPDATE SKIP LOCKED)` لا يضمن الحد. حين يقدّر المخطِّط الجدول بصف أو صفين (إحصاءات أقدم من نمو الجدول) يعيد الاستعلام الفرعي لكل صف (`Nested Loop Semi Join`)، وكل إعادة تقفل صفوفًا أخرى.
+- **المواضع الستة كلها تجاوزت حدها في الاختبار:** تنظيف العدّادات 120 بدل 20، حجز الإيصال 12 بدل 1، حجز تسليم يلا ستارت 12 بدل 1، طابور التحويلات 40 بدل 5، ودفعتا تفريغ القياس 40 بدل 5.
+- **الأثر:** في الإيصال وتسليم يلا ستارت يُرسل صف واحد، والبقية تبقى `sending` ثم ينقلها الكنس إلى المراجعة بسبب `interrupted`: رسالة لم تصل، لا رسالة مكررة. في طابور التحويلات تُحسب المهلة من حد الدفعة، فدفعة أكبر قد تنقضي مهلتها فيُرسل الحدث مرتين. التنظيف والتفريغ: جملة أطول من المقصود فقط.
+- **لا حجز مزدوج:** 8 اتصالات متزامنة على 2,000 صف، ثلاث مرات لكل صيغة: صفر صف حُجز مرتين، بالقديمة والجديدة.
+- **الإصلاح:** الاختيار في `WITH … AS MATERIALIZED` يجري مرة واحدة. لا ترحيل. الخطط على 100 ألف صف تستعمل فهارس الطوابير ثم المفتاح الأساسي؛ إغلاق طابور القياس يمسح `order_tracking` كاملًا قبل الإصلاح وبعده.
+- **سليمة بلا تغيير** (الحد في الاستعلام الأعلى، أو `= (SELECT … LIMIT 1)` يُحسب مرة): `expire-orders`، `activate-memberships`، `partners/store`، `otp-session`، `catalog-admin/locks`.
+- **الاختبارات:** `claim-limits` و`batch-limits` و`delivery-claims` وإضافتان لاختباري العدّادات والإيصال، و`batch-limit-shape.test.ts` يرفض عودة الصيغة. فشلت قبل الإصلاح ونجحت بعده، ثلاث مرات في كل حالة.
+- **التحقق:** format وlint وtypecheck ناجحة. الوحدة 5,106 (`packages/db` 148، الويب 3121). التكامل على قاعدة جديدة ثم على القاعدة نفسها مستعملة: 744 و77 و9 و197 ناجحة، و12 متخطاة لغياب restic. شُغّل بمهلة اختبار 60 ثانية لأن الجهاز مشترك ومحمَّل: بالمهلة الافتراضية انتهت مهلة إعداد 12 ملفًا وتبعها غيرها. وفي تشغيل واحد فشلت 5 اختبارات عدّادات بـ`too many clients` من الخادم المشترك، ونجح الملف في الإعادة الكاملة.
+- لم يُشغَّل على CI، ولا اختبارات المتصفح، ولم تُراجع مراجعة مستقلة.
+- **الحالة:** IMPLEMENTED، TESTED محليًا.
+- **الإنتاج:** الصيغة القديمة منشورة منذ `b40e41e`. لم يُفحص هل وقع الخلل هناك. هذا استعلام قراءة فقط يطبع أعدادًا، والصفوف التي حُجزت معًا تشترك في `attempted_at`:
+
+```sql
+BEGIN READ ONLY;
+SELECT 'receipts' AS queue,
+  count(*) FILTER (WHERE same_claim > 1) AS rows_claimed_together,
+  count(*) FILTER (WHERE same_claim > 1 AND state = 'review' AND last_reason = 'interrupted') AS probably_never_sent
+FROM (SELECT state, last_reason, count(*) OVER (PARTITION BY attempted_at) AS same_claim
+      FROM order_receipts WHERE attempted_at IS NOT NULL) r
+UNION ALL
+SELECT 'digital', count(*) FILTER (WHERE same_claim > 1),
+  count(*) FILTER (WHERE same_claim > 1 AND state = 'review' AND last_reason = 'interrupted')
+FROM (SELECT state, last_reason, count(*) OVER (PARTITION BY attempted_at) AS same_claim
+      FROM digital_delivery WHERE attempted_at IS NOT NULL) d
+UNION ALL
+SELECT 'tracking (held now, batch > 50)', coalesce(sum(n), 0), NULL
+FROM (SELECT count(*) AS n FROM tracking_outbox WHERE claim_token IS NOT NULL
+      GROUP BY claim_token HAVING count(*) > 50) t;
+ROLLBACK;
+```

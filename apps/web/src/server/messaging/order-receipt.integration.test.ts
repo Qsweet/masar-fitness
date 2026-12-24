@@ -10,6 +10,7 @@ import {
 } from "@masar/db";
 import type * as MasarDb from "@masar/db";
 import {
+  analyzeTable,
   createPlan,
   createTestClub,
   orderInput,
@@ -164,6 +165,14 @@ describe("إيصال كل طلب مدفوع", () => {
     await Promise.all(Array.from({ length: DISPATCHERS }, () => runReceiptDispatch()));
     expect(inbox).toHaveLength(orders.length);
     expect(new Set(inbox.map((message) => message.phone)).size).toBe(orders.length);
+  });
+
+  it("إحصاءات الجدول قديمة (ENG-093): كل إيصال يُرسل في الدورة، ولا صف محجوز بلا عامل", async () => {
+    const orders = [await paidOrder()];
+    await analyzeTable(db, "order_receipts");
+    orders.push(await paidOrder(), await paidOrder(), await paidOrder());
+    expect(await runReceiptDispatch()).toMatchObject({ sent: orders.length, review: 0 });
+    expect(await db.orderReceipt.count({ where: { state: "sending" } })).toBe(0);
   });
 });
 

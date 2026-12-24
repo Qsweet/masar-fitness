@@ -24,7 +24,10 @@ interface ClaimRow {
   readonly attempts: number;
 }
 
-/** يحجز صفًا واحدًا حان وقته من الأهداف المضبوطة وحدها، الأقدم أولًا. */
+/**
+ * يحجز صفًا واحدًا حان وقته من الأهداف المضبوطة وحدها، الأقدم أولًا. الاختيار في CTE مُجسَّد يجري مرة واحدة،
+ * للسبب نفسه في `claimOrderReceipt` (ENG-093).
+ */
 export async function claimDigitalDelivery(
   db: Db,
   targets: readonly DigitalDeliveryTarget[],
@@ -32,13 +35,14 @@ export async function claimDigitalDelivery(
 ): Promise<DigitalDeliveryClaim | null> {
   const claimToken = randomUUID();
   const rows = await db.$queryRaw<ClaimRow[]>`
-    UPDATE digital_delivery SET state = 'sending', attempts = attempts + 1, attempted_at = ${now},
-      claim_token = ${claimToken}::uuid, updated_at = ${now}
-    WHERE (order_id, target) IN (
+    WITH due AS MATERIALIZED (
       SELECT order_id, target FROM digital_delivery
       WHERE state = 'pending' AND next_attempt_at <= ${now} AND target = ANY(${[...targets]}::text[])
       ORDER BY next_attempt_at, updated_at, order_id LIMIT 1 FOR UPDATE SKIP LOCKED)
-    RETURNING order_id::text, target, attempts`;
+    UPDATE digital_delivery d SET state = 'sending', attempts = d.attempts + 1,
+      attempted_at = ${now}, claim_token = ${claimToken}::uuid, updated_at = ${now}
+    FROM due WHERE d.order_id = due.order_id AND d.target = due.target
+    RETURNING d.order_id::text, d.target, d.attempts`;
   const row = rows[0];
   const target = DIGITAL_DELIVERY_TARGETS.find((known) => known === row?.target);
   return row === undefined || target === undefined

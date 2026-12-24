@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "../client";
-import { createDbClients, disconnectAll } from "../test-support";
+import { analyzeTable, assertTestDatabase, createDbClients, disconnectAll } from "../test-support";
 import {
   clearRateLimits,
   consumeRateLimit,
@@ -54,6 +54,16 @@ function burst(target: RateLimitKey, now: Date) {
       consumeRateLimit(clients[index % CLIENTS] ?? db, target, RULE, now),
     ),
   );
+}
+
+async function createWindows(count: number, windowEndsAt: Date): Promise<void> {
+  await db.rateLimitCounter.createMany({
+    data: Array.from({ length: count }, (_, index) => ({
+      ...key(`old-${String(count)}-${String(index)}`),
+      hits: 1,
+      windowEndsAt,
+    })),
+  });
 }
 
 describe("عدّاد حد المحاولات المشترك", () => {
@@ -111,17 +121,28 @@ describe("عدّاد حد المحاولات المشترك", () => {
   it("التنظيف محدود بدفعة، ولا يمس نافذة حيّة", async () => {
     // أقدم من أي صف آخر في القاعدة، فتأخذها الدفعة أولًا
     const old = new Date("2001-01-01T00:00:00Z");
-    await db.rateLimitCounter.createMany({
-      data: Array.from({ length: PURGE_BATCH + 5 }, (_, index) => ({
-        ...key(`old-${String(index)}`),
-        hits: 1,
-        windowEndsAt: old,
-      })),
-    });
+    await createWindows(PURGE_BATCH + 5, old);
     await consumeRateLimit(db, key("live"), RULE, NOW);
     expect(await purgeExpiredRateLimits(db, NOW)).toBe(PURGE_BATCH);
     const remaining = await db.rateLimitCounter.count({ where: { windowEndsAt: old } });
     expect(remaining).toBe(5);
     expect(await hitsOf(key("live"))).toBe(1);
+  });
+
+  it("إحصاءات الجدول قديمة (ENG-093): حد الدفعة نفسه، على اتصال واحد وعلى أربعة معًا", async () => {
+    // ANALYZE بعد حذف كل الصفوف: صفحة بلا صفوف، كما يتركها التنظيف نفسه. وهي نفسها على قاعدة جديدة أو مستعملة
+    const old = new Date("2001-01-01T00:00:00Z");
+    await assertTestDatabase(db);
+    await db.$executeRaw`TRUNCATE rate_limit_counters`;
+    await createWindows(1, old);
+    await db.rateLimitCounter.deleteMany({});
+    await analyzeTable(db, "rate_limit_counters");
+    await createWindows(PURGE_BATCH * (CLIENTS + 2), old);
+    expect(await purgeExpiredRateLimits(db, NOW)).toBe(PURGE_BATCH);
+    const together = await Promise.all(
+      clients.map((client) => purgeExpiredRateLimits(client, NOW)),
+    );
+    expect(together).toEqual(clients.map(() => PURGE_BATCH));
+    expect(await db.rateLimitCounter.count({ where: { windowEndsAt: old } })).toBe(PURGE_BATCH);
   });
 });

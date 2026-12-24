@@ -57,6 +57,13 @@ describe("قسم الصفحات", () => {
     ]);
   });
 
+  it("متجر الشركاء فيها حين فيه عرض مفعّل فقط", () => {
+    expect(locs(segmentUrls("pages", input())).some((loc) => loc.endsWith("/store"))).toBe(false);
+    expect(locs(segmentUrls("pages", input({ storeOpen: true })))).toEqual(
+      expect.arrayContaining([`${ORIGIN}/store`, `${ORIGIN}/en/store`]),
+    );
+  });
+
   it("بلا باقة ولا إصدار: لا lastmod مخترع", () => {
     const urls = segmentUrls("pages", input({ plans: [] }));
     expect(urls.every((url) => url.lastmod === undefined)).toBe(true);

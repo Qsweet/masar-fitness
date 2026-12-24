@@ -25,7 +25,9 @@ const ROW = {
 vi.mock("@/server/db", () => ({
   getDb: () => ({ club: { findFirst: () => Promise.resolve({ id: "club-1" }) } }),
 }));
-vi.mock("@masar/db", () => ({ listActiveStoreOffers: () => Promise.resolve([ROW]) }));
+const list = vi.fn(() => Promise.resolve([ROW]));
+vi.mock("@masar/db", () => ({ listActiveStoreOffers: list }));
+vi.mock("@/server/logger", () => ({ logger: { error: vi.fn() } }));
 
 const { loadStoreOfferCards } = await import("./queries");
 
@@ -33,7 +35,14 @@ describe("loadStoreOfferCards", () => {
   it.each([true, false])("لا يرسل الكود المشترك الحقيقي (isArabic=%s)", async (isArabic) => {
     const cards = await loadStoreOfferCards(isArabic);
     expect(cards).toHaveLength(1);
-    expect(cards[0]).toMatchObject({ id: ROW.id, isLiveDb: true, redemptionMode: "shared_code" });
+    expect(cards[0]).toMatchObject({ id: ROW.id, redemptionMode: "shared_code" });
     expect(JSON.stringify(cards)).not.toContain(SECRET_CODE);
+  });
+
+  it("بلا عرض مفعّل، أو بعطل في القاعدة: لا عروض، ولا نماذج مكانها", async () => {
+    list.mockResolvedValueOnce([]);
+    expect(await loadStoreOfferCards(true)).toEqual([]);
+    list.mockRejectedValueOnce(new Error("down"));
+    expect(await loadStoreOfferCards(true)).toEqual([]);
   });
 });

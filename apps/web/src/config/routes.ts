@@ -47,6 +47,9 @@ export function planPath(slug: string): string {
   return `${ROUTES.memberships}/${slug}`;
 }
 
+/** متجر الشركاء: خارج ROUTES لأنه لا يُفهرس ولا يدخل الخريطة إلا وفيه عرض مفعّل. */
+export const STORE_PATH = "/store";
+
 /** السلة: خلف علم الشراء وغير مفهرسة، فليست في ROUTES (خريطة الموقع وروابط المحتوى). */
 export const CART_PATH = "/cart";
 

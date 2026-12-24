@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import type { PartnerCategory } from "@masar/domain";
 import { buttonClass } from "@/components/ui/button-link";
 import { claimStorePerkAction, type ClaimStorePerkOutcome } from "@/server/store/actions";
-import { STORE_CATEGORY_LABELS, type StoreOfferCardItem } from "./store-showcase-data";
+import { STORE_CATEGORY_LABELS, type StoreOfferCardItem } from "./store-offer";
 import styles from "./partner-store.module.css";
 
 type CategoryFilter = "all" | PartnerCategory;
@@ -134,7 +134,8 @@ function PartnerJoinBanner({
   partnerPortalHref,
 }: {
   readonly isArabic: boolean;
-  readonly membershipsHref: string;
+  /** زر «اشترك لفتح المزايا» لا يُعرض ولا مزية مفعّلة */
+  readonly membershipsHref: string | null;
   readonly partnerPortalHref: string;
 }) {
   return (
@@ -152,9 +153,11 @@ function PartnerJoinBanner({
         </p>
       </div>
       <div className={styles.bannerActions}>
-        <a href={membershipsHref} className={buttonClass("primary")}>
-          {isArabic ? "اشترك لفتح كل المزايا" : "Join to Unlock All Perks"}
-        </a>
+        {membershipsHref === null ? null : (
+          <a href={membershipsHref} className={buttonClass("primary")}>
+            {isArabic ? "اشترك لفتح كل المزايا" : "Join to Unlock All Perks"}
+          </a>
+        )}
         <a href={partnerPortalHref} className={buttonClass("outline")}>
           {isArabic ? "بوابة الشركاء" : "Partner Portal"}
         </a>
@@ -223,7 +226,7 @@ export function PartnerStore({
       return;
     }
     setSelectedId(offer.id);
-    if (offer.isLiveDb && outcomes[offer.id] === undefined) {
+    if (outcomes[offer.id] === undefined) {
       startTransition(async () => {
         const res = await claimStorePerkAction(offer.id, isArabic);
         setOutcomes((prev) => ({ ...prev, [offer.id]: res }));
@@ -233,25 +236,29 @@ export function PartnerStore({
 
   return (
     <div className={styles.wrap}>
-      <CategoryTabs category={category} isArabic={isArabic} onChange={setCategory} />
-      <div className={styles.grid}>
-        {visible.map((offer) => (
-          <OfferCard
-            key={offer.id}
-            offer={offer}
-            isArabic={isArabic}
-            selected={selectedId === offer.id}
-            outcome={outcomes[offer.id] ?? null}
-            pending={pending && selectedId === offer.id}
-            onSelect={() => {
-              handleSelect(offer);
-            }}
-          />
-        ))}
-      </div>
+      {offers.length === 0 ? null : (
+        <>
+          <CategoryTabs category={category} isArabic={isArabic} onChange={setCategory} />
+          <div className={styles.grid}>
+            {visible.map((offer) => (
+              <OfferCard
+                key={offer.id}
+                offer={offer}
+                isArabic={isArabic}
+                selected={selectedId === offer.id}
+                outcome={outcomes[offer.id] ?? null}
+                pending={pending && selectedId === offer.id}
+                onSelect={() => {
+                  handleSelect(offer);
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
       <PartnerJoinBanner
         isArabic={isArabic}
-        membershipsHref={membershipsHref}
+        membershipsHref={offers.length === 0 ? null : membershipsHref}
         partnerPortalHref={partnerPortalHref}
       />
     </div>

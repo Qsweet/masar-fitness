@@ -31,7 +31,7 @@ export interface NutritionAnswers {
 
 export type NutritionInput = keyof NutritionAnswers;
 
-/** ما يضبطه فريق البرنامج صراحة لمشتركي العرض. الغائب، أو ما خرج عن حدود جنس المشترك، يعني نتيجة المعادلة. */
+/** ما يضبطه فريق البرنامج صراحة لمشتركي العرض. الغائب، أو ما خرج عن مدى المشترك نفسه، يعني نتيجة المعادلة. */
 export interface NutritionOverride {
   readonly waterCups?: number | undefined;
   readonly proteinGrams?: number | undefined;
@@ -88,11 +88,14 @@ function outOfRange(answers: NutritionAnswers): "weightKg" | "trainingDays" | un
 }
 
 /**
- * التجاوز واحد لكل المشتركين، فلا يُطبَّق على من يقع خارج حدود جنسه: يبقى له رقم المعادلة.
- * لا نقصّه إلى الحد، لأن المشترك سيرى رقمًا لم يضبطه أحد ولم تحسبه المعادلة.
+ * التجاوز واحد لكل المشتركين، فلا يُطبَّق إلا إن كان مما قد تعطيه المعادلة لجنس هذا المشترك ووزنه.
+ * خارج ذلك يبقى له رقم المعادلة. لا نقصّه إلى الحد، لأنه سيرى رقمًا لم يضبطه أحد ولم تحسبه المعادلة.
  */
-function applicableOverride(sex: OnlineGender, override: NutritionOverride): NutritionOverride {
-  const limits = SPAN_BY_SEX[sex];
+function applicableOverride(
+  { gender, weightKg }: AdaptiveProfileInput,
+  override: NutritionOverride,
+): NutritionOverride {
+  const limits = spanFor(gender, [weightKg]);
   const within = (value: number | undefined, range: NumericRange) =>
     value !== undefined && isWithin(value, range) ? value : undefined;
   return {
@@ -103,7 +106,7 @@ function applicableOverride(sex: OnlineGender, override: NutritionOverride): Nut
 
 function toTargets(input: AdaptiveProfileInput, requested: NutritionOverride): NutritionTargets {
   const formula = computeAdaptiveNutrition(input);
-  const override = applicableOverride(input.gender, requested);
+  const override = applicableOverride(input, requested);
   const waterCups = override.waterCups ?? formula.waterCups;
   return {
     calories: formula.calories,
@@ -149,12 +152,11 @@ function span(values: readonly number[]): NumericRange {
 }
 
 /**
- * أقل وأعلى ما تعطيه المعادلة لهذا الجنس ضمن مدى الوزن المقبول. أعلى البروتين هو سقف الجنس نفسه
- * (`maxProteinCap`)، وأقل الماء حده الأدنى (`minWaterMl`). لا سقف ماء مكتوبًا في المعادلة، فالأعلى ناتجها.
- * البروتين والماء يزيدان مع الوزن ولا يتأثران بالأيام، فطرفا مدى الوزن يكفيان.
+ * أقل وأعلى ما تعطيه المعادلة لهذا الجنس عند هذه الأوزان، على كل الأهداف والأعمار ومستويات الحركة.
+ * الأيام لا تدخل في البروتين ولا الماء (تدخل في السعرات وحدها)، فقيمة واحدة منها تكفي.
  */
-function spanForSex(gender: OnlineGender): NutritionTargetSpan {
-  const results = Object.values(NUTRITION_WEIGHT_KG[gender]).flatMap((weightKg: number) =>
+function spanFor(gender: OnlineGender, weightsKg: readonly number[]): NutritionTargetSpan {
+  const results = weightsKg.flatMap((weightKg) =>
     ONLINE_GOAL_IDS.flatMap((goalId) =>
       AGE_BRACKETS.flatMap((ageBracket) =>
         DAILY_ACTIVITIES.map((dailyActivity) =>
@@ -177,17 +179,16 @@ function spanForSex(gender: OnlineGender): NutritionTargetSpan {
   };
 }
 
-const SPAN_BY_SEX: Readonly<Record<OnlineGender, NutritionTargetSpan>> = {
-  male: spanForSex("male"),
-  female: spanForSex("female"),
-};
-
 /**
- * المدى الذي يُقبل فيه تجاوز الموظف عند الحفظ، ويجمع الجنسين. القبول هنا لا يعني التطبيق على كل مشترك:
- * `resolveNutritionTargets` يطبّق حدود جنس المشترك.
+ * المدى الذي يُقبل فيه تجاوز الموظف عند الحفظ: كل المشتركين المقبولة أوزانهم. القبول هنا لا يعني
+ * التطبيق على كل مشترك، فـ`resolveNutritionTargets` يطبّق مدى جنسه ووزنه.
+ * البروتين والماء لا ينقصان مع زيادة الوزن، فطرفا مدى الوزن يكفيان.
  */
 export function nutritionTargetSpan(): NutritionTargetSpan {
-  const spans = ONLINE_GENDERS.map((gender) => SPAN_BY_SEX[gender]);
+  const spans = ONLINE_GENDERS.map((gender) => {
+    const { min, max } = NUTRITION_WEIGHT_KG[gender];
+    return spanFor(gender, [min, max]);
+  });
   return {
     proteinGrams: span(spans.flatMap(({ proteinGrams: { min, max } }) => [min, max])),
     waterCups: span(spans.flatMap(({ waterCups: { min, max } }) => [min, max])),

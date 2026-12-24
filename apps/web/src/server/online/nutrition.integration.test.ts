@@ -249,14 +249,14 @@ describe("تجاوز الإدارة", () => {
     });
   });
 
-  it("تجاوز مقبول عند الحفظ لكنه فوق حدود المشتركة: ترى رقم المعادلة لا رقم الإدارة", async () => {
+  it("تجاوز مقبول عند الحفظ لكنه فوق ما تعطيه المعادلة لوزن المشتركة: ترى رقم المعادلة لا رقم الإدارة", async () => {
     await store(WOMAN);
     await weigh("42");
-    expect(await saveOffer({ proteinGrams: "210", waterCups: "20" })).toContain("saved=1");
+    expect(await saveOffer({ proteinGrams: "140", waterCups: "16" })).toContain("saved=1");
     for (const screen of ["today", "plan"]) {
       const page = await screenHtml(screen);
       expect(page, screen).toContain("71 جم");
-      expect(page, screen).not.toContain("210");
+      expect(page, screen).not.toContain("140 جم");
       expect(page, screen).not.toContain(t.staffNote);
     }
   });

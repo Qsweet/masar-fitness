@@ -97,49 +97,76 @@ describe("resolveNutritionTargets", () => {
     });
   });
 
-  it("امرأة 42 كجم: تجاوز 210 جم و20 كوبًا فوق حدود جنسها، فيبقى رقم المعادلة", () => {
-    const woman = { sex: "female", weightKg: 42 } as const;
-    const formula = targets(woman);
-    expect(formula).toMatchObject({ proteinGrams: 71, waterCups: 8 });
-    expect(targets(woman, { proteinGrams: 210, waterCups: 20 })).toEqual(formula);
-  });
+  it.each<[string, Partial<NutritionAnswers>, NutritionOverride, number, number]>([
+    ["رجل 50 كجم", { weightKg: 50 }, { proteinGrams: 210, waterCups: 20 }, 95, 10],
+    ["امرأة 42 كجم", { sex: "female", weightKg: 42 }, { proteinGrams: 140, waterCups: 16 }, 71, 8],
+    ["رجل 130 كجم", { weightKg: 130 }, { proteinGrams: 80, waterCups: 10 }, 210, 18],
+  ])(
+    "%s: تجاوز لا تعطيه المعادلة لوزنه، فيبقى رقمها",
+    (_name, changes, override, protein, cups) => {
+      const applied = targets(changes, override);
+      expect(applied).toMatchObject({ proteinGrams: protein, waterCups: cups });
+      expect(applied).toEqual(targets(changes));
+    },
+  );
 
-  it("التجاوز نفسه ضمن حدود الرجل يُطبَّق عليه", () => {
-    expect(targets({}, { proteinGrams: 210, waterCups: 20 })).toMatchObject({
-      proteinGrams: 210,
-      proteinSource: "staff",
-      waterCups: 20,
-      waterSource: "staff",
-    });
-  });
-
-  it.each<["male" | "female", NutritionOverride, "staff" | "formula"]>([
-    ["female", { proteinGrams: 140 }, "staff"],
-    ["female", { proteinGrams: 141 }, "formula"],
-    ["female", { waterCups: 16 }, "staff"],
-    ["female", { waterCups: 17 }, "formula"],
-    ["male", { waterCups: 10 }, "staff"],
-    ["male", { waterCups: 9 }, "formula"],
-  ])("حد الجنس %s مع %o: المصدر %s", (sex, override, source) => {
-    const applied = targets({ sex }, override);
+  // رجل 82 كجم: 82 × 1.6 = 131 إلى 82 × 2.05 = 168 جم، و11 كوبًا إلى 13 للنشط
+  it.each<[Partial<NutritionAnswers>, NutritionOverride, "staff" | "formula"]>([
+    [{}, { proteinGrams: 130 }, "formula"],
+    [{}, { proteinGrams: 131 }, "staff"],
+    [{}, { proteinGrams: 168 }, "staff"],
+    [{}, { proteinGrams: 169 }, "formula"],
+    [{}, { waterCups: 10 }, "formula"],
+    [{}, { waterCups: 11 }, "staff"],
+    [{}, { waterCups: 13 }, "staff"],
+    [{}, { waterCups: 14 }, "formula"],
+    [{ sex: "female", weightKg: 42 }, { proteinGrams: 76 }, "staff"],
+    [{ sex: "female", weightKg: 42 }, { proteinGrams: 77 }, "formula"],
+  ])("طرفا مدى المشترك %o مع %o: المصدر %s", (changes, override, source) => {
+    const applied = targets(changes, override);
     const isProtein = override.proteinGrams !== undefined;
     expect(isProtein ? applied.proteinSource : applied.waterSource).toBe(source);
-    if (source === "formula") expect(applied).toEqual(targets({ sex }));
+    if (source === "formula") expect(applied).toEqual(targets(changes));
+    else expect(applied).toMatchObject(override);
   });
 
   it("رفض أحد الحقلين لا يُسقط الآخر", () => {
-    expect(targets({ sex: "female" }, { proteinGrams: 210, waterCups: 12 })).toMatchObject({
-      proteinGrams: 139,
+    expect(targets({}, { proteinGrams: 210, waterCups: 12 })).toMatchObject({
+      proteinGrams: 156,
       proteinSource: "formula",
       waterCups: 12,
       waterSource: "staff",
     });
+    expect(targets({}, { proteinGrams: 140, waterCups: 20 })).toMatchObject({
+      proteinGrams: 140,
+      proteinSource: "staff",
+      waterCups: 11,
+      waterSource: "formula",
+    });
   });
 
-  it("التجاوز لا يعطي رقمًا لمن بياناته ناقصة أو خارج المدى", () => {
-    const override = { waterCups: 8, proteinGrams: 140 };
-    for (const weightKg of [undefined, 250])
-      expect(resolveNutritionTargets({ ...COMPLETE, weightKg }, override).status).not.toBe("ready");
+  it("ناتج المعادلة نفسه داخل مدى صاحبه دائمًا، عند كل وزن", () => {
+    for (const sex of ["male", "female"] as const) {
+      const { min, max } = NUTRITION_WEIGHT_KG[sex];
+      for (let weightKg = min; weightKg <= max; weightKg += 0.5) {
+        const { proteinGrams, waterCups } = targets({ sex, weightKg });
+        const same = targets({ sex, weightKg }, { proteinGrams, waterCups });
+        expect([same.proteinSource, same.waterSource]).toEqual(["staff", "staff"]);
+      }
+    }
+  });
+
+  it.each<Partial<NutritionAnswers>>([
+    ...(Object.keys(COMPLETE) as NutritionInput[]).map((key) => ({ [key]: undefined })),
+    { weightKg: 250 },
+    { weightKg: Number.NaN },
+    { trainingDays: 8 },
+    { goal: "unsupported" },
+  ])("التجاوز لا يحوّل نتيجة بلا رقم إلى رقم: %o", (changes) => {
+    const answers = { ...COMPLETE, ...changes };
+    const result = resolveNutritionTargets(answers, { waterCups: 12, proteinGrams: 140 });
+    expect(result.status).not.toBe("ready");
+    expect(result).toEqual(resolveNutritionTargets(answers));
   });
 });
 

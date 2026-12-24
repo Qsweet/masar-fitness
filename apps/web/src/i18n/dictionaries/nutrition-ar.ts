@@ -33,7 +33,7 @@ export const nutritionText = {
   proteinNote: "لليوم كله، وليس محتوى الوجبات أدناه",
   water: "هدف الترطيب والماء",
   waterNote: "≈ {liters} لتر يوميًا",
-  staffNote: "حدّده فريق البرنامج لكل المشتركين",
+  staffNote: "حدّده فريق البرنامج",
   mealsNote: "وجبات سعودية مختارة من تفضيلاتك ووقت طبخك",
   weightPlaceholder: "اكتب وزنك",
 } as const;

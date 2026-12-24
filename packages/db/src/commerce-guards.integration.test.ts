@@ -108,6 +108,7 @@ describe("اللقطة للإلحاق فقط", () => {
   it.each([
     ["الإجمالي", "total_minor = total_minor - 1, subtotal_minor = subtotal_minor - 1"],
     ["اسم العميل", "customer_name = 'اسم آخر'"],
+    ["بريد العميل", "customer_email = 'other@example.com'"],
     ["المهلة", "expires_at = expires_at + interval '1 day'"],
   ])("تعديل %s في رأس الطلب مرفوض", async (_name, assignment) => {
     const { orderId } = await newOrder();

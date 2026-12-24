@@ -2,6 +2,7 @@
 
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
+import { ONLINE_PATH } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import type { Locale } from "@/i18n/locales";
@@ -13,6 +14,7 @@ interface PortalHeaderProps {
   readonly displayName: string;
   readonly maskedPhone: string;
   readonly onLogout: () => void;
+  readonly showOnline: boolean;
 }
 
 /** شريط الهوية التنفيذي العلوي لصفحة حسابي: الأفاتار الذهبي، الجوال المقنّع، اختصار يلا ستارت، وتسجيل الخروج. */
@@ -22,6 +24,7 @@ export function PortalHeader({
   displayName,
   maskedPhone,
   onLogout,
+  showOnline,
 }: PortalHeaderProps) {
   const initial = displayName.trim().charAt(0) || "م";
   return (
@@ -39,10 +42,17 @@ export function PortalHeader({
         </div>
       </div>
       <div className={styles.identityActions}>
-        <a href="/online" className={styles.ysShortcut}>
-          <span>{locale === "ar" ? "يلا ستارت" : "Yalla Start"}</span>
-          <Icon name="arrow" />
-        </a>
+        {/*
+          تنقل كامل عمدًا لا `<Link>`: وثيقة ‎/online‎ تُخدَّم بسياسة CSP أوسع (wasm وworker لتحليل الحركة)
+          وبـPermissions-Policy تسمح بالكاميرا (`proxy.ts` و`next.config.ts`). التنقل داخل التطبيق يُبقي
+          ترويسات وثيقة ‎/account‎ فيتعطل فحص الكاميرا. الرابط نسبي، فيبقى على المضيف نفسه.
+        */}
+        {showOnline ? (
+          <a href={ONLINE_PATH} className={styles.ysShortcut}>
+            <span>{locale === "ar" ? "يلا ستارت" : "Yalla Start"}</span>
+            <Icon name="arrow" />
+          </a>
+        ) : null}
         <button type="button" className={buttonClass("outline")} onClick={onLogout}>
           {copy.logout}
         </button>

@@ -5,9 +5,10 @@ import { cookies } from "next/headers";
 import { parseOnlineGender } from "@masar/domain";
 import { ONLINE_GENDER_COOKIE } from "./gender";
 import { getDb } from "../db";
-import { requireEnrollment } from "./auth";
+import { requireEnrollment, requireMember } from "./auth";
 import { reveal } from "./vault";
 
+import { readHealthGate } from "./health-gate";
 import { readMemberProfile, type ExtendedProfileMeta } from "./profile-reader";
 export * from "./profile-reader";
 
@@ -18,8 +19,17 @@ export async function readEnrollmentInvoice(orderId: string) {
   });
 }
 
+/** بوابة البرنامج: مغلقة أثناء التجميد. */
 export async function readPortal() {
-  const enrollment = await requireEnrollment();
+  return loadPortal(await requireEnrollment());
+}
+
+/** صفحة الحساب: متاحة أثناء التجميد ليستأنف منها المشترك. */
+export async function readAccountPortal() {
+  return loadPortal(await requireMember());
+}
+
+async function loadPortal(enrollment: Awaited<ReturnType<typeof requireMember>>) {
   const program = programSchema.parse(enrollment.offer.content);
   const db = getDb();
   const [activity, jar] = await Promise.all([
@@ -43,6 +53,7 @@ export async function readPortal() {
     active,
     answers,
     meta,
+    ...readHealthGate(enrollment),
   };
 }
 

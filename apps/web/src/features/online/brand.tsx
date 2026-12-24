@@ -35,7 +35,10 @@ export function BrandSignature() {
       </span>
       <span className="ys-wordmark">
         <strong>{copy.name}</strong>
-        <span dir="ltr">{copy.endorsement}</span>
+        {/* لاتيني: lang يسمح بتباعد حروف العلامة دون أن يصيب العربية، ويُنطق بلغته */}
+        <span dir="ltr" lang="en">
+          {copy.endorsement}
+        </span>
       </span>
     </>
   );

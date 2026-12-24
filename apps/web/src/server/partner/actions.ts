@@ -1,20 +1,29 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import {
-  authenticatePartnerByPin,
   listPartnerRedemptions,
   readPartnerDashboardMetrics,
   redeemPartnerVoucher,
+  signInPartner,
 } from "@masar/db";
+import { PARTNER_SESSION_MAX_AGE_SECONDS } from "@masar/domain";
 import { getDb } from "@/server/db";
+import { clientIp } from "../http/client-ip";
+import { previewShortcutsAllowed } from "../preview-mode";
+import { releaseLimits } from "../rate-limit/shared";
 import {
-  clearPartnerSessionCookie,
+  endPartnerSession,
+  partnerSessionsAvailable,
   readPartnerSessionCookie,
   setPartnerSessionCookie,
 } from "./session";
+import type { PartnerSession } from "./session-token";
+import { reachesPartnerLock, reservePartnerPinAttempt } from "./throttle";
 
 const HALALA_PER_SAR = 100;
+const MS_PER_SECOND = 1_000;
 const ISO_DATETIME_SLICE_LEN = 16;
 
 export interface PartnerPortalLogView {
@@ -37,9 +46,9 @@ export interface PartnerPortalLiveData {
 export async function loadPartnerPortalData(
   isArabic: boolean,
 ): Promise<PartnerPortalLiveData | null> {
-  const session = await readPartnerSessionCookie();
-  if (session === null) return null;
   try {
+    const session = await readPartnerSessionCookie();
+    if (session === null) return null;
     const db = getDb();
     const [metrics, rows] = await Promise.all([
       readPartnerDashboardMetrics(db, session.id),
@@ -70,31 +79,69 @@ export interface PartnerSignInResult {
   readonly data: PartnerPortalLiveData | null;
 }
 
+/** نصوص رفض الدخول باللغتين (مؤقتًا هنا كسائر نصوص هذا الملف). */
+const SIGN_IN_REFUSALS = {
+  unavailable: { ar: "تعذّر التحقق حاليًا.", en: "Unable to verify partner right now." },
+  throttled: {
+    ar: "محاولات كثيرة. انتظر قليلًا ثم حاول من جديد.",
+    en: "Too many attempts. Please wait a while and try again.",
+  },
+  noClub: { ar: "لا يوجد نادٍ مهيّأ بعد.", en: "Club is not configured." },
+  invalid: { ar: "معرّف الشريك أو رمز PIN غير صحيح.", en: "Invalid partner slug or PIN." },
+} as const;
+type SignInRefusal = keyof typeof SIGN_IN_REFUSALS;
+
+/**
+ * يتحقق من هوية الشريك ويفتح جلسته أو يرجع سبب الرفض. الترتيب مقصود: بلا مفتاح توقيع حقيقي لا يُفحص
+ * أي رمز، ثم تُحجز محاولة على العنوان والمعرّف، ثم يُفحص الرمز. المحاولة الناجحة تُرد فلا يستهلك شريك
+ * يدخل كثيرًا حدّ نفسه، والفاشلة تبقى.
+ */
+async function identifyPartner(slug: string, pin: string): Promise<PartnerSession | SignInRefusal> {
+  if (!partnerSessionsAvailable()) {
+    return "unavailable";
+  }
+  const ip = clientIp((await headers()).get("x-forwarded-for"));
+  const reserved = await reservePartnerPinAttempt(ip, slug);
+  if (!reserved.allowed) {
+    return reserved.scope === null ? "unavailable" : "throttled";
+  }
+  const db = getDb();
+  const club = await db.club.findFirst({ select: { id: true } });
+  if (club === null) {
+    return "noClub";
+  }
+  const now = new Date();
+  const signedIn = await signInPartner(db, {
+    clubId: club.id,
+    slug,
+    pin,
+    ip,
+    now,
+    sessionExpiresAt: new Date(now.getTime() + PARTNER_SESSION_MAX_AGE_SECONDS * MS_PER_SECOND),
+    locksOnFailure: reachesPartnerLock(reserved),
+  });
+  if (signedIn === null) {
+    return "invalid";
+  }
+  await releaseLimits(reserved.leases);
+  return { ...signedIn.partner, sessionId: signedIn.sessionId };
+}
+
 /** يسجّل دخول الشريك إلى بوابة الشركاء (`/partner`) عبر `slug` ورمز `PIN`. */
 export async function signInPartnerAction(
   slug: string,
   pin: string,
   isArabic: boolean,
 ): Promise<PartnerSignInResult> {
+  const refused = (reason: SignInRefusal): PartnerSignInResult => ({
+    ok: false,
+    message: SIGN_IN_REFUSALS[reason][isArabic ? "ar" : "en"],
+    data: null,
+  });
   try {
-    const db = getDb();
-    const club = await db.club.findFirst({ select: { id: true } });
-    if (club === null) {
-      return {
-        ok: false,
-        message: isArabic ? "لا يوجد نادٍ مهيّأ بعد." : "Club is not configured.",
-        data: null,
-      };
-    }
-    const partner = await authenticatePartnerByPin(db, club.id, slug, pin);
-    if (partner === null) {
-      return {
-        ok: false,
-        message: isArabic
-          ? "معرّف الشريك أو رمز PIN غير صحيح."
-          : "Invalid partner slug or PIN.",
-        data: null,
-      };
+    const partner = await identifyPartner(slug, pin);
+    if (typeof partner === "string") {
+      return refused(partner);
     }
     await setPartnerSessionCookie(partner);
     revalidatePath("/ar/partner");
@@ -106,17 +153,13 @@ export async function signInPartnerAction(
       data,
     };
   } catch {
-    return {
-      ok: false,
-      message: isArabic ? "تعذّر التحقق حاليًا." : "Unable to verify partner right now.",
-      data: null,
-    };
+    return refused("unavailable");
   }
 }
 
 /** يخرج الشريك من بوابة الشركاء. */
 export async function signOutPartnerAction(): Promise<void> {
-  await clearPartnerSessionCookie();
+  await endPartnerSession();
   revalidatePath("/ar/partner");
   revalidatePath("/en/partner");
 }
@@ -137,7 +180,8 @@ export async function verifyPartnerVoucherAction(
   const session = await readPartnerSessionCookie();
   const rounded = Math.max(0, Math.round(billSar));
   if (session === null) {
-    if (process.env.SITE_INDEXABLE === "true") {
+    // المعاينة التفاعلية تُفتح بدليل صريح على بيئة غير حقيقية فقط (يفشل مغلقًا)
+    if (!previewShortcutsAllowed()) {
       return {
         ok: false,
         mode: "live",
@@ -156,12 +200,7 @@ export async function verifyPartnerVoucherAction(
         : `Preview voucher ${rawCode} verified and ${String(rounded)} SAR added.`,
     };
   }
-  const result = await redeemPartnerVoucher(
-    getDb(),
-    session.id,
-    rawCode,
-    rounded * HALALA_PER_SAR,
-  );
+  const result = await redeemPartnerVoucher(getDb(), session.id, rawCode, rounded * HALALA_PER_SAR);
   if (!result.ok) {
     return {
       ok: false,

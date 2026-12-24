@@ -13,7 +13,7 @@ if (db.protocol !== "postgresql:" || db.host !== "postgres:5432" ||
   throw Error("Unsafe lab settings");
 }
 JS
-(cd packages/db && SEED_DEMO_DATA=yes node_modules/.bin/tsx prisma/seed-demo.ts)
+(cd packages/db && SEED_DEMO_DATA=yes SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION=yes node_modules/.bin/tsx prisma/seed-demo.ts)
 cd apps/web
 node_modules/.bin/tsx scripts/seed-online-preview.ts
 exec node_modules/.bin/next start --hostname 0.0.0.0 --port 3000

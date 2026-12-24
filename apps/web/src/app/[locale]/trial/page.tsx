@@ -17,7 +17,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   return {
-    title: locale === "ar" ? "تذكرة تجربة مجانية — مسار الأبطال" : "Free Trial Day Pass — Masar Fitness",
+    title:
+      locale === "ar" ? "تذكرة تجربة مجانية — مسار الأبطال" : "Free Trial Day Pass — Masar Fitness",
     description:
       locale === "ar"
         ? "احجز تذكرة تجربة مجانية ليوم كامل وجولة تعريفية في نادي مسار الأبطال الرياضي."
@@ -46,9 +47,18 @@ export default async function FreeTrialPage({ params }: Props) {
         <div className={styles.wrap}>
           <section className={styles.card}>
             <ul className={styles.perks}>
-              <li><Icon name="check" /><span>{isAr ? "دخول مجاني ليوم كامل" : "Full 1-Day Club Access"}</span></li>
-              <li><Icon name="check" /><span>{isAr ? "جولة وتقييم أولي مع مدرب" : "Guided Coach Assessment"}</span></li>
-              <li><Icon name="check" /><span>{isAr ? "بلا أي التزام أو بطاقة بنكية" : "No Card or Commitment"}</span></li>
+              <li>
+                <Icon name="check" />
+                <span>{isAr ? "دخول مجاني ليوم كامل" : "Full 1-Day Club Access"}</span>
+              </li>
+              <li>
+                <Icon name="check" />
+                <span>{isAr ? "جولة وتقييم أولي مع مدرب" : "Guided Coach Assessment"}</span>
+              </li>
+              <li>
+                <Icon name="check" />
+                <span>{isAr ? "بلا أي التزام أو بطاقة بنكية" : "No Card or Commitment"}</span>
+              </li>
             </ul>
             <FreeTrialForm locale={locale} whatsappBaseHref={whatsappBase} />
           </section>

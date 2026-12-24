@@ -20,17 +20,14 @@
   padding: 1.35rem 1.4rem;
   border-radius: 1.45rem;
   border: 1px solid rgb(28 229 166 / 36%);
-  background:
-    radial-gradient(circle at 85% 0%, rgb(28 229 166 / 14%) 0%, transparent 50%),
-    #0b0d12;
+  background: radial-gradient(circle at 85% 0%, rgb(28 229 166 / 14%) 0%, transparent 50%), #0b0d12;
   box-shadow: 0 24px 64px rgb(0 0 0 / 65%);
 }
 
 .modal[data-gender="female"] {
   border-color: rgb(232 168 124 / 42%);
   background:
-    radial-gradient(circle at 85% 0%, rgb(232 168 124 / 16%) 0%, transparent 50%),
-    #0c0b10;
+    radial-gradient(circle at 85% 0%, rgb(232 168 124 / 16%) 0%, transparent 50%), #0c0b10;
 }
 
 .topRow {
@@ -46,8 +43,8 @@
   border: 1px solid rgb(28 229 166 / 38%);
   background: rgb(28 229 166 / 12%);
   color: #fde047;
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .modal[data-gender="female"] .badge {
@@ -72,7 +69,7 @@
   margin: 0;
   color: #ffffff;
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.42;
   letter-spacing: 0;
 }
@@ -114,7 +111,7 @@
 .item > div span {
   display: block;
   color: #94a3b8;
-  font-size: 0.78rem;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -124,8 +121,8 @@
   background: rgb(34 197 94 / 16%);
   border: 1px solid rgb(34 197 94 / 40%);
   color: #86efac;
-  font-size: 0.76rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .actions {
@@ -146,7 +143,7 @@
   border-radius: 999px;
   background: #1ce5a6;
   color: #09090b;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   font-size: 0.92rem;
   text-decoration: none;
   text-align: center;
@@ -165,7 +162,7 @@
   background: transparent;
   color: #cbd5e1;
   font: inherit;
-  font-size: 0.86rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   cursor: pointer;
 }

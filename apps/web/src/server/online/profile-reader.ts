@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { questions, type Answers } from "@/features/online/model";
+import { logger } from "../logger";
 import { reveal } from "./vault";
 
 const answersSchema = z.partialRecord(
@@ -55,6 +56,11 @@ export const freezeRequestSchema = z.object({
   reasonAr: z.string().min(1).max(MAX_SCAN_TEXT),
   requestedAtIso: z.string().min(1).max(MAX_SCAN_TEXT),
   status: z.enum(["active", "resumed"]),
+  /**
+   * أغلق المشترك بطاقة الطلب القديم ولم يستأنف به شيئًا. حقل مستقل لا قيمة جديدة في `status`: الإصدار السابق
+   * يرفض القيمة المجهولة فيتعذر عليه قراءة الملف كله إن تراجعنا إليه، ويتجاهل الحقل المجهول.
+   */
+  dismissedAtIso: z.string().min(1).max(MAX_SCAN_TEXT).optional(),
 });
 
 export const npsFeedbackSchema = z.object({
@@ -108,6 +114,8 @@ function openProfile(orderId: string, profile: unknown): unknown {
   try {
     return reveal(profile, `profile:${orderId}`);
   } catch {
+    // المعرّف وحده: لا نص الخطأ ولا أي جزء من الملف. قد يعني مفتاحًا ناقصًا على الخادم.
+    logger.error("online.profile_unreadable", { orderId });
     return undefined;
   }
 }

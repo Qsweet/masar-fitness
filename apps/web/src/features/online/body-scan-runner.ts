@@ -10,16 +10,18 @@ import {
   type OnlineGender,
   type PosePoint,
 } from "@masar/domain";
-import { createArabicVoiceDirector, saveBodyAssessmentLocally, type ArabicVoiceDirector } from "./body-scan-voice";
+import {
+  createArabicVoiceDirector,
+  saveBodyAssessmentLocally,
+  type ArabicVoiceDirector,
+} from "./body-scan-voice";
 import { saveBodyScanAction } from "@/server/online/scan-actions";
 import {
-  createPoseDetector,
   drawPoseOverlay,
-  listVideoInputDevices,
-  openCameraStream,
   type PoseDetectorHandle,
   type VideoInputDevice,
 } from "./form-scan-vision";
+import { connectCamera, stopCamera, type CameraRuntime } from "./scan-camera";
 
 const FRAME_INTERVAL_MS = 50;
 const READY_HOLD_MS = 2200;
@@ -27,9 +29,7 @@ const READY_VIDEO_DATA = 2;
 const COUNTDOWN_SECONDS = 3;
 const MS_PER_SEC = 1000;
 
-export interface BodyScanRuntime {
-  stream: MediaStream | null;
-  detector: PoseDetectorHandle | null;
+export interface BodyScanRuntime extends CameraRuntime {
   voice: ArabicVoiceDirector | null;
   raf: number | null;
   lastTs: number;
@@ -41,6 +41,7 @@ export interface BodyScanRuntime {
 
 export function createBodyScanRuntime(): BodyScanRuntime {
   return {
+    cameraRequest: null,
     stream: null,
     detector: null,
     voice: null,
@@ -59,8 +60,7 @@ export function stopBodyScanRuntime(rt: BodyScanRuntime, video: HTMLVideoElement
     rt.raf = null;
   }
   rt.voice?.stop();
-  rt.stream?.getTracks().forEach((t) => { t.stop(); });
-  rt.stream = null;
+  stopCamera(rt);
   if (video) {
     video.pause();
     video.srcObject = null;
@@ -118,17 +118,20 @@ export function commitCurrentBodyView(
   return true;
 }
 
-function processBodyTick(params: {
-  rt: BodyScanRuntime;
-  video: HTMLVideoElement;
-  canvas: HTMLCanvasElement;
-  detector: PoseDetectorHandle;
-  mirrored: boolean;
-  accentRgb: string;
-  gender: OnlineGender;
-  femaleStage: FemaleStage;
-  cb: BodyScanLoopCallbacks;
-}, now: number): boolean {
+function processBodyTick(
+  params: {
+    rt: BodyScanRuntime;
+    video: HTMLVideoElement;
+    canvas: HTMLCanvasElement;
+    detector: PoseDetectorHandle;
+    mirrored: boolean;
+    accentRgb: string;
+    gender: OnlineGender;
+    femaleStage: FemaleStage;
+    cb: BodyScanLoopCallbacks;
+  },
+  now: number,
+): boolean {
   const { rt, video, canvas, detector, cb } = params;
   const monoTs = Math.max(now, rt.lastTs + 1);
   rt.lastTs = monoTs;
@@ -198,29 +201,14 @@ export async function startBodyScanCamera(params: {
 }): Promise<void> {
   params.rt.voice = createArabicVoiceDirector(params.isVoiceOn, params.gender);
   params.rt.voice.unlock();
-  const stream = await openCameraStream({ deviceId: params.deviceId, facingMode: params.facingMode });
-  params.rt.stream = stream;
-  const found = await listVideoInputDevices();
-  params.onDevices(found, stream.getVideoTracks()[0]?.getSettings().deviceId);
-  params.video.srcObject = stream;
-  await params.video.play();
-  params.onActive();
   const greeting =
     params.gender === "female"
       ? "حياك الله يا بطلة! ارجعي خطوتين للخلف عشان أشوف كامل جسمك زين"
       : "حياك الله يا بطل! ارجع خطوتين للخلف عشان أشوف كامل جسمك زين";
-  params.rt.voice.speak(greeting, true);
-
-  if (!params.rt.detector) {
-    params.setLoading(true);
-    try {
-      params.rt.detector = await createPoseDetector();
-    } catch {
-      throw new Error("VISION_ENGINE_LOAD_FAILED");
-    } finally {
-      params.setLoading(false);
-    }
-  }
+  const detector = await connectCamera(params.rt, params, () =>
+    params.rt.voice?.speak(greeting, true),
+  );
+  if (!detector || params.rt.detector !== detector || !params.rt.stream) return;
   params.rt.activeView = "front";
   params.rt.frontCapture = null;
   params.rt.readySinceMs = null;
@@ -231,7 +219,7 @@ export async function startBodyScanCamera(params: {
     rt: params.rt,
     video: params.video,
     canvas: params.canvas,
-    detector: params.rt.detector,
+    detector,
     mirrored: params.facingMode === "user" && params.mirrored,
     accentRgb: params.accentRgb,
     gender: params.gender,

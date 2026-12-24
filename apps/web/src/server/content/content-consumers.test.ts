@@ -14,14 +14,9 @@ import { textRegistry } from "./registry";
  */
 const SRC = fileURLToPath(new URL("../..", import.meta.url));
 /**
- * استثناءات معلنة: المُحلِّل نفسه (يدمج فوق الافتراضي)، وصفحتا الخطأ عميل تعملان والقاعدة معطلة.
+ * استثناء معلن: المُحلِّل نفسه (يدمج فوق الافتراضي). صفحتا الخطأ تقرآن `i18n/system-copy` لا القاموس.
  */
-const DICTIONARY_EXCEPTIONS = [
-  "server/content/site-content.ts",
-  "app/[locale]/error.tsx",
-  "app/global-error.tsx",
-];
-const CLIENT_EXCEPTIONS = ["app/[locale]/error.tsx", "app/global-error.tsx"];
+const DICTIONARY_EXCEPTIONS = ["server/content/site-content.ts"];
 const CLIENT_FORBIDDEN = [
   /\/i18n\/dictionaries(\/|$)/,
   /\/config\/(club|club-facts|hours|payment-marks)$/,
@@ -128,7 +123,7 @@ describe("المساحات القابلة للتعديل لا تُقرأ من ا
 describe("مكوّنات العميل لا تحمل القاموس ولا حقائق النادي في حزمة المتصفح", () => {
   const clients = SOURCES.filter((file) =>
     /^\s*["']use client["']/.test(readFileSync(file.path, "utf8")),
-  ).filter((file) => !CLIENT_EXCEPTIONS.includes(file.name));
+  );
 
   it("ملفات العميل موجودة حيث يتوقعها الفحص", () => {
     expect(clients.length).toBeGreaterThan(10);

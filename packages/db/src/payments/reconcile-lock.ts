@@ -27,6 +27,9 @@ export async function withReconcileLock<T>(
       if (rows[0]?.locked !== true) {
         return { ran: false };
       }
+      // معاملة القفل خاملة مدة الدورة كلها، ومهلة الخمول في createDb أقصر منها وكانت تقطع الاتصال فيسقط القفل
+      // والدورة جارية. تُرفع لهذه المعاملة وحدها، ويبقى `maxDurationMs` سقفها.
+      await tx.$queryRaw`SELECT set_config('idle_in_transaction_session_timeout', '0', true)`;
       return { ran: true, value: await work() };
     },
     { maxWait: LOCK_MAX_WAIT_MS, timeout: maxDurationMs },

@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { OrderStatus } from "../commerce/lifecycle/order-state";
-import { isDigitalEnrollmentActive } from "./enrollment-state";
+import {
+  isDigitalEnrollmentActive as isActive,
+  type DigitalEnrollmentAccessFacts,
+} from "./enrollment-state";
 
 const NOW = new Date("2026-12-02T12:00:00Z");
 const PAST = new Date("2026-11-01T12:00:00Z");
 const FUTURE = new Date("2027-01-15T12:00:00Z");
+
+/** اشتراك بلا تجميد؛ حالات التجميد في enrollment-freeze.test.ts. */
+function isDigitalEnrollmentActive(facts: Omit<DigitalEnrollmentAccessFacts, "freeze">, now: Date) {
+  return isActive({ ...facts, freeze: null }, now);
+}
 
 describe("isDigitalEnrollmentActive", () => {
   it.each(["fulfilled", "paid", "partially_refunded"] as OrderStatus[])(

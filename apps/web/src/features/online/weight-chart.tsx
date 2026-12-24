@@ -68,7 +68,13 @@ export function WeightTrendChart({ points }: { readonly points: readonly WeightP
         role="img"
         aria-label={`تطور الوزن من ${String(firstKg)} كجم إلى ${String(latestKg)} كجم`}
       >
-        <line className={styles.gridLine} x1={PAD_X} y1={PAD_Y} x2={CHART_WIDTH - PAD_X} y2={PAD_Y} />
+        <line
+          className={styles.gridLine}
+          x1={PAD_X}
+          y1={PAD_Y}
+          x2={CHART_WIDTH - PAD_X}
+          y2={PAD_Y}
+        />
         <line
           className={styles.gridLine}
           x1={PAD_X}

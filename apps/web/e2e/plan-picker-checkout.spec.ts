@@ -1,12 +1,12 @@
-import { expect, test } from "@playwright/test";
-import { archiveLeftoverPlans } from "./plan-picker-support";
+import { expect, test, type Browser } from "@playwright/test";
+import { archiveLeftoverPlans, choose, DEFAULT_PLAN, PLANS } from "./plan-picker-support";
 
 /**
- * زر بطاقة المحدِّد على خادم الشراء المفتوح (القرار 85): مشروع معزول قبل أي مشروع ينشر باقات، فيرى
- * الموقع باقات نادي المعاينة الثلاث وحدها، بـJavaScript ومن دونه.
+ * زر شراء كل بطاقة على خادم الشراء المفتوح (القراران 85 و137): مشروع معزول قبل أي مشروع ينشر باقات،
+ * فيرى الموقع باقات نادي المعاينة الثلاث وحدها، بـJavaScript ومن دونه. كل زر يضيف اشتراك بطاقته هو
+ * إلى السلة، سواء كانت البطاقة المختارة أو غيرها.
  */
-const BUY = "اشترِ الآن";
-const TOTAL = "699 ر.س";
+const CHOOSE = "اختر";
 
 function randomIp(): string {
   const octet = () => String(Math.floor(Math.random() * 254) + 1);
@@ -15,17 +15,48 @@ function randomIp(): string {
 
 test.beforeAll(archiveLeftoverPlans);
 
-test("زر البطاقة يضيف المدة المختارة إلى السلة، بـJavaScript ومن دونه", async ({ browser }) => {
-  for (const javaScriptEnabled of [true, false]) {
-    const context = await browser.newContext({ javaScriptEnabled, reducedMotion: "reduce" });
-    const page = await context.newPage();
-    await page.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
-    await page.goto("/");
-    await page.locator('#plans input[name="plan"][value="three-months"]').check();
-    const card = page.locator("#plans [data-plan-card]");
-    await card.getByRole("button", { name: BUY }).click();
-    await expect(page).toHaveURL(/\/cart\?note=added$/);
-    await expect(page.getByTestId("order-total"), String(javaScriptEnabled)).toContainText(TOTAL);
-    await context.close();
+/** سلة جديدة لكل شراء: يفتح الرئيسية، يختار مدة (أو يترك الاختيار الأول)، ثم يضغط زر بطاقة بعينها. */
+async function buyFromCard(
+  browser: Browser,
+  javaScriptEnabled: boolean,
+  options: { readonly select?: string; readonly buy: string },
+) {
+  const context = await browser.newContext({ javaScriptEnabled, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+  await page.goto("/");
+  if (options.select !== undefined) {
+    await choose(page, options.select);
   }
-});
+  await page
+    .locator(`#plans article[data-plan="${options.buy}"]`)
+    .getByRole("button", { name: CHOOSE })
+    .click();
+  await expect(page).toHaveURL(/\/cart\?note=added$/);
+  return { page, context };
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  const mode = javaScriptEnabled ? "بـJavaScript" : "بلا JavaScript";
+
+  test(`زر البطاقة المختارة يضيف مدتها إلى السلة (${mode})`, async ({ browser }) => {
+    for (const plan of PLANS) {
+      const { page, context } = await buyFromCard(browser, javaScriptEnabled, {
+        select: plan.slug,
+        buy: plan.slug,
+      });
+      await expect(page.getByTestId("order-total"), plan.slug).toContainText(`${plan.price} ر.س`);
+      await expect(page.locator("main"), plan.slug).toContainText(plan.nameAr);
+      await context.close();
+    }
+  });
+
+  test(`زر بطاقة غير المختارة يضيف اشتراكها هي لا المختار (${mode})`, async ({ browser }) => {
+    const other = PLANS[1];
+    const { page, context } = await buyFromCard(browser, javaScriptEnabled, { buy: other.slug });
+    await expect(page.getByTestId("order-total")).toContainText(`${other.price} ر.س`);
+    await expect(page.locator("main")).toContainText(other.nameAr);
+    await expect(page.locator("main")).not.toContainText(DEFAULT_PLAN.nameAr);
+    await context.close();
+  });
+}

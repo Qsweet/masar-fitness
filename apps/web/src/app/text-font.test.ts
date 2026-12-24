@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * حرّاس خط النص وسلّم الحروف (القرار 111) بفحص نصي للمصدر: التحميل المسبق للموقع العام وحده وبوزنين،
+ * حرّاس خط النص وسلّم الحروف (القرار 111) بفحص نصي للمصدر: التحميل المسبق للموقع العام وحده وبأوزان ما فوق الطيّة،
  * والأوزان والأحجام في CSS الموقع العام من الرموز فقط.
  */
 const SRC = fileURLToPath(new URL("..", import.meta.url));
@@ -34,11 +34,11 @@ describe("خط النص: التحميل المسبق", () => {
     expect(importers).toEqual(["app/[locale]/layout.tsx"]);
   });
 
-  it("يُحمَّل مسبقًا الوزنان 400 و600 فقط؛ 500 يُنزَّل عند الحاجة", () => {
+  it("تُحمَّل مسبقًا الأوزان 400 و500 و600: كل ما يُرسم به نص فوق الطيّة (القرار 152)", () => {
     const source = read(join(SRC, "app", "text-font.ts"));
     expect(source).toMatch(/-400-normal\.woff2/);
     expect(source).toMatch(/-600-normal\.woff2/);
-    expect(source).not.toMatch(/-500-normal\.woff2/);
+    expect(source).toMatch(/-500-normal\.woff2/);
   });
 
   it("fonts.ts (next/font، يحمّل مسبقًا كل ما فيه) بلا ملف IBM Plex", () => {

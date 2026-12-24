@@ -33,6 +33,7 @@ test("بلا مزوّد مضبوط: لا زر دفع، وصفحة العودة �
   await page.goto("/checkout/three-months");
   await page.getByLabel("الاسم", { exact: true }).fill("عميل بلا دفع");
   await page.getByLabel("رقم الجوال", { exact: true }).fill(randomMobile());
+  await page.getByLabel("البريد الإلكتروني", { exact: true }).fill("buyer@example.com");
   await page.getByRole("button", { name: "أكّد الطلب" }).click();
   await expect(page).toHaveURL(ORDER_URL);
   const orderPath = new URL(page.url()).pathname;
@@ -44,4 +45,20 @@ test("بلا مزوّد مضبوط: لا زر دفع، وصفحة العودة �
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("طلبك محجوز");
   await expect(page.getByText("بانتظار الدفع", { exact: true })).toBeVisible();
   await expect(page.getByTestId("pay-now")).toHaveCount(0);
+});
+
+test("بريد خاطئ: الخطأ بجانب حقله والقيم محفوظة، ولا طلب", async ({ page }) => {
+  await page.goto("/checkout/three-months");
+  await page.getByLabel("الاسم", { exact: true }).fill("عميل ببريد خاطئ");
+  await page.getByLabel("رقم الجوال", { exact: true }).fill(randomMobile());
+  const email = page.getByLabel("البريد الإلكتروني", { exact: true });
+  await email.fill("buyer@");
+  await page.getByRole("button", { name: "أكّد الطلب" }).click();
+  await expect(page.locator("#email-error")).toHaveText(
+    "اكتب بريدًا إلكترونيًا صحيحًا، مثل name@example.com.",
+  );
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toHaveAttribute("autocomplete", "email");
+  await expect(email).toHaveValue("buyer@");
+  await expect(page).toHaveURL(/\/checkout\/three-months$/);
 });

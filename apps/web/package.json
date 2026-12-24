@@ -11,8 +11,12 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "e2e": "playwright test --trace off",
+    "css:order": "playwright test --trace off -c playwright.css-order.config.ts",
     "slider:design": "tsx scripts/slider-kit/design.ts",
-    "slider:launch-kit": "tsx --conditions=react-server scripts/slider-kit/launch.ts"
+    "slider:launch-kit": "tsx --conditions=react-server scripts/slider-kit/launch.ts",
+    "receipts:dispatch": "tsx --conditions=react-server scripts/dispatch-order-receipts.ts",
+    "digital:dispatch": "tsx --conditions=react-server scripts/dispatch-digital-delivery.ts",
+    "online:legacy-freezes": "tsx --conditions=react-server scripts/list-legacy-freezes.ts"
   },
   "dependencies": {
     "@masar/db": "workspace:*",

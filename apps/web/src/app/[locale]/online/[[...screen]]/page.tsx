@@ -3,22 +3,29 @@ import { notFound, redirect } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { Activation } from "@/features/online/activation";
 import { Card, Notice, OnlineFrame } from "@/features/online/frame";
+import { HealthGateCard } from "@/features/online/health-gate-card";
 import { Account } from "@/features/online/account";
 import { OnlineScanHub } from "@/features/online/online-scan-hub";
 import { Today, Workout } from "@/features/online/member";
+import { visibleNotice } from "@/features/online/online-display";
 import { PlanCockpit } from "@/features/online/plan-cockpit";
 import { ProgressCockpit } from "@/features/online/progress-cockpit";
 import { Offer, Payment, SignIn, Store } from "@/features/online/store";
 import { Survey } from "@/features/online/survey";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { getEnv } from "@/server/env";
-import { currentEnrollment } from "@/server/online/auth";
+import { currentEnrollment, isProgramOpen } from "@/server/online/auth";
 import { readYallaCms } from "@/server/online/cms";
 import { onlineEnabled, onlinePreview } from "@/server/online/config";
 import { readEngagementSnapshot } from "@/server/online/engagement";
 import { loadMemberPerkSpotlights } from "@/server/online/member-perks";
 import { resolveVisitorGender } from "@/server/online/gender";
-import { readExtendedProfile, readMeasurements, readPortal } from "@/server/online/portal";
+import {
+  readAccountPortal,
+  readExtendedProfile,
+  readMeasurements,
+  readPortal,
+} from "@/server/online/portal";
 import { buildOnlineJsonLdGraph, buildOnlineMetadata } from "@/server/online/seo-geo";
 import { readSessionSets } from "@/server/online/twin";
 import "./online.css";
@@ -93,27 +100,28 @@ async function renderCoreMemberScreen(
     );
   }
   if (screen === "workout") {
-    const loggedSets = portal.active
-      ? await readSessionSets(portal.enrollment.orderId, portal.active.key)
-      : [];
+    const loggedSets =
+      portal.active && portal.clearance === "cleared"
+        ? await readSessionSets(portal.enrollment.orderId, portal.active.key)
+        : [];
     return <Workout portal={portal} loggedSets={loggedSets} />;
   }
   if (screen === "plan") {
     const engagement = await readEngagementSnapshot(portal.enrollment.orderId, completedCount);
     return <PlanCockpit portal={portal} alternate={alternate} engagement={engagement} />;
   }
-  return screen === "week" ? (
-    <ProgressCockpit portal={portal} />
-  ) : (
-    <Account portal={portal} preview={preview} />
-  );
+  return <ProgressCockpit portal={portal} />;
 }
 
 async function memberView(screen: string, preview: boolean, alternate: boolean) {
   if (screen === "meals") redirect("/online/plan");
   if (!["today", "workout", "scan", "plan", "week", "account"].includes(screen)) notFound();
+  if (screen === "account") {
+    return <Account portal={await readAccountPortal()} preview={preview} />;
+  }
   const portal = await readPortal();
   if (screen === "scan") {
+    if (portal.clearance !== "cleared") return <HealthGateCard clearance={portal.clearance} />;
     return (
       <OnlineScanHub
         gender={portal.meta.gender ?? "male"}
@@ -134,10 +142,7 @@ function buildQuerySuffix(search: Awaited<Params["searchParams"]>): string {
   return query ? `?${query}` : "";
 }
 
-function onlineRoute(
-  params: Awaited<Params["params"]>,
-  search: Awaited<Params["searchParams"]>,
-) {
+function onlineRoute(params: Awaited<Params["params"]>, search: Awaited<Params["searchParams"]>) {
   const { locale, screen: parts = [] } = params;
   if (!onlineEnabled() || parts.length > 2) notFound();
   if (locale !== "ar") {
@@ -157,7 +162,9 @@ export default async function OnlinePage({ params, searchParams }: Params) {
   ]);
   const { screen, step } = onlineRoute(resolvedParams, search);
   const preview = onlinePreview();
-  const storedGender = member ? readExtendedProfile(member.orderId, member.profile).gender : undefined;
+  const storedGender = member
+    ? readExtendedProfile(member.orderId, member.profile).gender
+    : undefined;
   const frameGender = storedGender ?? (await resolveVisitorGender(search));
   const content =
     publicView(screen, step, preview, search) ??
@@ -167,7 +174,7 @@ export default async function OnlinePage({ params, searchParams }: Params) {
   return (
     <OnlineFrame preview={preview} screen={screen} member={member !== null} gender={frameGender}>
       {showJsonLd && <JsonLd data={buildOnlineJsonLdGraph(getEnv().SITE_URL, cms)} />}
-      <Notice value={typeof search.notice === "string" ? search.notice : undefined} />
+      <Notice value={visibleNotice(search.notice, member !== null && !isProgramOpen(member))} />
       {content}
     </OnlineFrame>
   );

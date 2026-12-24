@@ -4,8 +4,7 @@ import { POSE_LANDMARK, POSE_SKELETON_CONNECTIONS, type PosePoint } from "@masar
 import type * as MediaPipeVision from "@mediapipe/tasks-vision";
 import { drawKineticGhostHud } from "./form-scan-ghost";
 
-const MEDIAPIPE_WASM_ROOT =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
+const MEDIAPIPE_WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
 const POSE_MODEL_FULL_URL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
 const POSE_MODEL_LITE_URL =
@@ -143,20 +142,35 @@ export async function openCameraStream(options: {
     throw new Error("CAMERA_UNSUPPORTED");
   }
   const videoConstraints: MediaTrackConstraints = options.deviceId
-    ? { deviceId: { exact: options.deviceId }, width: { ideal: IDEAL_WIDTH }, height: { ideal: IDEAL_HEIGHT } }
-    : { facingMode: { ideal: options.facingMode }, width: { ideal: IDEAL_WIDTH }, height: { ideal: IDEAL_HEIGHT } };
+    ? {
+        deviceId: { exact: options.deviceId },
+        width: { ideal: IDEAL_WIDTH },
+        height: { ideal: IDEAL_HEIGHT },
+      }
+    : {
+        facingMode: { ideal: options.facingMode },
+        width: { ideal: IDEAL_WIDTH },
+        height: { ideal: IDEAL_HEIGHT },
+      };
   try {
     return await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
   } catch (err) {
     const blocked =
       err instanceof Error &&
-      (err.name === "NotAllowedError" || err.name === "NotReadableError" || err.message === "CAMERA_UNSUPPORTED");
+      (err.name === "NotAllowedError" ||
+        err.name === "NotReadableError" ||
+        err.message === "CAMERA_UNSUPPORTED");
     if (blocked || options.deviceId) throw err;
     return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
   }
 }
 
-function drawCenterGuide(ctx: CanvasRenderingContext2D, width: number, height: number, accentRgb: string) {
+function drawCenterGuide(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  accentRgb: string,
+) {
   ctx.save();
   ctx.strokeStyle = `rgba(${accentRgb}, 0.28)`;
   ctx.lineWidth = GUIDE_LINE_WIDTH;
@@ -219,7 +233,10 @@ function drawJoints(
   }
 }
 
-function syncCanvasSize(canvas: HTMLCanvasElement, video: HTMLVideoElement): { width: number; height: number } {
+function syncCanvasSize(
+  canvas: HTMLCanvasElement,
+  video: HTMLVideoElement,
+): { width: number; height: number } {
   const width = video.videoWidth || canvas.clientWidth || FALLBACK_WIDTH;
   const height = video.videoHeight || canvas.clientHeight || FALLBACK_HEIGHT;
   if (canvas.width !== width || canvas.height !== height) {

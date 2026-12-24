@@ -14,9 +14,9 @@ import {
 } from "@masar/domain";
 import { cookies, headers } from "next/headers";
 import { getDb } from "../db";
-import { getEnv } from "../env";
 import { clientIp, UNKNOWN_CLIENT_IP } from "../http/client-ip";
 import { logger } from "../logger";
+import { clubOrigin } from "../public-origin";
 
 const MS_PER_SECOND = 1000;
 const MAX_USER_AGENT = 512;
@@ -86,7 +86,11 @@ export function adIdentifiersFor(ads: boolean, read: Read, requestHeaders: Heade
  * لا تُحفظ إلا بموافقة فئتها لحظة الطلب: `_ga` للتحليلات، والبقية والعنوان والوكيل للإعلانات. فشل الختم
  * يُسجَّل ولا يُسقط الطلب: بلا سطر لا يُرسل للطلب أي تحويل (الاتجاه الآمن).
  */
-export async function stampOrderTracking(orderId: string, pagePath: string): Promise<void> {
+export async function stampOrderTracking(
+  orderId: string,
+  pagePath: string,
+  origin?: string,
+): Promise<void> {
   try {
     const [jar, requestHeaders] = await Promise.all([cookies(), headers()]);
     const read: Read = (name) => jar.get(name)?.value;
@@ -99,7 +103,7 @@ export async function stampOrderTracking(orderId: string, pagePath: string): Pro
       lastTouch: touchFor(attribution?.last, consent.ads),
       gaClientId: consent.analytics ? gaClientId(read("_ga")) : null,
       ...adIdentifiersFor(consent.ads, read, requestHeaders),
-      pageUrl: new URL(pagePath, getEnv().SITE_URL).toString(),
+      pageUrl: `${origin ?? clubOrigin()}${pagePath}`,
       now: new Date(),
     });
   } catch (error) {

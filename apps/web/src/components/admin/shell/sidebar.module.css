@@ -224,16 +224,29 @@
     display: block;
   }
 
-  /* التلميح يخرج من عرض الشريط: لا قص له (13 أيقونة تسعها الشاشة بلا تمرير) */
-  :global([data-collapsed]) .scroll {
-    overflow: visible;
-  }
-
   :global([data-collapsed]) .brand,
   :global([data-collapsed]) .navLink,
   :global([data-collapsed]) .footButton {
     justify-content: center;
     padding-inline: 0;
+  }
+
+  /*
+   * الأقسام أطول من الشاشة فتُمرَّر، ومنطقة التمرير تقص ما يخرج عنها. لذلك تتسع جهة النهاية بمقدار
+   * ‎--tip-room‎ (ويعيدها الهامش السالب) فيبقى التلميح absolute يتبع رابطه مع التمرير. المساحة
+   * الزائدة لا تلتقط المؤشر، فالمحتوى تحتها يبقى قابلًا للنقر، وشريط التمرير مخفي كي لا يطفو فوقه.
+   */
+  :global([data-collapsed]) .scroll {
+    --tip-room: 14rem;
+
+    margin-inline-end: calc(-1 * var(--tip-room));
+    padding-inline-end: calc(var(--a-3) + var(--tip-room));
+    pointer-events: none;
+    scrollbar-width: none;
+  }
+
+  :global([data-collapsed]) .item {
+    pointer-events: auto;
   }
 
   :global([data-collapsed]) .navText {

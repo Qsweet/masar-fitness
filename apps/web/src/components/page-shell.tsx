@@ -7,6 +7,7 @@ import { hasVisibleBlog } from "@/server/blog";
 import { cartCount } from "@/server/cart/codec";
 import { readCart } from "@/server/cart/cookie";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
+import { onlineLinkVisible } from "@/server/online/config";
 import { pageTracking } from "@/server/tracking/page-tracking";
 import type { CartLinkView } from "./cart/cart-link";
 import { CART_PATH, ROUTES } from "@/config/routes";
@@ -133,10 +134,9 @@ export async function PageShell({
   };
   const showTabs = mobileAction !== null;
   const phoneBar = phoneBarOf(hasPlans, mobileAction);
-  const joinHref = hasPlans ? "#plans" : localizedPath(locale, ROUTES.memberships);
   // رابط المدونة لا يظهر ما دامت بلا مقال ظاهر بلغة الزائر (لا صفحة فارغة ولا رابط إلى 404)
   const showBlog = await hasVisibleBlog(locale);
-  const cart = await cartLink(locale);
+  const showOnline = onlineLinkVisible();
   return (
     <>
       <Announcement {...content} />
@@ -144,9 +144,10 @@ export async function PageShell({
         locale={locale}
         path={path}
         alternatePath={alternatePath}
-        joinHref={joinHref}
+        joinHref={hasPlans ? "#plans" : localizedPath(locale, ROUTES.memberships)}
         showBlog={showBlog}
-        cart={cart}
+        showOnline={showOnline}
+        cart={await cartLink(locale)}
         dictionary={dictionary}
       />
       <main id={MAIN_CONTENT_ID}>{children}</main>
@@ -165,6 +166,7 @@ export async function PageShell({
           locale={locale}
           path={path}
           showBlog={showBlog}
+          showOnline={showOnline}
           whatsappHref={chat.href}
           dictionary={dictionary}
         />

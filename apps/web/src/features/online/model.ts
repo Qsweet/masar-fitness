@@ -1,3 +1,4 @@
+import type { FemaleStage } from "@masar/domain";
 import { z } from "zod";
 import { surveyText } from "@/i18n/dictionaries/online-ar";
 import { foodIdentity, OTHER_FOOD_OPTION, type FoodOption } from "./food-catalog";
@@ -155,8 +156,42 @@ export function parseAnswer(
   return parseListedAnswer(key, values);
 }
 
-export function completedSurvey(answers: Answers): boolean {
-  return questions.every((key) => Object.hasOwn(answers, key));
+/** أسئلة السلامة: خياراتها ثابتة، وإجابة خارجها كأنها غير موجودة فيُعاد السؤال. */
+const SCREENING_QUESTIONS: ReadonlySet<QuestionKey> = new Set(["safety", "sex", "pregnancy"]);
+
+export function hasAnswer(key: QuestionKey, answers: Answers): boolean {
+  const answer = answers[key];
+  if (answer === undefined || !SCREENING_QUESTIONS.has(key)) return answer !== undefined;
+  const options: readonly string[] = surveyText[key][1];
+  return typeof answer === "string" && options.includes(answer);
+}
+
+/**
+ * سؤال الحمل لمن أجابت أنها أنثى. ويظهر أيضًا لمن له إجابة حمل أو مرحلة محفوظة أيًّا كان الجنس،
+ * وإلا أغلقتا البوابة بلا سؤال يستطيع تعديله.
+ */
+export function asksQuestion(
+  key: QuestionKey,
+  answers: Answers,
+  femaleStage: FemaleStage | undefined,
+): boolean {
+  return (
+    key !== "pregnancy" ||
+    answers.sex === "female" ||
+    answers.pregnancy !== undefined ||
+    (femaleStage ?? "standard") !== "standard"
+  );
+}
+
+export function completedSurvey(answers: Answers, femaleStage: FemaleStage | undefined): boolean {
+  return questions.every(
+    (key) => !asksQuestion(key, answers, femaleStage) || hasAnswer(key, answers),
+  );
+}
+
+/** ما تحتاجه الوجبات من الاستبيان. أسئلة السلامة البدنية تحكمها البوابة لا هذه الدالة. */
+function mealSurveyCompleted(answers: Answers): boolean {
+  return questions.every((key) => SCREENING_QUESTIONS.has(key) || hasAnswer(key, answers));
 }
 
 export function foodNeedsReview(answers: Answers): boolean {
@@ -167,10 +202,6 @@ export function foodNeedsReview(answers: Answers): boolean {
     answers.intolerance !== "لا" ||
     avoided.some((food) => foodIdentity(food) === unknown)
   );
-}
-
-export function trainingNeedsReview(answers: Answers): boolean {
-  return answers.safety === "نعم";
 }
 
 type Meal = Program["meals"][number];
@@ -201,7 +232,7 @@ export function chooseMeals(
   answers: Answers,
   alternate: boolean,
 ): MealChoice[] {
-  if (!completedSurvey(answers) || foodNeedsReview(answers)) return [];
+  if (!mealSurveyCompleted(answers) || foodNeedsReview(answers)) return [];
   const avoid = new Set(Array.isArray(answers.avoid) ? answers.avoid.map(foodIdentity) : []);
   const favorites = new Set(Array.isArray(answers.foods) ? answers.foods.map(foodIdentity) : []);
   const cookMinutes = Number(answers.cooking);

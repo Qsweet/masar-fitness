@@ -1,9 +1,13 @@
 [Unit]
-Description=Run Masar overdue order expiry every 5 minutes
+Description=Run Masar overdue order expiry every 5 minutes (proposed interval, owner to confirm)
 
 [Timer]
-OnBootSec=3min
-OnUnitActiveSec=5min
+# فترة مقترحة تنتظر المالك (من الوحدة السابقة، بلا مصدر آخر). تتزامن أحيانًا مع المطابقة (الدقائق
+# الزوجية 6 و16 …)، ولا ضرر: للمطابقة قفلها الاستشاري، والإنهاء يتخطى المقفول (SKIP LOCKED)
+OnCalendar=*:1/5
+AccuracySec=5s
+RandomizedDelaySec=20s
+Persistent=true
 
 [Install]
 WantedBy=timers.target

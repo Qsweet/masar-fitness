@@ -1,9 +1,25 @@
 import "server-only";
-import { maskSaudiMobile, parseSaudiMobile } from "@masar/domain";
+import {
+  MEMBERSHIP_RECORD_SELECT,
+  toMembershipRecord,
+  toMembershipRecords,
+  type MembershipRecordRow,
+} from "@masar/db";
+import {
+  addDays,
+  currentMembership,
+  daysBetween,
+  formatPlainDate,
+  maskSaudiMobile,
+  membershipStanding,
+  membershipStandings,
+  parseSaudiMobile,
+  plainDateInZone,
+  type PlainDate,
+} from "@masar/domain";
 import type { Locale } from "@/i18n/locales";
 import { getDb } from "@/server/db";
 
-const MS_PER_DAY = 86_400_000;
 const HALALA_PER_SAR = 100;
 const VISIBLE_PHONE_DIGITS = 4;
 const MAX_ORDERS = 5;
@@ -19,8 +35,11 @@ export interface MemberMembershipSnapshot {
   readonly planName: string;
   readonly status: string;
   readonly startsOn: string;
-  readonly endsOn: string;
+  /** آخر يوم داخل في الاشتراك: `ends_on` حدّ غير مشمول (القرار 36)، فلا يُعرض للعميل كما هو. */
+  readonly lastDay: string;
   readonly daysRemaining: number;
+  /** له اشتراك مدفوع لم يبدأ بعد (أول زيارة أو مراجعة أو دور). */
+  readonly hasPending: boolean;
 }
 
 export interface MemberWalletEntryRow {
@@ -47,19 +66,41 @@ export interface MemberSnapshot {
   readonly wallet: MemberWalletSnapshot;
 }
 
-function formatIsoDate(date: Date | null): string {
-  if (date === null) {
-    return "—";
-  }
+function formatIsoDate(date: Date): string {
   return date.toISOString().slice(0, "YYYY-MM-DD".length);
 }
 
-function remainingDays(endsOn: Date | null, now: Date): number {
-  if (endsOn === null) {
-    return 0;
+/** اشتراك واحد يُعرض: اشتراك اليوم، وإلا أحدث اشتراك (منتهٍ أو ملغى). `rows` من الأحدث. */
+function shownMembership<T extends MembershipRecordRow>(
+  rows: readonly T[],
+  timeZone: string,
+  today: PlainDate,
+) {
+  const records = toMembershipRecords(rows, timeZone);
+  const current = currentMembership(records, today);
+  const row = rows.find((item) => item.id === current?.record.id) ?? rows[0];
+  if (row === undefined) {
+    return undefined;
   }
-  const diff = Math.ceil((endsOn.getTime() - now.getTime()) / MS_PER_DAY);
-  return Math.max(0, diff);
+  const standing =
+    current?.standing ?? membershipStanding(toMembershipRecord(row, timeZone), records, today);
+  const hasPending = membershipStandings(records, today).some(
+    (entry) => entry.standing.status === "scheduled",
+  );
+  return { row, standing, hasPending };
+}
+
+function formatDay(date: PlainDate | null): string {
+  return date === null ? "—" : formatPlainDate(date);
+}
+
+function lastIncludedDay(endsOn: PlainDate | null): PlainDate | null {
+  return endsOn === null ? null : addDays(endsOn, -1);
+}
+
+/** أيام تقويمية بتوقيت النادي حتى نهاية المدة (حدّ غير مشمول). */
+function remainingDays(endsOn: PlainDate | null, today: PlainDate): number {
+  return endsOn === null ? 0 : Math.max(0, daysBetween(today, endsOn));
 }
 
 function formatSarMinor(amountMinor: number, locale: Locale): string {
@@ -106,12 +147,13 @@ function buildWalletSnapshot(
 }
 
 /**
- * يقرأ بيانات المشترك الحقيقية من PostgreSQL (الاسم من آخر طلب، العضوية النشطة، سجل الطلبات، والمحفظة)
+ * يقرأ بيانات المشترك الحقيقية من PostgreSQL (الاسم من آخر طلب، اشتراك اليوم بحالته الفعلية، سجل الطلبات، والمحفظة)
  * مع إخفاء رقم الجوال عبر maskSaudiMobile قبل إرجاعه للواجهة.
  */
 export async function loadMemberSnapshot(
   rawPhone: string,
   locale: Locale,
+  now: Date = new Date(),
 ): Promise<MemberSnapshot | null> {
   const parsed = parseSaudiMobile(rawPhone);
   if (!parsed.ok) {
@@ -120,7 +162,11 @@ export async function loadMemberSnapshot(
   const customer = await getDb().customer.findFirst({
     where: { phoneE164: parsed.value },
     include: {
-      memberships: { orderBy: { createdAt: "desc" }, take: 1, include: { orderItem: true } },
+      club: { select: { timezone: true } },
+      memberships: {
+        orderBy: { createdAt: "desc" },
+        include: { orderItem: true, paidOrder: MEMBERSHIP_RECORD_SELECT.paidOrder },
+      },
       orders: { orderBy: { createdAt: "desc" }, take: MAX_ORDERS },
       walletAccount: { include: { entries: { orderBy: { createdAt: "desc" }, take: MAX_ORDERS } } },
     },
@@ -128,23 +174,21 @@ export async function loadMemberSnapshot(
   if (customer === null) {
     return null;
   }
-  const now = new Date();
-  const latestMembership = customer.memberships[0];
+  const today = plainDateInZone(now, customer.club.timezone);
+  const shown = shownMembership(customer.memberships, customer.club.timezone, today);
   return {
     customerName: customer.orders[0]?.customerName ?? "",
     maskedPhone: maskSaudiMobile(customer.phoneE164, VISIBLE_PHONE_DIGITS),
     membership:
-      latestMembership === undefined
+      shown === undefined
         ? null
         : {
-            planName:
-              locale === "ar"
-                ? latestMembership.orderItem.nameAr
-                : latestMembership.orderItem.nameEn,
-            status: latestMembership.status,
-            startsOn: formatIsoDate(latestMembership.startsOn),
-            endsOn: formatIsoDate(latestMembership.endsOn),
-            daysRemaining: remainingDays(latestMembership.endsOn, now),
+            planName: locale === "ar" ? shown.row.orderItem.nameAr : shown.row.orderItem.nameEn,
+            status: shown.standing.status,
+            startsOn: formatDay(shown.standing.startsOn),
+            lastDay: formatDay(lastIncludedDay(shown.standing.endsOn)),
+            daysRemaining: remainingDays(shown.standing.endsOn, today),
+            hasPending: shown.hasPending,
           },
     orders: customer.orders.map((order) => ({
       reference: order.reference,

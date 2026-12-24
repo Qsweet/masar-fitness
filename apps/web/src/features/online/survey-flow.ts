@@ -1,6 +1,7 @@
+import type { FemaleStage } from "@masar/domain";
 import { surveyText } from "@/i18n/dictionaries/online-ar";
 import type { surveyFlowCopy } from "@/i18n/dictionaries/survey-flow-ar";
-import type { Answers, QuestionKey } from "./model";
+import { asksQuestion, hasAnswer, type Answers, type QuestionKey } from "./model";
 
 type StageId = keyof typeof surveyFlowCopy.stageCopy;
 
@@ -17,7 +18,7 @@ export const surveyStages: readonly SurveyStageConfig[] = [
   { id: "exclude", fields: ["avoid"] },
   { id: "food-safety", fields: ["allergy", "intolerance"] },
   { id: "training", fields: ["training", "days"] },
-  { id: "finish", fields: ["equipment", "experience", "safety"] },
+  { id: "finish", fields: ["equipment", "experience", "safety", "sex", "pregnancy"] },
 ];
 
 export type SurveyStage = (typeof surveyStages)[number];
@@ -26,12 +27,19 @@ const BASE = "/online/survey";
 const LEGACY_INDEX = /^\d{1,2}$/u;
 const questionOrder = Object.keys(surveyText) as QuestionKey[];
 
-export function stageComplete(stage: SurveyStage, answers: Answers) {
-  return stage.fields.every((question) => answers[question] !== undefined);
+type Stage = FemaleStage | undefined;
+
+/** أسئلة المرحلة التي تخص هذا المشترك. */
+export function stageFields(stage: SurveyStage, answers: Answers, femaleStage: Stage) {
+  return stage.fields.filter((question) => asksQuestion(question, answers, femaleStage));
 }
 
-export function resumeSurveyStage(answers: Answers) {
-  return surveyStages.find((stage) => !stageComplete(stage, answers));
+export function stageComplete(stage: SurveyStage, answers: Answers, femaleStage: Stage) {
+  return stageFields(stage, answers, femaleStage).every((question) => hasAnswer(question, answers));
+}
+
+export function resumeSurveyStage(answers: Answers, femaleStage: Stage) {
+  return surveyStages.find((stage) => !stageComplete(stage, answers, femaleStage));
 }
 
 export function resolveSurveyStage(segment: string) {
@@ -44,8 +52,8 @@ export function resolveSurveyStage(segment: string) {
   return surveyStages.find(({ id }) => id === segment);
 }
 
-export function stageAllowed(stage: SurveyStage, answers: Answers) {
-  const resume = resumeSurveyStage(answers);
+export function stageAllowed(stage: SurveyStage, answers: Answers, femaleStage: Stage) {
+  const resume = resumeSurveyStage(answers, femaleStage);
   return resume === undefined || surveyStages.indexOf(stage) <= surveyStages.indexOf(resume);
 }
 

@@ -36,12 +36,12 @@ const PREVIEW_ADMIN_SPEC = /[\\/]preview-admin(?:-[a-z]+)?\.spec\.ts$/;
  */
 const PUBLIC_TEXT_SPEC = /[\\/]public-text\.spec\.ts$/;
 /**
- * محدِّد الاشتراك (القرار 79): بعد نص الموقع وقبل كل مشروع ينشر باقات أندية اختبار، فيرى الموقع
+ * شبكة الاشتراكات (القرار 137؛ الترتيب من القرار 79): بعد نص الموقع وقبل كل مشروع ينشر باقات أندية اختبار، فيرى الموقع
  * باقات النادي التجريبية وحدها (يؤرشف بقايا تشغيلات سابقة في أوله).
  */
 const PLAN_PICKER_SPEC = /[\\/]plan-picker(?:-load)?\.spec\.ts$/;
 const PLAN_PICKER = ["plan-picker-390", "plan-picker-1440"];
-/** زر بطاقة المحدِّد على خادم الشراء المفتوح: معزول قبل أي مشروع ينشر باقات (القرار 85). */
+/** زر شراء بطاقة الشبكة على خادم الشراء المفتوح: معزول قبل أي مشروع ينشر باقات (القرار 85). */
 const PLAN_PICKER_CHECKOUT_SPEC = /[\\/]plan-picker-checkout\.spec\.ts$/;
 const BEFORE_QUALITY = ["public-text", ...PLAN_PICKER, "plan-picker-checkout"];
 /**

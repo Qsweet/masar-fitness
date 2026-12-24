@@ -93,7 +93,9 @@ function extractPosSignal(samples: readonly RgbSample[]): number[] {
   }
   const alpha = stdDev(s1, mean(s1)) / Math.max(EPS, stdDev(s2, mean(s2)));
   const raw = s1.map((v, i) => v + alpha * (s2[i] ?? 0));
-  return raw.map((_, i) => mean(raw.slice(Math.max(0, i - 1), Math.min(raw.length, i + WINDOW_SMOOTH - 1))));
+  return raw.map((_, i) =>
+    mean(raw.slice(Math.max(0, i - 1), Math.min(raw.length, i + WINDOW_SMOOTH - 1))),
+  );
 }
 
 function estimateSpectralBpm(
@@ -166,12 +168,19 @@ function estimateRmssdMs(signal: readonly number[], samples: readonly RgbSample[
   return Math.round(Math.min(MAX_RMSSD, Math.max(MIN_RMSSD, raw)));
 }
 
-export function validateRoiLighting(sample: RgbSample, prev: RgbSample | null): { ok: boolean; reasonAr: string } {
+export function validateRoiLighting(
+  sample: RgbSample,
+  prev: RgbSample | null,
+): { ok: boolean; reasonAr: string } {
   const luma = (sample.r + sample.g + sample.b) / RGB_CHANNELS;
-  if (luma < MIN_BRIGHTNESS) return { ok: false, reasonAr: "الإضاءة خافتة جداً — قرّب وجهك من مصدر ضوء أمامي" };
-  if (luma > MAX_BRIGHTNESS) return { ok: false, reasonAr: "الإضاءة قوية جداً على الوجه — عدّل زاوية الضوء" };
-  const looksLikeSkin = sample.r > sample.g && sample.r > sample.b && sample.r - sample.b >= MIN_SKIN_RB_DIFF;
-  if (!looksLikeSkin) return { ok: false, reasonAr: "ضع جبهتك داخل الإطار الذهبي أمام الكاميرا بوضوح" };
+  if (luma < MIN_BRIGHTNESS)
+    return { ok: false, reasonAr: "الإضاءة خافتة جداً — قرّب وجهك من مصدر ضوء أمامي" };
+  if (luma > MAX_BRIGHTNESS)
+    return { ok: false, reasonAr: "الإضاءة قوية جداً على الوجه — عدّل زاوية الضوء" };
+  const looksLikeSkin =
+    sample.r > sample.g && sample.r > sample.b && sample.r - sample.b >= MIN_SKIN_RB_DIFF;
+  if (!looksLikeSkin)
+    return { ok: false, reasonAr: "ضع جبهتك داخل الإطار الذهبي أمام الكاميرا بوضوح" };
   if (prev !== null && Math.abs(sample.g - prev.g) > MAX_MOTION_JUMP) {
     return { ok: false, reasonAr: "اثبت رأسك بهدوء بدون حركة أثناء القياس" };
   }
@@ -221,20 +230,23 @@ function describeReadinessBand(readinessScore: number): {
     return {
       band: "prime",
       bandLabelAr: "جاهزية عالية للأداء القوي",
-      recommendationAr: "جهازك العصبي مستشفٍ بقوة اليوم — انطلق بأعلى تركيز ويمكنك تطبيق التدرّج في الأحمال.",
+      recommendationAr:
+        "جهازك العصبي مستشفٍ بقوة اليوم — انطلق بأعلى تركيز ويمكنك تطبيق التدرّج في الأحمال.",
     };
   }
   if (readinessScore >= MODERATE_SCORE) {
     return {
       band: "moderate",
       bandLabelAr: "جاهزية متوازنة لتمرين اليوم",
-      recommendationAr: "استشفاء جيد — التزم بجولاتك المقررة بإيقاع 3-1-1 وراحة 60–90 ثانية بين الجولات.",
+      recommendationAr:
+        "استشفاء جيد — التزم بجولاتك المقررة بإيقاع 3-1-1 وراحة 60–90 ثانية بين الجولات.",
     };
   }
   return {
     band: "recover",
     bandLabelAr: "يُفضّل شدة خفيفة واستشفاء",
-    recommendationAr: "مؤشر الإجهاد مرتفع قليلاً — ركّز اليوم على التقنية والمرونة وتقليل الشدة 20% مع نوم مبكر.",
+    recommendationAr:
+      "مؤشر الإجهاد مرتفع قليلاً — ركّز اليوم على التقنية والمرونة وتقليل الشدة 20% مع نوم مبكر.",
   };
 }
 
@@ -247,8 +259,14 @@ export function finalizeRppgReadiness(samples: readonly RgbSample[]): RppgFinalR
   const rmssdMs = estimateRmssdMs(signal, samples);
   if (rmssdMs === null) return null;
 
-  const hrvScore = Math.max(0, Math.min(HUNDRED, ((rmssdMs - RMSSD_LOW) / (RMSSD_HIGH - RMSSD_LOW)) * HUNDRED));
-  const bpmScore = Math.max(0, Math.min(HUNDRED, ((BPM_REST_HIGH - bpm) / (BPM_REST_HIGH - BPM_REST_IDEAL)) * HUNDRED));
+  const hrvScore = Math.max(
+    0,
+    Math.min(HUNDRED, ((rmssdMs - RMSSD_LOW) / (RMSSD_HIGH - RMSSD_LOW)) * HUNDRED),
+  );
+  const bpmScore = Math.max(
+    0,
+    Math.min(HUNDRED, ((BPM_REST_HIGH - bpm) / (BPM_REST_HIGH - BPM_REST_IDEAL)) * HUNDRED),
+  );
   const readinessScore = Math.round(hrvScore * HRV_WEIGHT + bpmScore * BPM_WEIGHT);
   const desc = describeReadinessBand(readinessScore);
 

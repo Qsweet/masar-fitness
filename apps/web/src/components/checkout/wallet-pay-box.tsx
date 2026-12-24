@@ -22,12 +22,7 @@ interface WalletPayBoxProps {
 }
 
 /** صندوق السداد المباشر من محفظة مسار الأبطال داخل صفحة إتمام الطلب (`/checkout/orders/[token]`). */
-export function WalletPayBox({
-  token,
-  locale,
-  balanceMinor,
-  orderTotalMinor,
-}: WalletPayBoxProps) {
+export function WalletPayBox({ token, locale, balanceMinor, orderTotalMinor }: WalletPayBoxProps) {
   const router = useRouter();
   const isArabic = locale === "ar";
   const [message, setMessage] = useState<string | null>(null);
@@ -56,7 +51,12 @@ export function WalletPayBox({
           : `Available wallet balance: ${formatSar(balanceMinor, false)}`}
       </p>
       {canCover ? (
-        <button type="button" disabled={pending} className={buttonClass("primary", true)} onClick={handlePay}>
+        <button
+          type="button"
+          disabled={pending}
+          className={buttonClass("primary", true)}
+          onClick={handlePay}
+        >
           {pending
             ? isArabic
               ? "جارٍ السداد من المحفظة..."
@@ -72,7 +72,11 @@ export function WalletPayBox({
             : `You need ${formatSar(orderTotalMinor - balanceMinor, false)} more for full wallet settlement — top up in My Account or pay by card below.`}
         </p>
       )}
-      {message === null ? null : <p role="status" style={{ fontSize: "0.88rem", marginTop: "0.5rem" }}>{message}</p>}
+      {message === null ? null : (
+        <p role="status" style={{ fontSize: "0.88rem", marginTop: "0.5rem" }}>
+          {message}
+        </p>
+      )}
     </section>
   );
 }

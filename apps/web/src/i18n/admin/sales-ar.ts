@@ -1,4 +1,5 @@
 import { errorPageAr } from "./error-ar";
+import { messagesAr } from "./messages-ar";
 import { salesOrderActionsAr } from "./sales-actions-ar";
 import { salesCustomersAr } from "./sales-customers-ar";
 import {
@@ -49,6 +50,7 @@ export const salesAr = {
   },
   errorPage: errorPageAr,
   statuses: salesStatusesAr,
+  messages: messagesAr,
   orders: { ...salesOrdersAr, ...salesOrderActionsAr },
   customers: salesCustomersAr,
   plans: salesPlansAr,
@@ -118,6 +120,8 @@ export const salesAuditActionsAr = {
   payment_verified: "سُجّل الدفع",
   payment_rejected: "رُفضت دفعة",
   membership_created: "أُنشئ الاشتراك",
+  membership_activated: "فُعّل الاشتراك المجدول",
+  membership_closed_by_renewal: "أُغلق الاشتراك لأن تجديدًا حل محله",
   assessment_requested: "طُلب تقييم",
   payment_attempt_created: "بدأت محاولة دفع",
   payment_attempt_session_opened: "فُتحت جلسة الدفع",
@@ -131,11 +135,20 @@ export const salesAuditActionsAr = {
   payment_attempt_settled: "سُوّيت محاولة الدفع",
   manual_payment_recorded: "سُجّل دفع يدوي",
   phone_revealed: "كُشف جوال عميل",
+  customer_sign_in_unlocked: "فُكّ قفل دخول عميل",
   ...catalogAuditActionsAr,
   ...showcaseAuditActionsAr,
 } as const;
 
 /** تسميات مفاتيح `data` في أسطر تدقيق البيع. */
+/** لماذا أُنشئ الاشتراك مجدولًا (`membership_created`)؛ `renewal_rule_undecided` في السجل قبل القرار 143. */
+export const membershipReasonsAr = {
+  awaiting_first_visit: "ينتظر تسجيل أول زيارة",
+  previous_frozen: "الاشتراك السابق مجمَّد",
+  payment_reversal_open: "دفعة عكسها المزوّد ولم تُراجَع",
+  renewal_rule_undecided: "كان للعميل اشتراك حي، قبل حسم قاعدة التجديد",
+} as const;
+
 export const salesAuditDetailsAr = {
   reference: "المرجع",
   orderReference: "مرجع الطلب",
@@ -149,6 +162,9 @@ export const salesAuditDetailsAr = {
   providerPaymentId: "معرّف الدفعة",
   startsOn: "يبدأ",
   endsOn: "ينتهي",
+  carriedDays: "أيام من السابق",
+  closedOn: "أُغلق في",
+  renewalId: "التجديد",
   ...catalogAuditDetailsAr,
   ...showcaseAuditDetailsAr,
 } as const;

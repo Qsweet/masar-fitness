@@ -6,10 +6,10 @@ export const checkoutEn: Dictionary["checkout"] = {
   backToPlan: "Back to the membership",
   intro: {
     title: "Complete your order",
-    lead: "Review the summary, then enter your name and mobile to reserve the order. No payment at this step.",
+    lead: "Review the summary, then enter your name, mobile and email to reserve the order. No payment at this step.",
     /** معاينة الشراء (CHECKOUT_PREVIEW) بدل السطر أعلاه. */
     previewLead:
-      "Preview for review: orders here are tests that aren't paid and don't reach the club. Don't enter your real details; use a test name and a mobile like 0500000000.",
+      "Preview for review: orders here are tests that aren't paid and don't reach the club. Don't enter your real details; use a test name, a mobile like 0500000000 and an email like name@example.com.",
   },
   summary: {
     title: "Order summary",
@@ -40,6 +40,8 @@ export const checkoutEn: Dictionary["checkout"] = {
     name: "Name",
     mobile: "Mobile number",
     mobileHint: "Saudi mobile, e.g. 05XXXXXXXX",
+    email: "Email address",
+    emailHint: "e.g. name@example.com",
     total: "Total on confirmation",
     submit: "Confirm order",
     pending: "Confirming your order…",
@@ -90,11 +92,19 @@ export const checkoutEn: Dictionary["checkout"] = {
     previewNotice:
       "This is a test order on the preview version: it isn't paid and doesn't reach the club. To actually join, message us on WhatsApp.",
     startAgain: "Start a new order",
+    annualPerks: {
+      current:
+        "Your current membership is annual. Once you pay, the new membership starts on the payment day with your remaining days added, and the annual store perks stop that day.",
+      possible:
+        "If you have an active annual membership: once you pay, the new membership starts on the payment day with your remaining days added, and the annual store perks stop that day.",
+    },
   },
   errors: {
     "buyer.name_too_short": "Enter your name, at least two letters.",
     "buyer.name_too_long": "The name is longer than allowed. Shorten it.",
     "buyer.name_invalid": "Enter your name using letters.",
+    "buyer.email_required": "Enter your email address.",
+    "buyer.email_invalid": "Enter a valid email address, e.g. name@example.com.",
     "mobile.invalid_characters": "Use digits only for the mobile number, e.g. 05XXXXXXXX.",
     "mobile.not_saudi_mobile": "Enter a valid Saudi mobile number, e.g. 05XXXXXXXX.",
     "coupon.invalid_format": "Invalid coupon format: English letters and digits only.",

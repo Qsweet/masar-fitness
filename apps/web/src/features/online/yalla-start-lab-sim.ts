@@ -152,7 +152,9 @@ export const DEFAULT_DAYS = DAYS_FOUR;
 const BASE_STRENGTH_SCORE = 100;
 const BASE_RECOVERY_SCORE = 62;
 
-export function getGoalsForGender(gender: OnlineGender): Readonly<Record<OnlineGoalId, SimGoalView>> {
+export function getGoalsForGender(
+  gender: OnlineGender,
+): Readonly<Record<OnlineGoalId, SimGoalView>> {
   return gender === "female" ? FEMALE_GOALS : MALE_GOALS;
 }
 
@@ -238,6 +240,32 @@ function resolveHeadline(
   };
 }
 
+function buildCheckpoints(
+  input: SimInput,
+  expectedDeltaKg: number,
+  prenatal: boolean,
+  feels: readonly string[],
+  downward: boolean,
+): readonly SimCheckpoint[] {
+  return STAGE_SPECS.map((spec) => {
+    const { metricText, deltaText } = formatMetric(input, spec, expectedDeltaKg, prenatal);
+    return {
+      index: spec.index,
+      day: spec.day,
+      shortLabel: spec.shortLabel,
+      stageTitle: spec.stageTitle,
+      metricText,
+      deltaText,
+      realFeel: feels[spec.index] ?? "",
+      energyPct: spec.energyPct,
+      recoveryPct: spec.recoveryPct,
+      musclePct: spec.musclePct,
+      x: spec.x,
+      y: downward ? spec.downY : spec.upY,
+    };
+  });
+}
+
 export function computeSimProjection(input: SimInput): SimProjection {
   const nutrition = computeAdaptiveNutrition({
     gender: input.gender,
@@ -254,26 +282,15 @@ export function computeSimProjection(input: SimInput): SimProjection {
     : (input.gender === "female" ? FEMALE_FEELS : MALE_FEELS)[input.goalId];
   const downward = !prenatal && input.goalId === "fat_loss";
 
-  const checkpoints: readonly SimCheckpoint[] = STAGE_SPECS.map((spec) => {
-    const { metricText, deltaText } = formatMetric(input, spec, nutrition.expectedDeltaKg, prenatal);
-    return {
-      index: spec.index,
-      day: spec.day,
-      shortLabel: spec.shortLabel,
-      stageTitle: spec.stageTitle,
-      metricText,
-      deltaText,
-      realFeel: feels[spec.index] ?? "",
-      energyPct: spec.energyPct,
-      recoveryPct: spec.recoveryPct,
-      musclePct: spec.musclePct,
-      x: spec.x,
-      y: downward ? spec.downY : spec.upY,
-    };
-  });
+  const checkpoints = buildCheckpoints(input, nutrition.expectedDeltaKg, prenatal, feels, downward);
 
   const endMetric = checkpoints[checkpoints.length - 1]?.metricText ?? "";
-  const { headline, badge } = resolveHeadline(input, nutrition.expectedDeltaKg, endMetric, prenatal);
+  const { headline, badge } = resolveHeadline(
+    input,
+    nutrition.expectedDeltaKg,
+    endMetric,
+    prenatal,
+  );
   const pathD = downward
     ? "M 336 24 C 284 28, 258 34, 236 38 C 192 46, 166 52, 132 58 C 90 66, 58 71, 28 74"
     : "M 336 74 C 284 68, 258 62, 236 58 C 192 48, 166 43, 132 38 C 90 30, 58 25, 28 22";

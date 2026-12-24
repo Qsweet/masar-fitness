@@ -1,4 +1,5 @@
 import "server-only";
+import { effectiveDigitalExpiry, type DigitalFreezeFacts } from "@masar/domain";
 import { programSchema, type Program } from "@/features/online/model";
 import { getDb } from "@/server/db";
 import {
@@ -28,6 +29,8 @@ export interface AdminDigitalOfferRow {
   readonly termsVersion: string;
   readonly approvedAt: Date;
   readonly enrollmentsCount: number;
+  /** النسخة المعروضة للبيع الآن؛ السابقة تبقى لمن اشترى بها. */
+  readonly isCurrent: boolean;
   readonly program: Program;
 }
 
@@ -48,7 +51,9 @@ export interface AdminEnrollmentRow {
   readonly email: string;
   readonly programNameAr: string;
   readonly grantedAt: Date | null;
+  /** النهاية الفعلية الآن: تشمل ما انقضى من تجميد مفتوح. */
   readonly expiresAt: Date | null;
+  readonly freeze: DigitalFreezeFacts | null;
   readonly surveyCompleted: boolean;
   readonly completedSessions: number;
   readonly totalSessions: number;
@@ -77,6 +82,7 @@ export async function readAdminOnlineOverview(clubId: string): Promise<AdminOnli
 
 /** قائمة برامج وعروض يلا ستارت مع محتواها المنظَّم للتحرير الفوري. */
 export async function listAdminDigitalOffers(clubId: string): Promise<AdminDigitalOfferRow[]> {
+  const now = new Date();
   const rows = await getDb().digitalOffer.findMany({
     where: { version: { product: { clubId } } },
     include: {
@@ -96,6 +102,9 @@ export async function listAdminDigitalOffers(clubId: string): Promise<AdminDigit
     termsVersion: row.termsVersion,
     approvedAt: row.approvedAt,
     enrollmentsCount: row._count.enrollments,
+    isCurrent:
+      row.version.validFrom <= now &&
+      (row.version.validUntil === null || row.version.validUntil > now),
     program: programSchema.parse(row.content),
   }));
 }
@@ -157,6 +166,7 @@ export async function listAdminDigitalEnrollments(clubId: string): Promise<Admin
       email: true,
       grantedAt: true,
       expiresAt: true,
+      freeze: { select: { requestedDays: true, startedAt: true, endedAt: true } },
       surveyCompletedAt: true,
       offer: {
         select: {
@@ -174,6 +184,7 @@ export async function listAdminDigitalEnrollments(clubId: string): Promise<Admin
     orderBy: { termsAcceptedAt: "desc" },
     take: MAX_LIST_ROWS,
   });
+  const now = new Date();
   const sessionCounts = new Map<string, number>();
   return rows.map((row) => {
     let totalSessions = sessionCounts.get(row.versionId);
@@ -187,7 +198,8 @@ export async function listAdminDigitalEnrollments(clubId: string): Promise<Admin
       email: maskEmail(row.email),
       programNameAr: row.offer.version.product.nameAr,
       grantedAt: row.grantedAt,
-      expiresAt: row.expiresAt,
+      expiresAt: row.expiresAt && effectiveDigitalExpiry(row.expiresAt, row.freeze, now),
+      freeze: row.freeze,
       surveyCompleted: row.surveyCompletedAt !== null,
       completedSessions: row._count.activity,
       totalSessions,

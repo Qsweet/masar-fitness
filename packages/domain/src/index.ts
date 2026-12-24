@@ -98,10 +98,32 @@ export {
   type OnlineGoalId,
 } from "./online/profile";
 export {
+  resolveHealthClearance,
+  type HealthClearance,
+  type HealthScreeningFacts,
+  type ScreeningAnswer,
+} from "./online/health-screening";
+export {
+  canOpenDigitalProgram,
+  decideDigitalFreezeStart,
   DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES,
   isDigitalEnrollmentActive,
   type DigitalEnrollmentAccessFacts,
+  type DigitalFreezeStart,
 } from "./online/enrollment-state";
+export {
+  closeDigitalFreeze,
+  DIGITAL_FREEZE_DAYS,
+  digitalFreezeEndsAt,
+  digitalFreezeMs,
+  digitalFreezeState,
+  effectiveDigitalExpiry,
+  parseDigitalFreezeDays,
+  type ClosedDigitalFreeze,
+  type DigitalFreezeDays,
+  type DigitalFreezeFacts,
+  type DigitalFreezeState,
+} from "./online/enrollment-freeze";
 export {
   evaluateRppgBuffer,
   finalizeRppgReadiness,
@@ -117,6 +139,7 @@ export {
   type ConciergeMiss,
   type ConciergeRequest,
   type ConciergeResult,
+  type ConciergeScope,
 } from "./online/smart-concierge";
 export {
   analyzeBodyAssessment,
@@ -157,6 +180,7 @@ export {
 export * from "./backup";
 export * from "./overview";
 export * from "./tracking";
+export * from "./messaging/delivery";
 export * from "./showcase";
 export * from "./blog";
 export {
@@ -192,3 +216,11 @@ export {
   type PartnerCategory,
   type PerkOfferFacts,
 } from "./partners/perks";
+export {
+  isShortPartnerPin,
+  normalizePartnerPin,
+  parseNewPartnerPin,
+  PARTNER_PIN_MAX_LENGTH,
+  PARTNER_PIN_MIN_LENGTH,
+  PARTNER_SESSION_MAX_AGE_SECONDS,
+} from "./partners/portal-pin";

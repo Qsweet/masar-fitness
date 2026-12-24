@@ -13,75 +13,8 @@ import { cx } from "@/lib/cx";
 import type { LoggedSetSummary } from "@/server/online/twin";
 import { FormScanCockpit } from "./form-scan-cockpit";
 import { RestTimer, SetLogger } from "./workout-tools";
+import { MiniLegSvg, PhaseFigureSvg } from "./workout-player-figures";
 import styles from "./workout-player.module.css";
-
-function MiniLegSvg({ primary }: { readonly primary: boolean }) {
-  return (
-    <svg className={styles.miniAnatomy} viewBox="0 0 60 88" aria-hidden="true">
-      <rect className={styles.bodyBase} x="16" y="6" width="28" height="22" rx="8" />
-      <rect
-        className={primary ? styles.musclePrimary : styles.bodyBase}
-        x="14"
-        y="30"
-        width="13"
-        height="30"
-        rx="6"
-      />
-      <rect
-        className={primary ? styles.musclePrimary : styles.bodyBase}
-        x="33"
-        y="30"
-        width="13"
-        height="30"
-        rx="6"
-      />
-      <rect
-        className={primary ? styles.bodyBase : styles.muscleSecondary}
-        x="16"
-        y="62"
-        width="10"
-        height="22"
-        rx="5"
-      />
-      <rect
-        className={primary ? styles.bodyBase : styles.muscleSecondary}
-        x="34"
-        y="62"
-        width="10"
-        height="22"
-        rx="5"
-      />
-    </svg>
-  );
-}
-
-const HEAD_Y_SQUAT = 28;
-const HEAD_Y_STAND = 16;
-
-function PhaseFigureSvg({ pose }: { readonly pose: "stand" | "squat" | "rise" }) {
-  const isSquat = pose === "squat";
-  return (
-    <svg className={styles.phaseSvg} viewBox="0 0 80 100" aria-hidden="true">
-      <circle
-        className={styles.phaseStroke}
-        cx="40"
-        cy={isSquat ? HEAD_Y_SQUAT : HEAD_Y_STAND}
-        r="7"
-      />
-      {isSquat ? (
-        <>
-          <path className={styles.phaseStroke} d="M40 35 L32 58 L52 62 L46 88" />
-          <path className={styles.phaseStroke} d="M38 42 L62 42" />
-        </>
-      ) : (
-        <>
-          <path className={styles.phaseStroke} d="M40 23 L40 56 L34 88 M40 56 L46 88" />
-          <path className={styles.phaseStroke} d="M26 36 L54 36" />
-        </>
-      )}
-    </svg>
-  );
-}
 
 function SideHudStack({ bio }: { readonly bio: SessionBiomechanics }) {
   return (
@@ -212,8 +145,14 @@ function CorrectiveWarmupBanner({ priorityAr }: { readonly priorityAr: string })
   return (
     <div className={styles.smartCamBar} role="region" aria-label="إحماء تصحيحي مخصص">
       <div className={styles.smartCamCopy}>
-        <span className={styles.smartCamBadge}><Icon name="spark" /><span>إحماء تصحيحي مخصص لك (3 دقائق) · بناءً على تقييم قوامك</span></span>
-        <p className={styles.smartCamSub}>أولويتك المرصودة: <strong>{priorityAr}</strong> — ابدأ بجولتين تفعيل خفيفتين (10 تكرارات بتحكم بطيء) قبل الدخول للتمرين الأساسي.</p>
+        <span className={styles.smartCamBadge}>
+          <Icon name="spark" />
+          <span>إحماء تصحيحي مخصص لك (3 دقائق) · بناءً على تقييم قوامك</span>
+        </span>
+        <p className={styles.smartCamSub}>
+          أولويتك المرصودة: <strong>{priorityAr}</strong> — ابدأ بجولتين تفعيل خفيفتين (10 تكرارات
+          بتحكم بطيء) قبل الدخول للتمرين الأساسي.
+        </p>
       </div>
     </div>
   );
@@ -228,39 +167,78 @@ interface WorkoutPlayerProps {
   readonly gender?: OnlineGender | undefined;
   readonly femaleStage?: FemaleStage | undefined;
   readonly posturePriority?: string | undefined;
-  readonly customBio?: Pick<SessionBiomechanics, "primaryMuscles" | "secondaryMuscles" | "prescription" | "defaultRestSeconds" | "cues"> | undefined;
+  readonly customBio?:
+    | Pick<
+        SessionBiomechanics,
+        "primaryMuscles" | "secondaryMuscles" | "prescription" | "defaultRestSeconds" | "cues"
+      >
+    | undefined;
+}
+
+/** رأس مسرح التمرين، مستخرج ليبقى `WorkoutPlayer` ضمن حد طول الدالة. */
+function ArenaHeader({ title }: { readonly title: string }) {
+  return (
+    <header className={cx("mo-section-banner", styles.heroHeader)}>
+      <h1 className={styles.heroTitle}>{title}</h1>
+      <div className={styles.heroSubRow}>
+        <span className={styles.heroKicker}>تمرين اليوم</span>
+        <span className={styles.heroAccentLine} aria-hidden="true" />
+      </div>
+    </header>
+  );
 }
 
 export function WorkoutPlayer({
-  title, activityKey, loggedSets, blockTitles, imageUrl, customBio,
-  gender = "male", femaleStage = "standard", posturePriority,
+  title,
+  activityKey,
+  loggedSets,
+  blockTitles,
+  imageUrl,
+  customBio,
+  gender = "male",
+  femaleStage = "standard",
+  posturePriority,
 }: WorkoutPlayerProps) {
   const [activePhase, setActivePhase] = useState(2);
   const [restSignal, setRestSignal] = useState(0);
   const [smartCameraOn, setSmartCameraOn] = useState(false);
-  const [syncedReps, setSyncedReps] = useState<{ count: number; seq: number } | undefined>(undefined);
+  const [syncedReps, setSyncedReps] = useState<{ count: number; seq: number } | undefined>(
+    undefined,
+  );
   const baseBio = getSessionBiomechanics(activityKey);
   const bio: SessionBiomechanics = customBio === undefined ? baseBio : { ...baseBio, ...customBio };
 
   return (
     <section className={styles.arena} aria-label="مسرح تمرين اليوم التفاعلي">
-      <header className={cx("mo-section-banner", styles.heroHeader)}>
-        <h1 className={styles.heroTitle}>{title}</h1>
-        <div className={styles.heroSubRow}>
-          <span className={styles.heroKicker}>تمرين اليوم</span>
-          <span className={styles.heroAccentLine} aria-hidden="true" />
-        </div>
-      </header>
+      <ArenaHeader title={title} />
       {posturePriority && <CorrectiveWarmupBanner priorityAr={posturePriority} />}
-      <SmartCameraToggleBar enabled={smartCameraOn} onToggle={() => { setSmartCameraOn((v) => !v); }} />
+      <SmartCameraToggleBar
+        enabled={smartCameraOn}
+        onToggle={() => {
+          setSmartCameraOn((v) => !v);
+        }}
+      />
       {smartCameraOn && (
         <FormScanCockpit
-          gender={gender} femaleStage={femaleStage} compact
-          onApplyReps={(count) => { setSyncedReps((prev) => ({ count, seq: (prev?.seq ?? 0) + 1 })); setSmartCameraOn(false); }}
+          gender={gender}
+          femaleStage={femaleStage}
+          compact
+          onApplyReps={(count) => {
+            setSyncedReps((prev) => ({ count, seq: (prev?.seq ?? 0) + 1 }));
+            setSmartCameraOn(false);
+          }}
         />
       )}
       <div className={styles.toolsGrid}>
-        <SetLogger activityKey={activityKey} loggedSets={loggedSets} blockTitles={blockTitles ?? []} syncedReps={syncedReps} onSetSaved={() => { setRestSignal((n) => n + 1); }} />
+        <SetLogger
+          activityKey={activityKey}
+          loggedSets={loggedSets}
+          blockTitles={blockTitles ?? []}
+          syncedReps={syncedReps}
+          onSetSaved={() => {
+            setRestSignal((n) => n + 1);
+          }}
+        />
         <RestTimer defaultSeconds={bio.defaultRestSeconds} autoStartSignal={restSignal} />
       </div>
       <div className={styles.heroGrid}>

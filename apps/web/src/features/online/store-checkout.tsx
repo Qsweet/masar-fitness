@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { bnplAvailability } from "@masar/payments";
-import Link from "next/link";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import type { OnlinePresetQuery } from "@/server/online/gender";
 import { buyOnline } from "@/server/online/purchase-actions";
 import { CheckoutSubmitButton } from "./checkout-submit";
+import { ClubLink } from "./club-link";
 import { ACTIVITY_LABELS, AGE_LABELS, FEMALE_STAGE_LABELS } from "./online-display";
 import { getGoalsForGender } from "./yalla-start-lab-sim";
 
@@ -31,12 +31,47 @@ export function PresetRecap({ preset }: { readonly preset: OnlinePresetQuery }) 
   );
 }
 
+function BuyerConsents() {
+  return (
+    <>
+      <label className="mo-tick">
+        <input type="checkbox" name="adult" value="yes" required />
+        {t.age}
+      </label>
+      <label className="mo-tick">
+        <input type="checkbox" name="agreement" value="yes" required />
+        <span>
+          أوافق على{" "}
+          <ClubLink path="/terms" newTab>
+            الشروط والأحكام
+          </ClubLink>{" "}
+          و
+          <ClubLink path="/privacy" newTab>
+            سياسة الخصوصية
+          </ClubLink>{" "}
+          و
+          <ClubLink path="/returns" newTab>
+            سياسة الاسترجاع
+          </ClubLink>
+          .
+        </span>
+      </label>
+    </>
+  );
+}
+
 function BuyerFields() {
   return (
     <>
       <label>
         {t.name}
-        <input name="name" autoComplete="name" maxLength={120} placeholder="مثال: خالد العتيبي" required />
+        <input
+          name="name"
+          autoComplete="name"
+          maxLength={120}
+          placeholder="مثال: خالد العتيبي"
+          required
+        />
       </label>
       <label>
         {t.email}
@@ -68,22 +103,16 @@ function BuyerFields() {
         <summary>هل لديك كود خصم؟</summary>
         <label>
           أدخل كود الخصم
-          <input name="coupon" autoComplete="off" maxLength={32} placeholder="مثال: VIP" dir="ltr" />
+          <input
+            name="coupon"
+            autoComplete="off"
+            maxLength={32}
+            placeholder="مثال: VIP"
+            dir="ltr"
+          />
         </label>
       </details>
-      <label className="mo-tick">
-        <input type="checkbox" name="adult" value="yes" required />
-        {t.age}
-      </label>
-      <label className="mo-tick">
-        <input type="checkbox" name="agreement" value="yes" required />
-        <span>
-          أوافق على{" "}
-          <Link href="/ar/terms" target="_blank">الشروط والأحكام</Link>{" "}
-          و<Link href="/ar/privacy" target="_blank">سياسة الخصوصية</Link>{" "}
-          و<Link href="/ar/returns" target="_blank">سياسة الاسترجاع</Link>.
-        </span>
-      </label>
+      <BuyerConsents />
     </>
   );
 }
@@ -112,7 +141,9 @@ export function OfferCheckoutForm({
       <input type="hidden" name="amount" value={amountMinor} />
       <input type="hidden" name="gender" value={preset.gender} />
       <input type="hidden" name="goal" value={preset.goalId} />
-      {preset.weightKg !== undefined && <input type="hidden" name="weight" value={preset.weightKg} />}
+      {preset.weightKg !== undefined && (
+        <input type="hidden" name="weight" value={preset.weightKg} />
+      )}
       {preset.days !== undefined && <input type="hidden" name="days" value={preset.days} />}
       <input type="hidden" name="age" value={preset.ageBracket} />
       <input type="hidden" name="activity" value={preset.dailyActivity} />

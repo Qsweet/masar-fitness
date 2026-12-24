@@ -75,8 +75,9 @@
 }
 
 /* زر «احسب» بديل بلا JavaScript؛ معه يكفي اختيار الرقم فيختفي الزر */
+/* ‎button.submit‎: يغلب ‎display‎ صنف الزر العام أيًا كان ترتيب تحميل الملفين */
 @media (scripting: enabled) {
-  .submit {
+  button.submit {
     display: none;
   }
 }

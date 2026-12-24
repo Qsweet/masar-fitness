@@ -21,6 +21,8 @@ export interface PaymentAttemptRecord {
   readonly providerSessionId: string | null;
   readonly providerPaymentId: string | null;
   readonly providerStatus: string | null;
+  /** رابط صفحة الدفع حين لا يعيده المزوّد عند القراءة (التقسيط)، ليعود إليه العميل. لا يُسجَّل. */
+  readonly resumeUrl: string | null;
   readonly deadlineAt: Date;
   readonly settledAt: Date | null;
   readonly settlementResult: string | null;
@@ -52,6 +54,7 @@ export function toAttemptRecord(row: PaymentAttempt): PaymentAttemptRecord {
     providerSessionId: row.providerSessionId,
     providerPaymentId: row.providerPaymentId,
     providerStatus: row.providerStatus,
+    resumeUrl: row.resumeUrl,
     deadlineAt: row.deadlineAt,
     settledAt: row.settledAt,
     settlementResult: row.settlementResult,

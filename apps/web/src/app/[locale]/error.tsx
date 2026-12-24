@@ -6,8 +6,8 @@ import { MAIN_CONTENT_ID } from "@/components/main-content-id";
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
 import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { whatsappUrl } from "@/content/site/club-links";
-import { defaultDictionary } from "@/i18n/dictionaries";
 import { DEFAULT_LOCALE, isLocale, localizedPath } from "@/i18n/locales";
+import { systemAr, systemEn } from "@/i18n/system-copy";
 import { cx } from "@/lib/cx";
 import styles from "./error.module.css";
 
@@ -23,7 +23,7 @@ interface ErrorBoundaryProps {
 export default function LocaleError({ retry }: ErrorBoundaryProps) {
   const { locale: raw } = useParams<{ locale?: string }>();
   const locale = raw !== undefined && isLocale(raw) ? raw : DEFAULT_LOCALE;
-  const dictionary = defaultDictionary(locale);
+  const dictionary = locale === "en" ? systemEn : systemAr;
 
   return (
     <main id={MAIN_CONTENT_ID}>

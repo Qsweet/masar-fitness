@@ -20,17 +20,33 @@ function PayOrderForm({ view }: PaymentPanelProps) {
     <form action={payOrder} className={styles.actions}>
       <input type="hidden" name="token" value={view.token} />
       <input type="hidden" name="locale" value={view.locale} />
-      <button type="submit" name="method" value="moyasar" className={buttonClass("primary", true)} data-testid="pay-now">
+      <button
+        type="submit"
+        name="method"
+        value={view.payMethod}
+        className={buttonClass("primary", true)}
+        data-testid="pay-now"
+      >
         <Icon name="lock" />
         <span>{view.payLabel}</span>
         <Icon name="arrow" />
       </button>
-      {bnpl.tabby && (
+      {view.payMethod !== "moyasar" && (
+        <button
+          type="submit"
+          name="method"
+          value="moyasar"
+          className={buttonClass("outline", true)}
+        >
+          <span>{defaultDictionary(view.locale).onlinePayment.panel.payByCard}</span>
+        </button>
+      )}
+      {bnpl.tabby && view.payMethod !== "tabby" && (
         <button type="submit" name="method" value="tabby" className={buttonClass("outline", true)}>
           <span>{isAr ? "قسّطها على 4 دفعات عبر تابي (Tabby)" : "Split in 4 with Tabby"}</span>
         </button>
       )}
-      {bnpl.tamara && (
+      {bnpl.tamara && view.payMethod !== "tamara" && (
         <button type="submit" name="method" value="tamara" className={buttonClass("outline", true)}>
           <span>{isAr ? "قسّطها على 4 دفعات عبر تمارا (Tamara)" : "Split in 4 with Tamara"}</span>
         </button>

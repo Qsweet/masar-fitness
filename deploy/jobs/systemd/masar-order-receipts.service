@@ -1,0 +1,11 @@
+[Unit]
+Description=Masar payment receipt queue worker (order_receipts)
+Documentation=file:///opt/masar/docs/OPERATIONS_JOBS.md
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app pnpm --filter @masar/web receipts:dispatch
+# أسوأ دورة: 50 إيصالًا × مهلة 5 ثوانٍ، والباقي هامش لإقلاع العملية
+TimeoutStartSec=10min

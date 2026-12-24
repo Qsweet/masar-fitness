@@ -17,8 +17,12 @@
 }
 .mo[data-page] .ys-wordmark > span {
   font: bold 0.6rem Arial;
-  letter-spacing: 0.25em;
+  letter-spacing: 0;
   text-transform: uppercase;
+}
+/* سطر العلامة اللاتيني وحده (lang="en") يستعيد تباعد حروفه؛ لا تباعد على العربية (القرار 111) */
+.mo[data-page] .ys-wordmark > span:lang(en) {
+  letter-spacing: 0.25em;
 }
 .mo[data-page] .mo-primary {
   background: linear-gradient(135deg, #caff59, #9fea08);
@@ -129,7 +133,7 @@
     .ys-survey-header .ys-survey-eyebrow
   ) {
   color: #bdff46;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 .mo[data-page="workout"] .mo-workout-list {
   width: 100%;
@@ -152,7 +156,7 @@
   gap: 0.5rem;
 }
 .mo[data-page="plan"] .mo-section-banner .mo-secondary {
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 .mo[data-page="survey"] .ys-survey-header {
   text-align: start;
@@ -235,7 +239,7 @@
     font-size: 1.1rem;
   }
   .mo[data-page] .mo-nav .mo-link {
-    font-size: 0.8rem;
+    font-size: var(--text-small);
   }
   .mo[data-page] :is(.mo-section-banner, .ys-survey-header, .mo-heading) {
     background-image: linear-gradient(90deg, #151a1d80, #171c20 58%, #212629), var(--ys-photo);

@@ -39,10 +39,11 @@ async function resume(
     return verify;
   }
   const view = await deps.provider.fetchSession(attempt.providerSessionId);
-  if (!view.ok || view.value.redirectUrl === null || view.value.snapshot.state !== "open") {
+  if (!view.ok || view.value.snapshot.state !== "open") {
     return verify;
   }
-  return { kind: "redirect", attemptId: attempt.id, url: view.value.redirectUrl };
+  const url = view.value.redirectUrl ?? attempt.resumeUrl;
+  return url === null ? verify : { kind: "redirect", attemptId: attempt.id, url };
 }
 
 async function createSession(
@@ -121,6 +122,7 @@ export async function startPayment(
     attemptId: attempt.id,
     providerSessionId: hosted.value.sessionId,
     providerStatus: hosted.value.rawStatus,
+    resumeUrl: hosted.value.resumeUrl,
     now: deps.clock(),
   });
   if (!opened.ok) {

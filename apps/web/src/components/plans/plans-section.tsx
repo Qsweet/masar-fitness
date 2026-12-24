@@ -19,15 +19,13 @@ interface PlansSectionProps {
   readonly dictionary: Dictionary;
   /** إعداد التواصل المنشور: واتساب النادي في زر المحادثة والحالة الفارغة. */
   readonly contact: ClubContact;
-  /** شريط الهاتف لا يظهر قبل تجاوز هذا العنصر (رأس صفحة الاشتراكات، والمحدِّد ظاهر تحته مباشرة) */
-  readonly revealAfterId?: string;
   /** رابط «قارن الاشتراكات» (لا يظهر في صفحة المقارنة نفسها). */
   readonly showCompare?: boolean;
   /** سطر «الاشتراكات» فوق العنوان؛ يُسقط في صفحة الاشتراكات حيث رأس الصفحة يقوله. */
   readonly showEyebrow?: boolean;
   /** صورة الأجهزة خلف الرأس؛ تُسقط حيث فوق القسم رأس مصوَّر (صفحة الاشتراكات). */
   readonly backdrop?: boolean;
-  /** ما يلي المحدِّد داخل القسم نفسه (عرض الأصدقاء). */
+  /** ما يلي الشبكة داخل القسم نفسه (عرض الأصدقاء). */
   readonly children?: ReactNode;
 }
 
@@ -50,7 +48,7 @@ function EmptyPlans({
   );
 }
 
-/** روابط المقارنة وحاسبة تكلفة الزيارة تحت البطاقة (لا تظهر في صفحة المقارنة نفسها). */
+/** روابط المقارنة وحاسبة تكلفة الزيارة تحت الشبكة (لا تظهر في صفحة المقارنة نفسها). */
 function MoreLinks({ locale, dictionary }: Pick<PlansSectionProps, "locale" | "dictionary">) {
   return (
     <ul className={styles.more}>
@@ -69,8 +67,8 @@ function MoreLinks({ locale, dictionary }: Pick<PlansSectionProps, "locale" | "d
 }
 
 /**
- * قسم الاشتراكات (#plans): رأس القسم ثم مبدّل المدة وبطاقته الكبيرة، بالشكل نفسه في كل صفحة. خلف الرأس صورة
- * الأجهزة الصفراء تتلاشى إلى الأسود قبل البطاقات (زخرفية، alt فارغ).
+ * قسم الاشتراكات (#plans): رأس القسم ثم مبدّل المدة وشبكة البطاقات (القرار 137)، بالشكل نفسه في كل
+ * صفحة. خلف الرأس صورة الأجهزة الصفراء تتلاشى إلى الأسود قبل البطاقات (زخرفية، alt فارغ).
  */
 export function PlansSection(props: PlansSectionProps) {
   const { plans, locale, dictionary, showCompare = false } = props;
@@ -99,7 +97,12 @@ export function PlansSection(props: PlansSectionProps) {
           <EmptyPlans dictionary={dictionary} chatHref={chatHref} />
         ) : (
           <>
-            <PlanGrid plans={plans} labels={dictionary.plans} planLabels={dictionary.plan} />
+            <PlanGrid
+              initialSlug={initialSlug}
+              plans={plans}
+              labels={dictionary.plans}
+              planLabels={dictionary.plan}
+            />
             {showCompare && plans.length > 1 ? (
               <MoreLinks locale={locale} dictionary={dictionary} />
             ) : null}

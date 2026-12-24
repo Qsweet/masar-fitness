@@ -1,3 +1,4 @@
+import { bnplAvailability } from "@masar/payments";
 import { visibleSections } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -61,7 +62,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const now = new Date();
   const today = clubToday(now);
   const contact = settings["club.contact"];
-  const plans = toPlanViews(rawPlans, locale, isCheckoutEnabled(), contact);
+  const plans = toPlanViews(
+    rawPlans,
+    locale,
+    isCheckoutEnabled(),
+    contact,
+    bnplAvailability(process.env),
+  );
   const order = visibleSections(settings["home.sections"]);
   const faq = order.includes("faq") ? faqEntries(settings["home.faq"], locale) : [];
   const sections = homeSections({

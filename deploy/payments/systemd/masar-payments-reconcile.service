@@ -1,5 +1,5 @@
 [Unit]
-Description=Masar payment reconciliation worker (Moyasar / pending attempts)
+Description=Masar payment reconciliation worker (Moyasar, Tabby, Tamara)
 Documentation=file:///opt/masar/docs/PAYMENTS.md
 Requires=docker.service
 After=docker.service

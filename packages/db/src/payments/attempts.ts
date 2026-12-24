@@ -151,6 +151,7 @@ export interface SessionOpenedInput {
   readonly attemptId: string;
   readonly providerSessionId: string;
   readonly providerStatus: string;
+  readonly resumeUrl?: string | undefined;
   readonly now: Date;
 }
 
@@ -174,6 +175,7 @@ export function markSessionOpened(
         status: next.value,
         providerSessionId: input.providerSessionId,
         providerStatus: input.providerStatus,
+        resumeUrl: input.resumeUrl ?? null,
         pendingAt: input.now,
         updatedAt: input.now,
       },

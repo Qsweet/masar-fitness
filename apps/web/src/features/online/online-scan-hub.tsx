@@ -13,6 +13,52 @@ function accentRgbForGender(gender: OnlineGender): string {
   return gender === "female" ? "232, 180, 146" : "28, 229, 166";
 }
 
+function ScanHubTabs({
+  tab,
+  onSelect,
+}: {
+  readonly tab: ScanHubTab;
+  readonly onSelect: (next: ScanHubTab) => void;
+}) {
+  return (
+    <nav className={styles.hubTabs} aria-label="أوضاع محلل الأداء الذكي">
+      <button
+        type="button"
+        className={styles.hubTab}
+        data-active={tab === "body" ? "true" : "false"}
+        onClick={() => {
+          onSelect("body");
+        }}
+      >
+        <strong>تقييم القوام 3D</strong>
+        <span>الجلسة الأولى · بالصوت</span>
+      </button>
+      <button
+        type="button"
+        className={styles.hubTab}
+        data-active={tab === "workout" ? "true" : "false"}
+        onClick={() => {
+          onSelect("workout");
+        }}
+      >
+        <strong>عدّ التكرارات 3D</strong>
+        <span>متابعة وإيقاع 3-1-1</span>
+      </button>
+      <button
+        type="button"
+        className={styles.hubTab}
+        data-active={tab === "pulse" ? "true" : "false"}
+        onClick={() => {
+          onSelect("pulse");
+        }}
+      >
+        <strong>النبض والاستشفاء</strong>
+        <span>قياس بالكاميرا (16 ث)</span>
+      </button>
+    </nav>
+  );
+}
+
 export function OnlineScanHub({
   gender = "male",
   femaleStage = "standard",
@@ -27,42 +73,16 @@ export function OnlineScanHub({
 
   return (
     <div className={styles.shell} style={{ "--mo-accent-rgb": accentRgb } as CSSProperties}>
-      <nav className={styles.hubTabs} aria-label="أوضاع محلل الأداء الذكي">
-        <button
-          type="button"
-          className={styles.hubTab}
-          data-active={tab === "body" ? "true" : "false"}
-          onClick={() => { setTab("body"); }}
-        >
-          <strong>تقييم القوام 3D</strong>
-          <span>الجلسة الأولى · بالصوت</span>
-        </button>
-        <button
-          type="button"
-          className={styles.hubTab}
-          data-active={tab === "workout" ? "true" : "false"}
-          onClick={() => { setTab("workout"); }}
-        >
-          <strong>عدّ التكرارات 3D</strong>
-          <span>متابعة وإيقاع 3-1-1</span>
-        </button>
-        <button
-          type="button"
-          className={styles.hubTab}
-          data-active={tab === "pulse" ? "true" : "false"}
-          onClick={() => { setTab("pulse"); }}
-        >
-          <strong>النبض والاستشفاء</strong>
-          <span>قياس بالكاميرا (16 ث)</span>
-        </button>
-      </nav>
+      <ScanHubTabs tab={tab} onSelect={setTab} />
 
       {tab === "body" && (
         <BodyScanCockpit
           gender={gender}
           femaleStage={femaleStage}
           accentRgb={accentRgb}
-          onGoToWorkoutScan={() => { setTab("workout"); }}
+          onGoToWorkoutScan={() => {
+            setTab("workout");
+          }}
         />
       )}
       {tab === "workout" && (

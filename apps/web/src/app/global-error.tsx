@@ -6,8 +6,8 @@ import { PageIntro } from "@/components/page-intro";
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
 import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { whatsappUrl } from "@/content/site/club-links";
-import { defaultDictionary } from "@/i18n/dictionaries";
 import { DEFAULT_LOCALE, directionOf, isLocale, localizedPath, type Locale } from "@/i18n/locales";
+import { systemAr, systemEn } from "@/i18n/system-copy";
 import { cx } from "@/lib/cx";
 import styles from "./[locale]/error.module.css";
 import { fontVariables } from "./fonts";
@@ -34,7 +34,7 @@ function localeOfPath(pathname: string): Locale {
 
 /**
  * عطل في التخطيط الجذري نفسه (القرار 108): هذه الصفحة تحل محل التخطيط، فتحمل وسمَي html وbody وأنماط
- * الموقع وخطه بنفسها، بدل صفحة Next الافتراضية الإنجليزية بلا هوية. النص من القاموس الافتراضي (القاعدة
+ * الموقع وخطه بنفسها، بدل صفحة Next الافتراضية الإنجليزية بلا هوية. النص من نصوص النظام الافتراضية (القاعدة
  * قد تكون سبب العطل)، بلغة الرابط: العربية ما لم يبدأ المسار بلغة أخرى. على الخادم لا رابط يُقرأ، فالعربية.
  */
 export default function GlobalError({ retry }: GlobalErrorProps) {
@@ -44,7 +44,7 @@ export default function GlobalError({ retry }: GlobalErrorProps) {
     () => ROOT_PATH,
   );
   const locale = localeOfPath(pathname);
-  const dictionary = defaultDictionary(locale);
+  const dictionary = locale === "en" ? systemEn : systemAr;
 
   return (
     <html lang={locale} dir={directionOf(locale)} className={fontVariables}>

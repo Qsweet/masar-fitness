@@ -14,7 +14,8 @@ function OnlineQuickCards() {
       <div className={styles.card}>
         <h2 className={styles.cardTitle}>محرر صفحة يلا ستارت (Full Dynamic CMS)</h2>
         <p className={styles.meta}>
-          تحكّم كامل بنصوص، صور، مزايا الباقات الـ 3، الأسئلة الشائعة، وإعدادات SEO/GEO لنطاق yallastart.co لحظياً.
+          تحكّم كامل بنصوص، صور، مزايا الباقات الـ 3، الأسئلة الشائعة، وإعدادات SEO/GEO لنطاق
+          yallastart.co لحظياً.
         </p>
         <ButtonLink href={ADMIN_ROUTES.onlineContent} variant="primary">
           فتح المحرر الديناميكي
@@ -41,7 +42,8 @@ function OnlineQuickCards() {
       <div className={styles.card}>
         <h2 className={styles.cardTitle}>مراجعة مسوحات القوام والأداء</h2>
         <p className={styles.meta}>
-          مراجعة لقطات تقييم الجسم (33 نقطة) وتحليل التمارين 3D وإرسال توجيه المدرب المعتمد مباشرة لحساب المشترك.
+          مراجعة لقطات تقييم الجسم (33 نقطة) وتحليل التمارين 3D وإرسال توجيه المدرب المعتمد مباشرة
+          لحساب المشترك.
         </p>
         <ButtonLink href={ADMIN_ROUTES.onlineScans} variant="secondary">
           فتح لوحة المسوحات

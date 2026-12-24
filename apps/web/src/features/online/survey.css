@@ -37,7 +37,7 @@
 }
 
 .ys-survey-header {
-  --ys-muted:#e0e5e7;
+  --ys-muted: #e0e5e7;
   display: grid;
   gap: 0.45rem;
   text-align: center;

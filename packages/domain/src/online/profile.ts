@@ -204,19 +204,9 @@ function computeDeltaKg(input: AdaptiveProfileInput, clinical: ClinicalFlags): n
   return 0;
 }
 
-/**
- * المعادلة الفسيولوجية الموحّدة لـ «يلا ستارت» (ACOG / ACSM / ISSN):
- * تعاير السعرات والبروتين والماء وتوقّع الـ 42 يومًا بناءً على الجنس والعمر ونمط الحركة والمرحلة النسائية.
- */
-export function computeAdaptiveNutrition(input: AdaptiveProfileInput): AdaptiveNutrition {
+function computeCalories(input: AdaptiveProfileInput, clinical: ClinicalFlags): number {
   const gSpec = GENDER_SPECS[input.gender];
   const mSpec = GOAL_MACRO_SPECS[input.goalId];
-  const clinical = resolveClinicalFlags(
-    input.gender,
-    input.femaleStage,
-    input.ageBracket,
-    input.dailyActivity,
-  );
   const baseKcalPerKg = clinical.prenatalMode
     ? PRENATAL_MAINT_KCAL_PER_KG
     : input.gender === "female"
@@ -241,13 +231,22 @@ export function computeAdaptiveNutrition(input: AdaptiveProfileInput): AdaptiveN
       NEAT_KCAL_MULT[input.dailyActivity] +
     (input.daysPerWeek - DEFAULT_DAYS) * gSpec.kcalDayBonus +
     stageKcalBonus;
-  const calories = Math.max(minKcalFloor, Math.round(rawKcal / ROUND_STEP) * ROUND_STEP);
+  return Math.max(minKcalFloor, Math.round(rawKcal / ROUND_STEP) * ROUND_STEP);
+}
 
+function computeProteinGrams(input: AdaptiveProfileInput): number {
+  const mSpec = GOAL_MACRO_SPECS[input.goalId];
   const basePro = input.gender === "female" ? mSpec.femaleProteinPerKg : mSpec.maleProteinPerKg;
   const effectivePro =
     input.ageBracket === "46_plus" ? Math.max(basePro, SENIOR_PROTEIN_FLOOR) : basePro;
-  const proteinGrams = Math.min(gSpec.maxProteinCap, Math.round(input.weightKg * effectivePro));
+  return Math.min(
+    GENDER_SPECS[input.gender].maxProteinCap,
+    Math.round(input.weightKg * effectivePro),
+  );
+}
 
+function computeWaterMl(input: AdaptiveProfileInput, clinical: ClinicalFlags): number {
+  const gSpec = GENDER_SPECS[input.gender];
   const stageWaterBonus = clinical.postpartumMode
     ? POSTPARTUM_WATER_BONUS_ML
     : clinical.prenatalMode
@@ -259,18 +258,29 @@ export function computeAdaptiveNutrition(input: AdaptiveProfileInput): AdaptiveN
     : clinical.prenatalMode
       ? PRENATAL_MIN_WATER_ML
       : gSpec.minWaterMl;
-  const waterMl = Math.max(
+  return Math.max(
     minWaterMl,
     input.weightKg * gSpec.waterMlPerKg + stageWaterBonus + neatWaterBonus,
   );
-  const waterLiters = (waterMl / ML_PER_LITER).toFixed(1);
-  const waterCups = Math.max(MIN_CUPS, Math.round(waterMl / ML_PER_CUP));
+}
 
+/**
+ * المعادلة الفسيولوجية الموحّدة لـ «يلا ستارت» (ACOG / ACSM / ISSN):
+ * تعاير السعرات والبروتين والماء وتوقّع الـ 42 يومًا بناءً على الجنس والعمر ونمط الحركة والمرحلة النسائية.
+ */
+export function computeAdaptiveNutrition(input: AdaptiveProfileInput): AdaptiveNutrition {
+  const clinical = resolveClinicalFlags(
+    input.gender,
+    input.femaleStage,
+    input.ageBracket,
+    input.dailyActivity,
+  );
+  const waterMl = computeWaterMl(input, clinical);
   return {
-    calories,
-    proteinGrams,
-    waterLiters,
-    waterCups,
+    calories: computeCalories(input, clinical),
+    proteinGrams: computeProteinGrams(input),
+    waterLiters: (waterMl / ML_PER_LITER).toFixed(1),
+    waterCups: Math.max(MIN_CUPS, Math.round(waterMl / ML_PER_CUP)),
     expectedDeltaKg: computeDeltaKg(input, clinical),
     clinical,
   };

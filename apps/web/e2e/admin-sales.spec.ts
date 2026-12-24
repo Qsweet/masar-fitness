@@ -12,6 +12,7 @@ import {
   seedPaidOrder,
   seedPendingOrder,
   seedPlan,
+  SHOP_NAV,
 } from "./admin-sales-support";
 import { formAlert, navLinks, newClub, newStaff, signIn, TEXT, type Club } from "./admin-support";
 import { testDb } from "./payments-support";
@@ -37,15 +38,6 @@ test.beforeEach(async () => {
 const ORDERS = "/admin/sales/orders";
 const CUSTOMERS = "/admin/sales/customers";
 
-/** أقسام مجموعة المبيعات في الشريط بترتيبها (لمن يرى الكتالوج والعروض). */
-const SALES_NAV = [
-  TEXT.nav.orders,
-  TEXT.nav.customers,
-  TEXT.nav.plans,
-  TEXT.nav.promotions,
-  TEXT.nav.showcase,
-];
-
 test("المالك والمدير يريان المبيعات ويسجّلان الدفع، والمبيعات تلغي ولا تسجّل دفعًا", async ({
   page,
   browser,
@@ -55,7 +47,7 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
   await signIn(page, manager);
   expect(await navLinks(page)).toEqual([
     TEXT.nav.overview,
-    ...SALES_NAV,
+    ...SHOP_NAV,
     TEXT.nav.contentTexts,
     TEXT.nav.contentSlider,
     TEXT.nav.contentSettings,
@@ -77,7 +69,7 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
   const salesPage = await context.newPage();
   const sales = await newStaff(db, club, { role: "sales", withTotp: true });
   await signIn(salesPage, sales);
-  expect(await navLinks(salesPage)).toEqual([TEXT.nav.overview, ...SALES_NAV, TEXT.nav.account]);
+  expect(await navLinks(salesPage)).toEqual([TEXT.nav.overview, ...SHOP_NAV, TEXT.nav.account]);
   await salesPage.goto(orderUrl(order));
   await expect(salesPage.getByRole("link", { name: detail.cancel })).toBeVisible();
   await expect(salesPage.getByRole("link", { name: detail.settle })).toHaveCount(0);

@@ -38,7 +38,7 @@ async function purgeOrderBatch(db: Db, cutoff: Date, limit: number, now: Date): 
  * يُغلق بسببه فلا يُبنى من طلب فُرِّغ، والسطر يبقى سجلًّا بالحالة والرمز. المحجوز الآن (رمز حجز ومهلة
  * لم تنقضِ) يُترك لمرسِله، وهو يسجّل السبب نفسه حين يجد الطلب مفرَّغًا.
  */
-async function closeStaleOutbox(db: Db, cutoff: Date, now: Date): Promise<number> {
+async function closeOutboxBatch(db: Db, cutoff: Date, limit: number, now: Date): Promise<number> {
   return db.$executeRaw`
     UPDATE tracking_outbox SET status = 'dead', last_reason = ${PURGE_REASON}, claim_token = NULL,
       updated_at = ${now}
@@ -49,18 +49,29 @@ async function closeStaleOutbox(db: Db, cutoff: Date, now: Date): Promise<number
       WHERE t.status = 'pending' AND t.kind = 'live'
         AND (t.claim_token IS NULL OR t.next_attempt_at <= ${now})
         AND (ot.purged_at IS NOT NULL OR o.created_at < ${cutoff})
-      FOR UPDATE OF t SKIP LOCKED)`;
+      LIMIT ${limit} FOR UPDATE OF t SKIP LOCKED)`;
+}
+
+/** يكرر الدفعة حتى تنقص عن سعتها أو يبلغ التشغيل حده: كل جملة قصيرة، فلا تبلغ مهلة الجملة (EA-081). */
+async function runBatches(
+  options: PurgeOptions,
+  batch: (limit: number) => Promise<number>,
+): Promise<number> {
+  let total = 0;
+  for (let index = 0; index < options.maxBatches; index += 1) {
+    const changed = await batch(options.batchSize);
+    total += changed;
+    if (changed < options.batchSize) {
+      break;
+    }
+  }
+  return total;
 }
 
 export async function purgeExpiredTracking(db: Db, options: PurgeOptions): Promise<PurgeSummary> {
   const cutoff = retentionCutoff(options.now);
-  let orders = 0;
-  for (let batch = 0; batch < options.maxBatches; batch += 1) {
-    const purged = await purgeOrderBatch(db, cutoff, options.batchSize, options.now);
-    orders += purged;
-    if (purged < options.batchSize) {
-      break;
-    }
-  }
-  return { orders, outbox: await closeStaleOutbox(db, cutoff, options.now) };
+  const { now } = options;
+  const orders = await runBatches(options, (limit) => purgeOrderBatch(db, cutoff, limit, now));
+  const outbox = await runBatches(options, (limit) => closeOutboxBatch(db, cutoff, limit, now));
+  return { orders, outbox };
 }

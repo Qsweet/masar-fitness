@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { EmptyState, PageHeader } from "@/components/admin/ui/kit";
+import { freezeStaffText } from "@/features/online/freeze-format";
+import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
 import { formatNumber } from "@/i18n/format";
 import { requireStaff } from "@/server/admin/guard";
 import { listAdminDigitalEnrollments } from "@/server/admin/online/queries";
@@ -11,6 +13,7 @@ const ISO_DATE_LEN = 10;
 
 export default async function AdminOnlineEnrollmentsPage() {
   const { staff } = await requireStaff("customers.read");
+  const now = new Date();
   const rows = await listAdminDigitalEnrollments(staff.clubId);
 
   return (
@@ -37,6 +40,7 @@ export default async function AdminOnlineEnrollmentsPage() {
                   <th>الجلسات</th>
                   <th>الجولات المسجّلة</th>
                   <th>تاريخ الانتهاء</th>
+                  <th>{freezeText.adminColumn}</th>
                 </tr>
               </thead>
               <tbody>
@@ -52,6 +56,7 @@ export default async function AdminOnlineEnrollmentsPage() {
                     <td dir="ltr">
                       {row.expiresAt ? row.expiresAt.toISOString().slice(0, ISO_DATE_LEN) : "—"}
                     </td>
+                    <td>{freezeStaffText(row.freeze, now)}</td>
                   </tr>
                 ))}
               </tbody>

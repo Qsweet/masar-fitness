@@ -69,6 +69,16 @@ function webhookSecretProblem(variable: PaymentEnvVariable, value: string | unde
   return undefined;
 }
 
+/** `PAYMENTS_MIN_PAYMENT_MINUTES` وحدها، أو null إن غابت أو رُفضت (بدء التقسيط يحتاجها بلا Moyasar). */
+export function readMinPaymentMinutes(
+  env: Readonly<Record<string, string | undefined>>,
+): number | null {
+  const problems: ConfigProblem[] = [];
+  const raw = env.PAYMENTS_MIN_PAYMENT_MINUTES;
+  const minutes = minPaymentMinutes({ PAYMENTS_MIN_PAYMENT_MINUTES: raw }, problems);
+  return problems.length === 0 ? minutes : null;
+}
+
 function minPaymentMinutes(env: PaymentEnv, problems: ConfigProblem[]): number {
   const variable = "PAYMENTS_MIN_PAYMENT_MINUTES";
   const raw = env[variable];
@@ -159,7 +169,9 @@ function activeConfig(
     return fakeConfig(env, base, problems);
   }
   const message =
-    mode === "live" ? "must be moyasar in live mode" : "must be moyasar or fake when payments are on";
+    mode === "live"
+      ? "must be moyasar in live mode"
+      : "must be moyasar or fake when payments are on";
   problems.push({ variable: "PAYMENTS_PROVIDER", message });
   return { mode: "off" };
 }

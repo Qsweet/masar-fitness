@@ -44,7 +44,11 @@ function computeGhostPhase(timestampMs: number): { depth: number; label: string;
   const pos = timestampMs % GHOST_CYCLE_MS;
   if (pos < GHOST_DESCENT_MS) {
     const sec = Math.ceil((GHOST_DESCENT_MS - pos) / MS_PER_SEC);
-    return { depth: easeInOut(pos / GHOST_DESCENT_MS), label: `نزول ${String(sec)}`, isHold: false };
+    return {
+      depth: easeInOut(pos / GHOST_DESCENT_MS),
+      label: `نزول ${String(sec)}`,
+      isHold: false,
+    };
   }
   if (pos < GHOST_HOLD_MS) return { depth: 1, label: "اثبت", isHold: true };
   const t = (pos - GHOST_HOLD_MS) / (GHOST_CYCLE_MS - GHOST_HOLD_MS);
@@ -62,7 +66,8 @@ function drawTargetHorizonLaser(
   if (!landmarks) return;
   const lHip = landmarks[POSE_LANDMARK.LEFT_HIP];
   const rHip = landmarks[POSE_LANDMARK.RIGHT_HIP];
-  if (!lHip || !rHip || (lHip.visibility ?? 0) < MIN_VIS || (rHip.visibility ?? 0) < MIN_VIS) return;
+  if (!lHip || !rHip || (lHip.visibility ?? 0) < MIN_VIS || (rHip.visibility ?? 0) < MIN_VIS)
+    return;
 
   const hipY = ((lHip.y + rHip.y) / HALF) * height;
   const targetY = Math.min(height * RAIL_BOTTOM_RATIO, hipY + depth * height * LASER_HIP_DROP);
@@ -146,7 +151,13 @@ export function drawKineticGhostHud(
   fillGrad.addColorStop(1, `rgba(${puckColor}, 0.85)`);
   ctx.fillStyle = fillGrad;
   ctx.beginPath();
-  ctx.roundRect(RAIL_X_OFFSET - RAIL_WIDTH / HALF + RAIL_INSET, topY + RAIL_INSET, RAIL_WIDTH - RAIL_INSET * HALF, Math.max(RAIL_MIN_FILL, puckY - topY), RAIL_WIDTH);
+  ctx.roundRect(
+    RAIL_X_OFFSET - RAIL_WIDTH / HALF + RAIL_INSET,
+    topY + RAIL_INSET,
+    RAIL_WIDTH - RAIL_INSET * HALF,
+    Math.max(RAIL_MIN_FILL, puckY - topY),
+    RAIL_WIDTH,
+  );
   ctx.fill();
 
   ctx.shadowColor = `rgba(${puckColor}, 0.9)`;

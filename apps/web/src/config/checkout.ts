@@ -12,6 +12,9 @@ export const MAX_NAME_INPUT_LENGTH = 200;
 /** أقصى طول يُقبل لحقل الجوال قبل تطبيعه (مسافات وشرطات ورمز الدولة متسامح معها). */
 export const MAX_MOBILE_INPUT_LENGTH = 32;
 
+/** أقصى طول لبريد العميل، وهو حد قيد القاعدة `orders_customer_email_shape` وحد يلا ستارت. */
+export const MAX_EMAIL_INPUT_LENGTH = 254;
+
 /** أقصى طول يُقبل لحقل الكوبون قبل تطبيعه والتحقق من صيغته. */
 export const MAX_COUPON_INPUT_LENGTH = 64;
 

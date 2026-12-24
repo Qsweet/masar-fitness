@@ -13,7 +13,7 @@
 
 .kicker {
   color: var(--mo-accent-text);
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   font-weight: var(--weight-heading);
 }
 
@@ -60,7 +60,7 @@
 .storyTop > div span {
   display: block;
   color: var(--mo-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-small);
 }
 
 .tag {
@@ -69,8 +69,8 @@
   border: 1px solid rgb(28 229 166 / 35%);
   background: rgb(28 229 166 / 10%);
   color: var(--mo-accent-text);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .wrap[data-gender="female"] .tag {
@@ -83,7 +83,7 @@
   margin: 0;
   color: #4ade80;
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.45;
 }
 
@@ -121,7 +121,7 @@
   margin: 0;
   color: var(--mo-text);
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.42;
   letter-spacing: 0;
 }
@@ -132,8 +132,8 @@
   background: rgb(28 229 166 / 14%);
   border: 1px solid rgb(28 229 166 / 38%);
   color: var(--mo-accent-text);
-  font-size: 0.84rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .wrap[data-gender="female"] .pricePill {
@@ -166,18 +166,18 @@
 
 .table th {
   color: #94a3b8;
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .table .yallaCol {
   color: #1ce5a6;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
 }
 
 .table .yallaCell {
   color: var(--mo-text);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   background: rgb(28 229 166 / 7%);
 }
 
@@ -196,7 +196,7 @@
   justify-content: space-between;
   gap: 0.85rem;
   padding-top: 0.35rem;
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   color: var(--mo-text);
   line-height: 1.55;
 }
@@ -210,7 +210,7 @@
   border-radius: 999px;
   background: var(--mo-accent);
   color: #09090b;
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   font-size: 0.9rem;
   text-decoration: none;
 }

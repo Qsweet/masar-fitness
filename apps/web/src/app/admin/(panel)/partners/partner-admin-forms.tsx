@@ -1,5 +1,6 @@
 "use client";
 
+import { PARTNER_PIN_MAX_LENGTH, PARTNER_PIN_MIN_LENGTH } from "@masar/domain";
 import { useState, useTransition, type SyntheticEvent } from "react";
 import {
   createPartnerAction,
@@ -7,6 +8,7 @@ import {
   uploadOfferCodesAction,
   type PartnerActionFeedback,
 } from "@/server/admin/actions/partners";
+import { FeedbackBanner } from "./feedback-banner";
 import styles from "./partner-admin.module.css";
 
 export interface PartnerOption {
@@ -19,12 +21,34 @@ export interface OfferOption {
   readonly label: string;
 }
 
-function FeedbackBanner({ feedback }: { readonly feedback: PartnerActionFeedback | null }) {
-  if (feedback === null) return null;
+/** صف رمز البوابة ونسبة العمولة: فُصل عن حقول الشريك ليبقى ضمن حد طول الدالة. */
+function PartnerAccessFields() {
   return (
-    <p className={feedback.ok ? styles.noticeOk : styles.noticeErr} role="status">
-      {feedback.message}
-    </p>
+    <div className={styles.fieldsRow}>
+      <label className={styles.field}>
+        <span>رمز دخول بوابة الشريك (PIN)، {PARTNER_PIN_MIN_LENGTH} خانات على الأقل</span>
+        <input
+          name="portalPin"
+          dir="ltr"
+          className={styles.input}
+          minLength={PARTNER_PIN_MIN_LENGTH}
+          maxLength={PARTNER_PIN_MAX_LENGTH}
+          autoComplete="off"
+        />
+      </label>
+      <label className={styles.field}>
+        <span>نسبة العمولة (bps — 500 = 5%)</span>
+        <input
+          name="commissionBps"
+          type="number"
+          dir="ltr"
+          min={0}
+          max={10000}
+          defaultValue={0}
+          className={styles.input}
+        />
+      </label>
+    </div>
   );
 }
 
@@ -38,7 +62,13 @@ function PartnerFields() {
         </label>
         <label className={styles.field}>
           <span>المعرّف الإنجليزي (slug)</span>
-          <input name="slug" dir="ltr" required className={styles.input} placeholder="calo-riyadh" />
+          <input
+            name="slug"
+            dir="ltr"
+            required
+            className={styles.input}
+            placeholder="calo-riyadh"
+          />
         </label>
       </div>
       <div className={styles.fieldsRow}>
@@ -58,16 +88,7 @@ function PartnerFields() {
           <input name="cityAr" defaultValue="الرياض" className={styles.input} />
         </label>
       </div>
-      <div className={styles.fieldsRow}>
-        <label className={styles.field}>
-          <span>رمز دخول بوابة الشريك (PIN)</span>
-          <input name="portalPin" dir="ltr" className={styles.input} placeholder="482910" autoComplete="off" />
-        </label>
-        <label className={styles.field}>
-          <span>نسبة العمولة (bps — 500 = 5%)</span>
-          <input name="commissionBps" type="number" dir="ltr" min={0} max={10000} defaultValue={0} className={styles.input} />
-        </label>
-      </div>
+      <PartnerAccessFields />
     </>
   );
 }
@@ -91,7 +112,8 @@ export function CreatePartnerForm() {
     <form className={styles.card} onSubmit={onSubmit}>
       <h2 className={styles.cardTitle}>1. إضافة شريك سعودي جديد</h2>
       <p className={styles.meta}>
-        أضف مطعمًا صحيًا أو متجر مكملات أو عيادة استشفاء، مع رمز PIN اختياري لتسجيل دخوله في `/partner`.
+        أضف مطعمًا صحيًا أو متجر مكملات أو عيادة استشفاء، مع رمز PIN اختياري لتسجيل دخوله في
+        `/partner`.
       </p>
       <PartnerFields />
       <button type="submit" disabled={pending} className={styles.submitBtn}>
@@ -122,7 +144,12 @@ function OfferIdentityFields({ partners }: { readonly partners: readonly Partner
       <div className={styles.fieldsRow}>
         <label className={styles.field}>
           <span>عنوان العرض (عربي)</span>
-          <input name="titleAr" required className={styles.input} placeholder="خصم 25% على الوجبات اليومية" />
+          <input
+            name="titleAr"
+            required
+            className={styles.input}
+            placeholder="خصم 25% على الوجبات اليومية"
+          />
         </label>
         <label className={styles.field}>
           <span>شارة الميزة</span>
@@ -131,7 +158,12 @@ function OfferIdentityFields({ partners }: { readonly partners: readonly Partner
       </div>
       <label className={styles.field}>
         <span>وصف مختصر</span>
-        <input name="subtitleAr" required className={styles.input} placeholder="صالح لجميع فروع الرياض بمسح QR عند الكاشير." />
+        <input
+          name="subtitleAr"
+          required
+          className={styles.input}
+          placeholder="صالح لجميع فروع الرياض بمسح QR عند الكاشير."
+        />
       </label>
     </>
   );
@@ -209,7 +241,11 @@ export function CreateOfferForm({ partners }: { readonly partners: readonly Part
       </p>
       <OfferIdentityFields partners={partners} />
       <OfferRuleFields />
-      <button type="submit" disabled={pending || partners.length === 0} className={styles.submitBtn}>
+      <button
+        type="submit"
+        disabled={pending || partners.length === 0}
+        className={styles.submitBtn}
+      >
         {pending ? "جارٍ النشر..." : "نشر العرض في المتجر"}
       </button>
       <FeedbackBanner feedback={feedback} />

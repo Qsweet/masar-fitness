@@ -44,6 +44,7 @@ function formData(overrides: Record<string, string> = {}): FormData {
   const fields = {
     name: "محمد",
     mobile: "055 123 4567",
+    email: " Buyer@Example.com ",
     coupon: "",
     idempotencyKey: KEY,
     quotedTotalMinor: "280000",
@@ -90,6 +91,7 @@ describe("submitCheckout", () => {
       addonSlugs: ["demo-addon"],
       couponCode: "DEMO10",
       buyer: { name: "محمد", mobile: "+966551234567" },
+      customerEmail: "buyer@example.com",
       locale: "en",
       idempotencyKey: KEY,
       quotedTotalMinor: 280_000,
@@ -98,14 +100,24 @@ describe("submitCheckout", () => {
     expect(saveCart).toHaveBeenCalledWith({ slug: null });
   });
 
-  it("اسم وجوال خاطئان ⇒ كل أخطاء الحقلين معًا، والقيم محفوظة، والمفتاح نفسه", async () => {
-    const state = await submitCheckout(initial(), formData({ name: " ", mobile: "123" }));
+  it("بيانات خاطئة ⇒ كل أخطاء الحقول معًا، والقيم محفوظة، والمفتاح نفسه", async () => {
+    const state = await submitCheckout(
+      initial(),
+      formData({ name: " ", mobile: "123", email: "x@" }),
+    );
     expect(state.errors).toEqual({
       name: "buyer.name_too_short",
       mobile: "mobile.not_saudi_mobile",
+      email: "buyer.email_invalid",
     });
-    expect(state.values).toEqual({ name: " ", mobile: "123" });
+    expect(state.values).toEqual({ name: " ", mobile: "123", email: "x@" });
     expect(state.idempotencyKey).toBe(KEY);
+    expect(placeOrder).not.toHaveBeenCalled();
+  });
+
+  it("بلا بريد ⇒ خطأ على حقله بلا طلب", async () => {
+    const state = await submitCheckout(initial(), formData({ email: " " }));
+    expect(state.errors).toEqual({ email: "buyer.email_required" });
     expect(placeOrder).not.toHaveBeenCalled();
   });
 

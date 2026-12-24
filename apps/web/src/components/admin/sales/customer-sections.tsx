@@ -1,13 +1,11 @@
 import type { CustomerDetail } from "@masar/db";
-import type { PlainDate } from "@masar/domain";
 import Link from "next/link";
 import { orderPath } from "@/config/admin";
 import type { AdminDictionary } from "@/i18n/admin";
-import { formatDateTime, formatPlainDay } from "@/i18n/admin/format";
-import { fill } from "@/i18n/fill";
-import { formatMonths } from "@/i18n/format";
+import { formatDateTime } from "@/i18n/admin/format";
 import { Cell, DataTable } from "../ui/data-table";
 import { Badge, Card, EmptyState, type Tone } from "../ui/kit";
+import { membershipText } from "./membership-text";
 import styles from "./sales.module.css";
 
 interface SectionProps {
@@ -27,9 +25,7 @@ const MEMBERSHIP_TONES = {
 export function CustomerMemberships({ customer, sales }: SectionProps) {
   const text = sales.customers.detail;
   const columns = text.membershipColumns;
-  const bonus = sales.orders.detail.bonus;
-  const day = (date: PlainDate | null) =>
-    date === null ? sales.orders.detail.membershipUnscheduled : formatPlainDay(date);
+  const rows = customer.memberships.map((item) => ({ ...item, text: membershipText(item, sales) }));
   return (
     <Card title={text.memberships} flush>
       {customer.memberships.length === 0 ? (
@@ -44,24 +40,19 @@ export function CustomerMemberships({ customer, sales }: SectionProps) {
           columns={Object.values(columns)}
           testId="customer-memberships"
         >
-          {customer.memberships.map((membership) => (
+          {rows.map((membership) => (
             <tr key={membership.id}>
               <Cell label={columns.status}>
                 <Badge tone={MEMBERSHIP_TONES[membership.status]}>
                   {sales.statuses.membership[membership.status]}
                 </Badge>
               </Cell>
-              <Cell label={columns.months}>
-                {formatMonths(membership.paidMonths, "ar")}
-                {membership.bonusMonths === 0 ? null : (
-                  <> {fill(bonus, { bonus: formatMonths(membership.bonusMonths, "ar") })}</>
-                )}
-              </Cell>
+              <Cell label={columns.months}>{membership.text.months}</Cell>
               <Cell label={columns.starts} nowrap>
-                {day(membership.startsOn)}
+                {membership.text.starts}
               </Cell>
               <Cell label={columns.ends} nowrap>
-                {day(membership.endsOn)}
+                {membership.text.ends}
               </Cell>
               <Cell label={columns.order}>
                 <Link

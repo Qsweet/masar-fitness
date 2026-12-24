@@ -9,6 +9,7 @@ import {
   type MembershipPlan,
   type Money,
   type MonthStrip,
+  money,
 } from "@masar/domain";
 import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { CLUB_FACTS } from "@/config/club-facts";
@@ -49,6 +50,11 @@ export interface PlanView {
   readonly monthlyText: string | undefined;
   /** «نحو 3.52 ر.س يوميًا»: الإجمالي على أيام المدة كاملة، محسوب في @masar/domain بتقريب واحد */
   readonly dailyText: string;
+  /**
+   * «أو 4 دفعات × 174.75 ر.س عبر تابي»: السعر بالهللة على أربع، محسوب هنا على الخادم. غائب حين الشراء
+   * الإلكتروني مغلق أو لا مزوّد تقسيط مفعَّل، فلا يوعد الزائر بوسيلة لن يجدها.
+   */
+  readonly installmentText: string | undefined;
   /** «تجميد حتى 60 يومًا»: 5 أيام لكل شهر مدفوع كما في شروط النادي الحالية (config/club-facts.ts) */
   readonly freezeText: string;
   /** شريط الأشهر: المدفوعة ثم المجانية (`monthStrip`)؛ غائب لشهر واحد أو مدة أطول من أن تُرسم */
@@ -170,6 +176,46 @@ interface ViewContext {
   readonly checkoutEnabled: boolean;
   readonly benefitsShared: boolean;
   readonly contact: ClubContact;
+  readonly installments: InstallmentProviders;
+}
+
+/** مزوّدو التقسيط المفعَّلون فعلًا على الخادم (`bnplAvailability`)، تمرّرهم الصفحة. */
+export interface InstallmentProviders {
+  readonly tabby: boolean;
+  readonly tamara: boolean;
+}
+
+const NO_INSTALLMENTS: InstallmentProviders = { tabby: false, tamara: false };
+const INSTALLMENT_COUNT = 4;
+
+function installmentProvidersText(
+  providers: InstallmentProviders,
+  labels: Dictionary["plans"],
+): string | undefined {
+  if (providers.tabby && providers.tamara) return labels.installmentsEither;
+  if (providers.tabby) return labels.installmentsTabby;
+  return providers.tamara ? labels.installmentsTamara : undefined;
+}
+
+/** الدفعة بالهللة. حين لا يقبل السعر القسمة على أربع تُقرَّب لأعلى هللة ويُكتب «نحو». */
+function installmentText(
+  plan: MembershipPlan,
+  locale: Locale,
+  enabled: boolean,
+  providers: InstallmentProviders,
+): string | undefined {
+  const labels = defaultDictionary(locale).plans;
+  const providersText = installmentProvidersText(providers, labels);
+  const total = plan.price.amountMinor;
+  if (!enabled || providersText === undefined || total <= 0) return undefined;
+  const exact = total % INSTALLMENT_COUNT === 0;
+  const part = moneyParts(money(Math.ceil(total / INSTALLMENT_COUNT), plan.price.currency), locale);
+  return fill(exact ? labels.installmentsExact : labels.installmentsAbout, {
+    count: String(INSTALLMENT_COUNT),
+    amount: part.amount,
+    unit: part.unit,
+    providers: providersText,
+  });
 }
 
 function toPlanView(plan: MembershipPlan, context: ViewContext): PlanView {
@@ -193,6 +239,7 @@ function toPlanView(plan: MembershipPlan, context: ViewContext): PlanView {
     price: moneyParts(plan.price, locale),
     monthlyText: monthlyText(plan, locale),
     dailyText: dailyText(plan, locale),
+    installmentText: installmentText(plan, locale, checkoutEnabled, context.installments),
     freezeText: freezeText(plan.paidMonths, dictionary),
     strip: monthStrip(plan),
     savingsText: savingsText(plan, all, locale),
@@ -213,11 +260,20 @@ export function toPlanViews(
   locale: Locale,
   checkoutEnabled: boolean,
   contact: ClubContact,
+  installments: InstallmentProviders = NO_INSTALLMENTS,
 ): PlanView[] {
   const bestSlug = plans.length > 1 ? bestValuePlan(plans)?.slug : undefined;
   const benefitsShared = plans.length > 1 && sharedBenefits(plans) !== undefined;
   return plans.map((plan) =>
-    toPlanView(plan, { all: plans, locale, bestSlug, checkoutEnabled, benefitsShared, contact }),
+    toPlanView(plan, {
+      all: plans,
+      locale,
+      bestSlug,
+      checkoutEnabled,
+      benefitsShared,
+      contact,
+      installments,
+    }),
   );
 }
 

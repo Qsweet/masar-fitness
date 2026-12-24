@@ -23,6 +23,7 @@ import type { Db } from "../client";
 import type { OrderStatus } from "../generated/prisma/client";
 import { writeAudit, type StaffAuditActor } from "./audit";
 import { createMembershipForOrder } from "./membership-write";
+import { enqueueOrderReceipt } from "../messaging/receipt-queue";
 import { enqueuePurchaseConversions } from "../tracking/enqueue";
 import { mapCommerceDbError } from "./sql-errors";
 import { inTransaction, type Tx } from "./transaction";
@@ -33,6 +34,8 @@ export interface MarkOrderPaidInput {
   /** المزوّد أو النظام في مسار الدفع، وموظف بمعرّفه في الدفع اليدوي. */
   readonly actor: "provider" | "system" | StaffAuditActor;
   readonly now: Date;
+  /** بلا إيصال للعميل: الدفع اليدوي (سؤال مفتوح للمالك، القرار 148)، والمعاينة، والبذور. */
+  readonly withoutReceipt?: true;
 }
 
 /**
@@ -222,6 +225,10 @@ export async function settleInTransaction(
     clubId: order.club_id,
     paidAt: input.now,
   });
+  // إيصال العميل بالطريقة نفسها: كل طريق تسوية يمر من هنا، فلا طلب مدفوع بلا صف إيصال (ENG-040)
+  if (input.withoutReceipt !== true) {
+    await enqueueOrderReceipt(tx, { orderId: order.id, clubId: order.club_id, now: input.now });
+  }
   const membershipId = await createMembershipForOrder(tx, order, input.now);
   const status = await fulfilOrder(tx, order, input);
   return ok({

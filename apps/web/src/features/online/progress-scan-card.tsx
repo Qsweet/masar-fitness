@@ -14,7 +14,10 @@ function formatShortDate(iso: string): string {
   return iso.slice(0, ISO_DATE_LEN);
 }
 
-function formatLatestSub(baseline: SavedBodyScan | undefined, latest: SavedBodyScan | undefined): string {
+function formatLatestSub(
+  baseline: SavedBodyScan | undefined,
+  latest: SavedBodyScan | undefined,
+): string {
   if (!latest) return "أعد الفحص في اليوم 21";
   const delta = baseline ? latest.overallScore - baseline.overallScore : 0;
   if (delta === 0) return latest.postureGradeAr;
@@ -60,7 +63,9 @@ function buildScanCardRows(
     {
       label: "آخر تحليل لتقنية التمرين",
       val: formatScore(form?.averageScore),
-      sub: form ? `${form.exerciseNameAr} · ${String(form.totalReps)} تكرارات` : "جرّب تحليل التمرين بالكاميرا",
+      sub: form
+        ? `${form.exerciseNameAr} · ${String(form.totalReps)} تكرارات`
+        : "جرّب تحليل التمرين بالكاميرا",
     },
   ] as const;
 }

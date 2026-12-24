@@ -3,6 +3,7 @@ import {
   addDays,
   addMonthsClamped,
   comparePlainDates,
+  daysBetween,
   formatPlainDate,
   parsePlainDate,
   plainDate,
@@ -79,6 +80,15 @@ describe("comparePlainDates", () => {
     expect(comparePlainDates(plainDate(2027, 1, 1), plainDate(2026, 12, 31))).toBeGreaterThan(0);
     expect(comparePlainDates(plainDate(2027, 1, 31), plainDate(2027, 2, 1))).toBeLessThan(0);
     expect(comparePlainDates(plainDate(2027, 2, 1), plainDate(2027, 2, 1))).toBe(0);
+  });
+});
+
+describe("daysBetween", () => {
+  it("أيام تقويمية عبر الشهر والسنة الكبيسة، وسالبة للأقدم", () => {
+    expect(daysBetween(plainDate(2028, 2, 28), plainDate(2028, 3, 1))).toBe(2);
+    expect(daysBetween(plainDate(2027, 12, 31), plainDate(2028, 1, 1))).toBe(1);
+    expect(daysBetween(plainDate(2027, 2, 2), plainDate(2027, 2, 1))).toBe(-1);
+    expect(daysBetween(plainDate(2027, 2, 1), plainDate(2027, 2, 1))).toBe(0);
   });
 });
 

@@ -1,77 +1,156 @@
 import "server-only";
+import {
+  claimOrderReceipt,
+  finishOrderReceipt,
+  sweepOrderReceipts,
+  type MessageResult,
+  type ReceiptClaim,
+} from "@masar/db";
+import { decideMessage, MESSAGE_INTERNAL_ERROR, type MessageDecision } from "@masar/domain";
 import { getDb } from "@/server/db";
-import { sendCustomerMessage } from "./transport";
+import { logger } from "@/server/logger";
+import { receiptMessageText } from "./order-receipt-text";
+import { outcomeStatus } from "./post-message";
+import { customerMessageChannel, messageOutcome, sendCustomerMessage } from "./transport";
 
-const HALALA_PER_SAR = 100;
+const ORDER_SELECT = {
+  status: true,
+  reference: true,
+  publicToken: true,
+  customerName: true,
+  customerPhoneE164: true,
+  totalMinor: true,
+  locale: true,
+  items: { select: { kind: true } },
+} as const;
 
-function formatSar(minor: number, isArabic: boolean): string {
-  const major = (minor / HALALA_PER_SAR).toFixed(2).replace(/\.00$/, "");
-  return isArabic ? `${major} ر.س` : `${major} SAR`;
+type ReceiptMessage =
+  | {
+      readonly kind: "message";
+      readonly phoneE164: string;
+      readonly text: string;
+      readonly reference: string;
+    }
+  /** استُرد الطلب قبل أن يُرسل إيصاله. */
+  | { readonly kind: "not_paid" };
+
+async function prepareReceipt(orderId: string): Promise<ReceiptMessage> {
+  const order = await getDb().order.findUniqueOrThrow({
+    where: { id: orderId },
+    select: ORDER_SELECT,
+  });
+  if (order.status !== "paid" && order.status !== "fulfilled") {
+    return { kind: "not_paid" };
+  }
+  const { customerPhoneE164: phoneE164, reference } = order;
+  return { kind: "message", phoneE164, text: receiptMessageText(order), reference };
 }
 
-function receiptMessageText(input: {
-  readonly reference: string;
-  readonly customerName: string;
-  readonly totalMinor: number;
-  readonly publicToken: string;
-  readonly locale: string;
-}): string {
-  const isArabic = input.locale === "ar";
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://masaralabtal.com").replace(/\/$/, "");
-  const link = `${baseUrl}/${isArabic ? "ar" : "en"}/checkout/orders/${input.publicToken}`;
-  const total = formatSar(input.totalMinor, isArabic);
-  if (isArabic) {
-    return `أهلًا ${input.customerName}، تم تأكيد دفعتك في مسار الأبطال بنجاح ✅\nالمرجع: ${input.reference}\nالإجمالي: ${total}\nبطاقة الدخول (QR) والإيصال:\n${link}`;
+function logFailure(claim: ReceiptClaim, decision: MessageDecision): void {
+  if (decision.kind !== "sent") {
+    const { orderId, attempts } = claim;
+    const event = decision.kind === "retry" ? "order.receipt_retry" : "order.receipt_needs_review";
+    logger.error(event, { orderId, attempts, reason: decision.reason });
   }
-  return `Hi ${input.customerName}, your Masar Al-Abtal payment is confirmed ✅\nRef: ${input.reference}\nTotal: ${total}\nQR Gate Pass & Receipt:\n${link}`;
+}
+
+/** لم يخرج شيء من عندنا: فشل مؤكد يُعاد بالسياسة نفسها. */
+async function recordInternalError(claim: ReceiptClaim, error: unknown): Promise<ReceiptResult> {
+  const outcome = { kind: "not_sent", reason: MESSAGE_INTERNAL_ERROR } as const;
+  const now = new Date();
+  const decision = decideMessage(outcome, claim.attempts, now);
+  logger.error("order.receipt_prepare_failed", { orderId: claim.orderId, error });
+  return finish(claim, { decision, status: null }, null, now);
+}
+
+type ReceiptResult = MessageResult["decision"]["kind"] | "expired";
+
+/** `expired`: انقضت مهلة الحجز أثناء الإرسال ونقل الكنس الصف إلى المراجعة، فالنتيجة لم تُكتب. */
+async function finish(
+  claim: ReceiptClaim,
+  result: MessageResult,
+  audit: { readonly channel: string; readonly reference: string } | null,
+  now: Date,
+): Promise<ReceiptResult> {
+  if (await finishOrderReceipt(getDb(), claim, result, audit, now)) {
+    return result.decision.kind;
+  }
+  const { orderId, attempts } = claim;
+  logger.error("order.receipt_claim_expired", { orderId, attempts, result: result.decision.kind });
+  return "expired";
 }
 
 /**
- * يرسل إيصال الدفع ورابط بطاقة الدخول (QR) للعميل مرة واحدة فقط بعد التسوية (Idempotent عبر audit_logs).
+ * يرسل إيصالًا محجوزًا ويسجّل نتيجته. إن فشل التسجيل بعد الإرسال يُرمى ويبقى الصف `sending`، فينقله الكنس
+ * إلى المراجعة («ربما وصل») ولا يُعاد.
+ */
+async function deliverReceipt(claim: ReceiptClaim): Promise<ReceiptResult> {
+  let message: ReceiptMessage;
+  try {
+    message = await prepareReceipt(claim.orderId);
+  } catch (error) {
+    return recordInternalError(claim, error);
+  }
+  if (message.kind === "not_paid") {
+    const decision = { kind: "skipped", reason: "order_not_paid" } as const;
+    return finish(claim, { decision, status: null }, null, new Date());
+  }
+  const { phoneE164, text, reference } = message;
+  const delivery = await sendCustomerMessage({ phoneE164, text, kind: "order_receipt" });
+  const outcome = messageOutcome(delivery);
+  const now = new Date();
+  const decision = decideMessage(outcome, claim.attempts, now);
+  logFailure(claim, decision);
+  const audit = { channel: delivery.channel, reference };
+  return finish(claim, { decision, status: outcomeStatus(outcome) }, audit, now);
+}
+
+/**
+ * المحاولة الأولى فور التسوية (الإشعار، صفحة العودة، التقسيط، المحفظة). الصف أدرجته معاملة التسوية، والحجز
+ * الذرّي يمنع إرسالين؛ وما لم يُرسل هنا، ومنه ما سوّته المطابقة الدورية، يرسله `runReceiptDispatch`.
  */
 export async function dispatchOrderReceiptIfNeeded(orderId: string): Promise<void> {
-  const db = getDb();
-  const order = await db.order.findUnique({
-    where: { id: orderId },
-    select: {
-      id: true,
-      clubId: true,
-      status: true,
-      reference: true,
-      publicToken: true,
-      customerName: true,
-      customerPhoneE164: true,
-      totalMinor: true,
-      locale: true,
-    },
-  });
-  if (order === null || (order.status !== "paid" && order.status !== "fulfilled")) {
+  if (customerMessageChannel() === "unconfigured") {
+    logger.error("order.receipt_not_configured", { orderId });
     return;
   }
-  const alreadySent = await db.auditLog.findFirst({
-    where: { entityType: "order", entityId: order.id, action: "order.receipt_sent" },
-    select: { id: true },
-  });
-  if (alreadySent !== null) {
-    return;
+  const claim = await claimOrderReceipt(getDb(), new Date(), orderId);
+  if (claim !== null) {
+    await deliverReceipt(claim);
   }
-  const delivery = await sendCustomerMessage({
-    phoneE164: order.customerPhoneE164,
-    text: receiptMessageText(order),
-    kind: "order_receipt",
-  });
-  if (!delivery.delivered) {
-    return;
+}
+
+export interface MessageDispatchSummary {
+  /** false: لا بوابة، فلم يُحجز شيء. */
+  readonly configured: boolean;
+  readonly sent: number;
+  readonly retry: number;
+  /** ما انتقل إلى المراجعة في هذه الدورة، ومنه ما نقله الكنس. */
+  readonly review: number;
+  readonly skipped: number;
+  /** محاولات انقضى حجزها قبل تسجيل نتيجتها: صفوفها في المراجعة. */
+  readonly expired: number;
+}
+
+/** أقصى رسائل لكل دورة: 50 × مهلة 5 ثوانٍ أقل من مهلة الوحدة. */
+const RECEIPT_BATCH = 50;
+
+/** دورة المؤقت: كنس، ثم صف واحد في كل مرة حتى يفرغ الطابور أو يبلغ الحد. */
+export async function runReceiptDispatch(): Promise<MessageDispatchSummary> {
+  const counts = {
+    sent: 0,
+    retry: 0,
+    review: await sweepOrderReceipts(getDb(), new Date()),
+    skipped: 0,
+    expired: 0,
+  };
+  const configured = customerMessageChannel() !== "unconfigured";
+  for (let index = 0; configured && index < RECEIPT_BATCH; index += 1) {
+    const claim = await claimOrderReceipt(getDb(), new Date());
+    if (claim === null) {
+      break;
+    }
+    counts[await deliverReceipt(claim)] += 1;
   }
-  await db.auditLog.create({
-    data: {
-      clubId: order.clubId,
-      entityType: "order",
-      entityId: order.id,
-      action: "order.receipt_sent",
-      actor: "system:messaging",
-      data: { channel: delivery.channel, reference: order.reference },
-      createdAt: new Date(),
-    },
-  });
+  return { configured, ...counts };
 }

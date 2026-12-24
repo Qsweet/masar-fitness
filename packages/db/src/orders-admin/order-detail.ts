@@ -3,22 +3,20 @@
  * اشتراكه ومحاولات دفعه وحوادثه ودفعته اليدوية وخطه الزمني من سجل التدقيق. قراءة فقط، والجوال مقنَّع.
  */
 import {
-  effectiveMembershipStatus,
   isLiveAttempt,
   money,
-  plainDateInZone,
   type AttemptStatus,
-  type MembershipStatus,
   type Money,
-  type PlainDate,
   type RefundStatus,
 } from "@masar/domain";
 import type { Db } from "../client";
-import { plainDateFromColumn } from "../commerce/load-customer";
+import { MEMBERSHIP_RECORD_SELECT } from "../commerce/membership-read";
 import { ORDER_VIEW_INCLUDE, toOrderView, type OrderView } from "../commerce/read-order";
 import type { Prisma } from "../generated/prisma/client";
+import { loadOrderMessages, type OrderMessageView } from "../messaging/read-messages";
 import type { AuditRow } from "../staff/read-audit";
 import { ADMIN_VISIBLE_PHONE_DIGITS } from "./list-orders";
+import { toAdminMembership, type AdminMembershipView } from "./membership-view";
 import { toManualPaymentView, type ManualPaymentView } from "./manual-payment-view";
 
 export interface OrderPaymentView {
@@ -26,16 +24,6 @@ export interface OrderPaymentView {
   readonly providerPaymentId: string;
   readonly amount: Money;
   readonly paidAt: Date;
-}
-
-export interface OrderMembershipView {
-  readonly id: string;
-  /** الحالة كما تُعرض: النشط الذي بلغ نهايته منتهٍ. */
-  readonly status: MembershipStatus;
-  readonly paidMonths: number;
-  readonly bonusMonths: number;
-  readonly startsOn: PlainDate | null;
-  readonly endsOn: PlainDate | null;
 }
 
 export interface OrderAttemptView {
@@ -71,18 +59,28 @@ export interface OrderDetail {
   readonly customerId: string;
   readonly payment: OrderPaymentView | null;
   readonly cancelledAt: Date | null;
-  readonly membership: OrderMembershipView | null;
+  readonly membership: AdminMembershipView | null;
   readonly attempts: readonly OrderAttemptView[];
   readonly incidents: readonly OrderIncidentView[];
   readonly manualPayment: ManualPaymentView | null;
   readonly refunds: readonly OrderRefundView[];
+  /** إيصال الدفع ورسالة الدخول إلى يلا ستارت. فارغة لطلب بلا رسالة. */
+  readonly messages: readonly OrderMessageView[];
   /** أحداث الطلب واشتراكه ومحاولاته ودفعته اليدوية، الأقدم أولًا. */
   readonly timeline: readonly AuditRow[];
 }
 
 const DETAIL_INCLUDE = {
   ...ORDER_VIEW_INCLUDE,
-  memberships: true,
+  memberships: { select: { id: true } },
+  // حالة اشتراك الطلب تتوقف على بقية اشتراكات عميله
+  customer: {
+    select: {
+      memberships: {
+        select: { ...MEMBERSHIP_RECORD_SELECT, orderId: true, carriedDays: true },
+      },
+    },
+  },
   paymentAttempts: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
   paymentIncidents: { orderBy: [{ openedAt: "asc" }, { id: "asc" }] },
   manualPayment: true,
@@ -104,20 +102,10 @@ function toPayment(row: DetailRow): OrderPaymentView | null {
   };
 }
 
-function toMembership(row: DetailRow, today: PlainDate): OrderMembershipView | null {
-  const membership = row.memberships[0];
-  if (membership === undefined) {
-    return null;
-  }
-  const endsOn = membership.endsOn === null ? null : plainDateFromColumn(membership.endsOn);
-  return {
-    id: membership.id,
-    status: effectiveMembershipStatus(membership.status, endsOn, today),
-    paidMonths: membership.paidMonths,
-    bonusMonths: membership.bonusMonths,
-    startsOn: membership.startsOn === null ? null : plainDateFromColumn(membership.startsOn),
-    endsOn,
-  };
+function toMembership(row: DetailRow, now: Date): AdminMembershipView | null {
+  const all = row.customer.memberships;
+  const own = all.find((item) => item.orderId === row.id);
+  return own === undefined ? null : toAdminMembership(own, all, row.club.timezone, now);
 }
 
 function toAttempt(attempt: DetailRow["paymentAttempts"][number]): OrderAttemptView {
@@ -167,13 +155,16 @@ export async function getOrderDetail(
   if (row === null) {
     return undefined;
   }
-  const today = plainDateInZone(now, row.club.timezone);
+  const [messages, timeline] = await Promise.all([
+    loadOrderMessages(db, row.id),
+    loadTimeline(db, row),
+  ]);
   return {
     order: toOrderView(row, now, ADMIN_VISIBLE_PHONE_DIGITS),
     customerId: row.customerId,
     payment: toPayment(row),
     cancelledAt: row.cancelledAt,
-    membership: toMembership(row, today),
+    membership: toMembership(row, now),
     attempts: row.paymentAttempts.map(toAttempt),
     incidents: row.paymentIncidents.map((incident) => ({
       id: incident.id,
@@ -188,6 +179,7 @@ export async function getOrderDetail(
       status: refund.status,
       requestedAt: refund.requestedAt,
     })),
-    timeline: await loadTimeline(db, row),
+    messages,
+    timeline,
   };
 }

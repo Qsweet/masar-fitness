@@ -87,14 +87,13 @@ function PartnerLoginFields({
   );
 }
 
-export function PartnerAuthBar({
+/** حالة دخول الشريك ومعالجاها، بترتيب الخطافات نفسه؛ فُصلت عن العرض لحد طول الدالة. */
+function usePartnerAuth({
   isArabic,
-  livePartnerName,
   onSignedIn,
   onSignedOut,
 }: {
   readonly isArabic: boolean;
-  readonly livePartnerName: string | null;
   readonly onSignedIn: (data: PartnerPortalLiveData) => void;
   readonly onSignedOut: () => void;
 }) {
@@ -123,22 +122,62 @@ export function PartnerAuthBar({
     });
   }
 
+  return { slug, setSlug, pin, setPin, msg, pending, handleLogin, handleLogout };
+}
+
+export function PartnerAuthBar({
+  isArabic,
+  livePartnerName,
+  onSignedIn,
+  onSignedOut,
+}: {
+  readonly isArabic: boolean;
+  readonly livePartnerName: string | null;
+  readonly onSignedIn: (data: PartnerPortalLiveData) => void;
+  readonly onSignedOut: () => void;
+}) {
+  const { slug, setSlug, pin, setPin, msg, pending, handleLogin, handleLogout } = usePartnerAuth({
+    isArabic,
+    onSignedIn,
+    onSignedOut,
+  });
+
   if (livePartnerName !== null) {
-    return <SignedInBanner isArabic={isArabic} partnerName={livePartnerName} pending={pending} onLogout={handleLogout} />;
+    return (
+      <SignedInBanner
+        isArabic={isArabic}
+        partnerName={livePartnerName}
+        pending={pending}
+        onLogout={handleLogout}
+      />
+    );
   }
 
   return (
     <form className={styles.authBar} onSubmit={handleLogin}>
       <div className={styles.authIntro}>
-        <strong>{isArabic ? "دخول الشركاء المعتمدين (Live DB)" : "Partner Sign-In (Live DB)"}</strong>
+        <strong>
+          {isArabic ? "دخول الشركاء المعتمدين (Live DB)" : "Partner Sign-In (Live DB)"}
+        </strong>
         <p className={styles.panelLead}>
           {isArabic
             ? "أدخل معرّف الشريك (slug) ورمز PIN لعرض مبيعاتك الحقيقية، أو جرّب شاشة الكاشير بالأسفل."
             : "Enter your partner slug and PIN for live GMV, or test the cashier screen below."}
         </p>
       </div>
-      <PartnerLoginFields isArabic={isArabic} slug={slug} pin={pin} pending={pending} onSlug={setSlug} onPin={setPin} />
-      {msg === null ? null : <p className={styles.statusMsg} role="status">{msg}</p>}
+      <PartnerLoginFields
+        isArabic={isArabic}
+        slug={slug}
+        pin={pin}
+        pending={pending}
+        onSlug={setSlug}
+        onPin={setPin}
+      />
+      {msg === null ? null : (
+        <p className={styles.statusMsg} role="status">
+          {msg}
+        </p>
+      )}
     </form>
   );
 }

@@ -95,14 +95,18 @@ export async function setTheme(page: Page, theme: "dark" | "light"): Promise<voi
  */
 export async function navLinks(page: Page): Promise<string[]> {
   const opener = page.getByRole("button", { name: TEXT.shell.openMenu });
+  const sidebar = page.getByRole("navigation", { name: TEXT.nav.label });
+  // أحدهما ظاهر حين يكتمل الهيكل (زر الدرج للهاتف، أو الشريط للشاشة الواسعة): لا قراءة قبله
+  await expect(opener.or(sidebar)).toBeVisible();
   if (!(await opener.isVisible())) {
-    const sidebar = page.getByRole("navigation", { name: TEXT.nav.label });
-    const sections = await sidebar.getByRole("link").allTextContents();
+    // «حسابي» في قائمة الحساب لكل دور: حضوره علامة اكتمال الهيكل قبل قراءة الأقسام
     const account = page.locator("[data-admin-menu]").getByRole("link", {
       name: TEXT.nav.account,
       includeHidden: true,
     });
-    return (await account.count()) > 0 ? [...sections, TEXT.nav.account] : sections;
+    await expect(account).toHaveCount(1);
+    const sections = await sidebar.getByRole("link").allTextContents();
+    return [...sections, TEXT.nav.account];
   }
   const drawer = page.getByRole("dialog", { name: TEXT.nav.label });
   const firstLink = drawer.getByRole("navigation").getByRole("link").first();

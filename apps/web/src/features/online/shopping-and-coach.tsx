@@ -1,6 +1,6 @@
 "use client";
 
-import { resolveConciergeAnswer } from "@masar/domain";
+import { resolveConciergeAnswer, type ConciergeRequest, type ConciergeScope } from "@masar/domain";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { cx } from "@/lib/cx";
@@ -21,7 +21,9 @@ const listeners = new Set<() => void>();
 
 function subscribeShopping(cb: () => void) {
   listeners.add(cb);
-  return () => { listeners.delete(cb); };
+  return () => {
+    listeners.delete(cb);
+  };
 }
 
 function getShoppingSnapshot(): string {
@@ -52,6 +54,70 @@ function persistShopping(next: ReadonlySet<string>) {
   for (const cb of listeners) cb();
 }
 
+function ShoppingHead({
+  items,
+  doneCount,
+  onClear,
+}: {
+  readonly items: readonly ShoppingItem[];
+  readonly doneCount: number;
+  readonly onClear: () => void;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: "0.75rem",
+      }}
+    >
+      <h2 className={styles.title}>
+        قائمة التسوق الذكية{" "}
+        {items.length > 0 ? `(${String(doneCount)}/${String(items.length)})` : ""}
+      </h2>
+      {doneCount > 0 && (
+        <button type="button" className="mo-link" onClick={onClear}>
+          مسح المحدد
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ShoppingItems({
+  items,
+  checked,
+  onToggle,
+}: {
+  readonly items: readonly ShoppingItem[];
+  readonly checked: ReadonlySet<string>;
+  readonly onToggle: (item: string) => void;
+}) {
+  return (
+    <ul className={styles.list}>
+      {items.map((entry) => {
+        const done = checked.has(entry.item);
+        return (
+          <li key={entry.item}>
+            <button
+              type="button"
+              aria-pressed={done}
+              className={cx(styles.itemBtn, done && styles.itemDone)}
+              onClick={() => {
+                onToggle(entry.item);
+              }}
+            >
+              <span>{entry.item}</span>
+              <span>×{entry.count}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function ShoppingChecklist({
   items,
   initialChecked = [],
@@ -78,39 +144,11 @@ function ShoppingChecklist({
 
   return (
     <section className={styles.card} aria-label="قائمة التسوق الأسبوعية">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem" }}>
-        <h2 className={styles.title}>
-          قائمة التسوق الذكية {items.length > 0 ? `(${String(doneCount)}/${String(items.length)})` : ""}
-        </h2>
-        {doneCount > 0 && (
-          <button type="button" className="mo-link" onClick={clearChecked}>
-            مسح المحدد
-          </button>
-        )}
-      </div>
+      <ShoppingHead items={items} doneCount={doneCount} onClear={clearChecked} />
       {items.length === 0 ? (
         <p className="mo-meta">أكمل الاستبيان لتتولّد قائمة التسوق تلقائيًا من وجباتك المعتمدة.</p>
       ) : (
-        <ul className={styles.list}>
-          {items.map((entry) => {
-            const done = checked.has(entry.item);
-            return (
-              <li key={entry.item}>
-                <button
-                  type="button"
-                  aria-pressed={done}
-                  className={cx(styles.itemBtn, done && styles.itemDone)}
-                  onClick={() => {
-                    toggle(entry.item);
-                  }}
-                >
-                  <span>{entry.item}</span>
-                  <span>×{entry.count}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <ShoppingItems items={items} checked={checked} onToggle={toggle} />
       )}
     </section>
   );
@@ -123,9 +161,33 @@ const QUICK_PROMPTS = [
   "وزني ثابت هذا الأسبوع ما السبب؟ ",
 ] as const;
 
-function InstantConciergeReply({ question }: { readonly question: string }) {
-  const result = resolveConciergeAnswer({ question });
-  if (!result.matched) return null;
+/** ما يعرفه الرد الفوري عن المشترك: إجابات السلامة تحكم ما يجوز له أن يقترحه (EA-024). */
+type ConciergeProfile = Omit<ConciergeRequest, "question">;
+/** نصوص الحجب من القاموس، يمررها الخادم. */
+type WithheldText = Readonly<Record<ConciergeScope, string>>;
+
+function WithheldReply({ text }: { readonly text: string }) {
+  return (
+    <div className={styles.conciergeBox} role="status" aria-live="polite">
+      <p className={styles.conciergeText}>{text}</p>
+    </div>
+  );
+}
+
+function InstantConciergeReply({
+  question,
+  profile,
+  withheldText,
+}: {
+  readonly question: string;
+  readonly profile: ConciergeProfile;
+  readonly withheldText: WithheldText;
+}) {
+  const result = resolveConciergeAnswer({ ...profile, question });
+  if (!result.matched) {
+    if (result.withheld === undefined) return null;
+    return <WithheldReply text={withheldText[result.withheld]} />;
+  }
   return (
     <div className={styles.conciergeBox} role="status" aria-live="polite">
       <div className={styles.conciergeHead}>
@@ -147,7 +209,32 @@ function InstantConciergeReply({ question }: { readonly question: string }) {
   );
 }
 
-function CoachQuestionCard({ cases }: { readonly cases: readonly SupportCaseItem[] }) {
+function CoachCases({ cases }: { readonly cases: readonly SupportCaseItem[] }) {
+  if (cases.length === 0) return null;
+  return (
+    <ul className={styles.list}>
+      {cases.map((item) => (
+        <li key={item.id} className={styles.caseRow}>
+          <strong>{item.question}</strong>
+          <span className={styles.caseStatus}>
+            {item.status === "answered" ? item.answer : "قيد المراجعة الخاصة من المدرب"} ·{" "}
+            <span dir="ltr">{item.createdOn}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CoachQuestionCard({
+  cases,
+  concierge,
+  withheldText,
+}: {
+  readonly cases: readonly SupportCaseItem[];
+  readonly concierge: ConciergeProfile;
+  readonly withheldText: WithheldText;
+}) {
   const [question, setQuestion] = useState("");
   return (
     <section id="coach-desk" className={styles.card} aria-label="الوكيل الفوري والمدرب المختص">
@@ -170,7 +257,7 @@ function CoachQuestionCard({ cases }: { readonly cases: readonly SupportCaseItem
           </button>
         ))}
       </div>
-      <InstantConciergeReply question={question} />
+      <InstantConciergeReply question={question} profile={concierge} withheldText={withheldText} />
       <form action={submitCoachQuestionAction} className="mo-stack">
         <textarea
           name="question"
@@ -188,19 +275,7 @@ function CoachQuestionCard({ cases }: { readonly cases: readonly SupportCaseItem
           إرسال للمدرب للمراجعة
         </button>
       </form>
-      {cases.length > 0 && (
-        <ul className={styles.list}>
-          {cases.map((item) => (
-            <li key={item.id} className={styles.caseRow}>
-              <strong>{item.question}</strong>
-              <span className={styles.caseStatus}>
-                {item.status === "answered" ? item.answer : "قيد المراجعة الخاصة من المدرب"} ·{" "}
-                <span dir="ltr">{item.createdOn}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <CoachCases cases={cases} />
     </section>
   );
 }
@@ -212,15 +287,23 @@ export function ShoppingAndCoachPanel({
   shoppingItems,
   cases,
   initialChecked,
+  concierge,
+  withheldText,
+  showShopping,
 }: {
   readonly shoppingItems: readonly ShoppingItem[];
   readonly cases: readonly SupportCaseItem[];
   readonly initialChecked?: readonly string[] | undefined;
+  readonly concierge: ConciergeProfile;
+  readonly withheldText: WithheldText;
+  readonly showShopping: boolean;
 }) {
   return (
     <div className={styles.grid}>
-      <ShoppingChecklist items={shoppingItems} initialChecked={initialChecked ?? []} />
-      <CoachQuestionCard cases={cases} />
+      {showShopping && (
+        <ShoppingChecklist items={shoppingItems} initialChecked={initialChecked ?? []} />
+      )}
+      <CoachQuestionCard cases={cases} concierge={concierge} withheldText={withheldText} />
     </div>
   );
 }

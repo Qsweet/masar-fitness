@@ -19,12 +19,12 @@ function effects({ membership = null, digital = null, incidents = [OPEN], status
   return incidentEffects({ membership, digital, incidents, order } as ClosingFacts, text);
 }
 
-const held = (release: object) => ({ status: "active", release });
+const held = (release: object) => ({ status: "active", release, renewal: null, daysMoved: false });
 
 describe("incidentEffects", () => {
   it("مجدول حان دوره: مدته تبدأ بالإغلاق نفسه", () => {
     const membership = held({ startsNow: true, shown: null });
-    expect(effects({ membership })).toEqual([text.membership.startsNow, text.queued]);
+    expect(effects({ membership })).toEqual([text.membership.startsNow]);
   });
 
   it("ظهر ساريًا قبل الإغلاق: الحقيقة بتاريخيها", () => {
@@ -52,13 +52,35 @@ describe("incidentEffects", () => {
 
   it("القائم والمنتهي", () => {
     for (const status of ["active", "frozen"]) {
-      const lines = effects({ membership: { status, release: null } });
-      expect(lines).toEqual([text.membership.current, text.queued]);
+      const lines = effects({
+        membership: { status, release: null, renewal: null, daysMoved: false },
+      });
+      expect(lines).toEqual([text.membership.current]);
     }
     for (const status of ["expired", "cancelled"]) {
-      const lines = effects({ membership: { status, release: null } });
+      const lines = effects({
+        membership: { status, release: null, renewal: null, daysMoved: false },
+      });
       expect(lines).toEqual([text.membership.ended]);
     }
+  });
+
+  it("منتهٍ وبعده تجديد: يبدأ أو ينتظر، وبأول يوم ظهر فيه", () => {
+    const ended = { status: "expired", release: null, daysMoved: false };
+    const waits = { ...ended, renewal: { startsNow: false, shownFrom: null } };
+    expect(effects({ membership: waits })).toEqual([text.membership.ended, text.renewal.waits]);
+    const shownFrom = { year: 2026, month: 7, day: 16 };
+    const due = { ...ended, renewal: { startsNow: true, shownFrom } };
+    expect(effects({ membership: due })).toEqual([
+      text.membership.ended,
+      text.renewal.startsNow,
+      fill(text.renewal.shown, { from: "16 يوليو 2026" }),
+    ]);
+  });
+
+  it("أغلقه تجديد وأيامه فيه: يقال إن «رجع المال» لا تسحبها", () => {
+    const membership = { status: "expired", release: null, renewal: null, daysMoved: true };
+    expect(effects({ membership })).toEqual([text.membership.moved]);
   });
 
   it("يلا ستارت: الوصول حتى آخر يوم داخله، ولا يقال «بلا اشتراك»", () => {

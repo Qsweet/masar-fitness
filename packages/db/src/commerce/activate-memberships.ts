@@ -1,6 +1,7 @@
 /**
- * كتابة تفعيل التجديدات العالقة من قبل القرار 143: مدة كاملة من يوم التشغيل. (التجديد الجديد يُفعَّل عند
- * تسوية دفعه في membership-write.ts.) حق العميل لا ينتظرها: القراءة تشتق
+ * كتابة تفعيل التجديدات المجدولة التي حان دورها: مدة كاملة من يوم الكتابة. هي ما عُلِّق قبل القرار 143، وما
+ * حُجز عند تسويته لحادثة عكس أو سابق مجمَّد ثم زال حجزه. (غيرها يُفعَّل عند تسوية دفعه في
+ * membership-write.ts.) حق العميل لا ينتظرها: القراءة تشتق
  * الحالة بـ`membershipStanding` نفسها. الكتابة تثبّت التاريخين (ولا يتغيران بعدها، trigger
  * `memberships_guard`) وتُبقي التقارير متسقة.
  *
@@ -87,12 +88,7 @@ async function writeActivation(
   });
 }
 
-async function activateForCustomer(
-  tx: Tx,
-  customerId: string,
-  now: Date,
-  onlyMembershipId?: string,
-): Promise<number> {
+async function activateForCustomer(tx: Tx, customerId: string, now: Date): Promise<number> {
   const customer = await lockCustomerOrSkip(tx, customerId);
   if (customer === undefined) {
     return 0;
@@ -105,10 +101,7 @@ async function activateForCustomer(
   const today = plainDateInZone(now, customer.timezone);
   // المحجوز للمراجعة (مال معكوس) يبقى مقروءًا ساريًا ولا يُكتب له تاريخ لا رجعة فيه
   const due = membershipStandings(toMembershipRecords(rows, customer.timezone), today).filter(
-    ({ record, standing }) =>
-      standing.activationDue &&
-      standing.hold === null &&
-      (onlyMembershipId === undefined || record.id === onlyMembershipId),
+    ({ standing }) => standing.activationDue && standing.hold === null,
   );
   for (const { record, standing } of due) {
     await writeActivation(tx, customer, record, standing, now);
@@ -117,16 +110,16 @@ async function activateForCustomer(
 }
 
 /**
- * يفعّل اشتراكًا واحدًا حررته معاملة المستدعي (إغلاق حادثة عكس، القرار 157) إن حان دوره، فتُكتب مدته
+ * يفعّل ما حان دوره من اشتراكات عميل واحد داخل معاملة المستدعي (إغلاق حادثة عكس، القرار 157)، فتُكتب المدة
  * معها ولا تنتظر العامل. القفل هنا ينتظر ولا يتخطى: من سبقنا (العامل أو تسوية) يُنهي عمله ثم نقرأ ما كتب.
- * يرجع هل كُتب. مجدول آخر للعميل لا يُمس.
  */
-export async function activateReleasedMembership(
+export async function activateDueMemberships(
   tx: Tx,
-  target: { readonly customerId: string; readonly membershipId: string; readonly now: Date },
-): Promise<boolean> {
-  await lockCustomer(tx, target.customerId);
-  return (await activateForCustomer(tx, target.customerId, target.now, target.membershipId)) === 1;
+  customerId: string,
+  now: Date,
+): Promise<number> {
+  await lockCustomer(tx, customerId);
+  return activateForCustomer(tx, customerId, now);
 }
 
 async function nextCustomers(db: Db, after: string | null, limit: number): Promise<string[]> {

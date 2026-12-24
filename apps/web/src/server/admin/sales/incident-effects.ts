@@ -14,9 +14,15 @@ export type ClosingFacts = Pick<OrderDetail, "membership" | "digital" | "inciden
 const REVERSED = "provider_reversed";
 const ONE_MS = 1;
 
-function membershipEffect({ release, status }: Membership, openReversals: number): Effect {
+function membershipEffect(
+  { release, status, daysMoved }: Membership,
+  openReversals: number,
+): Effect {
   if (release === null) {
-    return status === "active" || status === "frozen" ? "current" : "ended";
+    if (status === "active" || status === "frozen") {
+      return "current";
+    }
+    return daysMoved ? "moved" : "ended";
   }
   if (openReversals > 1) {
     return "otherIncident";
@@ -34,7 +40,19 @@ function membershipLines(membership: Membership, detail: ClosingFacts, text: Inc
     const period = { from: formatPlainDay(shown.from), to: formatPlainDay(shown.to) };
     lines.push(fill(text.shown, period));
   }
-  return effect === "ended" ? lines : [...lines, text.queued];
+  return [...lines, ...renewalLines(membership.renewal, text)];
+}
+
+/** تجديد آخر للعميل: يبدأ بالإغلاق أو ينتظر، ولا يُذكر إن لم يوجد. */
+function renewalLines(renewal: Membership["renewal"], { renewal: text }: IncidentText): string[] {
+  if (renewal === null) {
+    return [];
+  }
+  const { startsNow, shownFrom } = renewal;
+  const lines = [startsNow ? text.startsNow : text.waits];
+  return shownFrom === null
+    ? lines
+    : [...lines, fill(text.shown, { from: formatPlainDay(shownFrom) })];
 }
 
 function digitalLine(

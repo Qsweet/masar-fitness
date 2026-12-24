@@ -40,6 +40,31 @@ export async function settleAnimations(page: Page): Promise<void> {
   );
 }
 
+/**
+ * بعد تحويل النموذج تعود الصفحة إلى أعلاها بتمرير ناعم. axe يقيس مواضع الأهداف (target-size)، فإن قاس
+ * والتمرير جارٍ اختلفت المواضع بين قراءتين وأبلغ عن تقارب لا وجود له. يُنتظر ثبات الموضع قراءتين.
+ */
+export async function settleScroll(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const STILL_FRAMES = 6;
+        let last = window.scrollY;
+        let still = 0;
+        const tick = () => {
+          still = window.scrollY === last ? still + 1 : 0;
+          last = window.scrollY;
+          if (still >= STILL_FRAMES) {
+            resolve();
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+}
+
 export async function shot(page: Page, name: string): Promise<void> {
   const width = page.viewportSize()?.width ?? 0;
   await settleAnimations(page);

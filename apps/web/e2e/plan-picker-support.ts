@@ -61,13 +61,15 @@ export function radio(page: Page, slug: string) {
 
 /**
  * يختار المدة كما يفعل الزائر: نقرة على مقطعها في المبدّل. الراديو نفسه مخفي بصريًا داخل تسميته،
- * فالنقر يقع على التسمية لا عليه.
+ * فالنقر يقع على التسمية لا عليه. ثم يُبعَد المؤشر: الصفحة قد تتحرك تحته بعد النقرة (صور تكتمل فوق
+ * القسم) فتصير بطاقة تحت المؤشر، وحدّها عندئذ بلون التحويم لا بلون الإبراز.
  */
 export async function choose(page: Page, slug: string): Promise<void> {
   await page
     .locator("#plans label")
     .filter({ has: page.locator(`input[name="plan"][value="${slug}"]`) })
     .click();
+  await page.mouse.move(0, 0);
   await expect(radio(page, slug)).toBeChecked();
 }
 

@@ -174,6 +174,10 @@ nano /opt/masar/deploy/.env
 grep '^RESTIC_PASSWORD=' /opt/masar/deploy/.env
 ```
 
+### 8.2-ب بديل مؤقت: مستودع على الخادم نفسه
+
+`RESTIC_REPOSITORY=/repo` بلا أسطر `AWS_*`. المستودع في وحدة Docker ‏`masar_backup-repo`. **لا تكتب مسارًا آخر على الخادم:** restic يعمل في حاوية مؤقتة، فأي مسار خارج `/repo` يُحذف معها و`init` يطبع النجاح مع ذلك. يحمي من ترحيل فاسد، ولا يحمي من ضياع الخادم أو قرصه. `docker compose down -v` و`docker volume prune -a` يحذفانه. لوحة الإدارة تصفه «خارج الخادم» وهذا غير صحيح في هذا الوضع (ENG-080).
+
 ### 8.3 التهيئة وأول نسخة يدويًا
 
 ```bash

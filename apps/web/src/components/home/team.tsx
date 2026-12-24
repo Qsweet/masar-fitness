@@ -6,6 +6,7 @@ import { SectionHead } from "@/components/ui/section-head";
 import { PHOTOS, type PhotoKey } from "@/config/photos";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import styles from "./team.module.css";
 
 /**
@@ -40,7 +41,7 @@ export function Team({ dictionary }: { readonly dictionary: Dictionary }) {
               src={PHOTOS[key]}
               alt={photos[key]}
               fill
-              placeholder="blur"
+              placeholder={softPlaceholder(PHOTOS[key])}
               sizes="(min-width: 64rem) 30vw, 50vw"
               style={{ objectPosition: focus }}
             />

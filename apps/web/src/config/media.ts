@@ -2,6 +2,7 @@ import type { StaticImageData } from "next/image";
 import hero1280 from "@/assets/media/hero-1280.mp4";
 import hero1920 from "@/assets/media/hero-1920.mp4";
 import hero854 from "@/assets/media/hero-854.mp4";
+import heroPosterPortrait from "@/assets/media/hero-poster-portrait.jpg";
 import heroPoster from "@/assets/media/hero-poster.jpg";
 
 /** مصدر فيديو بعرضه: المتصفح يختار أول مصدر يطابق استعلامه. */
@@ -13,6 +14,8 @@ export interface VideoSource {
 
 export interface ClubVideo {
   readonly poster: StaticImageData;
+  /** قص الصورة نفسها (وسطها، 828×1080) لواجهة طولية على الهاتف: لا يُنزَّل ما تقصه الشاشة، وما يظهر أدق */
+  readonly posterPortrait: StaticImageData;
   /** من الأكبر إلى الأصغر */
   readonly sources: readonly VideoSource[];
   readonly type: string;
@@ -26,6 +29,7 @@ export interface ClubVideo {
  */
 export const HERO_VIDEO: ClubVideo = {
   poster: heroPoster,
+  posterPortrait: heroPosterPortrait,
   sources: [
     { src: hero1920, media: "(min-width: 1440px)" },
     { src: hero1280, media: "(min-width: 800px)" },

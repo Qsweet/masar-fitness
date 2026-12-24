@@ -1,10 +1,10 @@
-import Image from "next/image";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { HERO_VIDEO } from "@/config/media";
 import { cx } from "@/lib/cx";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { BackgroundVideo } from "./background-video";
+import { HeroPoster } from "./hero-poster";
 import { VideoDialog } from "./video-dialog";
 import styles from "./hero.module.css";
 import motion from "./hero-motion.module.css";
@@ -23,15 +23,7 @@ export function Hero({ dictionary }: { readonly dictionary: Dictionary }) {
   const { hero } = dictionary;
   return (
     <section id={HERO_ID} className={styles.hero} data-surface="dark" aria-labelledby="hero-title">
-      <Image
-        className={styles.poster}
-        src={HERO_VIDEO.poster}
-        alt=""
-        fill
-        preload
-        placeholder="blur"
-        sizes="100vw"
-      />
+      <HeroPoster video={HERO_VIDEO} />
       <BackgroundVideo video={HERO_VIDEO} labels={hero} />
       <div className={styles.scrim} aria-hidden="true" />
       <div className={cx("container", styles.inner)}>

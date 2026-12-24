@@ -1,6 +1,6 @@
 # Handover
 
-How a new session resumes. Updated 2026-12-23. Keep this page current before a session ends.
+How a new session resumes. Updated 2026-12-24. Keep this page current before a session ends.
 
 ## 1. Read in this order
 
@@ -13,16 +13,16 @@ How a new session resumes. Updated 2026-12-23. Keep this page current before a s
 
 ## 2. State to resume from
 
-| Item                         | Value                                                                                                                                               |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Working branch               | `claude/engineering-audit-v1` at `6c75049`; pull request 1 targets `staging/isolated-databases`                                                     |
-| Codex branch                 | `codex/online-audit-fixes` at `72ac3aa`                                                                                                             |
-| Current task                 | ENG-001: verify, review and commit the batch on top of `72ac3aa` (plan grid, camera, freeze stop)                                                   |
-| Where the batch is           | A temporary worktree, uncommitted. If the container is gone before it is committed, the batch is lost and must be redone from Decisions 137 and 138 |
-| Uncommitted in the main tree | `CLAUDE.md`, `.claude/`, `docs/engineering/00-discovery/`, and this document set                                                                    |
-| Last results                 | [TEST_RESULTS.md](TEST_RESULTS.md) runs 5 and 6                                                                                                     |
-| Pending decisions            | [PROJECT_STATUS.md](PROJECT_STATUS.md), "Open owner decisions"                                                                                      |
-| Next exact action            | Check `git status` and `git worktree list`; finish ENG-001; then start ENG-002                                                                      |
+| Item                       | Value                                                                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Working branch             | `claude/engineering-audit-v1` at `cf51d4e`; pull request 1 targets `staging/isolated-databases`                                                    |
+| Production branch          | `preview-v2` at `95ac2d7`. **A push there deploys within minutes, with or without green CI.** Not contained in the working branch yet              |
+| Work in progress elsewhere | Header fallback font, portal browser tests (ENG-088), `auth-limits` flake (ENG-089, ENG-044): other agents, in their own worktrees                 |
+| Last results               | [TEST_RESULTS.md](TEST_RESULTS.md) runs 7 to 14                                                                                                    |
+| Pending decisions          | [OWNER_DECISIONS.md](OWNER_DECISIONS.md)                                                                                                           |
+| Next exact action          | `git fetch`; check who else is pushing; merge `origin/preview-v2` into the working branch; then the list in [PROJECT_STATUS.md](PROJECT_STATUS.md) |
+
+The state of 2026-12-23 (ENG-001 uncommitted at `6c75049`) is closed: that batch is live since `b40e41e`. The next paragraph is kept as background; ENG-002 is done.
 
 ENG-002 needs a new migration: a database trigger currently forbids changing the end date after access is granted. ENG-003 cannot be plain SQL, because freeze requests are stored inside an application-encrypted profile.
 

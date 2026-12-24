@@ -1,5 +1,7 @@
 # Security Review, December 2026
 
+> **Update 2026-12-24.** The fixes of this review are DEPLOYED TO PRODUCTION in `b40e41e`. "The live version (`79f2c9e`)", "not deployed" and "nothing was committed" below describe 2026-12-23. Current status is in [TASK_BACKLOG.md](TASK_BACKLOG.md).
+
 Defensive review of the application code at `dce96ac`, with the top findings re-checked against the live version `79f2c9e`. Method: code reading and local tests on a disposable database. No live or third-party system was contacted, except the package registry for `pnpm audit`. No secret value was read or printed.
 
 Paths starting with `server/`, `app/` or `features/` are under `apps/web/src/`.

@@ -4,9 +4,13 @@ The authoritative procedure, with commands, is [docs/audit/ROLLBACK_PLAN.md](../
 
 ## Current state
 
-**No automatic rollback currently works on the production server (EA-101).** The installed deploy script predates the rollback logic. The remaining manual route is conditional and has never been run on production.
+Updated 2026-12-24. **The new `deploy/update.sh`, with automatic rollback, has run on the production server since `2e3e621`: DEPLOYED TO PRODUCTION (EA-101).** Its normal path has worked on every release since. Its rollback path is TESTED by simulation only (74 checks) and has never been triggered on real Docker.
 
-The new `deploy/update.sh` includes automatic rollback. It has been tested by simulation only, not on real Docker, and is not installed.
+- `masar-app:previous` is moved only after a release is verified healthy.
+- All 53 migrations are applied. `a1b3a54` was tested on the new schema locally and works; older images were not.
+- The backup taken before a migration is on the same server. It does not help if the server is lost.
+
+Until 2026-12-24 the installed script had no rollback logic.
 
 ## Rules
 
@@ -18,17 +22,17 @@ The new `deploy/update.sh` includes automatic rollback. It has been tested by si
 
 ## By situation
 
-| Situation                                       | Action                                                                                                             |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Production shows an older version than expected | Follow §2.2 of the audit plan. The older and current releases share the same schema                                |
-| New release unhealthy, new script installed     | The script should restore the previous image; confirm the version on the health endpoint                           |
-| New release unhealthy, old script installed     | Manual return to the previous image, §2.3. Untested path                                                           |
-| Migration failed part-way                       | The site may not start on either image. Follow the failed-migration procedure in [DEPLOYMENT.md](../DEPLOYMENT.md) |
-| Undeployed branch change is wrong               | `git revert`; production is unaffected                                                                             |
+| Situation                                            | Action                                                                                                                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production shows an unexpected version               | Check `preview-v2` first: another session may have pushed. §2.2 of the audit plan describes the state before 2026-12-24, and older images no longer match the schema |
+| New release unhealthy, new script installed          | The script should restore the previous image; confirm the version on the health endpoint                                                                             |
+| New release unhealthy and the script did not recover | Manual return to `masar-app:previous`, as in [DEPLOYMENT.md](../DEPLOYMENT.md). Untested path                                                                        |
+| Migration failed part-way                            | The site may not start on either image. Follow the failed-migration procedure in [DEPLOYMENT.md](../DEPLOYMENT.md)                                                   |
+| Undeployed branch change is wrong                    | `git revert`; production is unaffected                                                                                                                               |
 
 ## Current batch
 
-It changes UI, one server action, tests and documents, with no migration. Reverting its commit restores `72ac3aa`. Reverting would also bring the harmful freeze card back, so keep that part if anything else is reverted.
+`cf51d4e` (light theme, header, announcement bar) has no migration and is not deployed. If it is released and must be undone, revert its merge commit on `preview-v2`. The earlier note about reverting to `72ac3aa` no longer applies.
 
 ## Before relying on rollback
 

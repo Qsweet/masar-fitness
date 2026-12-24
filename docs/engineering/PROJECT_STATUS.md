@@ -1,22 +1,69 @@
 # Project Status
 
-Updated 2026-12-23 at `dce96ac`. This page describes the engineering programme. The root `PROJECT_STATUS.md` is a historical snapshot.
+Updated 2026-12-24 at `cf51d4e`. This page describes the engineering programme. The root `PROJECT_STATUS.md` is a historical snapshot. The owner's page in Arabic is [EXECUTIVE_STATUS_AR.md](EXECUTIVE_STATUS_AR.md).
 
 ## Now
 
-| Item            | State                                                                                                                             |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Production      | `79f2c9e`, promoted by hand as an image. **It contains nothing from this branch**                                                 |
-| Audit branch    | `claude/engineering-audit-v1` at `dce96ac`, pushed. Pull request 1 into `staging/isolated-databases` is open and not merged       |
-| Score           | 45.14 / 100, was 43.69; coverage 90% ([scorecard](QUALITY_SCORECARD.md))                                                          |
-| Release verdict | **Not production-ready**: 8 of 10 blockers open, 1 not verified, 1 closed on the branch                                           |
-| CI on `dce96ac` | Red at the last step only. Unit 4,352 passed; integration 833 passed, 1 skipped; build passed; browser 15 failed, 654 did not run |
-| Migrations      | 47 on the branch, **7 pending** on production, not rehearsed on a copy of real data                                               |
-| Owner register  | 79 open items ([OWNER_DECISIONS.md](OWNER_DECISIONS.md))                                                                          |
+| Item            | State                                                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production      | `95ac2d7` at 14:00 UTC by the health endpoint; `f5e9f30` from 07:51 until then                                                                                  |
+| Audit branch    | `claude/engineering-audit-v1` at `cf51d4e`, PUSHED TO GITHUB. DEPLOYED TO PRODUCTION up to `f5e9f30`. `cf51d4e` is not deployed, and does not contain `95ac2d7` |
+| Pull request 1  | Into `staging/isolated-databases`, open. That branch does not contain the running release (EA-105)                                                              |
+| Score           | 52.86 / 100, was 45.14; coverage 93% ([scorecard](QUALITY_SCORECARD.md))                                                                                        |
+| Release verdict | **Not production-ready**: of 10 blockers, 5 OPEN, 3 NOT VERIFIED, 2 CLOSED                                                                                      |
+| CI on `cf51d4e` | Green in both jobs: 5,102 unit, 1,023 integration (1 skipped), 810 browser (45 skipped), 0 failed                                                               |
+| Migrations      | 53 applied on production, 0 pending                                                                                                                             |
+| Backup          | On the server: restore drill passed (60 tables, 589 rows), daily and weekly timers. **Off the server: none**                                                    |
+| Production data | 35 orders, all preview or demo. No real paying customer yet                                                                                                     |
+| Owner register  | 80 open items ([OWNER_DECISIONS.md](OWNER_DECISIONS.md))                                                                                                        |
 
-## The nine batches
+## Releases of 2026-12-24 (UTC)
 
-All are PUSHED TO GITHUB. None is deployed to staging or production. "Review" is the independent review result stated in the commit message.
+All are DEPLOYED TO PRODUCTION. None was verified on staging. There is no staging host.
+
+| Time         | Commit    | Content                                      | Pushed by                                       |
+| ------------ | --------- | -------------------------------------------- | ----------------------------------------------- |
+| 04:11        | `79f2c9e` | Source brought level with the running image  | This programme                                  |
+| 04:34        | `2e3e621` | Deployment scripts                           | This programme                                  |
+| 04:49        | `2322eea` | Local backup volume                          | This programme                                  |
+| 05:00        | `a1b3a54` | Articles as hidden drafts                    | Another session                                 |
+| 05:32        | `b40e41e` | The audit branch, 12 migrations              | This programme                                  |
+| 05:37        | `cf9519e` | Article launch without review (Decision 153) | Another session                                 |
+| before 07:16 | `fc1b059` | Search metadata                              | Another session                                 |
+| 07:16        | `017116e` | Nutrition targets (Decision 145)             | This programme                                  |
+| 07:51        | `f5e9f30` | Home page restoration (Decision 154)         | This programme                                  |
+| about 14:00  | `95ac2d7` | Store without sample offers (Decision 155)   | Another session, while its CI was still running |
+
+`b40e41e`, `cf9519e`, `fc1b059` and `017116e` went live without a green browser job. Of the releases from `b40e41e` on, `f5e9f30` was the first with both jobs green.
+
+## Not verified on production
+
+- A real payment through Moyasar, and a refund.
+- Delivery of the sign-in e-mail. All Yalla Start sessions were ended by the release.
+- Any signed-in screen of the Yalla Start portal, and the admin pages after sign-in.
+- A real phone and Safari.
+- Automatic rollback. It has only been simulated.
+- Whether the payment, receipt and expiry timers are installed.
+
+## Next actions
+
+1. Owner: test the sign-in e-mail, protect `preview-v2`, and choose an off-server backup (first items in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)).
+2. Merge `95ac2d7` into the audit branch, then release `cf51d4e` and the header font fix once CI is green and the owner has approved it.
+3. Finish the portal browser tests (ENG-088) and the two flaky tests (ENG-044, ENG-089).
+4. Correct the backup wording in the admin area (ENG-080).
+5. First real payment and refund (ENG-083), then remove the 35 test orders (ENG-085).
+
+## Blockers to progress
+
+- No sandbox keys, so real provider behaviour cannot be verified.
+- No staging host; the lab shares the production host.
+- No messaging gateway, so no club one-time code and no receipt.
+- Server settings can be checked or changed only by the owner.
+- Several sessions push to the production branch without coordination.
+
+## History: the first nine batches (state of 2026-12-23)
+
+**Update 2026-12-24:** all nine are DEPLOYED TO PRODUCTION in `b40e41e`. None was verified on staging. "Still unverified" describes 2026-12-23. "Review" is the independent review result stated in the commit message.
 
 | Commit    | What it changes                                                                         | Decision | Tests                             | Review                            | Still unverified                                                |
 | --------- | --------------------------------------------------------------------------------------- | -------- | --------------------------------- | --------------------------------- | --------------------------------------------------------------- |
@@ -33,25 +80,3 @@ All are PUSHED TO GITHUB. None is deployed to staging or production. "Review" is
 Two CI-only commits, `3e9a796` and `0d04619`, let the job reach the build and browser steps for the first time.
 
 Earlier fixes on the same branch: EA-001, EA-010, EA-011, EA-018, and the unit failures present at the audit baseline.
-
-## What deployment will do to live customers
-
-- **Every current Yalla Start member is locked out of training** until they answer the sex question. Females also answer the pregnancy question. Subscription days keep running (Decision 142).
-- Partner sessions end once.
-- The checkout asks for an e-mail address; the privacy text does not mention it yet (Decision 141).
-- The old freeze card, which costs members paid days, remains live until then.
-
-## Next actions
-
-1. Owner answers the first five items in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
-2. Get the browser suite to run to the end: resolve the page budgets and the `/online` link check, then triage the older failures (ENG-005).
-3. Merge pull request 1, then reconcile the deploy branch with the running release (EA-105).
-4. Rehearse the seven migrations and a forced rollback on a restored copy (EA-104, EA-101).
-5. Obtain sandbox keys and send the first Tabby and Tamara requests (ENG-007).
-
-## Blockers to progress
-
-- No sandbox keys, so real provider behaviour cannot be verified.
-- No staging that runs the production deploy path; the lab shares the production host.
-- Production and server settings can be checked or changed only by the owner.
-- The health gate ships inside the same branch, so its owner decisions hold back the whole release.

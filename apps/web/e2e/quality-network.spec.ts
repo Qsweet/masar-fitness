@@ -13,16 +13,11 @@ const SLOW_4G = {
   uploadThroughput: 84_000,
 };
 /**
- * الحد بعد قياس 2026-12-24 (أسوأ المقاسين): الخصوصية 0.027 بعد 0.134، والموقع 0.003 بعد 0.112. فهرس المدونة
- * 0.044: شريحة موضوع تقع على حد السطر فتلتف بفارق بكسل، فحدّه حد Google «جيد».
+ * الحد بعد قياس 2026-12-24 (أسوأ المقاسين): الخصوصية 0.027 بعد 0.134، والموقع 0.003 بعد 0.112، وفهرس المدونة
+ * 0.025 (شريحة موضوع تقع على حد السطر فتلتف بفارق بكسل).
  */
-const THROTTLED = [
-  ["/", 0.05],
-  ["/privacy", 0.05],
-  ["/location", 0.05],
-  ["/trial", 0.05],
-  ["/blog", 0.1],
-] as const;
+const THROTTLED_CLS = 0.05;
+const THROTTLED = ["/", "/privacy", "/location", "/trial", "/blog"] as const;
 const THROTTLED_TIMEOUT_MS = 90_000;
 const SETTLE_MS = 1500;
 const YEAR_SECONDS = 31_536_000;
@@ -38,7 +33,7 @@ async function hasMeasuredFallback(page: Page): Promise<boolean> {
   });
 }
 
-for (const [path, budget] of THROTTLED) {
+for (const path of THROTTLED) {
   test(`شبكة بطيئة: لا انزياح ظاهر حين يصل الخط العربي (${path})`, async ({ page }) => {
     test.setTimeout(THROTTLED_TIMEOUT_MS);
     test.skip(!(await hasMeasuredFallback(page)), "لا DejaVu Sans على هذا الجهاز");
@@ -53,7 +48,7 @@ for (const [path, budget] of THROTTLED) {
     await page.waitForTimeout(SETTLE_MS);
     const cls = await page.evaluate(() => window.__vitals?.cls);
     test.info().annotations.push({ type: "throttled-cls", description: `${path} ${String(cls)}` });
-    expect(cls).toBeLessThanOrEqual(budget);
+    expect(cls).toBeLessThanOrEqual(THROTTLED_CLS);
   });
 }
 

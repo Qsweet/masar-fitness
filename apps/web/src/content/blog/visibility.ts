@@ -1,5 +1,7 @@
-import { articlePath, ROUTES } from "@/config/routes";
+import type { ProgramId } from "@masar/domain";
+import { articlePath, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
 import { LOCALES, type Locale } from "@/i18n/locales";
+import { articleTarget } from "./recommendation";
 import type { Article, ArticleTranslation } from "./types";
 
 /**
@@ -58,14 +60,53 @@ export function alternatePathFor(
 
 const RELATED_LIMIT = 3;
 
-/** مقالات من الموضوع نفسه بلغة القارئ، بلا المقال الحالي. */
+type LocalizedArticle = Article & { readonly translation: ArticleTranslation };
+
+/**
+ * مقالات من الموضوع نفسه بلغة القارئ: التي تلي المقال الحالي في ترتيب ثابت بالمعرّف، والأخير يعود إلى
+ * الأول. فكل مقال يصله رابط من مقالات موضوعه، ولا تحتكر الأحدث الروابط ويبقى غيرها بلا رابط.
+ */
 export function relatedArticles(
   article: Article,
   visible: readonly Article[],
   locale: Locale,
-): readonly (Article & { readonly translation: ArticleTranslation })[] {
-  return articlesInLocale(
-    visible.filter((other) => other.topic === article.topic && other.slug !== article.slug),
-    locale,
-  ).slice(0, RELATED_LIMIT);
+): readonly LocalizedArticle[] {
+  const others = [
+    ...articlesInLocale(
+      visible.filter((other) => other.topic === article.topic && other.slug !== article.slug),
+      locale,
+    ),
+  ].sort((a, b) => (a.slug < b.slug ? -1 : 1));
+  const next = others.filter((other) => other.slug > article.slug);
+  const wrapped = others.filter((other) => other.slug < article.slug);
+  return [...next, ...wrapped].slice(0, RELATED_LIMIT);
+}
+
+const GUIDES_LIMIT = 3;
+
+function linksTo(translation: ArticleTranslation, href: string): boolean {
+  return translation.sections
+    .flatMap((section) => section.blocks)
+    .some(
+      (block) =>
+        block.type === "paragraph" &&
+        block.segments.some((segment) => segment.type === "link" && segment.href === href),
+    );
+}
+
+/** أدلة صفحة البرنامج: مقالات ربطها المحرر به، وما يذكر صفحته في نصه أولًا. */
+export function programGuides(
+  program: ProgramId,
+  visible: readonly Article[],
+  locale: Locale,
+): readonly LocalizedArticle[] {
+  const guides = articlesInLocale(visible, locale).filter(
+    (article) => articleTarget(article.translation).kind === program,
+  );
+  const mentions = (article: LocalizedArticle) =>
+    linksTo(article.translation, PROGRAM_ROUTES[program]);
+  return [...guides.filter(mentions), ...guides.filter((article) => !mentions(article))].slice(
+    0,
+    GUIDES_LIMIT,
+  );
 }

@@ -8,6 +8,7 @@ import { programFromSlug, programPageView } from "@/components/pages/program-vie
 import { PROGRAM_ROUTES } from "@/config/routes";
 import { fill } from "@/i18n/fill";
 import { isLocale } from "@/i18n/locales";
+import { getProgramGuides } from "@/server/blog";
 import { getSiteContent } from "@/server/content/site-content";
 import { pageMetadata } from "@/server/metadata";
 
@@ -52,7 +53,12 @@ export default async function ProgramPage({ params }: Props) {
       }}
     >
       <PageIntro title={view.name} lead={view.line} />
-      <ProgramBody view={view} locale={locale} dictionary={dictionary} />
+      <ProgramBody
+        view={view}
+        guides={await getProgramGuides(id, locale)}
+        locale={locale}
+        dictionary={dictionary}
+      />
       <PageJsonLd
         locale={locale}
         dictionary={dictionary}

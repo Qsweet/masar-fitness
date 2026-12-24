@@ -47,6 +47,7 @@ export const siteEn: SiteDictionary = {
       "Price on request. Message us on WhatsApp for the available packages and to arrange your start.",
     ask: "Ask on WhatsApp",
     otherTitle: "Other programmes",
+    guidesTitle: "Read before you start",
     locationLink: "Club location and directions",
     metaTitle: "{program} in Buraidah",
   },

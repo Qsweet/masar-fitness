@@ -51,6 +51,14 @@ export const checkoutEn: Dictionary["checkout"] = {
     dataChanged: "Your details changed since the last attempt. Review them, then confirm again.",
     whatsappInstead: "Message us on WhatsApp",
     plansInstead: "Choose another membership",
+    /** مربع الموافقة: يظهر بعد نشر الشروط وسياسة الاسترجاع معًا */
+    agreement: {
+      /** {terms} و{returns} و{privacy}: أماكن الروابط */
+      text: "I have read and agree to the {terms}, the {returns} and the {privacy}.",
+      terms: "Terms and Conditions",
+      returns: "Refund and Freeze Policy",
+      privacy: "Privacy Policy",
+    },
   },
   unavailable: {
     title: "Online purchase isn't available right now",
@@ -132,6 +140,7 @@ export const checkoutEn: Dictionary["checkout"] = {
       "Too many attempts in a short time. Wait a few minutes and try again, or message us on WhatsApp.",
     "policy.undecided":
       "Online purchase isn't available for this order right now. Message us on WhatsApp.",
+    "checkout.agreement_required": "Agree to the terms and the refund policy to continue.",
     "form.invalid": "We couldn't read the form. Refresh the page and try again.",
     "form.generic": "We couldn't complete the order. Try again or message us on WhatsApp.",
   },

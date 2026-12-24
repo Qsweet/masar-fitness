@@ -9,10 +9,18 @@ export const FIELD_IDS: Readonly<Record<Exclude<CheckoutField, "form">, string>>
   mobile: "buyer-mobile",
   email: "buyer-email",
   coupon: "coupon",
+  agreement: "buyer-agreement",
 };
 
 /** ترتيب عرض الأخطاء في الملخص: ترتيب الحقول في الصفحة، ثم خطأ النموذج العام. */
-export const FIELD_ORDER: readonly CheckoutField[] = ["coupon", "name", "mobile", "email", "form"];
+export const FIELD_ORDER: readonly CheckoutField[] = [
+  "coupon",
+  "name",
+  "mobile",
+  "email",
+  "agreement",
+  "form",
+];
 
 export function errorId(field: CheckoutField): string {
   return `${field}-error`;

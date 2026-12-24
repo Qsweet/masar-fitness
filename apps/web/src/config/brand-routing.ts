@@ -35,6 +35,15 @@ const SHARED_FILES: ReadonlySet<string> = new Set([
 const STATIC_FILE = /^\/(?:(?:media|store)\/.+|[^/]+)\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/u;
 /** صور يلا ستارت: تُخدَّم على المضيفين (روابط مشاركة قديمة). */
 const ONLINE_IMAGE = /^\/online\/[^/]+\.(?:jpe?g|png|webp)$/u;
+/**
+ * طلب بلا مضيف لا يأتي من زائر: محسّن الصور في Next يقرأ ملف `public/` بطلب داخلي بلا ترويسات. صورة عامة
+ * بعينها تمر، وكل ما عداها يبقى مرفوضًا؛ وإلا سقطت كل صورة عبر ‎/_next/image‎ على الموقع العام (القرار 156).
+ */
+function isInternalImageRead(request: HostRequest): boolean {
+  const { host, pathname } = request;
+  return host === null && (STATIC_FILE.test(pathname) || ONLINE_IMAGE.test(pathname));
+}
+
 /** شاشتا يلا ستارت اللتان تقرآن كوكي الشراء. */
 const PURCHASE_PATHS: ReadonlySet<string> = new Set([
   `${ONLINE_PATH}/payment`,
@@ -96,7 +105,7 @@ function onClub(hosts: BrandHosts, request: HostRequest): HostDecision {
 export function decideByHost(hosts: BrandHosts, request: HostRequest): HostDecision {
   const brand: RequestBrand = requestBrand(hosts, request.host);
   // بلا أصل صالح لا وجهة ولا مضيف معروف (الإقلاع يرفض هذا الإعداد)
-  if (hosts.clubOrigin === "") return { kind: "pass" };
+  if (hosts.clubOrigin === "" || isInternalImageRead(request)) return { kind: "pass" };
   switch (brand) {
     case "yalla":
       return onYalla(hosts, request);

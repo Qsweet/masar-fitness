@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
-import { isLegalPageLive } from "@/components/pages/legal-page";
+import { isLegalPageLive } from "@/content/site/legal-live";
 import { programFromSlug, programPageView } from "@/components/pages/program-view";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { publishedContentPaths } from "@/server/content/content-paths";

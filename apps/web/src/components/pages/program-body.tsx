@@ -5,7 +5,8 @@ import { PROGRAM_LOOK } from "@/components/home/services";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { PHOTOS } from "@/config/photos";
-import { ROUTES } from "@/config/routes";
+import { articlePath, ROUTES } from "@/config/routes";
+import type { programGuides } from "@/content/blog/visibility";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -14,6 +15,7 @@ import styles from "./info-pages.module.css";
 
 interface ProgramBodyProps {
   readonly view: ProgramPageView;
+  readonly guides: ReturnType<typeof programGuides>;
   readonly locale: Locale;
   readonly dictionary: Dictionary;
 }
@@ -75,7 +77,35 @@ function OtherPrograms({ view, dictionary }: ProgramBodyProps) {
   );
 }
 
-/** جسم صفحة البرنامج: صورته، وتنبيهه إن وُجد، وماذا يشمل، والسعر والحجز، والبرامج الأخرى. */
+/** مقالات النادي المربوطة بالبرنامج، بخلاصتها: جواب أول أسئلة من يفكر فيه. لا مقال ⇒ لا قسم. */
+function Guides({ guides, locale, dictionary }: ProgramBodyProps) {
+  if (guides.length === 0) {
+    return null;
+  }
+  return (
+    <section
+      aria-labelledby="program-guides"
+      className={styles.guides}
+      data-testid="program-guides"
+    >
+      <h2 id="program-guides">{dictionary.programs.guidesTitle}</h2>
+      <ul className={styles.cards}>
+        {guides.map(({ slug, translation }) => (
+          <li key={slug} className={styles.card}>
+            <h3>
+              <Link href={localizedPath(locale, articlePath(slug))} className={styles.textLink}>
+                {translation.title}
+              </Link>
+            </h3>
+            <p>{translation.summary ?? translation.description}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** جسم صفحة البرنامج: صورته، وتنبيهه، وماذا يشمل، والسعر والحجز، والبرامج الأخرى، ثم أدلته. */
 export function ProgramBody(props: ProgramBodyProps) {
   const { view, dictionary } = props;
   const look = PROGRAM_LOOK[view.id];
@@ -100,6 +130,7 @@ export function ProgramBody(props: ProgramBodyProps) {
         <Booking {...props} />
         <OtherPrograms {...props} />
       </div>
+      <Guides {...props} />
     </div>
   );
 }

@@ -65,7 +65,7 @@ describe("مفاتيح العناصر من نص حر", () => {
     });
     const view = { ...base, points: ["متابعة مباشرة.", "متابعة مباشرة."] };
     const { html, warnings } = renderQuietly(
-      createElement(ProgramBody, { view, locale: "ar", dictionary }),
+      createElement(ProgramBody, { view, guides: [], locale: "ar", dictionary }),
     );
     expect(html.match(/متابعة مباشرة\./g)).toHaveLength(2);
     expect(warnings).toEqual([]);

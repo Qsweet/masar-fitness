@@ -126,6 +126,31 @@
   line-height: 1.7;
 }
 
+.guides {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.guides > h2 {
+  margin: 0;
+  font-size: clamp(1.375rem, 3vw, 1.75rem);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+}
+
+.guides ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guides h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
 .media {
   position: relative;
   aspect-ratio: 16 / 9;

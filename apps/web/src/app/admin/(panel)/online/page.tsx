@@ -1,3 +1,4 @@
+import { hasPermission } from "@masar/domain";
 import type { Metadata } from "next";
 import { ButtonLink, PageHeader } from "@/components/admin/ui/kit";
 import { ADMIN_ROUTES } from "@/config/admin";
@@ -8,7 +9,34 @@ import styles from "./online-admin.module.css";
 
 export const metadata: Metadata = { title: "لوحة يلا ستارت الرقمي" };
 
-function OnlineQuickCards() {
+/** بطاقتا البيانات الصحية: لمن يملك `health.read` وحده، كالصفحتين نفسيهما. */
+function HealthCards() {
+  return (
+    <>
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>صندوق تذاكر المدرب</h2>
+        <p className={styles.meta}>
+          قراءة أسئلة المشتركين الواردة من التطبيق والرد عليها مباشرة مع سجل تدقيق كامل.
+        </p>
+        <ButtonLink href={ADMIN_ROUTES.onlineCases} variant="secondary">
+          فتح التذاكر
+        </ButtonLink>
+      </div>
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>مراجعة مسوحات القوام والأداء</h2>
+        <p className={styles.meta}>
+          مراجعة لقطات تقييم الجسم (33 نقطة) وتحليل التمارين 3D وإرسال توجيه المدرب المعتمد مباشرة
+          لحساب المشترك.
+        </p>
+        <ButtonLink href={ADMIN_ROUTES.onlineScans} variant="secondary">
+          فتح لوحة المسوحات
+        </ButtonLink>
+      </div>
+    </>
+  );
+}
+
+function OnlineQuickCards({ canReadHealth }: { readonly canReadHealth: boolean }) {
   return (
     <div className={styles.kpiGrid}>
       <div className={styles.card}>
@@ -30,25 +58,7 @@ function OnlineQuickCards() {
           فتح محرر البرامج
         </ButtonLink>
       </div>
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>صندوق تذاكر المدرب</h2>
-        <p className={styles.meta}>
-          قراءة أسئلة المشتركين الواردة من التطبيق والرد عليها مباشرة مع سجل تدقيق كامل.
-        </p>
-        <ButtonLink href={ADMIN_ROUTES.onlineCases} variant="secondary">
-          فتح التذاكر
-        </ButtonLink>
-      </div>
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>مراجعة مسوحات القوام والأداء</h2>
-        <p className={styles.meta}>
-          مراجعة لقطات تقييم الجسم (33 نقطة) وتحليل التمارين 3D وإرسال توجيه المدرب المعتمد مباشرة
-          لحساب المشترك.
-        </p>
-        <ButtonLink href={ADMIN_ROUTES.onlineScans} variant="secondary">
-          فتح لوحة المسوحات
-        </ButtonLink>
-      </div>
+      {canReadHealth ? <HealthCards /> : null}
       <div className={styles.card}>
         <h2 className={styles.cardTitle}>مشتركو يلا ستارت</h2>
         <p className={styles.meta}>
@@ -99,7 +109,7 @@ export default async function AdminOnlineOverviewPage() {
         </div>
       </section>
 
-      <OnlineQuickCards />
+      <OnlineQuickCards canReadHealth={hasPermission(staff.role, "health.read")} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { blogAuditActionsAr } from "./blog-review-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
+import { healthAuditActionsAr, healthAuditDetailsAr } from "./health-ar";
 import { integrationsAuditAr } from "./integrations-ar";
 import { partnerAuditActionsAr, partnerAuditDetailsAr, partnerAuditReasonsAr } from "./partners-ar";
 import { onlineAuditActionsAr, onlineAuditDetailsAr } from "./online-targets-ar";
@@ -58,6 +59,8 @@ export const auditAr = {
     partner: "شريك متجر",
     partner_offer: "عرض شريك",
     wallet_account: "محفظة عميل",
+    digital_enrollment: "اشتراك يلا ستارت",
+    digital_support_case: "تذكرة مدرب",
   },
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",
@@ -90,6 +93,7 @@ export const auditAr = {
     ...partnerAuditActionsAr,
     ...onlineAuditActionsAr,
     ...walletAuditActionsAr,
+    ...healthAuditActionsAr,
   },
   details: {
     ip: "العنوان",
@@ -104,6 +108,7 @@ export const auditAr = {
     ...partnerAuditDetailsAr,
     ...onlineAuditDetailsAr,
     ...walletAuditDetailsAr,
+    ...healthAuditDetailsAr,
   },
   reasons: {
     bad_password: "كلمة مرور خاطئة",

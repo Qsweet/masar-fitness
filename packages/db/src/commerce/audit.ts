@@ -24,6 +24,7 @@ export type AuditEntityType =
   | "person"
   | "content_generation"
   | "digital_enrollment"
+  | "digital_support_case"
   | "digital_offer"
   | "wallet_account";
 export type AuditActor = "system" | "customer" | "staff" | "provider";

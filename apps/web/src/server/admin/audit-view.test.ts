@@ -229,3 +229,22 @@ describe("أحداث الكتالوج والعروض وإعدادات البيع
     });
   });
 });
+
+describe("قراءة البيانات الصحية", () => {
+  function details(orderIds: readonly string[]): readonly string[] {
+    const read = row({
+      entityType: "digital_support_case",
+      action: "health_cases_viewed",
+      data: { count: orderIds.length, orderIds: orderIds.join(",") },
+    });
+    return auditRowView(read, names, dictionary).details;
+  }
+
+  it("الطلبات بمعرّفات قصيرة، وما زاد على عشرة بعدده", () => {
+    expect(details([OWNER, SALES])).toEqual(["عدد المشتركين: 2", "طلباتهم: 018f4e2a، 018f4e2a"]);
+    expect(details([])).toEqual(["عدد المشتركين: 0", "طلباتهم: —"]);
+    const many = details(Array.from({ length: 12 }, () => OWNER))[1] ?? "";
+    expect(many).toMatch(/، \+2$/);
+    expect(many.split("، ")).toHaveLength(11);
+  });
+});

@@ -1,4 +1,9 @@
-import { STAFF_AUDIT_ENTITY, UNKNOWN_STAFF_ID, type AuditRow } from "@masar/db";
+import {
+  HEALTH_READ_SEPARATOR,
+  STAFF_AUDIT_ENTITY,
+  UNKNOWN_STAFF_ID,
+  type AuditRow,
+} from "@masar/db";
 import { parsePlainDate } from "@masar/domain";
 import { lookup, type AdminDictionary } from "@/i18n/admin";
 import { formatPlainDay } from "@/i18n/admin/format";
@@ -101,6 +106,7 @@ function codeMaps(
 
 const NO_VALUE = "—";
 const LIST_SEPARATOR = "، ";
+const MAX_SHOWN_IDS = 10;
 
 /** قائمة الحقول المتغيرة (`title_ar,price`) بأسمائها. */
 function changedText(raw: string, text: AdminDictionary["audit"]): string {
@@ -109,6 +115,23 @@ function changedText(raw: string, text: AdminDictionary["audit"]): string {
     .map((field) => lookup(text.changedFields, field, field))
     .join(LIST_SEPARATOR);
 }
+
+/** معرّفات الطلبات المقروءة: أول ثمانية محارف من كل واحد، وما زاد على عشرة بعدده. القائمة كاملة في القاعدة. */
+function orderIdsText(raw: string): string {
+  const ids = raw.split(HEALTH_READ_SEPARATOR).filter((id) => id !== "");
+  const shown = ids.slice(0, MAX_SHOWN_IDS).map((id) => id.slice(0, SHORT_ID_LENGTH));
+  const rest = ids.length - shown.length;
+  return shown.length === 0
+    ? NO_VALUE
+    : [...shown, ...(rest > 0 ? [`+${String(rest)}`] : [])].join(LIST_SEPARATOR);
+}
+
+/** مفاتيح قيمها قائمة في نص واحد. */
+const LIST_TEXTS: ReadonlyMap<string, (raw: string, text: AdminDictionary["audit"]) => string> =
+  new Map([
+    ["changed", changedText],
+    ["orderIds", orderIdsText],
+  ]);
 
 function valueText(key: string, value: unknown, dictionary: AdminDictionary): string {
   const text = dictionary.audit;
@@ -125,8 +148,9 @@ function valueText(key: string, value: unknown, dictionary: AdminDictionary): st
   if (key === "provider") {
     return lookup(text.providers, raw, text.unknownProvider);
   }
-  if (key === "changed") {
-    return changedText(raw, text);
+  const list = LIST_TEXTS.get(key);
+  if (list !== undefined) {
+    return list(raw, text);
   }
   const maps = codeMaps(dictionary);
   return Object.hasOwn(maps, key) ? lookup(maps[key] ?? {}, raw, raw) : raw;

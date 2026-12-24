@@ -1,3 +1,4 @@
+import { hasPermission, type StaffRole } from "@masar/domain";
 import Link from "next/link";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { formatNumber } from "@/i18n/format";
@@ -16,7 +17,7 @@ interface QueueItem {
   readonly count: number;
 }
 
-function buildQueue(data: EmpirePulseSnapshot): readonly QueueItem[] {
+function buildQueue(data: EmpirePulseSnapshot, role: StaffRole): readonly QueueItem[] {
   const items: QueueItem[] = [];
   if (data.awaitingPaymentOrders > 0) {
     items.push({
@@ -25,7 +26,7 @@ function buildQueue(data: EmpirePulseSnapshot): readonly QueueItem[] {
       count: data.awaitingPaymentOrders,
     });
   }
-  if (data.yallaStartOpenCases > 0) {
+  if (data.yallaStartOpenCases > 0 && hasPermission(role, "health.read")) {
     items.push({
       href: ADMIN_ROUTES.onlineCases,
       label: "تذاكر مدرب مفتوحة",
@@ -55,7 +56,7 @@ function ActionQueueStrip({ items }: { readonly items: readonly QueueItem[] }) {
     <div className={styles.queueBar} role="region" aria-label="ما يحتاج قرارًا الآن">
       <span className={styles.queueTitle}>ما يحتاج قرارًا الآن:</span>
       {items.map((item) => (
-        <Link key={item.label} href={item.href} className={styles.queueChip}>
+        <Link key={item.label} href={item.href} prefetch={false} className={styles.queueChip}>
           <span>{item.label}</span>
           <strong className={styles.chipCount}>{formatNumber(item.count)}</strong>
         </Link>
@@ -64,10 +65,15 @@ function ActionQueueStrip({ items }: { readonly items: readonly QueueItem[] }) {
   );
 }
 
+interface EmpirePulseProps {
+  readonly clubId: string;
+  readonly role: StaffRole;
+}
+
 /** شريط النبض التنفيذي الموحّد في `/admin`: يجمع المحفظة + الشركاء + يلا ستارت + رادار التجديد. */
-export async function EmpirePulseSection({ clubId }: { readonly clubId: string }) {
+export async function EmpirePulseSection({ clubId, role }: EmpirePulseProps) {
   const data = await loadEmpirePulse(clubId);
-  const queue = buildQueue(data);
+  const queue = buildQueue(data, role);
 
   return (
     <section className={styles.wrap} aria-label="نبض المنظومة الموحّد">

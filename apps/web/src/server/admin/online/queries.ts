@@ -2,13 +2,7 @@ import "server-only";
 import { effectiveDigitalExpiry, type DigitalFreezeFacts } from "@masar/domain";
 import { programSchema, type Program } from "@/features/online/model";
 import { getDb } from "@/server/db";
-import {
-  readExtendedProfile,
-  type CoachScanReview,
-  type SavedBodyScan,
-  type SavedFormScan,
-} from "@/server/online/portal";
-import { revealText, supportCasePurpose } from "@/server/online/vault";
+import { maskEmail } from "./mask-email";
 
 const MAX_LIST_ROWS = 100;
 
@@ -32,18 +26,6 @@ export interface AdminDigitalOfferRow {
   /** النسخة المعروضة للبيع الآن؛ السابقة تبقى لمن اشترى بها. */
   readonly isCurrent: boolean;
   readonly program: Program;
-}
-
-export interface AdminSupportCaseRow {
-  readonly id: string;
-  readonly orderId: string;
-  readonly subscriberEmail: string;
-  readonly programNameAr: string;
-  readonly question: string;
-  readonly answer: string | null;
-  readonly status: string;
-  readonly createdAt: Date;
-  readonly resolvedAt: Date | null;
 }
 
 export interface AdminEnrollmentRow {
@@ -109,53 +91,6 @@ export async function listAdminDigitalOffers(clubId: string): Promise<AdminDigit
   }));
 }
 
-/** تقنيع البريد الإلكتروني للامتثال لنظام حماية البيانات الشخصية السعودي (PDPL المادة 11). */
-function maskEmail(email: string): string {
-  const atIndex = email.indexOf("@");
-  if (atIndex <= 1) return "***";
-  const local = email.slice(0, atIndex);
-  const domain = email.slice(atIndex);
-  return `${local.slice(0, 2)}***${domain}`;
-}
-
-/** صندوق تذاكر وأسئلة المشتركين للمدربين مع تصفية النادي وفك تشفير النصوص الحساسة وتقنيع البريد. */
-export async function listAdminSupportCases(clubId: string): Promise<AdminSupportCaseRow[]> {
-  const rows = await getDb().digitalSupportCase.findMany({
-    where: { enrollment: { offer: { version: { product: { clubId } } } } },
-    select: {
-      id: true,
-      orderId: true,
-      question: true,
-      answer: true,
-      status: true,
-      createdAt: true,
-      resolvedAt: true,
-      enrollment: {
-        select: {
-          email: true,
-          offer: { select: { version: { select: { product: { select: { nameAr: true } } } } } },
-        },
-      },
-    },
-    orderBy: [{ status: "desc" }, { createdAt: "desc" }],
-    take: MAX_LIST_ROWS,
-  });
-  return rows.map((row) => {
-    const purpose = supportCasePurpose(row.orderId);
-    return {
-      id: row.id,
-      orderId: row.orderId,
-      subscriberEmail: maskEmail(row.enrollment.email),
-      programNameAr: row.enrollment.offer.version.product.nameAr,
-      question: revealText(row.question, purpose),
-      answer: row.answer === null ? null : revealText(row.answer, purpose),
-      status: row.status,
-      createdAt: row.createdAt,
-      resolvedAt: row.resolvedAt,
-    };
-  });
-}
-
 /** قائمة مشتركي يلا ستارت وحالات تفعيلهم وإنجازهم (بتحليل مخزّن مؤقتًا وتقنيع بريد PDPL). */
 export async function listAdminDigitalEnrollments(clubId: string): Promise<AdminEnrollmentRow[]> {
   const rows = await getDb().digitalEnrollment.findMany({
@@ -206,56 +141,4 @@ export async function listAdminDigitalEnrollments(clubId: string): Promise<Admin
       loggedSets: row._count.workoutSets,
     };
   });
-}
-
-export interface AdminMemberScanRow {
-  readonly orderId: string;
-  readonly subscriberEmail: string;
-  readonly programNameAr: string;
-  readonly gender: "male" | "female" | undefined;
-  readonly femaleStage: "standard" | "pregnant" | "postpartum_nursing" | undefined;
-  readonly bodyScanBaseline: SavedBodyScan | undefined;
-  readonly bodyScanLatest: SavedBodyScan | undefined;
-  readonly lastFormScan: SavedFormScan | undefined;
-  readonly coachScanReview: CoachScanReview | undefined;
-}
-
-/** لوحة مراجعة مسوحات القوام (33 نقطة) وتحليل التمارين 3D للمشتركين بإشراف المدرب المعتمد. */
-export async function listAdminMemberScans(clubId: string): Promise<AdminMemberScanRow[]> {
-  const rows = await getDb().digitalEnrollment.findMany({
-    where: {
-      offer: { version: { product: { clubId } } },
-      profileRevision: { gt: 0 },
-    },
-    select: {
-      orderId: true,
-      email: true,
-      profile: true,
-      offer: { select: { version: { select: { product: { select: { nameAr: true } } } } } },
-    },
-    orderBy: [{ profileRevision: "desc" }, { termsAcceptedAt: "desc" }],
-    take: MAX_LIST_ROWS,
-  });
-
-  const result: AdminMemberScanRow[] = [];
-  for (const row of rows) {
-    const meta = readExtendedProfile(row.orderId, row.profile);
-    const hasScan =
-      meta.bodyScanBaseline !== undefined ||
-      meta.bodyScanLatest !== undefined ||
-      meta.lastFormScan !== undefined;
-    if (!hasScan) continue;
-    result.push({
-      orderId: row.orderId,
-      subscriberEmail: maskEmail(row.email),
-      programNameAr: row.offer.version.product.nameAr,
-      gender: meta.gender,
-      femaleStage: meta.femaleStage,
-      bodyScanBaseline: meta.bodyScanBaseline,
-      bodyScanLatest: meta.bodyScanLatest,
-      lastFormScan: meta.lastFormScan,
-      coachScanReview: meta.coachScanReview,
-    });
-  }
-  return result;
 }

@@ -38,6 +38,8 @@ export const blogAr = {
     updated: "حُدِّث {date}",
     /** {name} — {credential} — {date} */
     reviewed: "راجعه: {name} — {credential} — {date}",
+    /** مراجع لم يُكتب مؤهله: بلا فراغ بين شرطتين */
+    reviewedWithoutCredential: "راجعه: {name} — {date}",
     /** {minutes}: «4 دقائق»، «دقيقتان» */
     readingTime: "{minutes} للقراءة",
     /** صيغ «دقيقة» حسب العدد: 1، 2، 3–10، 11 فأكثر */

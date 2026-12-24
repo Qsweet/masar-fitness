@@ -41,6 +41,7 @@ export const blogEn: Widen<typeof blogAr> = {
     published: "Published {date}",
     updated: "Updated {date}",
     reviewed: "Reviewed by {name} — {credential} — {date}",
+    reviewedWithoutCredential: "Reviewed by {name} — {date}",
     readingTime: "{minutes} read",
     minutes: { one: "1 min", two: "2 min", few: "min", many: "min" },
     breadcrumb: "Breadcrumb",

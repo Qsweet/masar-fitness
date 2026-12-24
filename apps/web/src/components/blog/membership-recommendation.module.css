@@ -31,6 +31,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* النهاري: --accent-fg دون 4.5:1 على هذا السطح (4.27)، فالنص بلون النص والتمييز بحجمه */
+:root[data-theme="light"] .price {
+  color: var(--fg);
+}
+
 .unit {
   font-size: 0.5em;
 }

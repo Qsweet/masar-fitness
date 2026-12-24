@@ -184,7 +184,7 @@
 .flag {
   justify-self: start;
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
 }
 
 .countdown[data-urgency="ended"] .flag {

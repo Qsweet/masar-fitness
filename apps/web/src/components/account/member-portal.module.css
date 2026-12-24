@@ -380,6 +380,13 @@
   gap: 0.4rem;
 }
 
+/* عنوان حقل الدخول على بطاقة بيضاء في النهاري (4.6:1)، لا على البطاقة الداكنة مثل .membershipLabel */
+.fieldLabel {
+  color: var(--accent-fg);
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
+}
+
 .input {
   width: 100%;
   min-height: var(--target);

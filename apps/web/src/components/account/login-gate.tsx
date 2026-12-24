@@ -45,7 +45,7 @@ function InputField({
 }) {
   return (
     <label className={styles.field}>
-      <span className={styles.membershipLabel}>{label}</span>
+      <span className={styles.fieldLabel}>{label}</span>
       <input
         type={type}
         dir="ltr"

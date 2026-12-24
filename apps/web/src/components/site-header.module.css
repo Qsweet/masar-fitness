@@ -78,7 +78,7 @@
 }
 
 .link:hover {
-  color: var(--yellow);
+  color: var(--accent-fg);
 }
 
 .actions {
@@ -100,7 +100,7 @@
 }
 
 .language:hover {
-  color: var(--yellow);
+  color: var(--accent-fg);
 }
 
 .account {
@@ -126,6 +126,11 @@
 .accountActive {
   border-color: var(--yellow-line);
   color: var(--yellow);
+}
+
+/* النهاري: --accent-fg دون 4.5:1 على هذا السطح (4.22)، فالنص بلون النص والتمييز بالإطار الأصفر */
+:root[data-theme="light"] .accountActive {
+  color: var(--fg);
 }
 
 /* زر الفعل حبة صفراء بنص أسود؛ يُخفى على أضيق الشاشات (شريط الشراء الثابت يقوم مقامه) */

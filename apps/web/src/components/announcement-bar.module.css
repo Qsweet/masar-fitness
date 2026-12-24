@@ -31,6 +31,11 @@
   text-underline-offset: 0.2em;
 }
 
+/* النهاري: --accent-fg دون 4.5:1 على هذا السطح (4.20)، فالنص بلون النص والتمييز بالخط تحته */
+:root[data-theme="light"] .link {
+  color: var(--fg);
+}
+
 .dismiss {
   display: grid;
   flex: none;

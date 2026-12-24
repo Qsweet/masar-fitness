@@ -20,7 +20,7 @@
   padding: 1.25rem 1.5rem;
   border-radius: var(--radius-lg);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
 }
 
 .referenceLabel {

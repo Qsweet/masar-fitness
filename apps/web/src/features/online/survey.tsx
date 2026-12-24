@@ -77,7 +77,8 @@ function SurveyProgress({ stage, answers, femaleStage }: MemberAnswers & { stage
         </p>
         <progress aria-label={copy.progress} value={complete} max={surveyStages.length} />
       </div>
-      <ol className="ys-progress-stages">
+      {/* تُمرَّر أفقيًا على الهاتف (survey.css) ولا رابط داخلها: التركيز لها نفسها لتمرَّر بالأسهم */}
+      <ol className="ys-progress-stages" tabIndex={0} aria-label={copy.progress}>
         {surveyStages.map((node) => (
           <li
             key={node.id}

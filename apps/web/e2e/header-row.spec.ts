@@ -1,10 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { THEME_COOKIE } from "../src/config/theme";
+import { ONLINE_PORT_OFFSET } from "./online-env";
+import { portalServer } from "./portal-env";
 
 /**
  * الترويسة سطر واحد دائمًا: كل عناصرها على خط وسط واحد وداخل الشاشة وبلا قص ولا تراكب، في المظهرين
- * واللغتين، فوق الواجهة وفي صفحة داخلية، وبشريط تمرير حقيقي، وبخط الموقع وبالخط البديل. يعمل على ثلاثة
- * خوادم: بلا سلة ولا يلا ستارت، وبالسلة (`header-cart`)، وبهما معًا (`header-online`).
+ * واللغتين، فوق الواجهة وفي صفحة داخلية، وبشريط تمرير حقيقي، وبخط الموقع وبالخط البديل. يعمل على
+ * أربعة خوادم: بلا سلة ولا يلا ستارت، وبالسلة (`header-cart`)، وبهما معًا (`header-online`)، وبيلا ستارت
+ * وحدها (خادم البوابة).
  */
 test.skip(({ viewport }) => viewport?.width !== 1440, "يغيّر المقاس بنفسه");
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
@@ -120,16 +123,18 @@ for (const path of PATHS) {
     await expectSound(page, page.getByRole("banner"), ANY_LINES);
   });
 
-  // لا خادم بيلا ستارت وحدها: تُزال السلة من الصفحة كما لا تُرسم حين يكون الشراء مغلقًا
-  test(`الترويسة سطر واحد بلا سلة: ${path}`, async ({ page }) => {
-    await page.goto(path);
+  // يلا ستارت بلا سلة: الشراء مغلق ويلا ستارت مفتوحة على خادم البوابة، فلا تُزال السلة من الصفحة باليد
+  test(`الترويسة سطر واحد بلا سلة: ${path}`, async ({ page, baseURL }, info) => {
+    test.skip(info.project.name !== "header-online", "خادم البوابة واحد لكل المشاريع");
+    const basePort = Number(new URL(baseURL ?? "").port) - ONLINE_PORT_OFFSET;
+    const [, clubUrl] = portalServer(basePort);
+    await page.goto(new URL(path, clubUrl).href);
     await page.evaluate(() => document.fonts.ready);
     const header = page.getByRole("banner");
-    await header.evaluate((element) => {
-      element.querySelector('a[href$="/cart"]')?.remove();
-      element.querySelector("[data-cart]")?.removeAttribute("data-cart");
-    });
-    await expect(header.locator('a[href$="/cart"]')).toHaveCount(0);
+    const cart = header.locator('a[href$="/cart"]');
+    await expect(header.getByRole("link", { name: /يلا ستارت|Yalla Start/ })).toBeVisible();
+    await expect(cart).toHaveCount(0);
     await expectSound(page, header);
+    await expect(cart).toHaveCount(0);
   });
 }

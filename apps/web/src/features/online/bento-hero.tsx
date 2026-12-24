@@ -51,6 +51,27 @@ function TrainingHeadline() {
     </div>
   );
 }
+
+function Greeting({ displayName, isF }: { readonly displayName: string; readonly isF: boolean }) {
+  return (
+    <div className={styles.greetBlock}>
+      <span className={styles.avatarBadge} aria-hidden="true">
+        {displayName.charAt(0)}
+      </span>
+      <div>
+        <div className={styles.greetTitle} aria-hidden="true">
+          مرحباً {displayName} 👋
+        </div>
+        <p className={styles.greetSub}>
+          {isF
+            ? "مستمرة في رحلتكِ.. أداء رائع هذا الأسبوع!"
+            : "مستمر في رحلتك.. أداء رائع هذا الأسبوع!"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function HeroWelcomeBanner({
   displayName,
   isF,
@@ -71,19 +92,7 @@ export function HeroWelcomeBanner({
     <section className={styles.heroBanner} aria-label="ملخص رحلتك">
       <TrainingHeadline />
       <div className={styles.heroCopyCol}>
-        <div className={styles.greetBlock}>
-          <span className={styles.avatarBadge} aria-hidden="true">
-            {displayName.charAt(0)}
-          </span>
-          <div>
-            <h1 className={styles.greetTitle}>مرحباً {displayName} 👋</h1>
-            <p className={styles.greetSub}>
-              {isF
-                ? "مستمرة في رحلتكِ.. أداء رائع هذا الأسبوع!"
-                : "مستمر في رحلتك.. أداء رائع هذا الأسبوع!"}
-            </p>
-          </div>
-        </div>
+        <Greeting displayName={displayName} isF={isF} />
         <div className={styles.goalDarkPill}>
           <span className={styles.goalIcon}>
             <Icon name="dumbbell" />

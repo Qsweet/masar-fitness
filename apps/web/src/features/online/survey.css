@@ -132,6 +132,13 @@
   padding: 0;
 }
 
+/* حلقة روابط البوابة وأزرارها نفسها (yalla-pages.css): الحلقة العامة باهتة على البطاقة الفاتحة */
+.mo .ys-progress-stages:focus-visible {
+  outline: 3px solid #548400;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+
 .ys-progress-stages li {
   display: grid;
   gap: 0.35rem;

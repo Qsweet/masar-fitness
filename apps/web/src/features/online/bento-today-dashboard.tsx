@@ -250,10 +250,12 @@ export function BentoTodayDashboard(props: DashboardProps) {
 
   return (
     <div id="today-summary" className={styles.dashboard}>
+      {/* العنوان الوحيد بكل عرض: التحيتان المرئيتان نسختان تتبادلان الظهور بحسب العرض، فلا تُقرآن مرة ثانية */}
+      <h1 className="sr-only">مرحباً {displayName}</h1>
       <div className={styles.identity}>
         <span>{displayName.charAt(0)}</span>
         <div>
-          <b>مرحباً {displayName}</b>
+          <b aria-hidden="true">مرحباً {displayName}</b>
           <small>استمر.. أنت قريب من هدفك</small>
         </div>
       </div>

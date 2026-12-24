@@ -8,6 +8,7 @@ import {
   ONLINE_PORT_OFFSET,
 } from "./e2e/online-env";
 import { FAKE_PAYMENTS_ENV } from "./e2e/payments-env";
+import { PORTAL, PORTAL_SPEC, portalProjects, portalServer } from "./e2e/portal-env";
 
 /** منفذ خادم الاختبار؛ يُغيَّر بـPLAYWRIGHT_PORT لتشغيل نسختين معًا على الجهاز نفسه دون تصادم. */
 const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
@@ -123,6 +124,7 @@ const OWN_PROJECT_SPECS = [
   PLAN_PICKER_CHECKOUT_SPEC,
   QUALITY_SPEC,
   INDEXABLE_SPEC,
+  PORTAL_SPEC,
 ];
 const MOBILE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
@@ -281,7 +283,7 @@ export default defineConfig({
         "admin-390",
         "admin-1440",
         "admin-preview",
-      ],
+      ].concat(PORTAL),
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: ADMIN_URL },
     },
     {
@@ -326,6 +328,8 @@ export default defineConfig({
       dependencies: ["blog-site"],
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: ADMIN_URL },
     },
+    // بوابة المشترك على خادمها وحده، بالمقاسين (e2e/portal-env.ts)
+    ...portalProjects(PORT, FIRST),
   ],
   webServer: [
     // صراحةً: علم من بيئة الصدفة لا يفتح الشراء على الخادم الذي يثبت أنه مغلق
@@ -362,10 +366,7 @@ export default defineConfig({
       ...ADMIN_OFF,
       ...INDEXABLE_ENV,
     }),
-    server(ONLINE_PORT, ONLINE_URL, {
-      ...PAYMENTS_OFF,
-      ...ADMIN_OFF,
-      ...ONLINE_ENV,
-    }),
+    server(ONLINE_PORT, ONLINE_URL, { ...PAYMENTS_OFF, ...ADMIN_OFF, ...ONLINE_ENV }),
+    server(...portalServer(PORT)),
   ],
 });

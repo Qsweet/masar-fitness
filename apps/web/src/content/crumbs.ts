@@ -23,6 +23,10 @@ export function toolCrumbs(dictionary: Dictionary): Crumb[] {
   return under(dictionary, { name: dictionary.tools.footerLink, path: ROUTES.costPerVisit });
 }
 
+export function trialCrumbs(dictionary: Dictionary, name: string): Crumb[] {
+  return under(dictionary, { name, path: ROUTES.trial });
+}
+
 export function blogCrumbs(dictionary: Dictionary): Crumb[] {
   return under(dictionary, { name: dictionary.blog.title, path: ROUTES.blog });
 }

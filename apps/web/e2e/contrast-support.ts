@@ -38,8 +38,15 @@ async function textColor(target: Locator): Promise<Rgb> {
   return [red, green, blue];
 }
 
-/** أدنى تباين لنص العنصر مع خلفيته كما رُسمت: يُخفى النص لحظة ليُصوَّر ما خلفه وحده. */
-export async function paintedContrast(page: Page, target: Locator): Promise<number> {
+/**
+ * أدنى تباين لنص العنصر مع خلفيته كما رُسمت: يُخفى النص لحظة ليُصوَّر ما خلفه وحده.
+ * `skip` حصة أسوأ البكسلات المستبعدة.
+ */
+export async function paintedContrast(
+  page: Page,
+  target: Locator,
+  skip: number = WORST_SHARE,
+): Promise<number> {
   const color = await textColor(target);
   const box = await target.evaluate((node) => {
     const range = document.createRange();
@@ -62,5 +69,5 @@ export async function paintedContrast(page: Page, target: Locator): Promise<numb
     ratios.push(ratio(color, [pixels[at] ?? 0, pixels[at + 1] ?? 0, pixels[at + 2] ?? 0]));
   }
   ratios.sort((a, b) => a - b);
-  return ratios[Math.floor(ratios.length * WORST_SHARE)] ?? 0;
+  return ratios[Math.floor(ratios.length * skip)] ?? 0;
 }

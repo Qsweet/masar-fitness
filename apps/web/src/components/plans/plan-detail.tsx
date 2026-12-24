@@ -62,7 +62,7 @@ function keepPlusWithNext(text: string): string {
 /**
  * رأس صفحة الاشتراك فوق صورة صف البنش المظللة: الرجوع، ووسم الأوفر إن كان، والعنوان h1 باسم الباقة
  * التسويقي («رحلة الأبطال») وتحته المدة، وسطره،
- * وبطاقة السعر.
+ * وبطاقة السعر. النص وحده سطح داكن في المظهرين؛ البطاقة تتبع المظهر.
  */
 export function PlanHero(props: PlanDetailProps) {
   const { plan, dictionary, locale } = props;
@@ -71,7 +71,7 @@ export function PlanHero(props: PlanDetailProps) {
       <PhotoBackdrop photo={PHOTOS.benchRow} />
       <TrackArc className={styles.track} />
       <div className={cx("container", styles.inner)}>
-        <div className={styles.text}>
+        <div className={styles.text} data-surface="dark">
           <Link href={localizedPath(locale, ROUTES.memberships)} className={styles.back}>
             {dictionary.plan.back}
           </Link>

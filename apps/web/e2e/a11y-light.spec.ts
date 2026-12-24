@@ -38,11 +38,11 @@ for (const prefix of ["", "/en"]) {
 }
 
 /** ما يعدّه axe «غير محسوم» في العربية يُقاس من البكسلات المرسومة، والعنصر وسط الشاشة لا تحت الأشرطة. */
-async function expectReadable(page: Page, target: Locator): Promise<void> {
+async function expectReadable(page: Page, target: Locator, skip?: number): Promise<void> {
   await target.evaluate((node) => {
     node.scrollIntoView({ block: "center", behavior: "instant" });
   });
-  expect.soft(await paintedContrast(page, target)).toBeGreaterThanOrEqual(AA_TEXT);
+  expect.soft(await paintedContrast(page, target, skip)).toBeGreaterThanOrEqual(AA_TEXT);
 }
 
 test("تباين النهاري مرسومًا بالعربية: الرابط النصي وملخص المقال", async ({ page }) => {
@@ -52,4 +52,31 @@ test("تباين النهاري مرسومًا بالعربية: الرابط ا
 
   await page.goto(ARTICLE);
   await expectReadable(page, page.locator("#summary-title"));
+});
+
+/** رؤوس فوق صورة مظللة: لا يحكم axe على نص فوق صورة، فيُقاس الأسوأ من البكسلات المرسومة. */
+/** السطر التعريفي رمادي وصندوقه واسع: لمعات الصورة أقل من 5% منه، ودون 4.5:1 في المظهرين سواءً (4.0–4.4). */
+const HIGHLIGHTS_SHARE = 0.05;
+const PHOTO_HEADERS = ["/memberships", "/memberships/one-year", "/location", "/blog"];
+
+for (const prefix of ["", "/en"]) {
+  for (const path of PHOTO_HEADERS) {
+    test(`نص الرأس فوق الصورة مقروء في النهاري: ${prefix}${path}`, async ({ page }) => {
+      await page.goto(`${prefix}${path}`);
+      await page.waitForLoadState("networkidle");
+      const header = page.locator("#top");
+      await expectReadable(page, header.locator("h1"));
+      await expectReadable(page, header.locator("h1 ~ p").last(), HIGHLIGHTS_SHARE);
+      const back = header.locator("a:has(~ h1)");
+      if ((await back.count()) > 0) {
+        await expectReadable(page, back);
+      }
+    });
+  }
+}
+
+test("بطاقة السعر في رأس الاشتراك تبقى فاتحة في النهاري", async ({ page }) => {
+  await page.goto("/memberships/one-year");
+  const card = page.locator("#top").getByText("الإجمالي للشخص").locator("..");
+  await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
 });

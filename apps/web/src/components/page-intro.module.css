@@ -9,6 +9,8 @@
 .withPhoto {
   isolation: isolate;
   padding-block: 4.5rem 5.5rem;
+  background: var(--ink);
+  color: var(--text);
 }
 
 .intro .track {

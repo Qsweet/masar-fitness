@@ -91,7 +91,7 @@ export function SlideItem({ slide, index, total, locale, labels }: SlideItemProp
         className={styles.image}
       />
       <div className={cx(styles.scrim, hasText && styles.scrimText)} aria-hidden="true" />
-      <div className={styles.content}>
+      <div className={styles.content} data-surface="dark">
         {texts.eyebrow === "" ? null : <p className={styles.eyebrow}>{texts.eyebrow}</p>}
         {texts.title === "" ? null : <h3 className={styles.title}>{texts.title}</h3>}
         {texts.subtitle === "" ? null : <p className={styles.subtitle}>{texts.subtitle}</p>}

@@ -101,7 +101,10 @@ async function shootPublic(page: Page, name: string): Promise<void> {
   }
 }
 
-async function setPublic(on: boolean): Promise<void> {
+async function setPublic(
+  on: boolean,
+  changes: Parameters<typeof personInput>[0] = {},
+): Promise<void> {
   const person = await findPerson(db, clubId, personId);
   const saved = await updatePerson(db, {
     clubId,
@@ -113,6 +116,7 @@ async function setPublic(on: boolean): Promise<void> {
       staffUserId: reviewerStaffId,
       active: on,
       consent: on,
+      ...changes,
     }),
     now: NOW(),
   });
@@ -201,6 +205,13 @@ test("المنشور ببوابته يظهر باسم مراجعه رابطًا 
   expect(sitemap).toContain(`/blog/${ARTICLE_SLUG}</loc>`);
   expect(sitemap).toContain(`/team/${PERSON_SLUG}</loc>`);
   expect(await (await request.get("/blog/feed.xml")).text()).toContain(ARTICLE_SLUG);
+});
+
+test("مراجع بلا مؤهل: سطره بلا فراغ بين شرطتين", async ({ page }) => {
+  await setPublic(true, { credentials: { ar: "", en: "" } });
+  await page.goto(`/blog/${ARTICLE_SLUG}`);
+  const line = page.locator("p").filter({ hasText: "راجعه:" });
+  await expect(line).toHaveText(/^راجعه: مراجع الاختبار — [^—]+$/u);
 });
 
 test("الأرشفة تخفي المقال، وتعطيل الشخص يخفي صفحته", async ({ request }) => {

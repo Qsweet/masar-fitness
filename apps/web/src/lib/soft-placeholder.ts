@@ -9,7 +9,7 @@ function isDataImage(value: string | undefined): value is DataImage {
 /**
  * ما يظهر قبل وصول الصورة: المصغَّرة نفسها (8 بكسلات) يكبّرها المتصفح فتبدو ضبابية. ‎`placeholder="blur"`‎ في
  * Next يلفها بـSVG فيه مرشّح `feGaussianBlur` بحجم الصورة، ورسمه وحده أخّر LCP نصف ثانية على صورة بعرض
- * الشاشة (القرار 156)، وعلى الرئيسية ستة عشر منها.
+ * الشاشة (القرار 160)، وعلى الرئيسية ستة عشر منها.
  */
 export function softPlaceholder(photo: StaticImageData): DataImage | "empty" {
   return isDataImage(photo.blurDataURL) ? photo.blurDataURL : "empty";

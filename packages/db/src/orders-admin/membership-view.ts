@@ -16,6 +16,8 @@ export interface AdminMembershipView {
   readonly id: string;
   readonly orderId: string;
   readonly status: MembershipStatus;
+  /** الحالة المكتوبة في القاعدة. المجدول المستحق يُقرأ ساريًا (`status`) وهو ما زال مجدولًا. */
+  readonly storedStatus: MembershipStatus;
   readonly paidMonths: number;
   readonly bonusMonths: number;
   /** أيام من الاشتراك السابق أُضيفت إلى هذه المدة. */
@@ -46,6 +48,7 @@ export function toAdminMembership(
     id: row.id,
     orderId: row.orderId,
     status,
+    storedStatus: row.status,
     paidMonths: row.paidMonths,
     bonusMonths: row.bonusMonths,
     carriedDays: row.carriedDays,

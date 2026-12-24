@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { getAdminDictionary } from "@/i18n/admin";
-import { attemptMethodLabel, orderNoticeCode, paymentLabel, providerLabel } from "./order-view";
+import {
+  attemptMethodLabel,
+  closableIncident,
+  incidentEffects,
+  orderNoticeCode,
+  paymentLabel,
+  providerLabel,
+} from "./order-view";
 
 const { statuses } = getAdminDictionary().sales;
 const RAW_ID = /[a-z]+_[a-z]+|^[a-z_]+$/;
@@ -48,8 +55,9 @@ describe("اسم طريقة الدفع: لا معرّف خامًا في الوا
   });
 });
 
-function detail(status: string, provider: string | null) {
+function detail(status: string, provider: string | null, incidents: readonly object[] = []) {
   return {
+    incidents,
     order: { status },
     payment: provider === null ? null : { provider },
   } as Parameters<typeof orderNoticeCode>[1];
@@ -71,11 +79,70 @@ describe("تنبيه النجاح يصدّقه حال الطلب", () => {
     expect(orderNoticeCode(code, detail("fulfilled", "manual"))).toBeUndefined();
   });
 
+  it("«أُغلقت الحادثة» على طلب له حادثة مغلقة فقط", () => {
+    const code = "incident_resolved";
+    const at = new Date("2026-07-20T09:00:00Z");
+    expect(orderNoticeCode(code, detail("fulfilled", null, [{ resolvedAt: at }]))).toBe(code);
+    expect(orderNoticeCode(code, detail("fulfilled", null, [{ resolvedAt: null }]))).toBe(
+      undefined,
+    );
+    expect(orderNoticeCode(code, detail("fulfilled", null))).toBeUndefined();
+  });
+
   it("رمز لا يخص الطلب، أو مكرر في الرابط، أو خاصية موروثة: لا تنبيه", () => {
     const paid = detail("fulfilled", "manual");
     for (const done of ["staff_created", "password_changed", "", "constructor", undefined]) {
       expect(orderNoticeCode(done, paid)).toBeUndefined();
     }
     expect(orderNoticeCode(["manual_payment_recorded", "x"], paid)).toBeUndefined();
+  });
+});
+
+describe("إغلاق حادثة الدفع", () => {
+  const text = getAdminDictionary().sales.orders.incident;
+  const incident = {
+    id: "i1",
+    kind: "provider_reversed",
+    openedAt: new Date("2026-07-06T09:00:00Z"),
+    resolvedAt: null,
+    resolution: null,
+    resolvedBy: null,
+  };
+
+  it("تُفتح للمفتوحة من النوع المعكوس على هذا الطلب وحدها", () => {
+    const closed = { ...incident, id: "i2", resolvedAt: new Date() };
+    const other = { ...incident, id: "i3", kind: "amount_mismatch" };
+    const incidents = [incident, closed, other];
+    expect(closableIncident({ incidents }, "i1")).toBe(incident);
+    for (const id of ["i2", "i3", "i4", "", undefined, ["i1"]]) {
+      expect(closableIncident({ incidents }, id)).toBeUndefined();
+    }
+  });
+
+  type Facts = Parameters<typeof incidentEffects>[0];
+  function effects(membership: object | null, status = "fulfilled", effectiveStatus = status) {
+    return incidentEffects({ membership, order: { status, effectiveStatus } } as Facts, text);
+  }
+
+  it("مجدول يُقرأ ساريًا أو منتهيًا: يقال إن الإغلاق يحرره", () => {
+    for (const status of ["scheduled", "active", "expired"]) {
+      const lines = effects({ status, storedStatus: "scheduled" });
+      expect(lines).toEqual([text.membership.scheduled, text.queued]);
+    }
+  });
+
+  it("المكتوب والمنتهي والمسترد وما بلا اشتراك: لا يقال إن مدة تتحرر", () => {
+    const active = { status: "active", storedStatus: "active" };
+    expect(effects(active)).toEqual([text.membership.current, text.queued]);
+    const expired = { status: "expired", storedStatus: "active" };
+    expect(effects(expired)).toEqual([text.membership.ended, text.queued]);
+    const refunded = { status: "cancelled", storedStatus: "scheduled" };
+    expect(effects(refunded, "refunded")).toEqual([text.membership.ended, text.queued]);
+    expect(effects(null)).toEqual([text.membership.none]);
+  });
+
+  it("طلب بانتظار الدفع: يقال إن الدفع يُفتح من جديد", () => {
+    expect(effects(null, "pending_payment")).toEqual([text.membership.none, text.unpaid]);
+    expect(effects(null, "pending_payment", "expired")).toEqual([text.membership.none]);
   });
 });

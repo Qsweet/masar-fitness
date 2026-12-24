@@ -45,6 +45,10 @@ export interface OrderIncidentView {
   readonly kind: string;
   readonly openedAt: Date;
   readonly resolvedAt: Date | null;
+  /** رمز النتيجة وملاحظتها كما حُفظا (`parseIncidentResolution`). */
+  readonly resolution: string | null;
+  /** `staff:<uuid>`. */
+  readonly resolvedBy: string | null;
 }
 
 export interface OrderRefundView {
@@ -171,6 +175,8 @@ export async function getOrderDetail(
       kind: incident.kind,
       openedAt: incident.openedAt,
       resolvedAt: incident.resolvedAt,
+      resolution: incident.resolution,
+      resolvedBy: incident.resolvedBy,
     })),
     manualPayment: row.manualPayment === null ? null : toManualPaymentView(row.manualPayment),
     refunds: row.refunds.map((refund) => ({

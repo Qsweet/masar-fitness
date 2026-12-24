@@ -9,6 +9,7 @@ const PENDING: AdminMembershipView = {
   id: "m",
   orderId: "o",
   status: "scheduled",
+  storedStatus: "scheduled",
   paidMonths: 1,
   bonusMonths: 0,
   carriedDays: 0,

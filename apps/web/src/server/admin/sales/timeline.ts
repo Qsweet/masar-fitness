@@ -23,6 +23,7 @@ const SHOWN_KEYS = [
   "provider",
   "startsOn",
   "endsOn",
+  "incidentOutcome",
 ];
 
 function shownData(data: AuditRow["data"]): Record<string, unknown> {

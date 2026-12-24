@@ -11,6 +11,23 @@ export { paymentDisplayState } from "./display";
 export type { PaymentDisplayInput, PaymentDisplayState } from "./display";
 export { INCIDENT_KINDS, incidentKindForRejection } from "./incident";
 export type { IncidentData, IncidentKind, IncidentNote } from "./incident";
+export {
+  INCIDENT_NOTE_MAX_LENGTH,
+  INCIDENT_NOTE_MIN_LENGTH,
+  INCIDENT_OUTCOMES,
+  closingReleasesMembership,
+  decideIncidentResolution,
+  formatIncidentResolution,
+  isIncidentOutcome,
+  isResolvableIncident,
+  parseIncidentNote,
+  parseIncidentResolution,
+} from "./incident-resolution";
+export type {
+  IncidentOutcome,
+  IncidentResolution,
+  IncidentResolutionFacts,
+} from "./incident-resolution";
 export { PROVIDER_MODES } from "./snapshot";
 export type {
   AttemptFacts,

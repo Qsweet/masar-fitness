@@ -82,7 +82,7 @@ function codeMaps(
   dictionary: AdminDictionary,
 ): Readonly<Record<string, Readonly<Record<string, string>>>> {
   const text = dictionary.audit;
-  const { statuses, promotions } = dictionary.sales;
+  const { statuses, promotions, orders } = dictionary.sales;
   return {
     reason: text.reasons,
     source: text.sources,
@@ -94,6 +94,8 @@ function codeMaps(
     startRuleAfter: statuses.startRule,
     target: dictionary.content.namespaces,
     platform: text.platforms,
+    incidentKind: statuses.incident,
+    incidentOutcome: orders.incident.outcomes,
   };
 }
 

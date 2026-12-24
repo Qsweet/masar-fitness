@@ -77,6 +77,11 @@ export function orderSettlePath(id: string): string {
   return `${orderPath(id)}/settle`;
 }
 
+/** تأكيد إغلاق حادثة دفع؛ الحادثة في `?incident=`. */
+export function orderIncidentPath(id: string): string {
+  return `${orderPath(id)}/incident`;
+}
+
 export function customerPath(id: string): string {
   return `${ADMIN_ROUTES.customers}/${id}`;
 }

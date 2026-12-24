@@ -23,7 +23,7 @@ export async function move(
   const to =
     nextBlogStatus(row.status, transition) ??
     abort(new DomainError("conflict", "blog.transition_not_allowed"));
-  const publishing = transition === "publish";
+  const publishing = transition === "publish" || transition === "publish_unreviewed";
   await tx.blogArticle.update({
     where: { id: row.id },
     data: {

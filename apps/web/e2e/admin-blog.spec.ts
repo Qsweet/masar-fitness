@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Db } from "@masar/db";
+import { importableArticles, importArticles } from "@masar/db/blog-import";
 import { createTestPerson } from "@masar/db/test-support";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNotice, field } from "./admin-catalog-support";
@@ -190,4 +191,42 @@ test("قائمة المدونة على الهاتف: التبويبات تلتف
     .getByRole("link")
     .evaluate((node) => Number(getComputedStyle(node).fontWeight));
   expect(await weight("meta")).toBeLessThan(title);
+});
+
+test("دفعة الإطلاق: المالك ينشرها كلها بلا مراجعة بإقرار صريح، والمدير لا يصل إليها", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  const club = await newClub(db);
+  const owner = await newStaff(db, club, { withTotp: true });
+  const manager = await newStaff(db, club, { role: "manager", withTotp: true });
+  await importArticles(db, club.id);
+  const total = importableArticles().length;
+
+  const managerContext = await browser.newContext();
+  const managerPage = await managerContext.newPage();
+  await signIn(managerPage, manager);
+  await managerPage.goto("/admin/content/blog");
+  await expect(managerPage.getByRole("link", { name: blog.launch.open })).toHaveCount(0);
+  await managerPage.goto("/admin/content/blog/launch");
+  await expect(managerPage.getByRole("button", { name: blog.launch.submit })).toHaveCount(0);
+  await managerContext.close();
+
+  await signIn(page, owner);
+  await page.goto("/admin/content/blog");
+  await page.getByRole("link", { name: blog.launch.open }).click();
+  await expect(page.locator('input[name="article"]:checked')).toHaveCount(total);
+  await expectAccessible(page, "دفعة الإطلاق");
+  await page.getByRole("button", { name: blog.launch.submit }).click();
+  await expect(formAlert(page)).toHaveText(TEXT.errors["blog.launch.confirm_required"]);
+  expect(await db.blogArticle.count({ where: { clubId: club.id, status: "published" } })).toBe(0);
+
+  await page.getByLabel(blog.launch.confirm).check();
+  await page.getByRole("button", { name: blog.launch.submit }).click();
+  await expectNotice(page, TEXT.notices.blog_launch_published);
+  expect(await db.blogArticle.count({ where: { clubId: club.id, status: "published" } })).toBe(
+    total,
+  );
+  await expect(page.getByRole("link", { name: blog.launch.open })).toHaveCount(0);
 });

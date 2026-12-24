@@ -1,5 +1,5 @@
 import type { ReviewDecision } from "./review";
-import type { BlogStatus } from "./status";
+import { nextBlogStatus, type BlogStatus } from "./status";
 import { isHealthTopic, type BlogTopic } from "./topics";
 
 /**
@@ -73,4 +73,26 @@ export function blogPublishBlockers(facts: BlogPublishFacts): BlogPublishBlocker
     ...reviewBlockers(facts),
     ...(isHealthTopic(facts.topic) && !verified ? (["no_verified_reference"] as const) : []),
   ];
+}
+
+export interface UnreviewedFacts {
+  readonly status: BlogStatus;
+  /** أصل نسخة العمل: `import` لمقالات الإطلاق التي أدخلها النشر */
+  readonly versionOrigin: string;
+  readonly firstPublishedAt: Date | null;
+  /** هل سُجّلت أي مراجعة للمقال، ولو طلب تعديل */
+  readonly reviewed: boolean;
+}
+
+/**
+ * استثناء المالك لدفعة الإطلاق (القرار 153): نشر أول بلا مراجعة، لنسخة مستوردة كما هي، لم تُنشر من قبل ولم
+ * يقل فيها مراجع شيئًا. نسخة محرَّرة أو مقال جديد أو مُستعاد يمر بالبوابة كاملة. الموقع يعرضه بلا مراجع.
+ */
+export function canPublishUnreviewed(facts: UnreviewedFacts): boolean {
+  return (
+    nextBlogStatus(facts.status, "publish_unreviewed") !== null &&
+    facts.versionOrigin === "import" &&
+    facts.firstPublishedAt === null &&
+    !facts.reviewed
+  );
 }

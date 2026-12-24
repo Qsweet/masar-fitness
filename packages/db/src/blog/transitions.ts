@@ -5,6 +5,7 @@
  */
 import {
   blogPublishBlockers,
+  canPublishUnreviewed,
   DomainError,
   err,
   isValidReviewer,
@@ -154,5 +155,33 @@ export function publishBlogArticle(
       firstTime: row.firstPublishedAt === null,
       locales: row.current.locales,
     });
+  });
+}
+
+/**
+ * نشر مقال من دفعة الإطلاق بلا مراجعة بقرار المالك (القرار 153). الصلاحية يفحصها المستدعي؛ والتدقيق يسجّل أنه
+ * بلا مراجعة. لا تُكتب مراجعة، فلا يُعرض اسم مراجع.
+ */
+export function publishUnreviewedArticle(
+  db: Db,
+  input: ArticleAction & { readonly versionId: string },
+): Promise<Result<PublishOutcome, DomainError>> {
+  return inTransaction(db, async (tx) => {
+    const row = await lockArticle(tx, input.clubId, input.articleId, null);
+    if (row.current.id !== input.versionId) {
+      return err(new DomainError("conflict", "blog.publish.version_changed"));
+    }
+    const allowed = canPublishUnreviewed({
+      status: row.status,
+      versionOrigin: row.current.origin,
+      firstPublishedAt: row.firstPublishedAt,
+      reviewed: (await latestReview(tx, row.id)) !== null,
+    });
+    if (!allowed) {
+      return err(new DomainError("conflict", "blog.publish.review_required"));
+    }
+    const { from, to } = await move(tx, input, "publish_unreviewed");
+    await audit(tx, input, "blog_published")(from, to, { seq: row.current.seq, unreviewed: true });
+    return ok({ slug: row.slug, firstTime: true, locales: row.current.locales });
   });
 }

@@ -146,6 +146,10 @@ export const blogErrorsAr = {
   "blog.review.own_article": "أنت مؤلف هذا المقال المسمّى: يراجعه مراجع غيرك.",
   "blog.publish.version_changed":
     "تغيّر المقال بعد فتحك الصفحة. حدّثها وراجع ما يمنع النشر ثم انشر.",
+  "blog.publish.review_required":
+    "هذا المقال يلزمه مراجع: الاستثناء لأول نشر للمقالات المستوردة وحدها.",
+  "blog.launch.confirm_required": "أكّد النشر بلا مراجعة أولًا.",
+  "blog.launch.none_selected": "حدّد مقالًا واحدًا على الأقل.",
   "blog.rereview_not_needed": "مراجع المقال ما زال صالحًا: لا حاجة إلى إعادة المراجعة.",
   "blog.person.self_link": "لا تربط شخصًا بحسابك أنت: يربطه موظف آخر.",
   "blog.person.staff_locked": "وقّع هذا الشخص مراجعات بحسابه: لا يُغيَّر الحساب المربوط.",
@@ -182,6 +186,9 @@ export const blogNoticesAr = {
   blog_changes_requested: "سُجّل طلب التعديل، والمقال مسودة.",
   blog_reference_verified: "سُجّل التحقق من المرجع.",
   blog_published: "نُشر المقال.",
+  blog_launch_published: "نُشرت المقالات المحددة.",
+  blog_launch_partial:
+    "نُشر بعض المقالات. الباقي في القائمة لا يجتاز فحص المحتوى، أو يربط إلى مقال غير منشور.",
   blog_archived: "أُرشف المقال واختفى من الموقع.",
   blog_restored: "استُعيد مسودةً.",
   blog_rereview_requested: "عاد المقال إلى المراجعة بنسخته المنشورة.",

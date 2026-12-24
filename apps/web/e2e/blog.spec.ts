@@ -92,7 +92,7 @@ test.describe("صفحة المقال على المعاينة", () => {
     );
     await expect(page.getByRole("note").filter({ hasText: DRAFT_BANNER })).toBeVisible();
     const summary = page.getByRole("region", { name: "الخلاصة" });
-    await expect(summary).toContainText("أغلب الأصحاء يستطيعون الاستمرار في التمرين خلال رمضان.");
+    await expect(summary).toContainText("أغلب الأصحاء يستطيعون الاستمرار في التمرين خلال رمضان،");
     await expect(summary.getByRole("listitem")).toHaveCount(5);
   });
 

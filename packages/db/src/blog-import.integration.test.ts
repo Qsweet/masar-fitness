@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { importableArticles, importArticles, launchArticles, legacyArticles } from "./blog-import";
-import { createDb, findAdminArticle, listPublicArticles, saveBlogVersion, type Db } from "./index";
+import {
+  createDb,
+  findAdminArticle,
+  listPublicArticles,
+  publishUnreviewedArticle,
+  saveBlogVersion,
+  type Db,
+} from "./index";
 import { createTestClub } from "./test-support/commerce-fixtures";
 import { testDatabaseUrl } from "./test-support/commerce-orders";
 import { resetCommerceTables } from "./test-support/reset-database";
@@ -62,7 +69,7 @@ describe("استيراد المقالات", () => {
 
   it("ينشئ كل مقال مسودة بنسخة أولى بتاريخ المسودة الأصلي ومراجعها بترتيبها", async () => {
     const outcome = await importArticles(db, clubId);
-    expect(outcome).toEqual({ created: SLUGS, skipped: [] });
+    expect(outcome).toEqual({ created: SLUGS, refreshed: [], skipped: [] });
     const visible = await listPublicArticles(db, clubId, "visible");
     expect(visible.map((item) => item.slug).sort()).toEqual(SORTED);
     expect(await listPublicArticles(db, clubId, "published")).toEqual([]);
@@ -102,10 +109,38 @@ describe("استيراد المقالات", () => {
     });
     const again = await importArticles(db, clubId);
     expect(again.created).toEqual([]);
+    expect(again.refreshed).toEqual([]);
     expect([...again.skipped].sort()).toEqual(SORTED);
     expect(await db.blogArticle.count({ where: { clubId } })).toBe(SLUGS.length);
     const after = await findAdminArticle(db, clubId, first?.id ?? "");
     expect(after?.current.seq).toBe(2);
+  });
+
+  it("نص تغيّر في الحمولة: نسخة ثانية لمسودة لم تُمس، ولا شيء لمقال منشور", async () => {
+    const [item, other] = ITEMS;
+    if (item === undefined || other === undefined) {
+      throw new Error("لا مقالات");
+    }
+    await importArticles(db, clubId, [item, other]);
+    const { id, currentVersionId } = await db.blogArticle.findFirstOrThrow({
+      where: { clubId, slug: other.slug },
+    });
+    const staff = await createTestStaff(db, clubId, { role: "owner" });
+    await publishUnreviewedArticle(db, {
+      clubId,
+      staffId: staff.id,
+      articleId: id,
+      versionId: currentVersionId ?? "",
+      now: new Date(),
+    });
+    const change = (source: typeof item) => ({ ...source, references: source.references.slice(1) });
+    const again = await importArticles(db, clubId, [change(item), change(other)]);
+    expect(again).toEqual({ created: [], refreshed: [item.slug], skipped: [other.slug] });
+    const row = await db.blogArticle.findFirstOrThrow({ where: { clubId, slug: item.slug } });
+    const after = await findAdminArticle(db, clubId, row.id);
+    expect(after).toMatchObject({ status: "draft", current: { seq: 2, origin: "import" } });
+    expect(after?.current.references).toHaveLength(item.references.length - 1);
+    expect((await findAdminArticle(db, clubId, id))?.current.seq).toBe(1);
   });
 
   it("كل مقال مستورد سطر تدقيق بالفاعل system", async () => {

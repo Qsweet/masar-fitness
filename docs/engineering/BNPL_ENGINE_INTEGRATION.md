@@ -1,6 +1,6 @@
 # BNPL (Tabby / Tamara) inside the payment engine
 
-Status: IMPLEMENTED and tested locally on 2026-12-23 against an in-memory provider simulator and a real PostgreSQL. Not deployed. **Nothing here was exercised against a Tabby or Tamara sandbox.** Findings: EA-002, EA-003, EA-012, EA-013, EA-095, EA-106.
+Status: IMPLEMENTED and tested locally on 2026-12-23 against an in-memory provider simulator and a real PostgreSQL. **Update 2026-12-24:** DEPLOYED TO PRODUCTION in `b40e41e`, inactive there because the Tabby and Tamara keys are absent. **Nothing here was exercised against a Tabby or Tamara sandbox.** Findings: EA-002, EA-003, EA-012, EA-013, EA-095, EA-106.
 
 ## 1. How the engine works (Moyasar, unchanged)
 

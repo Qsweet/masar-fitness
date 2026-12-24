@@ -6,18 +6,20 @@ For any release to production. Copy it into the release record and tick with evi
 
 ## 0. State of the next release
 
-At `dce96ac`, 2026-12-23. Production runs `79f2c9e`; nothing on the branch is deployed. The boxes below stay unticked because none has release evidence yet.
+2026-12-24. The first deployment of the branch is done: DEPLOYED TO PRODUCTION up to `f5e9f30`. The next release is `cf51d4e` (light theme, header, announcement bar) plus a pending header font fix. No migration in `cf51d4e`.
 
-| Section             | State today                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 1. Code             | PARTIAL. All CI steps through the build pass; browser tests fail (15 failed, 654 did not run). Pull request 1 not merged |
-| 2. Release blockers | FAIL. 8 open, 1 not verified, 1 closed on the branch                                                                     |
-| 3. Data             | NOT VERIFIED. Seven migrations pending, not rehearsed on real data; off-host backup state unknown                        |
-| 4. Staging          | FAIL. No staging runs the production deploy path                                                                         |
-| 5. Server settings  | NOT VERIFIED. No timer is recorded as installed                                                                          |
-| 6. Release          | Not started. No owner authorization                                                                                      |
+| Section             | State today                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Code             | PARTIAL. CI green in both jobs on `cf51d4e`. `cf51d4e` does not contain the running `95ac2d7`, so it must be merged and re-run                    |
+| 2. Release blockers | FAIL. 5 open, 3 not verified, 2 closed                                                                                                            |
+| 3. Data             | PARTIAL. 53 migrations applied, none pending; restore verified on the server only; no off-host copy                                               |
+| 4. Staging          | FAIL. No staging host; no release was verified there                                                                                              |
+| 5. Server settings  | PARTIAL. Payment live, preview and demo off, eight required keys set, backup timers installed. Messaging keys absent; payment timers not recorded |
+| 6. Release          | Not started for this release                                                                                                                      |
 
-Items marked **this release** apply to the first deployment of this branch. Drop them afterwards.
+The boxes below stay unticked because they belong to the next release record. Several **this release** items were not met before the first deployment: no staging run, no off-host backup, no recorded notice to members, no specialist review and no updated privacy text. They remain open in OWNER_DECISIONS.
+
+Items marked **this release** applied to the first deployment (`b40e41e`, 2026-12-24). They are kept as a record; skip them for the next release.
 
 ## 1. Code
 
@@ -59,7 +61,7 @@ Items marked **this release** apply to the first deployment of this branch. Drop
 - [ ] Backup timer is installed and active
 - [ ] Financial and tracking timers are installed after the image, dry run first, then confirmed with `status.sh` ([OPERATIONS_JOBS.md](../OPERATIONS_JOBS.md) §4)
 - [ ] Digital delivery timer stays off until the receiver contract is agreed (EA-047)
-- [ ] `masar-update.timer` is stopped before the first step (EA-100)
+- [ ] `masar-update.timer` follows `preview-v2` and no other session is pushing to it (this replaces "timer stopped", EA-100)
 
 ## 6. Release
 

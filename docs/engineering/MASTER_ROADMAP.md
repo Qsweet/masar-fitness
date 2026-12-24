@@ -1,6 +1,6 @@
 # Master Roadmap
 
-Updated 2026-12-23. Task ids and their status are in [TASK_BACKLOG.md](TASK_BACKLOG.md). No dates are given because none have been agreed.
+Updated 2026-12-24. Task ids and their status are in [TASK_BACKLOG.md](TASK_BACKLOG.md). No dates are given because none have been agreed.
 
 ## 1. Execution order
 
@@ -19,6 +19,21 @@ The directive allows reordering when verified business risk requires it. Phase n
 | 9     | 11 remainder, 12, 13                                  | Observability, documentation, final verification                                                                  |
 
 Production changes wait for the owner at every step. Preparation continues without waiting.
+
+**Progress on 2026-12-24.** No phase from 1 on has met its exit condition.
+
+| Phase              | Status      | What is done, and what holds the exit                                                                                                               |
+| ------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1                  | IN PROGRESS | Freeze, safety gate, club renewal and the deploy path are DEPLOYED TO PRODUCTION. Yalla Start renewal (EA-027) and the old backup (EA-102) are open |
+| 2                  | IN PROGRESS | CI is green to the last step. It cannot block a merge (EA-033), and combined coverage is unmeasured                                                 |
+| 5                  | IN PROGRESS | Migrations run as a gated step on production. Ten rules are not enforced by the database (ENG-073)                                                  |
+| 6                  | IN PROGRESS | Payment engine DEPLOYED TO PRODUCTION; no provider evidence, no refunds, timers not recorded                                                        |
+| 7                  | IN PROGRESS | Authentication limits and sessions DEPLOYED TO PRODUCTION; health data findings open                                                                |
+| 11                 | IN PROGRESS | Deploy script live; rollback not forced, no alerts, no off-server backup                                                                            |
+| 3, 4, 8, 9, 10, 12 | IN PROGRESS | Parts delivered with other batches; see TASK_BACKLOG                                                                                                |
+| 13                 | PLANNED     | Starts after the others                                                                                                                             |
+
+In the table above, "CI stops at unit tests" and "before any of this work can reach customers" describe 2026-12-23. New tasks ENG-080 to ENG-090 belong to phases 2, 6, 7, 8, 9, 11 and 13 as listed in the backlog.
 
 ## 2. Phases
 

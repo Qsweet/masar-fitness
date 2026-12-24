@@ -2,7 +2,7 @@
 
 Scope: integrity, concurrency, performance and migration hygiene of `packages/db` on branch `claude/engineering-audit-v1` (base `dce96ac`). Follows `docs/audit/DATABASE_REVIEW.md`; findings here use ids ENG-077 upward.
 
-Everything below was measured on a local PostgreSQL 16 with synthetic data. No production, staging or lab database was read. Status of the code: **TESTED** locally, not committed, not deployed.
+Everything below was measured on a local PostgreSQL 16 with synthetic data. No production, staging or lab database was read. Status of the code on 2026-12-24: **DEPLOYED TO PRODUCTION** in `b40e41e`, not exercised there (on 2026-12-23: tested locally, not committed).
 
 ## 1. Summary
 

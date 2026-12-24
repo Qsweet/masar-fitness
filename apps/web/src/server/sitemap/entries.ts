@@ -1,4 +1,4 @@
-import { articlePath, personPath, planPath, ROUTES } from "@/config/routes";
+import { articlePath, personPath, planPath, ROUTES, STORE_PATH } from "@/config/routes";
 import type { Article, BlogPerson } from "@/content/blog/types";
 import { articleLocales, articlesInLocale, isPublished } from "@/content/blog/visibility";
 import { LOCALES, localizedPath, type Locale } from "@/i18n/locales";
@@ -34,6 +34,8 @@ export interface SitemapInput {
   readonly homeImages: readonly string[];
   /** صفحات المحتوى المنشورة الآن بلا لغة (الموقع، البرامج، والقانونيتان حين نُشرتا). */
   readonly contentPaths?: readonly string[];
+  /** في متجر الشركاء عرض مفعّل الآن */
+  readonly storeOpen?: boolean;
   /** الأشخاص الظاهرون للعامة (نشطون موافقون): صفحاتهم في قسم المدونة، بلا تاريخ تعديل محفوظ */
   readonly people?: readonly BlogPerson[];
 }
@@ -88,6 +90,7 @@ function pages(input: SitemapInput): SitemapUrl[] {
     ...(input.contentPaths ?? []).flatMap((path) =>
       localized(origin, { path, locales: LOCALES, lastmod: contentModified }),
     ),
+    ...(input.storeOpen === true ? localized(origin, { path: STORE_PATH, locales: LOCALES }) : []),
     // نصهما في الكود بلا تاريخ محفوظ: بلا lastmod
     ...localized(origin, { path: ROUTES.trial, locales: LOCALES }),
     ...localized(origin, { path: ROUTES.privacy, locales: LOCALES }),

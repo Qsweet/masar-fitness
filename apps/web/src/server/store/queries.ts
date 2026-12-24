@@ -1,11 +1,9 @@
 import "server-only";
 import { listActiveStoreOffers, type ActiveStoreOfferRow } from "@masar/db";
 import { partnerCategoryImageSrc, type OfferEligibilityTier } from "@masar/domain";
-import {
-  curatedShowcaseOffers,
-  type StoreOfferCardItem,
-} from "@/components/store/store-showcase-data";
+import type { StoreOfferCardItem } from "@/components/store/store-offer";
 import { getDb } from "@/server/db";
+import { logger } from "@/server/logger";
 
 const TIER_LABELS: Readonly<
   Record<OfferEligibilityTier, { readonly ar: string; readonly en: string }>
@@ -40,11 +38,13 @@ function mapDbOfferToCard(row: ActiveStoreOfferRow, isArabic: boolean): StoreOff
     eligibilityLabel: isArabic ? tier.ar : tier.en,
     sampleCode,
     isFreeGift: row.benefitKind === "free_item",
-    isLiveDb: true,
   };
 }
 
-/** يقرأ العروض الحية من قاعدة البيانات لصفحة `/store` مع رجوع آمن للعرض النموذجي عند خلو الجدول. */
+/**
+ * العروض المفعّلة في لوحة الشركاء وحدها (قرار المالك 2026-12-24): بلا عرض مفعّل القائمة فارغة، ولا
+ * نماذج مكانها. عطل القاعدة يُسجَّل ويُخفي العروض ولا يُسقط الصفحة.
+ */
 export async function loadStoreOfferCards(
   isArabic: boolean,
 ): Promise<readonly StoreOfferCardItem[]> {
@@ -52,14 +52,11 @@ export async function loadStoreOfferCards(
     const db = getDb();
     const club = await db.club.findFirst({ select: { id: true } });
     if (club === null) {
-      return curatedShowcaseOffers(isArabic);
+      return [];
     }
-    const rows = await listActiveStoreOffers(db, club.id);
-    if (rows.length === 0) {
-      return curatedShowcaseOffers(isArabic);
-    }
-    return rows.map((row) => mapDbOfferToCard(row, isArabic));
-  } catch {
-    return curatedShowcaseOffers(isArabic);
+    return (await listActiveStoreOffers(db, club.id)).map((row) => mapDbOfferToCard(row, isArabic));
+  } catch (error) {
+    logger.error("store.offers_failed", { error });
+    return [];
   }
 }

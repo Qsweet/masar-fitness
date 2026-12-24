@@ -25,6 +25,10 @@ test.afterAll(async () => {
 });
 
 async function expectAccessible(page: Page, name: string): Promise<void> {
+  // تبويب نصفه تحت الشريط العلوي الثابت يُقاس أصغر من حجمه: الفحص من أعلى الصفحة
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  });
   const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
   expect(
     results.violations.map((violation) => violation.id),

@@ -95,6 +95,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--a-1);
+  /* هدف لمس لا يقل عن 24px (WCAG 2.5.8): النص وحده 22 */
+  min-height: 1.75rem;
   width: fit-content;
   color: var(--a-muted);
   font-size: var(--a-fs-small);

@@ -19,10 +19,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 65 new
 | Priority  | BACKLOG | READY  | IN PROGRESS | IN REVIEW | BLOCKED | DONE   | Total   |
 | --------- | ------- | ------ | ----------- | --------- | ------- | ------ | ------- |
 | P0        | 0       | 0      | 2           | 5         | 3       | 1      | 11      |
-| P1        | 7       | 8      | 11          | 11        | 10      | 13     | 60      |
+| P1        | 6       | 8      | 12          | 11        | 10      | 13     | 60      |
 | P2        | 29      | 11     | 7           | 6         | 12      | 8      | 73      |
 | P3        | 12      | 4      | 4           | 1         | 6       | 0      | 27      |
-| **Total** | **48**  | **23** | **24**      | **23**    | **31**  | **22** | **171** |
+| **Total** | **47**  | **23** | **25**      | **23**    | **31**  | **22** | **171** |
 
 ## 2. Tasks
 
@@ -88,7 +88,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 65 new
 | EA-037  | Renewal hidden on wide screens                                             | P1       | 8     | Y       | Frontend       | READY       | N     | no       |
 | EA-039  | Dark-theme leftovers break contrast                                        | P1       | 8     | Y       | Accessibility  | READY       | N     | no       |
 | EA-040  | Focus indicator nearly invisible                                           | P1       | 8     | Y       | Accessibility  | READY       | N     | no       |
-| ENG-023 | Accessibility and e2e coverage of the member area                          | P1       | 8     | Y       | Accessibility  | BACKLOG     | N     | no       |
+| ENG-023 | Accessibility and e2e coverage of the member area                          | P1       | 8     | Y       | Accessibility  | IN PROGRESS | N     | no       |
 | EA-038  | 2 MB raw PNGs loaded from CSS                                              | P1       | 9     | Y       | Performance    | READY       | N     | no       |
 | EA-032  | Failed deploy not retried or detected                                      | P1       | 11    | S       | Delivery       | IN REVIEW   | N     | 2e3e621  |
 | EA-033  | Deploy branch has no blocking CI gate                                      | P1       | 11    | S       | Delivery       | BLOCKED     | Y     | no       |
@@ -287,7 +287,7 @@ DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (appr
 | ENG-020 | Failure logged and surfaced; tests exist                                                                                                                                                                                                                                                                                                     |
 | ENG-021 | Approved periods; scheduled cleanup; extends EA-082                                                                                                                                                                                                                                                                                          |
 | ENG-022 | Targets proposed from real constraints and approved                                                                                                                                                                                                                                                                                          |
-| ENG-023 | axe and keyboard checks on every member screen                                                                                                                                                                                                                                                                                               |
+| ENG-023 | axe and keyboard checks on every member screen. Done: portal browser projects (axe, two themes). Open: "today" has no exposed `h1` outside 1025-1343 px, and the survey stage list takes no keyboard focus (both `test.fail` in `portal-views.spec.ts`); keyboard walk-through; camera scan                                                  |
 | ENG-024 | A second person reaches a green local run using only the docs                                                                                                                                                                                                                                                                                |
 | ENG-025 | Scheduled update proposals; overrides retired when upstream allows                                                                                                                                                                                                                                                                           |
 | ENG-026 | Driver deprecation warning explained and removed before the next major                                                                                                                                                                                                                                                                       |

@@ -29,7 +29,13 @@ interface Tab {
   readonly centerOrb?: boolean;
 }
 
-function tabs({ locale, showOnline, dictionary }: Omit<TabBarProps, "path">): Tab[] {
+function tabs({
+  locale,
+  showBlog,
+  showOnline,
+  whatsappHref,
+  dictionary,
+}: Omit<TabBarProps, "path">): Tab[] {
   const { tabs: labels } = dictionary;
   const home = localizedPath(locale);
   const all: Tab[] = [
@@ -41,6 +47,7 @@ function tabs({ locale, showOnline, dictionary }: Omit<TabBarProps, "path">): Ta
       label: labels.memberships,
       section: ROUTES.memberships,
     },
+    { key: "services", href: `${home}#services`, icon: "grid", label: labels.services },
     {
       key: "yalla-start",
       href: ONLINE_PATH,
@@ -49,6 +56,14 @@ function tabs({ locale, showOnline, dictionary }: Omit<TabBarProps, "path">): Ta
       section: ONLINE_PATH,
       centerOrb: true,
     },
+    {
+      key: "blog",
+      href: localizedPath(locale, ROUTES.blog),
+      icon: "book",
+      label: labels.blog,
+      section: ROUTES.blog,
+    },
+    { key: "whatsapp", href: whatsappHref, icon: "chat", label: labels.whatsapp, external: true },
     {
       key: "bookings",
       href: localizedPath(locale, "/trial"),
@@ -64,7 +79,9 @@ function tabs({ locale, showOnline, dictionary }: Omit<TabBarProps, "path">): Ta
       section: ACCOUNT_PATH,
     },
   ];
-  return showOnline ? all : all.filter((tab) => tab.href !== ONLINE_PATH);
+  return all.filter(
+    (tab) => (showOnline || tab.key !== "yalla-start") && (showBlog || tab.key !== "blog"),
+  );
 }
 
 function isActive(tab: Tab, path: string): boolean {
@@ -77,7 +94,8 @@ function isActive(tab: Tab, path: string): boolean {
 }
 
 /**
- * شريط التبويب السفلي على الهاتف: يتوسّطه زر «يلا ستارت» المرتفع والمضيء كبوابة مباشرة لعالم التدريب الذكي.
+ * شريط التبويب السفلي على الهاتف: الرئيسية والعضويات والبرامج والمدونة وواتساب أولًا (القرار 153)، ثم
+ * التجربة المجانية وحسابي، وزر «يلا ستارت» المرتفع والمنصة مفتوحة. ما لا يتسع له العرض يُمرَّر إليه أفقيًا.
  */
 export function TabBar(props: TabBarProps) {
   return (
@@ -111,13 +129,19 @@ export function TabBar(props: TabBarProps) {
           );
           return (
             <li key={tab.key}>
-              <Link
-                href={tab.href}
-                aria-current={active ? "page" : undefined}
-                className={cx(styles.tab, active && styles.active)}
-              >
-                {content}
-              </Link>
+              {tab.external === true ? (
+                <a href={tab.href} rel="noopener noreferrer" className={styles.tab}>
+                  {content}
+                </a>
+              ) : (
+                <Link
+                  href={tab.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cx(styles.tab, active && styles.active)}
+                >
+                  {content}
+                </Link>
+              )}
             </li>
           );
         })}

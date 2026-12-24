@@ -8,11 +8,10 @@
   --white: #ffffff;
   --yellow: #f5c518;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
   height: 100%;
-  min-height: 12rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
@@ -25,6 +24,16 @@
     border-color 240ms var(--ease),
     box-shadow 240ms var(--ease),
     transform 240ms var(--ease);
+}
+
+/*
+ * نسبة البطاقة (‎--tile-ratio‎ من القسم) على عنصر قياس في خلية النص نفسها: الارتفاع أكبر الاثنين، فالنص
+ * الطويل يطيل البطاقة ولا يُقص عنوانه (النسبة على الإطار نفسه تثبّت ارتفاعه مع `overflow: hidden`).
+ */
+.frame::before {
+  content: "";
+  grid-area: 1 / 1;
+  aspect-ratio: var(--tile-ratio);
 }
 
 a.frame:hover,
@@ -65,9 +74,15 @@ a.frame:focus-visible {
 }
 
 .caption {
+  grid-area: 1 / 1;
   display: grid;
   gap: 0.4rem;
   padding: 1.5rem;
+}
+
+/* الشارة فوق الصورة لا فوق النص: مكانها محجوز، فتطول البطاقة حين يطول نصها */
+.badge + .caption {
+  padding-top: 3.75rem;
 }
 
 .title {
@@ -132,5 +147,12 @@ a.frame:hover .more svg:dir(ltr) {
   .line {
     font-size: var(--text-small);
     line-height: 1.6;
+  }
+}
+
+/* أضيق البطاقات (خمسة أعمدة عند 1024): الشارة الإنجليزية سطران */
+@container (width < 13rem) {
+  .badge + .caption {
+    padding-top: 5.25rem;
   }
 }

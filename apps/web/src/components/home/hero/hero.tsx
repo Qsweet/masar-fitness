@@ -1,11 +1,10 @@
 import Image from "next/image";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
-import { GENERATED_MEDIA } from "@/config/generated-media";
 import { HERO_VIDEO } from "@/config/media";
 import { cx } from "@/lib/cx";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { HeroLaserContour } from "./hero-laser-contour";
+import { BackgroundVideo } from "./background-video";
 import { VideoDialog } from "./video-dialog";
 import styles from "./hero.module.css";
 
@@ -15,8 +14,9 @@ const HERO_ID = "top";
 export const HIGHLIGHTS_ID = "highlights";
 
 /**
- * الواجهة الرئيسية بتصميم Obsidian & Gold: صورة البطل الرياضي على الجانب، والعنوان الصريح المستقيم
- * بالأبيض والذهبي، وفعلان مباشران: اكتشف العضويات، ومشاهدة الفيديو في حوار.
+ * الواجهة الرئيسية بتصميم Obsidian & Gold: لقطات حقيقية من النادي خلف تظليل أسود، وسطر يسمّي النادي
+ * والمدينة، والعنوان بالأبيض والذهبي، وفعلان: اكتشف العضويات، ومشاهدة الفيديو في حوار.
+ * الصورة الثابتة هي عنصر LCP وتُحمَّل أولًا؛ الفيديو يُركَّب فوقها بعد التحميل (القرار 153).
  */
 export function Hero({ dictionary }: { readonly dictionary: Dictionary }) {
   const { hero } = dictionary;
@@ -24,16 +24,17 @@ export function Hero({ dictionary }: { readonly dictionary: Dictionary }) {
     <section id={HERO_ID} className={styles.hero} aria-labelledby="hero-title">
       <Image
         className={styles.poster}
-        src={GENERATED_MEDIA.heroAthlete}
+        src={HERO_VIDEO.poster}
         alt=""
         fill
         preload
         placeholder="blur"
         sizes="100vw"
       />
+      <BackgroundVideo video={HERO_VIDEO} labels={hero} />
       <div className={styles.scrim} aria-hidden="true" />
-      <HeroLaserContour />
       <div className={cx("container", styles.inner)}>
+        <p className={styles.place}>{hero.place}</p>
         <h1 id="hero-title" className={styles.title}>
           <span>{hero.title}</span> <span className={styles.slogan}>{hero.slogan}</span>
         </h1>
@@ -46,6 +47,10 @@ export function Hero({ dictionary }: { readonly dictionary: Dictionary }) {
           <VideoDialog video={HERO_VIDEO} labels={hero} />
         </div>
       </div>
+      <a href={`#${HIGHLIGHTS_ID}`} className={styles.scroll}>
+        <span>{hero.scroll}</span>
+        <Icon name="down" />
+      </a>
     </section>
   );
 }

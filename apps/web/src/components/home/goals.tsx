@@ -1,8 +1,7 @@
 import { revealProps } from "@/components/motion/reveal-props";
 import { ImageTile } from "@/components/ui/image-tile";
 import { SectionHead } from "@/components/ui/section-head";
-import { GENERATED_MEDIA } from "@/config/generated-media";
-import { type PhotoKey } from "@/config/photos";
+import { PHOTOS, type PhotoKey } from "@/config/photos";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { FACILITY_ANCHORS } from "./facilities";
 import styles from "./goals.module.css";
@@ -36,15 +35,14 @@ export function Goals({ dictionary }: { readonly dictionary: Dictionary }) {
         <ul className={styles.grid} {...revealProps("stagger")}>
           {goals.items.map((item, index) => {
             const goal = GOALS[index];
-            const generatedPhoto = GENERATED_MEDIA.goals[index];
-            if (goal === undefined || generatedPhoto === undefined) {
+            if (goal === undefined) {
               return null;
             }
             return (
               <ImageTile
                 key={item.title}
                 className={styles.card}
-                photo={{ src: generatedPhoto, alt: photos[goal.photo] }}
+                photo={{ src: PHOTOS[goal.photo], alt: photos[goal.photo] }}
                 sizes={CARD_SIZES}
                 title={item.title}
                 line={item.line}

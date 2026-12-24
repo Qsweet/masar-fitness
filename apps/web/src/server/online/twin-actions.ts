@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { MAX_SETS } from "@/features/online/workout-limits";
 import { getDb } from "../db";
 import { readTrainingPortal, requireTrainingPortal } from "./training-guard";
 import { riyadhDay } from "./twin";
@@ -11,7 +12,6 @@ const MIN_SLEEP = 3;
 const MAX_SLEEP = 12;
 const MIN_SCALE = 1;
 const MAX_SCALE = 5;
-const MAX_SETS = 20;
 const MAX_REPS = 500;
 const MAX_WEIGHT_TENTHS = 10_000;
 const TENTHS_PER_KG = 10;

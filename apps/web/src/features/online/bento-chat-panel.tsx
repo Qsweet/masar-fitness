@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import type { EngagementSnapshot } from "@/server/online/engagement";
 import { submitCoachQuestionAction } from "@/server/online/engagement-actions";
 import styles from "./bento-today-dashboard.module.css";
+import { MemberForm } from "./member-form";
 
 const MAX_CHAT_CASES = 2;
 
@@ -36,7 +37,7 @@ function ChatMediaPreview() {
 
 function ChatComposerForm() {
   return (
-    <form action={submitCoachQuestionAction} className={styles.chatComposer}>
+    <MemberForm action={submitCoachQuestionAction} className={styles.chatComposer}>
       <input
         type="text"
         aria-label="رسالة للمدرب"
@@ -50,7 +51,7 @@ function ChatComposerForm() {
       <button type="submit" className={styles.chatSendBtn} aria-label="إرسال للمدرب">
         <Icon name="arrow" />
       </button>
-    </form>
+    </MemberForm>
   );
 }
 

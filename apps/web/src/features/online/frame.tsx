@@ -2,40 +2,13 @@ import type { OnlineGender } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Icon, type IconName } from "@/components/ui/icon";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
 import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
 import { BrandSignature } from "./brand";
 import { ClubLink } from "./club-link";
-
-const SIDEBAR_TABS: readonly (readonly [string, string, IconName])[] = [
-  ["today", "الرئيسية", "home"],
-  ["workout", "برنامج اليوم", "dumbbell"],
-  ["plan", "التغذية والمدرب", "bowl"],
-  ["scan", "محلل الأداء 3D", "spark"],
-  ["week", "تقاريري وقياساتي", "chart"],
-  ["account", "فواتيري والإعدادات", "cog"],
-];
-
-const TODAY_TABS: readonly (readonly [string, string, IconName])[] = [
-  ["today", "الرئيسية", "home"],
-  ["week#measurements", "قياساتي", "tape"],
-  ["plan", "برنامجي", "calendar"],
-  ["account#invoice", "فواتيري", "receipt"],
-  ["week", "تقاريري", "bars"],
-  ["account", "الإعدادات", "cog"],
-];
-
-const MOBILE_TABS: readonly (readonly [string, string, IconName])[] = [
-  ["today", "الرئيسية", "home"],
-  ["workout", "التمرين", "dumbbell"],
-  ["scan", "محلل 3D", "spark"],
-  ["plan", "برنامجي", "calendar"],
-  ["week", "تقاريري", "chart"],
-  ["account", "حسابي", "cog"],
-];
+import { MemberHeader, MemberSidebar, OnlineMobileBar } from "./member-nav";
 
 const TUNNEL_SCREENS = new Set(["survey", "activate", "payment"]);
 
@@ -86,47 +59,6 @@ function OnlineStandaloneFooter() {
   );
 }
 
-function MemberSidebar({
-  screen,
-  gender,
-}: {
-  readonly screen: string;
-  readonly gender: OnlineGender;
-}) {
-  return (
-    <aside className="mo-sidebar" aria-label="قائمة يلا ستارت">
-      <Link className="mo-brand mo-sidebar-brand" href="/online">
-        <BrandSignature />
-      </Link>
-      <nav className="mo-sidebar-nav" aria-label={t.brand}>
-        {SIDEBAR_TABS.map(([href, label, icon]) => (
-          <Link
-            key={href}
-            href={`/online/${href}`}
-            aria-current={screen === href ? "page" : undefined}
-          >
-            <Icon name={icon} />
-            <span>{label}</span>
-          </Link>
-        ))}
-      </nav>
-      <div className="mo-sidebar-promo">
-        <strong>
-          طوّر نتائجك <em>باشتراك أطول</em>
-        </strong>
-        <ul>
-          <li>✓ نتائج أكثر استدامة</li>
-          <li>✓ متابعة مستمرة مع مدربك</li>
-          <li>✓ خطط متطورة مخصّصة</li>
-        </ul>
-        <Link href={`/online?gender=${gender}#subscribe`} className="mo-sidebar-promo-btn">
-          ترقية الاشتراك ←
-        </Link>
-      </div>
-    </aside>
-  );
-}
-
 function PublicHeader({
   screen,
   member,
@@ -172,45 +104,6 @@ function PublicHeader({
             )}
           </div>
         )}
-      </div>
-    </header>
-  );
-}
-
-function OnlineMobileBar({ screen }: { readonly screen: string }) {
-  return (
-    <nav className="mo-mobile-bar" aria-label={t.brand}>
-      {(screen === "today" ? TODAY_TABS : MOBILE_TABS).map(([href, label, icon]) => (
-        <Link
-          key={href}
-          href={`/online/${href}`}
-          aria-current={screen === href ? "page" : undefined}
-        >
-          <Icon name={icon} />
-          <span>{label}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-function MemberHeader({ screen }: { readonly screen: string }) {
-  return (
-    <header className="mo-mobile-head">
-      <Link className="mo-brand" href="/online">
-        <BrandSignature />
-      </Link>
-      <div className="mo-mobile-head-actions">
-        <Link
-          className="mo-mobile-icon-btn"
-          href={screen === "today" ? "#member-coach" : "/online/scan"}
-          aria-label={screen === "today" ? "تواصل مع المختص" : "محلل الأداء 3D"}
-        >
-          <Icon name={screen === "today" ? "headset" : "spark"} />
-        </Link>
-        <Link className="mo-mobile-icon-btn" href="/online/account" aria-label="حسابي والإعدادات">
-          <Icon name="user" />
-        </Link>
       </div>
     </header>
   );
@@ -277,10 +170,13 @@ const notices = {
   resumed: freezeText.noticeResumed,
 } as const;
 
+/** ما عداها إخفاق أو رفض، فيُعلَن فورًا (`alert`). */
+const CONFIRMATIONS: ReadonlySet<string> = new Set(["saved", "sent", "frozen", "resumed"]);
+
 export function Notice({ value }: { value: string | undefined }) {
   const text = Object.entries(notices).find(([key]) => key === value)?.[1];
-  return text ? (
-    <p className="mo-notice" role="status">
+  return value !== undefined && text ? (
+    <p className="mo-notice" role={CONFIRMATIONS.has(value) ? "status" : "alert"}>
       {text}
     </p>
   ) : null;

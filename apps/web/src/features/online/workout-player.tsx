@@ -235,7 +235,7 @@ export function WorkoutPlayer({
           loggedSets={loggedSets}
           blockTitles={blockTitles ?? []}
           syncedReps={syncedReps}
-          onSetSaved={() => {
+          onSetLogged={() => {
             setRestSignal((n) => n + 1);
           }}
         />

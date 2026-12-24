@@ -1,5 +1,11 @@
 import { createCipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
-import { createOrder, markOrderPaid, type Db } from "@masar/db";
+import {
+  createOrder,
+  createPaymentAttempt,
+  markOrderPaid,
+  markSessionOpened,
+  type Db,
+} from "@masar/db";
 import {
   createApprovedDigitalProgram,
   createTestClub,
@@ -60,13 +66,21 @@ export interface Member {
   readonly reference: string;
 }
 
-async function buyProgram(db: Db, seed: MemberSeed): Promise<Member> {
+interface OrderToken {
+  readonly publicToken: string;
+}
+
+/** طلب معلّق وكوكي شرائه الخام (رمز رابط الطلب)، يعرض حالته ولا يفتح الحساب. */
+export async function newOrder(
+  db: Db,
+  seed: MemberSeed = {},
+  now = new Date(),
+): Promise<Member & OrderToken> {
   const clubId = await createTestClub(db, { membershipStartRule: null });
   const { program, checkout } = await createApprovedDigitalProgram(db, clubId, PRICE_MINOR, {
     ...demoProgram,
     ...(seed.override ? { targetOverride: { ...seed.override } } : {}),
   });
-  const now = new Date();
   const email = `portal-${randomUUID()}@example.test`;
   const name = seed.name ?? "مشترك تجريبي";
   const order = orderInput(program.slug, PRICE_MINOR, {
@@ -75,17 +89,28 @@ async function buyProgram(db: Db, seed: MemberSeed): Promise<Member> {
     now,
   });
   const { orderId } = unwrap(await createOrder(db, order));
+  // لا يبقى برنامج اختبار معروضًا للبيع على خوادم المشاريع الأخرى؛ الطلب القائم لا يتأثر
+  await db.product.update({ where: { id: program.productId }, data: { status: "archived" } });
+  const { reference, publicToken } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+  return { orderId, email, name, reference, publicToken };
+}
+
+/** محاولة مفتوحة عند المزوّد بدأت لحظة `now`، ولم تصل نتيجتها. */
+export async function openAttempt(db: Db, orderId: string, now: Date): Promise<void> {
+  const input = { orderId, provider: "test", minPaymentMinutes: 5, now };
+  const { attempt } = unwrap(await createPaymentAttempt(db, { ...input, providerMode: "test" }));
+  const session = { providerSessionId: attempt.id, providerStatus: "initiated" };
+  unwrap(await markSessionOpened(db, { attemptId: attempt.id, ...session, now }));
+}
+
+export async function payOrder(db: Db, orderId: string): Promise<void> {
   const payment = {
     provider: "test",
     providerPaymentId: orderId,
     amountMinor: PRICE_MINOR,
     currency: "SAR",
   };
-  unwrap(await markOrderPaid(db, { orderId, payment, now, actor: "provider" }));
-  // لا يبقى برنامج اختبار معروضًا للبيع على خوادم المشاريع الأخرى؛ الاشتراك المدفوع لا يتأثر
-  await db.product.update({ where: { id: program.productId }, data: { status: "archived" } });
-  const { reference } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
-  return { orderId, email, name, reference };
+  unwrap(await markOrderPaid(db, { orderId, payment, now: new Date(), actor: "provider" }));
 }
 
 export async function weigh(db: Db, orderId: string, kg: number): Promise<void> {
@@ -95,8 +120,9 @@ export async function weigh(db: Db, orderId: string, kg: number): Promise<void> 
 }
 
 export async function newMember(db: Db, seed: MemberSeed = {}): Promise<Member> {
-  const member = await buyProgram(db, seed);
+  const member = await newOrder(db, seed);
   const { orderId } = member;
+  await payOrder(db, orderId);
   if (seed.profile) {
     await db.digitalEnrollment.update({
       where: { orderId },

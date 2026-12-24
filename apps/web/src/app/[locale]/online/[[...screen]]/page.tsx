@@ -44,6 +44,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 type Params = PageProps<"/[locale]/online/[[...screen]]">;
 
+/** تعرض تنبيهها بنفسها بحسب حالة الطلب. */
+const ORDER_SCREENS: ReadonlySet<string> = new Set(["payment", "status"]);
+
 function publicView(
   screen: string,
   step: string | undefined,
@@ -57,7 +60,13 @@ function publicView(
       return step ? <Offer slug={step} preview={preview} search={search} /> : notFound();
     case "payment":
     case "status":
-      return <Payment preview={preview} status={screen === "status"} />;
+      return (
+        <Payment
+          preview={preview}
+          status={screen === "status"}
+          notice={visibleNotice(search.notice, false)}
+        />
+      );
     case "sign-in":
       return <SignIn preview={preview} />;
     case "activate":
@@ -186,7 +195,9 @@ export default async function OnlinePage({ params, searchParams }: Params) {
   return (
     <OnlineFrame preview={preview} screen={screen} member={member !== null} gender={frameGender}>
       {showJsonLd && <JsonLd data={buildOnlineJsonLdGraph(getEnv().SITE_URL, cms)} />}
-      <Notice value={visibleNotice(search.notice, member !== null && !isProgramOpen(member))} />
+      {!ORDER_SCREENS.has(screen) && (
+        <Notice value={visibleNotice(search.notice, member !== null && !isProgramOpen(member))} />
+      )}
       {content}
     </OnlineFrame>
   );

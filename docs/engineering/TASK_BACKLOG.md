@@ -20,9 +20,9 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | --------- | ------- | ------ | ----------- | --------- | ------- | ------ | ------- |
 | P0        | 0       | 0      | 2           | 5         | 3       | 1      | 11      |
 | P1        | 5       | 8      | 11          | 13        | 10      | 13     | 60      |
-| P2        | 29      | 11     | 6           | 8         | 12      | 8      | 74      |
+| P2        | 29      | 9      | 6           | 10        | 12      | 8      | 74      |
 | P3        | 12      | 4      | 5           | 2         | 6       | 0      | 29      |
-| **Total** | **46**  | **23** | **24**      | **28**    | **31**  | **22** | **174** |
+| **Total** | **46**  | **21** | **24**      | **30**    | **31**  | **22** | **174** |
 
 ## 2. Tasks
 
@@ -104,7 +104,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | EA-059  | Minors: only an "18+" checkbox                                             | P2       | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
 | EA-060  | Allergy or injury blocks plan, no specialist path                          | P2       | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
 | EA-061  | Food exclusion by literal name                                             | P2       | 1     | Y       | Product safety | READY       | N     | no       |
-| EA-064  | Failed workout-set save deleted silently                                   | P2       | 1     | Y       | Product        | READY       | N     | no       |
+| EA-064  | Failed workout-set save deleted silently                                   | P2       | 1     | Y       | Product        | IN REVIEW   | N     | no       |
 | EA-068  | CI coverage gaps                                                           | P2       | 2     | S       | Delivery       | READY       | N     | no       |
 | ENG-016 | Gates for duplication, dead code and CSS                                   | P2       | 2     | S       | Quality        | BACKLOG     | N     | no       |
 | ENG-036 | CI does not run on pushes to `codex/**`                                    | P2       | 2     | S       | Delivery       | READY       | N     | no       |
@@ -125,7 +125,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | ENG-026 | Trace overlapping queries on one connection                                | P2       | 5     | S       | Database       | BACKLOG     | N     | no       |
 | EA-045  | No refund or entitlement withdrawal                                        | P2       | 6     | M/Y     | Payments       | BLOCKED     | Y     | no       |
 | EA-047  | Digital delivery worker: starvation, stuck rows                            | P2       | 6     | Y       | Payments       | DONE        | N     | b40e41e  |
-| EA-063  | Inactive order shows pay buttons                                           | P2       | 6     | Y       | Checkout       | READY       | N     | no       |
+| EA-063  | Inactive order shows pay buttons                                           | P2       | 6     | Y       | Checkout       | IN REVIEW   | N     | no       |
 | EA-106  | Duplicate receipt under concurrency                                        | P2       | 6     | S       | Payments       | DONE        | N     | b40e41e  |
 | ENG-040 | Lost receipts need staff visibility or a resend job                        | P2       | 6     | M/Y     | Payments       | DONE        | N     | b40e41e  |
 | ENG-076 | Yalla Start abandoned-order reminder points to the club                    | P2       | 6     | M/Y     | Payments       | READY       | N     | no       |

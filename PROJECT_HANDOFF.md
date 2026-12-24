@@ -582,3 +582,12 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - **لمن يصلح `h1` في «اليوم» أو قائمة مراحل الاستبيان:** سيفشل اختبار `test.fail` المقابل في `portal-views.spec.ts`. احذف `test.fail` والاستثناء معًا.
 - **كود المنتج وSQL وAPI:** لا تغيير. **النشر:** لم يُنشر.
 - **المتبقي:** مراجعة ودمج، وإصلاح العيبين بالتنسيق مع Codex. النتائج في `docs/PROGRESS.md`.
+
+## أداء الموقع العام (Claude، 2026-12-24، القرار 160)
+
+- **صورة جديدة في `public/`:** أضفها إلى `PUBLIC_PHOTOS` في `apps/web/src/config/public-photos.ts`، وبحجم لا يتجاوز 300KB، وإلا فشل اختبار الوحدة.
+- **صورة بمصغَّرة مؤقتة:** استعمل `softPlaceholder(photo)` بدل `placeholder="blur"`.
+- **فيديو الواجهة** انتقل إلى `apps/web/src/assets/media` ويُستورد. لا تُعده إلى `public`.
+- **لـCodex:** `member-row.png` و`member-athlete.png` صارتا WebP، والاسمان القديمان يعملان بإعادة كتابة. حدّث الأنماط ثم احذف `RENAMED_PHOTOS`. ومقترحات منطقتك في القسم 9 من `docs/engineering/PERFORMANCE_REVIEW_2026-12.md`.
+- **SQL والبيانات وAPI:** لا تغيير. **النشر:** لم يُنشر.
+- **المتبقي:** مراجعة ودمج. القرارات 156 إلى 158 محجوزة في فروع أخرى، فأخذ هذا العمل الرقم 160.

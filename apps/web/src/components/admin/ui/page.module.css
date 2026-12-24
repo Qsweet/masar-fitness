@@ -96,6 +96,8 @@
   align-items: center;
   gap: var(--a-1);
   width: fit-content;
+  /* حد الهدف في WCAG 2.2 (24px): السطر وحده 22px على الهاتف */
+  min-height: 1.5rem;
   color: var(--a-muted);
   font-size: var(--a-fs-small);
   font-weight: 500;

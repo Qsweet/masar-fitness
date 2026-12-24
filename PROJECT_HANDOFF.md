@@ -444,3 +444,12 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - كشف واتساب في السلال المتروكة يطلب الآن `customers.reveal_phone`.
 - e2e للوحة: `expectNoAxeViolations` من `e2e/admin-axe.ts` بدل نسخ محلية.
 - ست نقاط تنتظر قرار المالك في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md` (الدفعة الثالثة عشرة).
+
+## الجداول على اللوح، روابط الشريط، واختبارات الأقسام الجديدة (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- `DataTable` يتحوّل إلى الصف المضغوط بحسب عرض بطاقته (استعلام حاوية) تحت 1280؛ خاصية `wide` للجداول العريضة.
+- الشريط الجانبي: بندان جديدان في يلا ستارت، و`nav-inventory.test.ts` يحرس الجرد: صفحة جديدة ثابتة المسار تُضاف إلى الشريط أو إلى قائمة الأسباب في الاختبار.
+- e2e: `admin-partners`، `admin-partneroffers`، `admin-abandoned`، `admin-onlinestaff`، `admin-growtha11y`، `admin-tables`. خادم اللوحة في e2e يحمل `ONLINE_DATA_KEY` اختباريًا.
+- e2e كاملة: 763 ناجحة بلا فشل. القرارات المعلّقة في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.

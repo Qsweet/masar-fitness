@@ -12,3 +12,5 @@ export type ShellCommand = "palette" | "help";
 export const PAGE_SEARCH_ATTRIBUTE = "data-admin-search";
 /** زر طي الشريط الجانبي: يضغطه اختصار `[`. */
 export const COLLAPSE_ATTRIBUTE = "data-admin-collapse";
+/** رابط القسم الحالي في التنقل: يُمرَّر إليه الشريط والدرج ليظهر حين يكون تحت حد التمرير. */
+export const CURRENT_LINK_SELECTOR = '[aria-current="page"]';

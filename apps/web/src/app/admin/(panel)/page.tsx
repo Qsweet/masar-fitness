@@ -14,8 +14,8 @@ import {
   Slot,
 } from "@/components/admin/overview/sections";
 import { CardSkeleton, KpiSkeleton } from "@/components/admin/overview/skeleton";
+import { staffHomePath } from "@/components/admin/shell/nav-model";
 import { Alert } from "@/components/admin/ui/kit";
-import { ADMIN_ROUTES } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
 import { formatCalendarDay, formatDay } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
@@ -51,9 +51,7 @@ function readRange(params: SearchParams, now: Date, timezone: string) {
 export default async function OverviewPage(props: PageProps<"/admin">) {
   const { staff } = await requireStaff("account.self");
   if (!hasPermission(staff.role, "overview.read")) {
-    redirect(
-      hasPermission(staff.role, "content.read") ? ADMIN_ROUTES.contentTexts : ADMIN_ROUTES.account,
-    );
+    redirect(staffHomePath(staff.role));
   }
   const club = (await staffClub(staff.clubId)) ?? notFound();
   const now = new Date();

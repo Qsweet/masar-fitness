@@ -1,4 +1,4 @@
-import { ONLINE_NAV, SALES_NAV } from "./admin-nav";
+import { ONLINE_NAV, ONLINE_NAV_FULL, SALES_NAV } from "./admin-nav";
 import type { Db } from "@masar/db";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
@@ -57,7 +57,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
       TEXT.nav.overview,
       ...SALES_NAV,
       TEXT.nav.salesSettings,
-      ...ONLINE_NAV,
+      ...ONLINE_NAV_FULL,
       ...CONTENT_NAV,
       ...BLOG_NAV,
       TEXT.nav.staff,
@@ -68,7 +68,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
     manager: [
       TEXT.nav.overview,
       ...SALES_NAV,
-      ...ONLINE_NAV,
+      ...ONLINE_NAV_FULL,
       ...CONTENT_NAV,
       ...BLOG_NAV,
       TEXT.nav.audit,
@@ -76,7 +76,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
       TEXT.nav.account,
     ],
     sales: [TEXT.nav.overview, ...SALES_NAV, ...ONLINE_NAV, TEXT.nav.account],
-    editor: [...CONTENT_NAV, TEXT.nav.blog, TEXT.nav.account],
+    editor: [TEXT.nav.onlineContent, ...CONTENT_NAV, TEXT.nav.blog, TEXT.nav.account],
   } as const;
   for (const role of ["owner", "manager", "sales", "editor"] as const) {
     const staff = await newStaff(db, club, { role, withTotp: true });

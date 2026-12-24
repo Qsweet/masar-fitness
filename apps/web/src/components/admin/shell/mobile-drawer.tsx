@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { AdminIcon } from "../admin-icon";
+import { CURRENT_LINK_SELECTOR } from "./attributes";
 import drawerStyles from "./drawer.module.css";
 import styles from "./shell.module.css";
 
@@ -25,6 +26,11 @@ export function MobileDrawer({ labels, brand, children }: MobileDrawerProps) {
   useEffect(() => {
     dialog.current?.close();
   }, [pathname]);
+  // الدرج يُفتح والقسم الحالي ظاهر فيه، ولو كان في آخر القائمة
+  const open = () => {
+    dialog.current?.showModal();
+    dialog.current?.querySelector(CURRENT_LINK_SELECTOR)?.scrollIntoView({ block: "center" });
+  };
   return (
     <>
       <button
@@ -32,7 +38,7 @@ export function MobileDrawer({ labels, brand, children }: MobileDrawerProps) {
         className={cx(styles.iconButton, styles.mobileOnly)}
         aria-label={labels.open}
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={open}
       >
         <AdminIcon name="menu" />
       </button>

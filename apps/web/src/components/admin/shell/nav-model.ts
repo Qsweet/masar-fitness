@@ -42,6 +42,8 @@ export type NavKey =
   | "onlinePrograms"
   | "onlineCases"
   | "onlineEnrollments"
+  | "onlineScans"
+  | "onlineContent"
   | "partners"
   | "staff"
   | "audit"
@@ -123,10 +125,22 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         permission: "customers.read",
       },
       {
+        key: "onlineScans",
+        href: ADMIN_ROUTES.onlineScans,
+        icon: "eye",
+        permission: "customers.read",
+      },
+      {
         key: "onlineEnrollments",
         href: ADMIN_ROUTES.onlineEnrollments,
         icon: "members",
         permission: "customers.read",
+      },
+      {
+        key: "onlineContent",
+        href: ADMIN_ROUTES.onlineContent,
+        icon: "globe",
+        permission: "content.write",
       },
     ],
   },
@@ -215,6 +229,16 @@ export function navGroupsFor(role: StaffRole, dictionary: AdminDictionary): NavG
       .filter((section) => hasPermission(role, section.permission))
       .map(({ key, href, icon }) => ({ key, href, icon, label: dictionary.nav[key] })),
   })).filter((group) => group.items.length > 0);
+}
+
+/**
+ * وجهة الموظف الأولى (جذر اللوحة ورابط الشعار): «نظرة عامة» لمن يقرؤها، وإلا نصوص الموقع، وإلا حسابه.
+ */
+export function staffHomePath(role: StaffRole): string {
+  if (hasPermission(role, "overview.read")) {
+    return ADMIN_ROUTES.home;
+  }
+  return hasPermission(role, "content.read") ? ADMIN_ROUTES.contentTexts : ADMIN_ROUTES.account;
 }
 
 const isUnderPath = (pathname: string, href: string) =>

@@ -13,7 +13,7 @@ import {
   seedPendingOrder,
   seedPlan,
 } from "./admin-sales-support";
-import { ONLINE_NAV, SALES_NAV } from "./admin-nav";
+import { ONLINE_NAV, ONLINE_NAV_FULL, SALES_NAV } from "./admin-nav";
 import { formAlert, navLinks, newClub, newStaff, signIn, TEXT, type Club } from "./admin-support";
 import { testDb } from "./payments-support";
 
@@ -48,7 +48,7 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
   expect(await navLinks(page)).toEqual([
     TEXT.nav.overview,
     ...SALES_NAV,
-    ...ONLINE_NAV,
+    ...ONLINE_NAV_FULL,
     TEXT.nav.contentTexts,
     TEXT.nav.contentSlider,
     TEXT.nav.contentSettings,
@@ -89,7 +89,8 @@ test("المحرر لا يرى شيئًا من المبيعات: لا تنقل،
   await signIn(page, editor);
   const nav = TEXT.nav;
   const content = [nav.contentTexts, nav.contentSlider, nav.contentSettings, nav.contentMedia];
-  expect(await navLinks(page)).toEqual([...content, nav.contentPublishing, nav.blog, nav.account]);
+  const expected = [nav.onlineContent, ...content, nav.contentPublishing, nav.blog, nav.account];
+  expect(await navLinks(page)).toEqual(expected);
   for (const path of [
     "/admin/sales",
     ORDERS,

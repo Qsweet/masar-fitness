@@ -29,6 +29,7 @@ export function AbandonedTable({ rows, sales, now, timezone }: AbandonedTablePro
       actionsLabel={text.actionsLabel}
       testId="abandoned-table"
       compact
+      wide
       sticky
     >
       {rows.map((row) => (

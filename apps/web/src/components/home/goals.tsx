@@ -6,7 +6,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { FACILITY_ANCHORS } from "./facilities";
 import styles from "./goals.module.css";
 
-const CARD_SIZES = "(min-width: 64rem) 25vw, 50vw";
+const CARD_SIZES = "(min-width: 64rem) 25vw, (min-width: 22.5rem) 50vw, 100vw";
 
 /**
  * صورة كل هدف ووجهته بترتيب القاموس (goals.items): خسارة الوزن إلى الحصص الجماعية (مجموعة حقيقية)، وبناء

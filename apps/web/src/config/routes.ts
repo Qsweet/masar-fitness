@@ -52,5 +52,8 @@ export const CART_PATH = "/cart";
 /** بوابة حساب المشترك (غير مفهرسة). */
 export const ACCOUNT_PATH = "/account";
 
+/** حجز التجربة المجانية. */
+export const TRIAL_PATH = "/trial";
+
 /** منصة يلا ستارت للاشتراكات الرقمية أونلاين. */
 export const ONLINE_PATH = "/online";

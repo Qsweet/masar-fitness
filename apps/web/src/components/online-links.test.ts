@@ -27,7 +27,7 @@ function header(showOnline: boolean) {
 }
 
 function tabBar(showOnline: boolean) {
-  const props = { locale: "ar", path: "/", showBlog: false, whatsappHref: "", dictionary } as const;
+  const props = { locale: "ar", path: "/", dictionary } as const;
   return createElement(TabBar, { ...props, showOnline });
 }
 

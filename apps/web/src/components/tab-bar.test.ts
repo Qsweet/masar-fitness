@@ -2,36 +2,47 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { defaultDictionary } from "@/i18n/dictionaries";
+import type { Locale } from "@/i18n/locales";
 import { TabBar } from "./tab-bar";
 
-/** تبويبات الهاتف (القرار 153): البرامج والمدونة وواتساب عادت، والتجربة المجانية وحسابي باقيان بعدها. */
-const CHAT = "https://wa.me/966500000000";
-const base = { locale: "ar", path: "/", dictionary: defaultDictionary("ar") } as const;
-
-function hrefs(markup: string): string[] {
-  return Array.from(markup.matchAll(/href="([^"]+)"/g), (match) => match[1] ?? "");
+/** تبويبات الهاتف (قرار المالك، القرار 153): شريط قصير بلا البرامج والمدونة وواتساب. */
+function markup(showOnline: boolean, locale: Locale = "ar", path = "/"): string {
+  const props = { locale, path, showOnline, dictionary: defaultDictionary(locale) };
+  return renderToStaticMarkup(createElement(TabBar, props));
 }
 
-function tabHrefs(showBlog: boolean, showOnline: boolean): string[] {
-  const props = { ...base, showBlog, showOnline, whatsappHref: CHAT };
-  return hrefs(renderToStaticMarkup(createElement(TabBar, props)));
+function tabs(html: string): string[] {
+  return Array.from(
+    html.matchAll(/<a[^>]*href="([^"]+)".*?<\/a>/g),
+    (match) => `${match[1] ?? ""} ${match[0].replace(/<[^>]+>/g, "")}`,
+  );
 }
 
 describe("شريط التبويب على الهاتف", () => {
-  it("المستعادة الثلاثة بعد الرئيسية والعضويات، ثم التجربة المجانية وحسابي", () => {
-    expect(tabHrefs(true, false)).toEqual([
-      "/",
-      "/memberships",
-      "/#services",
-      "/blog",
-      CHAT,
-      "/trial",
-      "/account",
+  it("أربعة تبويبات والمنصة مغلقة، بترتيب المالك", () => {
+    expect(tabs(markup(false))).toEqual([
+      "/ الرئيسية",
+      "/memberships العضويات",
+      "/trial تجربة مجانية",
+      "/account حسابي",
     ]);
   });
 
-  it("يلا ستارت تبويب إضافي لا يزيح غيره، والمدونة تختفي بلا مقال ظاهر", () => {
-    expect(tabHrefs(true, true)).toHaveLength(8);
-    expect(tabHrefs(false, false)).not.toContain("/blog");
+  it("يلا ستارت في الوسط والمنصة مفتوحة، بأسماء القاموس في اللغتين", () => {
+    expect(tabs(markup(true))[2]).toBe("/online يلا ستارت");
+    expect(tabs(markup(true, "en"))).toEqual([
+      "/en Home",
+      "/en/memberships Memberships",
+      "/online Yalla Start",
+      "/en/trial Free Trial",
+      "/en/account Account",
+    ]);
+  });
+
+  it("التبويب النشط واحد: صفحته أو ما تحتها، ولا نشط في صفحة خارج الشريط", () => {
+    const active = (path: string) => markup(true, "ar", path).match(/aria-current="page"/g) ?? [];
+    expect(active("/")).toHaveLength(1);
+    expect(active("/memberships/one-year")).toHaveLength(1);
+    expect(active("/blog")).toHaveLength(0);
   });
 });

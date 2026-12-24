@@ -1,6 +1,25 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /** محتوى الرئيسية الحقيقي (docs/CLUB_FACTS.md): البرامج والأوقات والآراء والتواصل والتذييل. */
+const TAB_BAR = /^(?:التنقل السريع|Quick navigation)$/;
+const TOUCH_TARGET = 44;
+
+/** كل تبويب داخل الشاشة بهدف لمس كامل، ولا شيء في الشريط يحتاج تمريرًا أفقيًا. */
+async function expectTabsFit(page: Page, width: number): Promise<void> {
+  const list = page.getByRole("navigation", { name: TAB_BAR }).getByRole("list");
+  const size = await list.evaluate((node) => ({
+    overflow: node.scrollWidth - node.clientWidth,
+    tabs: Array.from(node.querySelectorAll("a"), (link) => {
+      const { left, right, width: across, height } = link.getBoundingClientRect();
+      return { left, right, smallest: Math.min(across, height) };
+    }),
+  }));
+  expect(size.overflow, `${page.url()} ${String(width)}`).toBe(0);
+  expect(size.tabs.length).toBeGreaterThan(0);
+  expect(Math.min(...size.tabs.map((tab) => tab.smallest))).toBeGreaterThanOrEqual(TOUCH_TARGET);
+  expect(Math.min(...size.tabs.map((tab) => tab.left))).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...size.tabs.map((tab) => tab.right))).toBeLessThanOrEqual(width);
+}
 
 test.describe("البرامج", () => {
   test("ثلاث بطاقات بلا سعر (أسعار البرامج لم تُؤكَّد): وصف من اللوحة، وصفحة البرنامج، وواتساب", async ({
@@ -136,25 +155,34 @@ test.describe("التواصل والتذييل", () => {
     expect(new URL(href ?? "").origin).toBe("https://wa.me");
   });
 
-  test("شريط التبويب السفلي على الهاتف: العضويات والمدونة وواتساب، والنشط بالأصفر", async ({
+  test("شريط التبويب السفلي على الهاتف: التبويبات المقررة وحدها، بلا تمرير أفقي، والنشط بالأصفر", async ({
     page,
     viewport,
   }) => {
     test.skip((viewport?.width ?? 0) >= 768, "الشريط خاص بالهاتف");
-    await page.goto("/blog");
+    await page.goto("/memberships");
     const bar = page.getByRole("navigation", { name: "التنقل السريع" });
     await expect(bar).toBeVisible();
-    await expect(bar.getByRole("link", { name: "العضويات" })).toHaveAttribute(
-      "href",
-      "/memberships",
-    );
-    await expect(bar.getByRole("link", { name: "المدونة" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    const whatsapp = bar.getByRole("link", { name: "واتساب" });
-    expect(new URL((await whatsapp.getAttribute("href")) ?? "").origin).toBe("https://wa.me");
-    const box = await whatsapp.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    // قرار المالك (القرار 153): لا برامج ولا مدونة ولا واتساب في الشريط، ويلا ستارت مغلقة على هذا الخادم
+    const tabs = bar.getByRole("link");
+    await expect(tabs).toHaveText(["الرئيسية", "العضويات", "تجربة مجانية", "حسابي"]);
+    const memberships = bar.getByRole("link", { name: "العضويات" });
+    await expect(memberships).toHaveAttribute("href", "/memberships");
+    await expect(memberships).toHaveAttribute("aria-current", "page");
+    await expect(bar.locator("[aria-current]")).toHaveCount(1);
+    // واتساب زر عائم فوق الشريط مباشرة، والبرامج والمدونة (ولها مقال ظاهر) في قائمة الهاتف
+    const chat = page.getByRole("link", { name: "راسلنا على واتساب" });
+    expect(new URL((await chat.getAttribute("href")) ?? "").origin).toBe("https://wa.me");
+    await page.locator("header summary").click();
+    const menu = page.getByRole("navigation", { name: "قائمة الجوال" });
+    await expect(menu.getByRole("link", { name: "البرامج" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "المدونة" })).toBeVisible();
+    for (const path of ["/", "/en"]) {
+      for (const width of [320, 360, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(path);
+        await expectTabsFit(page, width);
+      }
+    }
   });
 });

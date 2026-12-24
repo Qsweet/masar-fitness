@@ -79,11 +79,8 @@ export const landingEn: LandingDictionary = {
     label: "Quick navigation",
     home: "Home",
     memberships: "Memberships",
-    services: "Programs",
-    bookings: "Bookings",
-    blog: "Blog",
-    whatsapp: "WhatsApp",
-    ai: "Masar AI",
+    yallaStart: "Yalla Start",
+    trial: "Free Trial",
     account: "Account",
   },
   paymentSelector: {

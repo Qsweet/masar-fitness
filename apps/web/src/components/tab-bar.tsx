@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { YallaStartPortalGlyph } from "@/components/ui/yalla-start-portal-glyph";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { ACCOUNT_PATH, ONLINE_PATH, ROUTES } from "@/config/routes";
+import { ACCOUNT_PATH, ONLINE_PATH, ROUTES, TRIAL_PATH } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -11,10 +11,8 @@ interface TabBarProps {
   readonly locale: Locale;
   /** مسار الصفحة الحالية بلا بادئة لغة: يحدد التبويب النشط */
   readonly path: string;
-  readonly showBlog: boolean;
   /** منصة يلا ستارت مفتوحة؛ مغلقةً لا تبويب لها (‎/online‎ تردّ 404) */
   readonly showOnline: boolean;
-  readonly whatsappHref: string;
   readonly dictionary: Dictionary;
 }
 
@@ -23,79 +21,41 @@ interface Tab {
   readonly href: string;
   readonly icon: IconName;
   readonly label: string;
-  /** المسار الذي يجعله نشطًا (هو أو ما تحته)؛ غائب لما لا صفحة له */
-  readonly section?: string;
-  readonly external?: boolean;
+  /** المسار الذي يجعله نشطًا (هو أو ما تحته) */
+  readonly section: string;
   readonly centerOrb?: boolean;
 }
 
-function tabs({
-  locale,
-  showBlog,
-  showOnline,
-  whatsappHref,
-  dictionary,
-}: Omit<TabBarProps, "path">): Tab[] {
+function tabs({ locale, showOnline, dictionary }: Omit<TabBarProps, "path">): Tab[] {
   const { tabs: labels } = dictionary;
-  const home = localizedPath(locale);
-  const all: Tab[] = [
-    { key: "home", href: home, icon: "home", label: labels.home, section: ROUTES.home },
-    {
-      key: "memberships",
-      href: localizedPath(locale, ROUTES.memberships),
-      icon: "award",
-      label: labels.memberships,
-      section: ROUTES.memberships,
-    },
-    { key: "services", href: `${home}#services`, icon: "grid", label: labels.services },
-    {
-      key: "yalla-start",
-      href: ONLINE_PATH,
-      icon: "spark",
-      label: locale === "ar" ? "يلا ستارت" : "Yalla Start",
-      section: ONLINE_PATH,
-      centerOrb: true,
-    },
-    {
-      key: "blog",
-      href: localizedPath(locale, ROUTES.blog),
-      icon: "book",
-      label: labels.blog,
-      section: ROUTES.blog,
-    },
-    { key: "whatsapp", href: whatsappHref, icon: "chat", label: labels.whatsapp, external: true },
-    {
-      key: "bookings",
-      href: localizedPath(locale, "/trial"),
-      icon: "calendar",
-      label: locale === "ar" ? "تجربة مجانية" : "Free Trial",
-      section: "/trial",
-    },
-    {
-      key: "account",
-      href: localizedPath(locale, ACCOUNT_PATH),
-      icon: "user",
-      label: labels.account,
-      section: ACCOUNT_PATH,
-    },
+  const page = (section: string) => ({ href: localizedPath(locale, section), section });
+  const yallaStart: Tab = {
+    key: "yalla-start",
+    href: ONLINE_PATH,
+    icon: "spark",
+    label: labels.yallaStart,
+    section: ONLINE_PATH,
+    centerOrb: true,
+  };
+  return [
+    { key: "home", ...page(ROUTES.home), icon: "home", label: labels.home },
+    { key: "memberships", ...page(ROUTES.memberships), icon: "award", label: labels.memberships },
+    ...(showOnline ? [yallaStart] : []),
+    { key: "trial", ...page(TRIAL_PATH), icon: "calendar", label: labels.trial },
+    { key: "account", ...page(ACCOUNT_PATH), icon: "user", label: labels.account },
   ];
-  return all.filter(
-    (tab) => (showOnline || tab.key !== "yalla-start") && (showBlog || tab.key !== "blog"),
-  );
 }
 
 function isActive(tab: Tab, path: string): boolean {
-  if (tab.section === undefined) {
-    return false;
-  }
   return tab.section === ROUTES.home
     ? path === ROUTES.home
     : path === tab.section || path.startsWith(`${tab.section}/`);
 }
 
 /**
- * شريط التبويب السفلي على الهاتف: الرئيسية والعضويات والبرامج والمدونة وواتساب أولًا (القرار 153)، ثم
- * التجربة المجانية وحسابي، وزر «يلا ستارت» المرتفع والمنصة مفتوحة. ما لا يتسع له العرض يُمرَّر إليه أفقيًا.
+ * شريط التبويب السفلي على الهاتف: قصير لا يُمرَّر أفقيًا (قرار المالك، القرار 153): الرئيسية والعضويات و«يلا
+ * ستارت» المرتفعة والمنصة مفتوحة، ثم التجربة المجانية وحسابي. البرامج والمدونة في قائمة الهاتف، وواتساب زر
+ * عائم فوق الشريط.
  */
 export function TabBar(props: TabBarProps) {
   return (
@@ -121,27 +81,16 @@ export function TabBar(props: TabBarProps) {
               </li>
             );
           }
-          const content = (
-            <>
-              <Icon name={tab.icon} />
-              <span>{tab.label}</span>
-            </>
-          );
           return (
             <li key={tab.key}>
-              {tab.external === true ? (
-                <a href={tab.href} rel="noopener noreferrer" className={styles.tab}>
-                  {content}
-                </a>
-              ) : (
-                <Link
-                  href={tab.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cx(styles.tab, active && styles.active)}
-                >
-                  {content}
-                </Link>
-              )}
+              <Link
+                href={tab.href}
+                aria-current={active ? "page" : undefined}
+                className={cx(styles.tab, active && styles.active)}
+              >
+                <Icon name={tab.icon} />
+                <span>{tab.label}</span>
+              </Link>
             </li>
           );
         })}

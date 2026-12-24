@@ -162,14 +162,7 @@ export async function PageShell({
         <MobileBar label={dictionary.quickBar} action={mobileAction} />
       ) : null}
       {showTabs ? (
-        <TabBar
-          locale={locale}
-          path={path}
-          showBlog={showBlog}
-          showOnline={showOnline}
-          whatsappHref={chat.href}
-          dictionary={dictionary}
-        />
+        <TabBar locale={locale} path={path} showOnline={showOnline} dictionary={dictionary} />
       ) : null}
       <div
         className={cx(styles.spacer, showTabs && styles.tabs, styles[phoneBar])}

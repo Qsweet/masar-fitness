@@ -1,9 +1,10 @@
 /*
  * روابط التنقل: صف واحد حيث تتسع له الترويسة، وإلا القائمة. القياس بعرض الترويسة نفسها (container) لا
  * النافذة، فشريط التمرير محسوب. الأساس القائمة، ويظهر الصف حين يبلغ العرض `--nav-need`: ما يحتاجه أضيق
- * صف بأسوأ حال (السلة ظاهرة، وأرضية الشعار في النهاري) وفوقه نحو 20px. وما زاد (`--nav-free`) يُوزَّع على
- * الشعار والحشوات والهوامش حتى مقاسها الكامل، ومجموع الحصص دون 1 فلا يفيض الصف. متغيرات فقط يقرؤها
- * site-header.module.css. عنصر أو نص جديد في الصف: حدّث الأرقام الثلاثة؛ يحرسها e2e/header.spec.ts.
+ * صف بأسوأ حال: السلة ظاهرة، وأرضية الشعار في النهاري، والخط البديل قبل وصول خط الموقع (العربي أعرض منه
+ * بنحو 40px)، وفوقه نحو 20px. وما زاد (`--nav-free`) يُوزَّع على الشعار والحشوات والهوامش حتى مقاسها
+ * الكامل، ومجموع الحصص دون 1 فلا يفيض الصف. متغيرات فقط يقرؤها site-header.module.css. عنصر أو نص جديد
+ * في الصف: قِس بالخطين وحدّث الأرقام الثلاثة؛ يحرسها e2e/header-row.spec.ts.
  */
 .bar {
   container-type: inline-size;
@@ -12,9 +13,13 @@
 .row {
   --nav-spare: 0rem;
   --nav-free: calc(100cqi - var(--nav-need) + var(--nav-spare));
-  --nav-pad: clamp(0.3rem, 0.3rem + var(--nav-free) * 0.03, 0.75rem);
-  --row-gap: clamp(0.5rem, 0.5rem + var(--nav-free) * 0.03, 1rem);
-  --row-edge: clamp(1.5rem, 1.5rem + var(--nav-free) * 0.08, 3rem);
+  --nav-pad: clamp(0.3rem, 0.3rem + var(--nav-free) * 0.025, 0.75rem);
+  --row-gap: clamp(0.5rem, 0.5rem + var(--nav-free) * 0.02, 1rem);
+  --row-edge: clamp(1.5rem, 1.5rem + var(--nav-free) * 0.06, 3rem);
+  --row-actions-gap: clamp(0.25rem, 0.25rem + var(--nav-free) * 0.015, 0.5rem);
+  --row-language-pad: clamp(0.25rem, 0.25rem + var(--nav-free) * 0.015, 0.5rem);
+  --row-account-pad: clamp(0.6rem, 0.6rem + var(--nav-free) * 0.015, 0.85rem);
+  --row-cta-pad: clamp(0.9rem, 0.9rem + var(--nav-free) * 0.015, 1.25rem);
   --row-logo: clamp(3rem, 3rem + var(--nav-free) * 0.04, 3.5rem);
 }
 
@@ -35,6 +40,10 @@
     --brand-push: 0;
     --nav-gap: var(--row-gap);
     --nav-edge: var(--row-edge);
+    --actions-gap: var(--row-actions-gap);
+    --language-pad: var(--row-language-pad);
+    --account-pad: var(--row-account-pad);
+    --cta-pad: var(--row-cta-pad);
     --logo-height: var(--row-logo);
   }
 }
@@ -51,6 +60,10 @@
     --brand-push: 0;
     --nav-gap: var(--row-gap);
     --nav-edge: var(--row-edge);
+    --actions-gap: var(--row-actions-gap);
+    --language-pad: var(--row-language-pad);
+    --account-pad: var(--row-account-pad);
+    --cta-pad: var(--row-cta-pad);
     --logo-height: var(--row-logo);
   }
 }
@@ -67,6 +80,10 @@
     --brand-push: 0;
     --nav-gap: var(--row-gap);
     --nav-edge: var(--row-edge);
+    --actions-gap: var(--row-actions-gap);
+    --language-pad: var(--row-language-pad);
+    --account-pad: var(--row-account-pad);
+    --cta-pad: var(--row-cta-pad);
     --logo-height: var(--row-logo);
   }
 }

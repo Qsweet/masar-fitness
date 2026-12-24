@@ -1,65 +1,135 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { THEME_COOKIE } from "../src/config/theme";
 
 /**
  * الترويسة سطر واحد دائمًا: كل عناصرها على خط وسط واحد وداخل الشاشة وبلا قص ولا تراكب، في المظهرين
- * واللغتين، فوق الواجهة وفي صفحة داخلية، وبشريط تمرير حقيقي. يعمل على ثلاثة خوادم: بلا سلة ولا يلا
- * ستارت، وبالسلة (`header-cart`)، وبهما معًا (`header-online`).
+ * واللغتين، فوق الواجهة وفي صفحة داخلية، وبشريط تمرير حقيقي، وبخط الموقع وبالخط البديل. يعمل على ثلاثة
+ * خوادم: بلا سلة ولا يلا ستارت، وبالسلة (`header-cart`)، وبهما معًا (`header-online`).
  */
 test.skip(({ viewport }) => viewport?.width !== 1440, "يغيّر المقاس بنفسه");
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
 const SCROLLBAR = 15;
-const WIDTHS = [1024, 1152, 1280, 1300, 1366, 1440, 1536, 1600, 1920];
+/** أضيق عرض للترويسة يظهر عنده الصف بدل القائمة (site-header-fit.module.css): قصير ومتوسط وطويل. */
+const SWITCH_POINTS = [1120, 1264, 1408];
+const AROUND_SWITCH = SWITCH_POINTS.flatMap((width) => [width - 1, width, width + 1]);
+const WIDTHS = [1024, 1152, 1270, 1280, 1300, 1366, 1440, 1536, 1600, 1920, ...AROUND_SWITCH];
 /** عناصر سطر واحد قد يختلف خط وسطها ببكسل من التقريب. */
 const SAME_LINE = 2;
+const ANY_LINES = Number.POSITIVE_INFINITY;
 const VIEWPORT_HEIGHT = 900;
+const PATHS = ["/", "/en", "/location", "/en/location"];
+/** تباعد النص الذي يحق للزائر فرضه (WCAG 1.4.12). */
+const TEXT_SPACING =
+  "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important; }";
 
-/** ما يخالف السطر الواحد في الترويسة؛ فارغ حين تكون سليمة. */
-function headerFaults(header: Element, sameLine: number): string[] {
+/** ما يخالف في الترويسة؛ فارغ حين تكون سليمة. `drift`: أقصى فرق مسموح بين خطوط وسط العناصر. */
+async function headerFaults(header: Element, drift: number): Promise<string[]> {
+  // تقليل الحركة يؤخر المقاس الجديد إطارًا واحدًا (globals.css): القياس بعد استقراره
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const slack = 1;
   const edge = document.documentElement.clientWidth;
   const items = Array.from(header.querySelectorAll("a, button, summary"))
     .filter((item) => item.checkVisibility())
-    .map((item) => ({ item, name: item.textContent, box: item.getBoundingClientRect() }))
-    .sort((a, b) => a.box.left - b.box.left);
+    .map((item) => ({ item, name: item.textContent, box: item.getBoundingClientRect() }));
   const middles = items.map(({ box }) => (box.top + box.bottom) / 2);
-  const drift = Math.max(...middles) - Math.min(...middles);
-  const outside = items.filter(({ box }) => box.left < 0 || box.right > edge + 1);
-  const cut = items.filter(
-    ({ item }) =>
-      getComputedStyle(item).textOverflow === "ellipsis" && item.scrollWidth > item.clientWidth + 1,
-  );
-  const overlapping = items.filter(
-    ({ box }, at) => box.left < (items[at - 1]?.box.right ?? box.left) - 1,
+  const lines = Math.max(...middles) - Math.min(...middles);
+
+  /** النص نفسه لا العنصر: يكشف القص بعلامة حذف وبدونها، ولا يخدعه لمعان الكبسولة الخارج عنها. */
+  function isCut(item: Element): boolean {
+    return Array.from(item.querySelectorAll("*:not(.sr-only)"))
+      .concat(item)
+      .flatMap((parent) => Array.from(parent.childNodes))
+      .filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim() !== "")
+      .some((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        const box = item.getBoundingClientRect();
+        const style = getComputedStyle(item);
+        return (
+          text.left < box.left + parseFloat(style.paddingLeft) - slack / 2 ||
+          text.right > box.right - parseFloat(style.paddingRight) + slack / 2
+        );
+      });
+  }
+
+  const overlaps = items.filter(({ box }, at) =>
+    items
+      .slice(0, at)
+      .some(
+        ({ box: other }) =>
+          Math.min(box.right, other.right) - Math.max(box.left, other.left) > slack &&
+          Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > slack,
+      ),
   );
   return [
-    ...(drift > sameLine ? [`أكثر من سطر: ${String(drift)}px`] : []),
-    ...outside.map(({ name }) => `خارج الشاشة: ${name}`),
-    ...cut.map(({ name }) => `مقصوص: ${name}`),
-    ...overlapping.map(({ name }) => `فوق ما قبله: ${name}`),
+    ...(lines > drift ? [`أكثر من سطر: ${String(lines)}px`] : []),
+    ...items
+      .filter(({ box }) => box.left < 0 || box.right > edge + slack)
+      .map(({ name }) => `خارج الشاشة: ${name}`),
+    ...items.filter(({ item }) => isCut(item)).map(({ name }) => `مقصوص: ${name}`),
+    ...overlaps.map(({ name }) => `فوق غيره: ${name}`),
   ];
 }
 
-for (const theme of ["light", "dark"]) {
-  for (const path of ["/", "/en", "/location", "/en/location"]) {
-    test(`الترويسة سطر واحد: ${path} (${theme})`, async ({ page, context, baseURL }, info) => {
-      await context.addCookies([{ name: THEME_COOKIE, value: theme, url: baseURL ?? "" }]);
-      await page.goto(path);
-      await page.evaluate(() => document.fonts.ready);
-      const header = page.getByRole("banner");
-      await expect(header.locator('a[href$="/cart"]')).toHaveCount(
-        info.project.name === "desktop-1440" ? 0 : 1,
-      );
-      // عرض الصفحة بشريط التمرير (العرض ناقص 15) وبدونه (العرض نفسه)
-      for (const width of WIDTHS.flatMap((value) => [value, value + SCROLLBAR])) {
-        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
-        expect
-          .soft(await page.evaluate(() => document.documentElement.clientWidth))
-          .toBe(width - SCROLLBAR);
-        expect
-          .soft(await header.evaluate(headerFaults, SAME_LINE), `${path} عند ${String(width)}`)
-          .toEqual([]);
-      }
-    });
+/** يفحص الترويسة بكل عرض بشريط التمرير (العرض ناقص 15) وبدونه (العرض نفسه). */
+async function expectSound(page: Page, header: Locator, drift = SAME_LINE): Promise<void> {
+  for (const width of WIDTHS.flatMap((value) => [value, value + SCROLLBAR])) {
+    await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+    expect
+      .soft(await page.evaluate(() => document.documentElement.clientWidth))
+      .toBe(width - SCROLLBAR);
+    expect.soft(await header.evaluate(headerFaults, drift), `عند ${String(width)}`).toEqual([]);
   }
+}
+
+for (const theme of ["light", "dark"]) {
+  for (const path of PATHS) {
+    for (const fonts of ["خط الموقع", "الخط البديل"]) {
+      test(`الترويسة سطر واحد: ${path} (${theme}، ${fonts})`, async ({
+        page,
+        context,
+        baseURL,
+      }, info) => {
+        await context.addCookies([{ name: THEME_COOKIE, value: theme, url: baseURL ?? "" }]);
+        if (fonts === "الخط البديل") {
+          await page.route("**/*.woff2", (route) => route.abort());
+        }
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        const header = page.getByRole("banner");
+        const cart = header.locator('a[href$="/cart"]');
+        await expect(cart).toHaveCount(info.project.name === "desktop-1440" ? 0 : 1);
+        await expectSound(page, header);
+      });
+    }
+  }
+}
+
+for (const path of PATHS) {
+  test(`تباعد نص يفرضه الزائر لا يقص رابطًا: ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await page.evaluate(async (css) => {
+      await document.fonts.ready;
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = [sheet];
+    }, TEXT_SPACING);
+    // الصف الأعرض من المحسوب ينزل إلى سطر ثانٍ، فالشرط هنا القص والتراكب والخروج من الشاشة
+    await expectSound(page, page.getByRole("banner"), ANY_LINES);
+  });
+
+  // لا خادم بيلا ستارت وحدها: تُزال السلة من الصفحة كما لا تُرسم حين يكون الشراء مغلقًا
+  test(`الترويسة سطر واحد بلا سلة: ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    const header = page.getByRole("banner");
+    await header.evaluate((element) => {
+      element.querySelector('a[href$="/cart"]')?.remove();
+      element.querySelector("[data-cart]")?.removeAttribute("data-cart");
+    });
+    await expect(header.locator('a[href$="/cart"]')).toHaveCount(0);
+    await expectSound(page, header);
+  });
 }

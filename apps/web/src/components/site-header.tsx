@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { CartLink, type CartLinkView } from "@/components/cart/cart-link";
-import { YallaStartPortalGlyph } from "@/components/ui/yalla-start-portal-glyph";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { ACCOUNT_PATH, ONLINE_PATH, ROUTES } from "@/config/routes";
+import type { ThemeMode } from "@/config/theme";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { LOCALES, localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { MobileMenu } from "./mobile-menu";
 import { ThemeToggle } from "./theme-toggle";
+import { YallaStartLink } from "./yalla-start-link";
 import styles from "./site-header.module.css";
+import fit from "./site-header-fit.module.css";
 
 interface SiteHeaderProps {
   readonly locale: Locale;
@@ -25,6 +27,10 @@ interface SiteHeaderProps {
   readonly showOnline: boolean;
   /** رابط السلة وعددها؛ null والشراء الإلكتروني مغلق (لا رابط إلى صفحة 404) */
   readonly cart: CartLinkView | null;
+  /** المظهر من كوكي الزائر كما قرأه الخادم */
+  readonly theme: ThemeMode;
+  /** أول الصفحة واجهة داكنة في المظهرين تمر الترويسة فوقها: تبقى ألوانها داكنة ليُقرأ نصها */
+  readonly overDarkHero?: boolean;
   readonly dictionary: Dictionary;
 }
 
@@ -64,19 +70,20 @@ function navLinks({ locale, showBlog, showOnline, dictionary }: NavProps) {
   ];
 }
 
-function NavLinks(props: NavProps) {
+/** طول صف الروابط: يحدد في CSS العرض الذي يتسع له كاملًا (القياس في site-header-fit.module.css). */
+function navLength({ locale, showOnline }: NavProps): "short" | "medium" | "long" {
+  if (locale === "ar") {
+    return showOnline ? "medium" : "short";
+  }
+  return showOnline ? "long" : "medium";
+}
+
+function NavLinks({ inMenu, ...props }: NavProps & { readonly inMenu: boolean }) {
   return (
     <>
       {navLinks(props).map((link) =>
         link.isYallaStart ? (
-          // تنقل كامل لا `<Link>`: قد تكون يلا ستارت على مضيف آخر، ولوثيقتها ترويسات تخصها (الكاميرا)
-          <a key={link.href} href={link.href} className={styles.yallaStartPortal}>
-            <span className={styles.yallaStartIconWrap} aria-hidden="true">
-              <YallaStartPortalGlyph className={styles.yallaStartGlyph} />
-            </span>
-            <span className={styles.yallaStartLabel}>{link.label}</span>
-            <span className={styles.yallaStartPulse} aria-hidden="true" />
-          </a>
+          <YallaStartLink key={link.href} href={link.href} label={link.label} block={inMenu} />
         ) : (
           <Link key={link.href} href={link.href} className={styles.link}>
             {link.label}
@@ -87,18 +94,35 @@ function NavLinks(props: NavProps) {
   );
 }
 
+/** تبديل اللغة إلى الصفحة نفسها، أو إلى بديلها حين لا ترجمة لها. */
+function LanguageLink({ locale, path, alternatePath, dictionary }: SiteHeaderProps) {
+  const alternate = otherLocale(locale);
+  return (
+    <Link
+      href={localizedPath(alternate, alternatePath ?? path)}
+      hrefLang={alternate}
+      lang={alternate}
+      className={styles.language}
+    >
+      {dictionary.nav.switchLanguage}
+    </Link>
+  );
+}
+
 /**
- * الترويسة الثابتة: شفافة فوق الواجهة ثم سوداء زجاجية مع التمرير. الشعار الرسمي الأفقي في البداية،
+ * الترويسة الثابتة: شفافة فوق الواجهة ثم زجاجية مع التمرير، وفوق واجهة داكنة سوداء في المظهرين. الشعار الرسمي الأفقي في البداية،
  * والروابط النصية في الوسط على الشاشة الواسعة، وتبديل اللغة وزر «اشترك الآن» الأصفر في النهاية.
  * على الجوال قائمة <details> تعمل بلا JavaScript.
  */
 export function SiteHeader(props: SiteHeaderProps) {
-  const { locale, path, joinHref, showBlog, showOnline, cart, dictionary } = props;
-  const nav = { locale, showBlog, showOnline, dictionary };
-  const alternate = otherLocale(locale);
-  const alternatePath = props.alternatePath ?? path;
+  const { locale, path, joinHref, cart, dictionary } = props;
+  const nav = { locale, dictionary, showBlog: props.showBlog, showOnline: props.showOnline };
   return (
-    <header className={styles.header}>
+    <header
+      className={cx(styles.header, fit.fit)}
+      data-nav={navLength(nav)}
+      data-surface={props.overDarkHero === true ? "dark" : undefined}
+    >
       <div className={styles.inner}>
         <Link href={localizedPath(locale)} className={styles.brand}>
           <Logo
@@ -109,18 +133,12 @@ export function SiteHeader(props: SiteHeaderProps) {
           />
         </Link>
         <nav aria-label={dictionary.nav.main} className={styles.nav}>
-          <NavLinks {...nav} />
+          <NavLinks {...nav} inMenu={false} />
         </nav>
         <div className={styles.actions}>
-          <Link
-            href={localizedPath(alternate, alternatePath)}
-            hrefLang={alternate}
-            lang={alternate}
-            className={styles.language}
-          >
-            {dictionary.nav.switchLanguage}
-          </Link>
+          <LanguageLink {...props} />
           <ThemeToggle
+            serverTheme={props.theme}
             toLightLabel={dictionary.nav.themeToLight}
             toDarkLabel={dictionary.nav.themeToDark}
           />
@@ -142,7 +160,7 @@ export function SiteHeader(props: SiteHeaderProps) {
             className={styles.menu}
           >
             <nav aria-label={dictionary.nav.mobile} className={styles.menuPanel}>
-              <NavLinks {...nav} />
+              <NavLinks {...nav} inMenu />
             </nav>
           </MobileMenu>
         </div>

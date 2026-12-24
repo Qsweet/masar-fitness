@@ -159,6 +159,29 @@
   --surface-panel: #f4f4f8;
 }
 
+/*
+ * سطح داكن في المظهرين (واجهة الرئيسية والترويسة فوقها): في الوضع النهاري يستعيد رموز الأوبسيديان، وإلا
+ * ورث النص والأزرار ألوان النهار فوق صورة داكنة. اللوحة لها قاعدتها بخصوصية أعلى (admin.css).
+ */
+:root[data-theme="light"]:not([data-admin]) [data-surface="dark"] {
+  --ink: #09090b;
+  --card: #131317;
+  --card-2: #1a1a21;
+  --white: #ffffff;
+  --text: #ededf0;
+  --header-bg: rgb(9 9 11 / 86%);
+  --fg: #ffffff;
+  --muted: #a1a1aa;
+  --accent-fg: #f5c518;
+  --line: rgb(255 255 255 / 9%);
+  --line-hover: rgb(255 255 255 / 22%);
+  --glass: rgb(255 255 255 / 6%);
+  --yellow: #f5c518;
+  --yellow-hover: #ffd335;
+  --yellow-soft: rgb(245 197 24 / 12%);
+  --yellow-line: rgb(245 197 24 / 45%);
+}
+
 @media (width >= 64rem) {
   :root {
     --gutter: max(48px, env(safe-area-inset-left, 0px));

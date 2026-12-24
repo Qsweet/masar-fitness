@@ -1,0 +1,46 @@
+/*
+ * متى تُعرض روابط التنقل في صف واحد ومتى تبقى في القائمة. طول الصف يتبع اللغة ورابط يلا ستارت، فلكل طول
+ * (`data-nav`) عرضه الذي يتسع عنده، وفي أول ذلك العرض يتقارب الصف. متغيرات فقط يقرؤها site-header.module.css.
+ */
+@media (width < 80rem) {
+  .fit:is([data-nav="medium"], [data-nav="long"]) {
+    --nav-row: none;
+    --nav-menu: flex;
+    --brand-push: auto;
+  }
+}
+
+@media (width < 90rem) {
+  .fit[data-nav="long"] {
+    --nav-row: none;
+    --nav-menu: flex;
+    --brand-push: auto;
+  }
+}
+
+@media (72rem <= width < 80rem) {
+  .fit[data-nav="short"] {
+    --logo-height: 3rem;
+    --nav-pad: 0.45rem;
+    --nav-gap: 0.75rem;
+    --nav-edge: 1.5rem;
+  }
+}
+
+@media (80rem <= width < 90rem) {
+  .fit[data-nav="medium"] {
+    --logo-height: 3rem;
+    --nav-pad: 0.45rem;
+    --nav-gap: 0.75rem;
+    --nav-edge: 1.5rem;
+  }
+}
+
+@media (90rem <= width < 100rem) {
+  .fit[data-nav="long"] {
+    --logo-height: 3rem;
+    --nav-pad: 0.45rem;
+    --nav-gap: 0.75rem;
+    --nav-edge: 1.5rem;
+  }
+}

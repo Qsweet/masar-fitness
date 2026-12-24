@@ -22,6 +22,7 @@ function header(showOnline: boolean) {
     showBlog: false,
     showOnline,
     cart: null,
+    theme: "dark",
     dictionary,
   });
 }

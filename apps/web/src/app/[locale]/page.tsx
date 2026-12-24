@@ -83,9 +83,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   });
 
   return (
-    <PageShell locale={locale} path={PATH} hasPlans={plans.length > 0}>
+    <PageShell
+      locale={locale}
+      path={PATH}
+      hasPlans={plans.length > 0}
+      hero={<Hero dictionary={dictionary} />}
+    >
       <ScrollProgressBar />
-      <Hero dictionary={dictionary} />
       <HomeSlider slider={slider} locale={locale} dictionary={dictionary} now={now} />
       {order.map((id) => (
         <Fragment key={id}>

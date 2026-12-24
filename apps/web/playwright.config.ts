@@ -1,6 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 import { ADMIN_ENV, backupStatusDir, mediaEnv } from "./e2e/admin-env";
 import { INDEXABLE_ENV } from "./e2e/indexable-env";
+import {
+  ADMIN_PORT_OFFSET,
+  INDEXABLE_PORT_OFFSET,
+  ONLINE_ENV,
+  ONLINE_PORT_OFFSET,
+} from "./e2e/online-env";
 import { FAKE_PAYMENTS_ENV } from "./e2e/payments-env";
 
 /** منفذ خادم الاختبار؛ يُغيَّر بـPLAYWRIGHT_PORT لتشغيل نسختين معًا على الجهاز نفسه دون تصادم. */
@@ -16,14 +22,17 @@ const CHECKOUT_URL = `http://127.0.0.1:${String(CHECKOUT_PORT)}`;
 const PAYMENTS_PORT = PORT + 2;
 const PAYMENTS_URL = `http://127.0.0.1:${String(PAYMENTS_PORT)}`;
 /** خادم رابع للوحة التحكم وحدها: مفتاح اختبار يفتحها؛ الخوادم الأخرى تثبت أنها مغلقة بلا مفتاح. */
-const ADMIN_PORT = PORT + 3;
+const ADMIN_PORT = PORT + ADMIN_PORT_OFFSET;
 const ADMIN_URL = `http://127.0.0.1:${String(ADMIN_PORT)}`;
 /** خادم خامس: اللوحة مفتوحة والشراء في وضع المعاينة، يثبت أن الدفع اليدوي مغلق فيه (القرار 59). */
 const PREVIEW_ADMIN_PORT = PORT + 4;
 const PREVIEW_ADMIN_URL = `http://127.0.0.1:${String(PREVIEW_ADMIN_PORT)}`;
 /** خادم سادس بالفهرسة مفتوحة (كما على النطاق الرسمي): robots والخريطة وملف IndexNow ووسوم التحقق. */
-const INDEXABLE_PORT = PORT + 5;
+const INDEXABLE_PORT = PORT + INDEXABLE_PORT_OFFSET;
 const INDEXABLE_URL = `http://127.0.0.1:${String(INDEXABLE_PORT)}`;
+/** خادم سابع ويلا ستارت مفتوحة: رابطها يطيل الترويسة، وتبويبها يبرز فوق أول شاشة على الهاتف. */
+const ONLINE_PORT = PORT + ONLINE_PORT_OFFSET;
+const ONLINE_URL = `http://127.0.0.1:${String(ONLINE_PORT)}`;
 const isCi = process.env.CI !== undefined;
 const SCREENS_SPEC = /screens\.spec\.ts/;
 const CHECKOUT_SPEC = /[\\/]checkout(?:-no-provider)?\.spec\.ts$/;
@@ -85,6 +94,10 @@ const SHOWCASE_SPEC = /[\\/]showcase\.spec\.ts$/;
  * ويُظهر صفحة شخص ثم يخفيهما (أرشفة وتعطيل)، فلا يرى غيره من المشاريع مقالًا منشورًا.
  */
 const BLOG_SITE_SPEC = /[\\/]blog-site\.spec\.ts$/;
+/** الترويسة بيلا ستارت مفتوحة: الملف نفسه الذي يعمل على الخادم الأساس وهي مغلقة. */
+const HEADER_SPEC = /[\\/]header\.spec\.ts$/;
+/** إعلان منشور على نادي الموقع العام فوق واجهة الرئيسية: مشروع أخير بعد المدونة، يعيد الإعداد في آخره. */
+const ANNOUNCEMENT_SPEC = /[\\/]announcement\.spec\.ts$/;
 /** اللوحة مغلقة صراحةً: مفتاح من بيئة الصدفة لا يفتحها على الخوادم التي تثبت أنها مغلقة. */
 const ADMIN_OFF = { ADMIN_SECRET_KEY: "" };
 /** الدفع مغلق صراحةً: متغير من بيئة الصدفة لا يضبط مزوّدًا على الخادمين الأولين. */
@@ -103,6 +116,7 @@ const OWN_PROJECT_SPECS = [
   SITE_SETTINGS_SPEC,
   SHOWCASE_SPEC,
   BLOG_SITE_SPEC,
+  ANNOUNCEMENT_SPEC,
   PUBLIC_TEXT_SPEC,
   PLAN_PICKER_SPEC,
   PLAN_PICKER_CHECKOUT_SPEC,
@@ -191,6 +205,12 @@ export default defineConfig({
       dependencies: FIRST,
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
     },
+    {
+      name: "header-online",
+      testMatch: HEADER_SPEC,
+      dependencies: FIRST,
+      use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: ONLINE_URL },
+    },
     // المقاسات السبعة للمراجعة البصرية: يغيّر الاختبار المقاس بنفسه ويحفظ اللقطات
     {
       name: "screens",
@@ -251,6 +271,7 @@ export default defineConfig({
         ...FIRST,
         "mobile-390",
         "desktop-1440",
+        "header-online",
         "screens",
         "checkout-390",
         "checkout-1440",
@@ -298,6 +319,12 @@ export default defineConfig({
       dependencies: ["showcase"],
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
     },
+    {
+      name: "announcement",
+      testMatch: ANNOUNCEMENT_SPEC,
+      dependencies: ["blog-site"],
+      use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: ADMIN_URL },
+    },
   ],
   webServer: [
     // صراحةً: علم من بيئة الصدفة لا يفتح الشراء على الخادم الذي يثبت أنه مغلق
@@ -333,6 +360,12 @@ export default defineConfig({
       ...PAYMENTS_OFF,
       ...ADMIN_OFF,
       ...INDEXABLE_ENV,
+    }),
+    server(ONLINE_PORT, ONLINE_URL, {
+      CHECKOUT_ENABLED: "false",
+      ...PAYMENTS_OFF,
+      ...ADMIN_OFF,
+      ...ONLINE_ENV,
     }),
   ],
 });

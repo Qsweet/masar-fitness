@@ -33,10 +33,13 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  max-width: min(var(--max), 100%);
+  /* بعرض الحاوية، ويتسع ما زاد المحتوى عنها حتى حافة الشاشة بدل أن يخرج زر الاشتراك منها */
+  width: fit-content;
+  min-width: min(var(--max), 100%);
+  max-width: 100%;
   min-height: var(--header-height);
   margin-inline: auto;
-  padding-inline: var(--gutter) var(--gutter-end);
+  padding-inline: var(--nav-edge, var(--gutter)) var(--nav-edge, var(--gutter-end));
 }
 
 .brand {
@@ -51,7 +54,8 @@
   border-radius: var(--radius-sm);
 }
 
-:global([data-theme="light"]) .brand {
+/* فوق واجهة داكنة لا أرضية للشعار: الترويسة نفسها داكنة */
+:global([data-theme="light"]) .header:not([data-surface="dark"]) .brand {
   background: #09090b;
   padding: 0.25rem 0.7rem;
 }
@@ -64,7 +68,7 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
-  padding-inline: 0.75rem;
+  padding-inline: var(--nav-pad, 0.75rem);
   border-radius: var(--radius-sm);
   font-size: 0.9375rem;
   font-weight: var(--weight-medium);
@@ -75,118 +79,6 @@
 
 .link:hover {
   color: var(--yellow);
-}
-
-/* كبسولة بوابة «يلا ستارت» المغناطيسية: أيقونة حركية فاخرة تبرز المنصة التكنولوجية عن الروابط العادية */
-.yallaStartPortal {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.35rem;
-  margin-inline: 0.25rem;
-  padding: 0.28rem 0.78rem 0.28rem 0.45rem;
-  border: 1px solid rgb(245 197 24 / 52%);
-  border-radius: var(--radius-pill);
-  background: linear-gradient(135deg, #12131a 0%, #090a0e 65%, #16150e 100%);
-  color: #ffffff;
-  font-family: var(--font-display);
-  font-size: 0.9375rem;
-  font-weight: var(--weight-heading);
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 14%),
-    0 0 18px -6px rgb(245 197 24 / 42%);
-  transition:
-    transform 220ms var(--ease),
-    border-color 220ms var(--ease),
-    box-shadow 220ms var(--ease);
-}
-
-.yallaStartPortal::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    110deg,
-    transparent 25%,
-    rgb(245 197 24 / 22%) 48%,
-    rgb(56 189 248 / 18%) 54%,
-    transparent 75%
-  );
-  transform: translateX(120%);
-  animation: yallaStartSheen 5.2s var(--ease) infinite;
-}
-
-.yallaStartPortal:hover {
-  transform: translateY(-1px);
-  border-color: #f5c518;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 22%),
-    0 6px 24px -6px rgb(245 197 24 / 58%);
-}
-
-.yallaStartIconWrap {
-  display: grid;
-  place-items: center;
-  width: 1.65rem;
-  height: 1.65rem;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(135deg, #ffd426 0%, #eab308 100%);
-  color: #09090b;
-  box-shadow: 0 0 12px -2px rgb(245 197 24 / 65%);
-}
-
-.yallaStartGlyph {
-  width: 0.95rem;
-  height: 0.95rem;
-  display: block;
-}
-
-.yallaStartLabel {
-  color: #ffffff;
-}
-
-.yallaStartPulse {
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: var(--radius-pill);
-  background: #38bdf8;
-  box-shadow: 0 0 8px #38bdf8;
-  animation: yallaStartPulseGlow 2.4s ease-in-out infinite;
-}
-
-@keyframes yallaStartSheen {
-  0%,
-  68% {
-    transform: translateX(120%);
-  }
-  100% {
-    transform: translateX(-120%);
-  }
-}
-
-@keyframes yallaStartPulseGlow {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.88);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.18);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yallaStartPortal::before,
-  .yallaStartPulse {
-    animation: none;
-  }
 }
 
 .actions {
@@ -331,17 +223,6 @@
   color: var(--accent-fg);
 }
 
-.menuPanel .yallaStartPortal {
-  width: 100%;
-  margin-inline: 0;
-  padding: 0.65rem 0.95rem;
-  justify-content: flex-start;
-}
-
-.menuPanel .yallaStartPulse {
-  margin-inline-start: auto;
-}
-
 @media (width >= 30rem) {
   .cta {
     display: inline-flex;
@@ -350,7 +231,7 @@
 
 @media (width >= 48rem) {
   .inner {
-    gap: 1rem;
+    gap: var(--nav-gap, 1rem);
   }
 
   .brand {
@@ -372,18 +253,21 @@
   }
 }
 
+/* الصف أو القائمة بحسب ما يتسع: القيم من site-header-fit.module.css. تسمية أطول من اللوحة تلتف ولا تخرج */
 @media (width >= 72rem) {
   .nav {
-    display: flex;
+    display: var(--nav-row, flex);
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.15rem;
     margin-inline: auto;
   }
 
   .menu {
-    display: none;
+    display: var(--nav-menu, none);
   }
 
   .brand {
-    margin-inline-end: 0;
+    margin-inline-end: var(--brand-push, 0);
   }
 }

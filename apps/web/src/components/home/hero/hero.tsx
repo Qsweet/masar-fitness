@@ -7,6 +7,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { BackgroundVideo } from "./background-video";
 import { VideoDialog } from "./video-dialog";
 import styles from "./hero.module.css";
+import motion from "./hero-motion.module.css";
 
 /** معرّف الواجهة. */
 const HERO_ID = "top";
@@ -21,7 +22,7 @@ export const HIGHLIGHTS_ID = "highlights";
 export function Hero({ dictionary }: { readonly dictionary: Dictionary }) {
   const { hero } = dictionary;
   return (
-    <section id={HERO_ID} className={styles.hero} aria-labelledby="hero-title">
+    <section id={HERO_ID} className={styles.hero} data-surface="dark" aria-labelledby="hero-title">
       <Image
         className={styles.poster}
         src={HERO_VIDEO.poster}
@@ -34,12 +35,12 @@ export function Hero({ dictionary }: { readonly dictionary: Dictionary }) {
       <BackgroundVideo video={HERO_VIDEO} labels={hero} />
       <div className={styles.scrim} aria-hidden="true" />
       <div className={cx("container", styles.inner)}>
-        <p className={styles.place}>{hero.place}</p>
-        <h1 id="hero-title" className={styles.title}>
+        <p className={cx(styles.place, motion.place)}>{hero.place}</p>
+        <h1 id="hero-title" className={cx(styles.title, motion.title)}>
           <span>{hero.title}</span> <span className={styles.slogan}>{hero.slogan}</span>
         </h1>
-        <p className={styles.lead}>{hero.lead}</p>
-        <div className={styles.actions}>
+        <p className={cx(styles.lead, motion.lead)}>{hero.lead}</p>
+        <div className={cx(styles.actions, motion.actions)}>
           <a href="#plans" className={buttonClass("primary")}>
             {hero.action}
             <Icon name="arrow" />
@@ -47,7 +48,7 @@ export function Hero({ dictionary }: { readonly dictionary: Dictionary }) {
           <VideoDialog video={HERO_VIDEO} labels={hero} />
         </div>
       </div>
-      <a href={`#${HIGHLIGHTS_ID}`} className={styles.scroll}>
+      <a href={`#${HIGHLIGHTS_ID}`} className={cx(styles.scroll, motion.scroll)}>
         <span>{hero.scroll}</span>
         <Icon name="down" />
       </a>

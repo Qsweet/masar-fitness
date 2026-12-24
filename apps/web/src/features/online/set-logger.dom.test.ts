@@ -133,30 +133,37 @@ describe("طلب معلّق بلا رد", () => {
   });
   const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-  it("بعد 15 ثانية يُعدّ إخفاقًا مع إعادة، والإعادة تحفظه", async () => {
-    save.mockReturnValueOnce(new Promise(() => undefined)).mockResolvedValue(OK);
+  it("بعد 15 ثانية: تنبيه وزر الحفظ يعود، والتالية «لم تُحفظ» فورًا، والكل يُحفظ متى أُفرج عنه", async () => {
+    const reply = deferred<typeof OK>();
+    save.mockReturnValueOnce(reply.promise).mockReturnValueOnce(reply.promise);
     const box = await open();
     await press(button(box, "حفظ الجولة 1"));
     await wait(14_900);
     expect(alertText(box)).toBeNull();
     await wait(200);
     expect(row(box, 1)?.textContent).toContain(UNSAVED);
-    expect(alertText(box)).toContain("تعذّر");
-    await press(button(box, RETRY));
-    expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
-    expect(row(box, 1)?.textContent).not.toContain(UNSAVED);
+    expect(alertText(box)).toContain("الجولة 1");
+    await press(button(box, "حفظ الجولة 2"));
+    expect(row(box, 2)?.textContent).toContain(UNSAVED);
+    expect(alertText(box)).toContain("الجولة 2");
+    expect(rest).toHaveBeenCalledTimes(2);
+    expect(button(box, "حفظ الجولة 3").getAttribute("aria-disabled")).toBe("false");
+    await reply.resolve(OK);
+    expect(box.textContent).not.toContain(UNSAVED);
+    expect(alertText(box)).toBeNull();
   });
 
-  it("رد متأخر بالنجاح: الجولة محفوظة فعلًا، فيزول التنبيه", async () => {
-    const reply = deferred<typeof OK>();
-    save.mockReturnValueOnce(reply.promise);
+  it("الإعادة والطلب الأول ما زال معلّقًا: لا يُرسل ثانية، وتنتهي بالمهلة لا بعدها", async () => {
+    save.mockReturnValue(new Promise(() => undefined));
     const box = await open();
     await press(button(box, "حفظ الجولة 1"));
     await wait(15_100);
+    await press(button(box, RETRY));
+    expect(row(box, 1)?.textContent).toContain("جارٍ الحفظ");
+    await wait(15_100);
     expect(row(box, 1)?.textContent).toContain(UNSAVED);
-    await reply.resolve(OK);
-    expect(row(box, 1)?.textContent).not.toContain(UNSAVED);
-    expect(alertText(box)).toBeNull();
+    expect(alertText(box)).toContain("تعذّر");
+    expect(save).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -184,7 +191,7 @@ it("جولة لن تُقبل أبدًا تُحذف: يزول سطرها وتنب
   const box = await open({ loggedSets: [savedSet(1)] });
   await press(button(box, "حفظ الجولة 2"));
   expect([...box.querySelectorAll("li button")]).toHaveLength(1);
-  await press(button(box, "احذف"));
+  await press(button(box, "أزلها من هنا"));
   expect(row(box, 2)).toBeUndefined();
   expect(row(box, 1)).toBeDefined();
   expect(alertText(box)).toBeNull();
@@ -247,5 +254,20 @@ describe("إنهاء التمرين وفيه جولة لم تُحفظ", () => {
     expect(finish).not.toHaveBeenCalled();
     await press(button(box, "أنهِ التمرين بدونها"));
     expect(finish).toHaveBeenCalledTimes(1);
+  });
+
+  it("رد الإنهاء تأخر: يُقال إنه لم يكتمل، وتُقبل إعادة الإرسال", async () => {
+    vi.useFakeTimers();
+    finish.mockReturnValueOnce(new Promise(() => undefined));
+    const box = await openWithFinish();
+    await press(button(box, FINISH));
+    expect(box.querySelector('[role="status"]')?.textContent).toContain("جارٍ الحفظ");
+    await press(button(box, FINISH));
+    expect(finish).toHaveBeenCalledTimes(1);
+    await act(() => vi.advanceTimersByTimeAsync(15_100));
+    expect(alertText(box)).toContain("تعذّر إكمال الخطوة");
+    await press(button(box, FINISH));
+    expect(finish).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 });

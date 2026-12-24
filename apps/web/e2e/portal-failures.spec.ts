@@ -11,6 +11,7 @@ import { MAX_SETS } from "../src/features/online/workout-limits";
 import { MAN } from "../src/test/health-screening-fixtures";
 import { axeViolations, horizontalOverflow, main, test } from "./portal-checks";
 import { freshIp, newOrder, openAttempt, payOrder, signedInMember } from "./portal-support";
+import { setRow, startWorkout } from "./portal-workout";
 
 /**
  * EA-063: صفحة الطلب تقول حالته ولا تعرض الدفع إلا على ما يُدفع. EA-064: حفظ لم يصل يبقى على الشاشة
@@ -145,18 +146,6 @@ function contrast(target: Locator): Promise<number> {
     return (Math.max(...pair) + 0.05) / (Math.min(...pair) + 0.05);
   });
 }
-
-async function startWorkout(page: Page): Promise<void> {
-  await page.goto("/online/workout");
-  await page.getByRole("button", { name: "ابدأ تمرين اليوم الآن" }).click();
-  await expect(page.getByRole("button", { name: "حفظ الجولة 1 وبدء الراحة" })).toBeVisible();
-}
-
-const setRow = (page: Page, set: number) =>
-  main(page)
-    .getByRole("listitem")
-    .filter({ hasText: `جولة ${String(set)}` })
-    .filter({ hasText: "RPE" });
 
 const alert = (page: Page) => main(page).getByRole("alert");
 const retry = (page: Page) => main(page).getByRole("button", { name: saveText.retry });

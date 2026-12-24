@@ -71,7 +71,11 @@ export async function readOrderForSync(db: Db, orderId: string): Promise<OrderFo
 }
 
 export interface OrderPaymentSummary {
-  readonly liveAttempt: { readonly status: AttemptStatus; readonly deadlineAt: Date } | null;
+  readonly liveAttempt: {
+    readonly provider: string;
+    readonly status: AttemptStatus;
+    readonly deadlineAt: Date;
+  } | null;
   /** آخر محاولة انتهت بلا مال (فشل أو انتهاء جلسة)، لتنبيه العميل قبل إعادة المحاولة. */
   readonly lastAttemptFailed: boolean;
   readonly hasOpenIncident: boolean;
@@ -86,8 +90,8 @@ export async function getOrderPaymentSummary(
 ): Promise<OrderPaymentSummary> {
   const [latest, live, incidents] = await Promise.all([
     findLatestAttemptForOrder(db, orderId),
-    db.$queryRaw<{ status: AttemptStatus; deadline_at: Date }[]>`
-      SELECT a.status, a.deadline_at FROM payment_attempts a
+    db.$queryRaw<{ provider: string; status: AttemptStatus; deadline_at: Date }[]>`
+      SELECT a.provider, a.status, a.deadline_at FROM payment_attempts a
       WHERE a.order_id = ${orderId}::uuid AND payment_attempt_is_live(a.status, a.settled_at)
       ORDER BY a.created_at DESC LIMIT 1`,
     db.paymentIncident.count({ where: { orderId, resolvedAt: null } }),
@@ -95,7 +99,9 @@ export async function getOrderPaymentSummary(
   const liveRow = live[0];
   return {
     liveAttempt:
-      liveRow === undefined ? null : { status: liveRow.status, deadlineAt: liveRow.deadline_at },
+      liveRow === undefined
+        ? null
+        : { provider: liveRow.provider, status: liveRow.status, deadlineAt: liveRow.deadline_at },
     lastAttemptFailed: latest !== undefined && UNPAID_ENDINGS.includes(latest.status),
     hasOpenIncident: incidents > 0,
   };

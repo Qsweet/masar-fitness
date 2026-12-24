@@ -73,11 +73,11 @@ export function SaveSetArea({
   readonly blockTitles: readonly string[];
   readonly onSave: () => void;
 }) {
-  const { pending, retrying, failed, retry, remove } = saver;
+  const { busy, retrying, failed, retry, remove } = saver;
   const saveRef = useRef<HTMLButtonElement>(null);
   const isFull = nextSet > MAX_SETS;
-  const isBlocked = pending || isFull;
-  useRestoreFocus(pending, saveRef);
+  const isBlocked = busy || isFull;
+  useRestoreFocus(busy, saveRef);
   return (
     <>
       {/* لا `disabled`: يسقط التركيز، وإليه يعود بعد إعادة الحفظ أو حذف الجولة */}
@@ -90,9 +90,7 @@ export function SaveSetArea({
           if (!isBlocked) onSave();
         }}
       >
-        {pending
-          ? saveText.saving
-          : `حفظ الجولة ${String(Math.min(nextSet, MAX_SETS))} وبدء الراحة`}
+        {busy ? saveText.saving : `حفظ الجولة ${String(Math.min(nextSet, MAX_SETS))} وبدء الراحة`}
       </button>
       {isFull && <p className="mo-meta">{saveText.setLimit(MAX_SETS)}</p>}
       <LoggedSetsList

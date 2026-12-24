@@ -13,7 +13,8 @@ DB_SWAPPED=no
 MEDIA_STAGED=no
 MEDIA_SWAPPED=no
 PREVIOUS_DB=""
-MEDIA_VOLUME=masar_media-data
+MEDIA_VOLUME="${MASAR_PROJECT:-masar}_media-data"
+MIGRATIONS_MISSING=no
 
 # تبديل محتوى مجلد الصور بمجلد مرحلي في الوحدة نفسها (نقل لا نسخ، على نظام الملفات نفسه). المداخل
 # المنقّطة (مجلدات استرجاع سابقة) لا تُنقل في الاتجاهين.
@@ -43,7 +44,7 @@ media_sh() {
 }
 
 # الترحيلات في اللقطة مقابل الكود الحالي: ترحيل لا يعرفه الكود يرفض (قاعدة من إصدار أحدث)، وترحيل
-# ناقص في اللقطة يُنبَّه إليه (يطبّقه إقلاع الموقع بعد الاسترجاع).
+# ناقص في اللقطة يُنبَّه إليه (تطبّقه migrate_restored قبل تشغيل الموقع: الإقلاع نفسه لا يرحّل).
 check_migrations() {
   local dir="${BACKUP_MIGRATIONS_DIR:-$MASAR_DIR/packages/db/prisma/migrations}" known unknown newer
   CURRENT_STEP=migrations_check
@@ -52,7 +53,10 @@ check_migrations() {
   unknown="$(comm -23 <(sort -u "$WORK/migrations.txt") <(printf '%s\n' "$known"))"
   [ -z "$unknown" ] || die "في اللقطة ترحيلات لا يعرفها الكود الحالي (حدّث الكود أولًا): $(printf '%s ' "$unknown")"
   newer="$(comm -13 <(sort -u "$WORK/migrations.txt") <(printf '%s\n' "$known"))"
-  [ -z "$newer" ] || log "تنبيه: اللقطة أقدم من الكود؛ تُطبَّق عند إقلاع الموقع: $(printf '%s ' "$newer")"
+  if [ -n "$newer" ]; then
+    MIGRATIONS_MISSING=yes
+    log "تنبيه: اللقطة أقدم من الكود؛ تُطبَّق قبل تشغيل الموقع: $(printf '%s ' "$newer")"
+  fi
 }
 
 confirm() {
@@ -89,6 +93,14 @@ app_start() {
   APP_STOPPED=no
 }
 
+# الترحيلات الناقصة في اللقطة، بصورة الموقع والموقع موقوف. القاعدة السابقة باقية باسمها الآخر.
+migrate_restored() {
+  [ "$MIGRATIONS_MISSING" = yes ] || return 0
+  CURRENT_STEP=migrate_restored
+  [ "$BACKUP_RUNTIME" = local ] ||
+    compose run --rm -T --no-deps app pnpm --filter @masar/db migrate:deploy >&2 </dev/null
+}
+
 # صور اللقطة في مجلد مرحلي داخل الوحدة، قبل إيقاف الموقع.
 stage_production_media() {
   local id="$1" root
@@ -122,8 +134,8 @@ psql_hint() {
   if [ "$BACKUP_RUNTIME" = local ]; then
     printf "psql -d postgres -c '%s'" "$1"
   else
-    printf "docker compose -f %s/deploy/compose.yml --env-file %s exec db psql -U masar -d postgres -c '%s'" \
-      "$MASAR_DIR" "$ENV_FILE" "$1"
+    printf "docker compose --project-name %s -f %s/deploy/compose.yml --env-file %s exec db psql -U masar -d postgres -c '%s'" \
+      "${MASAR_PROJECT:-masar}" "$MASAR_DIR" "$ENV_FILE" "$1"
   fi
 }
 
@@ -183,6 +195,7 @@ restore_production() {
   CURRENT_STEP=swap_media
   media_sh "$MEDIA_SWAP_SH"
   MEDIA_SWAPPED=yes
+  migrate_restored
   CURRENT_STEP=start_app
   app_start
   PROD_DONE=yes

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { blogPublishBlockers, type BlogPublishFacts, type GateReview } from "./publish-gate";
+import {
+  blogPublishBlockers,
+  canPublishUnreviewed,
+  type BlogPublishFacts,
+  type GateReview,
+} from "./publish-gate";
 
 const REVIEW: GateReview = {
   versionId: "v2",
@@ -59,5 +64,28 @@ describe("بوابة النشر", () => {
     expect(blogPublishBlockers({ ...READY, topic: "recovery", references: [] })).toEqual([
       "no_verified_reference",
     ]);
+  });
+});
+
+describe("نشر دفعة الإطلاق بلا مراجعة", () => {
+  const LAUNCH = {
+    status: "draft",
+    versionOrigin: "import",
+    firstPublishedAt: null,
+    reviewed: false,
+  } as const;
+
+  it("نسخة مستوردة لم تُنشر ولم تُراجع: يجوز", () => {
+    expect(canPublishUnreviewed(LAUNCH)).toBe(true);
+  });
+
+  it.each([
+    ["نسخة محرَّرة", { versionOrigin: "staff" }],
+    ["نسخة من خط التوليد", { versionOrigin: "pipeline" }],
+    ["نُشر من قبل", { firstPublishedAt: new Date() }],
+    ["قال فيه مراجع رأيًا", { reviewed: true }],
+    ["مؤرشف", { status: "archived" }],
+  ] as const)("%s: لا يجوز", (_name, change) => {
+    expect(canPublishUnreviewed({ ...LAUNCH, ...change })).toBe(false);
   });
 });

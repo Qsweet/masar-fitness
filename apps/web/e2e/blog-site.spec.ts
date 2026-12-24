@@ -5,12 +5,14 @@ import {
   findPerson,
   oldestClubId,
   publishBlogArticle,
+  publishUnreviewedArticle,
   recordReview,
   submitForReview,
   updatePerson,
   verifyReference,
   type Db,
 } from "@masar/db";
+import { importableArticles, importArticles } from "@masar/db/blog-import";
 import { createTestPerson, createTestStaff, personInput } from "@masar/db/test-support";
 import { REVIEW_CHECKLIST } from "@masar/domain";
 import { expect, test, type Page } from "@playwright/test";
@@ -212,6 +214,37 @@ test("مراجع بلا مؤهل: سطره بلا فراغ بين شرطتين",
   await page.goto(`/blog/${ARTICLE_SLUG}`);
   const line = page.locator("p").filter({ hasText: "راجعه:" });
   await expect(line).toHaveText(/^راجعه: مراجع الاختبار — [^—]+$/u);
+});
+
+test("مقال إطلاق منشور بلا مراجعة: يظهر بلا سطر مراجع ولا بيانات مراجعة", async ({
+  page,
+  request,
+}) => {
+  const [source] = importableArticles();
+  if (source === undefined) {
+    throw new Error("لا مقالات");
+  }
+  const slug = `launch-${STAMP}`;
+  await importArticles(db, clubId, [{ ...source, slug }]);
+  const { id } = await db.blogArticle.findFirstOrThrow({ where: { clubId, slug } });
+  const record = await findAdminArticle(db, clubId, id);
+  const action = { clubId, staffId: managerId, articleId: id, now: NOW() };
+  const published = await publishUnreviewedArticle(db, {
+    ...action,
+    versionId: record?.current.id ?? "",
+  });
+  expect(published.ok).toBe(true);
+  try {
+    expect((await page.goto(`/blog/${slug}`))?.status()).toBe(200);
+    await expect(page.locator("main")).not.toContainText("راجعه");
+    await expect(page.getByRole("note").filter({ hasText: "مسودة" })).toHaveCount(0);
+    const graph = await page.locator('script[type="application/ld+json"]').textContent();
+    expect(graph).toContain('"@type":"BlogPosting"');
+    expect(graph).not.toMatch(/reviewedBy|lastReviewed/u);
+    expect(await (await request.get("/sitemaps/blog.xml")).text()).toContain(`/blog/${slug}</loc>`);
+  } finally {
+    await archiveBlogArticle(db, { ...action, now: NOW() });
+  }
 });
 
 test("الأرشفة تخفي المقال، وتعطيل الشخص يخفي صفحته", async ({ request }) => {

@@ -51,16 +51,20 @@ describe("بوابة النشر", () => {
     expect(problemsOf(article())).toEqual([]);
   });
 
-  it("المنشور يحتاج مراجعًا ظاهرًا وتاريخ مراجعة وتاريخ نشر", () => {
-    const bare = without(article(), "reviewer", "reviewedAt", "publishedAt");
-    const problems = problemsOf({ ...bare, status: "published" });
-    expect(problems).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining("no publishedAt"),
-        expect.stringContaining("no reviewedAt"),
-        expect.stringContaining("no public reviewer"),
-      ]),
-    );
+  it("المنشور يحتاج تاريخ نشر، والمراجع وتاريخ مراجعته معًا", () => {
+    expect(problemsOf(without(article(), "publishedAt"))).toEqual([
+      expect.stringContaining("no publishedAt"),
+    ]);
+    expect(problemsOf(without(article(), "reviewedAt"))).toEqual([
+      expect.stringContaining("no reviewedAt"),
+    ]);
+    expect(problemsOf(without(article(), "reviewer"))).toEqual([
+      expect.stringContaining("no public reviewer"),
+    ]);
+  });
+
+  it("منشور من دفعة الإطلاق بلا أي مراجعة يُعرض (القرار 152)", () => {
+    expect(problemsOf(without(article(), "reviewer", "reviewedAt"))).toEqual([]);
   });
 
   it("المنشور يحتاج مرجعًا وخلاصة من جملتين أو ثلاث ونقاطًا رئيسية", () => {

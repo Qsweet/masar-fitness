@@ -3,17 +3,22 @@
  * في النادي لا يُمس أبدًا (حتى لو عُدّل أو أُرشف)، فالتشغيل الثاني لا يغيّر شيئًا. النسخة الأولى بتاريخ
  * المسودة الأصلي بمنطقة النادي، فيبقى «آخر تحديث» كما كان. الفاعل `system`: لا موظف استورده.
  */
-import { parseZonedDateTime } from "@masar/domain";
+import { canPublishUnreviewed, parseZonedDateTime } from "@masar/domain";
 import type { Db } from "../client";
 import { ensureTransaction, type Tx } from "../commerce/transaction";
 import { writeBlogAudit } from "./audit";
 import type { ImportArticle } from "./article-payload";
+import { latestReview } from "./admin-read";
 import { launchArticles } from "./launch";
 import { legacyArticles } from "./legacy";
-import { insertVersion } from "./version-insert";
+import { contentDigest, insertVersion, type VersionContent } from "./version-insert";
+import { nextUpdatedAt } from "../promotions-admin/write-promotion";
+import { lockArticle } from "./write";
 
 export interface ImportOutcome {
   readonly created: readonly string[];
+  /** مسودات مستوردة لم يمسها أحد، حُدِّثت بنسخة جديدة من الحمولة */
+  readonly refreshed: readonly string[];
   readonly skipped: readonly string[];
 }
 
@@ -27,6 +32,70 @@ function dayStart(day: string, timeZone: string): Date {
     throw start.error;
   }
   return start.value;
+}
+
+function contentOf(item: ImportArticle): VersionContent {
+  return {
+    doc: item.doc,
+    locales: localesOf(item),
+    coverAssetId: null,
+    mediaIds: [],
+    references: item.references,
+  };
+}
+
+/**
+ * مسودة مستوردة لم يمسها أحد (لم تُحرَّر ولم تُراجع ولم تُنشر) وتغيّر نصها في الحمولة: نسخة جديدة منها
+ * (القرار 152). ما عدا ذلك لا يُمس. النص ذاته لا يكتب شيئًا.
+ */
+async function refreshOne(tx: Tx, clubId: string, id: string, item: ImportArticle) {
+  const row = await lockArticle(tx, clubId, id, null);
+  const untouched =
+    row.status === "draft" &&
+    canPublishUnreviewed({
+      status: row.status,
+      versionOrigin: row.current.origin,
+      firstPublishedAt: row.firstPublishedAt,
+      reviewed: (await latestReview(tx, id)) !== null,
+    });
+  const content = contentOf(item);
+  const meta = { topic: item.topic, authorId: null };
+  if (!untouched || contentDigest(content, meta) === row.current.digest) {
+    return false;
+  }
+  const now = new Date();
+  const seq = row.current.seq + 1;
+  const versionId = await insertVersion(tx, {
+    clubId,
+    articleId: id,
+    seq,
+    content,
+    meta,
+    origin: "import",
+    createdBy: null,
+    createdAt: now,
+    previous: row.current.references,
+  });
+  await tx.blogArticle.update({
+    where: { id },
+    data: {
+      topic: item.topic,
+      currentVersionId: versionId,
+      updatedAt: nextUpdatedAt(row.updatedAt, now),
+    },
+  });
+  await writeBlogAudit(tx, {
+    clubId,
+    entityType: "blog_article",
+    entityId: id,
+    action: "blog_version_saved",
+    fromState: row.status,
+    toState: row.status,
+    actor: "system",
+    data: { seq },
+    at: now,
+  });
+  return true;
 }
 
 async function importOne(tx: Tx, clubId: string, timeZone: string, item: ImportArticle) {
@@ -47,13 +116,7 @@ async function importOne(tx: Tx, clubId: string, timeZone: string, item: ImportA
     clubId,
     articleId: article.id,
     seq: 1,
-    content: {
-      doc: item.doc,
-      locales: localesOf(item),
-      coverAssetId: null,
-      mediaIds: [],
-      references: item.references,
-    },
+    content: contentOf(item),
     meta: { topic: item.topic, authorId: null },
     origin: "import",
     createdBy: null,
@@ -78,7 +141,7 @@ export function importableArticles(): readonly ImportArticle[] {
   return [...legacyArticles(), ...launchArticles()];
 }
 
-/** يستورد ما ليس في النادي من الحمولة، تحت قفل استشاري فلا يتسابق إقلاعان. */
+/** يستورد ما ليس في النادي من الحمولة ويحدّث مسوداته التي لم تُمس، تحت قفل استشاري فلا يتسابق إقلاعان. */
 export function importArticles(
   db: Db,
   clubId: string,
@@ -90,14 +153,22 @@ export function importArticles(
     const club = await tx.club.findUniqueOrThrow({ where: { id: clubId } });
     const existing = await tx.blogArticle.findMany({
       where: { clubId, slug: { in: items.map((item) => item.slug) } },
-      select: { slug: true },
+      select: { id: true, slug: true },
     });
-    const present = new Set(existing.map((row) => row.slug));
+    const present = new Map(existing.map((row) => [row.slug, row.id]));
     const created: string[] = [];
     for (const item of items.filter((candidate) => !present.has(candidate.slug))) {
       await importOne(tx, clubId, club.timezone, item);
       created.push(item.slug);
     }
-    return { created, skipped: [...present] };
+    const refreshed: string[] = [];
+    for (const item of items) {
+      const id = present.get(item.slug);
+      if (id !== undefined && (await refreshOne(tx, clubId, id, item))) {
+        refreshed.push(item.slug);
+      }
+    }
+    const skipped = [...present.keys()].filter((slug) => !refreshed.includes(slug));
+    return { created, refreshed, skipped };
   });
 }

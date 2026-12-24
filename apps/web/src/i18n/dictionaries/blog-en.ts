@@ -6,9 +6,9 @@ export const blogEn: Widen<typeof blogAr> = {
     nav: "Blog",
     title: "Blog",
     intro:
-      "Clear answers on choosing a gym, training, swimming, recovery and nutrition. No article is published before a coach reviews it.",
+      "Clear answers on choosing a gym, training, swimming, recovery and nutrition. Every article lists its sources, and those a coach has reviewed carry the coach's name.",
     metaDescription:
-      "Masters Way club articles on choosing a membership, training, swimming, recovery and nutrition, reviewed by a coach before publishing.",
+      "Masters Way club articles on choosing a membership, training, swimming, recovery and nutrition, with sources listed in every article.",
     feedTitle: "{club} blog",
     topics: {
       choosing: {

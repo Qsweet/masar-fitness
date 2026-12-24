@@ -1,6 +1,7 @@
 /**
  * يستورد مقالات المدونة القديمة إلى نادي الموقع (أقدم نادٍ) مرة واحدة لكل مقال (القرار 124). يعمل في كل
- * إقلاع بعد الترحيلات (`deploy/start.sh`): ما وُجد لا يُمس، فالتشغيل المتكرر لا يغيّر شيئًا. بلا نادٍ
+ * إقلاع بعد الترحيلات (`deploy/start.sh`): لا يُمس ما حُرِّر أو رُوجع أو نُشر، ومسودة لم تُمس
+ * تأخذ نص الحمولة إن تغيّر (القرار 152)، فالتشغيل المتكرر لا يغيّر شيئًا. بلا نادٍ
  * بعد (قاعدة جديدة قبل البذرة): لا شيء، والبذرة تستورد بنفسها.
  *
  *   DATABASE_URL=... pnpm --filter @masar/db blog:import
@@ -27,6 +28,7 @@ async function main(): Promise<void> {
     const line = {
       event: "blog.import",
       created: outcome.created.length,
+      refreshed: outcome.refreshed.length,
       skipped: outcome.skipped.length,
     };
     process.stdout.write(`${JSON.stringify(line)}\n`);

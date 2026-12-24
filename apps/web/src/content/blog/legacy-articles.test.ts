@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { STATIC_PATHS } from "@/config/routes";
+import { lintArticle } from "@/content/copy-lint";
 import { legacyAsArticles } from "@/test/legacy-articles";
+import { readinessProblems } from "./validate";
 
 /**
  * المقالات المنقولة إلى القاعدة (القرار 124): معرّفاتها كما كانت روابطها، ومسودات بتاريخ تحديثها الأصلي،
@@ -24,6 +27,13 @@ describe("المقالات المنقولة", () => {
       ["training-while-fasting-ramadan-guide", "draft", "2026-11-25", 10, 10],
     ]);
     expect(articles.every((article) => article.reviewer === undefined)).toBe(true);
+  });
+
+  it("كل مقال جاهز للنشر وحده: حزمة الإطلاق تربط إليها", () => {
+    for (const article of articles) {
+      expect(readinessProblems(article, [], { staticPaths: STATIC_PATHS })).toEqual([]);
+      expect(lintArticle(article)).toEqual([]);
+    }
   });
 });
 

@@ -131,7 +131,8 @@ function checkDates(article: Article): Problems {
 
 /**
  * بوابة المحتوى: ما يلزم المقال المنشور فوق الشكل الصحيح. موافقة المراجع المسمّى ومرجعه الموثّق بوابة
- * القاعدة (`blogPublishBlockers` داخل معاملة النشر)؛ هنا يكفي أن يُعرض باسم مراجع ظاهر وتاريخه.
+ * القاعدة (`blogPublishBlockers` داخل معاملة النشر)؛ هنا يكفي أن يُعرض باسم مراجع ظاهر وتاريخه. منشور بلا
+ * أي مراجعة هو من دفعة الإطلاق (القرار 152): يُعرض بلا مراجع. ومراجعة سقط صاحبها تُخفيه كما كانت.
  */
 function checkPublishGate(article: Article): Problems {
   if (article.status !== "published") {
@@ -142,10 +143,10 @@ function checkPublishGate(article: Article): Problems {
   if (article.publishedAt === undefined) {
     fail("has no publishedAt");
   }
-  if (article.reviewedAt === undefined) {
+  if (article.reviewer !== undefined && article.reviewedAt === undefined) {
     fail("has no reviewedAt");
   }
-  if (article.reviewer === undefined) {
+  if (article.reviewedAt !== undefined && article.reviewer === undefined) {
     fail("has no public reviewer");
   }
   for (const [locale, translation] of translationsOf(article)) {

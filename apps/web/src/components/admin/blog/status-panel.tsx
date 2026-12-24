@@ -61,10 +61,10 @@ interface Move {
   readonly variant: "primary" | "secondary" | "danger";
 }
 
-/** منشور مراجعه الأخير لم يعد صالحًا (فاختفى من الموقع): يعود إلى المراجعة (القرار 129). */
+/** منشور بلا مراجعة (القرار 152)، أو مراجعه لم يعد صالحًا فاختفى (القرار 129): يعود إلى المراجعة. */
 function needsRereview(record: AdminArticleRecord): boolean {
   const review = record.latestReview;
-  return review !== null && !isValidReviewer(review.reviewer);
+  return review === null || !isValidReviewer(review.reviewer);
 }
 
 interface MoveSpec {

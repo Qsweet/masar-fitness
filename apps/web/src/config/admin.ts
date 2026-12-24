@@ -42,6 +42,7 @@ export const ADMIN_ROUTES = {
   contentSettings: `${ADMIN_PATH}/content/settings`,
   blog: `${ADMIN_PATH}/content/blog`,
   blogNew: `${ADMIN_PATH}/content/blog/new`,
+  blogLaunch: `${ADMIN_PATH}/content/blog/launch`,
   blogPeople: `${ADMIN_PATH}/content/people`,
   blogPeopleNew: `${ADMIN_PATH}/content/people/new`,
   blogGeneration: `${ADMIN_PATH}/content/generation`,

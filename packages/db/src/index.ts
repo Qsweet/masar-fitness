@@ -37,6 +37,16 @@ export {
   type WalletSummaryView,
 } from "./wallet/ledger";
 export {
+  applyTopupSnapshot,
+  claimClosedTopups,
+  claimPendingTopups,
+  findTopupBySession,
+  type ClaimClosedTopupsInput,
+  type ClaimPendingTopupsInput,
+  type TopupOutcome,
+  type TopupRef,
+} from "./wallet/topups";
+export {
   claimPartnerOffer,
   listActiveStoreOffers,
   readPartnerDashboardMetrics,

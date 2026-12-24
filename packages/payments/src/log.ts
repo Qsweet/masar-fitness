@@ -5,6 +5,7 @@
 export interface PaymentLogFields {
   readonly attemptId?: string;
   readonly orderId?: string;
+  readonly topupId?: string;
   readonly provider?: string;
   readonly providerSessionId?: string | null;
   readonly providerPaymentId?: string | null;
@@ -27,6 +28,8 @@ export type PaymentLogEvent =
   | "payment.attempt_start_failed"
   | "payment.sync"
   | "payment.settled"
+  | "payment.topup_sync"
+  | "wallet.topup_ledger_error"
   | "payment.incident_open"
   | "payment.provider_error"
   | "payment.webhook_received"

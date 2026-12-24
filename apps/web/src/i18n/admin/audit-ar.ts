@@ -12,6 +12,7 @@ import {
   salesAuditValuesAr,
   salesErrorsAr,
 } from "./sales-ar";
+import { walletAuditActionsAr, walletAuditDetailsAr } from "./wallet-ar";
 
 /** نصوص سجل التدقيق: العناوين، وأسماء الكيانات والفاعلين والأحداث وتسميات بياناتها. جزء من `adminAr`. */
 export const auditAr = {
@@ -56,6 +57,7 @@ export const auditAr = {
     content_generation: "خط توليد المقالات",
     partner: "شريك متجر",
     partner_offer: "عرض شريك",
+    wallet_account: "محفظة عميل",
   },
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",
@@ -87,6 +89,7 @@ export const auditAr = {
     ...blogAuditActionsAr,
     ...partnerAuditActionsAr,
     ...onlineAuditActionsAr,
+    ...walletAuditActionsAr,
   },
   details: {
     ip: "العنوان",
@@ -100,6 +103,7 @@ export const auditAr = {
     ...integrationsAuditAr.details,
     ...partnerAuditDetailsAr,
     ...onlineAuditDetailsAr,
+    ...walletAuditDetailsAr,
   },
   reasons: {
     bad_password: "كلمة مرور خاطئة",

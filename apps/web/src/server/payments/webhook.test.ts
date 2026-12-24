@@ -15,10 +15,14 @@ vi.mock("next/server", () => ({
 const handlePaymentNotification = vi.fn(
   (): Promise<Record<string, unknown>> => Promise.resolve({ kind: "synced" }),
 );
+const settleTopup = vi.fn(
+  (): Promise<Record<string, unknown>> => Promise.resolve({ kind: "not_found" }),
+);
 // الباقي حقيقي: مسار تابي/تمارا يقرأ `parseBnplConfig` من البيئة، وبلا مفاتيح يرد 404.
 vi.mock("@masar/payments", async (importOriginal) => ({
   ...(await importOriginal<typeof Payments>()),
   handlePaymentNotification,
+  settleTopup,
 }));
 vi.mock("../checkout/failure", () => ({ logCheckoutFailure: vi.fn() }));
 
@@ -192,6 +196,25 @@ describe("handleWebhook", () => {
       event: "payment.webhook_processed",
       fields: { provider: "moyasar", eventId: "e-1", eventType: "payment_paid", reason },
     });
+  });
+
+  it("مرجع ليس لمحاولة طلب يُجرَّب شحن محفظة بمعرّفاته وحدها، وغيره لا يصل إلى الشحن", async () => {
+    handlePaymentNotification.mockResolvedValueOnce({ kind: "unknown_reference" });
+    settleTopup.mockResolvedValueOnce({ kind: "settled", topupId: "t-1" });
+    await handleWebhook(json({ secret: SECRET, kind: "payment" }), "moyasar");
+    await deferred[0]?.();
+    expect(settleTopup).toHaveBeenCalledTimes(1);
+    expect(settleTopup).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ sessionId: "s-1", paymentId: "p-1" }),
+      "webhook",
+    );
+    expect(logs.at(-1)?.fields.reason).toBe("wallet_topup_settled");
+    settleTopup.mockClear();
+    handlePaymentNotification.mockResolvedValueOnce({ kind: "busy" });
+    await handleWebhook(json({ secret: SECRET, kind: "payment" }), "moyasar");
+    await deferred[1]?.();
+    expect(settleTopup).not.toHaveBeenCalled();
   });
 
   it("تعذّر قراءة المزوّد يُسجَّل بنوع الخطأ ورمزه", async () => {

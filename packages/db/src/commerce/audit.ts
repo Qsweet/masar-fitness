@@ -24,7 +24,8 @@ export type AuditEntityType =
   | "person"
   | "content_generation"
   | "digital_enrollment"
-  | "digital_offer";
+  | "digital_offer"
+  | "wallet_account";
 export type AuditActor = "system" | "customer" | "staff" | "provider";
 /** موظف اللوحة بمعرّفه: `staff:<uuid>` (قيد `audit_logs_actor_known`). */
 export type StaffAuditActor = `staff:${string}`;

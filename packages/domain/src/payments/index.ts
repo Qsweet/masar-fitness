@@ -22,5 +22,7 @@ export type {
 } from "./snapshot";
 export { PROVIDER_SESSION_MARGIN_MINUTES, paymentDeadline } from "./timing";
 export type { PaymentDeadlineInput } from "./timing";
+export { decideTopup } from "./topup";
+export type { TopupDecision, TopupFacts, TopupStatus } from "./topup";
 export { ATTEMPT_FAILURE_REASONS, decideVerification } from "./verify";
 export type { AttemptFailureReason, VerificationContext, VerificationDecision } from "./verify";

@@ -15,6 +15,7 @@ import {
 } from "@masar/db";
 import type { SyncDeps } from "./deps";
 import { syncAttempt } from "./sync";
+import { reconcilePendingTopups, recheckClosedTopups, type TopupReconcileSummary } from "./topup";
 import {
   ORPHAN_LOOKBACK_MS,
   RECONCILE_BASE_INTERVAL_MS,
@@ -26,7 +27,7 @@ import {
   isSyncDue,
 } from "./timing";
 
-export interface ReconcileSummary {
+export interface ReconcileSummary extends TopupReconcileSummary {
   /** محاولات بقيت created فكُتبت failed (توقفت عمليتها). */
   readonly interrupted: number;
   /** محاولات حيّة قُرئت من المزوّد. */
@@ -37,6 +38,8 @@ export interface ReconcileSummary {
   readonly orphans: number;
   /** محاولات مسوّاة أُعيد فحصها لكشف العكس اللاحق. */
   readonly rechecked: number;
+  /** شحنات محفظة محسومة أُعيد فحصها: عكس لاحق أو دفعة متأخرة. */
+  readonly topupsRechecked: number;
 }
 
 function ago(now: Date, ms: number): Date {
@@ -141,11 +144,15 @@ export async function reconcileOnce(deps: SyncDeps): Promise<ReconcileSummary> {
   const now = deps.clock();
   const interrupted = await failInterruptedStarts(deps, now);
   const { synced, cancelled } = await syncLiveAttempts(deps, now);
+  // قبل البحث عن الجلسات اليتيمة وإعادة الفحص: مال مدفوع ينتظر رصيده أولى منهما
+  const topups = await reconcilePendingTopups(deps, now);
   const orphans = await cancelOrphanSessions(deps, now);
   const rechecked = await recheckSettled(deps, now);
-  const summary = { interrupted, synced, cancelled, orphans, rechecked };
-  deps.logger.info("payment.reconcile", { provider: deps.provider.id, count: synced + rechecked });
-  return summary;
+  const topupsRechecked = await recheckClosedTopups(deps, now);
+  const settled = { orphans, rechecked, ...topups, topupsRechecked };
+  const count = synced + rechecked + topups.topupsChecked + topupsRechecked;
+  deps.logger.info("payment.reconcile", { provider: deps.provider.id, count });
+  return { interrupted, synced, cancelled, ...settled };
 }
 
 /** دورة مطابقة تحت قفلها: إن كانت دورة أخرى جارية رجعت `ran: false` فورًا. */

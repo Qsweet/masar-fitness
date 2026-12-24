@@ -27,6 +27,7 @@ export const AUDIT_ENTITY_TYPES = [
   "content_generation",
   "partner",
   "partner_offer",
+  "wallet_account",
   STAFF_AUDIT_ENTITY,
 ] as const satisfies readonly (
   | AuditEntityType

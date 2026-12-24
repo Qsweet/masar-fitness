@@ -19,10 +19,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | Priority  | BACKLOG | READY  | IN PROGRESS | IN REVIEW | BLOCKED | DONE   | Total   |
 | --------- | ------- | ------ | ----------- | --------- | ------- | ------ | ------- |
 | P0        | 0       | 0      | 2           | 5         | 3       | 1      | 11      |
-| P1        | 6       | 8      | 12          | 11        | 10      | 13     | 60      |
-| P2        | 29      | 11     | 7           | 7         | 12      | 8      | 74      |
+| P1        | 5       | 8      | 11          | 13        | 10      | 13     | 60      |
+| P2        | 29      | 11     | 6           | 8         | 12      | 8      | 74      |
 | P3        | 12      | 4      | 5           | 2         | 6       | 0      | 29      |
-| **Total** | **47**  | **23** | **26**      | **25**    | **31**  | **22** | **174** |
+| **Total** | **46**  | **23** | **24**      | **28**    | **31**  | **22** | **174** |
 
 ## 2. Tasks
 
@@ -66,7 +66,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | EA-012  | Tabby: capture and status verification                                     | P1       | 6     | M/Y     | Payments       | IN PROGRESS | Y     | b40e41e  |
 | EA-013  | Wallet payment ignores live gateway attempt                                | P1       | 6     | M/Y     | Payments       | IN PROGRESS | N     | b40e41e  |
 | EA-014  | Audit constraints and admin wallet credit                                  | P1       | 6     | M/Y     | Payments       | IN PROGRESS | N     | b40e41e  |
-| EA-015  | Paid wallet top-up may never be credited                                   | P1       | 6     | M/Y     | Payments       | IN PROGRESS | N     | b40e41e  |
+| EA-015  | Paid wallet top-up may never be credited                                   | P1       | 6     | M/Y     | Payments       | IN REVIEW   | N     | b40e41e  |
 | EA-016  | Checkout UI promises what does not happen                                  | P1       | 6     | M/Y     | Checkout       | READY       | Y     | no       |
 | EA-017  | Financial background jobs have no installer                                | P1       | 6     | S       | Payments       | IN PROGRESS | Y     | b40e41e  |
 | EA-095  | Wallet cannot see Tabby/Tamara sessions                                    | P1       | 6     | M/Y     | Payments       | IN REVIEW   | N     | b40e41e  |
@@ -132,7 +132,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | ENG-008 | Receipt is club-branded for Yalla Start orders                             | P2       | 6     | Y       | Payments       | DONE        | N     | b40e41e  |
 | ENG-037 | Two delivery connectors are dead configuration                             | P2       | 6     | Y       | Payments       | BLOCKED     | Y     | no       |
 | EA-041  | Order token is a lasting health-account credential                         | P2       | 7     | Y       | Privacy        | IN REVIEW   | N     | b40e41e  |
-| EA-042  | Sales role reads health data, no read audit                                | P2       | 7     | Y       | Privacy        | IN PROGRESS | Y     | b40e41e  |
+| EA-042  | Sales role reads health data, no read audit                                | P2       | 7     | Y       | Privacy        | IN REVIEW   | Y     | b40e41e  |
 | EA-043  | Account existence revealed by OTP request                                  | P2       | 7     | M       | Security       | READY       | N     | no       |
 | EA-044  | Client address and body size in webhooks                                   | P2       | 7     | S       | Security       | IN PROGRESS | N     | b40e41e  |
 | EA-052  | CSP and Permissions-Policy tied to first load                              | P2       | 7     | S       | Security       | BACKLOG     | N     | no       |
@@ -185,7 +185,7 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | EA-084  | Documentation drift                                                        | P3       | 12    | S       | Documentation  | IN PROGRESS | N     | no       |
 | EA-087  | Data key missing from secrets-to-keep list                                 | P3       | 12    | S       | Documentation  | READY       | N     | no       |
 | ENG-077 | Wallet and partner rules held only in application code                     | P2       | 5     | S       | Database       | IN REVIEW   | Y     | b40e41e  |
-| ENG-078 | Reversed-payment incident has no resolver; no door check                   | P1       | 1     | M       | Membership     | BACKLOG     | N     | no       |
+| ENG-078 | Reversed-payment incident has no resolver; no door check                   | P1       | 1     | M       | Membership     | IN REVIEW   | N     | no       |
 | ENG-071 | Accepted terms text can change under the same version                      | P1       | 5     | Y       | Database       | BACKLOG     | Y     | no       |
 | ENG-072 | Admin cannot set a partner offer cap                                       | P3       | 5     | S       | Admin          | BACKLOG     | N     | no       |
 | ENG-073 | Ten data rules not enforced by the database                                | P2       | 5     | S       | Database       | BLOCKED     | Y     | no       |

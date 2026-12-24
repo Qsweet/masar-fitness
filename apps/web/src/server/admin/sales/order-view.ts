@@ -1,4 +1,5 @@
-import type { OrderDetail } from "@masar/db";
+import type { OrderDetail, OrderIncidentView } from "@masar/db";
+import { isResolvableIncident } from "@masar/domain";
 import { lookup, type AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 
@@ -41,7 +42,7 @@ export function paymentLabel(
   return method === "" ? payment.providers.manual : fill(payment.manualWith, { method });
 }
 
-type NoticeFacts = Pick<OrderDetail, "payment"> & {
+type NoticeFacts = Pick<OrderDetail, "payment" | "incidents"> & {
   readonly order: Pick<OrderDetail["order"], "status">;
 };
 
@@ -49,6 +50,7 @@ type NoticeFacts = Pick<OrderDetail, "payment"> & {
 const NOTICE_HOLDS: Readonly<Record<string, (detail: NoticeFacts) => boolean>> = {
   manual_payment_recorded: (detail) => detail.payment?.provider === MANUAL,
   order_cancelled: (detail) => detail.order.status === "cancelled",
+  incident_resolved: (detail) => detail.incidents.some(({ resolvedAt }) => resolvedAt !== null),
 };
 
 /**
@@ -63,4 +65,15 @@ export function orderNoticeCode(
     return undefined;
   }
   return NOTICE_HOLDS[done]?.(detail) === true ? done : undefined;
+}
+
+/** حادثة مفتوحة من نوع تغلقه اللوحة؛ undefined لغيرها أو لمعرّف ليس على الطلب. */
+export function closableIncident(
+  detail: Pick<OrderDetail, "incidents">,
+  id: string | string[] | undefined,
+): OrderIncidentView | undefined {
+  return detail.incidents.find(
+    (incident) =>
+      incident.id === id && incident.resolvedAt === null && isResolvableIncident(incident.kind),
+  );
 }

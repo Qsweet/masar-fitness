@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { getAdminDictionary } from "@/i18n/admin";
-import { attemptMethodLabel, orderNoticeCode, paymentLabel, providerLabel } from "./order-view";
+import {
+  attemptMethodLabel,
+  closableIncident,
+  orderNoticeCode,
+  paymentLabel,
+  providerLabel,
+} from "./order-view";
 
 const { statuses } = getAdminDictionary().sales;
 const RAW_ID = /[a-z]+_[a-z]+|^[a-z_]+$/;
@@ -48,8 +54,9 @@ describe("اسم طريقة الدفع: لا معرّف خامًا في الوا
   });
 });
 
-function detail(status: string, provider: string | null) {
+function detail(status: string, provider: string | null, incidents: readonly object[] = []) {
   return {
+    incidents,
     order: { status },
     payment: provider === null ? null : { provider },
   } as Parameters<typeof orderNoticeCode>[1];
@@ -71,11 +78,42 @@ describe("تنبيه النجاح يصدّقه حال الطلب", () => {
     expect(orderNoticeCode(code, detail("fulfilled", "manual"))).toBeUndefined();
   });
 
+  it("«أُغلقت الحادثة» على طلب له حادثة مغلقة فقط", () => {
+    const code = "incident_resolved";
+    const at = new Date("2026-07-20T09:00:00Z");
+    expect(orderNoticeCode(code, detail("fulfilled", null, [{ resolvedAt: at }]))).toBe(code);
+    expect(orderNoticeCode(code, detail("fulfilled", null, [{ resolvedAt: null }]))).toBe(
+      undefined,
+    );
+    expect(orderNoticeCode(code, detail("fulfilled", null))).toBeUndefined();
+  });
+
   it("رمز لا يخص الطلب، أو مكرر في الرابط، أو خاصية موروثة: لا تنبيه", () => {
     const paid = detail("fulfilled", "manual");
     for (const done of ["staff_created", "password_changed", "", "constructor", undefined]) {
       expect(orderNoticeCode(done, paid)).toBeUndefined();
     }
     expect(orderNoticeCode(["manual_payment_recorded", "x"], paid)).toBeUndefined();
+  });
+});
+
+describe("إغلاق حادثة الدفع", () => {
+  const incident = {
+    id: "i1",
+    kind: "provider_reversed",
+    openedAt: new Date("2026-07-06T09:00:00Z"),
+    resolvedAt: null,
+    resolution: null,
+    resolvedBy: null,
+  };
+
+  it("تُفتح للمفتوحة من النوع المعكوس على هذا الطلب وحدها", () => {
+    const closed = { ...incident, id: "i2", resolvedAt: new Date() };
+    const other = { ...incident, id: "i3", kind: "amount_mismatch" };
+    const incidents = [incident, closed, other];
+    expect(closableIncident({ incidents }, "i1")).toBe(incident);
+    for (const id of ["i2", "i3", "i4", "", undefined, ["i1"]]) {
+      expect(closableIncident({ incidents }, id)).toBeUndefined();
+    }
   });
 });

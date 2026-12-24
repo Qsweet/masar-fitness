@@ -120,7 +120,7 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         key: "onlineCases",
         href: ADMIN_ROUTES.onlineCases,
         icon: "customers",
-        permission: "customers.read",
+        permission: "health.read",
       },
       {
         key: "onlineEnrollments",

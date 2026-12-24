@@ -3,7 +3,7 @@ import { EmptyState, PageHeader } from "@/components/admin/ui/kit";
 import { cx } from "@/lib/cx";
 import { replySupportCaseAction } from "@/server/admin/actions/online";
 import { requireStaff } from "@/server/admin/guard";
-import { listAdminSupportCases, type AdminSupportCaseRow } from "@/server/admin/online/queries";
+import { listAdminSupportCases, type AdminSupportCaseRow } from "@/server/admin/online/health";
 import styles from "../online-admin.module.css";
 
 export const metadata: Metadata = { title: "تذاكر المدرب — يلا ستارت" };
@@ -65,8 +65,8 @@ export default async function AdminOnlineCasesPage({
 }: {
   readonly searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
-  const { staff } = await requireStaff("customers.read");
-  const [cases, query] = await Promise.all([listAdminSupportCases(staff.clubId), searchParams]);
+  const context = await requireStaff("health.read");
+  const [cases, query] = await Promise.all([listAdminSupportCases(context), searchParams]);
 
   return (
     <>

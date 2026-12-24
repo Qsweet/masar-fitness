@@ -4,14 +4,14 @@ import { EmptyState, PageHeader } from "@/components/admin/ui/kit";
 import { cx } from "@/lib/cx";
 import { saveCoachScanReviewAction } from "@/server/admin/actions/online";
 import { requireStaff } from "@/server/admin/guard";
-import { listAdminMemberScans, type AdminMemberScanRow } from "@/server/admin/online/queries";
+import { listAdminMemberScans, type AdminMemberScanRow } from "@/server/admin/online/health";
 import styles from "../online-admin.module.css";
 
 export const metadata: Metadata = { title: "مراجعة مسوحات القوام والأداء — يلا ستارت" };
 
 const ISO_DATE_LEN = 10;
 
-/** مرحلة الحمل صارت تأتي من فحص السلامة: تظهر لمن يكتب المراجعة فقط، لا لكل من يقرأ العملاء. */
+/** مرحلة الحمل صارت تأتي من فحص السلامة: تظهر لمن يكتب المراجعة فقط، لا لكل من يفتح الصفحة. */
 function formatGenderBadge(row: AdminMemberScanRow, showStage: boolean): string {
   if (row.gender === "female") {
     if (!showStage) return "للنساء";
@@ -151,9 +151,9 @@ export default async function AdminOnlineScansPage({
 }: {
   readonly searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
-  const { staff } = await requireStaff("customers.read");
-  const canWrite = hasPermission(staff.role, "catalog.write");
-  const [scans, query] = await Promise.all([listAdminMemberScans(staff.clubId), searchParams]);
+  const context = await requireStaff("health.read");
+  const canWrite = hasPermission(context.staff.role, "catalog.write");
+  const [scans, query] = await Promise.all([listAdminMemberScans(context), searchParams]);
 
   return (
     <>

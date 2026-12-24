@@ -1,6 +1,6 @@
 import "server-only";
 import { findAttemptByPayment, findAttemptBySession } from "@masar/db";
-import { handlePaymentNotification, type ProviderNotification } from "@masar/payments";
+import { handlePaymentNotification, settleTopup, type ProviderNotification } from "@masar/payments";
 import { after } from "next/server";
 import { WEBHOOK_MAX_BODY_BYTES } from "@/config/payments";
 import { logCheckoutFailure } from "../checkout/failure";
@@ -10,7 +10,6 @@ import { handleBnplWebhook } from "./bnpl-runtime";
 import { readLimitedText } from "./read-limited-text";
 import { getPayments, type PaymentRuntime } from "./runtime";
 import { allowWebhookFromIp } from "./throttle";
-import { settleWalletTopupFromProvider } from "./wallet-topup-settlement";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -48,11 +47,7 @@ async function trySideEffects(
 ): Promise<boolean> {
   try {
     if (resultKind === "unknown_reference") {
-      const topupResult = await settleWalletTopupFromProvider(
-        payments,
-        update.sessionId,
-        update.paymentId,
-      );
+      const topupResult = await settleTopup(payments.deps, update, "webhook");
       return topupResult.kind === "settled";
     }
     if (resultKind === "synced") {

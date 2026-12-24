@@ -24,3 +24,5 @@ export type {
   OrderRefundView,
 } from "./order-detail";
 export type { AdminMembershipView } from "./membership-view";
+export { INCIDENT_RESOLVED_ACTION, resolvePaymentIncident } from "./resolve-incident";
+export type { ResolvedIncident, ResolveIncidentInput } from "./resolve-incident";

@@ -1,6 +1,7 @@
 import {
   ATTEMPT_STATUSES,
   INCIDENT_KINDS,
+  INCIDENT_OUTCOMES,
   MANUAL_PAYMENT_METHODS,
   MEMBERSHIP_START_RULES,
   MEMBERSHIP_STATUSES,
@@ -23,6 +24,8 @@ import {
   AUDIT_ACTOR_KINDS,
   AUDIT_ENTITY_TYPES,
   CATALOG_AUDIT_ACTIONS,
+  HEALTH_READ_ACTIONS,
+  INCIDENT_RESOLVED_ACTION,
   ORDER_LIST_TABS,
   PROMOTION_AUDIT_ACTIONS,
   SALES_SETTINGS_AUDIT_ACTION,
@@ -120,6 +123,7 @@ describe("قاموس اللوحة", () => {
     expect(keys(sales.statuses.manualMethod)).toEqual([...MANUAL_PAYMENT_METHODS].sort());
     expect(keys(sales.orders.tabs)).toEqual([...ORDER_LIST_TABS].sort());
     expect(keys(sales.orders.cancel.reasons)).toEqual([...ORDER_CANCEL_REASONS].sort());
+    expect(keys(sales.orders.incident.outcomes)).toEqual([...INCIDENT_OUTCOMES].sort());
     // كل سبب ترجعه خدمات المبيعات وقواعدها (مجموع من الكود): نقص ترجمة يظهر هنا لا أمام الموظف
     for (const reason of [
       "amount.invalid_format",
@@ -130,6 +134,13 @@ describe("قاموس اللوحة", () => {
       "customers.mobile_invalid",
       "customers.too_many_lookups",
       "customers.too_many_reveals",
+      "incident.already_resolved",
+      "incident.kind_not_resolvable",
+      "incident.not_found",
+      "incident.note_required",
+      "incident.note_too_long",
+      "incident.outcome_invalid",
+      "incident.would_start_membership",
       "manual_payment.method_invalid",
       "manual_payment.note_too_long",
       "manual_payment.received_on_invalid",
@@ -157,6 +168,8 @@ describe("قاموس اللوحة", () => {
     for (const action of [
       "order_cancelled",
       "manual_payment_recorded",
+      INCIDENT_RESOLVED_ACTION,
+      ...HEALTH_READ_ACTIONS,
       "phone_revealed",
       "membership_activated",
       "membership_closed_by_renewal",
@@ -165,6 +178,7 @@ describe("قاموس اللوحة", () => {
     }
     expect(notices.order_cancelled).not.toBe("");
     expect(notices.manual_payment_recorded).not.toBe("");
+    expect(notices.incident_resolved).not.toBe("");
   });
 
   it.each(ADMIN_LOCALES)("%s: كل رمز في الكتالوج والعروض وإعدادات البيع له نص", (locale) => {

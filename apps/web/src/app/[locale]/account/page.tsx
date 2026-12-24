@@ -13,7 +13,7 @@ import { readAuthenticatedCustomer } from "@/server/account/session";
 import { getMembershipPlans } from "@/server/catalog";
 import { onlineLinkVisible } from "@/server/online/config";
 import { getSiteContent } from "@/server/content/site-content";
-import { verifyPendingWalletTopupsForCustomer } from "@/server/payments/wallet-topup-settlement";
+import { verifyPendingWalletTopupsForCustomer } from "@/server/payments/pending-topups";
 
 export async function generateMetadata({
   params,

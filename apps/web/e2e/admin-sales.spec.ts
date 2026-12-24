@@ -8,6 +8,7 @@ import {
   orderRows,
   orderUrl,
   SALES,
+  SALES_DESK_NAV,
   seedLapsedOrder,
   seedPaidOrder,
   seedPendingOrder,
@@ -69,7 +70,11 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
   const salesPage = await context.newPage();
   const sales = await newStaff(db, club, { role: "sales", withTotp: true });
   await signIn(salesPage, sales);
-  expect(await navLinks(salesPage)).toEqual([TEXT.nav.overview, ...SHOP_NAV, TEXT.nav.account]);
+  expect(await navLinks(salesPage)).toEqual([
+    TEXT.nav.overview,
+    ...SALES_DESK_NAV,
+    TEXT.nav.account,
+  ]);
   await salesPage.goto(orderUrl(order));
   await expect(salesPage.getByRole("link", { name: detail.cancel })).toBeVisible();
   await expect(salesPage.getByRole("link", { name: detail.settle })).toHaveCount(0);

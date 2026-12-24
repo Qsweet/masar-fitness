@@ -31,6 +31,8 @@ export { startPayment } from "./start";
 export type { StartPaymentInput, StartPaymentResult } from "./start";
 export { syncAttempt } from "./sync";
 export type { SyncResult, SyncTrigger } from "./sync";
+export { settleTopup } from "./topup";
+export type { TopupReconcileSummary, TopupSettlementResult } from "./topup";
 export {
   DEFAULT_TABBY_API_BASE,
   TABBY_API_BASES,

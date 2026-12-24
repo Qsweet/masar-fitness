@@ -124,7 +124,7 @@ export const salesOrdersAr = {
     attemptPaid: "سُوّيت",
     attemptReplayed: "مسوّاة من قبل",
     incidents: "حوادث الدفع",
-    incidentColumns: { kind: "النوع", opened: "فُتحت", resolved: "حُسمت" },
+    incidentColumns: { kind: "النوع", opened: "فُتحت", resolved: "حُسمت", result: "النتيجة" },
     incidentOpen: "مفتوحة",
     refunds: "الاسترداد",
     refundColumns: { requested: "طُلب", amount: "المبلغ", status: "الحالة" },

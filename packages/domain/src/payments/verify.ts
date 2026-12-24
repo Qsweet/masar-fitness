@@ -52,8 +52,17 @@ export type VerificationDecision =
 const IN_FLIGHT: readonly ProviderPaymentState[] = ["in_progress", "indeterminate"];
 const REVERSED: readonly ProviderPaymentState[] = ["voided", "refunded"];
 
-/** أول مرجع لا يطابق محاولتنا، أو null إن طابقت كلها. */
-function referenceProblem(attempt: AttemptFacts, snapshot: ProviderSessionSnapshot): string | null {
+/** ما يربط صفًا عندنا (محاولة دفع أو شحن محفظة) بجلسته عند المزوّد. */
+export type SessionOwner = Pick<
+  AttemptFacts,
+  "id" | "provider" | "providerMode" | "providerSessionId"
+>;
+
+/** أول مرجع لا يطابق صاحب الجلسة، أو null إن طابقت كلها. */
+export function referenceProblem(
+  attempt: SessionOwner,
+  snapshot: ProviderSessionSnapshot,
+): string | null {
   if (snapshot.provider !== attempt.provider) {
     return "provider_mismatch";
   }
@@ -70,7 +79,7 @@ function referenceProblem(attempt: AttemptFacts, snapshot: ProviderSessionSnapsh
   return foreign ? "payment_session_mismatch" : null;
 }
 
-function paymentData(payment: ProviderPaymentSnapshot): IncidentNote["data"] {
+export function paymentData(payment: ProviderPaymentSnapshot): IncidentNote["data"] {
   return {
     providerPaymentId: payment.paymentId,
     providerStatus: payment.rawStatus,

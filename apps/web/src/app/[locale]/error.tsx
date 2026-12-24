@@ -6,7 +6,7 @@ import { MAIN_CONTENT_ID } from "@/components/main-content-id";
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
 import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { whatsappUrl } from "@/content/site/club-links";
-import { defaultDictionary } from "@/i18n/dictionaries";
+import { BOUNDARY_COPY } from "@/i18n/dictionaries/boundary";
 import { DEFAULT_LOCALE, isLocale, localizedPath } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import styles from "./error.module.css";
@@ -23,11 +23,11 @@ interface ErrorBoundaryProps {
 export default function LocaleError({ retry }: ErrorBoundaryProps) {
   const { locale: raw } = useParams<{ locale?: string }>();
   const locale = raw !== undefined && isLocale(raw) ? raw : DEFAULT_LOCALE;
-  const dictionary = defaultDictionary(locale);
+  const copy = BOUNDARY_COPY[locale];
 
   return (
     <main id={MAIN_CONTENT_ID}>
-      <PageIntro title={dictionary.error.title} lead={dictionary.error.lead} />
+      <PageIntro title={copy.error.title} lead={copy.error.lead} />
       <div className={cx("container", styles.actions)}>
         <button
           type="button"
@@ -36,18 +36,18 @@ export default function LocaleError({ retry }: ErrorBoundaryProps) {
           }}
           className={buttonClass("primary")}
         >
-          {dictionary.error.retry}
+          {copy.error.retry}
         </button>
         <ButtonLink
           // صفحة العطل تعمل والقاعدة معطلة: رقم واتساب الافتراضي من الكود، لا من الإصدار المنشور
-          href={whatsappUrl(CONTACT_DEFAULT, dictionary.location.whatsappMessage)}
+          href={whatsappUrl(CONTACT_DEFAULT, copy.whatsappMessage)}
           variant="outline"
           external
         >
-          {dictionary.location.whatsapp}
+          {copy.whatsapp}
         </ButtonLink>
         <ButtonLink href={localizedPath(locale)} variant="outline">
-          {dictionary.notFound.home}
+          {copy.home}
         </ButtonLink>
       </div>
     </main>

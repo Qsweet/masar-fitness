@@ -1,3 +1,4 @@
+import { BOUNDARY_COPY } from "./boundary";
 import type { Dictionary } from "./ar";
 import { cartEn } from "./cart-en";
 import { checkoutEn } from "./checkout-en";
@@ -87,8 +88,8 @@ export const en: Dictionary = {
   },
   location: {
     directions: "Open the map",
-    whatsapp: "WhatsApp",
-    whatsappMessage: "Hello, I have a question about joining Masters Way.",
+    whatsapp: BOUNDARY_COPY.en.whatsapp,
+    whatsappMessage: BOUNDARY_COPY.en.whatsappMessage,
   },
   memberships: {
     title: "Memberships",
@@ -196,7 +197,7 @@ export const en: Dictionary = {
   notFound: {
     title: "Page not found",
     lead: "The link you opened is wrong or the page has moved.",
-    home: "Back to home",
+    home: BOUNDARY_COPY.en.home,
   },
   checkout: checkoutEn,
   cart: cartEn,
@@ -205,11 +206,7 @@ export const en: Dictionary = {
   ...blogEn,
   ...landingEn,
   ...siteEn,
-  error: {
-    title: "The page couldn't load",
-    lead: "Something went wrong on our side. Try again, and if it keeps happening, message us on WhatsApp.",
-    retry: "Try again",
-  },
+  error: BOUNDARY_COPY.en.error,
   tools: {
     footerLink: "Cost-per-visit calculator",
     costPerVisit: {

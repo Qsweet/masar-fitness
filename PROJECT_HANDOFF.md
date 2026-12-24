@@ -420,3 +420,10 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 
 - بتأكيد المالك أن التصميم الحالي معتمد: حُدّثت `footer.spec.ts` و`home-content.spec.ts` و`home-sections.spec.ts`. مجموعة الموقع والشراء والدفع 390 ناجحة بلا فشل.
 - الباقي: ميزانية JS للرئيسية في مشروع الجودة.
+
+## حجم JavaScript: نصوص صفحتي العطل في ملف وحدها (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- `i18n/dictionaries/boundary.ts` مصدر نصوص `error.tsx` و`global-error.tsx`، والقاموسان يقرآن منه. نزل JS كل صفحة عامة نحو 72 كيلوبايت، ومشروع الجودة ناجح كله.
+- مكوّن العميل لا يستورد `@/i18n/dictionaries` كقيمة: كل ما فيه ينزل إلى الزائر.

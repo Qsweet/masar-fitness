@@ -6,7 +6,7 @@ import { PageIntro } from "@/components/page-intro";
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
 import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { whatsappUrl } from "@/content/site/club-links";
-import { defaultDictionary } from "@/i18n/dictionaries";
+import { BOUNDARY_COPY } from "@/i18n/dictionaries/boundary";
 import { DEFAULT_LOCALE, directionOf, isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import styles from "./[locale]/error.module.css";
@@ -44,14 +44,14 @@ export default function GlobalError({ retry }: GlobalErrorProps) {
     () => ROOT_PATH,
   );
   const locale = localeOfPath(pathname);
-  const dictionary = defaultDictionary(locale);
+  const copy = BOUNDARY_COPY[locale];
 
   return (
     <html lang={locale} dir={directionOf(locale)} className={fontVariables}>
       <body>
-        <title>{dictionary.error.title}</title>
+        <title>{copy.error.title}</title>
         <main id={MAIN_CONTENT_ID}>
-          <PageIntro title={dictionary.error.title} lead={dictionary.error.lead} />
+          <PageIntro title={copy.error.title} lead={copy.error.lead} />
           <div className={cx("container", styles.actions)}>
             <button
               type="button"
@@ -60,17 +60,17 @@ export default function GlobalError({ retry }: GlobalErrorProps) {
               }}
               className={buttonClass("primary")}
             >
-              {dictionary.error.retry}
+              {copy.error.retry}
             </button>
             <ButtonLink
-              href={whatsappUrl(CONTACT_DEFAULT, dictionary.location.whatsappMessage)}
+              href={whatsappUrl(CONTACT_DEFAULT, copy.whatsappMessage)}
               variant="outline"
               external
             >
-              {dictionary.location.whatsapp}
+              {copy.whatsapp}
             </ButtonLink>
             <ButtonLink href={localizedPath(locale)} variant="outline">
-              {dictionary.notFound.home}
+              {copy.home}
             </ButtonLink>
           </div>
         </main>

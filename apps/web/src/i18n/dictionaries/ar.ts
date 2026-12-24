@@ -1,3 +1,4 @@
+import { BOUNDARY_COPY } from "./boundary";
 import { cartAr } from "./cart-ar";
 import { checkoutAr } from "./checkout-ar";
 import { consentAr } from "./consent-ar";
@@ -108,8 +109,8 @@ export const ar = {
   },
   location: {
     directions: "افتح الخريطة",
-    whatsapp: "واتساب",
-    whatsappMessage: "مرحبًا، لديّ استفسار عن الاشتراك في نادي مسار الأبطال.",
+    whatsapp: BOUNDARY_COPY.ar.whatsapp,
+    whatsappMessage: BOUNDARY_COPY.ar.whatsappMessage,
   },
   memberships: {
     title: "الاشتراكات",
@@ -225,7 +226,7 @@ export const ar = {
   notFound: {
     title: "الصفحة غير موجودة",
     lead: "الرابط الذي فتحته غير صحيح أو أن الصفحة نُقلت.",
-    home: "العودة للرئيسية",
+    home: BOUNDARY_COPY.ar.home,
   },
   checkout: checkoutAr,
   cart: cartAr,
@@ -234,11 +235,7 @@ export const ar = {
   ...blogAr,
   ...landingAr,
   ...siteAr,
-  error: {
-    title: "تعذر تحميل الصفحة",
-    lead: "حدث خلل من جهتنا. حاول مرة أخرى، وإن استمر الخلل فراسلنا على واتساب.",
-    retry: "حاول مرة أخرى",
-  },
+  error: BOUNDARY_COPY.ar.error,
   tools: {
     footerLink: "حاسبة تكلفة الزيارة",
     costPerVisit: {

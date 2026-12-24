@@ -94,8 +94,9 @@ const SHOWCASE_SPEC = /[\\/]showcase\.spec\.ts$/;
  * ويُظهر صفحة شخص ثم يخفيهما (أرشفة وتعطيل)، فلا يرى غيره من المشاريع مقالًا منشورًا.
  */
 const BLOG_SITE_SPEC = /[\\/]blog-site\.spec\.ts$/;
-/** الترويسة بيلا ستارت مفتوحة: الملف نفسه الذي يعمل على الخادم الأساس وهي مغلقة. */
-const HEADER_SPEC = /[\\/]header\.spec\.ts$/;
+/** الترويسة بالسلة، وبها مع يلا ستارت: الملفان نفساهما اللذان يعملان على الخادم الأساس بلا الاثنتين. */
+const HEADER_SPEC = /[\\/]header(-row)?\.spec\.ts$/;
+const HEADER_URLS = { "header-cart": CHECKOUT_URL, "header-online": ONLINE_URL };
 /** إعلان منشور على نادي الموقع العام فوق واجهة الرئيسية: مشروع أخير بعد المدونة، يعيد الإعداد في آخره. */
 const ANNOUNCEMENT_SPEC = /[\\/]announcement\.spec\.ts$/;
 /** اللوحة مغلقة صراحةً: مفتاح من بيئة الصدفة لا يفتحها على الخوادم التي تثبت أنها مغلقة. */
@@ -205,12 +206,12 @@ export default defineConfig({
       dependencies: FIRST,
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
     },
-    {
-      name: "header-online",
+    ...Object.entries(HEADER_URLS).map(([name, baseURL]) => ({
+      name,
       testMatch: HEADER_SPEC,
       dependencies: FIRST,
-      use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: ONLINE_URL },
-    },
+      use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL },
+    })),
     // المقاسات السبعة للمراجعة البصرية: يغيّر الاختبار المقاس بنفسه ويحفظ اللقطات
     {
       name: "screens",
@@ -362,7 +363,6 @@ export default defineConfig({
       ...INDEXABLE_ENV,
     }),
     server(ONLINE_PORT, ONLINE_URL, {
-      CHECKOUT_ENABLED: "false",
       ...PAYMENTS_OFF,
       ...ADMIN_OFF,
       ...ONLINE_ENV,

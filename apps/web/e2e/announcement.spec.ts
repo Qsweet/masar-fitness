@@ -1,14 +1,21 @@
 import { oldestClubId, type Db } from "@masar/db";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { newStaff, signIn } from "./admin-support";
+import { newStaff, signIn, TEXT } from "./admin-support";
 import { ADMIN_PORT_OFFSET, INDEXABLE_PORT_OFFSET, ONLINE_PORT_OFFSET } from "./online-env";
 import { testDb } from "./payments-support";
-import { field, openSetting, publish, revertSetting, saveSetting } from "./settings-support";
+import {
+  field,
+  openSetting,
+  publish,
+  revertSetting,
+  saveSetting,
+  SETTINGS,
+} from "./settings-support";
 
 /**
  * إعلان منشور من اللوحة فوق واجهة الرئيسية على الهاتف: مهما طال لا يدفع فعلي الواجهة ولا «اكتشف المزيد»
- * تحت شريط التبويب. مشروع أخير (ينشر على نادي الموقع ثم يعيد الإعداد)، ويقرأ الصفحة من ثلاثة خوادم:
- * بشريط المعاينة، وبلا شريط المعاينة (الفهرسة مفتوحة)، وبتبويب يلا ستارت البارز.
+ * تحت شريط التبويب. مشروع أخير: ينشر على نادي الموقع، ويعيد الإعداد في
+ * `afterAll` ولو فشل الاختبار أو انتهت مهلته. ويقرأ الصفحة من ثلاثة خوادم: بشريط المعاينة، وبلا شريط المعاينة (الفهرسة مفتوحة)، وبتبويب يلا ستارت البارز.
  */
 const SETTING = "site.announcement";
 const PHONES = [
@@ -95,29 +102,47 @@ async function checkServer(browser: Browser, origin: string, length: number): Pr
   await context.close();
 }
 
-test("إعلان قصير ومتوسط وأطول مسموح: فعلا الواجهة و«اكتشف المزيد» في أول شاشة على كل هاتف", async ({
-  page,
-  browser,
-}) => {
-  test.setTimeout(240_000);
+/** يعيد الإعلان إلى افتراضيه وينشر، ومن أي حال توقف عندها الاختبار (قبل الحفظ، أو قبل النشر). */
+async function restoreAnnouncement(browser: Browser): Promise<void> {
+  const page = await browser.newPage();
   await signInManager(page);
-  const base = new URL(page.url());
-  const first = Number(base.port) - ADMIN_PORT_OFFSET;
-  for (const length of LENGTHS) {
-    await saveAnnouncement(page, length);
-    await publish(page);
-    for (const offset of SERVERS) {
-      base.port = String(first + offset);
-      await checkServer(browser, base.origin, length);
-    }
+  await openSetting(page, SETTING);
+  if ((await page.getByRole("button", { name: SETTINGS.form.revert }).count()) > 0) {
+    await revertSetting(page, SETTING);
   }
+  await page.goto("/admin/content/publish");
+  if ((await page.getByRole("button", { name: TEXT.content.publish.submit }).count()) > 0) {
+    await publish(page);
+  }
+  await page.close();
+}
+
+test.describe("والإعلان منشور", () => {
+  test.afterAll(async ({ browser }) => {
+    test.setTimeout(120_000);
+    await restoreAnnouncement(browser);
+  });
+
+  test("إعلان قصير ومتوسط وأطول مسموح: فعلا الواجهة و«اكتشف المزيد» في أول شاشة على كل هاتف", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    await signInManager(page);
+    const base = new URL(page.url());
+    const first = Number(base.port) - ADMIN_PORT_OFFSET;
+    for (const length of LENGTHS) {
+      await saveAnnouncement(page, length);
+      await publish(page);
+      for (const offset of SERVERS) {
+        base.port = String(first + offset);
+        await checkServer(browser, base.origin, length);
+      }
+    }
+  });
 });
 
-test("إعادة الإعلان إلى افتراضيه: لا شريط، والواجهة تملأ أول شاشة بالضبط", async ({ page }) => {
-  test.setTimeout(120_000);
-  await signInManager(page);
-  await revertSetting(page, SETTING);
-  await publish(page);
+test("بعد إعادة الإعلان إلى افتراضيه: لا شريط، والواجهة تملأ أول شاشة بالضبط", async ({ page }) => {
   for (const size of PHONES.slice(1)) {
     await page.setViewportSize(size);
     await page.goto("/");

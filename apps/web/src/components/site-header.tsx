@@ -119,11 +119,14 @@ export function SiteHeader(props: SiteHeaderProps) {
   const nav = { locale, dictionary, showBlog: props.showBlog, showOnline: props.showOnline };
   return (
     <header
-      className={cx(styles.header, fit.fit)}
-      data-nav={navLength(nav)}
+      className={cx(styles.header, fit.bar)}
       data-surface={props.overDarkHero === true ? "dark" : undefined}
     >
-      <div className={styles.inner}>
+      <div
+        className={cx(styles.inner, fit.row)}
+        data-nav={navLength(nav)}
+        data-cart={cart === null ? undefined : ""}
+      >
         <Link href={localizedPath(locale)} className={styles.brand}>
           <Logo
             variant="lockup"

@@ -1,46 +1,72 @@
 /*
- * متى تُعرض روابط التنقل في صف واحد ومتى تبقى في القائمة. طول الصف يتبع اللغة ورابط يلا ستارت، فلكل طول
- * (`data-nav`) عرضه الذي يتسع عنده، وفي أول ذلك العرض يتقارب الصف. متغيرات فقط يقرؤها site-header.module.css.
+ * روابط التنقل: صف واحد حيث تتسع له الترويسة، وإلا القائمة. القياس بعرض الترويسة نفسها (container) لا
+ * النافذة، فشريط التمرير محسوب. الأساس القائمة، ويظهر الصف حين يبلغ العرض `--nav-need`: ما يحتاجه أضيق
+ * صف بأسوأ حال (السلة ظاهرة، وأرضية الشعار في النهاري) وفوقه نحو 20px. وما زاد (`--nav-free`) يُوزَّع على
+ * الشعار والحشوات والهوامش حتى مقاسها الكامل، ومجموع الحصص دون 1 فلا يفيض الصف. متغيرات فقط يقرؤها
+ * site-header.module.css. عنصر أو نص جديد في الصف: حدّث الأرقام الثلاثة؛ يحرسها e2e/header.spec.ts.
  */
-@media (width < 80rem) {
-  .fit:is([data-nav="medium"], [data-nav="long"]) {
-    --nav-row: none;
-    --nav-menu: flex;
-    --brand-push: auto;
+.bar {
+  container-type: inline-size;
+}
+
+.row {
+  --nav-spare: 0rem;
+  --nav-free: calc(100cqi - var(--nav-need) + var(--nav-spare));
+  --nav-pad: clamp(0.3rem, 0.3rem + var(--nav-free) * 0.03, 0.75rem);
+  --row-gap: clamp(0.5rem, 0.5rem + var(--nav-free) * 0.03, 1rem);
+  --row-edge: clamp(1.5rem, 1.5rem + var(--nav-free) * 0.08, 3rem);
+  --row-logo: clamp(3rem, 3rem + var(--nav-free) * 0.04, 3.5rem);
+}
+
+/* بلا سلة يعود مكانها إلى الصف */
+.row:not([data-cart]) {
+  --nav-spare: 3rem;
+}
+
+/* العربية */
+.row[data-nav="short"] {
+  --nav-need: 70rem;
+}
+
+@container (width >= 70rem) {
+  .row[data-nav="short"] {
+    --nav-row: flex;
+    --nav-menu: none;
+    --brand-push: 0;
+    --nav-gap: var(--row-gap);
+    --nav-edge: var(--row-edge);
+    --logo-height: var(--row-logo);
   }
 }
 
-@media (width < 90rem) {
-  .fit[data-nav="long"] {
-    --nav-row: none;
-    --nav-menu: flex;
-    --brand-push: auto;
+/* العربية مع يلا ستارت، والإنجليزية وحدها */
+.row[data-nav="medium"] {
+  --nav-need: 79rem;
+}
+
+@container (width >= 79rem) {
+  .row[data-nav="medium"] {
+    --nav-row: flex;
+    --nav-menu: none;
+    --brand-push: 0;
+    --nav-gap: var(--row-gap);
+    --nav-edge: var(--row-edge);
+    --logo-height: var(--row-logo);
   }
 }
 
-@media (72rem <= width < 80rem) {
-  .fit[data-nav="short"] {
-    --logo-height: 3rem;
-    --nav-pad: 0.45rem;
-    --nav-gap: 0.75rem;
-    --nav-edge: 1.5rem;
-  }
+/* الإنجليزية مع يلا ستارت */
+.row[data-nav="long"] {
+  --nav-need: 88rem;
 }
 
-@media (80rem <= width < 90rem) {
-  .fit[data-nav="medium"] {
-    --logo-height: 3rem;
-    --nav-pad: 0.45rem;
-    --nav-gap: 0.75rem;
-    --nav-edge: 1.5rem;
-  }
-}
-
-@media (90rem <= width < 100rem) {
-  .fit[data-nav="long"] {
-    --logo-height: 3rem;
-    --nav-pad: 0.45rem;
-    --nav-gap: 0.75rem;
-    --nav-edge: 1.5rem;
+@container (width >= 88rem) {
+  .row[data-nav="long"] {
+    --nav-row: flex;
+    --nav-menu: none;
+    --brand-push: 0;
+    --nav-gap: var(--row-gap);
+    --nav-edge: var(--row-edge);
+    --logo-height: var(--row-logo);
   }
 }

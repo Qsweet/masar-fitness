@@ -1,20 +1,22 @@
 "use server";
 
-import {
-  createCustomerSession,
-  issueCustomerOtpChallenge,
-  verifyCustomerOtpChallenge,
-} from "@masar/db";
+import { createCustomerSession, verifyCustomerOtpChallenge } from "@masar/db";
 import { parseSaudiMobile } from "@masar/domain";
+import { after } from "next/server";
+import { defaultDictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
+import { requestIp } from "@/server/checkout/throttle";
 import { getDb } from "@/server/db";
-import { sendCustomerMessage } from "@/server/messaging/transport";
+import { customerMessagingAvailable } from "@/server/messaging/transport";
+import { previewShortcutsAllowed } from "@/server/preview-mode";
+import { limitRefusal, releaseLimits, type LimitRefusal } from "@/server/rate-limit/shared";
 import { DEMO_MEMBER_PHONE } from "./demo";
 import { loadMemberSnapshot, type MemberSnapshot } from "./lookup";
+import { dispatchOtp, dispatchOtpInBackground, type OtpRecipient } from "./otp-dispatch";
 import { revokeCustomerSessionCookie, setCustomerSessionCookie } from "./session";
+import { decideOtpSend, reserveOtpVerification } from "./throttle";
 
 const DEMO_MEMBER_RESULT = parseSaudiMobile(DEMO_MEMBER_PHONE);
-const OTP_COOLDOWN_MS = 60_000;
 
 export interface MemberLookupResult {
   readonly ok: boolean;
@@ -24,7 +26,7 @@ export interface MemberLookupResult {
 export interface RequestOtpResult {
   readonly ok: boolean;
   readonly message: string;
-  /** يُعرض فقط في بيئة المعاينة (`SITE_INDEXABLE !== "true"`) عند غياب بوابة SMS لتسهيل الاختبار. */
+  /** يُعرض فقط حين تُفتح اختصارات المعاينة (`previewShortcutsAllowed`) وتغيب بوابة SMS، لتسهيل الاختبار. */
   readonly previewCode?: string | undefined;
 }
 
@@ -34,103 +36,122 @@ export interface VerifyOtpResult {
   readonly snapshot: MemberSnapshot | null;
 }
 
-function isProductionSite(): boolean {
-  return process.env.SITE_INDEXABLE === "true";
+type RequestRefusal = "mobileInvalid" | "cooldown" | "gatewayOff" | "sendFailed" | LimitRefusal;
+
+/** عطل المحدِّد ليس ذنب العميل، وحد 24 ساعة لا ينتهي بعد دقائق: لكلٍّ نصه. */
+const LIMIT_MESSAGES: Record<LimitRefusal, { readonly ar: string; readonly en: string }> = {
+  short: bothLocales("short"),
+  daily: bothLocales("daily"),
+  unavailable: bothLocales("unavailable"),
+};
+
+function bothLocales(kind: LimitRefusal) {
+  return {
+    ar: defaultDictionary("ar").signInLimits[kind],
+    en: defaultDictionary("en").signInLimits[kind],
+  };
 }
 
-function otpText(code: string, locale: Locale): string {
-  return locale === "ar"
-    ? `رمز الدخول إلى حسابك في مسار الأبطال: ${code} (صالح لمدة 5 دقائق). لا تشاركه مع أحد.`
-    : `Your Masar Al-Abtal login code is ${code} (valid for 5 minutes). Never share this code.`;
-}
-
-async function dispatchOtpForCustomer(
-  clubId: string,
-  phoneE164: string,
-  locale: Locale,
-  sentMsg: string,
-): Promise<RequestOtpResult> {
-  const db = getDb();
-  const isArabic = locale === "ar";
-  const recent = await db.customerOtpChallenge.findFirst({
-    where: {
-      clubId,
-      phoneE164,
-      createdAt: { gt: new Date(Date.now() - OTP_COOLDOWN_MS) },
+function requestRefusal(reason: RequestRefusal, locale: Locale): RequestOtpResult {
+  const messages: Record<RequestRefusal, { readonly ar: string; readonly en: string }> = {
+    mobileInvalid: {
+      ar: "أدخل رقم جوال سعودي صحيح (مثل 05XXXXXXXX).",
+      en: "Enter a valid Saudi mobile number (e.g. 05XXXXXXXX).",
     },
-    select: { id: true },
-  });
-  if (recent !== null) {
-    return {
-      ok: false,
-      message: isArabic
-        ? "انتظر دقيقة قبل طلب رمز تحقق جديد."
-        : "Please wait a minute before requesting a new code.",
-    };
+    cooldown: {
+      ar: "انتظر دقيقة قبل طلب رمز تحقق جديد.",
+      en: "Please wait a minute before requesting a new code.",
+    },
+    ...LIMIT_MESSAGES,
+    gatewayOff: {
+      ar: "بوابة رسائل التحقق غير مفعّلة حاليًا — تواصل مع استقبال النادي.",
+      en: "Verification SMS gateway is not active yet — please contact reception.",
+    },
+    sendFailed: { ar: "تعذّر إرسال الرمز حاليًا.", en: "Unable to send code right now." },
+  };
+  return { ok: false, message: messages[reason][locale] };
+}
+
+/** المعاينة المثبتة وحدها: ترد بالنتيجة الصريحة وبالرمز، على بيانات غير حقيقية. */
+async function requestOtpInPreview(
+  recipient: OtpRecipient,
+  sent: RequestOtpResult,
+): Promise<RequestOtpResult> {
+  const { locale } = recipient;
+  const result = await dispatchOtp(recipient);
+  switch (result.status) {
+    case "not_registered":
+      return {
+        ok: false,
+        message:
+          locale === "ar"
+            ? "لم يُعثر على عضوية مسجّلة بهذا الرقم بعد."
+            : "No registered membership was found for this number yet.",
+      };
+    case "cooldown":
+      return requestRefusal("cooldown", locale);
+    case "failed":
+      return requestRefusal("gatewayOff", locale);
+    case "sent":
+      return result.channel === "preview" ? { ...sent, previewCode: result.code } : sent;
   }
-  const challenge = await issueCustomerOtpChallenge(db, clubId, phoneE164);
-  const delivery = await sendCustomerMessage({
-    phoneE164,
-    text: otpText(challenge.code, locale),
-    kind: "otp",
-  });
-  if (!delivery.delivered) {
-    return {
-      ok: false,
-      message: isArabic
-        ? "بوابة رسائل التحقق غير مفعّلة حاليًا — تواصل مع استقبال النادي."
-        : "Verification SMS gateway is not active yet — please contact reception.",
-    };
-  }
-  const previewCode =
-    !isProductionSite() && delivery.channel === "preview" ? challenge.code : undefined;
-  return { ok: true, message: sentMsg, previewCode };
 }
 
 /**
- * يصدر رمز تحقق OTP من 6 أرقام لرقم الجوال السعودي ويرسله عبر بوابة الرسائل المهيّأة.
- * يطبّق تهدئة 60 ثانية لمنع الإغراق ويخفي وجود الحساب في الإنتاج (PDPL Anti-Enumeration).
+ * يصدر رمز تحقق OTP من 6 أرقام لرقم الجوال السعودي ويرسله عبر بوابة الرسائل المهيّأة. الرد لا يعتمد على
+ * وجود الرقم لدينا: الحدود وفحص البوابة قبل البحث عن العميل، والبحث والإرسال بعد الرد (EA-008).
  */
 export async function requestMemberOtpAction(
   rawPhone: string,
   locale: Locale,
 ): Promise<RequestOtpResult> {
-  const isArabic = locale === "ar";
   const parsed = parseSaudiMobile(rawPhone);
   if (!parsed.ok) {
-    return {
-      ok: false,
-      message: isArabic
-        ? "أدخل رقم جوال سعودي صحيح (مثل 05XXXXXXXX)."
-        : "Enter a valid Saudi mobile number (e.g. 05XXXXXXXX).",
-    };
+    return requestRefusal("mobileInvalid", locale);
   }
-  const db = getDb();
-  const club = await db.club.findFirst({ select: { id: true } });
+  const now = new Date();
+  const decision = await decideOtpSend(await requestIp(), parsed.value, now);
+  if (decision !== "allowed") {
+    return requestRefusal(decision, locale);
+  }
+  if (!customerMessagingAvailable()) {
+    return requestRefusal("gatewayOff", locale);
+  }
+  const club = await getDb().club.findFirst({ select: { id: true } });
   if (club === null) {
-    return {
-      ok: false,
-      message: isArabic ? "تعذّر إرسال الرمز حاليًا." : "Unable to send code right now.",
-    };
+    return requestRefusal("sendFailed", locale);
+  }
+  const recipient: OtpRecipient = { clubId: club.id, phoneE164: parsed.value, locale, now };
+  const sent: RequestOtpResult = {
+    ok: true,
+    message:
+      locale === "ar"
+        ? "إذا كان رقمك مسجّلًا لدينا فقد أرسلنا رمز التحقق من 6 أرقام إلى جوالك."
+        : "If your number is registered, a 6-digit verification code has been sent.",
+  };
+  // الرمز لا يرجع للمتصفح إلا في معاينة مثبتة: غياب الفهرسة وحده لا يكفي (يفشل مغلقًا)
+  if (previewShortcutsAllowed()) {
+    return requestOtpInPreview(recipient, sent);
+  }
+  after(() => dispatchOtpInBackground(recipient));
+  return sent;
+}
+
+/** يقارن الرمز ويرجع معرّف العميل، أو null لكل فشل. */
+async function customerForCode(
+  clubId: string,
+  phoneE164: string,
+  code: string,
+): Promise<string | null> {
+  const db = getDb();
+  if (!(await verifyCustomerOtpChallenge(db, clubId, phoneE164, code))) {
+    return null;
   }
   const customer = await db.customer.findFirst({
-    where: { clubId: club.id, phoneE164: parsed.value },
+    where: { clubId, phoneE164 },
     select: { id: true },
   });
-  const sentMsg = isArabic
-    ? "إذا كان رقمك مسجّلًا لدينا فقد أرسلنا رمز التحقق من 6 أرقام إلى جوالك."
-    : "If your number is registered, a 6-digit verification code has been sent.";
-  if (customer === null) {
-    return isProductionSite()
-      ? { ok: true, message: sentMsg }
-      : {
-          ok: false,
-          message: isArabic
-            ? "لم يُعثر على عضوية مسجّلة بهذا الرقم بعد."
-            : "No registered membership was found for this number yet.",
-        };
-  }
-  return dispatchOtpForCustomer(club.id, parsed.value, locale, sentMsg);
+  return customer?.id ?? null;
 }
 
 /** يتحقق من رمز OTP، وينشئ جلسة عميل موثّقة لمدة 30 يومًا في كوكي `masar_customer_session`. */
@@ -139,49 +160,49 @@ export async function verifyMemberOtpAction(
   rawCode: string,
   locale: Locale,
 ): Promise<VerifyOtpResult> {
-  const isArabic = locale === "ar";
-  const invalidMsg = isArabic
-    ? "رمز التحقق غير صحيح أو انتهت صلاحيته."
-    : "The verification code is invalid or expired.";
+  const invalid: VerifyOtpResult = {
+    ok: false,
+    message:
+      locale === "ar"
+        ? "رمز التحقق غير صحيح أو انتهت صلاحيته."
+        : "The verification code is invalid or expired.",
+    snapshot: null,
+  };
   const parsed = parseSaudiMobile(rawPhone);
   if (!parsed.ok || rawCode.trim().length === 0) {
-    return { ok: false, message: invalidMsg, snapshot: null };
+    return invalid;
+  }
+  // الحجز قبل المقارنة وعلى كل رقم: لا يتجاوزه تزامن، ولا يفرّق بين مسجَّل وغيره
+  const reserved = await reserveOtpVerification(await requestIp(), parsed.value);
+  if (!reserved.allowed) {
+    return { ...invalid, message: LIMIT_MESSAGES[limitRefusal(reserved.scope)][locale] };
   }
   const db = getDb();
   const club = await db.club.findFirst({ select: { id: true } });
-  if (club === null) {
-    return { ok: false, message: invalidMsg, snapshot: null };
+  const customerId = club === null ? null : await customerForCode(club.id, parsed.value, rawCode);
+  if (club === null || customerId === null) {
+    return invalid;
   }
-  const verified = await verifyCustomerOtpChallenge(db, club.id, parsed.value, rawCode);
-  if (!verified) {
-    return { ok: false, message: invalidMsg, snapshot: null };
-  }
-  const customer = await db.customer.findFirst({
-    where: { clubId: club.id, phoneE164: parsed.value },
-    select: { id: true },
-  });
-  if (customer === null) {
-    return { ok: false, message: invalidMsg, snapshot: null };
-  }
-  const session = await createCustomerSession(db, club.id, customer.id);
+  await releaseLimits(reserved.leases);
+  const session = await createCustomerSession(db, club.id, customerId);
   await setCustomerSessionCookie(session.token, session.expiresAt);
   const snapshot = await loadMemberSnapshot(parsed.value, locale);
   return {
     ok: snapshot !== null,
-    message: isArabic ? "تم تسجيل الدخول بنجاح." : "Signed in successfully.",
+    message: locale === "ar" ? "تم تسجيل الدخول بنجاح." : "Signed in successfully.",
     snapshot,
   };
 }
 
 /**
  * دخول فوري للحساب التجريبي في بيئة المعاينة فقط (مع إنشاء جلسة حقيقية ليختبر المتجر `/store`).
- * مغلق تمامًا في الإنتاج (`SITE_INDEXABLE=true`).
+ * مغلق ما لم تُفتح اختصارات المعاينة بدليل صريح (`previewShortcutsAllowed`)، لا بغياب الفهرسة وحده.
  */
 export async function lookupMemberAction(
   rawPhone: string,
   locale: Locale,
 ): Promise<MemberLookupResult> {
-  if (isProductionSite()) {
+  if (!previewShortcutsAllowed()) {
     return { ok: false, snapshot: null };
   }
   const parsed = parseSaudiMobile(rawPhone);

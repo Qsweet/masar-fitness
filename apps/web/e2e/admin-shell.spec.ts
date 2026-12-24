@@ -78,6 +78,53 @@ test("الشريط الجانبي يُطوى ويبقى مطويًّا بعد ا
   await expect(page.getByRole("button", { name: TEXT.shell.collapse })).toBeVisible();
 });
 
+test("الشريط المطوي على شاشة قصيرة: تلميح آخر قسم بجانب رابطه بعد التمرير، ولا يحجب المحتوى", async ({
+  page,
+}) => {
+  test.skip(!isDesktop(page.viewportSize()?.width), "الشريط الجانبي للشاشة الواسعة");
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? DESKTOP_MIN, height: 500 });
+  const owner = await newStaff(db, await newClub(db), { withTotp: true });
+  await signIn(page, owner);
+  await page.getByRole("button", { name: TEXT.shell.collapse }).click();
+  await expect(shell(page)).toHaveAttribute("data-collapsed", "");
+
+  const sidebar = page.getByRole("complementary");
+  const link = sidebar.getByRole("link", { name: TEXT.nav.integrations });
+  await link.scrollIntoViewIfNeeded();
+  await link.hover();
+  const label = link.locator("span").last();
+  await expect(label).toHaveCSS("opacity", "1");
+  expect(
+    await link.evaluate((node) => node.closest("nav")?.parentElement?.scrollTop),
+  ).toBeGreaterThan(0);
+
+  // اللوحة عربية (RTL): التلميح على يسار الرابط بمحاذاته رأسيًا، ومرسوم فعلًا لا مقصوص
+  const [linkBox, labelBox] = [await link.boundingBox(), await label.boundingBox()];
+  if (linkBox === null || labelBox === null) throw new Error("لا صندوق للرابط أو التلميح");
+  expect(
+    Math.abs(labelBox.y + labelBox.height / 2 - (linkBox.y + linkBox.height / 2)),
+  ).toBeLessThan(2);
+  expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(linkBox.x);
+  const painted = await label.evaluate((node) => {
+    const element = node as HTMLElement;
+    element.style.pointerEvents = "auto";
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    element.style.pointerEvents = "";
+    return hit !== null && element.contains(hit);
+  });
+  expect(painted).toBe(true);
+
+  // المساحة المضافة لمنطقة التمرير لا تلتقط النقر على المحتوى المجاور
+  await page.mouse.move(0, 0);
+  const overContent = await sidebar.evaluate((node) => {
+    const rail = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(rail.left - 40, rail.top + rail.height / 2);
+    return hit !== null && node.contains(hit);
+  });
+  expect(overContent).toBe(false);
+});
+
 test("على الهاتف: درج جانبي يُفتح ويُغلق بلوحة المفاتيح ويحبس التركيز", async ({ page }) => {
   test.skip(isDesktop(page.viewportSize()?.width), "الدرج للهاتف والجهاز اللوحي");
   const owner = await newStaff(db, await newClub(db), { withTotp: true });

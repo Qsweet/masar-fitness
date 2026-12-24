@@ -75,7 +75,7 @@ export function LegalPage({ page, locale, dictionary, setting }: LegalPageProps)
 /** جسم الصفحة القانونية: المقدمة ثم الأقسام. المفاتيح بالموضع: النص حر وقد يتكرر عنوان أو سطر. */
 export function LegalBody({ locale, setting }: Pick<LegalPageProps, "locale" | "setting">) {
   return (
-    <div className={cx("container", styles.body, styles.narrow)} data-testid="legal-body">
+    <div className={cx("container", styles.body)} data-testid="legal-body">
       <div className={styles.intro}>
         <Paragraphs text={setting.intro} locale={locale} />
       </div>

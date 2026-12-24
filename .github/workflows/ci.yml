@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, "claude/**"]
+    # preview-v2 فرع النشر: خادم الإنتاج يسحبه آليًّا (deploy/update.sh)، وstaging/** فروع المعاينة.
+    # CI هنا يُظهر النتيجة ولا يمنع النشر: المنع بحماية الفرع (Required status checks) في إعدادات GitHub.
+    branches: [main, "claude/**", preview-v2, "staging/**"]
   pull_request:
 
 permissions:
@@ -14,6 +16,7 @@ concurrency:
 
 jobs:
   verify:
+    # الاسم كما هو: قد تشترطه حماية الفرع. اختبارات المتصفح في وظيفة `browser` أدناه
     name: Lint, types, tests, build, browser
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -67,8 +70,8 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-      - name: Backup scripts (shellcheck)
-        run: shellcheck -x deploy/*.sh deploy/backup/*.sh deploy/tracking/*.sh
+      - name: Deploy scripts (shellcheck)
+        run: shellcheck -x deploy/*.sh deploy/backup/*.sh deploy/tracking/*.sh deploy/jobs/*.sh packages/db/src/test-support/*.sh
 
       # restic الرسمي بالإصدار نفسه المثبّت في deploy/compose.yml وببصمته من SHA256SUMS الموقَّع (القرار 80)،
       # لاختبار النسخ ثم الاسترجاع الحقيقي في test:integration
@@ -85,8 +88,17 @@ jobs:
           restic version
 
       # أدوات PostgreSQL 16 في صورة ubuntu-latest؛ بلاها يفشل اختبار النسخ بدل أن يُتخطى صامتًا
-      - name: PostgreSQL client tools
-        run: pg_dump --version && pg_restore --version && psql --version
+      # أدوات العميل بإصدار الخادم نفسه (16، كما في deploy/compose.yml): عميل المشغّل الأحدث يكتب في النسخة
+      # إعدادات لا يعرفها خادم 16 (transaction_timeout) فيفشل pg_restore في اختبارات النسخ الاحتياطي.
+      - name: PostgreSQL client tools (same major as the server)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSLo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/16/bin/pg_dump --version
 
       - name: Apply migrations
         run: pnpm db:migrate && pnpm --filter @masar/db migrate:status
@@ -99,6 +111,52 @@ jobs:
       - name: Production build
         run: pnpm build
 
+  # وظيفة مستقلة بمهلتها: المتصفح وحده أطول من مهلة الوظيفة الأولى (القياس في رسالة الإيداع)
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: masar
+          POSTGRES_PASSWORD: masar
+          POSTGRES_DB: masar_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U masar -d masar_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      # قاعدة اختبار مؤقتة داخل CI فقط — ليست أسرارًا
+      DATABASE_URL: postgresql://masar:masar@127.0.0.1:5432/masar_test
+      SITE_URL: http://127.0.0.1:3100
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (lockfile must match)
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply migrations
+        run: pnpm db:migrate && pnpm --filter @masar/db migrate:status
+
+      - name: Production build
+        run: pnpm build
+
       - name: Install browser
         run: pnpm --filter @masar/web exec playwright install --with-deps chromium
 
@@ -106,6 +164,12 @@ jobs:
         run: pnpm db:seed:demo
         env:
           SEED_DEMO_DATA: "yes"
+          # قاعدة اختبار قد تبقى فيها عملاء من اختبارات التكامل، والبذرة ترفضهم بلا هذا الإقرار (EA-035)
+          SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION: "yes"
+
+      # docs/CSS_ORDER.md: لا يقرر ترتيب ملفات CSS من يغلب بين قاعدتين متساويتين
+      - name: CSS order guard (equal-specificity rules across chunks)
+        run: pnpm --filter @masar/web css:order
 
       - name: Browser tests (production build, accessibility, seven screen sizes)
         run: pnpm e2e

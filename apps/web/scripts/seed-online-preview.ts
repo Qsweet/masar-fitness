@@ -1,3 +1,4 @@
+import { isPreviewDatabase } from "../src/config/preview-db";
 import { randomBytes } from "node:crypto";
 import { createDb, hashPassword } from "@masar/db";
 import { demoProgram } from "../src/features/online/demo-program";
@@ -5,12 +6,9 @@ import { onlineBrand } from "../src/i18n/dictionaries/online-brand-ar";
 
 const UNUSABLE_SECRET_BYTES = 32;
 const connection = process.env.DATABASE_URL;
-const ALLOWED_PREVIEW_DBS = new Set(["/masar_preview", "/masar_dev", "/masar"]);
-const ALLOWED_PREVIEW_HOSTS = new Set(["127.0.0.1", "db"]);
 if (
   !connection ||
-  !ALLOWED_PREVIEW_HOSTS.has(new URL(connection).hostname) ||
-  !ALLOWED_PREVIEW_DBS.has(new URL(connection).pathname) ||
+  !isPreviewDatabase(new URL(connection)) ||
   process.env.ONLINE_PREVIEW !== "yes" ||
   process.env.SITE_INDEXABLE === "true"
 ) {

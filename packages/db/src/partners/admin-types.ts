@@ -5,6 +5,7 @@ import type {
   OfferRedemptionMode,
   PartnerCategory,
 } from "@masar/domain";
+import type { PartnerPinState } from "./portal-access";
 
 export interface AdminPartnerOfferRow {
   readonly id: string;
@@ -37,7 +38,7 @@ export interface AdminPartnerRow {
   readonly cityEn: string;
   readonly websiteUrl: string | null;
   readonly commissionBps: number;
-  readonly hasPortalPin: boolean;
+  readonly pinState: PartnerPinState;
   readonly active: boolean;
   readonly offers: readonly AdminPartnerOfferRow[];
 }

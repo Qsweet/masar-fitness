@@ -1,14 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { VerifiedPayment } from "@masar/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { settleInTransaction } from "./commerce/mark-order-paid";
 import { createDb, createOrder, expireDueOrders, markOrderPaid, type Db } from "./index";
-import {
-  createDigitalProgram,
-  createPlan,
-  createTestClub,
-  type TestProduct,
-} from "./test-support/commerce-fixtures";
+import { createPlan, createTestClub, type TestProduct } from "./test-support/commerce-fixtures";
 import { failure, orderInput, testDatabaseUrl, unwrap } from "./test-support/commerce-orders";
+import { createApprovedDigitalProgram } from "./test-support/digital-fixtures";
 import { resetCommerceTables } from "./test-support/reset-database";
 
 const PLAN_PRICE = 90_000;
@@ -86,15 +83,24 @@ describe("markOrderPaid: التفعيل", () => {
     const replay = unwrap(await pay(orderId, verified, new Date(PAID_AT.getTime() + MINUTE_MS)));
     expect(replay).toEqual({ ...paid, replayed: true });
     expect(await db.membership.count()).toBe(1);
+    // صف إيصال واحد مع التسوية، والتكرار لا يضيف ولا يعيد الأول (ENG-040)
+    expect(await db.orderReceipt.findMany({ select: { orderId: true, state: true } })).toEqual([
+      { orderId, state: "pending" },
+    ]);
   });
 
-  it("الطلب الرقمي يبقى paid بلا اشتراك", async () => {
-    const program = await createDigitalProgram(db, clubId, { priceMinor: PLAN_PRICE });
-    const orderId = await newOrder(program.slug);
-    const paid = unwrap(await pay(orderId));
-    expect(paid).toMatchObject({ status: "paid", membershipId: null });
+  it("الطلب الرقمي يُسلَّم بمنح الوصول بلا اشتراك نادٍ، مرة واحدة", async () => {
+    const { program, checkout } = await createApprovedDigitalProgram(db, clubId, PLAN_PRICE);
+    const input = orderInput(program.slug, PLAN_PRICE, { digital: checkout });
+    const orderId = unwrap(await createOrder(db, input)).orderId;
+    const verified = payment();
+    const paid = unwrap(await pay(orderId, verified));
+    expect(paid).toMatchObject({ status: "fulfilled", membershipId: null, replayed: false });
     expect(await db.membership.count()).toBe(0);
-    expect(await auditActions(orderId)).toEqual(["order_created", "payment_verified"]);
+    const enrollment = await db.digitalEnrollment.findUniqueOrThrow({ where: { orderId } });
+    expect(enrollment.grantedAt).toEqual(PAID_AT);
+    expect(unwrap(await pay(orderId, verified))).toMatchObject({ replayed: true });
+    expect(await db.digitalDelivery.count({ where: { orderId } })).toBe(3);
   });
 
   it("on_first_visit يعطي اشتراكًا مجدولًا بلا تواريخ", async () => {
@@ -107,15 +113,15 @@ describe("markOrderPaid: التفعيل", () => {
     expect(membership).toMatchObject({ status: "scheduled", startsOn: null, endsOn: null });
   });
 
-  it("العميل ذو الاشتراك الحي يحصل على اشتراك مجدول لا متراكب", async () => {
-    unwrap(await pay(await newOrder()));
+  it("شراء ثانٍ يوم الشراء نفسه: يحل محل الأول بمدة الاثنين كاملة، ولا متراكب", async () => {
+    const first = unwrap(await pay(await newOrder()));
     const second = unwrap(await pay(await newOrder()));
-    const membership = await db.membership.findUniqueOrThrow({
-      where: { id: second.membershipId ?? "" },
-    });
-    expect(membership).toMatchObject({ status: "scheduled", startsOn: null });
-    const audit = await db.auditLog.findFirstOrThrow({ where: { entityId: membership.id } });
-    expect(audit.data).toMatchObject({ reason: "renewal_rule_undecided" });
+    const find = (id: string | null) =>
+      db.membership.findUniqueOrThrow({ where: { id: id ?? "" } });
+    const [closed, renewal] = [await find(first.membershipId), await find(second.membershipId)];
+    expect(closed).toMatchObject({ status: "expired", closedOn: renewal.startsOn });
+    expect(renewal).toMatchObject({ status: "active", startsOn: closed.startsOn });
+    expect(renewal.carriedDays).toBeGreaterThan(0);
   });
 
   it.each(["partially_refunded", "refunded"] as const)(
@@ -195,5 +201,59 @@ describe("markOrderPaid: الرفض يُكتب في التدقيق ويُعتم�
   it("طلب غير موجود: not_found", async () => {
     const missing = failure(await pay(randomUUID()));
     expect(missing).toMatchObject({ code: "not_found", reason: "order.not_found" });
+  });
+});
+
+/** صف الإيصال والتسوية معاملة واحدة (القرار 148): لا طلب مدفوع بلا صف، ولا صف لطلب لم يُدفع. */
+describe("markOrderPaid: ذرّية صف الإيصال", () => {
+  /** يجعل كل إدراج في الجدول يفشل ما دام الاختبار يعمل. */
+  async function withFailingInsert(table: string, body: () => Promise<void>): Promise<void> {
+    await db.$executeRawUnsafe(
+      `CREATE FUNCTION test_insert_fails() RETURNS trigger LANGUAGE plpgsql AS
+       $$ BEGIN RAISE EXCEPTION 'test insert failure'; END $$`,
+    );
+    try {
+      await db.$executeRawUnsafe(
+        `CREATE TRIGGER test_insert_fails BEFORE INSERT ON ${table}
+         FOR EACH ROW EXECUTE FUNCTION test_insert_fails()`,
+      );
+      await body();
+    } finally {
+      await db.$executeRawUnsafe(`DROP FUNCTION test_insert_fails() CASCADE`);
+    }
+  }
+
+  async function expectUnpaid(orderId: string): Promise<void> {
+    const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+    expect(order).toMatchObject({ status: "pending_payment", paidAt: null });
+    expect(await db.orderReceipt.count({ where: { orderId } })).toBe(0);
+    expect(await db.membership.count({ where: { orderId } })).toBe(0);
+  }
+
+  it.each([
+    ["إدراج صف الإيصال", "order_receipts"],
+    ["خطوة بعده (الاشتراك)", "memberships"],
+  ])("فشل %s يتراجع عن الطلب والصف معًا، والإعادة تسوّي مرة واحدة", async (_step, table) => {
+    const orderId = await newOrder();
+    const verified = payment();
+    await withFailingInsert(table, async () => {
+      await expect(pay(orderId, verified)).rejects.toThrow("test insert failure");
+      await expectUnpaid(orderId);
+    });
+    expect(unwrap(await pay(orderId, verified))).toMatchObject({ replayed: false });
+    expect(await db.orderReceipt.count({ where: { orderId } })).toBe(1);
+  });
+
+  it("الصف موجود قبل الاعتماد في معاملة المستدعي نفسها، ويتراجع معها", async () => {
+    const orderId = await newOrder();
+    const rollback = new Error("rollback");
+    const settle = db.$transaction(async (tx) => {
+      const input = { orderId, payment: payment(), actor: "provider", now: PAID_AT } as const;
+      unwrap(await settleInTransaction(tx, input));
+      expect(await tx.orderReceipt.count({ where: { orderId } })).toBe(1);
+      throw rollback;
+    });
+    await expect(settle).rejects.toBe(rollback);
+    await expectUnpaid(orderId);
   });
 });

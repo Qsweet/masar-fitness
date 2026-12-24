@@ -14,6 +14,7 @@ export interface PlaceOrderInput {
   readonly addonSlugs: readonly string[];
   readonly couponCode: CouponCode | null;
   readonly buyer: Buyer;
+  readonly customerEmail: string;
   readonly locale: RequestLocale;
   readonly idempotencyKey: string;
   readonly quotedTotalMinor: number;
@@ -35,6 +36,7 @@ export function placeOrder(input: PlaceOrderInput): Promise<Result<CreatedOrder,
       addonSlugs: input.addonSlugs,
       couponCode: input.couponCode,
       buyer: input.buyer,
+      customerEmail: input.customerEmail,
       locale: input.locale,
       idempotencyKey: input.idempotencyKey,
       publicToken: newPublicToken(),

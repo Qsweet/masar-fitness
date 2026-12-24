@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { ADMIN_PATH } from "@/config/admin";
 import { AI_CRAWLERS } from "@/config/crawlers";
 import { getEnv } from "@/server/env";
+import { clubOrigin, isYallaRequest, yallaOrigin } from "@/server/public-origin";
 
 // الأصل والفهرسة من الإعداد عند الطلب: البناء نفسه يُنشر على أكثر من نطاق
 export const dynamic = "force-dynamic";
@@ -14,19 +15,22 @@ export const dynamic = "force-dynamic";
  *   نفسها (بحثًا وجلبًا بطلب مستخدم وتدريبًا، وفاحص إعلانات ChatGPT). الواجهات لا تُزحف، ولوحة التحكم
  *   ممنوعة حين تكون مفتوحة؛ وهي مغلقة لا تُذكر (سطر المنع نفسه كان سيعلن وجودها).
  *
+ * لكل مضيف خريطته (القرار 144)، ومضيف يلا ستارت لا يذكر اللوحة لأنها ليست عليه.
+ *
  * المجموعة المسمّاة تحل محل `*` لزاحفها (لا تُدمج معها)، فتحمل قواعد المنع نفسها كاملة.
  */
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
   const env = getEnv();
   if (!env.SITE_INDEXABLE) {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
-  const disallow = env.ADMIN_SECRET_KEY === null ? ["/api/"] : ["/api/", ADMIN_PATH];
+  const yalla = await isYallaRequest();
+  const disallow = env.ADMIN_SECRET_KEY === null || yalla ? ["/api/"] : ["/api/", ADMIN_PATH];
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow },
       { userAgent: [...AI_CRAWLERS], allow: "/", disallow },
     ],
-    sitemap: `${env.SITE_URL}/sitemap.xml`,
+    sitemap: `${yalla ? yallaOrigin() : clubOrigin()}/sitemap.xml`,
   };
 }

@@ -4,8 +4,10 @@ import { handlePaymentNotification, type ProviderNotification } from "@masar/pay
 import { after } from "next/server";
 import { WEBHOOK_MAX_BODY_BYTES } from "@/config/payments";
 import { logCheckoutFailure } from "../checkout/failure";
+import { clientIp } from "../http/client-ip";
 import { dispatchOrderReceiptIfNeeded } from "../messaging/order-receipt";
 import { handleBnplWebhook } from "./bnpl-runtime";
+import { readLimitedText } from "./read-limited-text";
 import { getPayments, type PaymentRuntime } from "./runtime";
 import { allowWebhookFromIp } from "./throttle";
 import { settleWalletTopupFromProvider } from "./wallet-topup-settlement";
@@ -17,44 +19,8 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_TOO_LARGE = 413;
 const HTTP_TOO_MANY = 429;
 
-function webhookIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (forwarded !== undefined && forwarded !== "") {
-    return forwarded;
-  }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  return realIp !== undefined && realIp !== "" ? realIp : "unknown";
-}
-
 function reply(status: number, body: Readonly<Record<string, unknown>> = {}): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
-
-/** يقرأ الجسم الخام حتى الحد. يرجع null إن تجاوزه (بالترويسة أو أثناء القراءة). */
-export async function readLimitedText(request: Request, maxBytes: number): Promise<string | null> {
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > maxBytes) {
-    return null;
-  }
-  if (request.body === null) {
-    return "";
-  }
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder();
-  let received = 0;
-  let text = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      return text + decoder.decode();
-    }
-    received += value.byteLength;
-    if (received > maxBytes) {
-      await reader.cancel();
-      return null;
-    }
-    text += decoder.decode(value, { stream: true });
-  }
 }
 
 type PaymentUpdate = Extract<ProviderNotification, { kind: "payment_update" }>;
@@ -160,7 +126,7 @@ export async function handleWebhook(request: Request, providerId: string): Promi
   if (payments?.deps.provider.id !== providerId) {
     return reply(HTTP_NOT_FOUND);
   }
-  if (!allowWebhookFromIp(webhookIp(request))) {
+  if (!allowWebhookFromIp(clientIp(request.headers.get("x-forwarded-for")))) {
     return reply(HTTP_TOO_MANY);
   }
   const body = await readLimitedText(request, WEBHOOK_MAX_BODY_BYTES);

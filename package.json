@@ -25,6 +25,9 @@
     "admin:reset-owner-mfa": "pnpm --filter @masar/db admin:reset-owner-mfa",
     "admin:reset-owner-password": "pnpm --filter @masar/db admin:reset-owner-password",
     "slider:launch-kit": "pnpm --filter @masar/web slider:launch-kit",
+    "online:legacy-freezes": "pnpm --filter @masar/web online:legacy-freezes",
+    "memberships:activate-scheduled": "pnpm --filter @masar/db memberships:activate-scheduled",
+    "memberships:scheduled": "pnpm --filter @masar/db memberships:scheduled",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test"
   },
   "devDependencies": {

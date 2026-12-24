@@ -3,7 +3,10 @@ import type { FormExerciseSpec, FormScanExerciseId, FormScanPhase } from "./form
 const TORSO_CUE_MARGIN = 6;
 const SYMMETRY_CUE_MARGIN = 3;
 
-export function missingBodyCue(exerciseId: FormScanExerciseId): { cueAr: string; voiceCueAr: string } {
+export function missingBodyCue(exerciseId: FormScanExerciseId): {
+  cueAr: string;
+  voiceCueAr: string;
+} {
   if (exerciseId === "pushup" || exerciseId === "overhead_press") {
     return {
       cueAr: "ما أشوف ذراعيك وجسمك كامل — ارجع شوي ورا عشان أتابعك زين",
@@ -25,7 +28,8 @@ export function buildLiveCue(
   if (torsoLeanDeg > ex.maxTorsoLeanDeg + TORSO_CUE_MARGIN) {
     return ex.id === "pushup" ? "شدّ بطنك وظهرك — لا ينزل الحوض" : "ارفع صدرك قدّام — ظهرك مال شوي";
   }
-  if (symmetryTiltDeg > ex.maxSymmetryTiltDeg + SYMMETRY_CUE_MARGIN) return "وازن كتفيك ووركك سوا — ممتاز";
+  if (symmetryTiltDeg > ex.maxSymmetryTiltDeg + SYMMETRY_CUE_MARGIN)
+    return "وازن كتفيك ووركك سوا — ممتاز";
   if (phase === "descending") return "انزل على مهلك بتحكّم — واحد.. ثنين.. ثلاثة";
   if (phase === "bottom") return "أيوه كذا! ادفع فوق بقوّة!";
   if (phase === "ascending") return "اطلع بثبات — يا سلام عليك!";
@@ -41,8 +45,11 @@ export function buildCoachStatusLabels(
   phase: FormScanPhase,
 ) {
   const inverted = ex.invertedDirection === true;
-  const goodDepth = inverted ? primaryAngleDeg >= ex.idealDepthDeg : primaryAngleDeg <= ex.idealDepthDeg;
-  const depthStatusAr = phase === "ready" ? "بانتظار النزول" : goodDepth ? "عمق ممتاز ✓" : "انزل شوي أكثر";
+  const goodDepth = inverted
+    ? primaryAngleDeg >= ex.idealDepthDeg
+    : primaryAngleDeg <= ex.idealDepthDeg;
+  const depthStatusAr =
+    phase === "ready" ? "بانتظار النزول" : goodDepth ? "عمق ممتاز ✓" : "انزل شوي أكثر";
   const postureStatusAr =
     torsoLeanDeg > ex.maxTorsoLeanDeg + TORSO_CUE_MARGIN
       ? "ارفع صدرك شوي"

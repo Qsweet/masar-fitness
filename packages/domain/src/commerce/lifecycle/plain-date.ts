@@ -92,6 +92,19 @@ export function addDays(date: PlainDate, days: number): PlainDate {
   return plainDate(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, shifted.getUTCDate());
 }
 
+const MS_PER_DAY = 86_400_000;
+
+function epochDay(date: PlainDate): number {
+  const midnight = new Date(0);
+  midnight.setUTCFullYear(date.year, date.month - 1, date.day);
+  return midnight.getTime() / MS_PER_DAY;
+}
+
+/** عدد الأيام التقويمية من `from` إلى `to` (سالب إن كان `to` أقدم). */
+export function daysBetween(from: PlainDate, to: PlainDate): number {
+  return epochDay(to) - epochDay(from);
+}
+
 /** سالب إن كان `a` قبل `b`، وصفر عند التساوي، وموجب إن كان بعده. */
 export function comparePlainDates(a: PlainDate, b: PlainDate): number {
   return a.year - b.year || a.month - b.month || a.day - b.day;

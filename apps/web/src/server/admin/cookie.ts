@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE_LOCAL, ADMIN_COOKIE_SECURE } from "@/config/admin";
 import { getEnv } from "../env";
+import { assertClubHost, onClubHost } from "../public-origin";
 
 export interface AdminCookie {
   readonly name: string;
@@ -27,12 +28,14 @@ export function adminCookie(siteUrl: string): AdminCookie {
 }
 
 export async function readSessionToken(): Promise<string | null> {
+  if (!(await onClubHost())) return null;
   const { name } = adminCookie(getEnv().SITE_URL);
   return (await cookies()).get(name)?.value ?? null;
 }
 
 /** يكتب رمز الجلسة. ينتهي الكوكي مع الحد المطلق للجلسة، والخادم هو الحكم في الخمول والإلغاء. */
 export async function writeSessionCookie(token: string, expiresAt: Date): Promise<void> {
+  await assertClubHost();
   const { name, options } = adminCookie(getEnv().SITE_URL);
   (await cookies()).set(name, token, { ...options, expires: expiresAt });
 }

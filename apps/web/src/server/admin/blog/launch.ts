@@ -6,7 +6,7 @@ import { scheduleIndexNow } from "../../indexnow/notify";
 import { loadAdminArticle, type AdminArticle } from "./article-view";
 import { contentProblems } from "./publish-check";
 
-/** دفعة الإطلاق (القرار 152): المقالات المستوردة التي يجوز للمالك نشرها أول مرة بلا مراجعة، الأقدم أولًا. */
+/** دفعة الإطلاق (القرار 153): المقالات المستوردة التي يجوز للمالك نشرها أول مرة بلا مراجعة، الأقدم أولًا. */
 export async function launchCandidates(clubId: string): Promise<AdminArticle[]> {
   const rows = await listAdminArticles(getDb(), clubId, null);
   const waiting = rows.filter((row) => row.origin === "import" && !row.live);

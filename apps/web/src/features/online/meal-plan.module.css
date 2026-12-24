@@ -27,8 +27,8 @@
   justify-content: space-between;
   gap: 0.55rem;
   color: var(--mo-accent-text);
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .clock {
@@ -37,8 +37,8 @@
   border: 1px solid rgb(var(--mo-accent-rgb, 245 197 24) / 38%);
   background: var(--mo-lift);
   color: var(--mo-accent-text);
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
 }
 
@@ -46,7 +46,7 @@
   margin: 0;
   color: var(--mo-text);
   font-size: clamp(1.1rem, 2.5vw, 1.32rem);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
   letter-spacing: 0;
 }
@@ -66,7 +66,7 @@
   border: 1px solid rgb(255 255 255 / 9%);
   background: var(--mo-surface);
   color: var(--mo-muted);
-  font-size: 0.8rem;
+  font-size: var(--text-small);
 }
 
 .choiceReasons {
@@ -75,7 +75,7 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--mo-muted);
-  font-size: 0.8rem;
+  font-size: var(--text-small);
 }
 
 .choiceReasons > span {
@@ -89,13 +89,13 @@
   border-color: rgb(var(--mo-accent-rgb, 245 197 24) / 40%);
   background: var(--mo-lift);
   color: var(--mo-accent-text);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
 }
 
 .choiceReasons b {
   color: var(--mo-accent-text);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
 }
 
 .alternatives {
@@ -108,8 +108,8 @@
   padding-block: 0.48rem;
   cursor: pointer;
   color: var(--mo-muted);
-  font-size: 0.84rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .alternatives ul {
@@ -139,11 +139,11 @@
 
 .alternatives li small {
   color: var(--mo-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-small);
 }
 
 .alternatives li span {
   color: var(--mo-accent-text);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }

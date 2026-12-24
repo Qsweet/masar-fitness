@@ -2,25 +2,18 @@ import "server-only";
 import {
   ADMIN_THROTTLE_WINDOW_MS,
   MAX_ADMIN_THROTTLE_KEYS,
-  MAX_CURRENT_PASSWORD_CHECKS_PER_STAFF,
-  MAX_LOGIN_ATTEMPTS_PER_EMAIL,
-  MAX_LOGIN_ATTEMPTS_PER_IP,
   MAX_MANUAL_SETTLE_ATTEMPTS_PER_STAFF,
-  MAX_MFA_ATTEMPTS_PER_IP,
-  MAX_MFA_ATTEMPTS_PER_STAFF,
   MAX_PHONE_LOOKUPS_PER_STAFF,
   MAX_PHONE_REVEALS_PER_STAFF,
   MAX_TRACKING_TESTS_PER_STAFF,
 } from "@/config/admin";
+import { STAFF_LIMITS } from "@/config/auth-limits";
 import { MAX_UPLOADS_PER_STAFF } from "@/config/media-library";
+import { addressSubject } from "../http/client-ip";
 import { createRateLimiter, type RateLimiter } from "../rate-limit/fixed-window";
+import { consumeLimits } from "../rate-limit/shared";
 
 interface AdminLimiters {
-  readonly loginByIp: RateLimiter;
-  readonly loginByEmail: RateLimiter;
-  readonly mfaByIp: RateLimiter;
-  readonly mfaByStaff: RateLimiter;
-  readonly passwordByStaff: RateLimiter;
   readonly phoneLookupByStaff: RateLimiter;
   readonly phoneRevealByStaff: RateLimiter;
   readonly manualSettleByStaff: RateLimiter;
@@ -41,11 +34,6 @@ const globalForThrottle = globalThis as typeof globalThis & {
 
 function limiters(): AdminLimiters {
   globalForThrottle.masarAdminLimiters ??= {
-    loginByIp: limiter(MAX_LOGIN_ATTEMPTS_PER_IP),
-    loginByEmail: limiter(MAX_LOGIN_ATTEMPTS_PER_EMAIL),
-    mfaByIp: limiter(MAX_MFA_ATTEMPTS_PER_IP),
-    mfaByStaff: limiter(MAX_MFA_ATTEMPTS_PER_STAFF),
-    passwordByStaff: limiter(MAX_CURRENT_PASSWORD_CHECKS_PER_STAFF),
     phoneLookupByStaff: limiter(MAX_PHONE_LOOKUPS_PER_STAFF),
     phoneRevealByStaff: limiter(MAX_PHONE_REVEALS_PER_STAFF),
     manualSettleByStaff: limiter(MAX_MANUAL_SETTLE_ATTEMPTS_PER_STAFF),
@@ -56,27 +44,33 @@ function limiters(): AdminLimiters {
 }
 
 /**
- * محاولة دخول: تُعدّ على العنوان وعلى البريد المكتوب (موحَّدًا) معًا، صحيحة أو لا. الحدّان في ذاكرة
- * العملية يبطئان السكربت؛ قفل الحساب في القاعدة هو ما يصمد لإعادة التشغيل.
+ * محاولة دخول: تُعدّ على العنوان وعلى البريد المكتوب (موحَّدًا) معًا، صحيحة أو لا. العدّ في القاعدة
+ * (EA-008): يصمد لإعادة التشغيل، وتعطّله يرفض المحاولة. قفل الحساب طبقة مستقلة فوقه.
  */
-export function allowLoginAttempt(ip: string, email: string): boolean {
-  const now = Date.now();
-  // العنوان أولًا: عنوان تجاوز حدّه لا يستهلك من نافذة البريد (ولا يملأ المحدِّد بمفاتيح بريد)
-  return limiters().loginByIp.consume(ip, now) && limiters().loginByEmail.consume(email, now);
+export async function allowLoginAttempt(ip: string, email: string): Promise<boolean> {
+  // العنوان أولًا: عنوان تجاوز حدّه لا يستهلك من نافذة البريد
+  const outcome = await consumeLimits([
+    { rule: STAFF_LIMITS.loginIp, subject: addressSubject(ip) },
+    { rule: STAFF_LIMITS.loginEmail, subject: email },
+  ]);
+  return outcome.allowed;
 }
 
 /** محاولة رمز خطوة ثانية أو رمز استرجاع: حد مستقل عن حد الدخول، على العنوان وعلى الحساب. */
-export function allowMfaAttempt(ip: string, staffId: string): boolean {
-  const now = Date.now();
-  return limiters().mfaByIp.consume(ip, now) && limiters().mfaByStaff.consume(staffId, now);
+export async function allowMfaAttempt(ip: string, staffId: string): Promise<boolean> {
+  const outcome = await consumeLimits([
+    { rule: STAFF_LIMITS.mfaIp, subject: addressSubject(ip) },
+    { rule: STAFF_LIMITS.mfaStaff, subject: staffId },
+  ]);
+  return outcome.allowed;
 }
 
 /**
- * فحص كلمة المرور الحالية في «حسابي»: حد لكل حساب، فجلسة مسروقة لا تخمّن الكلمة بلا حد. في الذاكرة
- * فقط ولا يدخل قفل الحساب: صاحب جلسة مسروقة لا يُعطى وسيلة لقفل صاحبها خارج اللوحة.
+ * فحص كلمة المرور الحالية في «حسابي»: حد لكل حساب، فجلسة مسروقة لا تخمّن الكلمة بلا حد. لا يدخل قفل
+ * الحساب: صاحب جلسة مسروقة لا يُعطى وسيلة لقفل صاحبها خارج اللوحة.
  */
-export function allowCurrentPasswordCheck(staffId: string): boolean {
-  return limiters().passwordByStaff.consume(staffId, Date.now());
+export async function allowCurrentPasswordCheck(staffId: string): Promise<boolean> {
+  return (await consumeLimits([{ rule: STAFF_LIMITS.currentPassword, subject: staffId }])).allowed;
 }
 
 /**

@@ -4,6 +4,7 @@ import { ADMIN_ROUTES } from "@/config/admin";
 import { resetYallaCmsAction, saveYallaCmsAction } from "@/server/admin/actions/online-cms";
 import { requireStaff } from "@/server/admin/guard";
 import { readYallaCms } from "@/server/online/cms";
+import { yallaHomeUrl } from "@/server/public-origin";
 import {
   HeroCmsSection,
   PricingAndFaqCmsSection,
@@ -16,13 +17,25 @@ export const metadata: Metadata = { title: "محرر محتوى يلا ستار�
 
 function NoticeBanner({ notice }: { readonly notice: string | undefined }) {
   if (notice === "saved") {
-    return <p className={styles.noticeOk} role="status">✓ تم حفظ ونشر التغييرات فوراً على صفحة يلا ستارت والـ SEO/GEO.</p>;
+    return (
+      <p className={styles.noticeOk} role="status">
+        ✓ تم حفظ ونشر التغييرات فوراً على صفحة يلا ستارت والـ SEO/GEO.
+      </p>
+    );
   }
   if (notice === "reset") {
-    return <p className={styles.noticeOk} role="status">✓ تمت استعادة النصوص والصور الافتراضية لـ يلا ستارت.</p>;
+    return (
+      <p className={styles.noticeOk} role="status">
+        ✓ تمت استعادة النصوص والصور الافتراضية لـ يلا ستارت.
+      </p>
+    );
   }
   if (notice === "invalid") {
-    return <p className={styles.noticeErr} role="alert">تعذّر الحفظ — تأكد من صحة الحقول وأن مسارات الصور تبدأ بـ / أو https://</p>;
+    return (
+      <p className={styles.noticeErr} role="alert">
+        تعذّر الحفظ — تأكد من صحة الحقول وأن مسارات الصور تبدأ بـ / أو https://
+      </p>
+    );
   }
   return null;
 }
@@ -32,7 +45,7 @@ export default async function AdminOnlineCmsPage({
 }: {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }) {
-  await requireStaff("content.write");
+  await requireStaff("content.publish");
   const [cms, search] = await Promise.all([readYallaCms(), searchParams]);
   const notice = typeof search.notice === "string" ? search.notice : undefined;
 
@@ -42,7 +55,7 @@ export default async function AdminOnlineCmsPage({
         title="محرر محتوى يلا ستارت (Full Dynamic CMS)"
         description="عدّل كافة نصوص، صور، مزايا الباقات، الأسئلة الشائعة، وإعدادات SEO/GEO لصفحة yallastart.co لحظياً بدون أي كود."
       >
-        <ButtonLink href="/online" variant="secondary">
+        <ButtonLink href={yallaHomeUrl()} variant="secondary">
           معاينة الصفحة المباشرة ↗
         </ButtonLink>
         <ButtonLink href={ADMIN_ROUTES.online} variant="secondary">

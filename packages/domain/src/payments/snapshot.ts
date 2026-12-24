@@ -1,4 +1,5 @@
 import type { AttemptStatus } from "./attempt-state";
+import type { IncidentKind } from "./incident";
 
 /** بيئة المزوّد التي أُنشئت فيها المحاولة. لا تختلط التجربة بالحي. */
 export const PROVIDER_MODES = ["test", "live"] as const;
@@ -33,6 +34,11 @@ export interface ProviderPaymentSnapshot {
   readonly method: string | null;
   /** المزوّد طبّق خصمًا من عنده فنقص المبلغ المحصَّل. */
   readonly couponApplied: boolean;
+  /**
+   * شذوذ رصده المحوّل في دفعة غير مسوّاة ولا يُحسم آليًّا (تحصيل مرفوض أو جزئي، مبلغ مفوَّض مخالف):
+   * تُفتح به حادثة للإدارة، ولا يُفعَّل به شيء. لا تضعه إلا محوّلات التقسيط.
+   */
+  readonly review?: { readonly kind: IncidentKind; readonly reason: string };
 }
 
 /** جلسة قُرئت من المزوّد ومعها كل دفعاتها. لا شيء فيها من جسم إشعار أو رابط عودة. */

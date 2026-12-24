@@ -1,5 +1,5 @@
 /**
- * أقفال إدارة الكتالوج. الترتيب الثابت في كل كتابة: صف المنتج `FOR UPDATE` أولًا ثم نسخته السارية
+ * أقفال إدارة الكتالوج. الترتيب الثابت في كل كتابة: صف المنتج `FOR NO KEY UPDATE` أولًا ثم نسخته السارية
  * (ADMIN_A2_SALES §4.2). `createOrder` يأخذ `FOR SHARE` على النسخ، فتغيير نسخة ينتظر الطلب أو يسبقه.
  */
 import type { ProductKind, ProductStatus } from "../generated/prisma/client";
@@ -21,7 +21,12 @@ export interface LockedProduct {
   readonly updated_at: Date;
 }
 
-/** يقفل المنتج داخل نادي الموظف؛ معرّف من نادٍ آخر لا يُقفل ولا يُرى. */
+/**
+ * يقفل المنتج داخل نادي الموظف؛ معرّف من نادٍ آخر لا يُقفل ولا يُرى.
+ * `NO KEY` مقصود: الطلب يمسك النسخة `FOR SHARE` ثم يدرج `order_items`، ومفتاحه الأجنبي يأخذ
+ * `FOR KEY SHARE` على المنتج؛ `FOR UPDATE` يمنعه فيتعانقان (40P01). يبقى القفل يسلسل كتّاب اللوحة.
+ * لا يُستعمل لحذف المنتج ولا لتغيير `id` أو `kind` أو `slug`: تلك تحتاج `FOR UPDATE` (لا مسار لها اليوم).
+ */
 export async function lockProductInClub(
   tx: Tx,
   productId: string,
@@ -30,7 +35,7 @@ export async function lockProductInClub(
   const rows = await tx.$queryRaw<LockedProduct[]>`
     SELECT id::text AS id, club_id::text AS club_id, kind, slug, status, name_ar, name_en,
       summary_ar, summary_en, tier_ar, tier_en, sort_order, updated_at
-    FROM products WHERE id = ${productId}::uuid AND club_id = ${clubId}::uuid FOR UPDATE`;
+    FROM products WHERE id = ${productId}::uuid AND club_id = ${clubId}::uuid FOR NO KEY UPDATE`;
   return rows[0];
 }
 

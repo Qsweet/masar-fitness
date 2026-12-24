@@ -2,10 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { trainingNeedsReview } from "@/features/online/model";
 import { getDb } from "../db";
-import { requireEnrollment } from "./auth";
-import { readPortal } from "./portal";
+import { readTrainingPortal, requireTrainingPortal } from "./training-guard";
 import { riyadhDay } from "./twin";
 import { protect } from "./vault";
 
@@ -30,10 +28,10 @@ function parseBoundedNumber(
 }
 
 /**
- * يحفظ التقييم الصباحي للجاهزية والنوم مشفّرًا بـ AES-256-GCM بعد تحقق الجلسة والموافقة الصريحة.
+ * يحفظ التقييم الصباحي للجاهزية والنوم مشفّرًا بـ AES-256-GCM. مدخل لتوصية التمرين، فتحكمه بوابة السلامة.
  */
 export async function recordReadinessAction(form: FormData): Promise<void> {
-  const enrollment = await requireEnrollment();
+  const { enrollment } = await requireTrainingPortal();
   const sleepHours = parseBoundedNumber(form.get("sleepHours"), MIN_SLEEP, MAX_SLEEP);
   const soreness = parseBoundedNumber(form.get("soreness"), MIN_SCALE, MAX_SCALE);
   const energy = parseBoundedNumber(form.get("energy"), MIN_SCALE, MAX_SCALE);
@@ -80,16 +78,22 @@ export interface InstantSetResult {
 export async function logWorkoutSetInstantAction(
   input: InstantSetInput,
 ): Promise<InstantSetResult> {
-  const { enrollment, active, answers } = await readPortal();
-  if (!active || trainingNeedsReview(answers) || input.activityKey !== active.key) {
-    return { ok: false, set: null };
-  }
+  const portal = await readTrainingPortal();
+  if (!portal?.active) return { ok: false, set: null };
+  const { enrollment, active } = portal;
+  if (input.activityKey !== active.key) return { ok: false, set: null };
   const blockIndex = parseBoundedNumber(String(input.blockIndex), 0, MAX_SETS);
   const setNumber = parseBoundedNumber(String(input.setNumber), 1, MAX_SETS);
   const reps = parseBoundedNumber(String(input.reps), 1, MAX_REPS);
   const weightKg = parseBoundedNumber(String(input.weightKg), 0, MAX_WEIGHT_TENTHS / TENTHS_PER_KG);
   const rpe = parseBoundedNumber(String(input.rpe), 1, MAX_RPE);
-  if (blockIndex === null || setNumber === null || reps === null || weightKg === null || rpe === null) {
+  if (
+    blockIndex === null ||
+    setNumber === null ||
+    reps === null ||
+    weightKg === null ||
+    rpe === null
+  ) {
     return { ok: false, set: null };
   }
   const bIdx = Math.round(blockIndex);
@@ -119,17 +123,18 @@ export async function logWorkoutSetInstantAction(
   });
   revalidatePath("/online/workout");
   revalidatePath("/online/today");
-  return { ok: true, set: { blockIndex: bIdx, setNumber: sNum, reps: rVal, weightTenths: wTenths, rpe: rpeVal } };
+  return {
+    ok: true,
+    set: { blockIndex: bIdx, setNumber: sNum, reps: rVal, weightTenths: wTenths, rpe: rpeVal },
+  };
 }
 
 /**
  * يسجّل جولة تمرين فعلية (التكرارات والوزن بأعشار الكيلو ومستوى الجهد RPE) بعد فحص بوابة السلامة.
  */
 export async function logWorkoutSetAction(form: FormData): Promise<void> {
-  const { enrollment, active, answers } = await readPortal();
-  if (!active || trainingNeedsReview(answers)) {
-    redirect("/online/today");
-  }
+  const { enrollment, active } = await requireTrainingPortal();
+  if (!active) redirect("/online/today");
   const key = form.get("activityKey");
   const blockIndex = parseBoundedNumber(form.get("blockIndex"), 0, MAX_SETS);
   const setNumber = parseBoundedNumber(form.get("setNumber"), 1, MAX_SETS);

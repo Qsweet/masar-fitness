@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { resolveConciergeAnswer } from "./smart-concierge";
+import { resolveConciergeAnswer as resolve, type ConciergeRequest } from "./smart-concierge";
+
+const cleared = { trainingCleared: true, foodCleared: true };
+function resolveConciergeAnswer(req: Partial<ConciergeRequest> & { readonly question: string }) {
+  return resolve({ ...cleared, ...req });
+}
 
 describe("Zero-Token Smart Concierge engine", () => {
   it("matches pain, meal swaps, and camera privacy instantaneously", () => {
@@ -29,5 +34,23 @@ describe("Zero-Token Smart Concierge engine", () => {
   it("returns matched=false for unrelated custom queries so human coach handles it", () => {
     const res = resolveConciergeAnswer({ question: "هل يوجد فرع جديد في أبها؟" });
     expect(res.matched).toBe(false);
+  });
+
+  it("EA-024: لا يسمّي طعامًا عند حساسية أو عدم تحمّل", () => {
+    const res = resolveConciergeAnswer({
+      question: "أحتاج بديل لوجبة الغداء والبروتين",
+      foodCleared: false,
+    });
+    expect(res).toEqual({ matched: false, withheld: "food" });
+  });
+
+  it.each([
+    "أشعر بألم في الركبة",
+    "أحتاج جهاز بديل في البيت",
+    "أنا حامل",
+    "أفضل توقيت في رمضان والسفر",
+  ])("لا يصف تمرينًا لمن لم يجتز بوابة السلامة: %s", (question) => {
+    const res = resolveConciergeAnswer({ question, trainingCleared: false });
+    expect(res).toEqual({ matched: false, withheld: "training" });
   });
 });

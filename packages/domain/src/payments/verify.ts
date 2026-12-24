@@ -199,6 +199,26 @@ function decideUnpaid(
   return { action: "update", event: "expire", failureReason: null, incidents: [] };
 }
 
+/** دفعة وسمها المحوّل للمراجعة: حادثة، والحالة تتقدم كما لو لم توسم (المغلقة بلا مال تُنهى). */
+function decideFlagged(
+  attempt: AttemptFacts,
+  snapshot: ProviderSessionSnapshot,
+  context: VerificationContext,
+): VerificationDecision | null {
+  const flagged = snapshot.payments.find((payment) => payment.review !== undefined);
+  if (flagged?.review === undefined) {
+    return null;
+  }
+  const { kind, reason } = flagged.review;
+  const note: IncidentNote = { kind, data: { ...paymentData(flagged), reason } };
+  const base = isLiveAttempt(attempt.status, attempt.settled)
+    ? decideUnpaid(attempt, snapshot, context)
+    : null;
+  return base?.action === "update"
+    ? { ...base, incidents: [...base.incidents, note] }
+    : { action: "update", event: null, failureReason: null, incidents: [note] };
+}
+
 /**
  * يقرر مصير المحاولة من لقطة المزوّد. الترتيب: المراجع أولًا (جلسة، محاولة، بيئة، دفعات الجلسة)،
  * ثم المحاولة المسوّاة، ثم الدفعة المدفوعة (ولو كانت المحاولة نهائية: المال الذي وصل لا يُهمل،
@@ -224,6 +244,10 @@ export function decideVerification(
   const chosen = paid.find((payment) => payment.paymentId === attempt.providerPaymentId) ?? paid[0];
   if (chosen !== undefined) {
     return settle(attempt, snapshot, paid, chosen);
+  }
+  const flagged = decideFlagged(attempt, snapshot, context);
+  if (flagged !== null) {
+    return flagged;
   }
   if (!isLiveAttempt(attempt.status, attempt.settled)) {
     return { action: "ignore", reason: "attempt_closed" };

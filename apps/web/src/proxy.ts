@@ -9,11 +9,15 @@ import {
   PREVIEW_NO_STORE_HEADER,
 } from "./config/admin";
 import { ATTRIBUTION_PARAMS } from "@masar/domain";
+import { brandHosts, ONLINE_PURCHASE_COOKIES } from "./config/brand-hosts";
+import { decideByHost, isOnlinePath, type HostDecision } from "./config/brand-routing";
 import { buildCsp, paymentFormActionOrigins } from "./config/csp";
 import { matchLegacy, pickTarget } from "./config/legacy-match";
 import { isSiteIndexable, NOINDEX_HEADER } from "./config/indexability";
+import { ONLINE_PATH } from "./config/routes";
 import { indexNowKeyPath } from "./config/seo-env";
 import { EMPTY_CSP_EXTENSION, trackingCsp, type CspExtension } from "./config/tracking-csp";
+import { DEFAULT_LOCALE } from "./i18n/locales";
 import { captureAttribution } from "./server/tracking/attribution-cookie";
 import { enabledProviders, siteTracking, TRACKING_HEADER } from "./server/tracking/site-config";
 
@@ -27,6 +31,9 @@ const CSP_HEADER = "Content-Security-Policy";
  */
 const HTTP_BAD_REQUEST = 400;
 const HTTP_MOVED_PERMANENTLY = 301;
+const HTTP_TEMPORARY_REDIRECT = 307;
+const HTTP_PERMANENT_REDIRECT = 308;
+const HTTP_NOT_FOUND = 404;
 
 /**
  * رابط من الموقع القديم (متجر سلة) ← وجهته في الجديد بتحويل دائم في قفزة واحدة، مع إبقاء معاملات الحملة
@@ -62,27 +69,34 @@ function isMalformedPath(pathname: string): boolean {
 
 const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
 
-const OFFICIAL_YALLA_DOMAINS = new Set([
-  "start.mastersway.co",
-  "www.start.mastersway.co",
-  "yallastart.co",
-  "www.yallastart.co",
-]);
-
-function isYallaStartDomain(request: NextRequest): boolean {
-  const host = (request.headers.get("host") ?? "").split(":")[0]?.toLowerCase() ?? "";
-  if (OFFICIAL_YALLA_DOMAINS.has(host)) {
-    return true;
-  }
-  const configured = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
-  if (!configured) return false;
-  return host === configured || host === `www.${configured}`;
+/** المضيفان من البيئة مباشرة: الوسيط لا يحمّل إعداد الخادم، والإقلاع تحقق من القيمتين. */
+function hostDecision(request: NextRequest): HostDecision {
+  const hosts = brandHosts(process.env.SITE_URL, process.env.YALLA_START_DOMAIN);
+  return decideByHost(hosts, {
+    host: request.headers.get("host"),
+    method: request.method,
+    pathname: request.nextUrl.pathname,
+    search: request.nextUrl.search,
+    hasPurchaseCookie: Object.values(ONLINE_PURCHASE_COOKIES).some((name) =>
+      request.cookies.has(name),
+    ),
+  });
 }
 
-function isFormScanPath(pathname: string, standaloneYalla = false): boolean {
-  if (standaloneYalla) return true;
-  const path = pathname.replace(LOCALE_PREFIX, "") || "/";
-  return path === "/online" || path.startsWith("/online/");
+/** رد لا يبلغ الصفحة لأن المسار يخص العلامة الأخرى (القرار 144). التحويل المؤقت لا يُخزَّن. */
+function crossBrandResponse(decision: HostDecision): NextResponse | null {
+  if (decision.kind === "not-found") {
+    return new NextResponse(null, { status: HTTP_NOT_FOUND });
+  }
+  if (decision.kind !== "redirect") {
+    return null;
+  }
+  const status = decision.permanent ? HTTP_PERMANENT_REDIRECT : HTTP_TEMPORARY_REDIRECT;
+  const response = NextResponse.redirect(decision.location, status);
+  if (!decision.permanent) {
+    response.headers.set(PREVIEW_NO_STORE_HEADER.name, PREVIEW_NO_STORE_HEADER.value);
+  }
+  return response;
 }
 
 /**
@@ -132,9 +146,19 @@ function indexNowKeyFile(pathname: string): NextResponse | null {
   return new NextResponse(key, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
 
-/** رد يسبق الصفحة: ملف مفتاح IndexNow (القرار 106)، ثم تحويل رابط من الموقع القديم (القرار 100). */
-async function earlyResponse(request: NextRequest): Promise<NextResponse | null> {
-  return indexNowKeyFile(request.nextUrl.pathname) ?? (await legacyRedirect(request));
+/**
+ * رد يسبق الصفحة: ملف مفتاح IndexNow (القرار 106)، ثم مسار يخص مضيف العلامة الأخرى (القرار 144)، ثم تحويل
+ * رابط من الموقع القديم (القرار 100).
+ */
+async function earlyResponse(
+  request: NextRequest,
+  decision: HostDecision,
+): Promise<NextResponse | null> {
+  return (
+    indexNowKeyFile(request.nextUrl.pathname) ??
+    crossBrandResponse(decision) ??
+    (await legacyRedirect(request))
+  );
 }
 
 function applySecurityHeaders(
@@ -159,12 +183,23 @@ function applySecurityHeaders(
   }
 }
 
+/** يمرر الطلب بترويساته؛ وجذر مضيف يلا ستارت يُخدَّم من صفحتها الأولى دون تغيير الرابط. */
+function forward(request: NextRequest, headers: Headers, yallaHome: boolean): NextResponse {
+  if (!yallaHome) {
+    return NextResponse.next({ request: { headers } });
+  }
+  const url = request.nextUrl.clone();
+  url.pathname = `/${DEFAULT_LOCALE}${ONLINE_PATH}`;
+  return NextResponse.rewrite(url, { request: { headers } });
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (isMalformedPath(request.nextUrl.pathname)) {
     return new NextResponse(null, { status: HTTP_BAD_REQUEST });
   }
-  const standaloneYalla = isYallaStartDomain(request);
-  const early = await earlyResponse(request);
+  const decision = hostDecision(request);
+  const yallaHome = decision.kind === "yalla-home";
+  const early = await earlyResponse(request, decision);
   if (early !== null) {
     return early;
   }
@@ -175,7 +210,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     process.env.NODE_ENV === "development",
     paymentFormActionOrigins(process.env),
     tracking.csp,
-    isFormScanPath(request.nextUrl.pathname, standaloneYalla),
+    yallaHome || isOnlinePath(request.nextUrl.pathname),
   );
 
   // Next يقرأ الـnonce من ترويسة السياسة في الطلب ويضعه على سكربتاته
@@ -188,15 +223,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (openAdmin) {
     requestHeaders.set(ADMIN_OPEN_HEADER, ADMIN_OPEN_VALUE);
   }
-  const response =
-    standaloneYalla && request.nextUrl.pathname === "/"
-      ? (() => {
-          const rewriteUrl = request.nextUrl.clone();
-          rewriteUrl.pathname = "/ar/online";
-          return NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } });
-        })()
-      : NextResponse.next({ request: { headers: requestHeaders } });
-
+  const response = forward(request, requestHeaders, yallaHome);
   response.headers.set(CSP_HEADER, csp);
   applySecurityHeaders(request, response, openAdmin, tracking.names !== "");
   return response;

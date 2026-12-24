@@ -3,6 +3,7 @@ import { MAX_ADDONS_PER_ORDER, MAX_AMOUNT_MINOR } from "@masar/domain";
 import { z } from "zod";
 import {
   MAX_COUPON_INPUT_LENGTH,
+  MAX_EMAIL_INPUT_LENGTH,
   MAX_MOBILE_INPUT_LENGTH,
   MAX_NAME_INPUT_LENGTH,
 } from "@/config/checkout";
@@ -20,6 +21,7 @@ const slugSchema = z.string().max(MAX_SLUG_LENGTH).regex(SLUG_PATTERN);
 const checkoutFormSchema = z.object({
   name: z.string().max(MAX_NAME_INPUT_LENGTH),
   mobile: z.string().max(MAX_MOBILE_INPUT_LENGTH),
+  email: z.string().max(MAX_EMAIL_INPUT_LENGTH),
   coupon: z.string().max(MAX_COUPON_INPUT_LENGTH).default(""),
   idempotencyKey: z.uuid(),
   quotedTotalMinor: z
@@ -35,7 +37,7 @@ const checkoutFormSchema = z.object({
 export type CheckoutForm = z.infer<typeof checkoutFormSchema>;
 
 /** حقول النموذج التي يظهر الخطأ بجانبها، و`form` لما لا حقل له. */
-export type CheckoutField = "name" | "mobile" | "coupon" | "form";
+export type CheckoutField = "name" | "mobile" | "email" | "coupon" | "form";
 
 export type CheckoutFieldErrors = Partial<Record<CheckoutField, string>>;
 
@@ -43,6 +45,7 @@ export type CheckoutFieldErrors = Partial<Record<CheckoutField, string>>;
 const FIELD_REASONS: Readonly<Record<string, readonly [CheckoutField, string]>> = {
   name: ["name", "buyer.name_too_long"],
   mobile: ["mobile", "mobile.not_saudi_mobile"],
+  email: ["email", "buyer.email_invalid"],
   coupon: ["coupon", "coupon.invalid_format"],
 };
 
@@ -55,6 +58,7 @@ function rawForm(formData: FormData) {
   return {
     name: text(formData, "name"),
     mobile: text(formData, "mobile"),
+    email: text(formData, "email"),
     coupon: text(formData, "coupon"),
     idempotencyKey: text(formData, "idempotencyKey"),
     quotedTotalMinor: text(formData, "quotedTotalMinor"),
@@ -77,7 +81,7 @@ export type CheckoutFormResult =
   | { readonly ok: true; readonly value: CheckoutForm }
   | { readonly ok: false; readonly errors: CheckoutFieldErrors };
 
-/** يتحقق من شكل النموذج وأطواله فقط؛ صحة الاسم والجوال والكوبون في المجال بعده. */
+/** يتحقق من شكل النموذج وأطواله فقط؛ صحة الاسم والجوال والبريد والكوبون في المجال بعده. */
 export function parseCheckoutForm(formData: FormData): CheckoutFormResult {
   const parsed = checkoutFormSchema.safeParse(rawForm(formData));
   if (!parsed.success) {
@@ -86,11 +90,12 @@ export function parseCheckoutForm(formData: FormData): CheckoutFormResult {
   return { ok: true, value: parsed.data };
 }
 
-/** الاسم والجوال كما كتبهما الزائر، لإعادتهما في النموذج مع الخطأ. */
-export function typedValues(formData: FormData): { name: string; mobile: string } {
+/** بيانات المشتري كما كتبها الزائر، لإعادتها في النموذج مع الخطأ. */
+export function typedValues(formData: FormData): { name: string; mobile: string; email: string } {
   return {
     name: (text(formData, "name") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
     mobile: (text(formData, "mobile") ?? "").slice(0, MAX_MOBILE_INPUT_LENGTH),
+    email: (text(formData, "email") ?? "").slice(0, MAX_EMAIL_INPUT_LENGTH),
   };
 }
 

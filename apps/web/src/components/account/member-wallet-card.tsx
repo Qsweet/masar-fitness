@@ -113,6 +113,34 @@ function WalletLedgerList({
   );
 }
 
+/** رأس البطاقة: الرصيد والمكافأة والشارة؛ فُصل ليبقى المكوّن ضمن حد طول الدالة. */
+function WalletHead({
+  wallet,
+  isArabic,
+}: {
+  readonly wallet: MemberWalletSnapshot;
+  readonly isArabic: boolean;
+}) {
+  return (
+    <div className={styles.head}>
+      <div>
+        <span className={styles.kicker}>
+          {isArabic ? "محفظة مسار الأبطال — رصيد مغلق النطاق" : "MASAR WALLET · CLOSED-LOOP"}
+        </span>
+        <strong className={styles.balance}>{wallet.totalFormatted}</strong>
+        {wallet.bonusBalanceMinor > 0 ? (
+          <span className={styles.bonus}>
+            {isArabic ? `يشمل مكافأة: ${wallet.bonusFormatted}` : `Bonus: ${wallet.bonusFormatted}`}
+          </span>
+        ) : null}
+      </div>
+      <span className={styles.badge}>
+        {isArabic ? "للنادي · يلا ستارت · المتجر" : "Club · Yalla Start · Store"}
+      </span>
+    </div>
+  );
+}
+
 /**
  * بطاقة محفظة العميل مغلقة النطاق (Closed-Loop Store Credit) داخل /account:
  * تعرض الرصيد القابل للإنفاق، الشحن المباشر عبر بوابة الدفع، وسجل حركات دفتر الأستاذ.
@@ -146,22 +174,7 @@ export function MemberWalletCard({
 
   return (
     <section className={styles.card} aria-label={isArabic ? "محفظة مسار الأبطال" : "Masar Wallet"}>
-      <div className={styles.head}>
-        <div>
-          <span className={styles.kicker}>
-            {isArabic ? "محفظة مسار الأبطال — رصيد مغلق النطاق" : "MASAR WALLET · CLOSED-LOOP"}
-          </span>
-          <strong className={styles.balance}>{wallet.totalFormatted}</strong>
-          {wallet.bonusBalanceMinor > 0 ? (
-            <span className={styles.bonus}>
-              {isArabic ? `يشمل مكافأة: ${wallet.bonusFormatted}` : `Bonus: ${wallet.bonusFormatted}`}
-            </span>
-          ) : null}
-        </div>
-        <span className={styles.badge}>
-          {isArabic ? "للنادي · يلا ستارت · المتجر" : "Club · Yalla Start · Store"}
-        </span>
-      </div>
+      <WalletHead wallet={wallet} isArabic={isArabic} />
       <WalletTopupControls
         selectedPreset={selectedPreset}
         isArabic={isArabic}
@@ -172,7 +185,11 @@ export function MemberWalletCard({
         }}
         onTopup={handleTopup}
       />
-      {notice === null ? null : <p className={styles.notice} role="status">{notice}</p>}
+      {notice === null ? null : (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
       <WalletLedgerList entries={wallet.entries} isArabic={isArabic} />
     </section>
   );

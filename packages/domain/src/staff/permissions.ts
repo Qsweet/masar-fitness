@@ -15,7 +15,7 @@ import type { StaffRole } from "./roles";
  * صلاحيات المدونة (القرار 126): `blog.read` و`blog.write` القراءة وكتابة المسودات للمحرر والمدير والمالك؛
  * `blog.review` شاشة المراجعة لهم أيضًا، والموافقة نفسها لا تُسجَّل إلا من حساب مربوط بمراجع مسمّى نشط موافق؛
  * `blog.publish` النشر والأرشفة للمالك والمدير؛ `blog.people` إدارة المؤلفين والمراجعين للمالك والمدير؛
- * `blog.publish_unreviewed` نشر دفعة الإطلاق بلا مراجعة للمالك وحده (القرار 152)؛
+ * `blog.publish_unreviewed` نشر دفعة الإطلاق بلا مراجعة للمالك وحده (القرار 153)؛
  * `blog.pipeline` سقف إنفاق خط التوليد ووتيرته للمالك وحده (ميزانيته).
  */
 export const PERMISSIONS = [
@@ -34,6 +34,7 @@ export const PERMISSIONS = [
   "orders.settle",
   "customers.read",
   "customers.reveal_phone",
+  "customers.unlock_sign_in",
   "sales.settings",
   "content.read",
   "content.write",
@@ -57,7 +58,7 @@ export type Permission = (typeof PERMISSIONS)[number];
  * المالك كل شيء؛ المدير كل شيء عدا إدارة الموظفين وكتابة مفاتيح الربط الخادمية؛ المحرر المحتوى
  * والمدونة (A3/A4)؛ المبيعات الطلبات والعملاء (A2).
  */
-/** ما يقرؤه دور المبيعات ويفعله: يرى ويلغي معلّقًا ويكشف جوالًا، ولا يغيّر سعرًا ولا يسجّل دفعًا. */
+/** ما يقرؤه دور المبيعات ويفعله: يرى ويلغي معلّقًا ويكشف جوالًا ويفك قفل دخول عميل، ولا يغيّر سعرًا ولا يسجّل دفعًا. */
 const SALES_DESK: readonly Permission[] = [
   "catalog.read",
   "promotions.read",
@@ -65,6 +66,7 @@ const SALES_DESK: readonly Permission[] = [
   "orders.cancel",
   "customers.read",
   "customers.reveal_phone",
+  "customers.unlock_sign_in",
 ];
 
 /** ما يزيده المدير على المبيعات: الكتابة في الكتالوج والعروض، وتسجيل الدفع اليدوي. */

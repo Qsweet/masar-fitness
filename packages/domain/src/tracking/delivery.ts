@@ -43,6 +43,11 @@ export type DeliveryDecision =
   | { readonly kind: "retry"; readonly at: Date; readonly reason: string }
   | { readonly kind: "dead"; readonly reason: string };
 
+/** موعد المحاولة التالية بعد `attempts` محاولة منتهية: سياسة واحدة لكل طوابير الإرسال. */
+export function nextAttemptAt(attempts: number, now: Date): Date {
+  return new Date(now.getTime() + (BACKOFF_MINUTES[attempts] ?? 1) * MS_PER_MINUTE);
+}
+
 function isRetryable(outcome: SendOutcome): boolean {
   if (outcome.kind === "network") {
     return true;
@@ -83,8 +88,7 @@ export function decideDelivery(
   if (!isRetryable(outcome) || attempts >= MAX_DELIVERY_ATTEMPTS) {
     return { kind: "dead", reason };
   }
-  const minutes = BACKOFF_MINUTES[attempts] ?? 1;
-  return { kind: "retry", at: new Date(now.getTime() + minutes * MS_PER_MINUTE), reason };
+  return { kind: "retry", at: nextAttemptAt(attempts, now), reason };
 }
 
 /** الحدث أقدم مما تقبله المنصة: لا يُرسل أصلًا (ميتا ترفض الدفعة كلها بحدث أقدم من 7 أيام). */

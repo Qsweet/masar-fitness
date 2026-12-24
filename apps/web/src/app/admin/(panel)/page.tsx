@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { EmpirePulseSection } from "@/components/admin/overview/empire-pulse";
 import { OverviewHeader, RangeControl } from "@/components/admin/overview/header";
 import { KpiCards, KpiStrip } from "@/components/admin/overview/kpis";
+import { MessagesAlertSection } from "@/components/admin/overview/messages-alert";
 import {
   BackupAlertSection,
   LaunchSection,
@@ -12,6 +13,7 @@ import {
   PeriodSections,
   SidePanels,
   Slot,
+  type SectionProps,
 } from "@/components/admin/overview/sections";
 import { CardSkeleton, KpiSkeleton } from "@/components/admin/overview/skeleton";
 import { Alert } from "@/components/admin/ui/kit";
@@ -33,6 +35,29 @@ function single(value: SearchParams[string]): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+/** فترة العرض من معاملات الرابط بتقويم النادي. */
+function readRange(params: SearchParams, now: Date, timezone: string) {
+  return parseRange(
+    { range: single(params.range), from: single(params.from), to: single(params.to) },
+    now,
+    timezone,
+  );
+}
+
+/** تنبيهات تسبق الأرقام: النسخ الاحتياطي ورسائل العميل التي لم تصل. */
+function AlertSections(section: SectionProps) {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <BackupAlertSection {...section} />
+      </Suspense>
+      <Slot fallback={null} dictionary={section.dictionary}>
+        <MessagesAlertSection {...section} />
+      </Slot>
+    </>
+  );
+}
+
 /**
  * نظرة عامة v2 (ADMIN_REDESIGN §5.1): قبل البيع قائمة إطلاق مبنية على حالة النظام وإجراءات سريعة وأصفار
  * بسببها؛ ومع الطلبات مؤشرات الفترة بفروقها، والإيراد اليومي، والمبيعات حسب الاشتراك، والقمع. الفترة
@@ -49,11 +74,7 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
   const club = (await staffClub(staff.clubId)) ?? notFound();
   const now = new Date();
   const params = await props.searchParams;
-  const { range, issue } = parseRange(
-    { range: single(params.range), from: single(params.from), to: single(params.to) },
-    now,
-    club.timezone,
-  );
+  const { range, issue } = readRange(params, now, club.timezone);
   const hasOrders = await loadHasOrders(club);
   const dictionary = getAdminDictionary();
   const { overview } = dictionary;
@@ -64,7 +85,11 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
       <OverviewHeader
         eyebrow={fill(overview.today, { date: formatDay(now, club.timezone) })}
         title={fill(overview.greeting, { name: staff.displayName })}
-        lead={<Suspense fallback={null}><LeadText {...section} hasOrders={hasOrders} /></Suspense>}
+        lead={
+          <Suspense fallback={null}>
+            <LeadText {...section} hasOrders={hasOrders} />
+          </Suspense>
+        }
       >
         <RangeControl
           range={range}
@@ -74,9 +99,7 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
         />
       </OverviewHeader>
       {issue === null ? null : <Alert tone="info">{overview.range.issues[issue]}</Alert>}
-      <Suspense fallback={null}>
-        <BackupAlertSection {...section} />
-      </Suspense>
+      <AlertSections {...section} />
       <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
         <EmpirePulseSection clubId={staff.clubId} />
       </Slot>
@@ -89,7 +112,9 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
         <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
           <KpiCards club={club} range={range} text={overview.kpis} />
         </Slot>
-      ) : <KpiStrip currency={club.currency} text={overview.kpis} />}
+      ) : (
+        <KpiStrip currency={club.currency} text={overview.kpis} />
+      )}
       {hasOrders ? <PeriodSections {...section} /> : null}
       <SidePanels {...section} />
     </>

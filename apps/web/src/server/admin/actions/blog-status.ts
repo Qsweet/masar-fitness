@@ -76,7 +76,7 @@ export async function publishBlogAction(
   redirect(withNotice(blogStatusPath(articleId), "blog_published"));
 }
 
-/** دفعة الإطلاق بلا مراجعة (القرار 152): للمالك وحده، بإقرار صريح. */
+/** دفعة الإطلاق بلا مراجعة (القرار 153): للمالك وحده، بإقرار صريح. */
 export async function publishLaunchAction(
   _previous: AdminFormState,
   formData: FormData,

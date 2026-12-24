@@ -1,6 +1,26 @@
 import type { YallaCmsConfig } from "@/server/online/cms";
 import styles from "./cms-editor.module.css";
 
+/** صور الهيرو ونسبة الجاهزية: فُصلت عن القسم ليبقى ضمن حد طول الدالة، والناتج نفسه. */
+function HeroImageFields({ cms }: { readonly cms: YallaCmsConfig }) {
+  return (
+    <div className={styles.grid3}>
+      <label className={styles.field}>
+        صورة الهيرو (رجال)
+        <input name="hero_img_male" dir="ltr" defaultValue={cms.hero.heroImageMale} required />
+      </label>
+      <label className={styles.field}>
+        صورة الهيرو (نساء)
+        <input name="hero_img_female" dir="ltr" defaultValue={cms.hero.heroImageFemale} required />
+      </label>
+      <label className={styles.field}>
+        نسبة الجاهزية في البطاقة الزجاجية
+        <input name="hero_readiness" dir="ltr" defaultValue={cms.hero.readinessScore} required />
+      </label>
+    </div>
+  );
+}
+
 export function HeroCmsSection({ cms }: { readonly cms: YallaCmsConfig }) {
   return (
     <section id="cms-hero" className={styles.card}>
@@ -36,20 +56,7 @@ export function HeroCmsSection({ cms }: { readonly cms: YallaCmsConfig }) {
           <input name="hero_cta_sec" defaultValue={cms.hero.secondaryCta} required />
         </label>
       </div>
-      <div className={styles.grid3}>
-        <label className={styles.field}>
-          صورة الهيرو (رجال)
-          <input name="hero_img_male" dir="ltr" defaultValue={cms.hero.heroImageMale} required />
-        </label>
-        <label className={styles.field}>
-          صورة الهيرو (نساء)
-          <input name="hero_img_female" dir="ltr" defaultValue={cms.hero.heroImageFemale} required />
-        </label>
-        <label className={styles.field}>
-          نسبة الجاهزية في البطاقة الزجاجية
-          <input name="hero_readiness" dir="ltr" defaultValue={cms.hero.readinessScore} required />
-        </label>
-      </div>
+      <HeroImageFields cms={cms} />
       <label className={styles.field}>
         شريط الثقة أسفل الأزرار
         <input name="hero_trust" defaultValue={cms.hero.trustStrip} required />
@@ -92,7 +99,12 @@ export function WhyAndHowCmsSection({ cms }: { readonly cms: YallaCmsConfig }) {
           </label>
           <label className={styles.field}>
             مسار صورة الهولوجرام
-            <input name="how_torso_img" dir="ltr" defaultValue={cms.howSection.torsoImage} required />
+            <input
+              name="how_torso_img"
+              dir="ltr"
+              defaultValue={cms.howSection.torsoImage}
+              required
+            />
           </label>
         </div>
         <div className={styles.grid3}>
@@ -105,6 +117,27 @@ export function WhyAndHowCmsSection({ cms }: { readonly cms: YallaCmsConfig }) {
         </div>
       </section>
     </>
+  );
+}
+
+/** بطاقة الأسئلة الشائعة: فُصلت عن قسم الباقات ليبقى ضمن حد طول الدالة، والناتج نفسه. */
+function FaqCmsCard({ cms }: { readonly cms: YallaCmsConfig }) {
+  return (
+    <section id="cms-faq" className={styles.card}>
+      <div>
+        <h2 className={styles.cardTitle}>
+          5. الأسئلة الشائعة (تتحدث تلقائياً في Google FAQ Schema)
+        </h2>
+      </div>
+      <div className={styles.grid2}>
+        {cms.faqs.map((faq, idx) => (
+          <div key={String(idx)} className={styles.field}>
+            <input name={`faq_q_${String(idx)}`} defaultValue={faq.question} required />
+            <textarea name={`faq_a_${String(idx)}`} defaultValue={faq.answer} required />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -135,32 +168,32 @@ export function PricingAndFaqCmsSection({ cms }: { readonly cms: YallaCmsConfig 
         <div className={styles.grid3}>
           <label className={styles.field}>
             مزايا الباقة 1 (سطر لكل ميزة)
-            <textarea name="tier1_features" defaultValue={cms.pricing.tier1Features.join("\n")} required />
+            <textarea
+              name="tier1_features"
+              defaultValue={cms.pricing.tier1Features.join("\n")}
+              required
+            />
           </label>
           <label className={styles.field}>
             مزايا الباقة 2 — الأكثر طلباً
-            <textarea name="tier2_features" defaultValue={cms.pricing.tier2Features.join("\n")} required />
+            <textarea
+              name="tier2_features"
+              defaultValue={cms.pricing.tier2Features.join("\n")}
+              required
+            />
           </label>
           <label className={styles.field}>
             مزايا الباقة 3 — المتقدمة
-            <textarea name="tier3_features" defaultValue={cms.pricing.tier3Features.join("\n")} required />
+            <textarea
+              name="tier3_features"
+              defaultValue={cms.pricing.tier3Features.join("\n")}
+              required
+            />
           </label>
         </div>
       </section>
 
-      <section id="cms-faq" className={styles.card}>
-        <div>
-          <h2 className={styles.cardTitle}>5. الأسئلة الشائعة (تتحدث تلقائياً في Google FAQ Schema)</h2>
-        </div>
-        <div className={styles.grid2}>
-          {cms.faqs.map((faq, idx) => (
-            <div key={String(idx)} className={styles.field}>
-              <input name={`faq_q_${String(idx)}`} defaultValue={faq.question} required />
-              <textarea name={`faq_a_${String(idx)}`} defaultValue={faq.answer} required />
-            </div>
-          ))}
-        </div>
-      </section>
+      <FaqCmsCard cms={cms} />
     </>
   );
 }

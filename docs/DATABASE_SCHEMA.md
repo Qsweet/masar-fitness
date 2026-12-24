@@ -89,7 +89,7 @@ audit_logs (append-only)      orders 1─* payment_attempts 1─* payment_incide
 - `order_items`: الموضع 0..5 (سطر أساسي وخمس إضافات)، والخدمة بتقييم لا تدخل طلبًا، والموضع 0 وحده غير إضافة، والمدة وقاعدة البدء لسطر الاشتراك وحده، و`total = list - discount`، وضريبة السطر بصيغة النصف يُرفع `order_items_vat_formula`، والمزايا مصفوفة JSON.
 - `promotions`: شكل الخصم (مئوي 1..10000 نقطة أو ثابت موجب بعملة)، ونافذة مرتبة، وحدود موجبة، وشكل الرمز `^[A-Z0-9]{3,32}$`.
 - `order_discounts`: التسلسل 1 أو 2، ومبلغ موجب، والرمز للكوبون وحده.
-- `memberships`: الفترة كاملة أو فارغة، و`ends_on = starts_on + make_interval(months => paid + bonus)` (`memberships_period_length`، يقصّ آخر الشهر)، والنشط والمجمّد والمنتهي لهم تاريخ بدء.
+- `memberships`: الفترة كاملة أو فارغة، و`ends_on = starts_on + make_interval(months => paid + bonus) + carried_days` (`memberships_period_length`، يقصّ آخر الشهر، والأيام المرحَّلة منذ القرار 143)، والنشط والمجمّد والمنتهي لهم تاريخ بدء.
 - `refunds`: مبلغ موجب، واتساق الحالة مع `decided_at` و`completed_at`.
 - `clubs`: الضريبة 0..10000، والمهلة موجبة إن وُجدت.
 - `audit_logs`: نوع الكيان والفاعل من قوائم مغلقة.
@@ -420,3 +420,50 @@ Refund:     requested → approved → processing → completed
 **ترحيل `20261210090000_blog_review_integrity` (القرارات 127–129):** `blog_article_versions.topic` (CHECK الموضوعات) و`author_id` (FK إلى `people`) من النسخة نفسها؛ محفّز `people_staff_link_guard` (لا يتغير `staff_user_id` لشخص له مراجعة: `person_staff_link_locked`)؛ ومحفّزات `*_forbid_truncate` على النسخ والمراجع وصور النسخ والمراجعات.
 
 **ترحيل `20261230090000_blog_topics_swimming_online` (القرار 150):** يضيف الموضوعين `swimming` و`online` إلى قيدي الموضوع على `blog_articles` و`blog_article_versions`. لا بيانات تتغير.
+
+## 19. تجميد اشتراك يلا ستارت (ترحيل `20261224120000_digital_enrollment_freezes`، القرار 138)
+
+`digital_enrollment_freezes`: `order_id` (المفتاح الأساسي وFK إلى `digital_enrollments` بـRESTRICT، فصف واحد لكل اشتراك)، `requested_days`، `started_at`، `ended_at`، `credited_ms`، `created_at`.
+
+| القيد أو المحفّز                                         | الشرط                                                                               |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `digital_freeze_requested_days`                          | 7 أو 14                                                                             |
+| `digital_freeze_credit`                                  | النهاية والرصيد معًا؛ الرصيد = المنقضي بالمللي ثانية ولا يتجاوز المدة المطلوبة      |
+| محفّز `digital_enrollment_freeze_integrity`              | يبدأ مفتوحًا داخل مدة الوصول؛ لا حذف ولا تعديل سوى الإغلاق مرة واحدة                |
+| محفّز `digital_enrollment_freeze_extension` (مؤجَّل)     | لا يُعتمد إغلاق بلا تمديد `expires_at` بالرصيد نفسه                                 |
+| محفّز `digital_enrollment_integrity` (أُعيد تعريف دالته) | `expires_at` = `paid_at` + مدة الوصول + رصيد التجميد المغلق؛ و`granted_at` لا يتغير |
+
+سطرا التدقيق: `online.freeze.started` و`online.freeze.ended` على الكيان `digital_enrollment`.
+
+## 20. رابط العودة إلى جلسة الدفع (ترحيل `20261225090000_payment_attempt_resume_url`، القرار 139)
+
+`payment_attempts.resume_url`: نص اختياري، وقيد CHECK أن يكون رابط https. يُكتب لتابي وتمارا فقط لأن قراءة الجلسة عندهما لا تعيد الرابط. لا يُسجَّل في أي سجل.
+
+## 21. بريد العميل على الطلب (ترحيل `20261225100000_order_customer_email`، القرار 141)
+
+`orders.customer_email`: نص اختياري. القيد `orders_customer_email_shape` يشترط نصًا بلا حروف لاتينية كبيرة وشكل بريد و254 محرفًا على الأكثر. جزء من لقطة الطلب، فيرفض `orders_guard_update` تعديله. فارغ في الطلبات السابقة وفي طلبات يلا ستارت (بريدها في `digital_enrollments.email`). يدخل في بصمة منع التكرار حين يوجد.
+
+## إبطال جلسات يلا ستارت القائمة (ترحيل `20261226150000_invalidate_online_sessions`، القرار 149)
+
+لا تغيير في البنية. تحديث واحد على `digital_auth_proofs` لصفوف `purpose = 'session'` السارية: `expires_at` و`consumed_at` = وقت الترحيل، فيتميّز المُبطَل عن المنتهي وحده. صفوف `claim` لا تُمس.
+
+`digest` في صفوف الجلسة صار SHA-256 للنص `session:v2:` متبوعًا بالرمز، وفي صفوف `claim` يبقى SHA-256 للرمز نفسه.
+
+## 22. حدود المصادقة وجلسات الشريك (ترحيل `20261226100000_shared_rate_limits_partner_sessions`، القرار 147)
+
+- `rate_limit_counters`: صف لكل (`scope`، `subject_hash`)، مع `hits` و`window_ends_at`. `subject_hash` بصمة HMAC-SHA256 ست عشرية بقيد CHECK، فلا بيان شخصي بنص صريح. الصفوف مؤقتة ويحذف التطبيق المنتهي منها دفعات.
+- `partner_sessions`: صف لكل دخول شريك (`expires_at`، `revoked_at`)، ويُحذف مع شريكه.
+- `partners.portal_pin_hash`: تجزئة scrypt المملّحة، وتغلب `portal_pin_digest` القديم الذي يُمحى عند الترقية. `partners.portal_pin_short`: هل الرمز أقصر من الحد؟ فارغ ما دام مجهولًا (بصمة قديمة لم تُرقَّ).
+
+## 23. طابور رسائل العميل (القرار 148، ترحيل `20261226110000_customer_message_queue`)
+
+- `order_receipts`: `order_id` (PK، FK)، `club_id`، `state` (`pending`/`sending`/`sent`/`review`/`skipped`)، `attempts`، `next_attempt_at`، `claim_token`، `attempted_at` (يُكتب قبل الإرسال)، `sent_at`، `last_status`، `last_reason`، `created_at`، `updated_at`. يُدرج في معاملة التسوية. لا نص رسالة ولا جوال.
+- `digital_delivery`: أعمدة `attempts` و`next_attempt_at` و`claim_token` و`attempted_at` و`last_status` و`last_reason`، وحالة `skipped`.
+- الترحيل يغيّر صفوفًا قائمة في `digital_delivery`: `activation` المعلّقة لاشتراك أقدم من 24 ساعة تصير `skipped` بسبب `predates_queue`.
+
+## 24. أيام التجديد المرحَّلة (ترحيل `20261226090000_membership_carried_days`، القرار 143)
+
+- `memberships.carried_days`: أيام من الاشتراك السابق داخلة في `ends_on`. افتراضيها 0، ولا تكون إلا لاشتراك له تاريخ بدء (`memberships_carried_days_valid`).
+- `memberships.closed_on`: يوم أغلقه تجديد حل محله (حدّ غير مشمول)، و`ends_on` الأصلي يبقى. لا يُكتب إلا مع `expired` وبين التاريخين (`memberships_closed_state`).
+- `memberships.replaced_by_id`: التجديد الذي حل محله (مفتاح أجنبي على الجدول نفسه)، ومعه `closed_on` دائمًا (`memberships_replacement_complete`). باسترداد التجديد يُقرأ السابق ساريًا من جديد بلا كتابة.
+- `memberships_guard` يرفض تغيير `carried_days` بعد كتابة البدء، ومحو الإغلاق أو إرجاعه؛ ويقبل تقدمه مع بديل آخر فقط.

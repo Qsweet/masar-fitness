@@ -1,0 +1,11 @@
+[Unit]
+Description=Masar digital programme delivery queue worker (digital_delivery)
+Documentation=file:///opt/masar/docs/OPERATIONS_JOBS.md
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app pnpm --filter @masar/web digital:dispatch
+# أسوأ دورة: 20 صفًا × مهلة 10 ثوانٍ، والباقي هامش لإقلاع العملية
+TimeoutStartSec=10min

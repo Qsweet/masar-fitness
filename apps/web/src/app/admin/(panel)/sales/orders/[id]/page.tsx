@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { OrderDiscounts, OrderItems } from "@/components/admin/sales/order-lines";
 import { OrderStatusBadge } from "@/components/admin/sales/order-parts";
+import { OrderMessages } from "@/components/admin/sales/order-messages";
 import {
   OrderAttempts,
   OrderIncidents,
@@ -96,6 +97,11 @@ async function staffNames(clubId: string): Promise<Map<string, string>> {
   return new Map(members.map((member) => [member.id, member.displayName]));
 }
 
+/** طلب معلّق وله محاولة دفع حيّة. */
+function awaitsPayment({ order, attempts }: OrderDetail): boolean {
+  return order.effectiveStatus === "pending_payment" && attempts.some((attempt) => attempt.live);
+}
+
 /** تفصيل الطلب من لقطته المختومة: بياناته وسطوره ومجاميعه ودفعه واشتراكه وخطه الزمني. قراءة فقط. */
 export default async function OrderPage(props: PageProps<"/admin/sales/orders/[id]">) {
   const { staff } = await requireStaff("orders.read");
@@ -114,8 +120,6 @@ export default async function OrderPage(props: PageProps<"/admin/sales/orders/[i
   const reveal = hasPermission(staff.role, "customers.reveal_phone") ? (
     <RevealPhone source="order" id={order.id} labels={{ ...sales.customers.reveal, errors }} />
   ) : null;
-  const waiting =
-    order.effectiveStatus === "pending_payment" && detail.attempts.some((a) => a.live);
   return (
     <>
       <PageHeader
@@ -126,7 +130,7 @@ export default async function OrderPage(props: PageProps<"/admin/sales/orders/[i
         <OrderActions detail={detail} role={staff.role} text={text} />
       </PageHeader>
       <Notice text={noticeText(orderNoticeCode(query.done, detail), dictionary)} />
-      {waiting ? <Alert tone="info">{text.liveAttempt}</Alert> : null}
+      {awaitsPayment(detail) ? <Alert tone="info">{text.liveAttempt}</Alert> : null}
       <DetailLayout
         aside={
           <>
@@ -148,6 +152,7 @@ export default async function OrderPage(props: PageProps<"/admin/sales/orders/[i
             <OrderItems order={order} sales={sales} />
             <OrderMoney detail={detail} dictionary={dictionary} names={names} />
             <OrderDiscounts order={order} sales={sales} />
+            <OrderMessages detail={detail} text={sales.messages} />
             <OrderAttempts detail={detail} dictionary={dictionary} />
             <OrderIncidents detail={detail} sales={sales} />
             <OrderRefunds detail={detail} sales={sales} />

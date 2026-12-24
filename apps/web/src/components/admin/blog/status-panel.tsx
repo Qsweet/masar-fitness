@@ -61,7 +61,7 @@ interface Move {
   readonly variant: "primary" | "secondary" | "danger";
 }
 
-/** منشور بلا مراجعة (القرار 152)، أو مراجعه لم يعد صالحًا فاختفى (القرار 129): يعود إلى المراجعة. */
+/** منشور بلا مراجعة (القرار 153)، أو مراجعه لم يعد صالحًا فاختفى (القرار 129): يعود إلى المراجعة. */
 function needsRereview(record: AdminArticleRecord): boolean {
   const review = record.latestReview;
   return review === null || !isValidReviewer(review.reviewer);

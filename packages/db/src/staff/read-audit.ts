@@ -2,6 +2,7 @@
 import type { Db } from "../client";
 import type { AuditActor, AuditEntityType } from "../commerce/audit";
 import type { Prisma } from "../generated/prisma/client";
+import type { PartnerAuditEntry } from "../partners/audit";
 import { STAFF_AUDIT_ENTITY } from "./audit";
 
 export const AUDIT_ENTITY_TYPES = [
@@ -24,8 +25,14 @@ export const AUDIT_ENTITY_TYPES = [
   "blog_article",
   "person",
   "content_generation",
+  "partner",
+  "partner_offer",
   STAFF_AUDIT_ENTITY,
-] as const satisfies readonly (AuditEntityType | typeof STAFF_AUDIT_ENTITY)[];
+] as const satisfies readonly (
+  | AuditEntityType
+  | PartnerAuditEntry["entityType"]
+  | typeof STAFF_AUDIT_ENTITY
+)[];
 export type AuditEntityFilter = (typeof AUDIT_ENTITY_TYPES)[number];
 
 export const AUDIT_ACTOR_KINDS = [

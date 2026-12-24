@@ -16,11 +16,10 @@ import { createArabicVoiceDirector, type ArabicVoiceDirector } from "./body-scan
 import {
   createPoseDetector,
   drawPoseOverlay,
-  listVideoInputDevices,
-  openCameraStream,
   type PoseDetectorHandle,
   type VideoInputDevice,
 } from "./form-scan-vision";
+import { connectCamera, stopCamera, type CameraRuntime } from "./scan-camera";
 
 const TARGET_FRAME_INTERVAL_MS = 33;
 const VIDEO_READY_STATE_DATA = 2;
@@ -28,9 +27,7 @@ const MS_PER_SEC = 1000;
 const PERCENT_MAX = 100;
 const PERCENT_IN_PROGRESS_MAX = 99;
 
-export interface ScanRuntime {
-  stream: MediaStream | null;
-  detector: PoseDetectorHandle | null;
+export interface ScanRuntime extends CameraRuntime {
   voice: ArabicVoiceDirector | null;
   session: FormScanSessionState | null;
   raf: number | null;
@@ -40,6 +37,7 @@ export interface ScanRuntime {
 
 export function createScanRuntime(): ScanRuntime {
   return {
+    cameraRequest: null,
     stream: null,
     detector: null,
     voice: null,
@@ -56,10 +54,7 @@ export function stopScanRuntime(runtime: ScanRuntime, video: HTMLVideoElement | 
     runtime.raf = null;
   }
   runtime.voice?.stop();
-  runtime.stream?.getTracks().forEach((track) => {
-    track.stop();
-  });
-  runtime.stream = null;
+  stopCamera(runtime);
   if (video) {
     video.pause();
     video.srcObject = null;
@@ -158,9 +153,14 @@ export function runUploadLoop(params: {
       const mediaTs = Math.max(video.currentTime * MS_PER_SEC, runtime.lastFrameTs + 1);
       runtime.lastFrameTs = mediaTs;
       const detected = detector.detectForVideo(video, mediaTs);
-      drawPoseOverlay(canvas, video, detected?.landmarks ?? null, { mirrored: false, accentRgb: params.accentRgb });
+      drawPoseOverlay(canvas, video, detected?.landmarks ?? null, {
+        mirrored: false,
+        accentRgb: params.accentRgb,
+      });
       if (detected) {
-        params.onFrame(processFormFrame(s, mediaTs, detected.landmarks, detected.worldLandmarks), [...s.reps]);
+        params.onFrame(processFormFrame(s, mediaTs, detected.landmarks, detected.worldLandmarks), [
+          ...s.reps,
+        ]);
       }
       const pct = Math.round((video.currentTime / params.duration) * PERCENT_MAX);
       params.onProgress(Math.min(PERCENT_IN_PROGRESS_MAX, pct));
@@ -168,6 +168,12 @@ export function runUploadLoop(params: {
     runtime.raf = requestAnimationFrame(step);
   };
   runtime.raf = requestAnimationFrame(step);
+}
+
+function cameraIntroText(gender: OnlineGender): string {
+  return gender === "female"
+    ? "جاهزين يا بطلة! خلك واضحة قدام الكاميرا وابدئي على مهلك"
+    : "جاهزين يا بطل! خلك واضح قدام الكاميرا وابدأ على مهلك";
 }
 
 export async function startCameraSession(params: {
@@ -192,27 +198,10 @@ export async function startCameraSession(params: {
 }): Promise<void> {
   params.runtime.voice = createArabicVoiceDirector(params.isVoiceOn, params.gender);
   params.runtime.voice.unlock();
-  // 1. افتح الكاميرا أولاً ليظهر البث الحي فوراً للمشترك
-  const stream = await openCameraStream({ deviceId: params.deviceId, facingMode: params.facingMode });
-  params.runtime.stream = stream;
-  const found = await listVideoInputDevices();
-  params.onDevices(found, stream.getVideoTracks()[0]?.getSettings().deviceId);
-  params.video.srcObject = stream;
-  await params.video.play();
-  params.onActive();
-  const intro =
-    params.gender === "female"
-      ? "جاهزين يا بطلة! خلك واضحة قدام الكاميرا وابدئي على مهلك"
-      : "جاهزين يا بطل! خلك واضح قدام الكاميرا وابدأ على مهلك";
-  params.runtime.voice.speak(intro, true);
-
-  // 2. حمّل محرك الرؤية البيوميكانيكي بعد استقرار الكاميرا
-  let detector: PoseDetectorHandle;
-  try {
-    detector = await ensureRuntimeDetector(params.runtime, params.setLoading);
-  } catch {
-    throw new Error("VISION_ENGINE_LOAD_FAILED");
-  }
+  const detector = await connectCamera(params.runtime, params, () =>
+    params.runtime.voice?.speak(cameraIntroText(params.gender), true),
+  );
+  if (!detector || params.runtime.detector !== detector || !params.runtime.stream) return;
   params.runtime.session = createFormScanSession({
     exerciseId: params.exerciseId,
     heightCm: params.heightCm,

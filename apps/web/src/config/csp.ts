@@ -51,7 +51,16 @@ export function buildCsp(
 
 const HTTPS_ORIGIN = /^https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?$/;
 
-const TABBY_CHECKOUT_ORIGIN = "https://checkout.tabby.ai";
+/**
+ * صفحة دفع Tabby بحسب منطقة الواجهة (السعودية checkout.tabby.sa):
+ * docs.tabby.ai/api-reference/checkout/create-a-session. الافتراضي كافتراضي `parseBnplConfig`، والقيمة
+ * خارج القائمة تعطّل Tabby هناك فلا أصل لها هنا.
+ */
+const DEFAULT_TABBY_API_BASE = "https://api.tabby.sa";
+const TABBY_CHECKOUT_ORIGINS: ReadonlyMap<string, string> = new Map([
+  ["https://api.tabby.sa", "https://checkout.tabby.sa"],
+  ["https://api.tabby.ai", "https://checkout.tabby.ai"],
+]);
 const TAMARA_LIVE_CHECKOUT_ORIGIN = "https://checkout.tamara.co";
 const TAMARA_SANDBOX_CHECKOUT_ORIGIN = "https://checkout-sandbox.tamara.co";
 
@@ -65,8 +74,10 @@ function hasEnvPair(
 
 function bnplFormActionOrigins(env: Readonly<Record<string, string | undefined>>): string[] {
   const out: string[] = [];
-  if (hasEnvPair(env, "TABBY_SECRET_KEY", "TABBY_MERCHANT_CODE")) {
-    out.push(TABBY_CHECKOUT_ORIGIN);
+  const tabbyBase = env.TABBY_API_BASE?.trim() ?? "";
+  const tabbyOrigin = TABBY_CHECKOUT_ORIGINS.get(tabbyBase || DEFAULT_TABBY_API_BASE);
+  if (tabbyOrigin !== undefined && hasEnvPair(env, "TABBY_SECRET_KEY", "TABBY_MERCHANT_CODE")) {
+    out.push(tabbyOrigin);
   }
   if (hasEnvPair(env, "TAMARA_API_TOKEN", "TAMARA_NOTIFICATION_TOKEN")) {
     out.push(

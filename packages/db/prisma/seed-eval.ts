@@ -32,6 +32,25 @@ function daysFromNow(base: Date, deltaDays: number): Date {
   return new Date(base.getTime() + deltaDays * MS_PER_DAY);
 }
 
+/** دفع تجريبي بلا إيصال: لا رسالة إلى جوال تجريبي. */
+async function payEvalOrder(
+  db: Db,
+  orderId: string,
+  spec: EvalCustomerSpec,
+  amountMinor: number,
+  now: Date,
+): Promise<void> {
+  const providerPaymentId = `EVAL-PAY-00${String(spec.index)}`;
+  const paid = await markOrderPaid(db, {
+    orderId,
+    payment: { provider: EVAL_PROVIDER, providerPaymentId, amountMinor, currency: "SAR" },
+    actor: "system",
+    now,
+    withoutReceipt: true,
+  });
+  if (!paid.ok) throw new Error(`markOrderPaid eval ${spec.mobile}: ${paid.error.reason}`);
+}
+
 async function createEvalOrderAndCustomer(
   db: Db,
   clubId: string,
@@ -65,20 +84,7 @@ async function createEvalOrderAndCustomer(
     now,
   });
   if (!orderRes.ok) throw new Error(`createOrder eval ${spec.mobile}: ${orderRes.error.reason}`);
-  if (spec.paid) {
-    const paidRes = await markOrderPaid(db, {
-      orderId: orderRes.value.orderId,
-      payment: {
-        provider: EVAL_PROVIDER,
-        providerPaymentId: `EVAL-PAY-00${String(spec.index)}`,
-        amountMinor: quotedMinor,
-        currency: "SAR",
-      },
-      actor: "system",
-      now,
-    });
-    if (!paidRes.ok) throw new Error(`markOrderPaid eval ${spec.mobile}: ${paidRes.error.reason}`);
-  }
+  if (spec.paid) await payEvalOrder(db, orderRes.value.orderId, spec, quotedMinor, now);
   if (spec.daysAgo > 0) {
     await db.order.update({
       where: { id: orderRes.value.orderId },
@@ -190,7 +196,10 @@ async function seedEvalPartner(
     },
     select: { id: true },
   });
-  let offer = await db.partnerOffer.findFirst({ where: { partnerId: partner.id }, select: { id: true } });
+  let offer = await db.partnerOffer.findFirst({
+    where: { partnerId: partner.id },
+    select: { id: true },
+  });
   offer ??= await db.partnerOffer.create({
     data: {
       partnerId: partner.id,

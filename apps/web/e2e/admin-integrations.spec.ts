@@ -29,6 +29,10 @@ async function expectAccessible(page: Page, name: string): Promise<void> {
   await expect(page).toHaveTitle(/\S/);
   // ما بقي من حركات الصفحة بعد الإجراء ينتهي أولًا: axe يقيس الأهداف في مواضعها المستقرة (target-size)
   await settleAnimations(page);
+  // من أعلى الصفحة: الشريط العلوي اللاصق قد يغطي نصف رابط الرجوع فيُحسب هدفًا صغيرًا
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  });
   const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
   expect(
     results.violations.map(

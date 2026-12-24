@@ -3,13 +3,14 @@
  * موقعه اليوم (docs/CLUB_FACTS.md §4.1، قراءة 2026-11-25)، معروضة للمراجعة لا نهائية: تُؤكَّد من المالك
  * قبل أي إطلاق. اشتراك «4 أشهر» (799) لا يُضاف لأنه يناقض «3 أشهر + شهر مجانًا» بالمدة نفسها، ولا اشتراك
  * شهر واحد لأنه غير معروض في الموقع. الإضافة والكوبونان وسياسات النادي هنا **تجريبية لاختبار الآلية**.
- * يرفض العمل بلا SEED_DEMO_DATA=yes. تشغيله مرتين متتاليتين لا يغيّر شيئًا (النسخ لا تُحذف ولا تُعدَّل).
+ * يرفض العمل بلا SEED_DEMO_DATA=yes، وعلى قاعدة فيها عملاء بلا متغير الإقرار (seed-guard.ts). تشغيله مرتين متتاليتين لا يغيّر شيئًا (النسخ لا تُحذف ولا تُعدَّل).
  *
  *   SEED_DEMO_DATA=yes DATABASE_URL=... pnpm --filter @masar/db seed:demo
  */
 import { createDb, type Db } from "../src/client";
 import type { Prisma } from "../src/generated/prisma/client";
 import { importArticles } from "../src/blog/import";
+import { assertDemoSeedAllowed } from "./seed-guard";
 import { ensureFriendsOffer } from "./seed-showcase";
 
 const CLUB_SLUG = "masar-al-abtal";
@@ -261,6 +262,12 @@ async function upsertDemoCoupons(db: Db, clubId: string): Promise<void> {
 }
 
 const db = createDb(url);
+try {
+  await assertDemoSeedAllowed(db, process.env);
+} catch (error) {
+  await db.$disconnect();
+  throw error;
+}
 const clubId = await upsertClub(db);
 const planIds: string[] = [];
 for (const [index, plan] of PLANS.entries()) {

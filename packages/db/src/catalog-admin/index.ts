@@ -2,6 +2,8 @@ export { setAddonLinks } from "./addon-links";
 export type { AddonLinksResult, SetAddonLinksInput } from "./addon-links";
 export { CATALOG_AUDIT_ACTIONS } from "./audit";
 export type { CatalogAuditAction } from "./audit";
+export { changeDigitalOffer } from "./change-digital-offer";
+export type { ChangedDigitalOffer, ChangeDigitalOfferInput } from "./change-digital-offer";
 export { changeProductVersion } from "./change-version";
 export type { ChangedVersion, ChangeVersionInput } from "./change-version";
 export { getCatalogProduct } from "./product-detail";

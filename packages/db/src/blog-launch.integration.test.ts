@@ -17,7 +17,7 @@ import { testDatabaseUrl } from "./test-support/commerce-orders";
 import { resetCommerceTables } from "./test-support/reset-database";
 import { createTestStaff, type TestStaff } from "./test-support/staff-fixtures";
 
-/** نشر دفعة الإطلاق بلا مراجعة (القرار 152): النسخة المستوردة كما هي، مرة واحدة، بلا سجل مراجعة. */
+/** نشر دفعة الإطلاق بلا مراجعة (القرار 153): النسخة المستوردة كما هي، مرة واحدة، بلا سجل مراجعة. */
 let db: Db;
 let clubId: string;
 let owner: TestStaff;

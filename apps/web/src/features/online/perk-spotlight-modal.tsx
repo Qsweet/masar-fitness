@@ -1,9 +1,9 @@
 "use client";
 
 import type { OnlineGender } from "@masar/domain";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { MemberPerkSpotlight } from "@/server/online/member-perks";
+import { ClubLink } from "./club-link";
 import styles from "./perk-spotlight-modal.module.css";
 
 const STORAGE_KEY = "ys_perk_modal_seen_v1";
@@ -71,8 +71,12 @@ function PerkModalContent({
       <div className={styles.topRow}>
         <span className={styles.badge}>
           {isReward
-            ? isF ? "مكافأة التزامكِ في يلا ستارت" : "مكافأة التزامك في يلا ستارت"
-            : isF ? "هدية انضمامكِ · خصومات للنساء" : "هدية انضمامك · خصومات للرجال"}
+            ? isF
+              ? "مكافأة التزامكِ في يلا ستارت"
+              : "مكافأة التزامك في يلا ستارت"
+            : isF
+              ? "هدية انضمامكِ · خصومات للنساء"
+              : "هدية انضمامك · خصومات للرجال"}
         </span>
         <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="إغلاق">
           ✕
@@ -100,9 +104,9 @@ function PerkModalContent({
         ))}
       </ul>
       <div className={styles.actions}>
-        <Link href="/ar/store" className={styles.primaryBtn} onClick={onClose}>
+        <ClubLink path="/store" className={styles.primaryBtn} onClick={onClose}>
           {isF ? "استفيدي من خصومات المتجر الآن ←" : "استفد من خصومات المتجر الآن ←"}
-        </Link>
+        </ClubLink>
         <button type="button" className={styles.laterBtn} onClick={onClose}>
           لاحقاً
         </button>
@@ -127,8 +131,12 @@ export function PerkSpotlightModal({
 
   useEffect(() => {
     if (milestone === null || perks.length === 0 || !shouldShowModal(milestone)) return;
-    const timer = window.setTimeout(() => { setOpen(true); }, SHOW_DELAY_MS);
-    return () => { window.clearTimeout(timer); };
+    const timer = window.setTimeout(() => {
+      setOpen(true);
+    }, SHOW_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [milestone, perks.length]);
 
   useEffect(() => {
@@ -140,7 +148,9 @@ export function PerkSpotlightModal({
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); };
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open, milestone]);
 
   if (!open || milestone === null || perks.length === 0) return null;

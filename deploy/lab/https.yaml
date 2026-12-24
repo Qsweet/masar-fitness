@@ -1,0 +1,11 @@
+services:
+  preview:
+    environment:
+      SITE_URL: https://preview.mastersway.co
+    networks:
+      private: {}
+      review:
+        aliases: [masar-lab-web]
+networks:
+  review:
+    internal: true

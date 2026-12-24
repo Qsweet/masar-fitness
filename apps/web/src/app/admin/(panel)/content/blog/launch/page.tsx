@@ -12,7 +12,7 @@ export function generateMetadata(): Metadata {
   return { title: getAdminDictionary().blog.launch.title };
 }
 
-/** نشر دفعة الإطلاق بلا مراجعة (القرار 152): للمالك وحده، والمحدد فقط، بإقرار صريح. */
+/** نشر دفعة الإطلاق بلا مراجعة (القرار 153): للمالك وحده، والمحدد فقط، بإقرار صريح. */
 export default async function BlogLaunchPage(props: PageProps<"/admin/content/blog/launch">) {
   const { staff } = await requireStaff("blog.publish_unreviewed");
   const dictionary = getAdminDictionary();

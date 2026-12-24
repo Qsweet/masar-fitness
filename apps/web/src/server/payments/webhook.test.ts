@@ -1,4 +1,5 @@
 import { err, ok } from "@masar/domain";
+import type * as Payments from "@masar/payments";
 import type { PaymentLogFields, ProviderNotification } from "@masar/payments";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +15,11 @@ vi.mock("next/server", () => ({
 const handlePaymentNotification = vi.fn(
   (): Promise<Record<string, unknown>> => Promise.resolve({ kind: "synced" }),
 );
-vi.mock("@masar/payments", () => ({ handlePaymentNotification }));
+// الباقي حقيقي: مسار تابي/تمارا يقرأ `parseBnplConfig` من البيئة، وبلا مفاتيح يرد 404.
+vi.mock("@masar/payments", async (importOriginal) => ({
+  ...(await importOriginal<typeof Payments>()),
+  handlePaymentNotification,
+}));
 vi.mock("../checkout/failure", () => ({ logCheckoutFailure: vi.fn() }));
 
 const logs: { level: string; event: string; fields: PaymentLogFields }[] = [];
@@ -60,7 +65,8 @@ const runtime = {
 };
 vi.mock("./runtime", () => ({ getPayments: () => runtime.current }));
 
-const { handleWebhook, readLimitedText } = await import("./webhook");
+const { handleWebhook } = await import("./webhook");
+const { readLimitedText } = await import("./read-limited-text");
 
 function post(body: string, headers: Record<string, string> = {}): Request {
   return new Request("http://127.0.0.1/api/payments/webhooks/moyasar", {

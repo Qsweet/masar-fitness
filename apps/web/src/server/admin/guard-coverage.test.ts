@@ -223,6 +223,16 @@ describe("المدونة بصلاحياتها", () => {
   });
 });
 
+describe("لا loading.tsx تحت اللوحة", () => {
+  it("الملف يبدأ البث بحالة 200 قبل أن يقرر الحارس 404 (القرارات 62 و87)", () => {
+    expect(
+      filesUnder(ADMIN_APP)
+        .map(name)
+        .filter((file) => file.endsWith("/loading.tsx")),
+    ).toEqual([]);
+  });
+});
+
 describe("الاستثناءان الوحيدان هما الدخول", () => {
   it("صفحة الدخول وإجراؤها بلا requireStaff، وما عداهما به", () => {
     const withoutStaffGuard = [...pages, ...actions]

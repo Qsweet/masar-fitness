@@ -7,22 +7,26 @@ import {
 } from "@/components/store/store-showcase-data";
 import { getDb } from "@/server/db";
 
-const TIER_LABELS: Readonly<Record<OfferEligibilityTier, { readonly ar: string; readonly en: string }>> =
-  {
-    any_active_member: { ar: "أعضاء مسار ويلا ستارت", en: "Masar & Yalla Start" },
-    active_club_member: { ar: "أعضاء النادي", en: "Club Members" },
-    active_azm_member: { ar: "مشتركو يلا ستارت", en: "Yalla Start Members" },
-    vip_annual: { ar: "باقة السنة VIP", en: "VIP Annual" },
-  };
+const TIER_LABELS: Readonly<
+  Record<OfferEligibilityTier, { readonly ar: string; readonly en: string }>
+> = {
+  any_active_member: { ar: "أعضاء مسار ويلا ستارت", en: "Masar & Yalla Start" },
+  active_club_member: { ar: "أعضاء النادي", en: "Club Members" },
+  active_azm_member: { ar: "مشتركو يلا ستارت", en: "Yalla Start Members" },
+  vip_annual: { ar: "باقة السنة VIP", en: "VIP Annual" },
+};
+
+const PLACEHOLDER_CODES: Readonly<Record<ActiveStoreOfferRow["redemptionMode"], string>> = {
+  shared_code: "MASAR-VIP",
+  qr_voucher: "MASAR-PERK-QR",
+  unique_code: "UNIQUE-CODE",
+};
 
 function mapDbOfferToCard(row: ActiveStoreOfferRow, isArabic: boolean): StoreOfferCardItem {
   const tier = TIER_LABELS[row.eligibilityTier];
-  const sampleCode =
-    row.redemptionMode === "shared_code"
-      ? (row.sharedCode ?? "MASAR-VIP")
-      : row.redemptionMode === "qr_voucher"
-        ? "MASAR-PERK-QR"
-        : "UNIQUE-CODE";
+  // رموز شكلية ثابتة فقط: هذه البطاقة تُسلسَل لكل زائر، والكود الحقيقي (`sharedCode`) لا يخرج إلا من
+  // `claimStorePerkAction` بعد التحقق من أهلية العضو المسجّل.
+  const sampleCode = PLACEHOLDER_CODES[row.redemptionMode];
   return {
     id: row.id,
     partnerName: isArabic ? row.partnerNameAr : row.partnerNameEn,
@@ -41,7 +45,9 @@ function mapDbOfferToCard(row: ActiveStoreOfferRow, isArabic: boolean): StoreOff
 }
 
 /** يقرأ العروض الحية من قاعدة البيانات لصفحة `/store` مع رجوع آمن للعرض النموذجي عند خلو الجدول. */
-export async function loadStoreOfferCards(isArabic: boolean): Promise<readonly StoreOfferCardItem[]> {
+export async function loadStoreOfferCards(
+  isArabic: boolean,
+): Promise<readonly StoreOfferCardItem[]> {
   try {
     const db = getDb();
     const club = await db.club.findFirst({ select: { id: true } });

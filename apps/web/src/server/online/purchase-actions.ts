@@ -3,13 +3,8 @@
 import { createOrder, markOrderPaid, quoteCart } from "@masar/db";
 import {
   isDigitalEnrollmentActive,
-  parseAgeBracket,
   parseBuyer,
   parseCouponCode,
-  parseDailyActivity,
-  parseFemaleStage,
-  parseOnlineGender,
-  parseOnlineGoalId,
   type CouponCode,
 } from "@masar/domain";
 import { startPayment } from "@masar/payments";
@@ -23,16 +18,20 @@ import {
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
 import { getDb } from "../db";
-import { getEnv } from "../env";
-import { startBnplPayment } from "../payments/bnpl-runtime";
+import { refreshBeforeStart } from "../payments/bnpl-engine";
+import { startBnplPayment } from "../payments/bnpl-start";
+import { requestIsMobile } from "../payments/request-device";
 import { getPayments } from "../payments/runtime";
 import { allowPaymentStart, allowPaymentStartGlobally } from "../payments/throttle";
+import { journeyOrigin } from "../public-origin";
 import { stampOrderTracking } from "../tracking/stamp-order";
-import { readPurchase, setPreviewSession, setPurchase } from "./auth";
+import { enterProgram, purchaseCanEnter, readPurchase, setPurchase } from "./auth";
+import { seedCheckoutProfile } from "./checkout-profile";
 import { onlineSalesOpen, onlinePreview } from "./config";
 import { onlineOffer } from "./offers";
-import { protect, randomToken } from "./vault";
+import { randomToken } from "./vault";
 
+const STATUS_PATH = "/online/status";
 const TERMS_VERSION_MAX = 80;
 const COUPON_MAX = 32;
 /** الحد الأدنى لفاتورة Moyasar (1 ريال = 100 هللة). */
@@ -115,41 +114,6 @@ async function resolveQuotedTotal(
   return total >= MIN_ONLINE_TOTAL_MINOR ? total : null;
 }
 
-function strField(form: FormData, key: string): string {
-  const val = form.get(key);
-  return typeof val === "string" ? val : "";
-}
-
-const MIN_SEED_WEIGHT = 30;
-const MAX_SEED_WEIGHT = 250;
-const MIN_SEED_DAYS = 2;
-const MAX_SEED_DAYS = 7;
-
-async function seedCheckoutProfile(orderId: string, form: FormData): Promise<void> {
-  const rawGender = strField(form, "gender");
-  if (rawGender !== "male" && rawGender !== "female") return;
-  const gender = parseOnlineGender(rawGender);
-  const rawWeight = Number(strField(form, "weight"));
-  const rawDays = Number(strField(form, "days"));
-  const seedProfile = {
-    gender,
-    ageBracket: parseAgeBracket(strField(form, "age")),
-    dailyActivity: parseDailyActivity(strField(form, "activity")),
-    femaleStage: gender === "female" ? parseFemaleStage(strField(form, "stage")) : "standard",
-    goalId: parseOnlineGoalId(strField(form, "goal")),
-    ...(Number.isFinite(rawWeight) && rawWeight >= MIN_SEED_WEIGHT && rawWeight <= MAX_SEED_WEIGHT
-      ? { initialWeightKg: Math.round(rawWeight) }
-      : {}),
-    ...(Number.isFinite(rawDays) && rawDays >= MIN_SEED_DAYS && rawDays <= MAX_SEED_DAYS
-      ? { daysPerWeek: Math.round(rawDays) }
-      : {}),
-  };
-  await getDb().digitalEnrollment.update({
-    where: { orderId },
-    data: { profile: protect(seedProfile, `profile:${orderId}`) },
-  });
-}
-
 export async function buyOnline(form: FormData): Promise<void> {
   if (!onlineSalesOpen()) notFound();
   if (!allowSubmitFromIp(await requestIp())) redirect("/online?notice=unavailable");
@@ -183,7 +147,11 @@ export async function buyOnline(form: FormData): Promise<void> {
   });
   if (!result.ok) redirect("/online?notice=conflict");
   // وسم طلب يلا ستارت ببيانات الإسناد والموافقة لضمان وصوله الكامل إلى CAPI (Meta/Snap/TikTok/OpenAI/GA4)
-  await stampOrderTracking(result.value.orderId, `/online/program/${data.slug}`);
+  await stampOrderTracking(
+    result.value.orderId,
+    `/online/program/${data.slug}`,
+    await journeyOrigin(),
+  );
   await seedCheckoutProfile(result.value.orderId, form);
   await setPurchase(result.value.publicToken);
   redirect("/online/payment");
@@ -192,7 +160,7 @@ export async function buyOnline(form: FormData): Promise<void> {
 async function redirectIfOnlineBnpl(
   form: FormData | undefined,
   orderId: string,
-  statusUrl: string,
+  origin: string,
 ): Promise<void> {
   const method = form?.get("method");
   if (method !== "tabby" && method !== "tamara") return;
@@ -200,11 +168,23 @@ async function redirectIfOnlineBnpl(
     orderId,
     provider: method,
     locale: "ar",
-    returnUrl: statusUrl,
-    cancelUrl: `${getEnv().SITE_URL}/online/payment`,
+    returnUrl: `${origin}${STATUS_PATH}`,
+    cancelUrl: `${origin}/online/payment`,
+    isMobile: await requestIsMobile(),
   });
   if (bnpl.ok) redirect(bnpl.url);
-  redirect("/online/status?notice=failed");
+  if (bnpl.blocked === "order_changed") redirect("/online/status");
+  redirect(`/online/status?notice=${bnpl.blocked ?? "failed"}`);
+}
+
+/** وجهة العميل بعد بدء البطاقة: صفحة المزوّد، أو حالة الطلب بتنبيه إن حجبتها جلسة أخرى مفتوحة. */
+function onlineStartTarget(started: Awaited<ReturnType<typeof startPayment>>): string {
+  if (started.ok) {
+    return started.value.kind === "redirect" ? started.value.url : "/online/status";
+  }
+  return started.error.reason === "payment.attempt_in_progress"
+    ? "/online/status?notice=session_open"
+    : "/online/status";
 }
 
 export async function startOnlinePayment(form?: FormData): Promise<void> {
@@ -214,18 +194,20 @@ export async function startOnlinePayment(form?: FormData): Promise<void> {
   if (blocked) notFound();
   const purchase = await readPurchase();
   if (!purchase) notFound();
-  const status = `${getEnv().SITE_URL}/online/status`;
-  await redirectIfOnlineBnpl(form, purchase.orderId, status);
+  // المضيف الذي قرأ كوكي الشراء للتو: العودة إلى غيره لا تجدها
+  const origin = await journeyOrigin();
+  const status = `${origin}${STATUS_PATH}`;
+  await redirectIfOnlineBnpl(form, purchase.orderId, origin);
   const payment = getPayments();
   if (!payment) notFound();
+  await refreshBeforeStart(purchase.orderId, payment.deps.provider.id);
   const started = await startPayment(payment.deps, {
     orderId: purchase.orderId,
     describe: (reference) => reference,
     successUrl: status,
     backUrl: status,
   });
-  if (started.ok && started.value.kind === "redirect") redirect(started.value.url);
-  redirect("/online/status");
+  redirect(onlineStartTarget(started));
 }
 
 export async function settlePreview(form: FormData): Promise<void> {
@@ -237,6 +219,7 @@ export async function settlePreview(form: FormData): Promise<void> {
     orderId: purchase.orderId,
     now: new Date(),
     actor: "provider",
+    withoutReceipt: true,
     payment: {
       provider: "preview",
       providerPaymentId: purchase.orderId,
@@ -253,14 +236,15 @@ export async function enterPreview(): Promise<void> {
   const purchase = await readPurchase();
   if (
     !purchase?.email.endsWith("@preview.invalid") ||
+    !(await purchaseCanEnter()) ||
     !isDigitalEnrollmentActive({
       grantedAt: purchase.grantedAt,
       expiresAt: purchase.expiresAt,
       orderStatus: purchase.order.status,
+      freeze: purchase.freeze,
     })
   ) {
     notFound();
   }
-  await setPreviewSession(purchase.orderId);
-  redirect("/online/today");
+  redirect(await enterProgram(purchase.orderId));
 }

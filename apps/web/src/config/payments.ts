@@ -47,8 +47,17 @@ export function orderReturnPath(token: string): string {
   return `${orderPath(token)}/return`;
 }
 
+/** طرق الدفع التي يرسلها زر الدفع. `moyasar` هو مزوّد البطاقات المضبوط أيًّا كان. */
+export const PAY_METHODS = ["moyasar", "tabby", "tamara"] as const;
+export type PayMethod = (typeof PAY_METHODS)[number];
+
+/** طريقة إكمال محاولة حيّة: مزوّد التقسيط نفسه، وغيره مزوّد البطاقات. */
+export function payMethodOf(provider: string): PayMethod {
+  return provider === "tabby" || provider === "tamara" ? provider : "moyasar";
+}
+
 /** تنبيهات تُعرض في صفحة الطلب بعد محاولة بدء الدفع (`?pay=`). قائمة مغلقة. */
-export const PAY_NOTICES = ["failed", "throttled"] as const;
+export const PAY_NOTICES = ["failed", "throttled", "session_open"] as const;
 export type PayNotice = (typeof PAY_NOTICES)[number];
 export const PAY_NOTICE_PARAM = "pay";
 

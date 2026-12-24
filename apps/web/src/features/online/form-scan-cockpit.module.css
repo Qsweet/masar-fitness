@@ -32,7 +32,7 @@
   gap: 0.4rem;
   color: var(--yellow);
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   letter-spacing: 0;
   line-height: 1.4;
 }
@@ -64,7 +64,7 @@
   background: var(--yellow-soft);
   color: var(--white);
   font-size: var(--text-small);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.4;
 }
 
@@ -87,7 +87,7 @@
 .groupLabel {
   color: var(--muted);
   font-size: var(--text-small);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .exerciseGrid {
@@ -106,7 +106,9 @@
   background: var(--surface-panel);
   color: var(--white);
   cursor: pointer;
-  transition: border-color 160ms ease, background 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
 }
 
 .exercisePill:hover {
@@ -115,7 +117,11 @@
 
 .exercisePill[data-active="true"] {
   border-color: var(--yellow);
-  background: linear-gradient(145deg, var(--yellow-soft), rgba(var(--mo-accent-rgb, 245, 197, 24), 0.06));
+  background: linear-gradient(
+    145deg,
+    var(--yellow-soft),
+    rgba(var(--mo-accent-rgb, 245, 197, 24), 0.06)
+  );
   box-shadow: 0 0 0 1px var(--yellow-line);
 }
 
@@ -123,14 +129,14 @@
   color: var(--white);
   font-family: var(--font-display);
   font-size: 0.98rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
   letter-spacing: 0;
 }
 
 .exerciseMeta {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -138,8 +144,8 @@
   display: inline-block;
   margin-top: 0.2rem;
   color: #fbbf24;
-  font-size: 0.74rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 
 /* Mode Tabs & Camera Controls */
@@ -169,7 +175,7 @@
   background: var(--surface-panel);
   color: var(--muted);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
   transition: all 160ms ease;
 }
@@ -220,7 +226,11 @@
   border-radius: var(--radius);
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 40%, rgba(var(--mo-accent-rgb, 245, 197, 24), 0.12), transparent 62%),
+    radial-gradient(
+      circle at 50% 40%,
+      rgba(var(--mo-accent-rgb, 245, 197, 24), 0.12),
+      transparent 62%
+    ),
     #07070a;
 }
 
@@ -285,7 +295,7 @@
   color: var(--white);
   font-family: var(--font-display);
   font-size: 1.08rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
   letter-spacing: 0;
 }
@@ -312,7 +322,7 @@
 .shell p.cueText {
   margin: 0;
   color: var(--white);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   font-size: 0.94rem;
   line-height: 1.45;
 }
@@ -323,8 +333,8 @@
   border: 1px solid var(--yellow-line);
   background: var(--card);
   color: var(--yellow);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 /* Camera Device Selector & Action Bar */
@@ -404,7 +414,7 @@
   color: var(--white);
   font-family: var(--font-display);
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
   letter-spacing: 0;
 }
@@ -415,8 +425,8 @@
   border: 1px solid var(--line);
   background: var(--surface-panel);
   color: var(--muted);
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 
 .statusTag[data-live="true"] {
@@ -443,14 +453,14 @@
 
 .liveStatLabel {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-small);
 }
 
 .liveStatValue {
   color: var(--white);
   font-family: var(--font-display);
   font-size: clamp(1.2rem, 3vw, 1.5rem);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   letter-spacing: 0;
@@ -474,14 +484,14 @@
 
 .miniMetricLabel {
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: var(--text-small);
 }
 
 .miniMetricValue {
   color: var(--white);
   font-family: var(--font-display);
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   letter-spacing: 0;
@@ -502,8 +512,8 @@
   border-radius: var(--radius-pill);
   background: var(--surface-panel);
   color: var(--white);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -535,7 +545,7 @@
   color: var(--white);
   font-family: var(--font-display);
   font-size: clamp(1.25rem, 2.5vw, 1.6rem);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
   letter-spacing: 0;
 }
@@ -564,27 +574,27 @@
 
 .kpiLabel {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-small);
 }
 
 .kpiValue {
   color: var(--yellow);
   font-family: var(--font-display);
   font-size: clamp(1.2rem, 2.8vw, 1.45rem);
-  font-weight: 800;
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   letter-spacing: 0;
 }
 
 .kpiValue small {
-  font-size: 0.85rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
 .kpiMeta {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--text-small);
   line-height: 1.4;
 }
 
@@ -663,7 +673,7 @@
 
 .gaugeLabel {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--text-small);
 }
 
 /* Wave Card */
@@ -682,7 +692,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-small);
 }
 
 .waveSvg {
@@ -707,7 +717,7 @@
   color: var(--white);
   font-family: var(--font-display);
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
   letter-spacing: 0;
 }
@@ -720,7 +730,7 @@
 .matrixTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.86rem;
+  font-size: var(--text-small);
 }
 
 .matrixTable th,
@@ -733,18 +743,18 @@
 
 .matrixTable th {
   color: var(--muted);
-  font-weight: 600;
-  font-size: 0.8rem;
+  font-weight: var(--weight-strong);
+  font-size: var(--text-small);
 }
 
 .metricNameCell {
   color: var(--white);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .standardCell {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-small);
 }
 
 .statusCell {
@@ -813,12 +823,12 @@
 .strengthStd {
   display: block;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--text-small);
 }
 
 .strengthVal {
   color: #6ee7b7;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
 }
@@ -843,8 +853,8 @@
   border: 1px solid var(--yellow-line);
   background: var(--yellow-soft);
   color: var(--yellow);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-heading);
 }
 
 .shell p.tipText {
@@ -857,7 +867,7 @@
 .shell p.mutedNote {
   margin: 0;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   line-height: 1.55;
 }
 
@@ -866,7 +876,7 @@
   padding-top: 0.5rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-small);
   line-height: 1.6;
 }
 
@@ -914,21 +924,23 @@
   background: var(--card);
   color: var(--white);
   cursor: pointer;
-  transition: border-color 160ms ease, background 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
 }
 
 .hubTab strong {
   color: var(--white);
   font-family: var(--font-display);
   font-size: 1.02rem;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   line-height: 1.4;
   letter-spacing: 0;
 }
 
 .hubTab span {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -952,8 +964,8 @@
   border-radius: var(--radius-pill);
   background: var(--surface-panel);
   color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   line-height: 1.4;
 }
 

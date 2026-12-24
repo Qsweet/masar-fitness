@@ -23,7 +23,7 @@ const TABLE: Readonly<Record<BlogTransition, { from: readonly BlogStatus[]; to: 
   approve: { from: ["in_review"], to: "approved" },
   request_changes: { from: ["in_review", "approved"], to: "draft" },
   publish: { from: ["approved"], to: "published" },
-  /** نشر المالك لدفعة الإطلاق بلا مراجعة (القرار 152): شروطه في `canPublishUnreviewed` */
+  /** نشر المالك لدفعة الإطلاق بلا مراجعة (القرار 153): شروطه في `canPublishUnreviewed` */
   publish_unreviewed: { from: ["draft", "in_review"], to: "published" },
   archive: { from: ["draft", "in_review", "approved", "published"], to: "archived" },
   restore: { from: ["archived"], to: "draft" },

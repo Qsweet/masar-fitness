@@ -3,6 +3,7 @@ import { ONLINE_PATH } from "@/config/routes";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import type { JsonObject } from "@/server/json-ld";
 import { DEFAULT_YALLA_CMS, type YallaCmsConfig } from "./cms";
+import { hasYallaHost, yallaOrigin } from "../public-origin";
 
 const PUBLIC_INDEXABLE_SCREENS = new Set(["store", "program"]);
 const MAX_PUBLIC_FAQS = 4;
@@ -11,9 +12,8 @@ function resolveYallaCanonical(origin: string): {
   readonly canonicalUrl: string;
 } {
   const normalized = origin.replace(/\/+$/, "");
-  const standalone = process.env.YALLA_START_DOMAIN?.trim().toLowerCase();
-  if (standalone) {
-    const standaloneOrigin = `https://${standalone}`;
+  if (hasYallaHost()) {
+    const standaloneOrigin = yallaOrigin();
     return { baseOrigin: standaloneOrigin, canonicalUrl: `${standaloneOrigin}/` };
   }
   return { baseOrigin: normalized, canonicalUrl: `${normalized}${ONLINE_PATH}` };
@@ -90,6 +90,20 @@ const WEBAPP_FEATURES = [
   "برامج مخصصة للرجال والنساء (18+) لخسارة الوزن وبناء العضلات ورفع اللياقة",
 ] as const;
 
+/** مسار التنقل من رئيسية النادي: على مضيف مستقل صفحة يلا ستارت هي الجذر نفسه، فلا مسار يُعلن. */
+function breadcrumb(origin: string, url: string): JsonObject[] {
+  if (hasYallaHost()) return [];
+  return [
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${origin}/ar` },
+        { "@type": "ListItem", position: 2, name: "يلا ستارت", item: url },
+      ],
+    },
+  ];
+}
+
 export function buildOnlineJsonLdGraph(
   origin: string,
   cms: YallaCmsConfig = DEFAULT_YALLA_CMS,
@@ -139,13 +153,7 @@ export function buildOnlineJsonLdGraph(
           acceptedAnswer: { "@type": "Answer", text: answer },
         })),
       },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${origin}/ar` },
-          { "@type": "ListItem", position: 2, name: "يلا ستارت", item: url },
-        ],
-      },
+      ...breadcrumb(origin, url),
     ],
   };
 }

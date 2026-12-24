@@ -51,24 +51,24 @@ export {
   addDays,
   addMonthsClamped,
   comparePlainDates,
+  daysBetween,
   formatPlainDate,
   parsePlainDate,
   plainDate,
   plainDateInZone,
 } from "./plain-date";
 export type { PlainDate } from "./plain-date";
-export {
-  MEMBERSHIP_START_RULES,
-  decideMembershipStart,
-  isLiveMembership,
-  membershipPeriod,
-} from "./membership-period";
+export { MEMBERSHIP_START_RULES, isLiveMembership, membershipPeriod } from "./membership-period";
+export type { MembershipPeriod, MembershipStartRule } from "./membership-period";
+export { decideMembershipStart } from "./membership-start";
+export type { MembershipStartDecision, MembershipStartInput } from "./membership-start";
+export { currentMembership, membershipStanding, membershipStandings } from "./membership-standing";
 export type {
-  MembershipPeriod,
-  MembershipStartDecision,
-  MembershipStartInput,
-  MembershipStartRule,
-} from "./membership-period";
+  MembershipHold,
+  MembershipRecord,
+  MembershipStanding,
+  StandingEntry,
+} from "./membership-standing";
 export {
   MEMBERSHIP_EVENTS,
   MEMBERSHIP_STATUSES,

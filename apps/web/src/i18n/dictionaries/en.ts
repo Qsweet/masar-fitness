@@ -8,7 +8,9 @@ import { blogEn } from "./blog-en";
 import { offersEn } from "./offers-en";
 import { paymentEn } from "./payment-en";
 import { privacyEn } from "./privacy-en";
+import { signInLimitsEn } from "./sign-in-en";
 import { siteEn } from "./site-en";
+import { systemEn } from "../system-copy";
 
 export const en: Dictionary = {
   currency: { SAR: "SAR" },
@@ -51,7 +53,6 @@ export const en: Dictionary = {
     eyebrow: "Memberships",
     title: "Choose your duration",
     lead: "One total payment. Prices include VAT under the club's terms.",
-    legend: "Membership duration",
     optionsLabel: "Membership durations",
     bestValue: "Best value",
     bonus: "+ {bonus} free",
@@ -60,9 +61,13 @@ export const en: Dictionary = {
     monthly: "About {amount} {unit} a month",
     freeze: "Freeze up to {days}",
     savings: "You pay about {monthly} a month instead of {reference} on {plan}",
-    selection: "{plan}: {total}, {duration}",
     startsOnActivation: "Starts from activation at the club",
     includesAll: "Includes all club facilities",
+    installmentsExact: "Or {count} payments of {amount} {unit} with {providers}",
+    installmentsAbout: "Or {count} payments of about {amount} {unit} each with {providers}",
+    installmentsTabby: "Tabby",
+    installmentsTamara: "Tamara",
+    installmentsEither: "Tabby or Tamara",
     details: "Membership details",
     choose: "Choose",
     compare: "Compare memberships",
@@ -84,8 +89,7 @@ export const en: Dictionary = {
   },
   location: {
     directions: "Open the map",
-    whatsapp: "WhatsApp",
-    whatsappMessage: "Hello, I have a question about joining Masters Way.",
+    ...systemEn.location,
   },
   memberships: {
     title: "Memberships",
@@ -115,7 +119,6 @@ export const en: Dictionary = {
     buyOnline: "Buy now",
     whatsappAlternative: "Or join via WhatsApp",
     whatsappMessage: "Hello, I'd like to join with the “{plan}” membership.",
-    stickyLabel: "Membership summary",
     priceLabel: "Total per person",
     termsEyebrow: "Before you join",
     termsTitle: "Membership terms",
@@ -191,11 +194,7 @@ export const en: Dictionary = {
     vatNumber: "VAT number {number}",
     socialNames: { instagram: "Instagram", x: "X", snapchat: "Snapchat", tiktok: "TikTok" },
   },
-  notFound: {
-    title: "Page not found",
-    lead: "The link you opened is wrong or the page has moved.",
-    home: "Back to home",
-  },
+  notFound: systemEn.notFound,
   checkout: checkoutEn,
   cart: cartEn,
   ...homeEn,
@@ -203,11 +202,7 @@ export const en: Dictionary = {
   ...blogEn,
   ...landingEn,
   ...siteEn,
-  error: {
-    title: "The page couldn't load",
-    lead: "Something went wrong on our side. Try again, and if it keeps happening, message us on WhatsApp.",
-    retry: "Try again",
-  },
+  error: systemEn.error,
   tools: {
     footerLink: "Cost-per-visit calculator",
     costPerVisit: {
@@ -230,4 +225,5 @@ export const en: Dictionary = {
   onlinePayment: paymentEn,
   consent: consentEn,
   privacy: privacyEn,
+  signInLimits: signInLimitsEn,
 };

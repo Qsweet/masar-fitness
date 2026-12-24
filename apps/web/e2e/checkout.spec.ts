@@ -10,6 +10,8 @@ const LABELS = {
   en: { name: "Name", mobile: "Mobile number", submit: "Confirm order", buy: "Buy now" },
 } as const;
 type Locale = keyof typeof LABELS;
+const EMAIL_LABELS = { ar: "البريد الإلكتروني", en: "Email address" } as const;
+const EMAIL = "buyer@example.com";
 const ORDER_URL = /\/checkout\/orders\/[A-Za-z0-9_-]{43}$/;
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NO_PAYMENT = /ادفع|دفع الآن|pay/i;
@@ -32,6 +34,7 @@ test.beforeEach(async ({ page }) => {
 async function fillBuyer(page: Page, locale: Locale, mobile: string, name = "محمد الاختبار") {
   await page.getByLabel(LABELS[locale].name, { exact: true }).fill(name);
   await page.getByLabel(LABELS[locale].mobile, { exact: true }).fill(mobile);
+  await page.getByLabel(EMAIL_LABELS[locale], { exact: true }).fill(EMAIL);
 }
 
 function submit(page: Page, locale: Locale) {
@@ -50,6 +53,21 @@ async function expectAxeClean(page: Page) {
       `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
   );
   expect(summary).toEqual([]);
+}
+
+/**
+ * الإضافات والكوبون في لوحة مطوية (`details`) تُفتح بعنوانها، وتبقى مفتوحة حين في الرابط خيار. اللوحة
+ * عنصر أصلي فتعمل بلا JavaScript؛ الزائر يفتحها ثم يملأ، والاختبار كذلك.
+ */
+const OPTIONS_TITLE = { ar: "الإضافات والكوبون", en: "Add-ons and coupon" } as const;
+
+async function openOptions(page: Page, locale: Locale) {
+  const panel = page.locator("details", {
+    has: page.getByRole("heading", { name: OPTIONS_TITLE[locale] }),
+  });
+  await expect(panel).not.toHaveAttribute("open", "");
+  await panel.locator("summary").click();
+  await expect(panel).toHaveAttribute("open", "");
 }
 
 /** يكرر طلب الإرسال نفسه مرتين على الشبكة (ضغطتان حقيقيتان) ويجمع وجهة التحويل لكل منهما. */
@@ -160,6 +178,7 @@ test.describe("الشراء والعلم مفتوح", () => {
 
   test("بالإنجليزية مع إضافة وكوبون DEMO10: الخصم باسمه والإجمالي واحد", async ({ page }) => {
     await page.goto("/en/checkout/one-year");
+    await openOptions(page, "en");
     await page.getByRole("checkbox", { name: /Demo add-on/ }).check();
     await page.getByLabel("Discount coupon").fill("demo10");
     await page.getByRole("button", { name: "Update summary" }).click();
@@ -194,6 +213,7 @@ test.describe("الشراء والعلم مفتوح", () => {
       "اكتب رقم جوال سعودي صحيحًا، مثل 05XXXXXXXX.",
     );
     await expect(page.getByLabel(LABELS.ar.name, { exact: true })).toHaveValue("سالم");
+    await expect(page.getByLabel(EMAIL_LABELS.ar, { exact: true })).toHaveValue(EMAIL);
     await expect(page.getByRole("alert").filter({ hasText: "راجع ما يلي" })).toBeFocused();
     await expect(page).toHaveURL(/\/checkout\/three-months$/);
     await expectAxeClean(page);
@@ -246,6 +266,7 @@ test.describe("الشراء وJavaScript معطَّل", () => {
   test("الخيارات والخطأ والإنشاء تعمل بنماذج HTML عادية، والضغطتان طلب واحد", async ({ page }) => {
     await page.goto("/checkout/six-months");
     // بلا JavaScript لا يعمل فحص الثبات قبل النقر في Playwright؛ Enter إرسال ضمني حقيقي للنموذج
+    await openOptions(page, "ar");
     await page.getByLabel("كوبون الخصم").fill("DEMO10");
     await page.getByLabel("كوبون الخصم").press("Enter");
     await expect(page).toHaveURL(/coupon=DEMO10/);

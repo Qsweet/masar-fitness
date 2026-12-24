@@ -1,3 +1,5 @@
+import { buildLogLine } from "./server/log-entry";
+import { signInKeyMissing } from "./server/preview-signals";
 import { InvalidEnvError, parseEnv } from "./server/env/parse-env";
 
 const EXIT_INVALID_CONFIG = 1;
@@ -8,7 +10,11 @@ const EXIT_INVALID_CONFIG = 1;
  */
 export function assertEnvAtBoot(): void {
   try {
-    parseEnv(process.env);
+    if (signInKeyMissing(parseEnv(process.env))) {
+      const fields = { variable: "ADMIN_SECRET_KEY", effect: "all sign-in is refused" };
+      const line = buildLogLine("error", "auth.signing_key_missing", fields, new Date());
+      process.stderr.write(`${line}\n`);
+    }
   } catch (error) {
     if (!(error instanceof InvalidEnvError)) {
       throw error;

@@ -12,15 +12,17 @@ export {
   findAttemptByPayment,
   findAttemptBySession,
   findLatestAttemptForOrder,
+  findLiveAttemptProvider,
   getOrderPaymentSummary,
   listFailedStarts,
   listLiveAttemptsForSync,
   listSettledForRecheck,
   listStaleCreatedAttempts,
+  readOrderForSync,
 } from "./read";
-export type { AttemptListOptions, OrderPaymentSummary } from "./read";
+export type { AttemptListOptions, OrderForSync, OrderPaymentSummary } from "./read";
 export { withReconcileLock } from "./reconcile-lock";
 export type { ReconcileRun } from "./reconcile-lock";
 export type { PaymentAttemptRecord } from "./records";
 export { claimAttemptSync, recordSyncFailure, releaseAttemptSync } from "./sync-lease";
-export type { ClaimSyncInput } from "./sync-lease";
+export type { ClaimSyncInput, UnreadableAlert } from "./sync-lease";

@@ -24,11 +24,23 @@ const HEX_KEY_RE = /^[a-f0-9]{64}$/iu;
 function encryptionKeyRing(): readonly Buffer[] {
   const rawList = process.env.ONLINE_DATA_KEYS?.trim();
   const candidates = rawList
-    ? rawList.split(",").map((k) => k.trim()).filter(Boolean)
+    ? rawList
+        .split(",")
+        .map((k) => k.trim())
+        .filter(Boolean)
     : [process.env.ONLINE_DATA_KEY ?? ""];
   const valid = candidates.filter((k) => HEX_KEY_RE.test(k)).map((k) => Buffer.from(k, "hex"));
   if (valid.length === 0) throw new Error("ONLINE_DATA_KEY must be 32 bytes in hex");
   return valid;
+}
+
+/** هل مفتاح بيانات يلا ستارت مضبوط وصالح؟ يُسأل قبل فتح البيع؛ لا يخرج منه شيء عن المفتاح. */
+export function hasEncryptionKey(): boolean {
+  try {
+    return encryptionKeyRing().length > 0;
+  } catch {
+    return false;
+  }
 }
 
 function activeEncryptionKey(): Buffer {

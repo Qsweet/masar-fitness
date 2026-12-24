@@ -102,6 +102,8 @@ function settle(tx: Tx, input: RecordManualPaymentInput) {
     },
     actor: staffActor(input.staffId),
     now: input.now,
+    // دفع عند الموظف: هل يصل العميل إيصال؟ سؤال للمالك (القرار 148)، وحتى يُجاب لا يُرسل
+    withoutReceipt: true,
   });
 }
 

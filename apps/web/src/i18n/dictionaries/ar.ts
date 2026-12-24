@@ -8,7 +8,9 @@ import { offersAr } from "./offers-ar";
 import type { Widen } from "./widen";
 import { paymentAr } from "./payment-ar";
 import { privacyAr } from "./privacy-ar";
+import { signInLimitsAr } from "./sign-in-ar";
 import { siteAr } from "./site-ar";
+import { systemAr } from "../system-copy";
 
 /** القاموس العربي هو المرجع: شكله يحدد المفاتيح المطلوبة من كل لغة أخرى. */
 export const ar = {
@@ -59,7 +61,6 @@ export const ar = {
     title: "اختر مدة اشتراكك",
     /** سطر الضريبة الوحيد في القسم (لا تحت كل سعر): الشروط وحدها تذكرها، ولا رقم ضريبي معروض (CLUB_FACTS §13) */
     lead: "سعر إجمالي يُدفع مرة واحدة. الأسعار شاملة الضريبة حسب شروط النادي.",
-    legend: "مدة الاشتراك",
     optionsLabel: "مدد الاشتراك",
     /** شارة الاشتراك الأقل تكلفة شهريًا (محسوب) بتسمية تصميم المالك */
     bestValue: "الأكثر قيمة",
@@ -79,11 +80,14 @@ export const ar = {
      * {monthly}: «107 ر.س»، {reference}: «175 ر.س» (بمسافة لا تنكسر)، {plan}: اسم الأقصر مدة. لا نسبة مئوية.
      */
     savings: "تدفع شهريًا نحو {monthly} بدل {reference} في {plan}",
-    /** المعلَن لقارئ الشاشة عند تغيير المدة. {plan}: الاسم، {total}: «1,499 ر.س»، {duration}: المدة كاملة */
-    selection: "{plan}: {total}، {duration}",
     startsOnActivation: "يبدأ من تاريخ التفعيل في النادي",
     /** في الملخص حين تتطابق مزايا كل الاشتراكات المعروضة (محسوب)، بدل تكرار القائمة. */
     includesAll: "يشمل جميع مرافق النادي",
+    installmentsExact: "أو {count} دفعات × {amount} {unit} عبر {providers}",
+    installmentsAbout: "أو {count} دفعات، كل دفعة نحو {amount} {unit} عبر {providers}",
+    installmentsTabby: "تابي",
+    installmentsTamara: "تمارا",
+    installmentsEither: "تابي أو تمارا",
     details: "تفاصيل الاشتراك",
     choose: "اختر",
     compare: "قارن الاشتراكات",
@@ -106,8 +110,7 @@ export const ar = {
   },
   location: {
     directions: "افتح الخريطة",
-    whatsapp: "واتساب",
-    whatsappMessage: "مرحبًا، لديّ استفسار عن الاشتراك في نادي مسار الأبطال.",
+    ...systemAr.location,
   },
   memberships: {
     title: "الاشتراكات",
@@ -144,7 +147,6 @@ export const ar = {
     whatsappAlternative: "أو اشترك عبر واتساب",
     /** {plan}: اسم الاشتراك. */
     whatsappMessage: "مرحبًا، أرغب في اشتراك «{plan}».",
-    stickyLabel: "ملخص الاشتراك",
     /** صفحة الاشتراك: بطاقة السعر بجانب العنوان */
     priceLabel: "الإجمالي للشخص",
     termsEyebrow: "قبل أن تشترك",
@@ -221,11 +223,7 @@ export const ar = {
     vatNumber: "الرقم الضريبي {number}",
     socialNames: { instagram: "إنستجرام", x: "إكس", snapchat: "سناب شات", tiktok: "تيك توك" },
   },
-  notFound: {
-    title: "الصفحة غير موجودة",
-    lead: "الرابط الذي فتحته غير صحيح أو أن الصفحة نُقلت.",
-    home: "العودة للرئيسية",
-  },
+  notFound: systemAr.notFound,
   checkout: checkoutAr,
   cart: cartAr,
   ...homeAr,
@@ -233,11 +231,7 @@ export const ar = {
   ...blogAr,
   ...landingAr,
   ...siteAr,
-  error: {
-    title: "تعذر تحميل الصفحة",
-    lead: "حدث خلل من جهتنا. حاول مرة أخرى، وإن استمر الخلل فراسلنا على واتساب.",
-    retry: "حاول مرة أخرى",
-  },
+  error: systemAr.error,
   tools: {
     footerLink: "حاسبة تكلفة الزيارة",
     costPerVisit: {
@@ -262,6 +256,7 @@ export const ar = {
   onlinePayment: paymentAr,
   consent: consentAr,
   privacy: privacyAr,
+  signInLimits: signInLimitsAr,
 } as const;
 
 export type Dictionary = Widen<typeof ar>;

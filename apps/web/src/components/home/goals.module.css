@@ -15,7 +15,6 @@
 
 .card > * {
   width: 100%;
-  min-height: 0;
   aspect-ratio: 4 / 3;
 }
 

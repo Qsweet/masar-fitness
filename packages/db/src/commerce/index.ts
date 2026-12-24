@@ -1,16 +1,36 @@
+export { ACTIVATION_PAGE_SIZE, activateScheduledMemberships } from "./activate-memberships";
+export type { ActivationOptions, ActivationSummary } from "./activate-memberships";
 export { createAssessmentRequest } from "./assessment";
 export type { AssessmentRequestCommand, CreatedAssessmentRequest } from "./assessment";
 export { createOrder } from "./create-order";
 export type { CreateOrderInput, CreatedOrder } from "./create-order";
+export { activeDigitalEnrollmentWhere } from "./digital-access";
+export { endDigitalEnrollmentFreeze, startDigitalEnrollmentFreeze } from "./digital-freeze";
+export type {
+  EndDigitalFreezeInput,
+  EndedDigitalFreeze,
+  StartDigitalFreezeInput,
+  StartedDigitalFreeze,
+} from "./digital-freeze";
 export { EXPIRE_BATCH_SIZE, expireAllDueOrders, expireDueOrders } from "./expire-orders";
 export type { ExpireOptions } from "./expire-orders";
 export { listPlanAddons } from "./list-addons";
 export type { PlanAddonOption } from "./list-addons";
 export { markOrderPaid, settleInTransaction } from "./mark-order-paid";
 export type { MarkOrderPaidInput, PaidOrder, SettledOrderStatus } from "./mark-order-paid";
+export {
+  MEMBERSHIP_RECORD_SELECT,
+  countExpiringMemberships,
+  loadMembershipStandings,
+  toMembershipRecord,
+  toMembershipRecords,
+} from "./membership-read";
+export type { MembershipRecordRow } from "./membership-read";
 export { quoteCart } from "./quote";
 export type { QuoteRequest } from "./quote";
 export { findOrderByPublicToken } from "./read-order";
 export type { OrderDiscountView, OrderItemView, OrderView } from "./read-order";
+export { reportScheduledMemberships } from "./scheduled-report";
+export type { ScheduledMembershipRow, ScheduledState } from "./scheduled-report";
 export type { StaffAuditActor } from "./audit";
 export { constraintName, isUniqueViolation, mapCommerceDbError } from "./sql-errors";

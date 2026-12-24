@@ -46,7 +46,7 @@ function contentOf(item: ImportArticle): VersionContent {
 
 /**
  * مسودة مستوردة لم يمسها أحد (لم تُحرَّر ولم تُراجع ولم تُنشر) وتغيّر نصها في الحمولة: نسخة جديدة منها
- * (القرار 152). ما عدا ذلك لا يُمس. النص ذاته لا يكتب شيئًا.
+ * (القرار 153). ما عدا ذلك لا يُمس. النص ذاته لا يكتب شيئًا.
  */
 async function refreshOne(tx: Tx, clubId: string, id: string, item: ImportArticle) {
   const row = await lockArticle(tx, clubId, id, null);

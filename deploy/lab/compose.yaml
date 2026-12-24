@@ -1,0 +1,34 @@
+name: masar_lab
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_USER: lab_owner
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    secrets: [admin]
+    networks: [private]
+    volumes:
+      - data:/var/lib/postgresql/data
+    cpus: 0.5
+    mem_limit: 512m
+    pids_limit: 120
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lab_owner -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
+networks:
+  private:
+    internal: true
+volumes:
+  data:
+secrets:
+  admin:
+    file: ./private/admin

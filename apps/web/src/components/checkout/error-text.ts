@@ -9,6 +9,8 @@ export const CHECKOUT_ERROR_REASONS = [
   "buyer.name_too_short",
   "buyer.name_too_long",
   "buyer.name_invalid",
+  "buyer.email_required",
+  "buyer.email_invalid",
   "mobile.invalid_characters",
   "mobile.not_saudi_mobile",
   "coupon.invalid_format",

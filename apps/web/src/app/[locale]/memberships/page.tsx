@@ -1,8 +1,9 @@
+import { bnplAvailability } from "@masar/payments";
 import type { MembershipPlan } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
-import { INTRO_ID, PageIntro } from "@/components/page-intro";
+import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { ComparisonTable } from "@/components/plans/comparison-table";
 import { toPlanViews } from "@/components/plans/plan-view";
@@ -81,11 +82,10 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
       />
       <OffersShowcase offers={offers} dictionary={dictionary} />
       <PlansSection
-        plans={toPlanViews(plans, locale, checkoutEnabled, contact)}
+        plans={toPlanViews(plans, locale, checkoutEnabled, contact, bnplAvailability(process.env))}
         locale={locale}
         dictionary={dictionary}
         contact={contact}
-        revealAfterId={INTRO_ID}
         showEyebrow={false}
         backdrop={false}
       />

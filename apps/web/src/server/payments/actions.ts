@@ -17,7 +17,9 @@ import { requireCheckout } from "../checkout/flag";
 import { getOrderView, isPublicToken } from "../checkout/order-view";
 import { requestIp } from "../checkout/throttle";
 import { getEnv } from "../env";
-import { startBnplPayment } from "./bnpl-runtime";
+import { refreshBeforeStart } from "./bnpl-engine";
+import { startBnplPayment } from "./bnpl-start";
+import { requestIsMobile } from "./request-device";
 import { getPayments } from "./runtime";
 import { requireDemoPayments } from "./demo-guard";
 import { allowPaymentStart, allowPaymentStartGlobally } from "./throttle";
@@ -36,6 +38,13 @@ function noticePath(locale: Locale, token: string, notice: PayNotice): string {
   return `${localizedPath(locale, orderPath(token))}?${PAY_NOTICE_PARAM}=${notice}`;
 }
 
+/** الطلب لم يعد قابلًا للدفع، أو لم يبقَ وقت: صفحة الطلب تعرض حالته الفعلية بلا تنبيه. */
+function startFailurePath(locale: Locale, token: string, reason: string): string {
+  if (reason === "payment.provider_unavailable") return noticePath(locale, token, "failed");
+  if (reason === "payment.attempt_in_progress") return noticePath(locale, token, "session_open");
+  return localizedPath(locale, orderPath(token));
+}
+
 async function redirectIfClubBnpl(
   formData: FormData,
   orderId: string,
@@ -46,8 +55,12 @@ async function redirectIfClubBnpl(
   const method = field(formData, "method");
   if (method !== "tabby" && method !== "tamara") return;
   const cancelUrl = `${getEnv().SITE_URL}${localizedPath(locale, orderPath(token))}`;
-  const bnpl = await startBnplPayment({ orderId, provider: method, locale, returnUrl, cancelUrl });
+  const isMobile = await requestIsMobile();
+  const target = { orderId, locale, returnUrl, cancelUrl, isMobile };
+  const bnpl = await startBnplPayment({ ...target, provider: method });
   if (bnpl.ok) redirect(bnpl.url);
+  if (bnpl.blocked === "session_open") redirect(noticePath(locale, token, "session_open"));
+  if (bnpl.blocked === "order_changed") redirect(localizedPath(locale, orderPath(token)));
   redirect(noticePath(locale, token, "failed"));
 }
 
@@ -70,6 +83,7 @@ export async function payOrder(formData: FormData): Promise<void> {
   if (order === undefined) notFound();
   const returnUrl = `${getEnv().SITE_URL}${localizedPath(locale, orderReturnPath(token))}`;
   await redirectIfClubBnpl(formData, order.id, locale, token, returnUrl);
+  await refreshBeforeStart(order.id, payments.deps.provider.id);
   const template = defaultDictionary(order.locale).onlinePayment.providerDescription;
   const started = await guardCheckout("payment.start_failed", () =>
     startPayment(payments.deps, {
@@ -80,11 +94,7 @@ export async function payOrder(formData: FormData): Promise<void> {
     }),
   );
   if (!started.ok) {
-    // الطلب لم يعد قابلًا للدفع، أو لم يبقَ وقت، أو محاولة جارية: صفحة الطلب تعرض حالته الفعلية
-    const unavailable = started.error.reason === "payment.provider_unavailable";
-    redirect(
-      unavailable ? noticePath(locale, token, "failed") : localizedPath(locale, orderPath(token)),
-    );
+    redirect(startFailurePath(locale, token, started.error.reason));
   }
   if (started.value.kind === "redirect") {
     redirect(started.value.url);

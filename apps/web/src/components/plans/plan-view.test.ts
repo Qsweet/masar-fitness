@@ -71,6 +71,31 @@ describe("toPlanViews", () => {
     expect(toPlanViews([annual], "ar", false, CONTACT_DEFAULT)[0]?.benefitsShared).toBe(false);
   });
 
+  it("سطر الدفعات الأربع: بالهللة، وللمفعَّل من المزوّدين، وغائب والشراء مغلق", () => {
+    const both = { tabby: true, tamara: true };
+    const divisible = plan({ slug: "a", price: money(69_900) });
+    const uneven = plan({ slug: "b", price: money(69_990) });
+    const text = (
+      target: MembershipPlan,
+      checkout: boolean,
+      providers?: { tabby: boolean; tamara: boolean },
+      locale: "ar" | "en" = "ar",
+    ) => toPlanViews([target], locale, checkout, CONTACT_DEFAULT, providers)[0]?.installmentText;
+    // 699 ÷ 4 = 174.75 تمامًا: أربع دفعات مجموعها السعر، لا 175 × 4 = 700
+    expect(text(divisible, true, both)).toBe("أو 4 دفعات × 174.75 ر.س عبر تابي أو تمارا");
+    expect(text(divisible, true, { tabby: false, tamara: true })).toBe(
+      "أو 4 دفعات × 174.75 ر.س عبر تمارا",
+    );
+    expect(text(divisible, true, both, "en")).toBe(
+      "Or 4 payments of 174.75 SAR with Tabby or Tamara",
+    );
+    // لا يقبل القسمة: أعلى هللة، ويُكتب «نحو»
+    expect(text(uneven, true, both)).toBe("أو 4 دفعات، كل دفعة نحو 174.98 ر.س عبر تابي أو تمارا");
+    expect(text(divisible, false, both)).toBeUndefined();
+    expect(text(divisible, true)).toBeUndefined();
+    expect(text(divisible, true, { tabby: false, tamara: false })).toBeUndefined();
+  });
+
   it("والشراء الإلكتروني مغلق: زر الشراء واتساب برسالة تسمّي الاشتراك بلغة الزائر", () => {
     const [, view] = toPlanViews([monthly, annual], "en", false, CONTACT_DEFAULT);
     expect(view?.purchase).toEqual({ kind: "whatsapp", href: view?.whatsappHref });

@@ -1,9 +1,16 @@
 import type { FemaleStage, OnlineGender } from "./profile";
 
+/** ما يصفه الرد: تمرين أو طعام. الرد بلا نطاق إرشاد عام. */
+export type ConciergeScope = "training" | "food";
+
 export interface ConciergeRequest {
   readonly question: string;
   readonly gender?: OnlineGender | undefined;
   readonly femaleStage?: FemaleStage | undefined;
+  /** اجتاز المشترك بوابة السلامة البدنية؟ بلاها لا نقترح تمرينًا ولا بديلًا. */
+  readonly trainingCleared: boolean;
+  /** لا حساسية ولا عدم تحمّل ولا صنف مجهول؟ بلاها لا نسمّي طعامًا. */
+  readonly foodCleared: boolean;
 }
 
 export interface ConciergeAnswer {
@@ -19,12 +26,15 @@ export interface ConciergeAnswer {
 
 export interface ConciergeMiss {
   readonly matched: false;
+  /** وجدنا موضوعًا وحجبناه لأن إجابات السلامة لا تسمح به. */
+  readonly withheld?: ConciergeScope | undefined;
 }
 
 export type ConciergeResult = ConciergeAnswer | ConciergeMiss;
 
 interface KnowledgeEntry {
   readonly id: string;
+  readonly scope?: ConciergeScope;
   readonly specialistAr: string;
   readonly titleAr: string;
   readonly keywords: readonly string[];
@@ -37,9 +47,23 @@ interface KnowledgeEntry {
 const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
   {
     id: "pain_safety",
+    scope: "training",
     specialistAr: "وكيل السلامة والبيوميكانيك",
     titleAr: "إرشاد فوري عند الشعور بألم أثناء التمرين",
-    keywords: ["ألم", "الم", "وجع", "إصابة", "اصابة", "ركبة", "ركبتي", "ظهر", "ظهري", "كتف", "كتفي", "مفصل"],
+    keywords: [
+      "ألم",
+      "الم",
+      "وجع",
+      "إصابة",
+      "اصابة",
+      "ركبة",
+      "ركبتي",
+      "ظهر",
+      "ظهري",
+      "كتف",
+      "كتفي",
+      "مفصل",
+    ],
     answerAr:
       "الألم الحاد أو الوخز في المفصل إشارة للتوقف الفوري عن الحركة المسببة له — نُفرّق بين الشد العضلي الطبيعي وألم المفصل.",
     stepsAr: [
@@ -52,6 +76,7 @@ const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
   },
   {
     id: "exercise_swap",
+    scope: "training",
     specialistAr: "وكيل التكيّف والتدريب المنزلي",
     titleAr: "بدائل التمارين والأجهزة غير المتوفرة",
     keywords: ["بديل", "جهاز", "أجهزة", "اجهزة", "دمبل", "بار", "تمرين", "البيت", "منزل", "نادي"],
@@ -67,9 +92,25 @@ const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
   },
   {
     id: "meal_nutrition",
+    scope: "food",
     specialistAr: "وكيل التغذية والمطبخ السعودي",
     titleAr: "بدائل الوجبات والجوع وتنظيم البروتين",
-    keywords: ["وجبة", "وجبات", "أكل", "اكل", "غذاء", "بروتين", "جوع", "جوعان", "سعرات", "مقاضي", "بدائل", "فطور", "غداء", "عشاء"],
+    keywords: [
+      "وجبة",
+      "وجبات",
+      "أكل",
+      "اكل",
+      "غذاء",
+      "بروتين",
+      "جوع",
+      "جوعان",
+      "سعرات",
+      "مقاضي",
+      "بدائل",
+      "فطور",
+      "غداء",
+      "عشاء",
+    ],
     answerAr:
       "يمكنك تبديل أي وجبة بمكافئها من المطبخ السعودي مع الحفاظ على هدف البروتين اليومي لتجنب الجوع والحفاظ على الكتلة العضلية.",
     stepsAr: [
@@ -97,11 +138,12 @@ const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
   },
   {
     id: "pregnancy_maternal",
+    scope: "training",
     specialistAr: "وكيل العناية بالأمومة واللياقة النسائية",
     titleAr: "التدريب الآمن في وضع الحمل والنفاس والرضاعة",
     keywords: ["حامل", "حمل", "نفاس", "رضاعة", "ولادة", "مرضع", "دورة"],
     answerAr:
-      "في وضع الحمل أو النفاس والرضاعة، نُفعّل تلقائياً حدوداً آمنة للسعرات والبروتين والماء ونستبدل الحركات عالية الضغط بتمارين ثبات الحوض والقوام.",
+      "عند تسجيل الحمل أو ما بعد الولادة والرضاعة تتوقف التمارين في يلا ستارت، ولا نستبدلها آليًا. استشيري طبيبتك.",
     stepsAr: [
       "تأكدي من ضبط حالتك في صفحة «حسابي» (حامل / نفاس ورضاعة) لتحديث الأهداف والتنبيهات تلقائياً.",
       "تجنبي التمارين عالية الشدة أو الاستلقاء الطويل على الظهر بعد الثلث الأول من الحمل.",
@@ -112,6 +154,7 @@ const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
   },
   {
     id: "schedule_fasting",
+    scope: "training",
     specialistAr: "وكيل الالتزام والجدولة الذكية",
     titleAr: "تنظيم وقت التمرين في الأيام المزدحمة أو الصيام",
     keywords: ["وقت", "مشغول", "صيام", "رمضان", "جدول", "توقيت", "سفر", "تذكير", "كسل", "تعب"],
@@ -163,6 +206,10 @@ function scoreEntry(normalizedQuestion: string, entry: KnowledgeEntry): number {
 
 const MIN_QUERY_LEN = 3;
 
+function isWithheld(scope: ConciergeScope | undefined, req: ConciergeRequest): boolean {
+  return (scope === "training" && !req.trainingCleared) || (scope === "food" && !req.foodCleared);
+}
+
 export function resolveConciergeAnswer(req: ConciergeRequest): ConciergeResult {
   const cleaned = req.question.trim();
   if (cleaned.length < MIN_QUERY_LEN) return { matched: false };
@@ -180,6 +227,7 @@ export function resolveConciergeAnswer(req: ConciergeRequest): ConciergeResult {
   }
 
   if (!bestEntry || bestScore === 0) return { matched: false };
+  if (isWithheld(bestEntry.scope, req)) return { matched: false, withheld: bestEntry.scope };
 
   const maternalNote =
     req.femaleStage === "pregnant" && bestEntry.id !== "pregnancy_maternal"

@@ -1,0 +1,122 @@
+import { createDb, createOrder, type Db } from "@masar/db";
+import {
+  createPlan,
+  createTestClub,
+  orderInput,
+  resetCommerceTables,
+  testBuyer,
+  testDatabaseUrl,
+  testPhone,
+  unwrap,
+  type TestProduct,
+} from "@masar/db/test-support";
+import { BnplSimulator, SIM_TAMARA } from "@masar/payments/test-support";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createLogSink } from "./bnpl-test-fixtures";
+
+/** ما يُرسل فعلًا إلى المزوّد من صف الطلب والعميل في قاعدة حقيقية. المزوّد محاكٍ في الذاكرة. */
+const PRICE = 149_950;
+const EMAIL = "buyer@example.com";
+
+const sink = createLogSink();
+const db: Db = createDb(testDatabaseUrl());
+
+vi.mock("../db", () => ({ getDb: () => db }));
+vi.mock("../env", () => ({
+  getEnv: () => ({ SITE_URL: "https://site.example", PAYMENTS: { mode: "off" } }),
+}));
+vi.mock("../logger", () => ({ logger: sink.logger }));
+vi.mock("../messaging/order-receipt", () => ({ dispatchOrderReceiptIfNeeded: vi.fn() }));
+
+const { startBnplPayment } = await import("./bnpl-start");
+
+let plan: TestProduct;
+let bodies: unknown[];
+let phoneIndex = 0;
+
+beforeAll(async () => {
+  await resetCommerceTables(db);
+  plan = await createPlan(db, await createTestClub(db), { priceMinor: PRICE, durationMonths: 1 });
+});
+
+beforeEach(() => {
+  const sim = new BnplSimulator();
+  bodies = [];
+  vi.stubGlobal("fetch", ((input, init) => {
+    if (typeof init?.body === "string") bodies.push(JSON.parse(init.body));
+    return sim.fetch(input, init);
+  }) satisfies typeof fetch);
+  vi.stubEnv("TABBY_SECRET_KEY", "sk_test_fixture");
+  vi.stubEnv("TABBY_MERCHANT_CODE", "SIM");
+  vi.stubEnv("TABBY_API_BASE", "");
+  vi.stubEnv("TAMARA_API_TOKEN", SIM_TAMARA.apiToken);
+  vi.stubEnv("TAMARA_NOTIFICATION_TOKEN", SIM_TAMARA.notificationToken);
+  vi.stubEnv("TAMARA_SANDBOX", "true");
+  vi.stubEnv("PAYMENTS_MIN_PAYMENT_MINUTES", "10");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  sink.lines.length = 0;
+});
+
+afterAll(async () => {
+  await resetCommerceTables(db);
+  await db.$disconnect();
+});
+
+async function begin(provider: "tabby" | "tamara", customerEmail?: string) {
+  phoneIndex += 1;
+  const buyer = testBuyer(testPhone(phoneIndex));
+  const contact = customerEmail === undefined ? {} : { customerEmail };
+  const input = orderInput(plan.slug, PRICE, { buyer, now: new Date(), ...contact });
+  const { orderId } = unwrap(await createOrder(db, input));
+  const started = await startBnplPayment({
+    ...{ orderId, provider, locale: "ar", isMobile: true },
+    returnUrl: "https://site.example/return",
+    cancelUrl: "https://site.example/order",
+  });
+  expect(started.ok).toBe(true);
+  const include = { customer: true };
+  return db.order.findUniqueOrThrow({ where: { id: orderId }, include });
+}
+
+describe("حمولة التقسيط من الطلب", () => {
+  it("تابي: البريد وتاريخ سجل العميل الفعلي", async () => {
+    const order = await begin("tabby", EMAIL);
+    expect(order.customerEmail).toBe(EMAIL);
+    expect(bodies).toMatchObject([
+      {
+        payment: {
+          buyer: { email: EMAIL },
+          buyer_history: { registered_since: order.customer.createdAt.toISOString() },
+        },
+      },
+    ]);
+  });
+
+  it("تمارا: البريد وضريبة الطلب بالهللة نفسها وشحن صفر والجهاز", async () => {
+    const order = await begin("tamara", EMAIL);
+    expect(bodies).toMatchObject([
+      {
+        consumer: { email: EMAIL },
+        shipping_amount: { amount: 0, currency: "SAR" },
+        tax_amount: { amount: Number((order.vatMinor / 100).toFixed(2)), currency: "SAR" },
+        ...{ platform: "web", is_mobile: true },
+      },
+    ]);
+    expect(order.vatMinor).toBeGreaterThan(0);
+  });
+
+  it.each(["tabby", "tamara"] as const)("طلب سابق بلا بريد يُدفع عبر %s بلا حقل", async (id) => {
+    const order = await begin(id);
+    expect(order.customerEmail).toBeNull();
+    expect(JSON.stringify(bodies)).not.toContain('"email"');
+  });
+
+  it("البريد لا يدخل السجل", async () => {
+    await begin("tabby", EMAIL);
+    expect(JSON.stringify(sink.lines)).not.toContain(EMAIL);
+  });
+});

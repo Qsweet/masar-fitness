@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { requireStaff } from "@/server/admin/guard";
 import { getDb } from "@/server/db";
+import { getEnv } from "@/server/env";
 import { sendCustomerMessage } from "@/server/messaging/transport";
 
 const HALALA_PER_SAR = 100;
@@ -26,7 +27,8 @@ function buildRecoveryMessage(input: {
   readonly publicToken: string;
   readonly locale: string;
 }): string {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://masaralabtal.com").replace(/\/$/, "");
+  // مصدر واحد لعنوان الموقع: SITE_URL المتحقَّق منه عند الإقلاع. لا عنوان احتياطي مكتوب في الكود.
+  const base = getEnv().SITE_URL.replace(/\/$/, "");
   const isArabic = input.locale === "ar";
   const sar = (input.totalMinor / HALALA_PER_SAR).toFixed(2).replace(/\.00$/, "");
   const resumeUrl = `${base}/${isArabic ? "ar" : "en"}/checkout/orders/${input.publicToken}`;

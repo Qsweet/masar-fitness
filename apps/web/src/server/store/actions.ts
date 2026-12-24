@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { claimPartnerOffer, readCustomerSession } from "@masar/db";
+import { claimPartnerOffer, readCustomerSession, type ClaimedPartnerPerk } from "@masar/db";
 import {
   computePartnerPeriodKey,
   isMemberEligibleForPerk,
@@ -11,9 +11,12 @@ import {
 } from "@masar/domain";
 import { DEMO_MEMBER_PHONE } from "@/server/account/demo";
 import { getDb } from "@/server/db";
+import { getEnv } from "@/server/env";
+import { previewShortcutsAllowed } from "@/server/preview-mode";
+import { onClubHost } from "@/server/public-origin";
+import { loadMemberEligibilityFlags } from "./eligibility";
 
 const CUSTOMER_SESSION_COOKIE = "masar_customer_session";
-const ANNUAL_MONTHS_MIN = 12;
 
 export interface ClaimStorePerkOutcome {
   readonly ok: boolean;
@@ -30,11 +33,12 @@ async function resolveActiveCustomerId(): Promise<string | null> {
   const db = getDb();
   const jar = await cookies();
   const rawToken = jar.get(CUSTOMER_SESSION_COOKIE)?.value;
-  if (rawToken !== undefined && rawToken.length > 0) {
+  if (rawToken !== undefined && rawToken.length > 0 && (await onClubHost())) {
     const session = await readCustomerSession(db, rawToken);
     if (session !== null) return session.customerId;
   }
-  if (process.env.SITE_INDEXABLE === "true") return null;
+  // العضو التجريبي اختصار معاينة: لا هوية بلا جلسة إلا في معاينة مثبتة (يفشل مغلقًا)
+  if (!previewShortcutsAllowed()) return null;
   const parsed = parseSaudiMobile(DEMO_MEMBER_PHONE);
   if (!parsed.ok) return null;
   const demo = await db.customer.findFirst({
@@ -44,27 +48,33 @@ async function resolveActiveCustomerId(): Promise<string | null> {
   return demo?.id ?? null;
 }
 
-async function loadMemberEligibilityFlags(customerId: string) {
-  const db = getDb();
-  const now = new Date();
-  const [membership, enrollment] = await Promise.all([
-    db.membership.findFirst({
-      where: { customerId, status: "active", endsOn: { gte: now } },
-      select: { paidMonths: true },
-    }),
-    db.digitalEnrollment.findFirst({
-      where: {
-        order: { customerId, status: "paid" },
-        OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
-      },
-      select: { orderId: true },
-    }),
-  ]);
-  return {
-    hasActiveClub: membership !== null,
-    hasActiveAzm: enrollment !== null,
-    hasAnnualClub: membership !== null && membership.paidMonths >= ANNUAL_MONTHS_MIN,
-  };
+/** رسالة صادقة لكل حال: صدرت الآن، أو استُرجعت، أو استُعملت، أو سارية لا يمكن إعادة عرض رمزها. */
+function claimMessage(perk: ClaimedPartnerPerk, isArabic: boolean): string {
+  if (!perk.replayed) {
+    return isArabic ? "تم إصدار قسيمتك الحصرية بنجاح!" : "Your exclusive perk has been issued!";
+  }
+  if (perk.status !== "claimed") {
+    return isArabic
+      ? "استُعملت قسيمتك لهذه الفترة أو انتهت صلاحيتها."
+      : "Your voucher for this period has already been used or has expired.";
+  }
+  if (perk.qrToken === null && perk.codeIssued === null) {
+    return isArabic
+      ? "صدرت قسيمتك لهذه الفترة من قبل، وما زالت صالحة بالرمز الذي حفظته. إن لم تحفظه فتواصل مع إدارة مسار."
+      : "Your voucher for this period was already issued and the code you saved is still valid. If you no longer have it, contact Masar.";
+  }
+  return isArabic
+    ? "تم استرجاع قسيمتك الصادرة لهذه الفترة."
+    : "Retrieved your active voucher for this period.";
+}
+
+function claimFailureMessage(reason: string | undefined, isArabic: boolean): string {
+  if (reason === "partner_offer.unavailable") {
+    return isArabic ? "هذا العرض غير متاح حاليًا." : "This offer is currently unavailable.";
+  }
+  return isArabic
+    ? "نفد مخزون الأكواد لهذا العرض حاليًا — تواصل مع إدارة مسار."
+    : "Codes for this offer are currently exhausted.";
 }
 
 async function executeLiveClaim(
@@ -74,13 +84,21 @@ async function executeLiveClaim(
 ): Promise<ClaimStorePerkOutcome> {
   const db = getDb();
   const offer = await db.partnerOffer.findUnique({
-    where: { id: offerId },
-    select: { id: true, active: true, eligibilityTier: true, quotaPeriod: true, startsAt: true, endsAt: true },
+    // شريك موقوف: عرضه غير متاح ولو بقي مفعّلًا (EA-020)
+    where: { id: offerId, partner: { active: true } },
+    select: {
+      id: true,
+      active: true,
+      eligibilityTier: true,
+      quotaPeriod: true,
+      startsAt: true,
+      endsAt: true,
+    },
   });
   if (offer === null) {
-    return failOutcome(isArabic ? "هذا العرض غير متاح حاليًا." : "This offer is currently unavailable.");
+    return failOutcome(claimFailureMessage("partner_offer.unavailable", isArabic));
   }
-  const flags = await loadMemberEligibilityFlags(customerId);
+  const flags = await loadMemberEligibilityFlags(db, customerId, new Date());
   const check = isMemberEligibleForPerk(
     {
       active: offer.active,
@@ -98,22 +116,21 @@ async function executeLiveClaim(
     );
   }
   const periodKey = computePartnerPeriodKey(offer.quotaPeriod as OfferQuotaPeriod, new Date());
-  const claimed = await claimPartnerOffer(db, { offerId: offer.id, customerId, periodKey });
+  const claimed = await claimPartnerOffer(db, {
+    offerId: offer.id,
+    customerId,
+    periodKey,
+    voucherKey: getEnv().ADMIN_SECRET_KEY,
+  });
   if (!claimed.ok) {
-    return failOutcome(
-      isArabic
-        ? "نفد مخزون الأكواد لهذا العرض حاليًا — تواصل مع إدارة مسار."
-        : "Codes for this offer are currently exhausted.",
-    );
+    return failOutcome(claimFailureMessage(claimed.error.reason, isArabic));
   }
-  const msg = claimed.value.replayed
-    ? isArabic
-      ? "تم استرجاع قسيمتك الصادرة لهذه الفترة."
-      : "Retrieved your active voucher for this period."
-    : isArabic
-      ? "تم إصدار قسيمتك الحصرية بنجاح!"
-      : "Your exclusive perk has been issued!";
-  return { ok: true, code: claimed.value.codeIssued, qrToken: claimed.value.qrToken, message: msg };
+  return {
+    ok: true,
+    code: claimed.value.codeIssued,
+    qrToken: claimed.value.qrToken,
+    message: claimMessage(claimed.value, isArabic),
+  };
 }
 
 /** يصدر كود خصم فريد أو قسيمة QR حية للعضو المؤهل من قاعدة البيانات. */

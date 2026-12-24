@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * التحميل المسبق لخط النص (القرار 111، يحل محل 94-1): الموقع العام يحمّل مسبقًا الوزنين 400 و600 من
- * IBM Plex Sans Arabic وحدهما (ما يُرسم به نص فوق الطيّة)، لا 500. واللوحة لا تحمّل أي وزن منه مسبقًا:
+ * التحميل المسبق لخط النص (القراران 111 و152): الموقع العام يحمّل مسبقًا الأوزان 400 و500 و600 من
+ * IBM Plex Sans Arabic (ما يُرسم به نص فوق الطيّة). واللوحة لا تحمّل أي وزن منه مسبقًا:
  * يُنزَّل فيها حين يُرسم به نص.
  */
 const PLEX_PRELOAD = /<link rel="preload" href="([^"]*ibm-plex[^"]*)" as="font"/g;
@@ -14,10 +14,10 @@ function preloadedWeights(html: string): string[] {
   ).sort();
 }
 
-test("الرئيسية العامة: تحميل مسبق للوزنين 400 و600 فقط، والملفان يُستعملان", async ({ page }) => {
+test("الرئيسية العامة: تحميل مسبق للأوزان 400 و500 و600، وكلها تُستعمل", async ({ page }) => {
   const response = await page.request.get("/");
   expect(response.status()).toBe(200);
-  expect(preloadedWeights(await response.text())).toEqual(["400", "600"]);
+  expect(preloadedWeights(await response.text())).toEqual(["400", "500", "600"]);
   const fonts: string[] = [];
   const unused: string[] = [];
   page.on("request", (request) => {
@@ -32,7 +32,7 @@ test("الرئيسية العامة: تحميل مسبق للوزنين 400 و60
   });
   await page.goto("/");
   await page.waitForLoadState("networkidle");
-  expect(fonts.filter((url) => /ibm-plex.*-(400|600)-normal/.test(url))).toHaveLength(2);
+  expect(fonts.filter((url) => /ibm-plex.*-(400|500|600)-normal/.test(url))).toHaveLength(3);
   expect(unused).toEqual([]);
 });
 

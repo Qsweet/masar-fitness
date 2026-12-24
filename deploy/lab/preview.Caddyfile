@@ -1,0 +1,19 @@
+preview.mastersway.co {
+	header {
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		Cache-Control "private, no-store"
+		-Server
+	}
+	route {
+		basic_auth {
+			reviewer PREVIEW_HASH
+		}
+		@blocked path /admin /admin/* /api/payments /api/payments/*
+		respond @blocked 404
+		reverse_proxy masar-lab-web:3000 {
+			header_up -Authorization
+			header_down Cache-Control "private, no-store"
+			header_down X-Robots-Tag "noindex, nofollow, noarchive"
+		}
+	}
+}

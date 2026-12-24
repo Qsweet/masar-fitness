@@ -108,7 +108,7 @@ export async function attemptLogin(input: LoginInput): Promise<LoginResult> {
   const email = parseStaffEmail(input.email);
   const throttleKey = email.ok ? email.value : input.email.trim().toLowerCase();
   const oversized = input.password.length > MAX_PASSWORD_INPUT_LENGTH;
-  if (!allowLoginAttempt(input.meta.ip, throttleKey) || oversized) {
+  if (!(await allowLoginAttempt(input.meta.ip, throttleKey)) || oversized) {
     return null;
   }
   const staff = email.ok ? await findStaffCredentialsByEmail(getDb(), email.value) : null;

@@ -14,7 +14,12 @@ const STAFF = { id: "018f4e2a-0000-7000-8000-000000000001", clubId: "club-1", ro
 const redirect = vi.fn((path: string) => {
   throw new Error(`${REDIRECT} ${path}`);
 });
-vi.mock("next/navigation", () => ({ redirect }));
+const notFound = vi.fn(() => {
+  throw new Error("NEXT_NOT_FOUND");
+});
+vi.mock("next/navigation", () => ({ notFound, redirect }));
+const revalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath }));
 const requireStaff = vi.fn(() => Promise.resolve({ staff: STAFF }));
 vi.mock("../guard", () => ({ requireStaff }));
 const cancelPendingOrder = vi.fn(() => Promise.resolve(ok({ orderId: ORDER_ID })));
@@ -25,7 +30,8 @@ vi.mock("@masar/db", () => ({
 vi.mock("../../db", () => ({ getDb: () => ({}) }));
 const lookupCustomer = vi.fn((): Promise<unknown> => Promise.resolve(ok(CUSTOMER_ID)));
 const revealPhone = vi.fn((): Promise<unknown> => Promise.resolve(ok("+966512345678")));
-vi.mock("../sales/customers", () => ({ lookupCustomer, revealPhone }));
+const unlockCustomer = vi.fn(() => Promise.resolve(true));
+vi.mock("../sales/customers", () => ({ lookupCustomer, revealPhone, unlockCustomer }));
 const PAYLOAD = {
   paymentId: "018f4e2a-7b1c-7d3e-9f4a-5b6c7d8e9f01",
   details: {
@@ -45,7 +51,8 @@ vi.mock("../sales/settle", () => ({ prepareManualSettlement, confirmManualSettle
 
 const { cancelOrderAction } = await import("./sales-cancel");
 const { settleOrderAction } = await import("./sales-settle");
-const { lookupCustomerAction, revealPhoneAction } = await import("./sales-customers");
+const { lookupCustomerAction, revealPhoneAction, unlockCustomerSignInAction } =
+  await import("./sales-customers");
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -277,5 +284,23 @@ describe("settleOrderAction", () => {
       expect(state.error).toBe("sales.invalid_request");
     }
     expect(prepareManualSettlement).not.toHaveBeenCalled();
+  });
+});
+
+describe("unlockCustomerSignInAction", () => {
+  it("بصلاحيته وحدها، ويعيد رسم صفحة العميل", async () => {
+    await unlockCustomerSignInAction(form({ customerId: CUSTOMER_ID }));
+    expect(requireStaff).toHaveBeenCalledWith("customers.unlock_sign_in");
+    expect(unlockCustomer).toHaveBeenCalledWith({ staff: STAFF }, CUSTOMER_ID, expect.any(Date));
+    expect(revalidatePath).toHaveBeenCalledTimes(1);
+  });
+
+  it("معرّف بغير شكله، أو عميل ليس في النادي: 404", async () => {
+    const malformed = unlockCustomerSignInAction(form({ customerId: "x" }));
+    await expect(malformed).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(unlockCustomer).not.toHaveBeenCalled();
+    unlockCustomer.mockResolvedValueOnce(false);
+    const foreign = unlockCustomerSignInAction(form({ customerId: CUSTOMER_ID }));
+    await expect(foreign).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });

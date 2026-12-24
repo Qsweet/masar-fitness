@@ -154,7 +154,13 @@ describe("قاموس اللوحة", () => {
     ]) {
       expect(lookup(errors, reason, "")).not.toBe("");
     }
-    for (const action of ["order_cancelled", "manual_payment_recorded", "phone_revealed"]) {
+    for (const action of [
+      "order_cancelled",
+      "manual_payment_recorded",
+      "phone_revealed",
+      "membership_activated",
+      "membership_closed_by_renewal",
+    ]) {
       expect(lookup(audit.salesActions, action, "")).not.toBe("");
     }
     expect(notices.order_cancelled).not.toBe("");

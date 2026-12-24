@@ -112,7 +112,7 @@ function extractCmsFromForm(form: FormData): YallaCmsConfig {
 }
 
 export async function saveYallaCmsAction(form: FormData): Promise<void> {
-  const { staff } = await requireStaff("content.write");
+  const { staff } = await requireStaff("content.publish");
   const candidate = extractCmsFromForm(form);
   const parsed = yallaCmsSchema.safeParse(candidate);
   if (!parsed.success) {
@@ -125,8 +125,8 @@ export async function saveYallaCmsAction(form: FormData): Promise<void> {
 }
 
 export async function resetYallaCmsAction(): Promise<void> {
-  const { staff } = await requireStaff("content.write");
-  await resetYallaCms(staff.clubId);
+  const { staff } = await requireStaff("content.publish");
+  await resetYallaCms(staff.clubId, staff.id);
   revalidatePath("/[locale]/online", "layout");
   revalidatePath(ADMIN_ROUTES.onlineContent);
   redirect(`${ADMIN_ROUTES.onlineContent}?notice=reset`);

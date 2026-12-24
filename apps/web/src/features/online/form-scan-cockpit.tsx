@@ -19,6 +19,7 @@ import { FormScanHero, TelemetryHud, type ScanSourceMode } from "./form-scan-par
 import { FormScanReportView } from "./form-scan-report";
 import { ScanToolbar } from "./form-scan-toolbar";
 import type { VideoInputDevice } from "./form-scan-vision";
+import { ScanSaveFailure } from "./scan-save-failure";
 import { useFormScanEngine } from "./use-form-scan";
 import styles from "./form-scan-cockpit.module.css";
 
@@ -266,6 +267,7 @@ export function FormScanCockpit({
         canvasRef={canvasRef}
       />
       <ApplyRepsBar reps={engine.telemetry.repsCompleted} onApplyReps={onApplyReps} />
+      {engine.report && <ScanSaveFailure save={engine.reportSave} />}
       {engine.report && <FormScanReportView report={engine.report} onReset={engine.resetResults} />}
     </div>
   );

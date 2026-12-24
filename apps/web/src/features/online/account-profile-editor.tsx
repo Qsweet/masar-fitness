@@ -5,6 +5,7 @@ import { useState } from "react";
 import { cx } from "@/lib/cx";
 import type { ExtendedProfileMeta } from "@/server/online/portal";
 import { updatePersonalProfile } from "@/server/online/portal-actions";
+import { MemberForm } from "./member-form";
 import { ACTIVITY_OPTIONS, AGE_OPTIONS, FEMALE_STAGE_OPTIONS } from "./online-display";
 import { confirmedActivity, confirmedAge } from "./member-nutrition";
 import styles from "./account-luxury.module.css";
@@ -102,7 +103,7 @@ export function AccountProfileEditor({ meta }: { readonly meta: ExtendedProfileM
   const [femaleStage, setFemaleStage] = useState<FemaleStage>(meta.femaleStage ?? "standard");
 
   return (
-    <form className={styles.editorForm} action={updatePersonalProfile}>
+    <MemberForm className={styles.editorForm} action={updatePersonalProfile}>
       <input type="hidden" name="gender" value={gender} />
       {ageBracket && <input type="hidden" name="ageBracket" value={ageBracket} />}
       {dailyActivity && <input type="hidden" name="dailyActivity" value={dailyActivity} />}
@@ -138,6 +139,6 @@ export function AccountProfileEditor({ meta }: { readonly meta: ExtendedProfileM
       <button type="submit" className="mo-primary">
         حفظ التخصيص وتحديث الواجهة الآن ←
       </button>
-    </form>
+    </MemberForm>
   );
 }

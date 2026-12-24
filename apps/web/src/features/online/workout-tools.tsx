@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition, type Dispatch, type SetStateAction } from "react";
+import { useState } from "react";
 import type { LoggedSetSummary } from "@/server/online/twin";
-import { logWorkoutSetInstantAction } from "@/server/online/twin-actions";
+import { SaveSetArea } from "./save-set-area";
+import { useSetSaver } from "./use-set-saver";
 import styles from "./workout-player.module.css";
 
 export { RestTimer } from "./rest-timer";
@@ -80,22 +81,6 @@ function RpeSelector({
         ))}
       </div>
     </div>
-  );
-}
-
-function LoggedSetsList({ sets }: { readonly sets: readonly LoggedSetSummary[] }) {
-  if (sets.length === 0) return null;
-  return (
-    <ul className={styles.loggedList}>
-      {sets.map((row) => (
-        <li key={`${String(row.blockIndex)}-${String(row.setNumber)}`} className={styles.loggedRow}>
-          <span>جولة {row.setNumber}</span>
-          <span dir="ltr">
-            {row.reps} reps · {row.weightTenths / TENTHS_PER_KG} kg · RPE {row.rpe}
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -221,37 +206,6 @@ function formatSetLabel(nextSet: number, reps: number, fromCamera: boolean): str
     : `تسجيل الجولة ${String(nextSet)} (يرث وزن الجولة السابقة تلقائيًا)`;
 }
 
-function useSetSaver(
-  activityKey: string,
-  setSets: Dispatch<SetStateAction<readonly LoggedSetSummary[]>>,
-  onSetSaved: (() => void) | undefined,
-) {
-  const [pending, startTransition] = useTransition();
-
-  function saveSet(optimisticRow: LoggedSetSummary, weightKg: number): void {
-    const { blockIndex: selectedBlock, setNumber: nextSet, reps, rpe } = optimisticRow;
-    setSets((prev) => [...prev, optimisticRow]);
-    onSetSaved?.();
-    startTransition(async () => {
-      const res = await logWorkoutSetInstantAction({
-        activityKey,
-        blockIndex: selectedBlock,
-        setNumber: nextSet,
-        reps,
-        weightKg,
-        rpe,
-      });
-      if (!res.ok) {
-        setSets((prev) =>
-          prev.filter((item) => !(item.blockIndex === selectedBlock && item.setNumber === nextSet)),
-        );
-      }
-    });
-  }
-
-  return { pending, saveSet };
-}
-
 export function SetLogger({
   activityKey,
   loggedSets,
@@ -265,16 +219,16 @@ export function SetLogger({
   readonly syncedReps?: { readonly count: number; readonly seq: number } | undefined;
   readonly onSetSaved?: () => void;
 }) {
-  const [sets, setSets] = useState<readonly LoggedSetSummary[]>(loggedSets);
+  const saver = useSetSaver(activityKey, loggedSets, onSetSaved);
   const [selectedBlock, setSelectedBlock] = useState(0);
-  const blockSets = sets.filter((s) => s.blockIndex === selectedBlock);
+  const blockSets = saver.rows.filter((s) => s.blockIndex === selectedBlock);
   const last = blockSets[blockSets.length - 1];
   const [reps, setReps] = useState(last?.reps ?? DEFAULT_REPS);
   const [appliedSyncSeq, setAppliedSyncSeq] = useState(0);
   const [weightKg, setWeightKg] = useState(last ? last.weightTenths / TENTHS_PER_KG : 0);
   const [rpe, setRpe] = useState(last?.rpe ?? DEFAULT_RPE);
-  const { pending, saveSet } = useSetSaver(activityKey, setSets, onSetSaved);
-  const nextSet = blockSets.length + 1;
+  // لا عدد الجولات: فجوة من جولة لم تُحفظ تجعل العدد رقمَ جولة محفوظة فيُكتب فوقها
+  const nextSet = Math.max(0, ...blockSets.map((row) => row.setNumber)) + 1;
 
   if (syncedReps && syncedReps.seq !== appliedSyncSeq) {
     setAppliedSyncSeq(syncedReps.seq);
@@ -282,14 +236,13 @@ export function SetLogger({
   }
 
   function handleSave(): void {
-    const optimisticRow: LoggedSetSummary = {
+    saver.saveSet({
       blockIndex: selectedBlock,
       setNumber: nextSet,
       reps,
       weightTenths: Math.round(weightKg * TENTHS_PER_KG),
       rpe,
-    };
-    saveSet(optimisticRow, weightKg);
+    });
   }
 
   return (
@@ -307,10 +260,7 @@ export function SetLogger({
         onReps={setReps}
       />
       <RpeSelector rpe={rpe} onSelect={setRpe} />
-      <button type="button" className="mo-primary" disabled={pending} onClick={handleSave}>
-        {pending ? "جارٍ الحفظ..." : `حفظ الجولة ${String(nextSet)} وبدء الراحة`}
-      </button>
-      <LoggedSetsList sets={blockSets} />
+      <SaveSetArea saver={saver} nextSet={nextSet} blockSets={blockSets} onSave={handleSave} />
     </div>
   );
 }

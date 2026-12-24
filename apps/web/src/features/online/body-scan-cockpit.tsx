@@ -10,6 +10,7 @@ import {
 } from "./body-scan-cockpit-parts";
 import { BodyScanReportView } from "./body-scan-report";
 import { createArabicVoiceDirector } from "./body-scan-voice";
+import { ScanSaveFailure } from "./scan-save-failure";
 import { useBodyScanController } from "./use-body-scan";
 import styles from "./form-scan-cockpit.module.css";
 
@@ -126,6 +127,7 @@ export function BodyScanCockpit({
   return (
     <div className={styles.shell}>
       <BodyScanHeroCard view={c.view} hasReport={c.report !== null} />
+      {c.report && <ScanSaveFailure save={c.reportSave} />}
       {c.report ? (
         <BodyScanReportView
           report={c.report}

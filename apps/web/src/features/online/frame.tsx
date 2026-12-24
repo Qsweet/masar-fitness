@@ -277,10 +277,13 @@ const notices = {
   resumed: freezeText.noticeResumed,
 } as const;
 
+/** ما عداها إخفاق أو رفض، فيُعلَن فورًا (`alert`). */
+const CONFIRMATIONS: ReadonlySet<string> = new Set(["saved", "sent", "frozen", "resumed"]);
+
 export function Notice({ value }: { value: string | undefined }) {
   const text = Object.entries(notices).find(([key]) => key === value)?.[1];
-  return text ? (
-    <p className="mo-notice" role="status">
+  return value !== undefined && text ? (
+    <p className="mo-notice" role={CONFIRMATIONS.has(value) ? "status" : "alert"}>
       {text}
     </p>
   ) : null;

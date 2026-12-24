@@ -144,7 +144,7 @@ export async function updatePersonalProfile(form: FormData): Promise<void> {
         ? parseFemaleStage(fieldStr(form, "femaleStage"))
         : (existing.femaleStage ?? "standard"),
   }));
-  if (!saved) redirect("/online/account?notice=failed");
+  if (!saved) redirect("/online/account?notice=unavailable");
   (await cookies()).set(ONLINE_GENDER_COOKIE, gender, {
     path: "/",
     maxAge: GENDER_COOKIE_SECONDS,

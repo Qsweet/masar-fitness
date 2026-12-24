@@ -14,13 +14,14 @@ import {
 import type { FreezeRequestMeta } from "@/server/online/portal";
 import { Card } from "./frame";
 import { freezeCreditText, freezeInstantText } from "./freeze-format";
+import { MemberForm } from "./member-form";
 
 const ISO_DATE_LEN = 10;
 
 function FreezeForm() {
   return (
     <Card title={t.title}>
-      <form action={startFreezeAction} className="mo-form">
+      <MemberForm action={startFreezeAction} className="mo-form">
         <p className="mo-meta">{t.rule}</p>
         <p className="mo-meta">{t.credit}</p>
         <label>
@@ -38,7 +39,7 @@ function FreezeForm() {
           {t.confirm}
         </label>
         <button className="mo-primary">{t.submit}</button>
-      </form>
+      </MemberForm>
     </Card>
   );
 }
@@ -54,9 +55,9 @@ function ActiveFreeze({ freeze }: { readonly freeze: DigitalFreezeFacts }) {
           {t.endsAt}: <strong>{freezeInstantText(digitalFreezeEndsAt(freeze))}</strong>
         </p>
         <p className="mo-meta">{t.activeNote}</p>
-        <form action={resumeFreezeAction}>
+        <MemberForm action={resumeFreezeAction}>
           <button className="mo-primary">{t.resume}</button>
-        </form>
+        </MemberForm>
       </div>
     </Card>
   );
@@ -82,9 +83,9 @@ function LegacyFreeze({ request }: { readonly request: FreezeRequestMeta }) {
           {t.legacyRequested}:{" "}
           <span dir="ltr">{request.requestedAtIso.slice(0, ISO_DATE_LEN)}</span>. {t.legacyNote}
         </p>
-        <form action={closeLegacyFreezeAction}>
+        <MemberForm action={closeLegacyFreezeAction}>
           <button className="mo-secondary">{t.legacyClose}</button>
-        </form>
+        </MemberForm>
       </div>
     </Card>
   );

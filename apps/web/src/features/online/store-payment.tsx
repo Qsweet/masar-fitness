@@ -1,5 +1,4 @@
 import { findLiveAttemptProvider } from "@masar/db";
-import { isDigitalEnrollmentActive } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,14 +7,20 @@ import { payMethodOf, type PayMethod } from "@/config/payments";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { enterAfterPayment } from "@/server/online/auth-actions";
 import { readPurchase } from "@/server/online/auth";
+import { onlineSalesOpen } from "@/server/online/config";
 import { enterPreview, settlePreview, startOnlinePayment } from "@/server/online/purchase-actions";
 import { requestIp } from "@/server/checkout/throttle";
 import { getDb } from "@/server/db";
 import { allowPaymentCheck } from "@/server/payments/throttle";
 import { verifyOrderPayment } from "@/server/payments/verify";
-import { Card, moneyLabel } from "./frame";
+import { Card, moneyLabel, Notice } from "./frame";
 import { sanitizeProgramName } from "./online-display";
+import { purchaseState } from "./purchase-state";
+import { InactiveOrder } from "./store-inactive-order";
 import { OnlineCheckoutStepper, STEP_THREE } from "./store-stepper";
+import { SupportLink } from "./support-link";
+
+type Purchase = NonNullable<Awaited<ReturnType<typeof readPurchase>>>;
 
 async function purchaseStatus(verify: boolean) {
   const purchase = await readPurchase();
@@ -31,15 +36,6 @@ async function purchaseStatus(verify: boolean) {
 async function openMethod(orderId: string): Promise<PayMethod> {
   const provider = await findLiveAttemptProvider(getDb(), orderId);
   return provider === null ? "moyasar" : payMethodOf(provider);
-}
-
-function isReady(purchase: NonNullable<Awaited<ReturnType<typeof readPurchase>>>) {
-  return isDigitalEnrollmentActive({
-    grantedAt: purchase.grantedAt,
-    expiresAt: purchase.expiresAt,
-    orderStatus: purchase.order.status,
-    freeze: purchase.freeze,
-  });
 }
 
 function ThankYouLaunchpad({
@@ -86,40 +82,81 @@ function ThankYouLaunchpad({
   );
 }
 
-export async function Payment({ preview, status }: { preview: boolean; status: boolean }) {
+/** طلب معلّق قابل للدفع وحده يعرض أزرار الدفع. البيع المغلق يرفض البدء، فلا يُعرض زر ينتهي بصفحة 404. */
+async function PendingOrder({
+  purchase,
+  preview,
+  status,
+}: {
+  readonly purchase: Purchase;
+  readonly preview: boolean;
+  readonly status: boolean;
+}) {
+  const method = preview ? "moyasar" : await openMethod(purchase.orderId);
+  const canPay = preview || onlineSalesOpen();
+  return (
+    <Card title={preview && !status ? t.payment : t.pending}>
+      <p>{sanitizeProgramName(purchase.item.nameAr)}</p>
+      <p className="mo-reference" dir="ltr">
+        {purchase.order.reference}
+      </p>
+      <div className="mo-price">
+        <strong>{moneyLabel(purchase.order.totalMinor, purchase.order.currency)}</strong>
+      </div>
+      {status && (
+        <p className="mo-meta">جاري تأكيد عملية الدفع — يستغرق التحقق ثوانٍ معدودة فقط.</p>
+      )}
+      {canPay ? (
+        <PayActions preview={preview} method={method} />
+      ) : (
+        <>
+          <p>{t.serviceOff}</p>
+          <SupportLink />
+        </>
+      )}
+      {!status && (
+        <Link className="mo-link" href="/online/status">
+          {t.check}
+        </Link>
+      )}
+    </Card>
+  );
+}
+
+export async function Payment({
+  preview,
+  status,
+  notice,
+}: {
+  preview: boolean;
+  status: boolean;
+  /** تنبيهات الدفع تدعو إلى إعادة المحاولة، فلا تُعرض إلا على طلب يُدفع. */
+  notice?: string | undefined;
+}) {
   const purchase = await purchaseStatus(status && !preview);
-  const ready = isReady(purchase);
-  const method = ready || preview ? "moyasar" : await openMethod(purchase.orderId);
-  const title = preview && !status ? t.payment : t.pending;
+  const state = purchaseState(purchase, new Date());
+  const { reference } = purchase.order;
   const programName = sanitizeProgramName(purchase.item.nameAr);
-  const totalLabel = moneyLabel(purchase.order.totalMinor, purchase.order.currency);
+  if (state !== "ready" && state !== "pending") {
+    return (
+      <div className="mo-narrow">
+        <InactiveOrder state={state} programName={programName} reference={reference} />
+      </div>
+    );
+  }
   return (
     <div className="mo-narrow">
+      {state === "pending" && <Notice value={notice} />}
       <OnlineCheckoutStepper activeStep={STEP_THREE} />
-      {ready ? (
+      {state === "ready" ? (
         <ThankYouLaunchpad
           programName={programName}
-          reference={purchase.order.reference}
-          totalLabel={totalLabel}
+          reference={reference}
+          totalLabel={moneyLabel(purchase.order.totalMinor, purchase.order.currency)}
           preview={preview}
         />
       ) : (
-        <Card title={title}>
-          <p>{programName}</p>
-          <p className="mo-reference" dir="ltr">
-            {purchase.order.reference}
-          </p>
-          <div className="mo-price">
-            <strong>{totalLabel}</strong>
-          </div>
-          <p className="mo-meta">جاري تأكيد عملية الدفع — يستغرق التحقق ثوانٍ معدودة فقط.</p>
-          <PayActions preview={preview} method={method} />
-          {!status && (
-            <Link className="mo-link" href="/online/status">
-              {t.check}
-            </Link>
-          )}
-        </Card>
+        <PendingOrder purchase={purchase} preview={preview} status={status} />
       )}
     </div>
   );

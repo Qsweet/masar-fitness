@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { clearSavedBodyAssessment } from "./body-scan-voice";
+import { MemberForm } from "./member-form";
 
 /** نموذج حذف الملف أو الخروج: يمسح تقرير القوام المحفوظ في هذا المتصفح قبل تنفيذ الإجراء. */
 export function ClearLocalHealthForm({
@@ -14,8 +15,8 @@ export function ClearLocalHealthForm({
   readonly children: ReactNode;
 }) {
   return (
-    <form action={action} className={className} onSubmit={clearSavedBodyAssessment}>
+    <MemberForm action={action} className={className} onBeforeSubmit={clearSavedBodyAssessment}>
       {children}
-    </form>
+    </MemberForm>
   );
 }

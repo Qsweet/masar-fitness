@@ -4,6 +4,7 @@ import type { FreezeRequestMeta, NpsFeedbackMeta } from "@/server/online/portal"
 import { FreezeSection } from "./account-freeze";
 import { Card } from "./frame";
 import styles from "./account-luxury.module.css";
+import { MemberForm } from "./member-form";
 
 const MAX_NPS = 10;
 const NPS_CHOICES = Array.from({ length: MAX_NPS }, (_, idx) => idx + 1);
@@ -19,7 +20,7 @@ function NpsCard({ feedback }: { readonly feedback: NpsFeedbackMeta | undefined 
           ملاحظة شخصياً.
         </p>
       ) : (
-        <form action={submitNpsFeedbackAction} className="mo-form">
+        <MemberForm action={submitNpsFeedbackAction} className="mo-form">
           <p className="mo-meta">من 1 إلى 10، كم احتمال توصي ببرنامج يلا ستارت لصديقك أو قريبك؟</p>
           <label>
             تقييمك السريع
@@ -38,7 +39,7 @@ function NpsCard({ feedback }: { readonly feedback: NpsFeedbackMeta | undefined 
           <div className={styles.actionRow}>
             <button className="mo-primary">إرسال التقييم</button>
           </div>
-        </form>
+        </MemberForm>
       )}
     </Card>
   );

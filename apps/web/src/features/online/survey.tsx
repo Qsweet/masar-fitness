@@ -10,6 +10,7 @@ import { applyAnswers } from "@/server/online/portal-actions";
 import { saveSurveyStage } from "@/server/online/survey-actions";
 import { getSurveyFoodCatalog } from "@/server/online/survey-content";
 import type { FoodOption } from "./food-catalog";
+import { MemberForm } from "./member-form";
 import type { Answers, QuestionKey } from "./model";
 import { SurveyField } from "./survey-fields";
 import {
@@ -134,7 +135,7 @@ function StageForm(props: StagePageProps) {
   const previous = surveyStages[index - 1];
   const last = stage === surveyStages.at(-1);
   return (
-    <form className="mo-form ys-survey-form" action={saveSurveyStage}>
+    <MemberForm className="mo-form ys-survey-form" action={saveSurveyStage}>
       <input type="hidden" name="stage" value={stage.id} />
       <input type="hidden" name="revision" value={revision} />
       {fromReview && <input type="hidden" name="return" value="review" />}
@@ -166,7 +167,7 @@ function StageForm(props: StagePageProps) {
         )}
       </div>
       <p className="ys-save-note">{copy.savedEachStage}</p>
-    </form>
+    </MemberForm>
   );
 }
 
@@ -236,10 +237,10 @@ function SurveyReview({ answers, femaleStage, revision }: MemberAnswers & { revi
           <ReviewStage key={stage.id} stage={stage} answers={answers} femaleStage={femaleStage} />
         ))}
       </div>
-      <form action={applyAnswers} className="ys-save-row ys-review-save">
+      <MemberForm action={applyAnswers} className="ys-save-row ys-review-save">
         <input type="hidden" name="revision" value={revision} />
         <button className="mo-primary">{t.apply}</button>
-      </form>
+      </MemberForm>
     </div>
   );
 }

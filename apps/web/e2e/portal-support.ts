@@ -60,7 +60,12 @@ export interface Member {
   readonly reference: string;
 }
 
-async function buyProgram(db: Db, seed: MemberSeed): Promise<Member> {
+interface OrderToken {
+  readonly publicToken: string;
+}
+
+/** طلب معلّق وكوكي شرائه الخام (رمز رابط الطلب)، يعرض حالته ولا يفتح الحساب. */
+export async function newOrder(db: Db, seed: MemberSeed = {}): Promise<Member & OrderToken> {
   const clubId = await createTestClub(db, { membershipStartRule: null });
   const { program, checkout } = await createApprovedDigitalProgram(db, clubId, PRICE_MINOR, {
     ...demoProgram,
@@ -75,17 +80,20 @@ async function buyProgram(db: Db, seed: MemberSeed): Promise<Member> {
     now,
   });
   const { orderId } = unwrap(await createOrder(db, order));
+  // لا يبقى برنامج اختبار معروضًا للبيع على خوادم المشاريع الأخرى؛ الطلب القائم لا يتأثر
+  await db.product.update({ where: { id: program.productId }, data: { status: "archived" } });
+  const { reference, publicToken } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+  return { orderId, email, name, reference, publicToken };
+}
+
+export async function payOrder(db: Db, orderId: string): Promise<void> {
   const payment = {
     provider: "test",
     providerPaymentId: orderId,
     amountMinor: PRICE_MINOR,
     currency: "SAR",
   };
-  unwrap(await markOrderPaid(db, { orderId, payment, now, actor: "provider" }));
-  // لا يبقى برنامج اختبار معروضًا للبيع على خوادم المشاريع الأخرى؛ الاشتراك المدفوع لا يتأثر
-  await db.product.update({ where: { id: program.productId }, data: { status: "archived" } });
-  const { reference } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
-  return { orderId, email, name, reference };
+  unwrap(await markOrderPaid(db, { orderId, payment, now: new Date(), actor: "provider" }));
 }
 
 export async function weigh(db: Db, orderId: string, kg: number): Promise<void> {
@@ -95,8 +103,9 @@ export async function weigh(db: Db, orderId: string, kg: number): Promise<void> 
 }
 
 export async function newMember(db: Db, seed: MemberSeed = {}): Promise<Member> {
-  const member = await buyProgram(db, seed);
+  const member = await newOrder(db, seed);
   const { orderId } = member;
+  await payOrder(db, orderId);
   if (seed.profile) {
     await db.digitalEnrollment.update({
       where: { orderId },

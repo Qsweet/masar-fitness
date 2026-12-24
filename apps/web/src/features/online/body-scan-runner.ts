@@ -15,7 +15,7 @@ import {
   saveBodyAssessmentLocally,
   type ArabicVoiceDirector,
 } from "./body-scan-voice";
-import { saveBodyScanAction } from "@/server/online/scan-actions";
+import type { SavedBodyScan } from "@/server/online/profile-reader";
 import {
   drawPoseOverlay,
   type PoseDetectorHandle,
@@ -79,6 +79,17 @@ export interface BodyScanLoopCallbacks {
   readonly onComplete: (report: BodyAssessmentReport) => void;
 }
 
+/** ما يُحفظ في الحساب من تقرير القوام. */
+export function savedBodyScan(report: BodyAssessmentReport): SavedBodyScan {
+  return {
+    overallScore: report.overallScore,
+    postureGradeAr: report.postureGradeAr,
+    shoulderToHipRatio: report.shoulderToHipRatio,
+    topPriorityAr: report.musclePriorities[0]?.areaAr ?? "التناسق العضلي العام",
+    capturedAtIso: report.capturedAtIso,
+  };
+}
+
 export function commitCurrentBodyView(
   rt: BodyScanRuntime,
   video: HTMLVideoElement | null,
@@ -103,15 +114,6 @@ export function commitCurrentBodyView(
     femaleStage,
   });
   saveBodyAssessmentLocally(report);
-  void saveBodyScanAction({
-    overallScore: report.overallScore,
-    postureGradeAr: report.postureGradeAr,
-    shoulderToHipRatio: report.shoulderToHipRatio,
-    topPriorityAr: report.musclePriorities[0]?.areaAr ?? "التناسق العضلي العام",
-    capturedAtIso: report.capturedAtIso,
-  }).catch(() => {
-    // تجاهل أخطاء المعاينة غير المسجلة
-  });
   rt.voice?.speak("يعطيك العافية يا بطل! خلصنا تقييم جسمك وتناسقك — شوف تقريرك الحين", true);
   stopBodyScanRuntime(rt, video);
   cb.onComplete(report);

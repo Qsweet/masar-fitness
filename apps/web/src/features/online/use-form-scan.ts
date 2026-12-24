@@ -26,7 +26,9 @@ import {
   type ScanRuntime,
 } from "./form-scan-loops";
 import type { VideoInputDevice } from "./form-scan-vision";
+import type { SavedFormScan } from "@/server/online/profile-reader";
 import { saveFormScanAction } from "@/server/online/scan-actions";
+import { useLatestSave } from "./use-latest-save";
 import { useWakeLock } from "./use-wake-lock";
 
 export const INITIAL_SCAN_TELEMETRY: LiveFormTelemetry = {
@@ -69,6 +71,9 @@ interface EngineSetters {
   setCompletedReps: Dispatch<SetStateAction<readonly FormRepAnalysis[]>>;
   setReport: Dispatch<SetStateAction<FormScanReport | null>>;
 }
+
+/** يعرض التقرير ويحفظه. */
+type FinishReport = (report: FormScanReport) => void;
 
 function noBodyTelemetry(prev: LiveFormTelemetry): LiveFormTelemetry {
   return {
@@ -141,17 +146,15 @@ async function runCameraStart(
   }
 }
 
-function persistFormReport(report: FormScanReport) {
-  if (report.totalReps <= 0) return;
-  void saveFormScanAction({
+/** ما يُحفظ في الحساب من تقرير الأداء. */
+function savedFormScan(report: FormScanReport): SavedFormScan {
+  return {
     exerciseNameAr: report.exerciseNameAr,
     averageScore: report.averageScore,
     totalReps: report.totalReps,
     peakSpeedDropPct: report.peakSpeedDropPct,
     capturedAtIso: new Date().toISOString(),
-  }).catch(() => {
-    // تجاهل أخطاء المعاينة
-  });
+  };
 }
 
 async function runUploadStart(
@@ -159,6 +162,7 @@ async function runUploadStart(
   runtime: ScanRuntime,
   set: EngineSetters,
   resetAndStop: () => void,
+  finish: FinishReport,
   file: File,
 ) {
   const video = options.videoRef.current;
@@ -188,8 +192,7 @@ async function runUploadStart(
       onProgress: set.setUploadProgress,
       onDone: (finalReport) => {
         set.setAnalyzingUpload(false);
-        set.setReport(finalReport);
-        persistFormReport(finalReport);
+        finish(finalReport);
       },
     });
   } catch {
@@ -198,14 +201,10 @@ async function runUploadStart(
   }
 }
 
-function finishLive(runtime: ScanRuntime, stopAll: () => void, set: EngineSetters) {
+function finishLive(runtime: ScanRuntime, stopAll: () => void, finish: FinishReport) {
   const s = runtime.session;
   stopAll();
-  if (s) {
-    const rep = finalizeFormScan(s);
-    set.setReport(rep);
-    persistFormReport(rep);
-  }
+  if (s) finish(finalizeFormScan(s));
 }
 
 function useEngineState() {
@@ -240,18 +239,31 @@ function useEngineState() {
   };
 }
 
+/** آخر قيمة للخيار، تقرؤها حلقة الكاميرا الجارية. */
+function useLiveRef(value: boolean): RefObject<boolean> {
+  const ref = useRef(value);
+  useEffect(() => {
+    ref.current = value;
+  }, [value]);
+  return ref;
+}
+
+function useReportFinish(setReport: EngineSetters["setReport"]) {
+  const reportSave = useLatestSave(saveFormScanAction);
+  const finish: FinishReport = (report) => {
+    setReport(report);
+    if (report.totalReps > 0) reportSave.send(savedFormScan(report));
+  };
+  return { reportSave, finish };
+}
+
 export function useFormScanEngine(options: FormScanEngineOptions) {
   const { set, ...state } = useEngineState();
+  const { reportSave, finish } = useReportFinish(set.setReport);
   const runtimeRef = useRef<ScanRuntime | null>(null);
-  const voiceRef = useRef(options.voiceOn);
-  const ghostRef = useRef(options.ghostOn);
+  const voiceRef = useLiveRef(options.voiceOn);
+  const ghostRef = useLiveRef(options.ghostOn);
 
-  useEffect(() => {
-    voiceRef.current = options.voiceOn;
-  }, [options.voiceOn]);
-  useEffect(() => {
-    ghostRef.current = options.ghostOn;
-  }, [options.ghostOn]);
   useWakeLock(state.cameraActive);
   useEffect(() => {
     const videoEl = options.videoRef.current;
@@ -271,6 +283,7 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
     set.setAnalyzingUpload(false);
   };
   const resetResults = () => {
+    reportSave.reset();
     set.setReport(null);
     set.setCompletedReps([]);
     set.setTelemetry(INITIAL_SCAN_TELEMETRY);
@@ -282,6 +295,7 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
 
   return {
     ...state,
+    reportSave,
     resetResults,
     stopAll,
     startLiveCamera: (deviceId?: string, facing?: "user" | "environment") =>
@@ -295,9 +309,10 @@ export function useFormScanEngine(options: FormScanEngineOptions) {
         deviceId,
         facing,
       ),
-    handleVideoFile: (file: File) => runUploadStart(options, getRuntime(), set, resetAndStop, file),
+    handleVideoFile: (file: File) =>
+      runUploadStart(options, getRuntime(), set, resetAndStop, finish, file),
     finishLiveScan: () => {
-      finishLive(getRuntime(), stopAll, set);
+      finishLive(getRuntime(), stopAll, finish);
     },
   };
 }

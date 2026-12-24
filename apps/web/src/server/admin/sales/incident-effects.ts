@@ -1,0 +1,67 @@
+import type { OrderDetail } from "@masar/db";
+import type { AdminDictionary } from "@/i18n/admin";
+import { formatDay, formatPlainDay } from "@/i18n/admin/format";
+import { fill } from "@/i18n/fill";
+
+type IncidentText = AdminDictionary["sales"]["orders"]["incident"];
+type Membership = NonNullable<OrderDetail["membership"]>;
+type Effect = keyof IncidentText["membership"];
+
+export type ClosingFacts = Pick<OrderDetail, "membership" | "digital" | "incidents"> & {
+  readonly order: Pick<OrderDetail["order"], "effectiveStatus" | "timeZone">;
+};
+
+const REVERSED = "provider_reversed";
+const ONE_MS = 1;
+
+function membershipEffect({ release, status }: Membership, openReversals: number): Effect {
+  if (release === null) {
+    return status === "active" || status === "frozen" ? "current" : "ended";
+  }
+  if (openReversals > 1) {
+    return "otherIncident";
+  }
+  return release.startsNow ? "startsNow" : "waits";
+}
+
+function membershipLines(membership: Membership, detail: ClosingFacts, text: IncidentText) {
+  const open = detail.incidents.filter((i) => i.kind === REVERSED && i.resolvedAt === null);
+  const effect = membershipEffect(membership, open.length);
+  const lines = [text.membership[effect]];
+  const shown = membership.release?.shown ?? null;
+  // العميل رأى أيامًا سارية قبل الإغلاق ثم يأخذ مدة كاملة: حقيقة تُقال بتاريخيها، وقاعدتها للمالك (OD-095)
+  if (effect === "startsNow" && shown !== null) {
+    const period = { from: formatPlainDay(shown.from), to: formatPlainDay(shown.to) };
+    lines.push(fill(text.shown, period));
+  }
+  return effect === "ended" ? lines : [...lines, text.queued];
+}
+
+function digitalLine(
+  { open, endsAt }: NonNullable<OrderDetail["digital"]>,
+  timeZone: string,
+  text: IncidentText,
+): string {
+  if (!open || endsAt === null) {
+    return text.digitalClosed;
+  }
+  // النهاية غير مشمولة: آخر لحظة وصول قبلها
+  const lastMoment = new Date(endsAt.getTime() - ONE_MS);
+  return fill(text.digitalOpen, { date: formatDay(lastMoment, timeZone) });
+}
+
+/** ما يتغير بإغلاق الحادثة لهذا الطلب بعينه، وما لا يتغير، يُكتب للموظف قبل الزر. */
+export function incidentEffects(detail: ClosingFacts, text: IncidentText): string[] {
+  const { membership, digital, order } = detail;
+  const effects = [
+    ...(membership === null ? [] : membershipLines(membership, detail, text)),
+    ...(digital === null ? [] : [digitalLine(digital, order.timeZone, text)]),
+  ];
+  if (effects.length === 0) {
+    effects.push(text.noRights);
+  }
+  if (order.effectiveStatus === "pending_payment") {
+    effects.push(text.unpaid);
+  }
+  return effects;
+}

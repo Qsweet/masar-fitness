@@ -38,6 +38,10 @@ export interface ClaimPendingTopupsInput extends ClaimTopupsInput {
   /** أقصر فاصل بين فحصين للشحن نفسه، ويتضاعف حتى السقف. */
   readonly baseIntervalMs: number;
   readonly maxIntervalMs: number;
+  /** ما نُبّه إليه وبقي معلّقًا: لا يُفحص إلا إن فُحص آخر مرة قبل هذا الوقت… */
+  readonly alertedCheckedBefore: Date;
+  /** …وأُنشئ بعد هذا، ثم يتوقف فحصه الدوري. الإشعار وعودة العميل يفحصانه دائمًا. */
+  readonly alertedCreatedAfter: Date;
 }
 
 export interface ClaimClosedTopupsInput extends ClaimTopupsInput {
@@ -72,6 +76,9 @@ function toRefs(rows: readonly ClaimedRow[]): TopupRef[] {
  * يُفحص قط وقته وقت إنشائه، فالأقدم أولًا، وما فُحص يرجع إلى آخر الصف فلا يحجب غيره. الفاصل يساوي
  * عمر الشحن عند آخر فحص، فيتضاعف من الأساس حتى السقف. `MATERIALIZED` يثبّت الحد: بدونه قد يُعاد
  * تنفيذ الاستعلام الداخلي فيُطالَب بأكثر من `limit`.
+ *
+ * شحن نُبّهت إليه الإدارة (مبلغ لا يطابق أو مال مردود) لا يحسمه الفحص الآلي: يتباطأ ثم يتوقف، ويبقى
+ * `pending` فلا يُغلق مال محتمل بلا قراءة. التنبيه يُعرف من سطره في التدقيق، بفهرس الكيان.
  */
 export async function claimPendingTopups(
   db: Db,
@@ -86,6 +93,11 @@ export async function claimPendingTopups(
         AND updated_at <= ${input.now}::timestamptz - LEAST(
           make_interval(secs => ${max}::double precision),
           GREATEST(make_interval(secs => ${base}::double precision), updated_at - created_at))
+        AND ((updated_at <= ${input.alertedCheckedBefore} AND created_at >= ${input.alertedCreatedAfter})
+          OR NOT EXISTS (
+            SELECT 1 FROM audit_logs a
+            WHERE a.entity_type = ${AUDIT_ENTITY} AND a.entity_id = wallet_topups.customer_id
+              AND a.actor = 'provider' AND a.data->>'topupId' = wallet_topups.id::text))
       ORDER BY updated_at, id
       LIMIT ${input.limit}
       FOR UPDATE SKIP LOCKED)
@@ -112,6 +124,19 @@ export async function claimClosedTopups(
     UPDATE wallet_topups t SET updated_at = ${input.now} FROM due WHERE t.id = due.id
     RETURNING t.id::text AS id, t.provider_session_id, due.updated_at AS checked_at`;
   return toRefs(rows);
+}
+
+/** تنبيهات الشحن المكتوبة منذ `since`: أسطر المزوّد على المحافظ، لا إضافة الموظف رصيدًا. */
+export function countWalletTopupAlerts(db: Db, clubId: string, since: Date): Promise<number> {
+  return db.auditLog.count({
+    where: {
+      clubId,
+      entityType: AUDIT_ENTITY,
+      actor: "provider",
+      action: { startsWith: ALERT_ACTION_PREFIX },
+      createdAt: { gte: since },
+    },
+  });
 }
 
 export async function findTopupBySession(

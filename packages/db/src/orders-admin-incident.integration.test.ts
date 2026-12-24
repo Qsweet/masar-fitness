@@ -1,42 +1,29 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { IncidentKind, IncidentOutcome } from "@masar/domain";
-import {
-  activateScheduledMemberships,
-  createDb,
-  createOrder,
-  getOrderDetail,
-  markOrderPaid,
-  resolvePaymentIncident,
-  staffActor,
-  type Db,
-  type ResolveIncidentInput,
-} from "./index";
+import { createDb, getOrderDetail, resolvePaymentIncident, staffActor, type Db } from "./index";
 import { createPlan, createTestClub, type TestProduct } from "./test-support/commerce-fixtures";
 import {
   createDbClients,
   disconnectAll,
   failure,
-  orderInput,
-  testBuyer,
   testDatabaseUrl,
-  testPhone,
   unwrap,
 } from "./test-support/commerce-orders";
-import { legacyRenewal } from "./test-support/legacy-renewal";
-import { insertRawAttempt } from "./test-support/payments-fixtures";
+import {
+  INCIDENT_NOTE,
+  INCIDENT_TIMES,
+  incidentFixtures,
+  type IncidentTarget,
+} from "./test-support/incident-fixtures";
 import { resetCommerceTables } from "./test-support/reset-database";
 import { createTestStaff, type TestStaff } from "./test-support/staff-fixtures";
 
 /** إغلاق الحادثة المعكوسة (ENG-078): مرة واحدة، بلا مال، وبأثر معلن على المدة المحجوزة. */
 const PRICE = 90_000;
-const FIRST_PAID = new Date("2026-06-15T21:30:00Z");
-const RENEWED = new Date("2026-07-06T09:00:00Z");
-/** بعد نهاية الأول (16 يوليو) بأيام: دور التجديد العالق حان. */
-const LATER = new Date("2026-07-20T09:00:00Z");
+const { firstPaid: FIRST_PAID, later: LATER } = INCIDENT_TIMES;
 const RACERS = 12;
-const ATTEMPT_MS = 20 * 60_000;
-const NOTE = "راجعت لوحة المزوّد: المبلغ محصّل";
+const NOTE = INCIDENT_NOTE;
 
 let db: Db;
 let racers: Db[];
@@ -44,6 +31,12 @@ let clubId: string;
 let otherClubId: string;
 let plan: TestProduct;
 let staff: TestStaff;
+let fixtures: ReturnType<typeof incidentFixtures>;
+const buy = (now: Date) => fixtures.buy(now);
+const open = (orderId: string, kind?: IncidentKind) => fixtures.open(orderId, kind);
+const heldRenewal = () => fixtures.heldRenewal();
+const input = (target: IncidentTarget, outcome?: IncidentOutcome) =>
+  fixtures.input(target, outcome);
 
 beforeAll(async () => {
   db = createDb(testDatabaseUrl());
@@ -53,6 +46,7 @@ beforeAll(async () => {
   otherClubId = await createTestClub(db);
   plan = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths: 1 });
   staff = await createTestStaff(db, clubId, { role: "manager" });
+  fixtures = incidentFixtures({ db, clubId, plan, priceMinor: PRICE, staffId: staff.id });
 });
 
 beforeEach(async () => {
@@ -66,55 +60,6 @@ afterAll(async () => {
   await disconnectAll([db, ...racers]);
 });
 
-interface Bought {
-  readonly orderId: string;
-  readonly membershipId: string;
-  readonly attemptId: string;
-}
-
-async function buy(now: Date): Promise<Bought> {
-  const input = orderInput(plan.slug, PRICE, { now, buyer: testBuyer(testPhone(1)) });
-  const { orderId } = unwrap(await createOrder(db, input));
-  const deadlineAt = new Date(now.getTime() + ATTEMPT_MS);
-  const times = { createdAt: now, updatedAt: now, deadlineAt };
-  const attempt = await insertRawAttempt(db, { clubId, orderId, amountMinor: PRICE, ...times });
-  const payment = {
-    provider: "test_pay",
-    providerPaymentId: randomUUID(),
-    amountMinor: PRICE,
-    currency: "SAR",
-  };
-  const paid = unwrap(await markOrderPaid(db, { orderId, payment, actor: "provider", now }));
-  return { orderId, membershipId: paid.membershipId ?? "", attemptId: attempt.id };
-}
-
-async function open(
-  orderId: string,
-  kind: IncidentKind = "provider_reversed",
-  attemptId: string | null = null,
-): Promise<string> {
-  const row = await db.paymentIncident.create({
-    data: { clubId, orderId, attemptId, kind, data: {}, openedAt: RENEWED },
-  });
-  return row.id;
-}
-
-/** تجديد مدفوع عالق مجدولًا، وعليه حادثة: لا يفعّله العامل ما دامت مفتوحة. */
-async function heldRenewal() {
-  await buy(FIRST_PAID);
-  const renewal = await legacyRenewal(db, () => buy(RENEWED));
-  return { ...renewal, incidentId: await open(renewal.orderId) };
-}
-
-function input(
-  target: { readonly orderId: string; readonly incidentId: string },
-  outcome: IncidentOutcome = "payment_confirmed",
-): ResolveIncidentInput {
-  const { orderId, incidentId } = target;
-  const actor = staffActor(staff.id);
-  return { orderId, incidentId, clubId, outcome, note: NOTE, actor, now: LATER };
-}
-
 /** كل ما لا يجوز أن يتغير بالإغلاق: الطلب والاشتراكات والدفعات والاسترداد. */
 async function moneyState() {
   const [orders, memberships, refunds, manual, wallet] = await Promise.all([
@@ -127,10 +72,8 @@ async function moneyState() {
   return { orders, memberships, refunds, manual, wallet };
 }
 
-const activated = async () => (await activateScheduledMemberships(db, { now: LATER })).activated;
-
 describe("resolvePaymentIncident", () => {
-  it.each(["payment_confirmed", "paid_another_way", "money_returned"] as const)(
+  it.each(["payment_confirmed", "paid_another_way"] as const)(
     "%s على اشتراك ساري: الحادثة تُغلق، ولا مال ولا طلب ولا اشتراك يتغير",
     async (outcome) => {
       const bought = await buy(FIRST_PAID);
@@ -172,7 +115,7 @@ describe("resolvePaymentIncident", () => {
   it(`${String(RACERS)} إغلاقًا متزامنًا بنتائج مختلفة: واحد يكتب، والباقي يُرفض، وسطر تدقيق واحد`, async () => {
     const bought = await buy(FIRST_PAID);
     const target = { ...bought, incidentId: await open(bought.orderId) };
-    const outcomes = ["payment_confirmed", "paid_another_way", "money_returned"] as const;
+    const outcomes = ["payment_confirmed", "paid_another_way"] as const;
     const results = await Promise.all(
       Array.from({ length: RACERS }, (_, index) => {
         const client = racers[index % racers.length] ?? db;
@@ -219,44 +162,5 @@ describe("resolvePaymentIncident", () => {
     const result = await resolvePaymentIncident(db, input({ orderId, incidentId }));
     expect(failure(result).reason).toBe("incident.kind_not_resolvable");
     expect(await db.auditLog.count({ where: { action: "payment_incident_resolved" } })).toBe(0);
-  });
-});
-
-describe("أثر الإغلاق على مدة تحجزها الحادثة", () => {
-  it.each(["payment_confirmed", "paid_another_way"] as const)(
-    "%s: الإغلاق لا يكتب المدة، ودورة التفعيل التالية تكتبها كاملة من يومها",
-    async (outcome) => {
-      const target = await heldRenewal();
-      expect(await activated()).toBe(0);
-      const before = await moneyState();
-      unwrap(await resolvePaymentIncident(db, input(target, outcome)));
-      expect(await moneyState()).toEqual(before);
-      expect(await activated()).toBe(1);
-      const row = await db.membership.findUniqueOrThrow({ where: { id: target.membershipId } });
-      expect(row).toMatchObject({
-        status: "active",
-        startsOn: new Date("2026-07-20T00:00:00Z"),
-        endsOn: new Date("2026-08-20T00:00:00Z"),
-      });
-    },
-  );
-
-  it("«رجع المال»: مرفوضة، فلا يُفعَّل لمن رجع ماله، والحادثة تبقى مفتوحة", async () => {
-    const target = await heldRenewal();
-    const result = await resolvePaymentIncident(db, input(target, "money_returned"));
-    expect(failure(result).reason).toBe("incident.would_start_membership");
-    expect(await activated()).toBe(0);
-    const row = await db.paymentIncident.findUniqueOrThrow({ where: { id: target.incidentId } });
-    expect(row.resolvedAt).toBeNull();
-    expect(await db.auditLog.count({ where: { action: "payment_incident_resolved" } })).toBe(0);
-  });
-
-  it("حادثتان على الطلب: إغلاق واحدة لا يحرر المدة", async () => {
-    const target = await heldRenewal();
-    const second = await open(target.orderId, "provider_reversed", target.attemptId);
-    unwrap(await resolvePaymentIncident(db, input(target)));
-    expect(await activated()).toBe(0);
-    unwrap(await resolvePaymentIncident(db, input({ ...target, incidentId: second })));
-    expect(await activated()).toBe(1);
   });
 });

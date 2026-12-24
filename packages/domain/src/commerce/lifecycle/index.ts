@@ -62,6 +62,8 @@ export { MEMBERSHIP_START_RULES, isLiveMembership, membershipPeriod } from "./me
 export type { MembershipPeriod, MembershipStartRule } from "./membership-period";
 export { decideMembershipStart } from "./membership-start";
 export type { MembershipStartDecision, MembershipStartInput } from "./membership-start";
+export { membershipRelease } from "./membership-release";
+export type { MembershipRelease } from "./membership-release";
 export { currentMembership, membershipStanding, membershipStandings } from "./membership-standing";
 export type {
   MembershipHold,

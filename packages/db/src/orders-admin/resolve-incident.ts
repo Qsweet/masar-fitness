@@ -1,6 +1,7 @@
 /**
- * إغلاق حادثة دفع معكوسة بنتيجة وملاحظة (ENG-078). معاملة واحدة: قفل الطلب، ثم القراءة، ثم القرار في
- * المجال، ثم كتابة مشروطة وسطر تدقيق. لا يكتب في الطلب ولا الاشتراك ولا الدفعات.
+ * إغلاق حادثة دفع معكوسة بنتيجة وملاحظة (ENG-078). معاملة واحدة: قفل الطلب ثم العميل، ثم القراءة، ثم
+ * القرار في المجال، ثم كتابة مشروطة وسطر تدقيق. لا يكتب في الطلب ولا الدفعات. اشتراك الطلب المجدول الذي
+ * حرره الإغلاق وحان دوره يُفعَّل في المعاملة نفسها.
  *
  * الحادثة نهائية بعد إغلاقها (trigger `payment_incidents_guard`)، فمن سبق كتب، ومن تأخر يُرفض.
  */
@@ -10,12 +11,16 @@ import {
   err,
   formatIncidentResolution,
   ok,
+  isDigitalEnrollmentActive,
   type IncidentOutcome,
-  type MembershipStatus,
+  type IncidentResolutionFacts,
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
+import { activateReleasedMembership } from "../commerce/activate-memberships";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
+import { lockCustomer } from "../commerce/locks";
+import { loadMembershipStandings } from "../commerce/membership-read";
 import { inTransaction, type Tx } from "../commerce/transaction";
 import { lockOrderInClub, type LockedAdminOrder } from "./locks";
 
@@ -43,9 +48,46 @@ interface IncidentRow {
   readonly resolvedAt: Date | null;
 }
 
-async function membershipStatusOf(tx: Tx, orderId: string): Promise<MembershipStatus | null> {
-  const row = await tx.membership.findFirst({ where: { orderId }, select: { status: true } });
-  return row?.status ?? null;
+interface OrderRights {
+  /** اشتراك النادي على الطلب، وصاحبه مقفول. */
+  readonly target: { readonly customerId: string; readonly membershipId: string } | null;
+  readonly facts: Pick<IncidentResolutionFacts, "membership" | "digitalAccessOpen">;
+}
+
+/**
+ * حق العميل القائم على الطلب. الاشتراك يُقرأ تحت قفل العميل، بترتيب `markOrderPaid` (الطلب ثم العميل):
+ * تجديد يُسوّى أو تفعيل يجري لا يغيّر الحالة بين القرار والكتابة.
+ */
+async function loadRights(tx: Tx, order: LockedAdminOrder, now: Date): Promise<OrderRights> {
+  const [membership, enrollment] = [
+    await tx.membership.findFirst({
+      where: { orderId: order.id },
+      select: { id: true, customerId: true },
+    }),
+    await tx.digitalEnrollment.findUnique({
+      where: { orderId: order.id },
+      select: {
+        grantedAt: true,
+        expiresAt: true,
+        freeze: { select: { requestedDays: true, startedAt: true, endedAt: true } },
+      },
+    }),
+  ];
+  const digitalAccessOpen =
+    enrollment !== null &&
+    isDigitalEnrollmentActive({ ...enrollment, orderStatus: order.status }, now);
+  if (membership === null) {
+    return { target: null, facts: { membership: null, digitalAccessOpen } };
+  }
+  const { id: membershipId, customerId } = membership;
+  await lockCustomer(tx, customerId);
+  const standings = await loadMembershipStandings(tx, customerId, now);
+  const own = standings.find(({ record }) => record.id === membershipId);
+  if (own === undefined) {
+    throw new DomainError("invariant", "incident.membership_not_read");
+  }
+  const status = { stored: own.record.status, current: own.standing.status };
+  return { target: { customerId, membershipId }, facts: { membership: status, digitalAccessOpen } };
 }
 
 async function writeResolution(
@@ -98,12 +140,13 @@ async function resolveInTransaction(
   if (order === undefined || incident === null) {
     return err(new DomainError("not_found", "incident.not_found"));
   }
+  const rights = await loadRights(tx, order, input.now);
   const decision = decideIncidentResolution(
     {
       kind: incident.kind,
       resolved: incident.resolvedAt !== null,
       orderStatus: order.status,
-      membershipStatus: await membershipStatusOf(tx, order.id),
+      ...rights.facts,
     },
     input.outcome,
   );
@@ -111,10 +154,13 @@ async function resolveInTransaction(
     return decision;
   }
   await writeResolution(tx, order, incident, input);
+  if (rights.target !== null) {
+    await activateReleasedMembership(tx, { ...rights.target, now: input.now });
+  }
   return ok({ orderId: order.id, incidentId: input.incidentId });
 }
 
-/** يغلق الحادثة مرة واحدة. لا يحرّك مالًا؛ واشتراك مجدول تحجزه الحادثة تفعّله دورة التفعيل التالية. */
+/** يغلق الحادثة مرة واحدة. لا يحرّك مالًا؛ واشتراك الطلب المجدول يبدأ معها إن لم يمنعه غيرها. */
 export async function resolvePaymentIncident(
   db: Db,
   input: ResolveIncidentInput,

@@ -1,53 +1,15 @@
-import { hasPermission, type StaffRole } from "@masar/domain";
+import type { StaffRole } from "@masar/domain";
 import Link from "next/link";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { formatNumber } from "@/i18n/format";
-import { loadEmpirePulse, type EmpirePulseSnapshot } from "@/server/admin/overview/empire-pulse";
+import { loadEmpirePulse } from "@/server/admin/overview/empire-pulse";
+import { buildQueue, type QueueItem } from "./decision-queue";
 import styles from "./empire-pulse.module.css";
 
 const HALALA_PER_SAR = 100;
 
 function toSar(minor: number): string {
   return `${formatNumber(Math.round(minor / HALALA_PER_SAR))} ر.س`;
-}
-
-interface QueueItem {
-  readonly href: string;
-  readonly label: string;
-  readonly count: number;
-}
-
-function buildQueue(data: EmpirePulseSnapshot, role: StaffRole): readonly QueueItem[] {
-  const items: QueueItem[] = [];
-  if (data.awaitingPaymentOrders > 0) {
-    items.push({
-      href: `${ADMIN_ROUTES.orders}?tab=awaiting`,
-      label: "طلبات بانتظار الدفع",
-      count: data.awaitingPaymentOrders,
-    });
-  }
-  if (data.yallaStartOpenCases > 0 && hasPermission(role, "health.read")) {
-    items.push({
-      href: ADMIN_ROUTES.onlineCases,
-      label: "تذاكر مدرب مفتوحة",
-      count: data.yallaStartOpenCases,
-    });
-  }
-  if (data.expiringMemberships14d > 0) {
-    items.push({
-      href: ADMIN_ROUTES.onlineEnrollments,
-      label: "اشتراكات تنتهي خلال 14 يومًا",
-      count: data.expiringMemberships14d,
-    });
-  }
-  if (data.lowCodeOffersCount > 0) {
-    items.push({
-      href: ADMIN_ROUTES.partners,
-      label: "عروض شركاء بمخزون أكواد منخفض",
-      count: data.lowCodeOffersCount,
-    });
-  }
-  return items;
 }
 
 function ActionQueueStrip({ items }: { readonly items: readonly QueueItem[] }) {

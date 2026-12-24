@@ -3,6 +3,8 @@
  * اشتراكه ومحاولات دفعه وحوادثه ودفعته اليدوية وخطه الزمني من سجل التدقيق. قراءة فقط، والجوال مقنَّع.
  */
 import {
+  effectiveDigitalExpiry,
+  isDigitalEnrollmentActive,
   isLiveAttempt,
   money,
   type AttemptStatus,
@@ -58,12 +60,21 @@ export interface OrderRefundView {
   readonly requestedAt: Date;
 }
 
+/** وصول يلا ستارت الذي يفتحه الطلب. */
+export interface OrderDigitalAccess {
+  readonly open: boolean;
+  /** النهاية الفعلية مع رصيد التجميد؛ null لما لم يُمنح. */
+  readonly endsAt: Date | null;
+}
+
 export interface OrderDetail {
   readonly order: OrderView;
   readonly customerId: string;
   readonly payment: OrderPaymentView | null;
   readonly cancelledAt: Date | null;
   readonly membership: AdminMembershipView | null;
+  /** null لطلب بلا اشتراك رقمي. */
+  readonly digital: OrderDigitalAccess | null;
   readonly attempts: readonly OrderAttemptView[];
   readonly incidents: readonly OrderIncidentView[];
   readonly manualPayment: ManualPaymentView | null;
@@ -88,6 +99,13 @@ const DETAIL_INCLUDE = {
   paymentAttempts: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
   paymentIncidents: { orderBy: [{ openedAt: "asc" }, { id: "asc" }] },
   manualPayment: true,
+  digitalEnrollment: {
+    select: {
+      grantedAt: true,
+      expiresAt: true,
+      freeze: { select: { requestedDays: true, startedAt: true, endedAt: true } },
+    },
+  },
   refunds: { orderBy: [{ requestedAt: "asc" }, { id: "asc" }] },
 } as const satisfies Prisma.OrderInclude;
 
@@ -110,6 +128,18 @@ function toMembership(row: DetailRow, now: Date): AdminMembershipView | null {
   const all = row.customer.memberships;
   const own = all.find((item) => item.orderId === row.id);
   return own === undefined ? null : toAdminMembership(own, all, row.club.timezone, now);
+}
+
+function toDigitalAccess(row: DetailRow, now: Date): OrderDigitalAccess | null {
+  const enrollment = row.digitalEnrollment;
+  if (enrollment === null) {
+    return null;
+  }
+  const { expiresAt, freeze } = enrollment;
+  return {
+    open: isDigitalEnrollmentActive({ ...enrollment, orderStatus: row.status }, now),
+    endsAt: expiresAt === null ? null : effectiveDigitalExpiry(expiresAt, freeze, now),
+  };
 }
 
 function toAttempt(attempt: DetailRow["paymentAttempts"][number]): OrderAttemptView {
@@ -169,6 +199,7 @@ export async function getOrderDetail(
     payment: toPayment(row),
     cancelledAt: row.cancelledAt,
     membership: toMembership(row, now),
+    digital: toDigitalAccess(row, now),
     attempts: row.paymentAttempts.map(toAttempt),
     incidents: row.paymentIncidents.map((incident) => ({
       id: incident.id,

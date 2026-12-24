@@ -5,6 +5,6 @@ export const healthAuditActionsAr = {
 } as const;
 
 export const healthAuditDetailsAr = {
-  count: "عدد المشتركين",
-  orderIds: "طلباتهم",
+  count: "عدد الطلبات",
+  orderIds: "الطلبات",
 } as const;

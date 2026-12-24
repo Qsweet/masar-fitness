@@ -8,3 +8,11 @@ const FREE_TEXT_FORBIDDEN = /[^\P{Cc}\n\t]|\p{Cf}/gu;
 export function sanitizeFreeText(text: string): string {
   return text.replace(FREE_TEXT_FORBIDDEN, "").trim();
 }
+
+/** محارف التحكم عدا نهايات الأسطر والجدولة. */
+const CONTROL_CHARACTERS = /[^\P{Cc}\n\r\t]/u;
+
+/** لنص يُرفض بسببه بدل أن يُحذف منه شيء بصمت. */
+export function hasControlCharacters(text: string): boolean {
+  return CONTROL_CHARACTERS.test(text);
+}

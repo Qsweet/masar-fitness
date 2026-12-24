@@ -223,13 +223,30 @@ describe("المدونة بصلاحياتها", () => {
   });
 });
 
+/** صفحات تأكيد تغيّر مالًا أو تُنهي حادثته: للمالك والمدير وحدهما، لا لكل من يقرأ الطلبات. */
+const SETTLE_PAGES = [
+  "app/admin/(panel)/sales/orders/[id]/incident/page.tsx",
+  "app/admin/(panel)/sales/orders/[id]/settle/page.tsx",
+];
+
+describe("صفحات تسوية الدفع بصلاحيتها", () => {
+  it.each(SETTLE_PAGES)("%s: حارسها orders.settle لا قراءة الطلبات", (file) => {
+    const page = exportedFunctions(parse(join(SRC, file))).find((node) =>
+      hasModifier(node, ts.SyntaxKind.DefaultKeyword),
+    );
+    expect(page === undefined ? null : guardPermission(page)).toBe("orders.settle");
+  });
+});
+
 /** الملف الوحيد الذي يفك البيانات الصحية للوحة (القرار 158). */
 const HEALTH_MODULE = "@/server/admin/online/health";
 const HEALTH_PAGES = [
   "app/admin/(panel)/online/cases/page.tsx",
   "app/admin/(panel)/online/scans/page.tsx",
 ];
-const HEALTH_READERS = /\b(revealText|readExtendedProfile|readAnswers)\b/;
+/** ومعها `reveal` الخام: باستدعائها، أو باستيرادها ولو باسم آخر. */
+const HEALTH_READERS =
+  /\b(revealText|readExtendedProfile|readAnswers)\b|\breveal\s*\(|\bimport\s*(?:\{[^}]*\breveal\b[^}]*\}|\*[^;]*)\s*from\s*"[^"]*online\/vault"/;
 
 describe("البيانات الصحية بصلاحيتها", () => {
   const code = [

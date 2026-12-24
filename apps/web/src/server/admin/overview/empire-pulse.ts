@@ -1,6 +1,11 @@
 import "server-only";
 import { getDb } from "@/server/db";
-import { activeDigitalEnrollmentWhere, countExpiringMemberships } from "@masar/db";
+import {
+  activeDigitalEnrollmentWhere,
+  countExpiringMemberships,
+  countWalletTopupAlerts,
+} from "@masar/db";
+import { WALLET_ALERT_DAYS } from "@/components/admin/overview/decision-queue";
 
 const DAYS_RADAR = 14;
 const MS_PER_DAY = 86_400_000;
@@ -17,6 +22,7 @@ export interface EmpirePulseSnapshot {
   readonly yallaStartOpenCases: number;
   readonly expiringMemberships14d: number;
   readonly awaitingPaymentOrders: number;
+  readonly walletTopupAlerts: number;
 }
 
 async function queryWalletAndPartner(clubId: string) {
@@ -65,6 +71,7 @@ export async function loadEmpirePulse(
     expiringClub,
     expiringYallaStart,
     awaitingOrders,
+    walletTopupAlerts,
   ] = await Promise.all([
     queryWalletAndPartner(clubId),
     db.digitalEnrollment.count({
@@ -78,6 +85,7 @@ export async function loadEmpirePulse(
       where: { ...activeEnrollment, expiresAt: { gt: now, lte: horizon } },
     }),
     db.order.count({ where: { clubId, status: "pending_payment" } }),
+    countWalletTopupAlerts(db, clubId, new Date(now.getTime() - WALLET_ALERT_DAYS * MS_PER_DAY)),
   ]);
 
   return {
@@ -86,5 +94,6 @@ export async function loadEmpirePulse(
     yallaStartOpenCases,
     expiringMemberships14d: expiringClub + expiringYallaStart,
     awaitingPaymentOrders: awaitingOrders,
+    walletTopupAlerts,
   };
 }

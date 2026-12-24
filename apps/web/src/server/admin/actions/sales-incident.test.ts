@@ -73,6 +73,7 @@ describe("resolveIncidentAction", () => {
     ["نتيجة خارج القائمة", { outcome: "refund" }, "incident.outcome_invalid"],
     ["بلا نتيجة", { outcome: "" }, "incident.outcome_invalid"],
     ["بلا ملاحظة", { note: "   " }, "incident.note_required"],
+    ["محرف NUL في الملاحظة", { note: "سند\u0000 12" }, "incident.note_control_chars"],
     ["ملاحظة طويلة", { note: "x".repeat(501) }, "incident.note_too_long"],
     ["حادثة ليست UUID", { incidentId: "1 OR 1=1" }, "sales.invalid_request"],
     ["طلب ليس UUID", { orderId: "x" }, "sales.invalid_request"],

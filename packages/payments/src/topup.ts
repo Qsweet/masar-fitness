@@ -20,6 +20,8 @@ import {
   RECONCILE_MAX_INTERVAL_MS,
   SETTLED_RECHECK_INTERVAL_MS,
   SETTLED_RECHECK_WINDOW_MS,
+  TOPUP_CYCLE_CUTOFF_MS,
+  TOPUP_STEP_BUDGET_MS,
 } from "./timing";
 
 export type TopupSettlementResult =
@@ -138,39 +140,63 @@ export async function settleTopup(
   return topup === undefined ? { kind: "not_found" } : syncTopup(deps, topup, trigger);
 }
 
+/**
+ * يطالب بشحن واحد ثم يفحصه، حتى حد الدفعة أو نفاد الوقت. المطالبة تكتب وقت الفحص، فلو طولب بالدفعة كلها
+ * وانقطعت الخطوة لتأخر ما لم يُقرأ منها وهو لم يُفحص.
+ */
+async function checkEach(
+  deps: SyncDeps,
+  cycleStart: Date,
+  claimOne: () => Promise<TopupRef[]>,
+): Promise<TopupSettlementResult["kind"][]> {
+  const stopAt = Math.min(
+    deps.clock().getTime() + TOPUP_STEP_BUDGET_MS,
+    cycleStart.getTime() + TOPUP_CYCLE_CUTOFF_MS,
+  );
+  const kinds: TopupSettlementResult["kind"][] = [];
+  while (kinds.length < RECONCILE_BATCH_SIZE && deps.clock().getTime() < stopAt) {
+    const [topup] = await claimOne();
+    if (topup === undefined) {
+      break;
+    }
+    kinds.push((await syncTopup(deps, topup, "reconcile")).kind);
+  }
+  return kinds;
+}
+
 /** الشحنات المعلّقة، الأقدم فحصًا أولًا وبحد الدفعة: تغني عن الإشعار الضائع وعن عودة العميل. */
 export async function reconcilePendingTopups(
   deps: SyncDeps,
   now: Date,
 ): Promise<TopupReconcileSummary> {
-  const due = await claimPendingTopups(deps.db, {
-    provider: deps.provider.id,
-    now,
-    baseIntervalMs: RECONCILE_BASE_INTERVAL_MS,
-    maxIntervalMs: RECONCILE_MAX_INTERVAL_MS,
-    limit: RECONCILE_BATCH_SIZE,
-  });
-  let topupsCredited = 0;
-  let topupsClosed = 0;
-  for (const topup of due) {
-    const { kind } = await syncTopup(deps, topup, "reconcile");
-    topupsCredited += kind === "settled" ? 1 : 0;
-    topupsClosed += kind === "closed" ? 1 : 0;
-  }
-  return { topupsChecked: due.length, topupsCredited, topupsClosed };
+  const kinds = await checkEach(deps, now, () =>
+    claimPendingTopups(deps.db, {
+      provider: deps.provider.id,
+      now,
+      baseIntervalMs: RECONCILE_BASE_INTERVAL_MS,
+      maxIntervalMs: RECONCILE_MAX_INTERVAL_MS,
+      alertedCheckedBefore: new Date(now.getTime() - SETTLED_RECHECK_INTERVAL_MS),
+      alertedCreatedAfter: new Date(now.getTime() - SETTLED_RECHECK_WINDOW_MS),
+      limit: 1,
+    }),
+  );
+  return {
+    topupsChecked: kinds.length,
+    topupsCredited: kinds.filter((kind) => kind === "settled").length,
+    topupsClosed: kinds.filter((kind) => kind === "closed").length,
+  };
 }
 
 /** ما حُسم خلال نافذة إعادة الفحص: يُكشف العكس، وتُضاف دفعة وصلت بعد الإنهاء وضاع إشعارها. */
 export async function recheckClosedTopups(deps: SyncDeps, now: Date): Promise<number> {
-  const due = await claimClosedTopups(deps.db, {
-    provider: deps.provider.id,
-    now,
-    closedAfter: new Date(now.getTime() - SETTLED_RECHECK_WINDOW_MS),
-    checkedBefore: new Date(now.getTime() - SETTLED_RECHECK_INTERVAL_MS),
-    limit: RECONCILE_BATCH_SIZE,
-  });
-  for (const topup of due) {
-    await syncTopup(deps, topup, "reconcile");
-  }
-  return due.length;
+  const kinds = await checkEach(deps, now, () =>
+    claimClosedTopups(deps.db, {
+      provider: deps.provider.id,
+      now,
+      closedAfter: new Date(now.getTime() - SETTLED_RECHECK_WINDOW_MS),
+      checkedBefore: new Date(now.getTime() - SETTLED_RECHECK_INTERVAL_MS),
+      limit: 1,
+    }),
+  );
+  return kinds.length;
 }

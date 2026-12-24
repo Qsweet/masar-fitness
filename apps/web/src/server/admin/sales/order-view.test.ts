@@ -3,7 +3,6 @@ import { getAdminDictionary } from "@/i18n/admin";
 import {
   attemptMethodLabel,
   closableIncident,
-  incidentEffects,
   orderNoticeCode,
   paymentLabel,
   providerLabel,
@@ -99,7 +98,6 @@ describe("تنبيه النجاح يصدّقه حال الطلب", () => {
 });
 
 describe("إغلاق حادثة الدفع", () => {
-  const text = getAdminDictionary().sales.orders.incident;
   const incident = {
     id: "i1",
     kind: "provider_reversed",
@@ -117,32 +115,5 @@ describe("إغلاق حادثة الدفع", () => {
     for (const id of ["i2", "i3", "i4", "", undefined, ["i1"]]) {
       expect(closableIncident({ incidents }, id)).toBeUndefined();
     }
-  });
-
-  type Facts = Parameters<typeof incidentEffects>[0];
-  function effects(membership: object | null, status = "fulfilled", effectiveStatus = status) {
-    return incidentEffects({ membership, order: { status, effectiveStatus } } as Facts, text);
-  }
-
-  it("مجدول يُقرأ ساريًا أو منتهيًا: يقال إن الإغلاق يحرره", () => {
-    for (const status of ["scheduled", "active", "expired"]) {
-      const lines = effects({ status, storedStatus: "scheduled" });
-      expect(lines).toEqual([text.membership.scheduled, text.queued]);
-    }
-  });
-
-  it("المكتوب والمنتهي والمسترد وما بلا اشتراك: لا يقال إن مدة تتحرر", () => {
-    const active = { status: "active", storedStatus: "active" };
-    expect(effects(active)).toEqual([text.membership.current, text.queued]);
-    const expired = { status: "expired", storedStatus: "active" };
-    expect(effects(expired)).toEqual([text.membership.ended, text.queued]);
-    const refunded = { status: "cancelled", storedStatus: "scheduled" };
-    expect(effects(refunded, "refunded")).toEqual([text.membership.ended, text.queued]);
-    expect(effects(null)).toEqual([text.membership.none]);
-  });
-
-  it("طلب بانتظار الدفع: يقال إن الدفع يُفتح من جديد", () => {
-    expect(effects(null, "pending_payment")).toEqual([text.membership.none, text.unpaid]);
-    expect(effects(null, "pending_payment", "expired")).toEqual([text.membership.none]);
   });
 });

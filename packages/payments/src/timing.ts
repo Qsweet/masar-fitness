@@ -41,6 +41,14 @@ export const RECONCILE_BATCH_SIZE = 50;
 const RECONCILE_MAX_DURATION_MINUTES = 5;
 export const RECONCILE_MAX_DURATION_MS = RECONCILE_MAX_DURATION_MINUTES * MINUTE_MS;
 
+/**
+ * سقف وقت كل خطوة من خطوتي شحن المحفظة في الدورة. يُقاس قبل كل شحن، فأقصى تجاوز قراءة جلسة واحدة.
+ * ما لم يُفحص يبقى أول الصف في الدورة التالية.
+ */
+export const TOPUP_STEP_BUDGET_MS = MINUTE_MS;
+/** لا يبدأ فحص شحن في آخر دقيقة من عمر قفل الدورة. */
+export const TOPUP_CYCLE_CUTOFF_MS = RECONCILE_MAX_DURATION_MS - MINUTE_MS;
+
 /** فاصل الفحص بعد `checkCount` فحصًا: تراجع أسّي من الأساس حتى السقف. */
 export function reconcileIntervalMs(checkCount: number): number {
   const doublings = Math.max(0, checkCount - 1);

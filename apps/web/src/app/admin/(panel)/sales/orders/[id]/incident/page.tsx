@@ -10,13 +10,15 @@ import { AdminForm } from "@/components/admin/admin-form";
 import salesStyles from "@/components/admin/sales/sales.module.css";
 import { SelectField, TextAreaField } from "@/components/admin/ui/fields";
 import { Alert, ButtonLink, Card, PageHeader } from "@/components/admin/ui/kit";
-import { orderPath } from "@/config/admin";
+import { orderPath, orderSettlePath } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 import { resolveIncidentAction } from "@/server/admin/actions/sales-incident";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
-import { closableIncident, incidentEffects } from "@/server/admin/sales/order-view";
+import { incidentEffects } from "@/server/admin/sales/incident-effects";
+import { closableIncident } from "@/server/admin/sales/order-view";
+import { isCheckoutPreview } from "@/server/checkout/flag";
 import { getDb } from "@/server/db";
 
 export function generateMetadata(): Metadata {
@@ -109,6 +111,11 @@ export default async function ResolveIncidentPage(
               <li key={line}>{line}</li>
             ))}
           </ul>
+          {order.effectiveStatus === "pending_payment" && !isCheckoutPreview() ? (
+            <div>
+              <ButtonLink href={orderSettlePath(order.id)}>{text.settleFirst}</ButtonLink>
+            </div>
+          ) : null}
           <ResolveForm orderId={order.id} incidentId={incident.id} />
         </div>
       </Card>

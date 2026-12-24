@@ -1,5 +1,5 @@
 import type { OrderDetail, OrderIncidentView } from "@masar/db";
-import { closingReleasesMembership, isResolvableIncident } from "@masar/domain";
+import { isResolvableIncident } from "@masar/domain";
 import { lookup, type AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 
@@ -76,36 +76,4 @@ export function closableIncident(
     (incident) =>
       incident.id === id && incident.resolvedAt === null && isResolvableIncident(incident.kind),
   );
-}
-
-type ClosingFacts = Pick<OrderDetail, "membership"> & {
-  readonly order: Pick<OrderDetail["order"], "status" | "effectiveStatus">;
-};
-
-/** ما يتغير بإغلاق الحادثة لهذا الطلب بعينه، يُكتب للموظف قبل الزر. */
-export function incidentEffects(
-  { membership, order }: ClosingFacts,
-  text: AdminDictionary["sales"]["orders"]["incident"],
-): string[] {
-  const effects = [text.membership[membershipEffect(membership, order.status)]];
-  if (membership !== null) {
-    effects.push(text.queued);
-  }
-  if (order.effectiveStatus === "pending_payment") {
-    effects.push(text.unpaid);
-  }
-  return effects;
-}
-
-function membershipEffect(
-  membership: OrderDetail["membership"],
-  orderStatus: OrderDetail["order"]["status"],
-): "scheduled" | "current" | "ended" | "none" {
-  if (membership === null) {
-    return "none";
-  }
-  if (closingReleasesMembership({ orderStatus, membershipStatus: membership.storedStatus })) {
-    return "scheduled";
-  }
-  return membership.status === "active" || membership.status === "frozen" ? "current" : "ended";
 }

@@ -241,8 +241,8 @@ describe("قراءة البيانات الصحية", () => {
   }
 
   it("الطلبات بمعرّفات قصيرة، وما زاد على عشرة بعدده", () => {
-    expect(details([OWNER, SALES])).toEqual(["عدد المشتركين: 2", "طلباتهم: 018f4e2a، 018f4e2a"]);
-    expect(details([])).toEqual(["عدد المشتركين: 0", "طلباتهم: —"]);
+    expect(details([OWNER, SALES])).toEqual(["عدد الطلبات: 2", "الطلبات: 018f4e2a، 018f4e2a"]);
+    expect(details([])).toEqual(["عدد الطلبات: 0", "الطلبات: —"]);
     const many = details(Array.from({ length: 12 }, () => OWNER))[1] ?? "";
     expect(many).toMatch(/، \+2$/);
     expect(many.split("، ")).toHaveLength(11);

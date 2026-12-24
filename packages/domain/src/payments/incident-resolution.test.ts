@@ -17,7 +17,8 @@ const FACTS: IncidentResolutionFacts = {
   kind: "provider_reversed",
   resolved: false,
   orderStatus: "fulfilled",
-  membershipStatus: "active",
+  membership: { stored: "expired", current: "expired" },
+  digitalAccessOpen: false,
 };
 
 function decide(overrides: Partial<IncidentResolutionFacts>, outcome: IncidentOutcome): string {
@@ -26,10 +27,33 @@ function decide(overrides: Partial<IncidentResolutionFacts>, outcome: IncidentOu
 }
 
 describe("decideIncidentResolution", () => {
-  it.each(INCIDENT_OUTCOMES)("%s: تُغلق حادثة مفتوحة على اشتراك مكتوب المدة", (outcome) => {
-    for (const membershipStatus of ["active", "frozen", "expired", "cancelled", null] as const) {
-      expect(decide({ membershipStatus }, outcome)).toBe("resolve");
+  it.each(INCIDENT_OUTCOMES)("%s: تُغلق حادثة مفتوحة على طلب بلا حق قائم", (outcome) => {
+    for (const current of ["expired", "cancelled"] as const) {
+      expect(decide({ membership: { stored: "active", current } }, outcome)).toBe("resolve");
     }
+    expect(decide({ membership: null }, outcome)).toBe("resolve");
+  });
+
+  it.each(["active", "frozen"] as const)(
+    "اشتراك %s: «رجع المال» مرفوضة لأن أيامه تنتقل إلى التجديد، والأخريان مقبولتان",
+    (current) => {
+      const facts = { membership: { stored: current, current } };
+      expect(decide(facts, "money_returned")).toBe("incident.membership_still_open");
+      expect(decide(facts, "payment_confirmed")).toBe("resolve");
+      expect(decide(facts, "paid_another_way")).toBe("resolve");
+    },
+  );
+
+  it("مكتوب منتهيًا وعاد ساريًا بعد استرداد تجديده: الحالة الفعلية هي الحكم", () => {
+    const facts = { membership: { stored: "expired", current: "active" } } as const;
+    expect(decide(facts, "money_returned")).toBe("incident.membership_still_open");
+  });
+
+  it("وصول يلا ستارت مفتوح: «رجع المال» مرفوضة، والأخريان مقبولتان", () => {
+    const facts = { membership: null, digitalAccessOpen: true };
+    expect(decide(facts, "money_returned")).toBe("incident.digital_access_open");
+    expect(decide(facts, "payment_confirmed")).toBe("resolve");
+    expect(decide(facts, "paid_another_way")).toBe("resolve");
   });
 
   it.each(INCIDENT_OUTCOMES)("%s: المغلقة لا تُغلق مرة ثانية", (outcome) => {
@@ -37,14 +61,18 @@ describe("decideIncidentResolution", () => {
   });
 
   it("«رجع المال» مرفوضة لاشتراك مجدول، والنتيجتان الأخريان تحررانه", () => {
-    const scheduled = { membershipStatus: "scheduled" } as const;
-    expect(decide(scheduled, "money_returned")).toBe("incident.would_start_membership");
+    const scheduled = { membership: { stored: "scheduled", current: "scheduled" } } as const;
+    for (const current of ["scheduled", "active", "expired"] as const) {
+      const facts = { membership: { stored: "scheduled", current } } as const;
+      expect(decide(facts, "money_returned")).toBe("incident.would_start_membership");
+    }
     expect(decide(scheduled, "payment_confirmed")).toBe("resolve");
     expect(decide(scheduled, "paid_another_way")).toBe("resolve");
   });
 
   it("طلب مسترد كاملًا: لا اشتراك يتحرر، فـ«رجع المال» مقبولة", () => {
-    const refunded = { membershipStatus: "scheduled", orderStatus: "refunded" } as const;
+    const membership = { stored: "scheduled", current: "cancelled" } as const;
+    const refunded = { membership, orderStatus: "refunded" } as const;
     expect(decide(refunded, "money_returned")).toBe("resolve");
     const partial = { ...refunded, orderStatus: "partially_refunded" } as const;
     expect(decide(partial, "money_returned")).toBe("incident.would_start_membership");
@@ -85,6 +113,10 @@ describe("النتيجة والملاحظة", () => {
     expect(reason("  \n ")).toBe("incident.note_required");
     expect(reason("ok")).toBe("incident.note_required");
     expect(reason("  راجعت لوحة المزوّد ")).toBe("راجعت لوحة المزوّد");
+    expect(reason("سطر أول\r\nسطر ثانٍ")).toBe("سطر أول\nسطر ثانٍ");
+    for (const code of [0x00, 0x07, 0x1b, 0x7f, 0x9f]) {
+      expect(reason(`سند ${String.fromCharCode(code)} 12`)).toBe("incident.note_control_chars");
+    }
     expect(reason("x".repeat(INCIDENT_NOTE_MAX_LENGTH))).toHaveLength(INCIDENT_NOTE_MAX_LENGTH);
     expect(reason("x".repeat(INCIDENT_NOTE_MAX_LENGTH + 1))).toBe("incident.note_too_long");
   });

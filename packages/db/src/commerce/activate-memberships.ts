@@ -18,6 +18,7 @@ import {
 } from "@masar/domain";
 import type { Db } from "../client";
 import { writeAudit } from "./audit";
+import { lockCustomer } from "./locks";
 import { MEMBERSHIP_RECORD_SELECT, toMembershipRecords } from "./membership-read";
 import { ensureTransaction, type Tx } from "./transaction";
 
@@ -86,7 +87,12 @@ async function writeActivation(
   });
 }
 
-async function activateForCustomer(tx: Tx, customerId: string, now: Date): Promise<number> {
+async function activateForCustomer(
+  tx: Tx,
+  customerId: string,
+  now: Date,
+  onlyMembershipId?: string,
+): Promise<number> {
   const customer = await lockCustomerOrSkip(tx, customerId);
   if (customer === undefined) {
     return 0;
@@ -99,12 +105,28 @@ async function activateForCustomer(tx: Tx, customerId: string, now: Date): Promi
   const today = plainDateInZone(now, customer.timezone);
   // المحجوز للمراجعة (مال معكوس) يبقى مقروءًا ساريًا ولا يُكتب له تاريخ لا رجعة فيه
   const due = membershipStandings(toMembershipRecords(rows, customer.timezone), today).filter(
-    ({ standing }) => standing.activationDue && standing.hold === null,
+    ({ record, standing }) =>
+      standing.activationDue &&
+      standing.hold === null &&
+      (onlyMembershipId === undefined || record.id === onlyMembershipId),
   );
   for (const { record, standing } of due) {
     await writeActivation(tx, customer, record, standing, now);
   }
   return due.length;
+}
+
+/**
+ * يفعّل اشتراكًا واحدًا حررته معاملة المستدعي (إغلاق حادثة عكس، القرار 157) إن حان دوره، فتُكتب مدته
+ * معها ولا تنتظر العامل. القفل هنا ينتظر ولا يتخطى: من سبقنا (العامل أو تسوية) يُنهي عمله ثم نقرأ ما كتب.
+ * يرجع هل كُتب. مجدول آخر للعميل لا يُمس.
+ */
+export async function activateReleasedMembership(
+  tx: Tx,
+  target: { readonly customerId: string; readonly membershipId: string; readonly now: Date },
+): Promise<boolean> {
+  await lockCustomer(tx, target.customerId);
+  return (await activateForCustomer(tx, target.customerId, target.now, target.membershipId)) === 1;
 }
 
 async function nextCustomers(db: Db, after: string | null, limit: number): Promise<string[]> {

@@ -131,3 +131,54 @@ test("المبيعات ترى الحادثة بلا زر، وصفحة الإغل
   const response = await page.goto(`${orderUrl(order)}/incident?incident=${incident}`);
   expect(response?.status()).toBe(404);
 });
+
+test("تجديد محجوز حان دوره: النص يقول إنه يبدأ مع الإغلاق، ويبدأ بلا عامل", async ({ page }) => {
+  // تجديد حُجز عند التسوية لأن سابقه مجمَّد، ثم انتهى السابق: لا يحجزه الآن إلا الحادثة
+  const first = await seedPaidOrder(db, plan);
+  await db.membership.updateMany({
+    where: { orderId: first.orderId },
+    data: { status: "frozen" },
+  });
+  const order = await seedPaidOrder(db, plan, { phone: first.phone });
+  await db.membership.updateMany({
+    where: { orderId: first.orderId },
+    data: { status: "expired" },
+  });
+  const incident = await reverse(order);
+  await signIn(page, await newStaff(db, club, { withTotp: true }));
+  await page.goto(`${orderUrl(order)}/incident?incident=${incident}`);
+  const list = page.getByTestId("incident-consequences");
+  await expect(list).toContainText(text.membership.startsNow);
+  await page.getByLabel(text.outcome).selectOption("money_returned");
+  await page.getByLabel(text.note).fill(NOTE);
+  await page.getByRole("button", { name: text.submit }).click();
+  await expect(formAlert(page)).toHaveText(TEXT.errors["incident.would_start_membership"]);
+  await page.getByLabel(text.outcome).selectOption("payment_confirmed");
+  await page.getByLabel(text.note).fill(NOTE);
+  await page.getByRole("button", { name: text.submit }).click();
+  await expect(page).toHaveURL(/done=incident_resolved$/);
+  const row = await db.membership.findFirstOrThrow({ where: { orderId: order.orderId } });
+  expect(row).toMatchObject({ status: "active" });
+  expect(row.endsOn).not.toBeNull();
+});
+
+test("تنبيه شحن محفظة: شريحة في النظرة العامة تفتح السجل مصفّى عليه", async ({ page }) => {
+  await db.auditLog.create({
+    data: {
+      clubId: club.id,
+      entityType: "wallet_account",
+      entityId: "0193a000-0000-7000-8000-00000000beef",
+      action: "wallet_topup_amount_mismatch",
+      actor: "provider",
+      createdAt: new Date(),
+      data: { topupId: "0193a000-0000-7000-8000-00000000dead" },
+    },
+  });
+  await signIn(page, await newStaff(db, club, { role: "manager", withTotp: true }));
+  await page.goto("/admin");
+  await page.getByRole("link", { name: /تنبيهات شحن المحفظة/ }).click();
+  await expect(page).toHaveURL(/entity=wallet_account&actor=provider$/);
+  await expect(
+    page.getByText(TEXT.audit.salesActions.wallet_topup_amount_mismatch).first(),
+  ).toBeVisible();
+});

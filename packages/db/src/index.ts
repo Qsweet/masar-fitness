@@ -40,6 +40,7 @@ export {
   applyTopupSnapshot,
   claimClosedTopups,
   claimPendingTopups,
+  countWalletTopupAlerts,
   findTopupBySession,
   type ClaimClosedTopupsInput,
   type ClaimPendingTopupsInput,

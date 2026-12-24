@@ -1,0 +1,36 @@
+import type { StaffRole } from "@masar/domain";
+import { describe, expect, it } from "vitest";
+import type { EmpirePulseSnapshot } from "@/server/admin/overview/empire-pulse";
+import { buildQueue } from "./decision-queue";
+
+/** شريط «ما يحتاج قرارًا الآن»: لا عدد صفر، ولا رابط لمن لا يفتحه. */
+const EMPTY: EmpirePulseSnapshot = {
+  walletFloatMinor: 0,
+  walletBonusMinor: 0,
+  walletCount: 0,
+  partnerGmvMinor: 0,
+  partnerRedeemedCount: 0,
+  lowCodeOffersCount: 0,
+  yallaStartActiveEnrollments: 0,
+  yallaStartOpenCases: 0,
+  expiringMemberships14d: 0,
+  awaitingPaymentOrders: 0,
+  walletTopupAlerts: 0,
+};
+const hrefs = (data: Partial<EmpirePulseSnapshot>, role: StaffRole) =>
+  buildQueue({ ...EMPTY, ...data }, role).map(({ href, count }) => [href, count]);
+
+describe("buildQueue", () => {
+  it("تنبيهات الشحن للمالك والمدير، برابط السجل مصفّى عليها وحدها", () => {
+    const expected = [["/admin/audit?entity=wallet_account&actor=provider", 2]];
+    expect(hrefs({ walletTopupAlerts: 2 }, "owner")).toEqual(expected);
+    expect(hrefs({ walletTopupAlerts: 2 }, "manager")).toEqual(expected);
+    expect(hrefs({ walletTopupAlerts: 2 }, "sales")).toEqual([]);
+  });
+
+  it("بلا عدد لا شريحة، والتذاكر الصحية لمن يقرؤها", () => {
+    expect(buildQueue(EMPTY, "owner")).toEqual([]);
+    expect(hrefs({ yallaStartOpenCases: 1 }, "sales")).toEqual([]);
+    expect(hrefs({ yallaStartOpenCases: 1 }, "manager")).toEqual([["/admin/online/cases", 1]]);
+  });
+});

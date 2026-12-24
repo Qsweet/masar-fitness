@@ -1,8 +1,10 @@
 /** الاشتراك كما تعرضه اللوحة في صفحتي العميل والطلب: حالته الفعلية، ولماذا لم يبدأ أو لم تثبت مدته. */
 import {
+  membershipRelease,
   membershipStanding,
   plainDateInZone,
   type MembershipHold,
+  type MembershipRelease,
   type MembershipStatus,
   type PlainDate,
 } from "@masar/domain";
@@ -29,6 +31,8 @@ export interface AdminMembershipView {
   /** ساري ولم تُكتب مدته بعد. */
   readonly activationDue: boolean;
   readonly hold: MembershipHold | null;
+  /** ما يفعله حل حادثة العكس المفتوحة على طلبه؛ null لما لا تحجزه حادثة. */
+  readonly release: MembershipRelease | null;
 }
 
 export function toAdminMembership(
@@ -38,11 +42,9 @@ export function toAdminMembership(
   now: Date,
 ): AdminMembershipView {
   const record = toMembershipRecord(row, timeZone);
-  const standing = membershipStanding(
-    record,
-    toMembershipRecords(all, timeZone),
-    plainDateInZone(now, timeZone),
-  );
+  const records = toMembershipRecords(all, timeZone);
+  const today = plainDateInZone(now, timeZone);
+  const standing = membershipStanding(record, records, today);
   const { status, activationDue, hold } = standing;
   return {
     id: row.id,
@@ -56,5 +58,6 @@ export function toAdminMembership(
     endsOn: record.endsOn === null ? null : standing.endsOn,
     activationDue,
     hold,
+    release: membershipRelease(record, records, today),
   };
 }

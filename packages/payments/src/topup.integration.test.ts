@@ -1,108 +1,27 @@
-import { applyTopupSnapshot, claimPendingTopups, creditWalletLedger, type Db } from "@masar/db";
-import {
-  createDbClients,
-  createTestClub,
-  disconnectAll,
-  resetCommerceTables,
-  TEST_NOW,
-  testPhone,
-} from "@masar/db/test-support";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { FakePaymentInput } from "./fake/fake-provider";
+import { applyTopupSnapshot, claimPendingTopups, creditWalletLedger } from "@masar/db";
+import { TEST_NOW } from "@masar/db/test-support";
+import { describe, expect, it } from "vitest";
 import { ProviderError, type PaymentProvider } from "./port";
 import { reconcileOnce } from "./reconcile";
-import { createHarness, type Harness } from "./test-support";
 import { RECONCILE_BATCH_SIZE } from "./timing";
-import { settleTopup } from "./topup";
+import { MINUTE_MS, SESSION_MINUTES, TOPUP_AMOUNT, useTopupWorld } from "./topup-test-support";
 
 /** شحن المحفظة على قاعدة حقيقية ومزوّد اختبار (EA-015): لا مال يضيع، ولا يُضاف مرتين. */
-const AMOUNT = 25_000;
-const MINUTE_MS = 60_000;
-const SESSION_MINUTES = 30;
+const AMOUNT = TOPUP_AMOUNT;
 const DAY_MINUTES = 1_440;
 const PARALLEL = 12;
-
-let clients: [Db, Db, Db, Db];
-let db: Db;
-let clubId = "";
-let customerId = "";
-let walletId = "";
-let harness: Harness;
-let sequence = 0;
-
-async function truncateWallet(): Promise<void> {
-  await db.$executeRaw`
-    TRUNCATE wallet_topups, wallet_ledger_entries, wallet_accounts, audit_logs, customers CASCADE`;
-}
-
-beforeAll(async () => {
-  clients = createDbClients(4) as [Db, Db, Db, Db];
-  [db] = clients;
-  await resetCommerceTables(db);
-  clubId = await createTestClub(db);
-});
-
-beforeEach(async () => {
-  await truncateWallet();
-  harness = createHarness(db);
-  const phoneE164 = testPhone(1);
-  customerId = (await db.customer.create({ data: { clubId, phoneE164 } })).id;
-  walletId = (await db.walletAccount.create({ data: { clubId, customerId, currency: "SAR" } })).id;
-});
-
-afterAll(async () => {
-  await truncateWallet();
-  await resetCommerceTables(db);
-  await disconnectAll(clients);
-});
-
-/** شحن معلّق أُنشئ عند `TEST_NOW + atMinute` وجلسته عند المزوّد. */
-async function openTopup(atMinute = 0): Promise<{ id: string; sessionId: string }> {
-  sequence += 1;
-  const createdAt = new Date(TEST_NOW.getTime() + atMinute * MINUTE_MS);
-  const base = { clubId, customerId, walletId, amountMinor: AMOUNT, provider: "fake" };
-  const { id } = await db.walletTopup.create({
-    data: { ...base, idempotencyKey: `topup:test-${String(sequence)}`, createdAt },
-  });
-  const session = harness.store.open({
-    attemptId: id,
-    orderReference: "TOPUP-TEST",
-    amountMinor: AMOUNT,
-    currency: "SAR",
-    description: "شحن",
-    successUrl: "http://127.0.0.1/ar/account",
-    backUrl: "http://127.0.0.1/ar/account",
-    expiresAt: new Date(createdAt.getTime() + SESSION_MINUTES * MINUTE_MS),
-  });
-  await db.walletTopup.update({
-    where: { id },
-    data: { providerSessionId: session.sessionId, updatedAt: createdAt },
-  });
-  return { id, sessionId: session.sessionId };
-}
-
-function pay(sessionId: string, input: FakePaymentInput = { state: "paid" }): string {
-  return harness.store.addPayment(sessionId, input)?.paymentId ?? "";
-}
-
-const balance = async () =>
-  (await db.walletAccount.findUniqueOrThrow({ where: { id: walletId } })).balanceMinor;
-const entries = () => db.walletLedgerEntry.count({ where: { walletId } });
-const statusOf = async (id: string) =>
-  (await db.walletTopup.findUniqueOrThrow({ where: { id } })).status;
-const alerts = () =>
-  db.auditLog.findMany({ where: { entityType: "wallet_account" }, orderBy: { createdAt: "asc" } });
-const webhook = (sessionId: string, client = db) =>
-  settleTopup({ ...harness.deps, db: client }, { sessionId, paymentId: null }, "webhook");
+const NO_ALERT_LIMITS = { alertedCheckedBefore: TEST_NOW, alertedCreatedAfter: TEST_NOW };
+const world = useTopupWorld();
+const { openTopup, pay, balance, entries, statusOf, alerts, webhook, client } = world;
 
 /** الدفتر يرفض كل قيد جديد أثناء `work`: قيد CHECK مؤقت على قاعدة الاختبار وحدها. */
 async function withBrokenLedger(work: () => Promise<void>): Promise<void> {
-  await db.$executeRaw`
+  await world.db.$executeRaw`
     ALTER TABLE wallet_ledger_entries ADD CONSTRAINT test_ledger_down CHECK (false) NOT VALID`;
   try {
     await work();
   } finally {
-    await db.$executeRaw`ALTER TABLE wallet_ledger_entries DROP CONSTRAINT test_ledger_down`;
+    await world.db.$executeRaw`ALTER TABLE wallet_ledger_entries DROP CONSTRAINT test_ledger_down`;
   }
 }
 
@@ -111,8 +30,8 @@ describe("مطابقة شحن المحفظة", () => {
     const paid = await openTopup(0);
     const newer = [await openTopup(1), await openTopup(2), await openTopup(3)];
     pay(paid.sessionId);
-    harness.setMinutes(10);
-    expect(await reconcileOnce(harness.deps)).toMatchObject({
+    world.harness.setMinutes(10);
+    expect(await reconcileOnce(world.harness.deps)).toMatchObject({
       topupsChecked: 4,
       topupsCredited: 1,
       topupsClosed: 0,
@@ -127,11 +46,11 @@ describe("مطابقة شحن المحفظة", () => {
   it("تسويات متوازية من أربعة اتصالات والمطابقة معها: قيد واحد ورصيد واحد", async () => {
     const { id, sessionId } = await openTopup();
     pay(sessionId);
-    harness.setMinutes(10);
+    world.harness.setMinutes(10);
     const settlements = Array.from({ length: PARALLEL }, (_, index) =>
-      webhook(sessionId, clients[index % clients.length]),
+      webhook(sessionId, client(index)),
     );
-    const cycles = clients.map((client) => reconcileOnce({ ...harness.deps, db: client }));
+    const cycles = world.clients.map((db) => reconcileOnce({ ...world.harness.deps, db }));
     const [results, summaries] = await Promise.all([Promise.all(settlements), Promise.all(cycles)]);
     const credited = results.filter((result) => result.kind === "settled").length;
     const byCycles = summaries.reduce((sum, summary) => sum + summary.topupsCredited, 0);
@@ -144,9 +63,10 @@ describe("مطابقة شحن المحفظة", () => {
 
   it("قيد كُتب قبل التوقف ولم يُعلَّم شحنه: يُعلَّم مسوّى بلا رصيد ثانٍ", async () => {
     const { id, sessionId } = await openTopup();
-    const { idempotencyKey } = await db.walletTopup.findUniqueOrThrow({ where: { id } });
+    const { idempotencyKey } = await world.db.walletTopup.findUniqueOrThrow({ where: { id } });
+    const { clubId, customerId } = world;
     const input = { clubId, customerId, amountMinor: AMOUNT, idempotencyKey };
-    await creditWalletLedger(db, { ...input, entryKind: "topup_settled" });
+    await creditWalletLedger(world.db, { ...input, entryKind: "topup_settled" });
     pay(sessionId);
     expect((await webhook(sessionId)).kind).toBe("settled");
     expect(await balance()).toBe(AMOUNT);
@@ -155,11 +75,11 @@ describe("مطابقة شحن المحفظة", () => {
 
   it("منتهٍ بلا دفع يُغلق بعد سؤال المزوّد، وجلسته المفتوحة تبقيه معلّقًا", async () => {
     const { id } = await openTopup();
-    harness.setMinutes(10);
-    await reconcileOnce(harness.deps);
+    world.harness.setMinutes(10);
+    await reconcileOnce(world.harness.deps);
     expect(await statusOf(id)).toBe("pending");
-    harness.setMinutes(SESSION_MINUTES + 1);
-    expect(await reconcileOnce(harness.deps)).toMatchObject({ topupsClosed: 1 });
+    world.harness.setMinutes(SESSION_MINUTES + 1);
+    expect(await reconcileOnce(world.harness.deps)).toMatchObject({ topupsClosed: 1 });
     expect(await statusOf(id)).toBe("expired");
     expect(await balance()).toBe(0);
   });
@@ -167,17 +87,17 @@ describe("مطابقة شحن المحفظة", () => {
   it("تعذّرت قراءة المزوّد: لا يُنهى الشحن مهما قدم", async () => {
     const { id } = await openTopup();
     const down: PaymentProvider = {
-      ...harness.deps.provider,
+      ...world.harness.deps.provider,
       fetchSession: () =>
         Promise.resolve({
           ok: false,
           error: new ProviderError("unreachable", { httpStatus: 503 }),
         }),
     };
-    harness.setMinutes(DAY_MINUTES);
-    await reconcileOnce(harness.withProvider(down));
+    world.harness.setMinutes(DAY_MINUTES);
+    await reconcileOnce(world.harness.withProvider(down));
     expect(await statusOf(id)).toBe("pending");
-    expect(harness.logs.some((line) => line.event === "payment.provider_error")).toBe(true);
+    expect(world.harness.logs.some((line) => line.event === "payment.provider_error")).toBe(true);
   });
 
   it("دفعة متأخرة على شحن انتهى عندنا: يضيفها الإشعار، وتضيفها المطابقة إن ضاع", async () => {
@@ -185,11 +105,11 @@ describe("مطابقة شحن المحفظة", () => {
     const viaReconcile = await openTopup();
     pay(viaWebhook.sessionId);
     pay(viaReconcile.sessionId);
-    await db.walletTopup.updateMany({ data: { status: "expired", updatedAt: TEST_NOW } });
+    await world.db.walletTopup.updateMany({ data: { status: "expired", updatedAt: TEST_NOW } });
     expect((await webhook(viaWebhook.sessionId)).kind).toBe("settled");
     expect(await balance()).toBe(AMOUNT);
-    harness.setMinutes(DAY_MINUTES + 1);
-    await reconcileOnce(harness.deps);
+    world.harness.setMinutes(DAY_MINUTES + 1);
+    await reconcileOnce(world.harness.deps);
     expect(await statusOf(viaReconcile.id)).toBe("settled");
     expect(await balance()).toBe(2 * AMOUNT);
     expect(await entries()).toBe(2);
@@ -201,9 +121,9 @@ describe("أعطال الشحن وحدوده", () => {
     const { id, sessionId } = await openTopup();
     const unpaid = await openTopup(1);
     pay(sessionId);
-    harness.setMinutes(SESSION_MINUTES + 2);
+    world.harness.setMinutes(SESSION_MINUTES + 2);
     await withBrokenLedger(async () => {
-      expect(await reconcileOnce(harness.deps)).toMatchObject({
+      expect(await reconcileOnce(world.harness.deps)).toMatchObject({
         topupsChecked: 2,
         topupsCredited: 0,
         topupsClosed: 1,
@@ -213,10 +133,10 @@ describe("أعطال الشحن وحدوده", () => {
     expect(await statusOf(id)).toBe("pending");
     expect(await statusOf(unpaid.id)).toBe("expired");
     expect(await balance()).toBe(0);
-    const line = harness.logs.find((entry) => entry.event === "wallet.topup_ledger_error");
+    const line = world.harness.logs.find((entry) => entry.event === "wallet.topup_ledger_error");
     expect(line).toMatchObject({ level: "error", fields: { topupId: id } });
-    harness.setMinutes(DAY_MINUTES);
-    await reconcileOnce(harness.deps);
+    world.harness.setMinutes(DAY_MINUTES);
+    await reconcileOnce(world.harness.deps);
     expect(await statusOf(id)).toBe("settled");
     expect(await balance()).toBe(AMOUNT);
   });
@@ -227,12 +147,19 @@ describe("أعطال الشحن وحدوده", () => {
       ids.push((await openTopup(index)).id);
     }
     const now = new Date(TEST_NOW.getTime() + 60 * MINUTE_MS);
-    const input = { provider: "fake", now, limit: 5, baseIntervalMs: 1, maxIntervalMs: 2 };
-    const first = await claimPendingTopups(db, input);
+    const input = {
+      provider: "fake",
+      now,
+      limit: 5,
+      baseIntervalMs: 1,
+      maxIntervalMs: 2,
+      ...NO_ALERT_LIMITS,
+    };
+    const first = await claimPendingTopups(world.db, input);
     expect(first.map((topup) => topup.id)).toEqual(ids.slice(0, 5));
     const [a, b] = await Promise.all([
-      claimPendingTopups(clients[1], input),
-      claimPendingTopups(clients[2], input),
+      claimPendingTopups(client(1), input),
+      claimPendingTopups(client(2), input),
     ]);
     const claimed = [...a, ...b].map((topup) => topup.id);
     expect(a.length).toBeLessThanOrEqual(5);
@@ -247,10 +174,10 @@ describe("أعطال الشحن وحدوده", () => {
     }
     const last = await openTopup(1);
     pay(last.sessionId);
-    harness.setMinutes(10);
-    const first = await reconcileOnce(harness.deps);
+    world.harness.setMinutes(10);
+    const first = await reconcileOnce(world.harness.deps);
     expect(first).toMatchObject({ topupsChecked: RECONCILE_BATCH_SIZE, topupsCredited: 0 });
-    expect(await reconcileOnce(harness.deps)).toMatchObject({
+    expect(await reconcileOnce(world.harness.deps)).toMatchObject({
       topupsChecked: 1,
       topupsCredited: 1,
     });
@@ -258,12 +185,12 @@ describe("أعطال الشحن وحدوده", () => {
 
   it("الفحص يتباعد: ما قُرئ الآن لا يُقرأ في الدورة التالية فورًا", async () => {
     await openTopup();
-    harness.setMinutes(3);
-    expect(await reconcileOnce(harness.deps)).toMatchObject({ topupsChecked: 1 });
-    harness.setMinutes(5);
-    expect(await reconcileOnce(harness.deps)).toMatchObject({ topupsChecked: 0 });
-    harness.setMinutes(6);
-    expect(await reconcileOnce(harness.deps)).toMatchObject({ topupsChecked: 1 });
+    world.harness.setMinutes(3);
+    expect(await reconcileOnce(world.harness.deps)).toMatchObject({ topupsChecked: 1 });
+    world.harness.setMinutes(5);
+    expect(await reconcileOnce(world.harness.deps)).toMatchObject({ topupsChecked: 0 });
+    world.harness.setMinutes(6);
+    expect(await reconcileOnce(world.harness.deps)).toMatchObject({ topupsChecked: 1 });
   });
 });
 
@@ -272,11 +199,11 @@ describe("تنبيهات الشحن: بلا قرار مالي آلي", () => {
     const { id, sessionId } = await openTopup();
     const paymentId = pay(sessionId);
     await webhook(sessionId);
-    await db.walletTopup.update({ where: { id }, data: { updatedAt: TEST_NOW } });
-    harness.store.setPaymentState(paymentId, "refunded");
-    harness.setMinutes(DAY_MINUTES + 1);
-    expect(await reconcileOnce(harness.deps)).toMatchObject({ topupsRechecked: 1 });
-    await Promise.all(clients.map((client) => webhook(sessionId, client)));
+    await world.db.walletTopup.update({ where: { id }, data: { updatedAt: TEST_NOW } });
+    world.harness.store.setPaymentState(paymentId, "refunded");
+    world.harness.setMinutes(DAY_MINUTES + 1);
+    expect(await reconcileOnce(world.harness.deps)).toMatchObject({ topupsRechecked: 1 });
+    await Promise.all(world.clients.map((db) => webhook(sessionId, db)));
     expect(await balance()).toBe(AMOUNT);
     expect(await entries()).toBe(1);
     expect(await statusOf(id)).toBe("settled");
@@ -285,18 +212,18 @@ describe("تنبيهات الشحن: بلا قرار مالي آلي", () => {
     expect(rows[0]).toMatchObject({
       action: "wallet_topup_provider_reversed",
       actor: "provider",
-      entityId: customerId,
+      entityId: world.customerId,
       data: { topupId: id, providerPaymentId: paymentId, amountMinor: AMOUNT },
     });
-    const logged = harness.logs.filter((line) => line.event === "payment.incident_open");
+    const logged = world.harness.logs.filter((line) => line.event === "payment.incident_open");
     expect(logged).toHaveLength(1);
   });
 
   it("مبلغ لا يطابق الشحن: لا رصيد ولا إنهاء، وتنبيه", async () => {
     const { id, sessionId } = await openTopup();
     pay(sessionId, { state: "paid", amountMinor: AMOUNT - 1 });
-    harness.setMinutes(SESSION_MINUTES + 1);
-    await reconcileOnce(harness.deps);
+    world.harness.setMinutes(SESSION_MINUTES + 1);
+    await reconcileOnce(world.harness.deps);
     expect(await statusOf(id)).toBe("pending");
     expect(await balance()).toBe(0);
     expect((await alerts()).map((row) => row.action)).toEqual(["wallet_topup_amount_mismatch"]);
@@ -306,10 +233,10 @@ describe("تنبيهات الشحن: بلا قرار مالي آلي", () => {
     expect((await webhook("fake_s_unknown")).kind).toBe("not_found");
     const missing = "0193a000-0000-7000-8000-00000000dead";
     const { sessionId } = await openTopup();
-    const view = await harness.deps.provider.fetchSession(sessionId);
+    const view = await world.harness.deps.provider.fetchSession(sessionId);
     if (!view.ok) throw new Error("جلسة الاختبار لم تُقرأ");
     const input = { topupId: missing, snapshot: view.value.snapshot, now: TEST_NOW };
-    expect((await applyTopupSnapshot(db, input)).ok).toBe(false);
+    expect((await applyTopupSnapshot(world.db, input)).ok).toBe(false);
     expect(await entries()).toBe(0);
   });
 });

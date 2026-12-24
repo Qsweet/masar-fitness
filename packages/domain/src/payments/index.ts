@@ -15,7 +15,6 @@ export {
   INCIDENT_NOTE_MAX_LENGTH,
   INCIDENT_NOTE_MIN_LENGTH,
   INCIDENT_OUTCOMES,
-  closingReleasesMembership,
   decideIncidentResolution,
   formatIncidentResolution,
   isIncidentOutcome,

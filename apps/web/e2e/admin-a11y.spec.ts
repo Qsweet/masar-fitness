@@ -1,13 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Db } from "@masar/db";
 import { base32Decode } from "@masar/domain";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import {
   codeFor,
   formAlert,
   newClub,
   newStaff,
-  setTheme,
   THEME_COOKIE,
   signIn,
   submitLogin,
@@ -76,78 +75,115 @@ async function preAuthJourney(page: Page): Promise<void> {
   await expectAccessible(page, "recovery codes");
 }
 
-test("صفحات اللوحة بلا مخالفات وصول آلية", async ({ page }) => {
-  // أربع وعشرون صفحة بالمظهرين وaxe لكلٍّ: كان يأخذ 25–28 ثانية من حد الثلاثين قبل عدّة R3
-  test.slow();
-  const club = await newClub(db);
-  const owner = await newStaff(db, club, { withTotp: true });
-  const member = await newStaff(db, club, { role: "sales" });
+test("خطوة التحقق برمز الاسترجاع بلا مخالفات وصول آلية", async ({ page }) => {
+  const owner = await newStaff(db, await newClub(db), { withTotp: true });
   await withFreshIp(page);
   await submitLogin(page, owner.email, owner.password);
   await expect(page).toHaveURL(/\/admin\/verify$/);
   await page.getByText(TEXT.verify.recoveryTitle).click();
   await expectAccessible(page, "verify");
-  await page.context().clearCookies();
-  await signIn(page, owner);
+});
 
-  const pages = [
-    "/admin",
-    "/admin/staff",
-    "/admin/staff/new",
-    `/admin/staff/${member.id}`,
-    `/admin/staff/${owner.id}`,
-    "/admin/audit",
-    "/admin/audit?actor=provider",
-    "/admin/account",
-    "/admin/account?tab=sessions",
-    "/admin/search",
-    "/admin/search?q=orders",
-    "/admin/no-such-page",
-  ];
+/** صفحات اللوحة: `:owner` و`:member` معرّفا موظفَي الاختبار. */
+const PANEL_PAGES = [
+  "/admin",
+  "/admin/staff",
+  "/admin/staff/new",
+  "/admin/staff/:member",
+  "/admin/staff/:owner",
+  "/admin/audit",
+  "/admin/audit?actor=provider",
+  "/admin/account",
+  "/admin/account?tab=sessions",
+  "/admin/search",
+  "/admin/search?q=orders",
+  "/admin/no-such-page",
+] as const;
+
+/**
+ * اختبار لكل صفحة ومظهر، لا اختبار واحد يمر عليها كلها: زحف واحد (نحو 30 فحص axe) كان وقته مجموعها، فيبلغ
+ * حدّه على جهاز محمَّل. الدخول مرة لكل عامل، وكل اختبار يبدأ من حالته المحفوظة.
+ */
+test.describe("صفحات اللوحة بلا مخالفات وصول آلية", () => {
+  let session: Awaited<ReturnType<BrowserContext["storageState"]>>;
+  let ids: Readonly<Record<string, string>> = {};
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const club = await newClub(db);
+    const owner = await newStaff(db, club, { withTotp: true });
+    const member = await newStaff(db, club, { role: "sales" });
+    ids = { ":owner": owner.id, ":member": member.id };
+    const context = await browser.newContext(baseURL === undefined ? {} : { baseURL });
+    await signIn(await context.newPage(), owner);
+    session = await context.storageState();
+    await context.close();
+  });
+
   for (const theme of THEMES) {
-    await setTheme(page, theme);
-    for (const path of pages) {
-      await page.goto(path);
-      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      await expectAccessible(page, `${theme} ${path}`);
-    }
-    // قائمة الحساب مفتوحة (فوق صفحة بلا محدِّد فترة تحتها)، والدرج مفتوحًا حيث يحل محل الشريط الجانبي
-    await page.goto("/admin/account");
-    await userMenu(page).click();
-    await expectAccessible(page, `${theme} user menu`);
-    await page.keyboard.press("Escape");
-    const opener = page.getByRole("button", { name: TEXT.shell.openMenu });
-    if (await opener.isVisible()) {
-      await opener.click();
-      // الدرج يدخل بحركة شفافية 180ms: الفحص أثناءها يقيس تباينًا عابرًا لا التباين النهائي
-      await page
-        .getByRole("dialog", { name: TEXT.nav.label })
-        .evaluate((drawer) =>
-          Promise.all(drawer.getAnimations().map((animation) => animation.finished)),
-        );
-      await expectAccessible(page, `${theme} drawer`);
-      await page.keyboard.press("Escape");
-    }
-    await expectDialogsAccessible(page, theme);
+    test.describe(theme, () => {
+      test.beforeEach(async ({ page, baseURL }) => {
+        await page.context().addCookies(session.cookies);
+        await page.context().addCookies([{ name: THEME_COOKIE, value: theme, url: baseURL ?? "" }]);
+      });
+
+      for (const route of PANEL_PAGES) {
+        test(route, async ({ page }) => {
+          const path = route.replace(/:\w+$/, (key) => ids[key] ?? key);
+          await page.goto(path);
+          // جلسة ضائعة تحوّل إلى صفحة الدخول، وهي سليمة: لا يُحسب فحصها فحصًا لهذه الصفحة
+          await expect(page).toHaveURL(path);
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          await expectAccessible(page, `${theme} ${path}`);
+        });
+      }
+
+      test("قائمة الحساب والدرج", async ({ page }) => {
+        await expectMenusAccessible(page, theme);
+      });
+
+      test("لوحة الأوامر ثم الاختصارات", async ({ page }) => {
+        await expectDialogsAccessible(page, theme);
+      });
+    });
   }
 });
 
-/** لوحة الأوامر وحوار الاختصارات مفتوحين (بعد انتهاء حركة الظهور). */
+/** قائمة الحساب مفتوحة (فوق صفحة بلا محدِّد فترة تحتها)، والدرج مفتوحًا حيث يحل محل الشريط الجانبي. */
+async function expectMenusAccessible(page: Page, theme: string): Promise<void> {
+  await page.goto("/admin/account");
+  await userMenu(page).click();
+  await expectAccessible(page, `${theme} user menu`);
+  await page.keyboard.press("Escape");
+  const opener = page.getByRole("button", { name: TEXT.shell.openMenu });
+  if (await opener.isVisible()) {
+    await opener.click();
+    await settledDialog(page, TEXT.nav.label);
+    await expectAccessible(page, `${theme} drawer`);
+    await page.keyboard.press("Escape");
+  }
+}
+
+/** الحوار ظاهر وانتهت حركة ظهوره: الفحص أثناءها يقيس تباينًا عابرًا لا التباين النهائي. */
+async function settledDialog(page: Page, name: string): Promise<Locator> {
+  const dialog = page.getByRole("dialog", { name });
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
+  return dialog;
+}
+
+/** لوحة الأوامر، ثم Esc، ثم حوار الاختصارات بـ`?`. */
 async function expectDialogsAccessible(page: Page, theme: string): Promise<void> {
-  const settle = (name: string) =>
-    page
-      .getByRole("dialog", { name })
-      .evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
   await page.goto("/admin");
   await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+KeyK");
-  await settle(TEXT.shell.palette.title);
+  const palette = await settledDialog(page, TEXT.shell.palette.title);
   await expectAccessible(page, `${theme} palette`);
   await page.keyboard.press("Escape");
+  // `?` لا يعمل تحت حوار مفتوح (`shortcutFor`): لا يُضغط قبل أن تُغلق اللوحة
+  await expect(palette).toBeHidden();
   await page.keyboard.press("Shift+Slash");
-  await settle(TEXT.shell.shortcuts.title);
+  await settledDialog(page, TEXT.shell.shortcuts.title);
   await expectAccessible(page, `${theme} shortcuts`);
-  await page.keyboard.press("Escape");
 }
 
 test("لوحة المفاتيح: رابط التخطي أول عنصر في اللوحة ويصل إلى المحتوى", async ({ page }) => {

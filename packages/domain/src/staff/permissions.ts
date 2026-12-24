@@ -15,6 +15,7 @@ import type { StaffRole } from "./roles";
  * صلاحيات المدونة (القرار 126): `blog.read` و`blog.write` القراءة وكتابة المسودات للمحرر والمدير والمالك؛
  * `blog.review` شاشة المراجعة لهم أيضًا، والموافقة نفسها لا تُسجَّل إلا من حساب مربوط بمراجع مسمّى نشط موافق؛
  * `blog.publish` النشر والأرشفة للمالك والمدير؛ `blog.people` إدارة المؤلفين والمراجعين للمالك والمدير؛
+ * `blog.publish_unreviewed` نشر دفعة الإطلاق بلا مراجعة للمالك وحده (القرار 153)؛
  * `blog.pipeline` سقف إنفاق خط التوليد ووتيرته للمالك وحده (ميزانيته).
  */
 export const PERMISSIONS = [
@@ -47,6 +48,7 @@ export const PERMISSIONS = [
   "blog.review",
   "blog.publish",
   "blog.people",
+  "blog.publish_unreviewed",
   "blog.pipeline",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
@@ -106,6 +108,7 @@ const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
     "integrations.manage",
     "integrations.secrets",
     ...BLOG_MANAGEMENT,
+    "blog.publish_unreviewed",
     "blog.pipeline",
   ],
   manager: [

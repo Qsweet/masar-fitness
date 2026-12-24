@@ -33,6 +33,7 @@ const TABLE: Readonly<Record<Permission, readonly [boolean, boolean, boolean, bo
   "blog.review": [true, true, true, false],
   "blog.publish": [true, true, false, false],
   "blog.people": [true, true, false, false],
+  "blog.publish_unreviewed": [true, false, false, false],
   "blog.pipeline": [true, false, false, false],
 };
 const COLUMNS: readonly StaffRole[] = ["owner", "manager", "editor", "sales"];

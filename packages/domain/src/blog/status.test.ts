@@ -14,6 +14,13 @@ describe("دورة حياة المقال", () => {
     }
   });
 
+  it("نشر المالك بلا مراجعة من المسودة أو قيد المراجعة وحدهما", () => {
+    const allowed = BLOG_STATUSES.filter(
+      (status) => nextBlogStatus(status, "publish_unreviewed") !== null,
+    );
+    expect(allowed).toEqual(["draft", "in_review"]);
+  });
+
   it("طلب التعديل يعيد مسودةً، والأرشفة من كل حالة حية، والاستعادة إلى مسودة", () => {
     expect(nextBlogStatus("in_review", "request_changes")).toBe("draft");
     expect(nextBlogStatus("approved", "request_changes")).toBe("draft");

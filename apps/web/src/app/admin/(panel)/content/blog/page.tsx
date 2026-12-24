@@ -14,6 +14,7 @@ import { ADMIN_ROUTES } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
 import { formatNumber } from "@/i18n/format";
 import { loadArticleListing } from "@/server/admin/blog/article-view";
+import { launchCandidates } from "@/server/admin/blog/launch";
 import { clubTimezone } from "@/server/admin/content/timezone";
 import { requireStaff } from "@/server/admin/guard";
 
@@ -41,6 +42,11 @@ export default async function BlogPage(props: PageProps<"/admin/content/blog">) 
       count: formatNumber(listing.counts[status]),
     })),
   ];
+  const launch =
+    hasPermission(staff.role, "blog.publish_unreviewed") &&
+    (await launchCandidates(staff.clubId)).length > 0 ? (
+      <ButtonLink href={ADMIN_ROUTES.blogLaunch}>{text.launch.open}</ButtonLink>
+    ) : null;
   const add = hasPermission(staff.role, "blog.write") ? (
     <ButtonLink href={ADMIN_ROUTES.blogNew} variant="primary">
       {text.add}
@@ -49,6 +55,7 @@ export default async function BlogPage(props: PageProps<"/admin/content/blog">) 
   return (
     <>
       <PageHeader title={text.title} description={text.lead}>
+        {launch}
         {add}
       </PageHeader>
       <Notice text={noticeText(query.done, dictionary)} />

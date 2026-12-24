@@ -8,10 +8,12 @@ import {
   submitForReview,
 } from "@masar/db";
 import { redirect } from "next/navigation";
+import { ADMIN_ROUTES } from "@/config/admin";
 import { blogStatusPath } from "@/config/admin-blog";
 import { scheduleIndexNow } from "../../indexnow/notify";
 import { getDb } from "../../db";
 import { loadAdminArticle } from "../blog/article-view";
+import { publishLaunch } from "../blog/launch";
 import { withNotice } from "../blog/notice-path";
 import { contentProblems } from "../blog/publish-check";
 import { failed, idField, textField, type AdminFormState } from "../form";
@@ -72,6 +74,27 @@ export async function publishBlogAction(
   const { slug, locales } = published.value;
   scheduleIndexNow({ kind: "article", slug, locales });
   redirect(withNotice(blogStatusPath(articleId), "blog_published"));
+}
+
+/** دفعة الإطلاق بلا مراجعة (القرار 153): للمالك وحده، بإقرار صريح. */
+export async function publishLaunchAction(
+  _previous: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  const { staff } = await requireStaff("blog.publish_unreviewed");
+  const selected = new Set(formData.getAll("article").filter((id) => typeof id === "string"));
+  if (selected.size === 0) {
+    return failed("blog.launch.none_selected");
+  }
+  if (formData.get("confirm") !== "yes") {
+    return failed("blog.launch.confirm_required");
+  }
+  const left = await publishLaunch(staff, selected);
+  redirect(
+    left === 0
+      ? withNotice(ADMIN_ROUTES.blog, "blog_launch_published")
+      : withNotice(ADMIN_ROUTES.blogLaunch, "blog_launch_partial"),
+  );
 }
 
 export async function archiveBlogAction(

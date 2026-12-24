@@ -106,7 +106,9 @@ export function ArticleMeta({ article, minutes, locale, dictionary }: MetaProps)
       {reviewer === undefined || article.reviewedAt === undefined ? null : (
         <p className={styles.reviewer}>
           <Line
-            template={blog.reviewed}
+            template={
+              reviewer.credential[locale] === "" ? blog.reviewedWithoutCredential : blog.reviewed
+            }
             values={{
               name: <PersonLink person={reviewer} locale={locale} />,
               credential: reviewer.credential[locale],

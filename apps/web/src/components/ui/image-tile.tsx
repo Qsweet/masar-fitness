@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { cx } from "@/lib/cx";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import { BidiText } from "./bidi-text";
 import { Icon, type IconName } from "./icon";
 import styles from "./image-tile.module.css";
@@ -54,7 +55,7 @@ export function ImageTile(props: ImageTileProps) {
         src={props.photo.src}
         alt={props.photo.alt}
         fill
-        placeholder="blur"
+        placeholder={softPlaceholder(props.photo.src)}
         sizes={props.sizes}
         className={styles.image}
       />

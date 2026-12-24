@@ -20,8 +20,14 @@
   color: var(--text);
 }
 
-.poster {
+/* خارج التدفق: الواجهة شبكة، و`picture` (أو `source` داخله مع display: contents) يضيف إليها صفًا */
+.picture {
+  position: absolute;
+  inset: 0;
   z-index: -3;
+}
+
+.poster {
   object-fit: cover;
 }
 

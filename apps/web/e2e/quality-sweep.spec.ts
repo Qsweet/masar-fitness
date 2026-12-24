@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page, type ViewportSize } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { crawl, readSitemaps } from "./quality-support";
+import { measure, type Measured } from "./vitals-support";
 
 /**
  * بوابات المتصفح (القرار 109) بالمقاسين 390 و1440 (مشروعا `quality-390` و`quality-1440`): صفر خطأ console
@@ -16,14 +17,13 @@ const LCP_ATTEMPTS = 3;
 /** لا انزياح إطلاقًا: الخطوط ببديل مقيس والصور بأبعادها. الهامش لتقريب الأعداد العائمة فقط. */
 const CLS_BUDGET = 0.001;
 /**
- * حدّا البايتات فوق قياس هذا الاختبار نفسه في 2026-11-28 بهامش ~5%: الرئيسية 620,068 بايت JS و144,787
- * بايت CSS غير مضغوطة (وCSS هذا يشمل قطعة مشتركة مع اللوحة، انظر القرار 110). تجاوزهما يعني حزمة جديدة
+ * حدّا البايتات فوق قياس هذا الاختبار نفسه في 2026-12-24 بهامش ~5%: الرئيسية 588,566 بايت JS و102,275 بايت
+ * CSS غير مضغوطة. شُدّا من 650,000 و150,000 (قياس 2026-11-28 قبل تقسيم CSS). تجاوزهما يعني حزمة جديدة
  * تستحق قرارًا.
  */
-const JS_BUDGET_BYTES = 650_000;
-const CSS_BUDGET_BYTES = 150_000;
+const JS_BUDGET_BYTES = 620_000;
+const CSS_BUDGET_BYTES = 108_000;
 const SWEEP_TIMEOUT_MS = 180_000;
-const SETTLE_MS = 500;
 
 const HERO_LCP_MS = 2500;
 const PHOTO_PAGE_LCP_MS = 2000;
@@ -38,83 +38,6 @@ const TEMPLATES = [
   ["article", "/blog/training-while-fasting-ramadan-guide", TEXT_PAGE_LCP_MS],
   ["home-en", "/en", HERO_LCP_MS],
 ] as const;
-
-interface Vitals {
-  readonly lcp: number;
-  readonly cls: number;
-  readonly lcpElement: string;
-}
-
-declare global {
-  interface Window {
-    __vitals?: { lcp: number; cls: number; lcpElement: string };
-  }
-}
-
-/** يسجّل LCP وCLS من أول الصفحة (buffered)، كما تعرّفهما web.dev/articles/lcp وcls. */
-async function observeVitals(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const vitals = { lcp: 0, cls: 0, lcpElement: "" };
-    window.__vitals = vitals;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        const paint = entry as PerformanceEntry & { element?: Element | null };
-        vitals.lcp = entry.startTime;
-        vitals.lcpElement = paint.element?.tagName ?? "";
-      }
-    }).observe({ type: "largest-contentful-paint", buffered: true });
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
-        if (!shift.hadRecentInput) {
-          vitals.cls += shift.value;
-        }
-      }
-    }).observe({ type: "layout-shift", buffered: true });
-  });
-}
-
-function watchBytes(page: Page, origin: string) {
-  const totals = { script: 0, stylesheet: 0 };
-  const pending: Promise<void>[] = [];
-  page.on("response", (response) => {
-    const type = response.request().resourceType();
-    if (!response.url().startsWith(origin) || (type !== "script" && type !== "stylesheet")) {
-      return;
-    }
-    pending.push(
-      response.body().then(
-        (body) => {
-          totals[type] += body.length;
-        },
-        () => undefined,
-      ),
-    );
-  });
-  return async () => {
-    await Promise.all(pending);
-    return totals;
-  };
-}
-
-interface Measured extends Vitals {
-  readonly script: number;
-  readonly stylesheet: number;
-}
-
-/** تحميل واحد للصفحة في سياق جديد (بلا ذاكرة مؤقتة): LCP وCLS والبايتات. */
-async function measure(browser: Browser, baseURL: string, path: string, viewport: ViewportSize) {
-  const context = await browser.newContext({ baseURL, viewport });
-  const page = await context.newPage();
-  await observeVitals(page);
-  const bytes = watchBytes(page, baseURL);
-  await page.goto(path, { waitUntil: "networkidle" });
-  await page.waitForTimeout(SETTLE_MS);
-  const vitals = (await page.evaluate(() => window.__vitals)) as Vitals;
-  const totals = await bytes();
-  await context.close();
-  return { ...vitals, ...totals } satisfies Measured;
-}
 
 for (const [name, path, lcpBudget] of TEMPLATES) {
   test(`ميزانية الأداء: ${name}`, async ({ browser, baseURL, viewport }, testInfo) => {

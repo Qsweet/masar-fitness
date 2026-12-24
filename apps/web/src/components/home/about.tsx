@@ -8,6 +8,7 @@ import { PHOTOS } from "@/config/photos";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { cx } from "@/lib/cx";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import styles from "./about.module.css";
 
 /** أيقونة كل ميزة بترتيب القاموس (about.features). */
@@ -34,7 +35,7 @@ export function About({
               src={PHOTOS.coachFloor}
               alt={photos.coachFloor}
               fill
-              placeholder="blur"
+              placeholder={softPlaceholder(PHOTOS.coachFloor)}
               sizes="(min-width: 64rem) 45vw, 100vw"
             />
           </div>

@@ -1,4 +1,4 @@
-import { countWalletTopupAlerts } from "@masar/db";
+import { claimClosedTopups, claimPendingTopups, countWalletTopupAlerts } from "@masar/db";
 import { TEST_NOW } from "@masar/db/test-support";
 import { describe, expect, it } from "vitest";
 import type { PaymentProvider } from "./port";
@@ -71,6 +71,37 @@ describe("سباقات على صف الشحن", () => {
       }
     },
     RACE_TIMEOUT_MS,
+  );
+});
+
+describe("حد المطالبة وإحصاءات الجدول قديمة (ENG-093)", () => {
+  const now = new Date(TEST_NOW.getTime() + 3 * DAY * MINUTE_MS);
+  const base = { provider: "fake", now, limit: 2 };
+  const pending = {
+    ...base,
+    baseIntervalMs: 1,
+    maxIntervalMs: 2,
+    alertedCheckedBefore: now,
+    alertedCreatedAfter: TEST_NOW,
+  };
+  const closed = { ...base, closedAfter: TEST_NOW, checkedBefore: now };
+
+  it.each([
+    ["المعلّقة", "pending", () => claimPendingTopups(world.db, pending)],
+    ["المحسومة", "expired", () => claimClosedTopups(world.db, closed)],
+  ] as const)(
+    "%s: لا يُطالَب بأكثر من الحد، ولا يُعلَّم غير المطالَب به",
+    async (_l, status, claim) => {
+      const ids: string[] = [];
+      for (let index = 0; index < 12; index += 1) {
+        ids.push((await openTopup(index)).id);
+        // تقدير المخطِّط يبقى صفًا واحدًا، كجدول نما بعد آخر ANALYZE
+        if (index === 0) await world.db.$executeRaw`ANALYZE wallet_topups`;
+      }
+      await world.db.$executeRaw`UPDATE wallet_topups SET status = ${status}`;
+      expect((await claim()).map(({ id }) => id)).toEqual(ids.slice(0, 2));
+      expect(await world.db.walletTopup.count({ where: { updatedAt: now } })).toBe(2);
+    },
   );
 });
 

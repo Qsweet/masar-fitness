@@ -127,7 +127,12 @@ function toPayment(row: DetailRow): OrderPaymentView | null {
 function toMembership(row: DetailRow, now: Date): AdminMembershipView | null {
   const all = row.customer.memberships;
   const own = all.find((item) => item.orderId === row.id);
-  return own === undefined ? null : toAdminMembership(own, all, row.club.timezone, now);
+  const openReversals = row.paymentIncidents.filter(
+    ({ kind, resolvedAt }) => kind === "provider_reversed" && resolvedAt === null,
+  );
+  return own === undefined
+    ? null
+    : toAdminMembership(own, all, row.club.timezone, now, openReversals.length > 1);
 }
 
 function toDigitalAccess(row: DetailRow, now: Date): OrderDigitalAccess | null {

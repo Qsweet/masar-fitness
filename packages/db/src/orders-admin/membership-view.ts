@@ -1,12 +1,15 @@
 /** الاشتراك كما تعرضه اللوحة في صفحتي العميل والطلب: حالته الفعلية، ولماذا لم يبدأ أو لم تثبت مدته. */
 import {
+  daysMovedToRenewal,
   membershipRelease,
   membershipStanding,
   plainDateInZone,
+  waitingRenewal,
   type MembershipHold,
   type MembershipRelease,
   type MembershipStatus,
   type PlainDate,
+  type WaitingRenewal,
 } from "@masar/domain";
 import {
   toMembershipRecord,
@@ -33,13 +36,19 @@ export interface AdminMembershipView {
   readonly hold: MembershipHold | null;
   /** ما يفعله حل حادثة العكس المفتوحة على طلبه؛ null لما لا تحجزه حادثة. */
   readonly release: MembershipRelease | null;
+  /** تجديد آخر للعميل ينتظر، وما يفعله به ذلك الإغلاق. */
+  readonly renewal: WaitingRenewal | null;
+  /** أغلقه تجديد وأيامه الباقية فيه. */
+  readonly daysMoved: boolean;
 }
 
+/** `stillReversed`: على الطلب أكثر من حادثة عكس مفتوحة، فإغلاق واحدة لا يرفع حجزه. */
 export function toAdminMembership(
   row: MembershipRecordRow & { readonly orderId: string; readonly carriedDays: number },
   all: readonly MembershipRecordRow[],
   timeZone: string,
   now: Date,
+  stillReversed = false,
 ): AdminMembershipView {
   const record = toMembershipRecord(row, timeZone);
   const records = toMembershipRecords(all, timeZone);
@@ -59,5 +68,7 @@ export function toAdminMembership(
     activationDue,
     hold,
     release: membershipRelease(record, records, today),
+    renewal: waitingRenewal(record, records, today, stillReversed),
+    daysMoved: daysMovedToRenewal(record, records, today),
   };
 }

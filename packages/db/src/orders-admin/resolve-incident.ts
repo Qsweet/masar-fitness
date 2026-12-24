@@ -1,7 +1,7 @@
 /**
  * إغلاق حادثة دفع معكوسة بنتيجة وملاحظة (ENG-078). معاملة واحدة: قفل الطلب ثم العميل، ثم القراءة، ثم
- * القرار في المجال، ثم كتابة مشروطة وسطر تدقيق. لا يكتب في الطلب ولا الدفعات. اشتراك الطلب المجدول الذي
- * حرره الإغلاق وحان دوره يُفعَّل في المعاملة نفسها.
+ * القرار في المجال، ثم كتابة مشروطة وسطر تدقيق. لا يكتب في الطلب ولا الدفعات. وما حان دوره من اشتراكات العميل
+ * المجدولة يُفعَّل في المعاملة نفسها: اشتراك الطلب، أو تجديد بعده انتهى ما قبله.
  *
  * الحادثة نهائية بعد إغلاقها (trigger `payment_incidents_guard`)، فمن سبق كتب، ومن تأخر يُرفض.
  */
@@ -17,7 +17,7 @@ import {
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
-import { activateReleasedMembership } from "../commerce/activate-memberships";
+import { activateDueMemberships } from "../commerce/activate-memberships";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { lockCustomer } from "../commerce/locks";
 import { loadMembershipStandings } from "../commerce/membership-read";
@@ -49,8 +49,8 @@ interface IncidentRow {
 }
 
 interface OrderRights {
-  /** اشتراك النادي على الطلب، وصاحبه مقفول. */
-  readonly target: { readonly customerId: string; readonly membershipId: string } | null;
+  /** صاحب اشتراك النادي على الطلب، مقفول؛ null لطلب بلا اشتراك. */
+  readonly customerId: string | null;
   readonly facts: Pick<IncidentResolutionFacts, "membership" | "digitalAccessOpen">;
 }
 
@@ -77,7 +77,7 @@ async function loadRights(tx: Tx, order: LockedAdminOrder, now: Date): Promise<O
     enrollment !== null &&
     isDigitalEnrollmentActive({ ...enrollment, orderStatus: order.status }, now);
   if (membership === null) {
-    return { target: null, facts: { membership: null, digitalAccessOpen } };
+    return { customerId: null, facts: { membership: null, digitalAccessOpen } };
   }
   const { id: membershipId, customerId } = membership;
   await lockCustomer(tx, customerId);
@@ -87,7 +87,7 @@ async function loadRights(tx: Tx, order: LockedAdminOrder, now: Date): Promise<O
     throw new DomainError("invariant", "incident.membership_not_read");
   }
   const status = { stored: own.record.status, current: own.standing.status };
-  return { target: { customerId, membershipId }, facts: { membership: status, digitalAccessOpen } };
+  return { customerId, facts: { membership: status, digitalAccessOpen } };
 }
 
 async function writeResolution(
@@ -154,13 +154,13 @@ async function resolveInTransaction(
     return decision;
   }
   await writeResolution(tx, order, incident, input);
-  if (rights.target !== null) {
-    await activateReleasedMembership(tx, { ...rights.target, now: input.now });
+  if (rights.customerId !== null) {
+    await activateDueMemberships(tx, rights.customerId, input.now);
   }
   return ok({ orderId: order.id, incidentId: input.incidentId });
 }
 
-/** يغلق الحادثة مرة واحدة. لا يحرّك مالًا؛ واشتراك الطلب المجدول يبدأ معها إن لم يمنعه غيرها. */
+/** يغلق الحادثة مرة واحدة. لا يحرّك مالًا؛ وما حان دوره من اشتراكات العميل يبدأ معها. */
 export async function resolvePaymentIncident(
   db: Db,
   input: ResolveIncidentInput,

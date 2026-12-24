@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { membershipRelease } from "./membership-release";
+import { daysMovedToRenewal, membershipRelease, waitingRenewal } from "./membership-release";
 import type { MembershipRecord } from "./membership-standing";
 import { plainDate } from "./plain-date";
 
@@ -61,5 +61,67 @@ describe("membershipRelease", () => {
     ]) {
       expect(membershipRelease(record, [record], TURN)).toBeNull();
     }
+  });
+});
+
+describe("waitingRenewal", () => {
+  const RENEWAL = { ...HELD, reversalOpen: false };
+  const REVERSED = { ...PREVIOUS, reversalOpen: true };
+  const at = (renewal: MembershipRecord, today: typeof TURN) =>
+    waitingRenewal(REVERSED, [REVERSED, renewal], today);
+
+  it("السابق ساري: ينتظر. ويوم نهايته: يبدأ، ولم يظهر ساريًا قبله", () => {
+    const waits = { startsNow: false, shownFrom: null };
+    expect(at(RENEWAL, plainDate(2026, 7, 15))).toEqual(waits);
+    expect(at(RENEWAL, TURN)).toEqual({ startsNow: true, shownFrom: null });
+  });
+
+  it("ظهر ساريًا بلا تاريخ: من يوم حلول دوره مهما تأخر الإغلاق", () => {
+    for (const today of [plainDate(2026, 7, 25), plainDate(2027, 3, 1)]) {
+      expect(at(RENEWAL, today)).toEqual({ startsNow: true, shownFrom: TURN });
+    }
+  });
+
+  it("الطلب نفسه محجوز ودور من بعده: حادثة أخرى عليه تبقيه محجوزًا", () => {
+    const next = { ...RENEWAL, id: "c", orderPaidAt: new Date("2026-07-07T09:00:00Z") };
+    const all = [PREVIOUS, HELD, next];
+    const shownOut = plainDate(2026, 9, 1);
+    const waits = { startsNow: false, shownFrom: null };
+    expect(waitingRenewal(HELD, all, shownOut)).toEqual(waits);
+    expect(waitingRenewal(HELD, all, shownOut, true)?.startsNow).toBe(true);
+    expect(waitingRenewal(HELD, all, plainDate(2026, 7, 20), true)).toEqual(waits);
+  });
+
+  it("لا تجديد، أو مسترد، أو تحجزه حادثته، أو ينتظر أول زيارة: لا شيء يقال", () => {
+    const later = plainDate(2026, 7, 25);
+    expect(waitingRenewal(REVERSED, [REVERSED], later)).toBeNull();
+    expect(at({ ...RENEWAL, orderRefunded: true }, later)).toBeNull();
+    expect(at(HELD, later)).toBeNull();
+    expect(at({ ...RENEWAL, startRule: "on_first_visit" }, later)).toBeNull();
+  });
+});
+
+describe("daysMovedToRenewal", () => {
+  const closedOn = plainDate(2026, 7, 6);
+  const closed: MembershipRecord = { ...PREVIOUS, status: "expired", closedOn, replacedById: "b" };
+  const renewal: MembershipRecord = {
+    ...HELD,
+    status: "active",
+    reversalOpen: false,
+    startsOn: closedOn,
+    endsOn: plainDate(2026, 8, 16),
+  };
+  const moved = (record: MembershipRecord, other: MembershipRecord) =>
+    daysMovedToRenewal(record, [record, other], plainDate(2026, 7, 20));
+
+  it("أيامه الباقية في التجديد، وتعود إن استُرد التجديد", () => {
+    expect(moved(closed, renewal)).toBe(true);
+    expect(moved(closed, { ...renewal, orderRefunded: true })).toBe(false);
+  });
+
+  it("لم يُغلقه تجديد، أو أُغلق يوم نهايته، أو استُرد: لا أيام انتقلت", () => {
+    expect(moved(PREVIOUS, renewal)).toBe(false);
+    expect(moved({ ...closed, closedOn: plainDate(2026, 7, 16) }, renewal)).toBe(false);
+    expect(moved({ ...closed, orderRefunded: true }, renewal)).toBe(false);
   });
 });

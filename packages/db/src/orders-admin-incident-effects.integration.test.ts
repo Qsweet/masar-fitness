@@ -76,6 +76,17 @@ async function standingOn(membershipId: string, day: string) {
   return entries.find(({ record }) => record.id === membershipId)?.standing;
 }
 
+/** ينتظر حتى تقف جلسة على قفل، أو ينتهي العمل بلا انتظار. */
+async function waitForLockOrEnd(ended: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 100 && !ended(); attempt += 1) {
+    const [row] = await db.$queryRaw<{ waiting: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock') AS waiting`;
+    if (row?.waiting === true) return;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
 const PERIOD = {
   status: "active",
   startsOn: new Date("2026-07-20T00:00:00Z"),
@@ -132,6 +143,41 @@ describe("مدة تحجزها الحادثة تُكتب مع الإغلاق", ()
     expect((await membership(target.membershipId)).startsOn).toBeNull();
     unwrap(await resolvePaymentIncident(db, fixtures.input({ ...target, incidentId })));
     expect(await membership(target.membershipId)).toMatchObject(PERIOD);
+  });
+
+  it("صف العميل مقفول في معاملة أخرى: الإغلاق ينتظر ثم يفعّل، ولا يتخطى", async () => {
+    const target = await fixtures.heldRenewal();
+    const [holder, closer] = racers;
+    if (holder === undefined || closer === undefined) throw new Error("no client");
+    let closed = false;
+    const closing = await holder.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id::text FROM customers FOR UPDATE`;
+      const running = resolvePaymentIncident(closer, fixtures.input(target)).then((result) => {
+        closed = true;
+        return result;
+      });
+      await waitForLockOrEnd(() => closed);
+      // كائن لا وعد: إرجاع الوعد نفسه ينتظره داخل المعاملة التي يحجزها
+      return { running, closedWhileHeld: closed };
+    });
+    expect(closing.closedWhileHeld).toBe(false);
+    unwrap(await closing.running);
+    expect(await membership(target.membershipId)).toMatchObject(PERIOD);
+  });
+
+  it.each([
+    ["آخر ثانية من يوم الرياض", "2026-07-20T20:59:59Z", "2026-07-20", "2026-08-20"],
+    ["منتصف ليل الرياض", "2026-07-20T21:00:00Z", "2026-07-21", "2026-08-21"],
+    ["يوم 31 إلى شهر من 30", "2026-08-31T09:00:00Z", "2026-08-31", "2026-09-30"],
+    ["31 يناير إلى فبراير", "2027-01-31T09:00:00Z", "2027-01-31", "2027-02-28"],
+  ])("%s: تاريخا المدة، والعامل بعده لا يغيّرهما", async (_label, instant, starts, ends) => {
+    const target = await fixtures.heldRenewal();
+    const now = new Date(instant);
+    unwrap(await resolvePaymentIncident(db, fixtures.input(target, "payment_confirmed", now)));
+    const written = await membership(target.membershipId);
+    expect(written).toMatchObject({ startsOn: new Date(starts), endsOn: new Date(ends) });
+    expect(await activated(now)).toBe(0);
+    expect(await membership(target.membershipId)).toEqual(written);
   });
 
   it("ظهر ساريًا للعميل قبل الإغلاق: التفصيل يعرض التاريخين اللذين ظهر فيهما", async () => {

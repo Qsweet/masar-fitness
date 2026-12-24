@@ -68,7 +68,7 @@ test("المدير يغلق حادثة بنتيجة وملاحظة، والطل�
   await page.getByRole("link", { name: text.open }).click();
   await expect(page).toHaveURL(new RegExp(`/incident\\?incident=${incident}$`));
   const list = page.getByTestId("incident-consequences");
-  for (const line of [...text.consequences, text.membership.current, text.queued]) {
+  for (const line of [...text.consequences, text.membership.current]) {
     await expect(list).toContainText(line);
   }
   for (const theme of ["dark", "light"] as const) {

@@ -18,6 +18,8 @@ const PENDING: AdminMembershipView = {
   activationDue: false,
   hold: "queue",
   release: null,
+  renewal: null,
+  daysMoved: false,
 };
 
 describe("membershipText", () => {

@@ -14,6 +14,7 @@ import { decideByHost, isOnlinePath, type HostDecision } from "./config/brand-ro
 import { buildCsp, paymentFormActionOrigins } from "./config/csp";
 import { matchLegacy, pickTarget } from "./config/legacy-match";
 import { isSiteIndexable, NOINDEX_HEADER } from "./config/indexability";
+import { isPublicPhoto } from "./config/public-photos";
 import { ONLINE_PATH } from "./config/routes";
 import { indexNowKeyPath } from "./config/seo-env";
 import { EMPTY_CSP_EXTENSION, trackingCsp, type CspExtension } from "./config/tracking-csp";
@@ -147,6 +148,21 @@ function indexNowKeyFile(pathname: string): NextResponse | null {
 }
 
 /**
+ * صورة من `public/` بلا nonce ولا إسناد ولا `no-store`: كانت صور ‎/online/‎ تأخذ ترويسة بوابة العضو
+ * (`private, no-store`) فتُنزَّل كاملة في كل صفحة. التخزين من next.config.ts.
+ */
+function photoFile(pathname: string): NextResponse | null {
+  if (!isPublicPhoto(pathname)) {
+    return null;
+  }
+  const response = NextResponse.next();
+  if (!isSiteIndexable(process.env.SITE_INDEXABLE)) {
+    response.headers.set(NOINDEX_HEADER.name, NOINDEX_HEADER.value);
+  }
+  return response;
+}
+
+/**
  * رد يسبق الصفحة: ملف مفتاح IndexNow (القرار 106)، ثم مسار يخص مضيف العلامة الأخرى (القرار 144)، ثم تحويل
  * رابط من الموقع القديم (القرار 100).
  */
@@ -157,6 +173,7 @@ async function earlyResponse(
   return (
     indexNowKeyFile(request.nextUrl.pathname) ??
     crossBrandResponse(decision) ??
+    photoFile(request.nextUrl.pathname) ??
     (await legacyRedirect(request))
   );
 }

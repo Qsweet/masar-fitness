@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { ADMIN_OPEN_HEADER, ADMIN_PATH, ADMIN_SEGMENT_PATTERN } from "./src/config/admin";
 import { LEGACY_TAIL_PATTERN } from "./src/config/legacy-tail";
+import { CACHED_PHOTO_PATHS, PUBLIC_PHOTO_CACHE, RENAMED_PHOTOS } from "./src/config/public-photos";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales";
 
 const HSTS_MAX_AGE_SECONDS = 63_072_000; // سنتان
@@ -50,6 +51,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: SECURITY_HEADERS },
       { source: "/online/:path*", headers: ONLINE_CAMERA_HEADERS },
       { source: "/:locale(ar|en)/online/:path*", headers: ONLINE_CAMERA_HEADERS },
+      ...CACHED_PHOTO_PATHS.map((source) => ({ source, headers: [PUBLIC_PHOTO_CACHE] })),
     ]);
   },
   // رابط واحد معتمد لكل صفحة عربية: البادئة ‎/ar تُحوَّل تحويلًا دائمًا إلى الرابط بلا بادئة
@@ -71,6 +73,7 @@ const nextConfig: NextConfig = {
       // لوحة التحكم بلا علامة الوسيط (مغلقة، أو ‎/Admin‎ أو ‎/%61dmin‎: النمط يشمل كل كتابة)
       // تُخدَّم كأي مسار مجهول من اللغة الافتراضية، قبل ملفات اللوحة نفسها: 404 العامة لا غير.
       beforeFiles: [
+        ...RENAMED_PHOTOS,
         {
           source: `/:admin(${ADMIN_SEGMENT_PATTERN})/:path*`,
           missing: [{ type: "header", key: ADMIN_OPEN_HEADER }],

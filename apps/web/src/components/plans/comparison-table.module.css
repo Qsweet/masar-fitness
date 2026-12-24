@@ -82,7 +82,7 @@
 .table thead th {
   border-top: 0;
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
 }
 
 .corner {
@@ -97,7 +97,7 @@
 }
 
 .table thead .planName {
-  color: var(--ink);
+  color: var(--on-yellow);
   font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: var(--weight-heading);

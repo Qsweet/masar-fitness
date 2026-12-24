@@ -23,12 +23,16 @@ export const INTRO_ID = "top";
 
 /**
  * رأس الصفحات الداخلية: شريط مضغوط أسود بمضمار في أسفله، عنوان واضح وسطر واحد، وصورة خلفية اختيارية
- * خلف تظليل أسود.
+ * خلف تظليل أسود. فوق الصورة سطح داكن في المظهرين (`data-surface`)، فيبقى النص فاتحًا في النهاري.
  */
 export function PageIntro(props: PageIntroProps) {
   const { title, lead, before, children, size = "poster", photo } = props;
   return (
-    <section id={INTRO_ID} className={cx(styles.intro, photo !== undefined && styles.withPhoto)}>
+    <section
+      id={INTRO_ID}
+      className={cx(styles.intro, photo !== undefined && styles.withPhoto)}
+      data-surface={photo === undefined ? undefined : "dark"}
+    >
       {photo === undefined ? null : <PhotoBackdrop photo={photo} />}
       <TrackArc className={styles.track} />
       <div className={cx("container", styles.inner)}>

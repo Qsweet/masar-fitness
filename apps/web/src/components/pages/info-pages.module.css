@@ -62,7 +62,7 @@
   align-items: center;
   width: fit-content;
   min-block-size: var(--target);
-  color: var(--yellow);
+  color: var(--accent-fg);
   font-weight: var(--weight-strong);
   text-decoration: underline;
   text-underline-offset: 0.2em;

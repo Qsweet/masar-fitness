@@ -4,19 +4,6 @@
  * فوق أفتح إطار (أرضية الصالة الخضراء اللامعة): أسود 80% في جهة النص و92% في الأسفل.
  */
 .hero {
-  /* المشهد داكن في الوضعين: رموز السطح الداكن نفسها، فلا يرث النص والأزرار والحوار ألوان الوضع النهاري */
-  --ink: #09090b;
-  --card: #131317;
-  --white: #ffffff;
-  --text: #ededf0;
-  --fg: var(--white);
-  --muted: #a1a1aa;
-  --line: rgb(255 255 255 / 9%);
-  --line-hover: rgb(255 255 255 / 22%);
-  --glass: rgb(255 255 255 / 6%);
-  --yellow: #f5c518;
-  --yellow-hover: #ffd335;
-  --yellow-soft: rgb(245 197 24 / 12%);
   /* حيث يبدأ التظليل السفلي بالتلاشي وحيث ينتهي */
   --shade: 38%;
   --shade-end: 70%;
@@ -24,7 +11,8 @@
   display: grid;
   align-items: center;
   min-height: min(86svh, 46rem);
-  margin-top: calc(var(--header-height) * -1);
+  /* تمر الواجهة تحت الترويسة: بهامش سالب، إلا حيث تجمعهما شبكة أول شاشة (page-shell.module.css) */
+  margin-top: calc(var(--hero-pull, var(--header-height)) * -1);
   padding-block: calc(var(--header-height) + 3.5rem) 6.5rem;
   overflow: hidden;
   isolation: isolate;
@@ -151,69 +139,20 @@
   translate: -50% 0;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .place {
-    animation: heroGlide 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .title {
-    animation: heroGlide 640ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
-  }
-
-  .lead {
-    animation: heroGlide 640ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
-  }
-
-  .actions {
-    animation: heroGlide 640ms cubic-bezier(0.22, 1, 0.36, 1) 230ms both;
-  }
-
-  .scroll svg {
-    animation: nudge 1.8s var(--ease) 3;
-  }
-}
-
-@keyframes heroGlide {
-  from {
-    opacity: 0;
-    transform: translateY(0.85rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes nudge {
-  50% {
-    transform: translateY(0.35rem);
-  }
-}
-
 /*
  * على الهاتف «اكتشف المزيد» فوق شريط التبويب وزر «يلا ستارت» البارز منه، ومكانه محجوز تحت الأزرار فلا يغطيها.
- * ما يعلو الواجهة (شريط المعاينة وشريط الإعلان) يُطرح من ارتفاعها، فيبقى الرابط في أول شاشة.
+ * الارتفاع من شبكة أول شاشة في page-shell.module.css: ما بقي تحت شريطي المعاينة والإعلان بارتفاعهما الحقيقي.
  */
 @media (width < 48rem) {
   .hero {
-    --note: 0rem;
-    --announcement: 0rem;
     /* النص أعلى مما على الحاسوب: يمتد التظليل إلى ما فوق سطر النادي */
     --shade: 55%;
     --shade-end: 88%;
     --scroll-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + 1.65rem);
-    min-height: calc(100svh - var(--note) - var(--announcement));
+    min-height: 0;
     align-items: end;
     padding-block: calc(var(--header-height) + 1.5rem)
       calc(var(--scroll-bottom) + var(--target) + 0.75rem);
-  }
-
-  :global(html:has(.staging-note)) .hero {
-    --note: 3rem;
-  }
-
-  :global(html:has([data-testid="announcement-bar"])) .hero {
-    --announcement: 3.4rem;
   }
 
   .scroll {
@@ -289,5 +228,45 @@
     gap: 0.35rem;
     padding: 0.4rem 0.5rem;
     font-size: var(--text-small);
+  }
+}
+
+/* وفوقه شريط إعلان: سطور أقرب وعنوان أصغر قليلًا، فتتسع أول شاشة مع إعلان طويل أيضًا */
+@media (width < 48rem) and (height < 42rem) {
+  :global(html:has([data-testid="announcement-bar"])) .place {
+    font-size: var(--text-small);
+    line-height: 1.35;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .title {
+    font-size: 1.75rem;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .lead {
+    max-width: none;
+    font-size: var(--text-small);
+    line-height: 1.45;
+  }
+}
+
+/*
+ * أقصر الهواتف (320×568): مسافات أضيق، والفعلان قبل السطر التعريفي، فيبقيان ظاهرين تحت أطول إعلان وإن
+ * نزل «اكتشف المزيد» عن أول شاشة.
+ */
+@media (width < 48rem) and (height < 36rem) {
+  :global(html:has([data-testid="announcement-bar"])) .hero {
+    padding-block: calc(var(--header-height) + 0.125rem) calc(var(--scroll-bottom) + var(--target));
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .inner {
+    gap: 0.35rem;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .title {
+    font-size: 1.65rem;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .lead {
+    order: 1;
   }
 }

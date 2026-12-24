@@ -34,3 +34,56 @@
     display: none;
   }
 }
+
+/*
+ * أول شاشة على الهاتف: الواجهة تأخذ ما بقي من ارتفاع الشاشة تحت شريط المعاينة وشريط الإعلان بارتفاعهما
+ * الحقيقي (سطر أو ستة)، بلا رقم مفترض ولا قياس بـJavaScript. الجسم شبكة: صف لكل شريط علوي، ثم صف مرن
+ * للواجهة، ثم بقية الصفحة. وعنصر وهمي بارتفاع الشاشة يمتد على الصفوف الأربعة الأولى، فيذهب الفرق كله
+ * إلى الصف المرن. الترويسة فوق الواجهة، وممتدة إلى التذييل فتبقى ثابتة مع التمرير.
+ */
+@supports (grid-template-rows: subgrid) {
+  @media (width < 48rem) {
+    :global(body):has(> .withHero) {
+      --hero-pull: 0rem;
+      display: grid;
+      grid-template-rows: auto auto auto minmax(auto, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    :global(body):has(> .withHero)::before {
+      content: "";
+      grid-area: 1 / 1 / 5 / 2;
+      width: 0;
+      height: 100svh;
+      visibility: hidden;
+    }
+
+    :global(body):has(> .withHero) > :global([data-testid="preview-bar"]) {
+      grid-area: 1 / 1;
+    }
+
+    :global(body):has(> .withHero) > :global(.staging-note) {
+      grid-area: 2 / 1;
+    }
+
+    :global(body):has(> .withHero) > :global([data-testid="announcement-bar"]) {
+      grid-area: 3 / 1;
+    }
+
+    :global(body):has(> .withHero) > :global(header) {
+      grid-area: 4 / 1 / 7 / 2;
+      align-self: start;
+    }
+
+    :global(body):has(> .withHero) > :global(footer) {
+      grid-area: 6 / 1;
+    }
+
+    .withHero {
+      display: grid;
+      grid-area: 4 / 1 / 6 / 2;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

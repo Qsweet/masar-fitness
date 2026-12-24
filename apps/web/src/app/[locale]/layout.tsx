@@ -6,8 +6,8 @@ import { MAIN_CONTENT_ID } from "@/components/page-shell";
 import { PreviewBar } from "@/components/preview-bar";
 import { ScrollReset } from "@/components/scroll-reset";
 import { StagingNote } from "@/components/staging-note";
-import { THEME_COOKIE } from "@/components/theme-toggle";
 import { TrackingRoot } from "@/components/tracking/tracking-root";
+import { parseTheme, THEME_COOKIE } from "@/config/theme";
 import { directionOf, isLocale, LOCALES } from "@/i18n/locales";
 import { getSiteContent } from "@/server/content/site-content";
 import { fontVariables } from "../fonts";
@@ -46,7 +46,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     getSiteContent(locale),
     cookies(),
   ]);
-  const theme = cookieStore.get(THEME_COOKIE)?.value === "light" ? "light" : "dark";
+  const theme = parseTheme(cookieStore.get(THEME_COOKIE)?.value);
   return (
     // data-scroll-behavior: الانتقال بين الصفحات فوري، والتمرير الناعم للروابط داخل الصفحة فقط
     <html

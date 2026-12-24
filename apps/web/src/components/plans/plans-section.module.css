@@ -21,6 +21,11 @@
   position: relative;
 }
 
+/* النهاري: --muted فوق صورة الخلفية 4.38:1، فالسطر بلون النص */
+:root[data-theme="light"] .backdrop + .inner :global(.section-head) :global(.lead) {
+  color: var(--text);
+}
+
 .empty {
   display: grid;
   justify-items: center;

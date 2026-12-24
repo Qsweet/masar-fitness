@@ -10,7 +10,7 @@
   gap: 0.5rem 1rem;
   padding: 0.6rem 1rem;
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -21,20 +21,20 @@
 
 .exit {
   padding: 0.3rem 0.9rem;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--on-yellow);
   border-radius: var(--radius-sm);
-  color: var(--ink);
+  color: var(--on-yellow);
   font-weight: var(--weight-strong);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .exit:hover {
-  background: var(--ink);
+  background: var(--on-yellow);
   color: var(--yellow);
 }
 
 .exit:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--on-yellow);
   outline-offset: 2px;
 }

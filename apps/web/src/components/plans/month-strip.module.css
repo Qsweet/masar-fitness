@@ -50,6 +50,11 @@
   font-weight: var(--weight-strong);
 }
 
+/* النهاري: --accent-fg دون 4.5:1 على هذا السطح (4.27)، فالنص بلون النص والتمييز بلون الحبات */
+:root[data-theme="light"] .free {
+  color: var(--fg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pill {
     transition: none;

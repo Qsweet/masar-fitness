@@ -137,7 +137,7 @@
   padding: 0.4rem 0.75rem;
   border-radius: var(--radius-sm);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   font-weight: var(--weight-strong);
 }
 

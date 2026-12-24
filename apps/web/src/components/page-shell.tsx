@@ -1,4 +1,5 @@
 import { visibleSections, type SettingValues } from "@masar/domain";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { defaultDictionary, type Dictionary } from "@/i18n/dictionaries";
 import { getSiteContent } from "@/server/content/site-content";
@@ -11,6 +12,7 @@ import { onlineLinkVisible } from "@/server/online/config";
 import { pageTracking } from "@/server/tracking/page-tracking";
 import type { CartLinkView } from "./cart/cart-link";
 import { CART_PATH, ROUTES } from "@/config/routes";
+import { parseTheme, THEME_COOKIE, type ThemeMode } from "@/config/theme";
 import { whatsappUrl } from "@/content/site/club-links";
 import { AnnouncementBar } from "./announcement-bar";
 import { announcementView } from "./announcement-view";
@@ -40,6 +42,11 @@ interface PageShellProps {
   readonly mobileAction?: MobileBarAction | null;
   /** للصفحة شريط ثابت خاص على الهاتف (إجمالي السلة): زر المحادثة العائم لا يُعرض فوقه على الهاتف. */
   readonly ownPhoneBar?: boolean;
+  /**
+   * واجهة داكنة أول الصفحة تمر الترويسة فوقها. على الهاتف تملأ ما بقي من أول شاشة تحت الأشرطة العليا
+   * أيًا كان ارتفاعها (الشبكة في page-shell.module.css).
+   */
+  readonly hero?: ReactNode;
   readonly children: ReactNode;
 }
 
@@ -113,6 +120,24 @@ async function ShellFooter({
   );
 }
 
+/** المحتوى: ومعه الواجهة صفًّا أول من شبكة أول شاشة على الهاتف. */
+function Main({ hero, children }: Pick<PageShellProps, "hero" | "children">) {
+  if (hero === undefined) {
+    return <main id={MAIN_CONTENT_ID}>{children}</main>;
+  }
+  return (
+    <main id={MAIN_CONTENT_ID} className={styles.withHero}>
+      {hero}
+      <div>{children}</div>
+    </main>
+  );
+}
+
+/** مظهر الزائر من الكوكي، ليرسم الخادم زر التبديل كما سيكون في المتصفح. */
+async function visitorTheme(): Promise<ThemeMode> {
+  return parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+}
+
 /**
  * إطار كل صفحة: شريط الإعلان إن سرى، ثم الترويسة والمحتوى والتذييل، وعلى الهاتف شريط التبويب السفلي
  * (إلا في صفحات الشراء). الصفحة تمرر مسارها ليعمل تبديل اللغة والتبويب النشط بلا JavaScript.
@@ -125,13 +150,10 @@ export async function PageShell({
   children,
   mobileAction,
   ownPhoneBar = false,
+  hero,
 }: PageShellProps) {
   const { dictionary, settings } = await getSiteContent(locale);
   const content: ShellContent = { locale, dictionary, settings, today: clubToday(new Date()) };
-  const chat = {
-    href: whatsappUrl(settings["club.contact"], dictionary.location.whatsappMessage),
-    label: dictionary.chat,
-  };
   const showTabs = mobileAction !== null;
   const phoneBar = phoneBarOf(hasPlans, mobileAction);
   // رابط المدونة لا يظهر ما دامت بلا مقال ظاهر بلغة الزائر (لا صفحة فارغة ولا رابط إلى 404)
@@ -148,13 +170,15 @@ export async function PageShell({
         showBlog={showBlog}
         showOnline={showOnline}
         cart={await cartLink(locale)}
+        theme={await visitorTheme()}
+        overDarkHero={hero !== undefined}
         dictionary={dictionary}
       />
-      <main id={MAIN_CONTENT_ID}>{children}</main>
+      <Main hero={hero}>{children}</Main>
       <ShellFooter {...content} showBlog={showBlog} />
       <ChatButton
-        label={chat.label}
-        href={chat.href}
+        label={dictionary.chat}
+        href={whatsappUrl(settings["club.contact"], dictionary.location.whatsappMessage)}
         phoneBar={phoneBar}
         tabs={showTabs || ownPhoneBar}
       />

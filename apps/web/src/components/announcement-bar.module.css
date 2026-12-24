@@ -1,5 +1,6 @@
 /*
- * شريط الإعلان: أول الصفحة فوق الترويسة، غير ثابت. نص يلتف على الهاتف، ورابط وزر إخفاء بهدف لمس كامل.
+ * شريط الإعلان: أول الصفحة فوق الترويسة، غير ثابت. نص يلتف على الهاتف والرابط في آخر سطر منه لا في سطر
+ * وحده، فلا يأكل إعلان طويل أول شاشة. هدف اللمس كامل للرابط (حشوة لا تزيد ارتفاع السطر) ولزر الإخفاء.
  */
 .bar {
   display: flex;
@@ -15,25 +16,24 @@
 }
 
 .text {
-  display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0 0.75rem;
   min-width: 0;
   margin: 0;
   text-align: center;
 }
 
 .link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--target);
+  margin-inline-start: 0.75rem;
+  padding-block: 0.75rem;
   color: var(--yellow);
   font-weight: var(--weight-medium);
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+/* النهاري: --accent-fg دون 4.5:1 على هذا السطح (4.20)، فالنص بلون النص والتمييز بالخط تحته */
+:root[data-theme="light"] .link {
+  color: var(--fg);
 }
 
 .dismiss {
@@ -58,4 +58,11 @@
 .link:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+@media (width < 48rem) {
+  .bar {
+    font-size: var(--text-small);
+    line-height: 1.45;
+  }
 }

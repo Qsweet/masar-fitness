@@ -2,7 +2,7 @@
 .draft {
   padding: 0.75rem var(--gutter-end) 0.75rem var(--gutter);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   text-align: center;
 }
 
@@ -36,7 +36,7 @@
   padding: 0.1rem 0.75rem;
   border-radius: var(--radius-pill);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   font-family: var(--font);
   font-weight: var(--weight-strong);
 }
@@ -75,7 +75,7 @@
   padding: clamp(1.5rem, 3vw, 2rem);
   border-radius: var(--radius-lg);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   box-shadow: var(--glow);
 }
 
@@ -178,7 +178,7 @@
   height: 2rem;
   border-radius: var(--radius-pill);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-yellow);
   font-family: var(--font);
   font-weight: var(--weight-strong);
 }

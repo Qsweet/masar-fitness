@@ -5,37 +5,47 @@ import { PageShell } from "@/components/page-shell";
 import { FreeTrialForm } from "@/components/trial/free-trial-form";
 import styles from "@/components/trial/free-trial.module.css";
 import { Icon } from "@/components/ui/icon";
-import { TRIAL_PATH } from "@/config/routes";
 import { whatsappUrl } from "@/content/site/club-links";
-import { isLocale } from "@/i18n/locales";
+import { ROUTES } from "@/config/routes";
+import { trialCrumbs } from "@/content/crumbs";
+import { isLocale, type Locale } from "@/i18n/locales";
+import { pageMetadata } from "@/server/metadata";
+import { siteIdentity } from "@/server/site-identity";
+import { pageGraph } from "@/server/structured-data-pages";
+import { JsonLd } from "@/components/json-ld";
 import { getSiteContent } from "@/server/content/site-content";
 
 interface Props {
   readonly params: Promise<{ readonly locale: string }>;
 }
 
+const META: Readonly<Record<Locale, { readonly title: string; readonly description: string }>> = {
+  ar: {
+    title: "تجربة مجانية ليوم كامل في بريدة",
+    description:
+      "احجز تذكرة تجربة مجانية ليوم كامل وجولة تعريفية في نادي مسار الأبطال الرياضي في بريدة.",
+  },
+  en: {
+    title: "Free one-day gym trial in Buraydah",
+    description: "Book a free one-day trial and a guided tour at Masters Way club in Buraydah.",
+  },
+};
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return {
-    title:
-      locale === "ar" ? "تذكرة تجربة مجانية — مسار الأبطال" : "Free Trial Day Pass — Masar Fitness",
-    description:
-      locale === "ar"
-        ? "احجز تذكرة تجربة مجانية ليوم كامل وجولة تعريفية في نادي مسار الأبطال الرياضي."
-        : "Claim your complimentary 1-day trial pass and guided club tour at Masar Fitness.",
-  };
+  return pageMetadata({ locale, path: ROUTES.trial, ...META[locale] });
 }
 
 export default async function FreeTrialPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const isAr = locale === "ar";
-  const { settings } = await getSiteContent(locale);
+  const { settings, dictionary } = await getSiteContent(locale);
   const whatsappBase = whatsappUrl(settings["club.contact"], "");
 
   return (
-    <PageShell locale={locale} path={TRIAL_PATH}>
+    <PageShell locale={locale} path={ROUTES.trial}>
       <PageIntro
         title={isAr ? "احجز تذكرة تجربتك المجانية (Day Pass)" : "Claim Your Free Day Pass"}
         lead={
@@ -65,6 +75,13 @@ export default async function FreeTrialPage({ params }: Props) {
           </section>
         </div>
       </div>
+      <JsonLd
+        data={pageGraph(siteIdentity(locale, dictionary.club.name), {
+          path: ROUTES.trial,
+          ...META[locale],
+          crumbs: trialCrumbs(dictionary, META[locale].title),
+        })}
+      />
     </PageShell>
   );
 }

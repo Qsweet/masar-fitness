@@ -88,6 +88,8 @@ function pages(input: SitemapInput): SitemapUrl[] {
     ...(input.contentPaths ?? []).flatMap((path) =>
       localized(origin, { path, locales: LOCALES, lastmod: contentModified }),
     ),
+    // نصهما في الكود بلا تاريخ محفوظ: بلا lastmod
+    ...localized(origin, { path: ROUTES.trial, locales: LOCALES }),
     ...localized(origin, { path: ROUTES.privacy, locales: LOCALES }),
   ];
 }

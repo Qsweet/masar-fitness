@@ -13,6 +13,7 @@ export const ROUTES = {
   personalTraining: "/programs/personal-training",
   rehab: "/programs/rehab",
   swimming: "/programs/adult-swimming",
+  trial: "/trial",
 } as const;
 
 /**
@@ -53,7 +54,7 @@ export const CART_PATH = "/cart";
 export const ACCOUNT_PATH = "/account";
 
 /** حجز التجربة المجانية. */
-export const TRIAL_PATH = "/trial";
+export const TRIAL_PATH = ROUTES.trial;
 
 /** منصة يلا ستارت للاشتراكات الرقمية أونلاين. */
 export const ONLINE_PATH = "/online";

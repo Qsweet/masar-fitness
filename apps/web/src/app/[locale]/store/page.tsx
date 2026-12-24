@@ -13,7 +13,10 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const isArabic = locale === "ar";
+  // بلا عروض حقيقية في القاعدة تعرض الصفحة نماذج: لا تُفهرس ولا تدخل الخريطة
+  const live = (await loadStoreOfferCards(isArabic)).some((offer) => offer.isLiveDb === true);
   return {
+    ...(live ? {} : { robots: { index: false, follow: true } }),
     title: isArabic ? "متجر ومزايا مسار — خصومات الشركاء" : "Masar Perks & Store",
     description: isArabic
       ? "خصومات حصرية وهدايا مجانية لأعضاء مسار الأبطال ويلا ستارت مع أفضل المطاعم الصحية والمتاجر وعيادات الاستشفاء في السعودية."

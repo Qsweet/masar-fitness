@@ -14,7 +14,7 @@ import { MEASURE_RANGE, completedSurvey, timePattern } from "@/features/online/m
 import { getDb } from "../db";
 import { isProgramOpen, requireEnrollment, requireMember } from "./auth";
 import { ONLINE_GENDER_COOKIE } from "./gender";
-import { readMemberProfile } from "./portal";
+import { readMemberProfile, type ExtendedProfileMeta } from "./portal";
 import { patchAccountMeta } from "./profile-writer";
 import { requireTrainingPortal } from "./training-guard";
 import { protect } from "./vault";
@@ -117,15 +117,28 @@ function fieldStr(form: FormData, key: string): string {
   return typeof val === "string" ? val : "";
 }
 
+/** ما لم يختره المشترك لا يُكتب ولا يُعد مؤكَّدًا. */
+function nutritionInputs(form: FormData, existing: ExtendedProfileMeta) {
+  const ageBracket = parseAgeBracket(fieldStr(form, "ageBracket"));
+  const dailyActivity = parseDailyActivity(fieldStr(form, "dailyActivity"));
+  const confirmed = new Set(existing.confirmedInputs);
+  if (ageBracket) confirmed.add("ageBracket");
+  if (dailyActivity) confirmed.add("dailyActivity");
+  return {
+    ...(ageBracket ? { ageBracket } : {}),
+    ...(dailyActivity ? { dailyActivity } : {}),
+    confirmedInputs: [...confirmed],
+  };
+}
+
 export async function updatePersonalProfile(form: FormData): Promise<void> {
   const profile = await requireMember();
   const gender = parseOnlineGender(fieldStr(form, "gender"));
   const saved = await patchAccountMeta((existing) => ({
     ...existing,
     gender,
-    ageBracket: parseAgeBracket(fieldStr(form, "ageBracket")),
-    dailyActivity: parseDailyActivity(fieldStr(form, "dailyActivity")),
-    // الهوية مظهر ومعادلات تغذية: تبديلها لا يمحو مرحلة حمل محفوظة (القرار 142)
+    ...nutritionInputs(form, existing),
+    // الهوية مظهر فقط: تبديلها لا يمحو مرحلة حمل محفوظة (القرار 142)
     femaleStage:
       gender === "female"
         ? parseFemaleStage(fieldStr(form, "femaleStage"))

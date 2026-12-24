@@ -1,6 +1,8 @@
-import { hasPermission } from "@masar/domain";
+import { hasPermission, nutritionTargetSpan, type NumericRange } from "@masar/domain";
 import type { Metadata } from "next";
 import { EmptyState, PageHeader } from "@/components/admin/ui/kit";
+import type { Program } from "@/features/online/model";
+import { getAdminDictionary } from "@/i18n/admin";
 import { formatNumber } from "@/i18n/format";
 import { updateDigitalOfferContentAction } from "@/server/admin/actions/online";
 import { requireStaff } from "@/server/admin/guard";
@@ -9,13 +11,10 @@ import styles from "../online-admin.module.css";
 
 export const metadata: Metadata = { title: "برامج يلا ستارت" };
 
-const DEFAULT_WATER = 8;
-const DEFAULT_PROTEIN = 140;
 const JSON_INDENT = 2;
 
 const ACCESS_DAYS = { min: 7, max: 365 } as const;
-const WATER_CUPS = { min: 4, max: 24 } as const;
-const PROTEIN_GRAMS = { min: 40, max: 350 } as const;
+const t = getAdminDictionary().onlineTargets;
 
 function NumberField({
   name,
@@ -24,14 +23,17 @@ function NumberField({
   value,
   canWrite,
   readOnly = false,
+  formula,
 }: {
   readonly name: string;
   readonly label: string;
-  readonly range: { readonly min: number; readonly max: number };
-  readonly value: number;
+  readonly range: NumericRange;
+  readonly value: number | undefined;
   readonly canWrite: boolean;
   /** يُعرض ويُرسل كما هو ولا يُحرَّر. */
   readonly readOnly?: boolean;
+  /** ما تعطيه المعادلة. وجوده يعني أن الحقل تجاوز اختياري. */
+  readonly formula?: NumericRange;
 }) {
   return (
     <label className={styles.field}>
@@ -42,11 +44,19 @@ function NumberField({
         min={range.min}
         max={range.max}
         defaultValue={value}
+        placeholder={formula ? t.empty : undefined}
         className={styles.input}
         disabled={!canWrite}
         readOnly={readOnly}
-        required
+        required={!formula}
       />
+      {formula && (
+        <span className={styles.meta}>
+          {t.formula
+            .replace("{min}", formatNumber(formula.min))
+            .replace("{max}", formatNumber(formula.max))}
+        </span>
+      )}
     </label>
   );
 }
@@ -60,32 +70,54 @@ function OfferGoalFields({
   readonly canWrite: boolean;
   readonly canChangeDays: boolean;
 }) {
-  const { goals } = offer.program;
+  const { goals, targetOverride } = offer.program;
+  const formula = nutritionTargetSpan();
   return (
-    <div className={styles.fieldsRow}>
-      <NumberField
-        name="accessDays"
-        label="مدة الوصول (أيام)"
-        range={ACCESS_DAYS}
-        value={offer.accessDays}
-        canWrite={canWrite}
-        readOnly={!canChangeDays}
-      />
-      <NumberField
-        name="waterCups"
-        label="هدف أكواب الماء اليومي"
-        range={WATER_CUPS}
-        value={goals?.waterCups ?? DEFAULT_WATER}
-        canWrite={canWrite}
-      />
-      <NumberField
-        name="proteinGrams"
-        label="هدف البروتين اليومي (جم)"
-        range={PROTEIN_GRAMS}
-        value={goals?.proteinGrams ?? DEFAULT_PROTEIN}
-        canWrite={canWrite}
-      />
-    </div>
+    <>
+      <div className={styles.fieldsRow}>
+        <NumberField
+          name="accessDays"
+          label="مدة الوصول (أيام)"
+          range={ACCESS_DAYS}
+          value={offer.accessDays}
+          canWrite={canWrite}
+          readOnly={!canChangeDays}
+        />
+        <NumberField
+          name="waterCups"
+          label={t.water}
+          range={formula.waterCups}
+          value={targetOverride?.waterCups}
+          canWrite={canWrite}
+          formula={formula.waterCups}
+        />
+        <NumberField
+          name="proteinGrams"
+          label={t.protein}
+          range={formula.proteinGrams}
+          value={targetOverride?.proteinGrams}
+          canWrite={canWrite}
+          formula={formula.proteinGrams}
+        />
+      </div>
+      <p className={styles.meta}>{t.hint}</p>
+      {goals && (
+        <p className={styles.meta} role="note">
+          {t.legacy
+            .replace("{water}", formatNumber(goals.waterCups))
+            .replace("{protein}", formatNumber(goals.proteinGrams))}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** المحتوى القابل للتحرير نصًّا، بلا أهداف التغذية: لها حقلاها. */
+function editableJson(program: Program): string {
+  return JSON.stringify(
+    { ...program, goals: undefined, targetOverride: undefined },
+    null,
+    JSON_INDENT,
   );
 }
 
@@ -142,11 +174,12 @@ function OfferEditorCard({
           <textarea
             name="contentJson"
             dir="ltr"
-            defaultValue={JSON.stringify(offer.program, null, JSON_INDENT)}
+            defaultValue={editableJson(offer.program)}
             className={styles.codeArea}
             disabled={!canWrite}
             required
           />
+          <span className={styles.meta}>{t.jsonNote}</span>
         </label>
         {canWrite && (
           <div className={styles.actionsRow}>

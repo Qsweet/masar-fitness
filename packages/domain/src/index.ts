@@ -79,6 +79,7 @@ export {
   FEMALE_STAGES,
   GENDER_SPECS,
   ONLINE_GENDERS,
+  ONLINE_GOAL_IDS,
   buildPersonalizationEcho,
   computeAdaptiveNutrition,
   parseAgeBracket,
@@ -97,6 +98,22 @@ export {
   type OnlineGender,
   type OnlineGoalId,
 } from "./online/profile";
+export {
+  NUTRITION_TRAINING_DAYS,
+  NUTRITION_WEIGHT_KG,
+  type NumericRange,
+} from "./online/nutrition-bounds";
+export {
+  nutritionTargetSpan,
+  resolveNutritionTargets,
+  type NutritionAnswers,
+  type NutritionInput,
+  type NutritionOverride,
+  type NutritionResult,
+  type NutritionTargets,
+  type NutritionTargetSpan,
+  type TargetSource,
+} from "./online/nutrition-targets";
 export {
   resolveHealthClearance,
   type HealthClearance,

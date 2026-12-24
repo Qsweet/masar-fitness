@@ -1,60 +1,10 @@
-import {
-  computeAdaptiveNutrition,
-  GENDER_SPECS,
-  type AgeBracket,
-  type AthleteRank,
-  type DailyActivity,
-  type FemaleStage,
-  type OnlineGender,
-  type OnlineGoalId,
+import type {
+  AgeBracket,
+  AthleteRank,
+  DailyActivity,
+  FemaleStage,
+  OnlineGender,
 } from "@masar/domain";
-
-const DEFAULT_DAYS_PER_WEEK = 4;
-
-export interface MemberNutritionInput {
-  readonly gender?: OnlineGender | undefined;
-  readonly femaleStage?: FemaleStage | undefined;
-  readonly ageBracket?: AgeBracket | undefined;
-  readonly dailyActivity?: DailyActivity | undefined;
-  readonly goalId?: OnlineGoalId | undefined;
-  readonly initialWeightKg?: number | undefined;
-  readonly daysPerWeek?: number | undefined;
-  readonly surveyGoal?: string | string[] | undefined;
-  readonly latestWeightKg?: number | undefined;
-  readonly programWaterCups?: number | undefined;
-  readonly programProteinGrams?: number | undefined;
-}
-
-function resolveBaseProfile(input: MemberNutritionInput) {
-  const gender: OnlineGender = input.gender ?? "male";
-  const fallbackGoal: OnlineGoalId = input.surveyGoal === "بناء العضل" ? "muscle" : "fat_loss";
-  const weightKg =
-    input.latestWeightKg ?? input.initialWeightKg ?? GENDER_SPECS[gender].defaultWeightKg;
-  return {
-    gender,
-    weightKg,
-    femaleStage: input.femaleStage ?? "standard",
-    ageBracket: input.ageBracket ?? "18_30",
-    dailyActivity: input.dailyActivity ?? "moderate",
-    goalId: input.goalId ?? fallbackGoal,
-    daysPerWeek: input.daysPerWeek ?? DEFAULT_DAYS_PER_WEEK,
-  };
-}
-
-/** يحسب السعرات والبروتين والماء المعايرة لملف المشترك/ة من مصدر واحد موحّد. */
-export function resolveAdaptiveMemberGoals(input: MemberNutritionInput) {
-  const profile = resolveBaseProfile(input);
-  const base = computeAdaptiveNutrition(profile);
-  return {
-    goalId: profile.goalId,
-    gender: profile.gender,
-    weightKg: profile.weightKg,
-    calories: base.calories,
-    waterLiters: base.waterLiters,
-    waterCups: input.programWaterCups ?? base.waterCups,
-    proteinGrams: input.programProteinGrams ?? base.proteinGrams,
-  };
-}
 
 const MS_PER_DAY = 86_400_000;
 const FULL_PCT = 100;

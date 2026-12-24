@@ -4,6 +4,7 @@ import { prerender } from "react-dom/static";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { demoProgram } from "@/features/online/demo-program";
 import type * as CoachPanel from "@/features/online/shopping-and-coach";
+import { nutritionText } from "@/i18n/dictionaries/nutrition-ar";
 import { healthGateText } from "@/i18n/dictionaries/health-screening-ar";
 import { BLOCKED, bodyScan, formScan, MAN, pulse, WOMAN } from "@/test/health-screening-fixtures";
 import {
@@ -50,6 +51,7 @@ beforeEach(async () => {
   panel = undefined;
   orderId = await paidMember();
   await issueSessionForOrder(orderId);
+  await target(portalActions.recordWeight(form({ weight: "80", consent: "yes" })));
 });
 
 /** الملف كما كتبه الإصدار السابق أو الحالي، مع وقت تأكيد الاستبيان أو بلاه. */
@@ -131,7 +133,7 @@ describe("من لم يجتز فحص السلامة", () => {
     for (const screen of ["today", "workout", "scan", "plan", "week"]) {
       const html = await screenHtml(screen);
       expect(html, screen).toContain(text);
-      for (const hidden of [SESSION?.blocks[0]?.title, "kcal", ROADMAP])
+      for (const hidden of [SESSION?.blocks[0]?.title, "kcal", nutritionText.title, ROADMAP])
         expect(html, screen).not.toContain(hidden);
     }
     // ما يصل إلى مكوّن العميل: لا مقاضي، والمساعد يعرف أن البوابة مغلقة (EA-024)

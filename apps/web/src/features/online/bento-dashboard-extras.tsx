@@ -1,6 +1,10 @@
+import type { NutritionTargets } from "@masar/domain";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { nutritionText as t } from "@/i18n/dictionaries/nutrition-ar";
 import { cx } from "@/lib/cx";
+import { weightNote, type MemberNutrition } from "./member-nutrition";
+import { NutritionNotice } from "./nutrition-notice";
 import styles from "./bento-today-dashboard.module.css";
 
 const QUICK_TILES: readonly {
@@ -140,14 +144,48 @@ function ProteinRing({ grams, target }: { readonly grams: number; readonly targe
   );
 }
 
+/** إن ضبط الفريق الهدفين معًا فلا رقم هنا محسوب من الوزن. */
+function usesFormula({ proteinSource, waterSource }: NutritionTargets): boolean {
+  return proteinSource === "formula" || waterSource === "formula";
+}
+
+function DailyTargets({
+  targets,
+  proteinGrams,
+  waterCups,
+}: {
+  readonly targets: NutritionTargets;
+  readonly proteinGrams: number;
+  readonly waterCups: number;
+}) {
+  return (
+    <div className={styles.macroSummary}>
+      <ProteinRing grams={proteinGrams} target={targets.proteinGrams} />
+      <div className={styles.macroRow}>
+        <span>{t.protein}</span>
+        <strong dir="ltr">
+          {proteinGrams} / {targets.proteinGrams} جم
+        </strong>
+        {targets.proteinSource === "staff" && <small>{t.staffNote}</small>}
+      </div>
+      <div className={styles.macroRow}>
+        <span>{t.water}</span>
+        <strong dir="ltr">
+          {waterCups} / {targets.waterCups} كوب
+        </strong>
+        {targets.waterSource === "staff" && <small>{t.staffNote}</small>}
+      </div>
+    </div>
+  );
+}
+
 interface JourneyAndNutritionRowProps {
   readonly hasScan: boolean;
   readonly completed: number;
   readonly totalSessions: number;
   readonly proteinGrams: number;
-  readonly proteinTarget: number;
   readonly waterCups: number;
-  readonly waterTarget: number;
+  readonly nutrition: MemberNutrition;
 }
 
 export function JourneyAndNutritionRow({
@@ -155,9 +193,8 @@ export function JourneyAndNutritionRow({
   completed,
   totalSessions,
   proteinGrams,
-  proteinTarget,
   waterCups,
-  waterTarget,
+  nutrition,
 }: JourneyAndNutritionRowProps) {
   return (
     <div className={styles.journeyRow}>
@@ -172,21 +209,18 @@ export function JourneyAndNutritionRow({
             جدول الوجبات ←
           </Link>
         </div>
-        <div className={styles.macroSummary}>
-          <ProteinRing grams={proteinGrams} target={proteinTarget} />
-          <div className={styles.macroRow}>
-            <span>البروتين اليومي</span>
-            <strong dir="ltr">
-              {proteinGrams} / {proteinTarget} جم
-            </strong>
-          </div>
-          <div className={styles.macroRow}>
-            <span>الماء والترطيب</span>
-            <strong dir="ltr">
-              {waterCups} / {waterTarget} كوب
-            </strong>
-          </div>
-        </div>
+        {nutrition.status === "ready" ? (
+          <>
+            <DailyTargets
+              targets={nutrition.targets}
+              proteinGrams={proteinGrams}
+              waterCups={waterCups}
+            />
+            {usesFormula(nutrition.targets) && <small>{weightNote(nutrition.weighedOn)}</small>}
+          </>
+        ) : (
+          <NutritionNotice blocker={nutrition} />
+        )}
       </section>
     </div>
   );

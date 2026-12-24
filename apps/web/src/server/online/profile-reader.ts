@@ -87,6 +87,11 @@ const extendedProfileSchema = z.object({
   ageBracket: z.enum(["18_30", "31_45", "46_plus"]).optional(),
   dailyActivity: z.enum(["desk", "moderate", "active"]).optional(),
   femaleStage: z.enum(["standard", "pregnant", "postpartum_nursing"]).optional(),
+  /** ما اختاره المشترك بنفسه في محرر الحساب، ليُفرَّق عن القيم التي كانت تُحفظ افتراضيًا (القرار 145). */
+  confirmedInputs: z
+    .array(z.enum(["ageBracket", "dailyActivity"]))
+    .readonly()
+    .optional(),
   goalId: z.enum(["fat_loss", "muscle", "strength", "recovery"]).optional(),
   initialWeightKg: z.number().min(MIN_PROFILE_WEIGHT).max(MAX_PROFILE_WEIGHT).optional(),
   daysPerWeek: z.number().int().min(MIN_PROFILE_DAYS).max(MAX_PROFILE_DAYS).optional(),

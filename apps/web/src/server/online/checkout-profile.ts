@@ -20,6 +20,18 @@ const MAX_SEED_WEIGHT = 250;
 const MIN_SEED_DAYS = 2;
 const MAX_SEED_DAYS = 7;
 
+/** ما اختاره المشتري فقط. الغائب يبقى غائبًا ليُسأل عنه، ولا يُزرع افتراضي (القرار 145). */
+function chosenInputs(form: FormData) {
+  const ageBracket = parseAgeBracket(strField(form, "age"));
+  const dailyActivity = parseDailyActivity(strField(form, "activity"));
+  const goalId = parseOnlineGoalId(strField(form, "goal"));
+  return {
+    ...(ageBracket ? { ageBracket } : {}),
+    ...(dailyActivity ? { dailyActivity } : {}),
+    ...(goalId ? { goalId } : {}),
+  };
+}
+
 export async function seedCheckoutProfile(orderId: string, form: FormData): Promise<void> {
   const rawGender = strField(form, "gender");
   if (rawGender !== "male" && rawGender !== "female") return;
@@ -28,10 +40,8 @@ export async function seedCheckoutProfile(orderId: string, form: FormData): Prom
   const rawDays = Number(strField(form, "days"));
   const seedProfile = {
     gender,
-    ageBracket: parseAgeBracket(strField(form, "age")),
-    dailyActivity: parseDailyActivity(strField(form, "activity")),
+    ...chosenInputs(form),
     femaleStage: gender === "female" ? parseFemaleStage(strField(form, "stage")) : "standard",
-    goalId: parseOnlineGoalId(strField(form, "goal")),
     ...(Number.isFinite(rawWeight) && rawWeight >= MIN_SEED_WEIGHT && rawWeight <= MAX_SEED_WEIGHT
       ? { initialWeightKg: Math.round(rawWeight) }
       : {}),

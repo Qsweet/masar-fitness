@@ -1,3 +1,4 @@
+import type { changeDigitalOffer as changeOffer } from "@masar/db";
 import { DomainError, err, ok } from "@masar/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,7 +19,7 @@ vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const requireStaff = vi.fn();
 vi.mock("../guard", () => ({ requireStaff }));
-const changeDigitalOffer = vi.fn();
+const changeDigitalOffer = vi.fn<typeof changeOffer>();
 vi.mock("@masar/db", () => ({ changeDigitalOffer, staffActor: (id: string) => `staff:${id}` }));
 vi.mock("@/server/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/server/online/portal", () => ({ readAnswers: vi.fn(), readExtendedProfile: vi.fn() }));
@@ -72,7 +73,24 @@ describe("updateDigitalOfferContentAction", () => {
       actor: `staff:${STAFF_ID}`,
       versionId: VERSION_ID,
       accessDays: 90,
-      content: { ...PROGRAM, goals: { waterCups: 10, proteinGrams: 150 } },
+      content: { ...PROGRAM, targetOverride: { waterCups: 10, proteinGrams: 150 } },
+    });
+  });
+
+  it("سطر التدقيق يقارن بالمحتوى السابق الذي تقرؤه الخدمة تحت القفل", async () => {
+    await save({ waterCups: "" });
+    const previous = {
+      ...PROGRAM,
+      goals: { waterCups: 8, proteinGrams: 143 },
+      targetOverride: { proteinGrams: 120 },
+    };
+    expect(changeDigitalOffer.mock.lastCall?.[1].auditData(previous)).toEqual({
+      waterOverrideBefore: null,
+      waterOverrideAfter: null,
+      proteinOverrideBefore: 120,
+      proteinOverrideAfter: 150,
+      legacyWaterCups: 8,
+      legacyProteinGrams: 143,
     });
   });
 

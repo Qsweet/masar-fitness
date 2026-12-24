@@ -2,7 +2,7 @@ import { healthGateText } from "@/i18n/dictionaries/health-screening-ar";
 
 /** ملفات مشتركين ومسوحات لاختبار بوابة السلامة البدنية. */
 const COMMON = {
-  goal: "لياقة",
+  goal: "حرق الدهون",
   routine: "عمل",
   wake: "07:00",
   sleep: "22:00",
@@ -20,7 +20,9 @@ const COMMON = {
   equipment: "بدون أدوات",
   experience: "مبتدئ",
 };
-const purchase = { ...COMMON, gender: "male", femaleStage: "standard" };
+/** كل مدخلات أهداف التغذية موجودة، فغياب الرقم عند المحجوب سببه البوابة لا نقص البيانات. */
+const BODY = { ageBracket: "31_45", dailyActivity: "active" };
+const purchase = { ...COMMON, ...BODY, gender: "male", femaleStage: "standard" };
 /** أكمل الاستبيان قبل إضافة سؤال الجنس، و«male» هويته الافتراضية لا إجابته. */
 export const beforeQuestions = { ...purchase, safety: "لا" };
 const { safety, ...unanswered } = { ...beforeQuestions, sex: "male" };

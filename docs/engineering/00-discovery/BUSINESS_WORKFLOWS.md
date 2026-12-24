@@ -600,7 +600,7 @@ sequenceDiagram
 
 ## 18. Safety gate and survey (Yalla Start)
 
-> **Superseded in part (2026-12-23, Decision 142, local only):** the gate described below is the audited baseline. It now fails closed on every training entry point; see `docs/DECISIONS.md` §142.
+> **Superseded in part (2026-12-23, Decision 142, local only):** the gate described below is the audited baseline. It now fails closed on every training entry point; see `docs/DECISIONS.md` §142. Nutrition targets now need complete, plausible member answers and the food gate (§145).
 
 Files: `web/features/online/survey-flow.ts`, `web/server/online/survey-actions.ts`, `web/server/online/portal-actions.ts`, `web/features/online/model.ts`, `web/features/online/member.tsx`.
 

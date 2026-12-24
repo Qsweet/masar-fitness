@@ -6,6 +6,7 @@ import {
   parseDailyActivity,
   parseFemaleStage,
   parseOnlineGender,
+  parseOnlineGoalId,
 } from "./profile";
 
 describe("online/profile (المعادلة الفسيولوجية الموحّدة للجنسين)", () => {
@@ -93,6 +94,14 @@ describe("online/profile (المعادلة الفسيولوجية الموحّد
     expect(senior.clinical.deskMobilityBlock).toBe(true);
     expect(senior.clinical.lowImpactPreferred).toBe(true);
     expect(active.calories).toBeGreaterThan(80 * 27);
+  });
+
+  it("القيمة الغائبة أو المجهولة لا تُستبدل بافتراضي", () => {
+    for (const parse of [parseAgeBracket, parseDailyActivity, parseOnlineGoalId]) {
+      for (const raw of [undefined, null, "", "x"]) expect(parse(raw)).toBeUndefined();
+    }
+    expect(parseAgeBracket("18_30")).toBe("18_30");
+    expect(parseDailyActivity("moderate")).toBe("moderate");
   });
 
   it("يفسر القيم العربية والإنجليزية ويعيد صدى تخصيص واضح", () => {

@@ -9,36 +9,28 @@ import { BentoTodayDashboard } from "./bento-today-dashboard";
 import { countCompletedSessions } from "./dashboard-progress";
 import { Card } from "./frame";
 import { HealthGateCard } from "./health-gate-card";
-import { resolveAdaptiveMemberGoals } from "./online-display";
+import type { MemberNutrition } from "./member-nutrition";
 import { PerkSpotlightModal } from "./perk-spotlight-modal";
 import { WorkoutPlayer } from "./workout-player";
 
 export type Portal = Awaited<ReturnType<typeof readPortal>>;
 
-function resolveMemberNutrition(portal: Portal) {
-  return resolveAdaptiveMemberGoals({
-    ...portal.meta,
-    surveyGoal: portal.answers.goal,
-    programWaterCups: portal.program.goals?.waterCups,
-    programProteinGrams: portal.program.goals?.proteinGrams,
-  });
-}
-
 export function Today({
   portal,
   preview,
   weights,
+  nutrition,
   engagement,
   perks = [],
 }: {
   portal: Portal;
   preview: boolean;
   weights: readonly number[];
+  nutrition: MemberNutrition;
   engagement: EngagementSnapshot;
   perks?: readonly MemberPerkSpotlight[];
 }) {
   const { active, activity } = portal;
-  const nutrition = resolveMemberNutrition(portal);
   const started = active !== undefined && activity.some((row) => row.activityKey === active.key);
   const completed = countCompletedSessions(portal.program.sessions, activity);
   const isDayOne = completed === 0;
@@ -54,7 +46,7 @@ export function Today({
       />
       {!isDayOne && (
         <PerkSpotlightModal
-          gender={nutrition.gender}
+          gender={portal.meta.gender ?? "male"}
           perks={perks}
           completedSessions={completed}
           streakDays={engagement.gamification.streakDays}

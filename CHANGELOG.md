@@ -105,6 +105,9 @@ Simulated Docker and local PostgreSQL only; not run on a real Docker host and no
 
 ### Fixed
 
+- **Nutrition Targets on Default Data (EA-022, EA-030 partial, Decision 145):** Yalla Start calorie, protein and water targets now use only the member's own answers and latest recorded weight, through one domain function with input bounds. Missing or implausible input shows what to complete, or a specialist referral, instead of a number. The formula is unchanged. No migration.
+- **Fabricated Meal Macros (EA-023):** Per-meal calories and protein were fixed shares of the daily target and are removed. Staff targets are now an explicit, audited override shown as such to members and never applied outside the range the formula gives for that member's sex; values previously written on every admin save no longer reach members.
+- **Assistant Guidance in Pregnancy (Decision 142):** The instant assistant no longer gives exercise-intensity advice for pregnancy; it states that training stops.
 - **Tamara Auto-Authorise Race (`packages/payments/src/bnpl/tamara-verify.ts`, EA-002):** When Tamara authorises or captures an order between our read and our authorise call, any 4xx reply is now followed by a re-read and settles once. Previously only 409 was; other 4xx replies opened a false incident.
 
 - **Referral Card Removed (ENG-011):** The member account promised free days and wallet credit that no code granted, and its share link pointed at a hard-coded hosting server. The card is gone; a guard test now rejects unknown literal hosts in `apps/web/src`.

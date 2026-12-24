@@ -85,14 +85,6 @@
   background: rgb(255 255 255 / 3%);
 }
 
-.choiceReasons > .macroPill {
-  border-color: rgb(var(--mo-accent-rgb, 245 197 24) / 40%);
-  background: var(--mo-lift);
-  color: var(--mo-accent-text);
-  font-weight: var(--weight-heading);
-  font-variant-numeric: tabular-nums;
-}
-
 .choiceReasons b {
   color: var(--mo-accent-text);
   font-weight: var(--weight-heading);

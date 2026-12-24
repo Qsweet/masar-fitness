@@ -2,6 +2,7 @@ import { blogAuditActionsAr } from "./blog-review-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
 import { integrationsAuditAr } from "./integrations-ar";
 import { partnerAuditActionsAr, partnerAuditDetailsAr, partnerAuditReasonsAr } from "./partners-ar";
+import { onlineAuditActionsAr, onlineAuditDetailsAr } from "./online-targets-ar";
 import { sliderAuditActionsAr, sliderAuditDetailsAr } from "./media-ar";
 import {
   membershipReasonsAr,
@@ -85,6 +86,7 @@ export const auditAr = {
     ...integrationsAuditAr.actions,
     ...blogAuditActionsAr,
     ...partnerAuditActionsAr,
+    ...onlineAuditActionsAr,
   },
   details: {
     ip: "العنوان",
@@ -97,6 +99,7 @@ export const auditAr = {
     ...sliderAuditDetailsAr,
     ...integrationsAuditAr.details,
     ...partnerAuditDetailsAr,
+    ...onlineAuditDetailsAr,
   },
   reasons: {
     bad_password: "كلمة مرور خاطئة",

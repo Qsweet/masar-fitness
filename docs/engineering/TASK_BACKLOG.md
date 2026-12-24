@@ -17,10 +17,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 54 new
 | Priority  | BACKLOG | READY  | IN PROGRESS | IN REVIEW | BLOCKED | DONE  | Total   |
 | --------- | ------- | ------ | ----------- | --------- | ------- | ----- | ------- |
 | P0        | 0       | 0      | 5           | 2         | 1       | 1     | 9       |
-| P1        | 7       | 11     | 11          | 12        | 11      | 4     | 56      |
+| P1        | 7       | 10     | 12          | 14        | 9       | 4     | 56      |
 | P2        | 30      | 12     | 6           | 6         | 12      | 4     | 70      |
 | P3        | 12      | 4      | 3           | 1         | 5       | 0     | 25      |
-| **Total** | **49**  | **27** | **25**      | **21**    | **29**  | **9** | **160** |
+| **Total** | **49**  | **26** | **26**      | **23**    | **27**  | **9** | **160** |
 
 ## 2. Tasks
 
@@ -35,12 +35,12 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 54 new
 | EA-002  | Tamara: activation without capture                               | P0                                                                                                                           | 6     | M/Y     | Payments       | IN PROGRESS | Y     | no       |
 | EA-003  | Tabby/Tamara outside the payment engine                          | P0                                                                                                                           | 6     | M/Y     | Payments       | IN REVIEW   | Y     | no       |
 | ENG-007 | Verify payment providers in sandbox                              | P0                                                                                                                           | 6     | M/Y     | Payments       | BLOCKED     | Y     | no       |
-| EA-022  | Nutrition targets use default weight, age, goal                  | P1                                                                                                                           | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
-| EA-023  | Invented meal calories and protein                               | P1                                                                                                                           | 1     | Y       | Product safety | READY       | N     | no       |
+| EA-022  | Nutrition targets use default weight, age, goal                  | P1                                                                                                                           | 1     | Y       | Product safety | IN REVIEW   | Y     | no       |
+| EA-023  | Invented meal calories and protein                               | P1                                                                                                                           | 1     | Y       | Product safety | IN REVIEW   | N     | no       |
 | EA-024  | Assistant ignores allergy and pregnancy                          | P1                                                                                                                           | 1     | Y       | Product safety | IN REVIEW   | Y     | no       |
 | EA-027  | Renewal loses history and remaining days                         | P1                                                                                                                           | 1     | Y       | Membership     | BLOCKED     | Y     | no       |
 | EA-029  | Unproven marketing claims and synthetic content                  | P1                                                                                                                           | 1     | Y       | Marketing      | BLOCKED     | Y     | no       |
-| EA-030  | Formulas without bounds; camera pulse advice                     | P1                                                                                                                           | 1     | Y       | Product safety | BLOCKED     | Y     | no       |
+| EA-030  | Formulas without bounds; camera pulse advice                     | P1                                                                                                                           | 1     | Y       | Product safety | IN PROGRESS | Y     | no       |
 | EA-098  | Live payments enabled with no recorded decision                  | P1                                                                                                                           | 1     | S       | Governance     | BLOCKED     | Y     | no       |
 | EA-100  | Production image not from a tracked branch                       | P1                                                                                                                           | 1     | S       | Delivery       | BLOCKED     | Y     | no       |
 | EA-101  | No working automated rollback on the server                      | P1                                                                                                                           | 1     | S       | Delivery       | IN PROGRESS | Y     | no       |
@@ -196,7 +196,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 54 new
 | EA-003 | IN REVIEW   | Built through the engine and tested locally; independent review, sandbox proof, timers (EA-017)                                                                                                                              |
 | EA-004 | IN PROGRESS | Built, tested and independently reviewed (Decision 142); wording approved by the owner on 2026-12-23. Open: member notice before deployment, the open decisions listed there, marketing copy still promises adapted sessions |
 | EA-005 | IN REVIEW   | Built, tested locally and independently reviewed (Decision 142); not deployed. Documented specialist clearance is EA-060                                                                                                     |
+| EA-022 | IN REVIEW   | Built, tested locally and reviewed with required changes applied (Decision 145); not deployed. Production is gated on a named approver for the formula and bounds, or the owner's written acceptance of the risk             |
+| EA-023 | IN REVIEW   | Meal numbers removed and staff override made explicit and audited (Decision 145); not deployed. Whether one override for all members is ever valid is an owner question                                                      |
 | EA-024 | IN REVIEW   | Built, tested locally and independently reviewed (Decision 142); not deployed                                                                                                                                                |
+| EA-030 | IN PROGRESS | Input bounds for nutrition only (Decision 145). Camera pulse advice untouched; formula constants have no cited source or approval                                                                                            |
 | EA-028 | IN PROGRESS | Local report cleared on sign-out and deletion. Consent before saving scans, privacy text and retention need the owner and counsel                                                                                            |
 | EA-042 | IN PROGRESS | Pregnancy stage hidden from read-only staff. Separate health permission and read audit need the owner                                                                                                                        |
 | EA-006 | IN PROGRESS | Correct freeze built and tested locally (ENG-002). Open until independent review and deployment; past freezers are ENG-003                                                                                                   |

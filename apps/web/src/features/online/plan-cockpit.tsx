@@ -1,46 +1,48 @@
 import { buildShoppingList } from "@masar/domain";
 import Link from "next/link";
+import { nutritionText } from "@/i18n/dictionaries/nutrition-ar";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { foodText } from "@/i18n/dictionaries/online-food-ar";
 import type { EngagementSnapshot } from "@/server/online/engagement";
 import { MealPlan } from "./meal-plan";
 import type { Portal } from "./member";
 import { HealthGateCard } from "./health-gate-card";
-import { chooseMeals, foodNeedsReview } from "./model";
-import { resolveAdaptiveMemberGoals } from "./online-display";
+import { Card } from "./frame";
+import { weightNote, type MemberNutrition, type ReadyNutrition } from "./member-nutrition";
+import { chooseMeals } from "./model";
+import { NutritionNotice } from "./nutrition-notice";
 import { ShoppingAndCoachPanel } from "./shopping-and-coach";
 import { cx } from "@/lib/cx";
 import styles from "./plan-cockpit.module.css";
 
-function PlanKpiStrip({
-  calories,
-  proteinGrams,
-  waterCups,
-  waterLiters,
-}: {
-  readonly calories: number;
-  readonly proteinGrams: number;
-  readonly waterCups: number;
-  readonly waterLiters: string;
-}) {
+function PlanKpiStrip({ nutrition }: { readonly nutrition: ReadyNutrition }) {
+  const { calories, proteinGrams, proteinSource, waterCups, waterLiters, waterSource } =
+    nutrition.targets;
   return (
     <div className={styles.kpiGrid}>
       <div className={styles.kpiCard}>
-        <span className={styles.kpiLabel}>السعرات اليومية</span>
+        <span className={styles.kpiLabel}>{nutritionText.calories}</span>
         <strong className={styles.kpiVal} dir="ltr">
           {calories.toLocaleString("en-US")} kcal
         </strong>
-        <span className={styles.kpiSub}>معايَرة لهدفك ووزنك</span>
+        <span className={styles.kpiSub}>{nutritionText.caloriesNote}</span>
+        <span className={styles.kpiSub}>{weightNote(nutrition.weighedOn)}</span>
       </div>
       <div className={styles.kpiCard}>
-        <span className={styles.kpiLabel}>هدف البروتين اليومي</span>
+        <span className={styles.kpiLabel}>{nutritionText.protein}</span>
         <strong className={styles.kpiVal}>{proteinGrams} جم</strong>
-        <span className={styles.kpiSub}>موزّعة على 3 وجبات</span>
+        <span className={styles.kpiSub}>
+          {proteinSource === "staff" ? nutritionText.staffNote : nutritionText.proteinNote}
+        </span>
       </div>
       <div className={styles.kpiCard}>
-        <span className={styles.kpiLabel}>هدف الترطيب والماء</span>
+        <span className={styles.kpiLabel}>{nutritionText.water}</span>
         <strong className={styles.kpiVal}>{waterCups} أكواب</strong>
-        <span className={styles.kpiSub}>≈ {waterLiters} لتر يوميًا</span>
+        <span className={styles.kpiSub}>
+          {waterSource === "staff"
+            ? nutritionText.staffNote
+            : nutritionText.waterNote.replace("{liters}", waterLiters)}
+        </span>
       </div>
     </div>
   );
@@ -62,16 +64,12 @@ function DailyMealsPanel({
   foods,
   answers,
   alternate,
-  calories,
-  proteinGrams,
   isF,
 }: {
   readonly ready: boolean;
   readonly foods: ReturnType<typeof chooseMeals>;
   readonly answers: Portal["answers"];
   readonly alternate: boolean;
-  readonly calories: number;
-  readonly proteinGrams: number;
   readonly isF: boolean;
 }) {
   return (
@@ -79,11 +77,7 @@ function DailyMealsPanel({
       <div className={styles.panelHead}>
         <div>
           <h2 className={styles.panelTitle}>{foodText.mealsTitle}</h2>
-          <p className={styles.panelSub}>
-            {isF
-              ? "وجبات من مطبخكِ السعودي محسوبة السعرات والبروتين لهدفكِ"
-              : "وجبات من مطبخك السعودي محسوبة السعرات والبروتين لهدفك"}
-          </p>
+          <p className={styles.panelSub}>{nutritionText.mealsNote}</p>
         </div>
         {ready && foods.length > 0 && <MealsSwapLink alternate={alternate} />}
       </div>
@@ -99,14 +93,7 @@ function DailyMealsPanel({
           {t.blockedFood}
         </p>
       ) : (
-        <MealPlan
-          choices={foods}
-          answers={answers}
-          alternate={alternate}
-          dailyCalories={calories}
-          dailyProtein={proteinGrams}
-          hideToggle
-        />
+        <MealPlan choices={foods} answers={answers} alternate={alternate} hideToggle />
       )}
     </section>
   );
@@ -121,25 +108,23 @@ function PlanPrescription({
 }: {
   readonly portal: Portal;
   readonly alternate: boolean;
-  readonly nutrition: ReturnType<typeof resolveAdaptiveMemberGoals>;
+  readonly nutrition: MemberNutrition;
   readonly foods: ReturnType<typeof chooseMeals>;
 }) {
   return (
     <>
-      <PlanKpiStrip
-        calories={nutrition.calories}
-        proteinGrams={nutrition.proteinGrams}
-        waterCups={nutrition.waterCups}
-        waterLiters={nutrition.waterLiters}
-      />
+      {nutrition.status === "ready" && <PlanKpiStrip nutrition={nutrition} />}
+      {nutrition.status !== "ready" && nutrition.status !== "withheld" && (
+        <Card title={nutritionText.title}>
+          <NutritionNotice blocker={nutrition} />
+        </Card>
+      )}
       <DailyMealsPanel
         ready={portal.enrollment.surveyCompletedAt !== null}
         foods={foods}
         answers={portal.answers}
         alternate={alternate}
-        calories={nutrition.calories}
-        proteinGrams={nutrition.proteinGrams}
-        isF={nutrition.gender === "female"}
+        isF={portal.meta.gender === "female"}
       />
     </>
   );
@@ -152,21 +137,17 @@ function PlanPrescription({
  */
 export function PlanCockpit({
   portal,
+  nutrition,
   alternate,
   engagement,
 }: {
   readonly portal: Portal;
+  readonly nutrition: MemberNutrition;
   readonly alternate: boolean;
   readonly engagement: EngagementSnapshot;
 }) {
   const { enrollment, answers, program } = portal;
-  const nutrition = resolveAdaptiveMemberGoals({
-    ...portal.meta,
-    surveyGoal: answers.goal,
-    programWaterCups: program.goals?.waterCups,
-    programProteinGrams: program.goals?.proteinGrams,
-  });
-  const isF = nutrition.gender === "female";
+  const isF = portal.meta.gender === "female";
   const ready = enrollment.surveyCompletedAt !== null;
   const { clearance, mealsOpen } = portal;
   // قائمة المقاضي تصل إلى مكوّن عميل: لا وجبات أصلًا لمن وجباته مغلقة
@@ -204,7 +185,7 @@ export function PlanCockpit({
           gender: portal.meta.gender,
           femaleStage: portal.meta.femaleStage,
           trainingCleared: isCleared,
-          foodCleared: mealsOpen && !foodNeedsReview(answers),
+          foodCleared: portal.foodCleared,
         }}
         withheldText={{ training: t.blockedTraining, food: t.blockedFood }}
         showShopping={mealsOpen}

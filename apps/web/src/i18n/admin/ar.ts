@@ -10,6 +10,7 @@ import { integrationsAr, integrationsErrorsAr, integrationsNoticesAr } from "./i
 import { shellAr } from "./shell-ar";
 import { settingsAr, settingsErrorsAr } from "./settings-ar";
 import { sliderAr } from "./slider-ar";
+import { onlineTargetsAr } from "./online-targets-ar";
 import { overviewAr } from "./overview-ar";
 import { salesAr, salesErrorsAr, salesNoticesAr } from "./sales-ar";
 
@@ -18,6 +19,7 @@ import { salesAr, salesErrorsAr, salesNoticesAr } from "./sales-ar";
  * مفاتيح `errors` و`notices` و`audit.actions` أسباب ثابتة يكتبها الكود، لا نصوص حرة.
  */
 export const adminAr = {
+  onlineTargets: onlineTargetsAr,
   meta: { title: "لوحة التحكم", titleTemplate: "%s | لوحة التحكم" },
   brand: { name: "لوحة التحكم", logoAlt: "مسار الأبطال الرياضي" },
   skipToContent: "تخطَّ إلى المحتوى",

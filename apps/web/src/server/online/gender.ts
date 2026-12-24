@@ -16,11 +16,11 @@ export const ONLINE_GENDER_COOKIE = "masar_online_gender";
 
 export interface OnlinePresetQuery {
   readonly gender: OnlineGender;
-  readonly goalId: OnlineGoalId;
+  readonly goalId?: OnlineGoalId | undefined;
   readonly weightKg?: number | undefined;
   readonly days?: number | undefined;
-  readonly ageBracket: AgeBracket;
-  readonly dailyActivity: DailyActivity;
+  readonly ageBracket?: AgeBracket | undefined;
+  readonly dailyActivity?: DailyActivity | undefined;
   readonly femaleStage: FemaleStage;
 }
 

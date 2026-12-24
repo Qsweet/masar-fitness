@@ -6,13 +6,17 @@ export type OnlineGoalId = "fat_loss" | "muscle" | "strength" | "recovery";
 
 export const ONLINE_GENDERS: readonly OnlineGender[] = ["male", "female"];
 export const FEMALE_STAGES: readonly FemaleStage[] = ["standard", "pregnant", "postpartum_nursing"];
+export const ONLINE_GOAL_IDS: readonly OnlineGoalId[] = [
+  "fat_loss",
+  "muscle",
+  "strength",
+  "recovery",
+];
 export const AGE_BRACKETS: readonly AgeBracket[] = ["18_30", "31_45", "46_plus"];
 export const DAILY_ACTIVITIES: readonly DailyActivity[] = ["desk", "moderate", "active"];
 
 export interface GenderSpec {
   readonly defaultWeightKg: number;
-  readonly minWeightKg: number;
-  readonly maxWeightKg: number;
   readonly minKcalFloor: number;
   readonly maxProteinCap: number;
   readonly waterMlPerKg: number;
@@ -23,8 +27,6 @@ export interface GenderSpec {
 export const GENDER_SPECS: Readonly<Record<OnlineGender, GenderSpec>> = {
   male: {
     defaultWeightKg: 82,
-    minWeightKg: 50,
-    maxWeightKg: 130,
     minKcalFloor: 1500,
     maxProteinCap: 210,
     waterMlPerKg: 35,
@@ -33,8 +35,6 @@ export const GENDER_SPECS: Readonly<Record<OnlineGender, GenderSpec>> = {
   },
   female: {
     defaultWeightKg: 64,
-    minWeightKg: 42,
-    maxWeightKg: 115,
     minKcalFloor: 1250,
     maxProteinCap: 140,
     waterMlPerKg: 32,
@@ -119,8 +119,8 @@ const NEAT_KCAL_MULT: Readonly<Record<DailyActivity, number>> = {
 
 const DEFAULT_DAYS = 4;
 const ROUND_STEP = 10;
-const ML_PER_LITER = 1000;
-const ML_PER_CUP = 250;
+export const ML_PER_LITER = 1000;
+export const ML_PER_CUP = 250;
 const MIN_CUPS = 8;
 const SENIOR_PROTEIN_FLOOR = 1.6;
 const PRENATAL_MAINT_KCAL_PER_KG = 24;
@@ -151,21 +151,24 @@ export function parseFemaleStage(raw: string | null | undefined): FemaleStage {
   return "standard";
 }
 
-export function parseAgeBracket(raw: string | null | undefined): AgeBracket {
+// القيم الثلاث التالية مدخلات حساب: الغائب والمجهول `undefined`، ولا قيمة افتراضية (القرار 145).
+
+export function parseAgeBracket(raw: string | null | undefined): AgeBracket | undefined {
+  if (raw === "18_30" || raw === "18-30") return "18_30";
   if (raw === "31_45" || raw === "31-45") return "31_45";
   if (raw === "46_plus" || raw === "46+") return "46_plus";
-  return "18_30";
+  return undefined;
 }
 
-export function parseDailyActivity(raw: string | null | undefined): DailyActivity {
+export function parseDailyActivity(raw: string | null | undefined): DailyActivity | undefined {
   if (raw === "desk" || raw === "عمل مكتبي") return "desk";
+  if (raw === "moderate" || raw === "حركة متوسطة") return "moderate";
   if (raw === "active" || raw === "عمل نشط") return "active";
-  return "moderate";
+  return undefined;
 }
 
-export function parseOnlineGoalId(raw: string | null | undefined): OnlineGoalId {
-  if (raw === "muscle" || raw === "strength" || raw === "recovery") return raw;
-  return "fat_loss";
+export function parseOnlineGoalId(raw: string | null | undefined): OnlineGoalId | undefined {
+  return ONLINE_GOAL_IDS.find((goalId) => goalId === raw);
 }
 
 export function resolveClinicalFlags(
@@ -265,8 +268,17 @@ function computeWaterMl(input: AdaptiveProfileInput, clinical: ClinicalFlags): n
 }
 
 /**
- * المعادلة الفسيولوجية الموحّدة لـ «يلا ستارت» (ACOG / ACSM / ISSN):
- * تعاير السعرات والبروتين والماء وتوقّع الـ 42 يومًا بناءً على الجنس والعمر ونمط الحركة والمرحلة النسائية.
+ * المعادلة الحسابية لـ«يلا ستارت». لا تستدعِها لمشترك مباشرة: `resolveNutritionTargets` يتحقق من مدخلاتها.
+ *
+ * ما تنفذه فعلًا:
+ * - السعرات = الوزن × معامل ثابت للهدف والجنس × معامل العمر × معامل الحركة + بدل لكل يوم تدريب فوق أربعة
+ *   أو دونها، ولا تنزل عن حد أدنى للجنس.
+ * - البروتين = الوزن × جم/كجم بحسب الهدف والجنس، بسقف للجنس.
+ * - الماء = الوزن × مل/كجم بحسب الجنس، بحد أدنى.
+ *
+ * ليست معادلة أيض أساسي معروفة (لا Mifflin ولا Harris-Benedict): لا يدخلها الطول ولا العمر بالسنوات.
+ * لا مرجع مسجَّل لمعاملاتها، وكان هنا إسناد إلى ACOG وACSM وISSN بلا دليل فحُذف.
+ * تعديل المعاملات أو اعتمادها قرار المالك ومختص تغذية (القرار 145).
  */
 export function computeAdaptiveNutrition(input: AdaptiveProfileInput): AdaptiveNutrition {
   const clinical = resolveClinicalFlags(

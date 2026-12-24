@@ -1,9 +1,10 @@
+import { nutritionText } from "@/i18n/dictionaries/nutrition-ar";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { readMeasurements } from "@/server/online/portal";
 import { recordWeight } from "@/server/online/portal-actions";
 import type { Portal } from "./member";
 import { MEASURE_RANGE } from "./model";
-import { computeJourneyProgress, resolveAdaptiveMemberGoals } from "./online-display";
+import { computeJourneyProgress } from "./online-display";
 import { HealthGateCard } from "./health-gate-card";
 import { ProgressScanCard } from "./progress-scan-card";
 import { WeightTrendChart } from "./weight-chart";
@@ -176,11 +177,11 @@ function WeightHistoryPanel({
 function LuxuryWeightForm({
   hasHistory,
   isF,
-  defaultWeight,
+  recentKg,
 }: {
   readonly hasHistory: boolean;
   readonly isF: boolean;
-  readonly defaultWeight: number;
+  readonly recentKg: number | undefined;
 }) {
   return (
     <section className={styles.panelCard}>
@@ -197,7 +198,9 @@ function LuxuryWeightForm({
             <input
               name="weight"
               inputMode="decimal"
-              placeholder={`مثال: ${String(defaultWeight)}`}
+              placeholder={
+                recentKg === undefined ? nutritionText.weightPlaceholder : String(recentKg)
+              }
               aria-label="الوزن بالكيلوغرام"
               dir="ltr"
               required
@@ -233,21 +236,14 @@ function resolveWeightChange(rows: readonly WeightPoint[]): number | null {
 function computeProgressSummary(portal: Portal, rows: readonly WeightPoint[]) {
   const recentKg = rows.at(-1)?.kg;
   const journey = computeJourneyProgress(portal.enrollment);
-  const nutrition = resolveAdaptiveMemberGoals({
-    ...portal.meta,
-    surveyGoal: portal.answers.goal,
-    latestWeightKg: recentKg,
-  });
   return {
-    isF: nutrition.gender === "female",
-    defaultWeight: nutrition.weightKg,
+    isF: portal.meta.gender === "female",
     recentKg,
     change: resolveWeightChange(rows),
     completed: portal.activity.filter((item) => item.completedAt !== null).length,
     totalDays: journey.total,
     currentDay: journey.currentDay,
     remainingDays: journey.remaining,
-    nutrition,
   };
 }
 
@@ -280,11 +276,7 @@ export async function ProgressCockpit({ portal }: { readonly portal: Portal }) {
       {rows.length >= 2 && <WeightTrendChart points={rows} />}
       <div id="measurements" className={styles.bottomGrid}>
         <WeightHistoryPanel rows={rows} isF={s.isF} />
-        <LuxuryWeightForm
-          hasHistory={rows.length > 0}
-          isF={s.isF}
-          defaultWeight={s.defaultWeight}
-        />
+        <LuxuryWeightForm hasHistory={rows.length > 0} isF={s.isF} recentKg={s.recentKg} />
       </div>
     </div>
   );

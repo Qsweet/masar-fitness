@@ -7,6 +7,7 @@ import { HealthGateCard } from "@/features/online/health-gate-card";
 import { Account } from "@/features/online/account";
 import { OnlineScanHub } from "@/features/online/online-scan-hub";
 import { Today, Workout } from "@/features/online/member";
+import { memberNutrition } from "@/features/online/member-nutrition";
 import { visibleNotice } from "@/features/online/online-display";
 import { PlanCockpit } from "@/features/online/plan-cockpit";
 import { ProgressCockpit } from "@/features/online/progress-cockpit";
@@ -94,6 +95,7 @@ async function renderCoreMemberScreen(
         portal={portal}
         preview={preview}
         weights={weights.map((entry) => entry.kg)}
+        nutrition={memberNutrition(portal, weights.at(-1))}
         engagement={engagement}
         perks={perks}
       />
@@ -107,8 +109,18 @@ async function renderCoreMemberScreen(
     return <Workout portal={portal} loggedSets={loggedSets} />;
   }
   if (screen === "plan") {
-    const engagement = await readEngagementSnapshot(portal.enrollment.orderId, completedCount);
-    return <PlanCockpit portal={portal} alternate={alternate} engagement={engagement} />;
+    const [weights, engagement] = await Promise.all([
+      readMeasurements(portal.enrollment.orderId),
+      readEngagementSnapshot(portal.enrollment.orderId, completedCount),
+    ]);
+    return (
+      <PlanCockpit
+        portal={portal}
+        nutrition={memberNutrition(portal, weights.at(-1))}
+        alternate={alternate}
+        engagement={engagement}
+      />
+    );
   }
   return <ProgressCockpit portal={portal} />;
 }

@@ -10,15 +10,15 @@ import { ACTIVITY_LABELS, AGE_LABELS, FEMALE_STAGE_LABELS } from "./online-displ
 import { getGoalsForGender } from "./yalla-start-lab-sim";
 
 export function PresetRecap({ preset }: { readonly preset: OnlinePresetQuery }) {
-  const goalLabel = getGoalsForGender(preset.gender)[preset.goalId].label;
+  const goalLabel = preset.goalId && getGoalsForGender(preset.gender)[preset.goalId].label;
   const stageLabel = preset.gender === "female" ? FEMALE_STAGE_LABELS[preset.femaleStage] : "";
   const items = [
     preset.gender === "female" ? "مخصّص للنساء" : "مخصّص للرجال",
-    `الهدف: ${goalLabel}`,
+    goalLabel ? `الهدف: ${goalLabel}` : null,
     preset.weightKg ? `الوزن: ${String(preset.weightKg)} كجم` : null,
     preset.days ? `${String(preset.days)} أيام/أسبوع` : null,
-    AGE_LABELS[preset.ageBracket],
-    ACTIVITY_LABELS[preset.dailyActivity],
+    preset.ageBracket ? AGE_LABELS[preset.ageBracket] : null,
+    preset.dailyActivity ? ACTIVITY_LABELS[preset.dailyActivity] : null,
     stageLabel || null,
   ].filter((x): x is string => x !== null);
 
@@ -140,13 +140,13 @@ export function OfferCheckoutForm({
       <input type="hidden" name="idem" value={randomUUID()} />
       <input type="hidden" name="amount" value={amountMinor} />
       <input type="hidden" name="gender" value={preset.gender} />
-      <input type="hidden" name="goal" value={preset.goalId} />
+      {preset.goalId && <input type="hidden" name="goal" value={preset.goalId} />}
       {preset.weightKg !== undefined && (
         <input type="hidden" name="weight" value={preset.weightKg} />
       )}
       {preset.days !== undefined && <input type="hidden" name="days" value={preset.days} />}
-      <input type="hidden" name="age" value={preset.ageBracket} />
-      <input type="hidden" name="activity" value={preset.dailyActivity} />
+      {preset.ageBracket && <input type="hidden" name="age" value={preset.ageBracket} />}
+      {preset.dailyActivity && <input type="hidden" name="activity" value={preset.dailyActivity} />}
       <input type="hidden" name="stage" value={preset.femaleStage} />
       {preview ? <input type="hidden" name="agreement" value="yes" /> : <BuyerFields />}
       <CheckoutSubmitButton label={preview ? t.demoBuy : t.buy} />

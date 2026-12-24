@@ -4,7 +4,8 @@ import { seedCheckoutProfile } from "./checkout-profile";
 
 const updateMany = vi.hoisted(() => vi.fn());
 vi.mock("../db", () => ({ getDb: () => ({ digitalEnrollment: { updateMany } }) }));
-vi.mock("./vault", () => ({ protect: () => "sealed" }));
+const protect = vi.hoisted(() => vi.fn(() => "sealed"));
+vi.mock("./vault", () => ({ protect }));
 
 beforeEach(() => {
   updateMany.mockReset();
@@ -29,4 +30,31 @@ it("يشترط غياب الملف وعدم المنح داخل الكتابة �
     },
     data: { profile: "sealed" },
   });
+});
+
+it("لا يزرع عمرًا أو حركة أو هدفًا لم يخترها المشتري (القرار 145)", async () => {
+  const form = new FormData();
+  form.set("gender", "male");
+  await seedCheckoutProfile("order", form);
+  expect(protect).toHaveBeenLastCalledWith(
+    { gender: "male", femaleStage: "standard" },
+    "profile:order",
+  );
+  for (const [key, value] of [
+    ["age", "31_45"],
+    ["activity", "desk"],
+    ["goal", "muscle"],
+  ] as const)
+    form.set(key, value);
+  await seedCheckoutProfile("order", form);
+  expect(protect).toHaveBeenLastCalledWith(
+    {
+      gender: "male",
+      femaleStage: "standard",
+      ageBracket: "31_45",
+      dailyActivity: "desk",
+      goalId: "muscle",
+    },
+    "profile:order",
+  );
 });

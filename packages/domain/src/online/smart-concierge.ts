@@ -33,6 +33,10 @@ export interface ConciergeMiss {
 export type ConciergeResult = ConciergeAnswer | ConciergeMiss;
 
 interface KnowledgeEntry {
+  /** خطوات تفترض تمرينًا أو كاميرا: تُحذف لمن لم يجتز بوابة السلامة (القرار 142). */
+  readonly trainingStepsAr?: readonly string[];
+  /** خطوات تذكر هدفًا غذائيًا أيضًا: من طعامه غير مجتاز لا يرى الهدف أصلًا (القرار 145). */
+  readonly trainingAndFoodStepsAr?: readonly string[];
   readonly id: string;
   readonly scope?: ConciergeScope;
   readonly specialistAr: string;
@@ -43,6 +47,10 @@ interface KnowledgeEntry {
   readonly actionHref?: string;
   readonly actionLabelAr?: string;
 }
+
+/** القرار 142: الحمل وما بعد الولادة يوقفان التمرين. لا إرشاد شدة ولا تمارين بديلة في أي رد. */
+const MATERNAL_STOP_AR =
+  "عند تسجيل الحمل أو ما بعد الولادة والرضاعة تتوقف التمارين في يلا ستارت، ولا نستبدلها آليًا. استشيري طبيبتك.";
 
 const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
   {
@@ -128,11 +136,11 @@ const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     keywords: ["وزن", "وزني", "ثبات", "ثابت", "ميزان", "نزول", "ما نزل", "دهون", "نتيجة", "نتائج"],
     answerAr:
       "تذبذب الوزن بين 0.5 إلى 1.5 كجم خلال الأسبوع طبيعي تماماً بسبب احتباس السوائل والأملاح والنوم، والمقياس الحقيقي هو متوسط 14 يوماً وتناسق القوام.",
-    stepsAr: [
-      "قِس وزنك صباحاً بعد الاستيقاظ مرة إلى مرتين أسبوعياً وسجّله في صفحة «تقدمي».",
+    stepsAr: ["قِس وزنك صباحاً بعد الاستيقاظ مرة إلى مرتين أسبوعياً وسجّله في صفحة «تقدمي»."],
+    trainingStepsAr: [
       "أعد «تقييم الجسم والقوام» في اليوم 21 لمقارنة التناسق وليس الرقم على الميزان فقط.",
-      "تأكد من نوم 7 ساعات وإتمام هدف البروتين والماء لرفع معدل الحرق.",
     ],
+    trainingAndFoodStepsAr: ["تأكد من نوم 7 ساعات وإتمام هدف البروتين والماء لرفع معدل الحرق."],
     actionHref: "/online/week",
     actionLabelAr: "مراجعة منحنى تقدمي",
   },
@@ -140,17 +148,15 @@ const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     id: "pregnancy_maternal",
     scope: "training",
     specialistAr: "وكيل العناية بالأمومة واللياقة النسائية",
-    titleAr: "التدريب الآمن في وضع الحمل والنفاس والرضاعة",
+    titleAr: "الحمل وما بعد الولادة والرضاعة",
     keywords: ["حامل", "حمل", "نفاس", "رضاعة", "ولادة", "مرضع", "دورة"],
-    answerAr:
-      "عند تسجيل الحمل أو ما بعد الولادة والرضاعة تتوقف التمارين في يلا ستارت، ولا نستبدلها آليًا. استشيري طبيبتك.",
+    answerAr: MATERNAL_STOP_AR,
     stepsAr: [
-      "تأكدي من ضبط حالتك في صفحة «حسابي» (حامل / نفاس ورضاعة) لتحديث الأهداف والتنبيهات تلقائياً.",
-      "تجنبي التمارين عالية الشدة أو الاستلقاء الطويل على الظهر بعد الثلث الأول من الحمل.",
+      "حدّثي إجابة سؤال الحمل في أسئلة السلامة إن تغيّر وضعك.",
       "احرصي على موافقة طبيبتك المتابعة قبل البدء بأي برنامج رياضي جديد.",
     ],
-    actionHref: "/online/account",
-    actionLabelAr: "ضبط وضعك في حسابي",
+    actionHref: "/online/survey/finish?from=review",
+    actionLabelAr: "تحديث إجابات السلامة",
   },
   {
     id: "schedule_fasting",
@@ -210,6 +216,12 @@ function isWithheld(scope: ConciergeScope | undefined, req: ConciergeRequest): b
   return (scope === "training" && !req.trainingCleared) || (scope === "food" && !req.foodCleared);
 }
 
+function visibleSteps(entry: KnowledgeEntry, req: ConciergeRequest): readonly string[] {
+  if (!req.trainingCleared) return entry.stepsAr;
+  const foodSteps = req.foodCleared ? (entry.trainingAndFoodStepsAr ?? []) : [];
+  return [...entry.stepsAr, ...(entry.trainingStepsAr ?? []), ...foodSteps];
+}
+
 export function resolveConciergeAnswer(req: ConciergeRequest): ConciergeResult {
   const cleaned = req.question.trim();
   if (cleaned.length < MIN_QUERY_LEN) return { matched: false };
@@ -230,8 +242,8 @@ export function resolveConciergeAnswer(req: ConciergeRequest): ConciergeResult {
   if (isWithheld(bestEntry.scope, req)) return { matched: false, withheld: bestEntry.scope };
 
   const maternalNote =
-    req.femaleStage === "pregnant" && bestEntry.id !== "pregnancy_maternal"
-      ? " (ملاحظة لوضع الحمل: التزمي بالشدة الخفيفة وتوجيه طبيبتك دائماً)."
+    (req.femaleStage ?? "standard") !== "standard" && bestEntry.id !== "pregnancy_maternal"
+      ? ` ${MATERNAL_STOP_AR}`
       : "";
 
   return {
@@ -240,7 +252,7 @@ export function resolveConciergeAnswer(req: ConciergeRequest): ConciergeResult {
     specialistAr: bestEntry.specialistAr,
     titleAr: bestEntry.titleAr,
     answerAr: `${bestEntry.answerAr}${maternalNote}`,
-    stepsAr: bestEntry.stepsAr,
+    stepsAr: visibleSteps(bestEntry, req),
     actionHref: bestEntry.actionHref,
     actionLabelAr: bestEntry.actionLabelAr,
   };

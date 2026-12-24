@@ -70,10 +70,23 @@ export const programSchema = z
         }),
       )
       .max(CONTENT_LIMITS.meals),
+    /** قديم: كان يُكتب مع كل حفظ من الإدارة ولو لم يقصده أحد. يُعرض للموظف فقط ولا يصل إلى مشترك. */
     goals: z
       .object({
         waterCups: z.number().int().min(GOAL_LIMITS.minWater).max(GOAL_LIMITS.maxWater),
         proteinGrams: z.number().int().min(GOAL_LIMITS.minProtein).max(GOAL_LIMITS.maxProtein),
+      })
+      .optional(),
+    /** تجاوز صريح من الإدارة لنتيجة المعادلة (القرار 145). الحقل الغائب يعني المعادلة. */
+    targetOverride: z
+      .object({
+        waterCups: z.number().int().min(GOAL_LIMITS.minWater).max(GOAL_LIMITS.maxWater).optional(),
+        proteinGrams: z
+          .number()
+          .int()
+          .min(GOAL_LIMITS.minProtein)
+          .max(GOAL_LIMITS.maxProtein)
+          .optional(),
       })
       .optional(),
     supplements: z

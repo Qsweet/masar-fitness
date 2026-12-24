@@ -39,7 +39,7 @@ function weightChange(weights: readonly number[]) {
 function Measurements({ portal, weights }: MeasurementsProps) {
   const pulse = portal.meta.lastRppgScan;
   const scan = portal.meta.bodyScanLatest ?? portal.meta.bodyScanBaseline;
-  const weight = weights.at(-1) ?? portal.meta.initialWeightKg;
+  const weight = weights.at(-1);
   if (weight === undefined && !scan && !pulse) return <FirstMeasurement />;
   const change = weightChange(weights);
   return (

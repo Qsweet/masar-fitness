@@ -1,12 +1,12 @@
 "use server";
 
 import { changeDigitalOffer, staffActor } from "@masar/db";
-import { hasPermission } from "@masar/domain";
+import { hasPermission, nutritionTargetSpan, type NumericRange } from "@masar/domain";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ADMIN_ROUTES } from "@/config/admin";
-import { programSchema } from "@/features/online/model";
+import { programSchema, type Program } from "@/features/online/model";
 import { getDb } from "@/server/db";
 import { readAnswers, readExtendedProfile } from "@/server/online/portal";
 import { protect, sealText, supportCasePurpose } from "@/server/online/vault";
@@ -14,10 +14,6 @@ import { requireStaff } from "../guard";
 
 const ACCESS_MIN_DAYS = 7;
 const ACCESS_MAX_DAYS = 365;
-const WATER_MIN = 4;
-const WATER_MAX = 24;
-const PROTEIN_MIN = 40;
-const PROTEIN_MAX = 350;
 const REPLY_MAX_LEN = 1500;
 const SCAN_NOTE_MAX_LEN = 600;
 const COACH_NAME_MAX_LEN = 80;
@@ -35,11 +31,22 @@ const replySchema = z.object({
   status: z.enum(["answered", "closed"]),
 });
 
+/** حقل فارغ يعني «لا تجاوز»، لا صفرًا. */
+function overrideField({ min, max }: NumericRange) {
+  return z
+    .string()
+    .transform((value) => (value.trim() === "" ? undefined : Number(value)))
+    .pipe(z.number().int().min(min).max(max).optional());
+}
+
+/** التجاوز لا يخرج عن أقل وأعلى ما تعطيه المعادلة، حتى يقرر أخصائي (القرار 145). */
+const OVERRIDE_RANGE = nutritionTargetSpan();
+
 const offerUpdateSchema = z.object({
   versionId: z.uuid(),
   accessDays: z.coerce.number().int().min(ACCESS_MIN_DAYS).max(ACCESS_MAX_DAYS),
-  waterCups: z.coerce.number().int().min(WATER_MIN).max(WATER_MAX),
-  proteinGrams: z.coerce.number().int().min(PROTEIN_MIN).max(PROTEIN_MAX),
+  waterCups: overrideField(OVERRIDE_RANGE.waterCups),
+  proteinGrams: overrideField(OVERRIDE_RANGE.proteinGrams),
   contentJson: z.string().min(2).max(CONTENT_JSON_MAX_BYTES),
 });
 
@@ -98,7 +105,10 @@ export async function replySupportCaseAction(formData: FormData): Promise<void> 
   redirect(`${ADMIN_ROUTES.onlineCases}?saved=1`);
 }
 
-function parseProgramPayload(raw: string, waterCups: number, proteinGrams: number) {
+type TargetOverride = NonNullable<Program["targetOverride"]>;
+
+/** التجاوز من حقلي النموذج وحدهما. `goals` القديمة لا تُكتب من جديد. */
+function parseProgramPayload(raw: string, targetOverride: TargetOverride): Program {
   let json: unknown;
   try {
     json = JSON.parse(raw);
@@ -109,7 +119,28 @@ function parseProgramPayload(raw: string, waterCups: number, proteinGrams: numbe
   if (!programParsed.success) {
     redirect(`${ADMIN_ROUTES.onlinePrograms}?error=invalid_program`);
   }
-  return { ...programParsed.data, goals: { waterCups, proteinGrams } };
+  const hasOverride = Object.values(targetOverride).some((value) => value !== undefined);
+  return {
+    ...programParsed.data,
+    goals: undefined,
+    targetOverride: hasOverride ? targetOverride : undefined,
+  };
+}
+
+function overrideAudit(before: unknown, after: TargetOverride) {
+  const stored = programSchema.safeParse(before);
+  const previous = stored.success ? stored.data.targetOverride : undefined;
+  const legacy = stored.success ? stored.data.goals : undefined;
+  return {
+    waterOverrideBefore: previous?.waterCups ?? null,
+    waterOverrideAfter: after.waterCups ?? null,
+    proteinOverrideBefore: previous?.proteinGrams ?? null,
+    proteinOverrideAfter: after.proteinGrams ?? null,
+    // هذا الحفظ يزيل `goals` القديمة من المحتوى، فقيمتها تبقى هنا
+    ...(legacy
+      ? { legacyWaterCups: legacy.waterCups, legacyProteinGrams: legacy.proteinGrams }
+      : {}),
+  };
 }
 
 /** رمز الخطأ في رابط العودة: أسباب معروفة فقط، وما عداها رسالة عامة. */
@@ -126,7 +157,7 @@ function offerErrorCode(reason: string | undefined): string {
 
 /**
  * تغيير مدة الوصول يفتح نسخة جديدة من المنتج (EA-049)؛ ما سواها يُحفظ في مكانه.
- * تحديث محتوى برنامج يلا ستارت (الجلسات، الوجبات، البيوميكانيك، وأهداف الماء والبروتين) مع التحقق الصارم بـ Zod 4.
+ * تحديث محتوى برنامج يلا ستارت (الجلسات، الوجبات، البيوميكانيك، والتجاوز الصريح لهدفي الماء والبروتين) مع التحقق الصارم بـ Zod 4.
  */
 export async function updateDigitalOfferContentAction(formData: FormData): Promise<void> {
   const { staff } = await requireStaff("catalog.write");
@@ -140,17 +171,14 @@ export async function updateDigitalOfferContentAction(formData: FormData): Promi
   if (!parsed.success) {
     redirect(`${ADMIN_ROUTES.onlinePrograms}?error=invalid`);
   }
-  const nextContent = parseProgramPayload(
-    parsed.data.contentJson,
-    parsed.data.waterCups,
-    parsed.data.proteinGrams,
-  );
+  const { waterCups, proteinGrams } = parsed.data;
+  const targetOverride: TargetOverride = { waterCups, proteinGrams };
   const changed = await changeDigitalOffer(getDb(), {
     versionId: parsed.data.versionId,
     clubId: staff.clubId,
     accessDays: parsed.data.accessDays,
-    content: nextContent,
-    auditData: () => nextContent.goals,
+    content: parseProgramPayload(parsed.data.contentJson, targetOverride),
+    auditData: (previous) => overrideAudit(previous, targetOverride),
     canChangePublished: hasPermission(staff.role, "catalog.publish"),
     staffId: staff.id,
     actor: staffActor(staff.id),

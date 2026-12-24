@@ -6,6 +6,7 @@ import { cx } from "@/lib/cx";
 import type { ExtendedProfileMeta } from "@/server/online/portal";
 import { updatePersonalProfile } from "@/server/online/portal-actions";
 import { ACTIVITY_OPTIONS, AGE_OPTIONS, FEMALE_STAGE_OPTIONS } from "./online-display";
+import { confirmedActivity, confirmedAge } from "./member-nutrition";
 import styles from "./account-luxury.module.css";
 
 const GENDER_OPTS: readonly {
@@ -13,8 +14,8 @@ const GENDER_OPTS: readonly {
   readonly label: string;
   readonly sub: string;
 }[] = [
-  { id: "male", label: "للرجال", sub: "هوية يلا ستارت النعناعية ومعادلات رجالية" },
-  { id: "female", label: "للنساء", sub: "هوية شامبين ومعادلات أنثوية" },
+  { id: "male", label: "للرجال", sub: "هوية يلا ستارت النعناعية" },
+  { id: "female", label: "للنساء", sub: "هوية شامبين" },
 ];
 
 function PillGroup<T extends string>({
@@ -24,7 +25,7 @@ function PillGroup<T extends string>({
   onChange,
 }: {
   readonly title: string;
-  readonly value: T;
+  readonly value: T | undefined;
   readonly options: readonly { readonly id: T; readonly label: string }[];
   readonly onChange: (next: T) => void;
 }) {
@@ -94,17 +95,17 @@ function GenderCards({
  */
 export function AccountProfileEditor({ meta }: { readonly meta: ExtendedProfileMeta }) {
   const [gender, setGender] = useState<OnlineGender>(meta.gender ?? "male");
-  const [ageBracket, setAgeBracket] = useState<AgeBracket>(meta.ageBracket ?? "18_30");
-  const [dailyActivity, setDailyActivity] = useState<DailyActivity>(
-    meta.dailyActivity ?? "moderate",
+  const [ageBracket, setAgeBracket] = useState<AgeBracket | undefined>(confirmedAge(meta));
+  const [dailyActivity, setDailyActivity] = useState<DailyActivity | undefined>(
+    confirmedActivity(meta),
   );
   const [femaleStage, setFemaleStage] = useState<FemaleStage>(meta.femaleStage ?? "standard");
 
   return (
     <form className={styles.editorForm} action={updatePersonalProfile}>
       <input type="hidden" name="gender" value={gender} />
-      <input type="hidden" name="ageBracket" value={ageBracket} />
-      <input type="hidden" name="dailyActivity" value={dailyActivity} />
+      {ageBracket && <input type="hidden" name="ageBracket" value={ageBracket} />}
+      {dailyActivity && <input type="hidden" name="dailyActivity" value={dailyActivity} />}
       <input
         type="hidden"
         name="femaleStage"

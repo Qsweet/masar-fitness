@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
+import { nutritionText } from "@/i18n/dictionaries/nutrition-ar";
 import type { EngagementSnapshot } from "@/server/online/engagement";
 import { BentoChatPanel } from "./bento-chat-panel";
 import { BentoCountdownBar } from "./bento-countdown-bar";
@@ -14,18 +15,12 @@ import { HealthGateCard } from "./health-gate-card";
 import { HeroWelcomeBanner } from "./bento-hero";
 import { MetricsSplitRow } from "./bento-metrics";
 import type { Portal } from "./member";
-import { computeJourneyProgress, type resolveAdaptiveMemberGoals } from "./online-display";
+import type { MemberNutrition } from "./member-nutrition";
+import { computeJourneyProgress } from "./online-display";
 import styles from "./bento-today-dashboard.module.css";
 
 const PERCENT_MAX = 100;
 const DAYS_PER_WEEK = 7;
-
-const GOAL_TITLES: Readonly<Record<string, string>> = {
-  fat_loss: "حرق الدهون",
-  muscle: "بناء العضلات",
-  strength: "القوة واللياقة",
-  recovery: "الاستشفاء والمرونة",
-};
 
 function SessionMedia({ image }: { readonly image: string | undefined | null }) {
   return (
@@ -189,11 +184,10 @@ interface DashboardProps {
   readonly engagement: EngagementSnapshot;
   readonly started: boolean;
   readonly completed: number;
-  readonly nutrition: ReturnType<typeof resolveAdaptiveMemberGoals>;
+  readonly nutrition: MemberNutrition;
 }
 function DashboardHeader({
   portal,
-  nutrition,
   engagement,
   completed,
   displayName,
@@ -208,8 +202,9 @@ function DashboardHeader({
     Math.min(totalWeeks, Math.ceil(journey.currentDay / DAYS_PER_WEEK)),
   );
 
-  const goalLabel = GOAL_TITLES[nutrition.goalId] ?? "اللياقة";
-  const renewHref = `/online?gender=${nutrition.gender}#subscribe`;
+  const { goal } = portal.answers;
+  const goalLabel = typeof goal === "string" ? goal : nutritionText.goalUnset;
+  const renewHref = `/online?gender=${isF ? "female" : "male"}#subscribe`;
   return (
     <>
       <BentoCountdownBar
@@ -245,7 +240,7 @@ function DashboardHeader({
 export function BentoTodayDashboard(props: DashboardProps) {
   const { portal, nutrition, engagement, completed, started } = props;
   const { clearance } = portal;
-  const isF = nutrition.gender === "female";
+  const isF = portal.meta.gender === "female";
   const displayName =
     /\S+/.exec(portal.enrollment.order.customerName)?.[0] ?? (isF ? "بطلة" : "بطل");
   const totalSessions = portal.program.sessions.length;
@@ -285,9 +280,8 @@ export function BentoTodayDashboard(props: DashboardProps) {
               completed={completed}
               totalSessions={totalSessions}
               proteinGrams={engagement.hydration.proteinGrams}
-              proteinTarget={nutrition.proteinGrams}
               waterCups={engagement.hydration.waterCups}
-              waterTarget={nutrition.waterCups}
+              nutrition={nutrition}
             />
           )}
         </div>

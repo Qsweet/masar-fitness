@@ -1,5 +1,5 @@
 import "server-only";
-import { findLiveAttemptProvider, getOrderPaymentSummary } from "@masar/db";
+import { getOrderPaymentSummary } from "@masar/db";
 import { paymentDeadline } from "@masar/domain";
 import { payMethodOf, type PayMethod } from "@/config/payments";
 import { purchaseState, type PurchaseState } from "@/features/online/purchase-state";
@@ -39,21 +39,19 @@ export async function readPurchaseView(
   const { orderId } = found;
   const check = verify && !preview && found.order.status === "pending_payment";
   if (check && allowPaymentCheck(await requestIp())) await verifyOrderPayment(orderId);
-  const [summary, provider] = await Promise.all([
-    getOrderPaymentSummary(getDb(), orderId),
-    findLiveAttemptProvider(getDb(), orderId),
-  ]);
+  const { liveAttempt, hasOpenIncident } = await getOrderPaymentSummary(getDb(), orderId);
   // الطلب بعد المحاولة: دفعة تكتمل بين القراءتين تظهر مدفوعة، لا طلبًا فائتًا بلا محاولة
   const purchase = (await readPurchase()) ?? found;
   const state = purchaseState(
     purchase,
     {
-      liveAttempt: summary.liveAttempt,
-      hasOpenIncident: summary.hasOpenIncident,
+      liveAttempt,
+      hasOpenIncident,
       salesOpen: preview || onlineSalesOpen(),
       hasTime: hasTimeToPay(purchase.order.expiresAt, preview),
     },
     new Date(),
   );
-  return { purchase, state, method: provider === null ? "moyasar" : payMethodOf(provider) };
+  const method = liveAttempt === null ? "moyasar" : payMethodOf(liveAttempt.provider);
+  return { purchase, state, method };
 }

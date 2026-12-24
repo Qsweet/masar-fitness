@@ -11,6 +11,7 @@ import {
 } from "react";
 import { MemberForm } from "./member-form";
 import { saveText } from "./save-text";
+import { REPLY_TIMEOUT_MS } from "./workout-limits";
 
 interface UnsavedSets {
   readonly count: number;
@@ -65,7 +66,12 @@ export function FinishWorkoutForm({
   }
 
   return (
-    <MemberForm action={action} className="mo-actions" guard={mayFinish}>
+    <MemberForm
+      action={action}
+      className="mo-actions"
+      guard={mayFinish}
+      retryAfterMs={REPLY_TIMEOUT_MS}
+    >
       <input type="hidden" name="key" value={activityKey} />
       <input type="hidden" name="mode" value="finish" />
       <button className="mo-primary">{label}</button>

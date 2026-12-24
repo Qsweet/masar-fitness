@@ -282,7 +282,7 @@ describe("getOrderPaymentSummary", () => {
     });
     const { attempt } = unwrap(await start(orderId));
     expect(await getOrderPaymentSummary(db, orderId)).toMatchObject({
-      liveAttempt: { status: "created", deadlineAt: attempt.deadlineAt },
+      liveAttempt: { provider: TEST_PROVIDER, status: "created", deadlineAt: attempt.deadlineAt },
       lastAttemptFailed: false,
     });
     unwrap(

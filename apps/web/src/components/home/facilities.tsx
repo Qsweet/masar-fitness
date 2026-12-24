@@ -35,7 +35,7 @@ const ITEMS: readonly { photo: PhotoKey; meta: IconName; id: string }[] = [
   { photo: "sauna", meta: "flame", id: FACILITY_ANCHORS.recovery },
 ];
 
-/** المرافق في خمس بطاقات صور كاملة بشبكة غير متساوية: الأولى كبيرة، وكل بطاقة بشارة «ضمن الاشتراك». */
+/** المرافق في خمس بطاقات صور كاملة بشبكة غير متساوية: الأولى كبيرة. السطر التعريفي يقول مرة واحدة إنها كلها ضمن الاشتراك. */
 export function Facilities({
   dictionary,
   list,

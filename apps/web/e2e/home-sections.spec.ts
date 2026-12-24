@@ -51,7 +51,7 @@ test.describe("الواجهة", () => {
     await page.goto("/");
     const hero = page.locator("#top");
     // لا فيديو يعمل تلقائيًا خلف العنوان: الفيديو في الحوار وحده، بطلب الزائر
-    await expect(hero.locator(":scope > video")).toHaveCount(0);
+    await expect(hero.locator("video:not([controls])")).toHaveCount(0);
     await expect(hero.getByRole("button", { name: "أوقف الفيديو" })).toHaveCount(0);
     await hero.getByRole("button", { name: /شاهد الفيديو/ }).click();
     const dialog = page.getByRole("dialog");

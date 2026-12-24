@@ -23,7 +23,8 @@ test.describe("التذييل", () => {
     const footer = page.getByRole("contentinfo");
     await expect(footer.getByRole("heading", { name: "Club hours" })).toBeVisible();
     await expect(footer.getByRole("heading", { name: "Pool hours" })).toBeVisible();
-    await expect(footer.getByRole("listitem").filter({ hasText: "mada" }).first()).toBeVisible();
+    const payments = footer.getByRole("list", { name: "Payment methods" });
+    await expect(payments.getByRole("listitem").filter({ hasText: "mada" })).toBeVisible();
     await expect(footer).toContainText("4870 Western Ring Road, 8177, Ar Rihab, Buraidah 52581");
   });
 });

@@ -115,7 +115,11 @@ async function readCodes(formData: FormData): Promise<readonly string[] | "too_l
   }
   const fileText = file instanceof File && file.size > 0 ? await file.text() : "";
   const pasted = formData.get("codesText");
-  const text = typeof pasted === "string" && pasted.length <= MAX_CODES_TEXT_LENGTH ? pasted : "";
+  const text = typeof pasted === "string" ? pasted : "";
+  // النص الملصق الأطول من الحد يُرفض بسببه، لا يُسقَط بصمت فتُستورد رموز الملف وحدها
+  if (text.length > MAX_CODES_TEXT_LENGTH) {
+    return "too_large";
+  }
   return parsePartnerCodesCsv(`${fileText}\n${text}`);
 }
 

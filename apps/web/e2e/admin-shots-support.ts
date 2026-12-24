@@ -27,17 +27,23 @@ export function watchProblems(page: Page): string[] {
 
 /**
  * تغيير المقاس ينقل الشريط الجانبي بين الدرج والعمود الثابت بحركة؛ اللقطة قبل نهايتها تلتقطه غائبًا.
- * تُنتظر الحركات المنتهية وحدها (المتكررة بلا نهاية لا تنتهي).
+ * تُنتظر الحركات المنتهية وحدها: المتكررة بلا نهاية، والمربوطة بالتمرير، والمتوقفة لا تنتهي فلا تُنتظر.
  */
 export async function settleAnimations(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
+  await page.evaluate(async () => {
+    const running = () =>
+      document.getAnimations().filter(
+        (animation) =>
+          animation.effect?.getTiming().iterations !== Infinity &&
+          // ما يسير مع الزمن وحده: الحركة المربوطة بالتمرير (ترويسة الموقع العام) والمتوقفة لا تنتهيان
+          animation.timeline === document.timeline &&
+          animation.playState === "running",
+      );
+    // حركة تنتهي فتبدأ أخرى (ظهور متتابع): يُعاد النظر حتى لا يبقى ما يتحرك
+    for (let batch = running(); batch.length > 0; batch = running()) {
+      await Promise.all(batch.map((animation) => animation.finished.catch(() => undefined)));
+    }
+  });
 }
 
 /**
@@ -49,12 +55,16 @@ export async function settleScroll(page: Page): Promise<void> {
     () =>
       new Promise<void>((resolve) => {
         const STILL_FRAMES = 6;
+        // حد أعلى (نحو 5 ثوانٍ): صفحة لا يستقر تمريرها لا تعلّق الاختبار حتى مهلته بلا سبب ظاهر
+        const MAX_FRAMES = 300;
         let last = window.scrollY;
         let still = 0;
+        let frames = 0;
         const tick = () => {
           still = window.scrollY === last ? still + 1 : 0;
           last = window.scrollY;
-          if (still >= STILL_FRAMES) {
+          frames += 1;
+          if (still >= STILL_FRAMES || frames >= MAX_FRAMES) {
             resolve();
           } else {
             requestAnimationFrame(tick);

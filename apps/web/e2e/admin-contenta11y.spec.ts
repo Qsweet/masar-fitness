@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoAxeViolations } from "./admin-axe";
 import type { Db } from "@masar/db";
 import { expect, test, type Page } from "@playwright/test";
 import { CONTENT, publishDraft, releaseUrl, saveText, textField } from "./admin-content-support";
@@ -6,7 +6,6 @@ import { newClub, newStaff, setTheme, signIn } from "./admin-support";
 import { testDb } from "./payments-support";
 
 /** فحص WCAG 2.2 AA الآلي (axe) لصفحات المحتوى في المظهرين، ولشريط المعاينة على الصفحة العامة. */
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const THEMES = ["dark", "light"] as const;
 /** بداية نص خطأ الحقل الفارغ من القاموس. */
 const TEXT_EMPTY = "النص فارغ.";
@@ -21,13 +20,7 @@ test.afterAll(async () => {
 });
 
 async function expectAccessible(page: Page, name: string): Promise<void> {
-  await expect(page).toHaveTitle(/\S/);
-  const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-  const summary = results.violations.map(
-    (violation) =>
-      `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
-  );
-  expect(summary, name).toEqual([]);
+  await expectNoAxeViolations(page, name);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

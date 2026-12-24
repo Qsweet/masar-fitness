@@ -26,7 +26,7 @@ interface StatProps {
   /** وحدة بوزن أخف بعد الرقم («ر.س»، «‎/100‎»). */
   readonly unit?: string | undefined;
   /** سطر سياق تحت الرقم: لا رقم بلا مقارنة أو مصدر (ADMIN_REDESIGN §2). */
-  readonly hint?: string | undefined;
+  readonly hint?: ReactNode;
   /** يجعل البلاطة كلها رابطًا إلى القائمة التي يلخّصها الرقم. */
   readonly href?: string | undefined;
 }

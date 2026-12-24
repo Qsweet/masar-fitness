@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import type { AdminDictionary } from "@/i18n/admin";
 import { formatDay } from "@/i18n/admin/format";
-import { fill } from "@/i18n/fill";
+import { fill, fillNodes } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
 import { saveCoachScanReviewAction } from "@/server/admin/actions/online-support";
 import type { AdminMemberScanRow } from "@/server/admin/online/queries";
@@ -18,13 +19,14 @@ const NOTE_ROWS = 4;
 const EMPTY = "—";
 
 /** الفرق بين أحدث قراءة والأولى بإشارته، أو undefined حين تنقص إحداهما. */
-function deltaHint(item: AdminMemberScanRow, text: Text): string | undefined {
+function deltaHint(item: AdminMemberScanRow, text: Text): ReactNode {
   if (item.bodyScanBaseline === undefined || item.bodyScanLatest === undefined) {
     return undefined;
   }
   const diff = item.bodyScanLatest.overallScore - item.bodyScanBaseline.overallScore;
   const points = `${diff > 0 ? "+" : ""}${formatNumber(diff)}`;
-  return fill(text.delta, { points });
+  // الرقم بإشارته معزول الاتجاه: الإشارة قبل رقم وحيد في نص عربي تنقلب إلى ما بعده
+  return fillNodes(text.delta, { points: <Ltr key="points">{points}</Ltr> });
 }
 
 function ScanStats({ item, text }: { readonly item: AdminMemberScanRow; readonly text: Text }) {

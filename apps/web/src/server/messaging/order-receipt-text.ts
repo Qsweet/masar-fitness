@@ -4,8 +4,7 @@ import { receiptEn } from "@/i18n/dictionaries/receipt-en";
 import { fill } from "@/i18n/fill";
 import { getEnv } from "@/server/env";
 import { standaloneYallaOrigin } from "@/server/online/public-origin";
-
-const HALALA_PER_SAR = 100;
+import { sarAmountText } from "./amount-text";
 
 export interface ReceiptOrder {
   readonly reference: string;
@@ -29,11 +28,10 @@ export function receiptMessageText(order: ReceiptOrder): string {
   const link = isDigital
     ? `${standaloneYallaOrigin() ?? siteUrl}/online/sign-in`
     : `${siteUrl}/${isArabic ? "ar" : "en"}/checkout/orders/${order.publicToken}`;
-  const amount = (order.totalMinor / HALALA_PER_SAR).toFixed(2).replace(/\.00$/, "");
   return fill(isDigital ? copy.yallaStart : copy.club, {
     name: order.customerName,
     reference: order.reference,
-    total: fill(copy.total, { amount }),
+    total: fill(copy.total, { amount: sarAmountText(order.totalMinor) }),
     link,
   });
 }

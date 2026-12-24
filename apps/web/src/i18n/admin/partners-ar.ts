@@ -159,10 +159,11 @@ export const partnersErrorsAr = {
   "partners.slug_taken": "هذا الاسم في الرابط مستعمل لشريك آخر.",
   "partners.invalid_commission": "نسبة العمولة من 0 إلى 100، وبخانتين عشريتين على الأكثر.",
   "partners.invalid_website": "عنوان الموقع يبدأ بـ‎https://‎",
+  "partners.invalid_pin": "رمز دخول البوابة 32 حرفًا على الأكثر.",
   "partners.invalid_offer": "أكمل الشريك وعنوان العرض ونص الشارة.",
   "partners.partner_not_found": "الشريك غير موجود.",
   "partners.offer_not_found": "العرض غير موجود.",
-  "partners.file_too_large": "الملف أكبر من 512 كيلوبايت.",
+  "partners.file_too_large": "الملف أكبر من 512 كيلوبايت، أو النص الملصق أطول من 200 ألف حرف.",
   "partners.codes_out_of_range": "أدخل رمزًا واحدًا على الأقل، ولا تتجاوز 5,000 في المرة الواحدة.",
 } as const;
 

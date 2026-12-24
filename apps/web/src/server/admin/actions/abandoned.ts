@@ -2,12 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/config/admin";
+import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
 import { getDb } from "@/server/db";
-import { getEnv } from "@/server/env";
+import { recoveryMessageText } from "@/server/messaging/recovery-text";
 import { sendCustomerMessage } from "@/server/messaging/transport";
-
-const HALALA_PER_SAR = 100;
 
 /** نتيجة المتابعة بسبب ثابت؛ نصه من القاموس (`sales.abandoned.outcomes`). */
 export type AbandonedOutcome = "reminded" | "whatsapp_opened" | "not_found" | "gateway_unavailable";
@@ -23,29 +22,15 @@ export interface AbandonedWhatsAppResult {
   readonly outcome: AbandonedOutcome;
 }
 
-function buildRecoveryMessage(input: {
-  readonly customerName: string;
-  readonly reference: string;
-  readonly totalMinor: number;
-  readonly publicToken: string;
-  readonly locale: string;
-}): string {
-  // مصدر واحد لعنوان الموقع: SITE_URL المتحقَّق منه عند الإقلاع. لا عنوان احتياطي مكتوب في الكود.
-  const base = getEnv().SITE_URL.replace(/\/$/, "");
-  const isArabic = input.locale === "ar";
-  const sar = (input.totalMinor / HALALA_PER_SAR).toFixed(2).replace(/\.00$/, "");
-  const resumeUrl = `${base}/${isArabic ? "ar" : "en"}/checkout/orders/${input.publicToken}`;
-  if (isArabic) {
-    return `أهلًا ${input.customerName}، لاحظنا أن طلبك في مسار الأبطال (${input.reference}) بقيمة ${sar} ر.س لم يكتمل بعد.\nيمكنك إتمام الاشتراك مباشرة من هنا قبل انتهاء المهلة:\n${resumeUrl}`;
-  }
-  return `Hi ${input.customerName}, your Masar Al-Abtal order (${input.reference}) for ${sar} SAR is still awaiting payment.\nComplete your membership here:\n${resumeUrl}`;
-}
-
 /** يرسل تذكير استرداد آلي عبر بوابة الرسائل المهيّأة ويسجّل العملية في `audit_logs`. */
 export async function sendAbandonedReminderAction(
   orderId: string,
 ): Promise<AbandonedReminderResult> {
   const { staff } = await requireStaff("orders.read");
+  // وسيط الإجراء يصل من العميل كما هو: ما ليس معرّفًا لا يبلغ الاستعلام
+  if (!isUuid(orderId)) {
+    return { ok: false, outcome: "not_found" };
+  }
   const db = getDb();
   const order = await db.order.findFirst({
     where: { id: orderId, clubId: staff.clubId, status: { in: ["pending_payment", "expired"] } },
@@ -65,7 +50,7 @@ export async function sendAbandonedReminderAction(
   }
   const delivery = await sendCustomerMessage({
     phoneE164: order.customerPhoneE164,
-    text: buildRecoveryMessage(order),
+    text: recoveryMessageText(order),
     kind: "abandoned_recovery",
   });
   if (!delivery.delivered) {
@@ -93,7 +78,11 @@ export async function sendAbandonedReminderAction(
 export async function revealAbandonedWhatsAppAction(
   orderId: string,
 ): Promise<AbandonedWhatsAppResult> {
-  const { staff } = await requireStaff("orders.read");
+  // الرقم كامل في رابط واتساب: الصلاحية نفسها التي يطلبها كشف الجوال في صفحة العميل
+  const { staff } = await requireStaff("customers.reveal_phone");
+  if (!isUuid(orderId)) {
+    return { ok: false, whatsappUrl: null, outcome: "not_found" };
+  }
   const db = getDb();
   const order = await db.order.findFirst({
     where: { id: orderId, clubId: staff.clubId, status: { in: ["pending_payment", "expired"] } },
@@ -112,7 +101,7 @@ export async function revealAbandonedWhatsAppAction(
     return { ok: false, whatsappUrl: null, outcome: "not_found" };
   }
   const digits = order.customerPhoneE164.replace(/[^\d]/g, "");
-  const text = encodeURIComponent(buildRecoveryMessage(order));
+  const text = encodeURIComponent(recoveryMessageText(order));
   await db.auditLog.create({
     data: {
       clubId: order.clubId,

@@ -1,3 +1,4 @@
+import { MAX_PIN_LENGTH } from "@/server/admin/partners/input";
 import { PARTNER_CATEGORIES } from "@masar/domain";
 import type { AdminDictionary } from "@/i18n/admin";
 import { FieldRow, SelectField, TextField } from "../ui/fields";
@@ -7,7 +8,6 @@ type Text = AdminDictionary["partners"];
 
 const MAX_TEXT_LENGTH = 200;
 const MAX_SLUG_LENGTH = 60;
-const MAX_PIN_LENGTH = 32;
 
 /** ما يظهر من الشريك لعضو النادي في المتجر: الاسم والتصنيف والمدينة والموقع. */
 export function PartnerIdentityFields({ partners }: { readonly partners: Text }) {

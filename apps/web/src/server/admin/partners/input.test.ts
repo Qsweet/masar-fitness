@@ -69,6 +69,12 @@ describe("parsePartnerForm", () => {
     expect(reason({ websiteUrl: "http://example.com" })).toBe("partners.invalid_website");
     expect(reason({ websiteUrl: "javascript:alert(1)" })).toBe("partners.invalid_website");
     expect(reason({ websiteUrl: "https://example.com", commissionPercent: "7.5" })).toBeNull();
+    expect(reason({ websiteUrl: `https://example.com/${"a".repeat(200)}` })).toBe(
+      "partners.invalid_website",
+    );
+    // رمز أطول من حد حقله يُرفض، لا يُسقَط فيُنشأ الشريك بلا رمز
+    expect(reason({ portalPin: "9".repeat(33) })).toBe("partners.invalid_pin");
+    expect(reason({ portalPin: "9".repeat(32) })).toBeNull();
   });
 });
 

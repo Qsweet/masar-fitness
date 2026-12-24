@@ -14,6 +14,8 @@ import {
  */
 const MIN_LABEL_LENGTH = 2;
 const MAX_TEXT_LENGTH = 200;
+/** حد حقل رمز البوابة في النموذج نفسه (`partner-fields.tsx`). */
+export const MAX_PIN_LENGTH = 32;
 const BPS_PER_PERCENT = 100;
 const MAX_PERCENT = 100;
 const FRACTION_DIGITS = 2;
@@ -25,6 +27,7 @@ export type PartnerInputError =
   | "partners.invalid_partner"
   | "partners.invalid_commission"
   | "partners.invalid_website"
+  | "partners.invalid_pin"
   | "partners.invalid_offer";
 
 type Parsed<T> = Result<T, PartnerInputError>;
@@ -35,6 +38,11 @@ const fail = (error: PartnerInputError): Parsed<never> => ({ ok: false, error })
 function field(formData: FormData, key: string): string {
   const value = formData.get(key);
   return typeof value === "string" && value.length <= MAX_TEXT_LENGTH ? value.trim() : "";
+}
+
+function isTooLong(formData: FormData, key: string): boolean {
+  const value = formData.get(key);
+  return typeof value === "string" && value.length > MAX_TEXT_LENGTH;
 }
 
 function isOneOf<T extends string>(list: readonly T[], value: string): value is T {
@@ -76,6 +84,27 @@ function httpsUrl(raw: string): string | null | undefined {
   }
 }
 
+/**
+ * الموقع الاختياري: https صالح، أو null للفارغ، أو undefined للمرفوض. الأطول من الحد مرفوض كغيره:
+ * `field` يعيده فارغًا، فيُحفظ الشريك بلا موقع دون تنبيه.
+ */
+function websiteField(formData: FormData): string | null | undefined {
+  return isTooLong(formData, "websiteUrl") ? undefined : httpsUrl(field(formData, "websiteUrl"));
+}
+
+/**
+ * رمز البوابة الاختياري: الرمز، أو null للفارغ، أو undefined لما يتجاوز حد حقله. الأطول لا يأتي من
+ * النموذج، فيُرفض صراحة ولا يُسقَط بصمت فيُنشأ الشريك بلا رمز.
+ */
+function pinField(formData: FormData): string | null | undefined {
+  const raw = formData.get("portalPin");
+  const pin = typeof raw === "string" ? raw.trim() : "";
+  if (pin.length > MAX_PIN_LENGTH) {
+    return undefined;
+  }
+  return pin === "" ? null : pin;
+}
+
 export type PartnerFields = Omit<CreateAdminPartnerInput, "clubId" | "actorStaffId">;
 
 export function parsePartnerForm(formData: FormData): Parsed<PartnerFields> {
@@ -91,11 +120,14 @@ export function parsePartnerForm(formData: FormData): Parsed<PartnerFields> {
   if (commissionBps === null) {
     return fail("partners.invalid_commission");
   }
-  const websiteUrl = httpsUrl(field(formData, "websiteUrl"));
+  const websiteUrl = websiteField(formData);
   if (websiteUrl === undefined) {
     return fail("partners.invalid_website");
   }
-  const portalPin = field(formData, "portalPin");
+  const portalPin = pinField(formData);
+  if (portalPin === undefined) {
+    return fail("partners.invalid_pin");
+  }
   return ok({
     slug,
     nameAr,
@@ -106,7 +138,7 @@ export function parsePartnerForm(formData: FormData): Parsed<PartnerFields> {
     cityEn: cityAr,
     websiteUrl,
     commissionBps,
-    portalPin: portalPin === "" ? null : portalPin,
+    portalPin,
   });
 }
 

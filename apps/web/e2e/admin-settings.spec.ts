@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoAxeViolations } from "./admin-axe";
 import type { Db } from "@masar/db";
 import { expect, test, type Page } from "@playwright/test";
 import { newClub, newStaff, setTheme, signIn, TEXT } from "./admin-support";
@@ -17,7 +17,6 @@ import {
  * «إعدادات الموقع» في اللوحة (ADMIN_A3_CONTENT §5، §9) على نادي اختبار: النموذج المرسوم من شكل الإعداد،
  * والقوائم (إضافة وحذف وترتيب)، ورفض الحقول بخطئها، والصلاحيات، والفرق في صفحة النشر، وفحص الوصول.
  */
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const ERRORS = TEXT.errors;
 let db: Db;
 
@@ -30,12 +29,7 @@ test.afterAll(async () => {
 });
 
 async function expectAccessible(page: Page, name: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-  const summary = results.violations.map(
-    (violation) =>
-      `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
-  );
-  expect(summary, name).toEqual([]);
+  await expectNoAxeViolations(page, name);
   await expectNoOverflow(page, name);
 }
 

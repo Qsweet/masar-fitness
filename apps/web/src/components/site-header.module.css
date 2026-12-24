@@ -46,7 +46,7 @@
   min-width: 0;
   max-width: 9.25rem;
   min-height: var(--target);
-  margin-inline-end: auto;
+  margin-inline-end: var(--brand-gap, auto);
   text-decoration: none;
   border-radius: var(--radius-sm);
 }
@@ -57,7 +57,9 @@
 }
 
 .nav {
-  display: none;
+  display: var(--nav-display, none);
+  gap: 0.15rem;
+  margin-inline: auto;
 }
 
 .link {
@@ -261,7 +263,7 @@
 
 .menu {
   position: relative;
-  display: flex;
+  display: var(--menu-display, flex);
 }
 
 .menu summary {
@@ -376,155 +378,76 @@
  * التنقل الكامل يظهر حين يسعه السطر فعلًا، وقبله قائمة الهاتف. عرض الروابط يختلف باللغة وبما هو مفتوح
  * على الخادم (يلا ستارت، السلة)، فلكل حالة عتبتها المقيسة من عرض محتوى الترويسة في البناء الإنتاجي:
  * العتبة أول عرض لا يخرج فيه شيء عن الشاشة بهامش 16px. إضافة رابط إلى التنقل تستلزم إعادة القياس.
+ * العتبة تضبط ثلاث خصائص على الترويسة، والقواعد أعلاه تقرؤها: فلا يظهر التنقل والقائمة معًا ولا يغيبان معًا.
  */
 @media (width >= 75rem) {
   /* العربية */
   .header:not(:lang(en)):not([data-online], [data-cart]) {
-    & .nav {
-      display: flex;
-      gap: 0.15rem;
-      margin-inline: auto;
-    }
-
-    & .menu {
-      display: none;
-    }
-
-    & .brand {
-      margin-inline-end: 0;
-    }
+    --nav-display: flex;
+    --menu-display: none;
+    --brand-gap: 0;
   }
 }
 
 @media (width >= 78rem) {
   /* العربية مع السلة */
   .header:not(:lang(en))[data-cart]:not([data-online]) {
-    & .nav {
-      display: flex;
-      gap: 0.15rem;
-      margin-inline: auto;
-    }
-
-    & .menu {
-      display: none;
-    }
-
-    & .brand {
-      margin-inline-end: 0;
-    }
+    --nav-display: flex;
+    --menu-display: none;
+    --brand-gap: 0;
   }
 }
 
 @media (width >= 88rem) {
   /* العربية مع يلا ستارت */
   .header:not(:lang(en))[data-online]:not([data-cart]) {
-    & .nav {
-      display: flex;
-      gap: 0.15rem;
-      margin-inline: auto;
-    }
-
-    & .menu {
-      display: none;
-    }
-
-    & .brand {
-      margin-inline-end: 0;
-    }
+    --nav-display: flex;
+    --menu-display: none;
+    --brand-gap: 0;
   }
 }
 
 @media (width >= 94rem) {
   /* العربية مع يلا ستارت والسلة */
   .header:not(:lang(en))[data-online][data-cart] {
-    & .nav {
-      display: flex;
-      gap: 0.15rem;
-      margin-inline: auto;
-    }
-
-    & .menu {
-      display: none;
-    }
-
-    & .brand {
-      margin-inline-end: 0;
-    }
+    --nav-display: flex;
+    --menu-display: none;
+    --brand-gap: 0;
   }
 }
 
 @media (width >= 86rem) {
   /* الإنجليزية */
   .header:lang(en):not([data-online], [data-cart]) {
-    & .nav {
-      display: flex;
-      gap: 0.15rem;
-      margin-inline: auto;
-    }
-
-    & .menu {
-      display: none;
-    }
-
-    & .brand {
-      margin-inline-end: 0;
-    }
+    --nav-display: flex;
+    --menu-display: none;
+    --brand-gap: 0;
   }
 }
 
 @media (width >= 92rem) {
   /* الإنجليزية مع السلة */
   .header:lang(en)[data-cart]:not([data-online]) {
-    & .nav {
-      display: flex;
-      gap: 0.15rem;
-      margin-inline: auto;
-    }
-
-    & .menu {
-      display: none;
-    }
-
-    & .brand {
-      margin-inline-end: 0;
-    }
+    --nav-display: flex;
+    --menu-display: none;
+    --brand-gap: 0;
   }
 }
 
 @media (width >= 106rem) {
   /* الإنجليزية مع يلا ستارت */
   .header:lang(en)[data-online]:not([data-cart]) {
-    & .nav {
-      display: flex;
-      gap: 0.15rem;
-      margin-inline: auto;
-    }
-
-    & .menu {
-      display: none;
-    }
-
-    & .brand {
-      margin-inline-end: 0;
-    }
+    --nav-display: flex;
+    --menu-display: none;
+    --brand-gap: 0;
   }
 }
 
 @media (width >= 112rem) {
   /* الإنجليزية مع يلا ستارت والسلة */
   .header:lang(en)[data-online][data-cart] {
-    & .nav {
-      display: flex;
-      gap: 0.15rem;
-      margin-inline: auto;
-    }
-
-    & .menu {
-      display: none;
-    }
-
-    & .brand {
-      margin-inline-end: 0;
-    }
+    --nav-display: flex;
+    --menu-display: none;
+    --brand-gap: 0;
   }
 }

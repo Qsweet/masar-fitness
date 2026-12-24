@@ -398,3 +398,11 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 
 - `plan-picker-support.ts`: `choose` يُبعد المؤشر بعد النقرة. `admin-shots-support.ts`: `settleScroll` قبل axe في `admin-integrations`.
 - من يكتب اختبار axe بعد إرسال نموذج: استعمل `settleScroll`، فالصفحة تعود إلى أعلاها بتمرير ناعم.
+
+## الموقع العام: رابط يلا ستارت المغلقة، وعتبات الترويسة (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج). يمس الموقع العام.
+
+- `showOnline` من `onlineEnabled()` في `PageShell`: لا رابط يلا ستارت في الترويسة ولا زر أوسط في شريط التبويب حين تكون مغلقة. لقطات `public-text` حُدّثت لذلك.
+- التنقل الكامل في الترويسة يظهر بعتبة لكل لغة وحالة (`data-online`، `data-cart`). من يضيف رابطًا إلى التنقل يعيد القياس. الجدول في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+- لم يُمَس `features/online` ولا `server/online`.

@@ -1,3 +1,4 @@
+import { onlineEnabled } from "@/server/online/config";
 import { visibleSections, type SettingValues } from "@masar/domain";
 import type { ReactNode } from "react";
 import { defaultDictionary, type Dictionary } from "@/i18n/dictionaries";
@@ -134,6 +135,8 @@ export async function PageShell({
   // رابط المدونة لا يظهر ما دامت بلا مقال ظاهر بلغة الزائر (لا صفحة فارغة ولا رابط إلى 404)
   const showBlog = await hasVisibleBlog(locale);
   const cart = await cartLink(locale);
+  // يلا ستارت مغلقة على هذا الخادم: مسارها 404، فلا رابط إليها في الترويسة ولا في شريط التبويب
+  const showOnline = onlineEnabled();
   return (
     <>
       <Announcement {...content} />
@@ -142,6 +145,7 @@ export async function PageShell({
         path={path}
         joinHref={joinHref}
         showBlog={showBlog}
+        showOnline={showOnline}
         cart={cart}
         dictionary={dictionary}
       />
@@ -161,6 +165,7 @@ export async function PageShell({
           locale={locale}
           path={path}
           showBlog={showBlog}
+          showOnline={showOnline}
           whatsappHref={chat.href}
           dictionary={dictionary}
         />

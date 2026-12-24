@@ -12,6 +12,8 @@ interface TabBarProps {
   /** مسار الصفحة الحالية بلا بادئة لغة: يحدد التبويب النشط */
   readonly path: string;
   readonly showBlog: boolean;
+  /** يلا ستارت مفتوحة على هذا الخادم؛ مغلقة فلا زر أوسط يقود إلى صفحة 404 */
+  readonly showOnline: boolean;
   readonly whatsappHref: string;
   readonly dictionary: Dictionary;
 }
@@ -27,7 +29,7 @@ interface Tab {
   readonly centerOrb?: boolean;
 }
 
-function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
+function tabs({ locale, showOnline, dictionary }: Omit<TabBarProps, "path">): Tab[] {
   const { tabs: labels } = dictionary;
   const home = localizedPath(locale);
   return [
@@ -39,14 +41,18 @@ function tabs({ locale, dictionary }: Omit<TabBarProps, "path">): Tab[] {
       label: labels.memberships,
       section: ROUTES.memberships,
     },
-    {
-      key: "yalla-start",
-      href: ONLINE_PATH,
-      icon: "spark",
-      label: locale === "ar" ? "يلا ستارت" : "Yalla Start",
-      section: ONLINE_PATH,
-      centerOrb: true,
-    },
+    ...(showOnline
+      ? [
+          {
+            key: "yalla-start",
+            href: ONLINE_PATH,
+            icon: "spark" as const,
+            label: locale === "ar" ? "يلا ستارت" : "Yalla Start",
+            section: ONLINE_PATH,
+            centerOrb: true,
+          },
+        ]
+      : []),
     {
       key: "bookings",
       href: localizedPath(locale, "/trial"),

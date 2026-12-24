@@ -11,10 +11,8 @@ interface TabBarProps {
   readonly locale: Locale;
   /** مسار الصفحة الحالية بلا بادئة لغة: يحدد التبويب النشط */
   readonly path: string;
-  readonly showBlog: boolean;
   /** يلا ستارت مفتوحة على هذا الخادم؛ مغلقة فلا زر أوسط يقود إلى صفحة 404 */
   readonly showOnline: boolean;
-  readonly whatsappHref: string;
   readonly dictionary: Dictionary;
 }
 

@@ -1,3 +1,4 @@
+import { onlineEnabled } from "@/server/online/config";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -74,6 +75,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
             membershipsHref={localizedPath(locale, ROUTES.memberships)}
             aiHref={`${home}#masar-fit-ai`}
             whatsappHref={whatsappHref}
+            showOnline={onlineEnabled()}
           />
         </div>
       </section>

@@ -32,6 +32,8 @@ interface MemberPortalProps {
   readonly membershipsHref: string;
   readonly aiHref: string;
   readonly whatsappHref: string;
+  /** يلا ستارت مفتوحة على هذا الخادم؛ مغلقة فلا اختصار إلى صفحة 404 */
+  readonly showOnline: boolean;
 }
 
 function OrdersList({ orders }: { readonly orders: readonly MemberOrderRow[] }) {
@@ -162,6 +164,7 @@ export function MemberPortal(props: MemberPortalProps) {
         copy={copy}
         displayName={displayName}
         maskedPhone={member.maskedPhone}
+        showOnline={props.showOnline}
         onLogout={() => {
           void signOutMemberAction();
           setMember(null);

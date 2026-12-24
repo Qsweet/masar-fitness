@@ -13,6 +13,7 @@ interface PortalHeaderProps {
   readonly copy: Dictionary["memberPortal"];
   readonly displayName: string;
   readonly maskedPhone: string;
+  readonly showOnline: boolean;
   readonly onLogout: () => void;
 }
 
@@ -22,6 +23,7 @@ export function PortalHeader({
   copy,
   displayName,
   maskedPhone,
+  showOnline,
   onLogout,
 }: PortalHeaderProps) {
   const initial = displayName.trim().charAt(0) || "م";
@@ -40,15 +42,17 @@ export function PortalHeader({
         </div>
       </div>
       <div className={styles.identityActions}>
-        {/*
-          تنقل كامل عمدًا لا `<Link>`: وثيقة ‎/online‎ تُخدَّم بسياسة CSP أوسع (wasm وworker لتحليل الحركة)
-          وبـPermissions-Policy تسمح بالكاميرا (`proxy.ts` و`next.config.ts`). التنقل داخل التطبيق يُبقي
-          ترويسات وثيقة ‎/account‎ فيتعطل فحص الكاميرا. الرابط نسبي، فيبقى على المضيف نفسه.
-        */}
-        <a href={ONLINE_PATH} className={styles.ysShortcut}>
-          <span>{locale === "ar" ? "يلا ستارت" : "Yalla Start"}</span>
-          <Icon name="arrow" />
-        </a>
+        {showOnline ? (
+          /*
+            تنقل كامل عمدًا لا `<Link>`: وثيقة ‎/online‎ تُخدَّم بسياسة CSP أوسع (wasm وworker لتحليل الحركة)
+            وبـPermissions-Policy تسمح بالكاميرا (`proxy.ts` و`next.config.ts`). التنقل داخل التطبيق يُبقي
+            ترويسات وثيقة ‎/account‎ فيتعطل فحص الكاميرا. الرابط نسبي، فيبقى على المضيف نفسه.
+          */
+          <a href={ONLINE_PATH} className={styles.ysShortcut}>
+            <span>{locale === "ar" ? "يلا ستارت" : "Yalla Start"}</span>
+            <Icon name="arrow" />
+          </a>
+        ) : null}
         <button type="button" className={buttonClass("outline")} onClick={onLogout}>
           {copy.logout}
         </button>

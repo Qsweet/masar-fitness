@@ -27,7 +27,9 @@ const open = (initialChecked: readonly string[] = []) =>
 const pressed = (box: HTMLElement, item: string) =>
   button(box, item).getAttribute("aria-pressed") === "true";
 
-beforeEach(() => sync.mockReset());
+beforeEach(() => {
+  sync.mockReset();
+});
 afterEach(cleanUp);
 
 it.each([

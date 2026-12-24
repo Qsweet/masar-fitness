@@ -13,7 +13,9 @@ const open = () =>
   show(createElement(HydrationTracker, { initialWater: 2, initialProtein: 50, ...goals }));
 const ADD = "+1 كوب ماء";
 
-beforeEach(() => adjust.mockReset());
+beforeEach(() => {
+  adjust.mockReset();
+});
 afterEach(cleanUp);
 
 it.each([

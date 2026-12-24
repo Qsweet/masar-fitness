@@ -18,7 +18,9 @@ const fields = h(
 );
 const open = () => show(h(MemberForm, { action, children: fields }));
 
-beforeEach(() => action.mockReset());
+beforeEach(() => {
+  action.mockReset();
+});
 afterEach(cleanUp);
 
 it("الشبكة منقطعة: القيمة باقية مع تنبيه، والإرسال التالي يصل مرة واحدة بالقيم نفسها", async () => {

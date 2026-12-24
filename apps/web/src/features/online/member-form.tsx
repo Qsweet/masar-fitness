@@ -21,11 +21,14 @@ function submittedData(event: SubmitEvent<HTMLFormElement>): FormData {
 export function MemberForm({
   action,
   className,
+  guard,
   onBeforeSubmit,
   children,
 }: {
   readonly action: (form: FormData) => Promise<void>;
   readonly className?: string | undefined;
+  /** false يوقف الإرسال، وعلى صاحبه أن يقول السبب. */
+  readonly guard?: () => boolean;
   readonly onBeforeSubmit?: () => void;
   readonly children: ReactNode;
 }) {
@@ -34,7 +37,7 @@ export function MemberForm({
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (pending) return;
+    if (pending || guard?.() === false) return;
     const data = submittedData(event);
     onBeforeSubmit?.();
     setFailed(false);

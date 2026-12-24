@@ -12,6 +12,7 @@ import { HealthGateCard } from "./health-gate-card";
 import { MemberForm } from "./member-form";
 import type { MemberNutrition } from "./member-nutrition";
 import { PerkSpotlightModal } from "./perk-spotlight-modal";
+import { FinishWorkoutForm, UnsavedSetsProvider } from "./unsaved-sets";
 import { WorkoutPlayer } from "./workout-player";
 
 export type Portal = Awaited<ReturnType<typeof readPortal>>;
@@ -151,7 +152,7 @@ export function Workout({
     return <WorkoutPreviewStart active={active} isFirstSession={isFirstSession} />;
   }
   return (
-    <div className="mo-stack">
+    <UnsavedSetsProvider>
       <WorkoutPlayer
         title={active.title}
         activityKey={active.key}
@@ -166,12 +167,8 @@ export function Workout({
         }
       />
       <Card>
-        <MemberForm action={activityAction} className="mo-actions">
-          <input type="hidden" name="key" value={active.key} />
-          <input type="hidden" name="mode" value="finish" />
-          <button className="mo-primary">{t.finish}</button>
-        </MemberForm>
+        <FinishWorkoutForm action={activityAction} activityKey={active.key} label={t.finish} />
       </Card>
-    </div>
+    </UnsavedSetsProvider>
   );
 }

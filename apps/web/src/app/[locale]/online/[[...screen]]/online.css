@@ -328,7 +328,8 @@
 .mo .mo-primary:active {
   transform: translateY(0) scale(0.985);
 }
-.mo .mo-primary:disabled {
+.mo .mo-primary:disabled,
+.mo .mo-primary[aria-disabled="true"] {
   opacity: 0.55;
   cursor: default;
   transform: none;

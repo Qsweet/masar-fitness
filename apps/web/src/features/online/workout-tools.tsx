@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { LoggedSetSummary } from "@/server/online/twin";
 import { SaveSetArea } from "./save-set-area";
 import { useSetSaver } from "./use-set-saver";
+import { MAX_SETS } from "./workout-limits";
 import styles from "./workout-player.module.css";
 
 export { RestTimer } from "./rest-timer";
@@ -199,27 +200,42 @@ function WeightAndRepsSteppers({
   );
 }
 
-/** مسجّل جولات ميداني بيد واحدة: يدعم اختيار التمرين، إدخال الوزن المباشر، ووراثة الجولة السابقة. */
-function formatSetLabel(nextSet: number, reps: number, fromCamera: boolean): string {
-  return fromCamera
-    ? `تسجيل الجولة ${String(nextSet)} — تم استيراد ${String(reps)} تكرار من الكاميرا ✓`
-    : `تسجيل الجولة ${String(nextSet)} (يرث وزن الجولة السابقة تلقائيًا)`;
+function SetLabel({
+  nextSet,
+  reps,
+  fromCamera,
+}: {
+  readonly nextSet: number;
+  readonly reps: number;
+  readonly fromCamera: boolean;
+}) {
+  // بلا عنوان لجولة لا تُسجَّل: السبب عند زر الحفظ
+  if (nextSet > MAX_SETS) return null;
+  return (
+    <p className={styles.muscleLabel}>
+      {fromCamera
+        ? `تسجيل الجولة ${String(nextSet)} — تم استيراد ${String(reps)} تكرار من الكاميرا ✓`
+        : `تسجيل الجولة ${String(nextSet)} (يرث وزن الجولة السابقة تلقائيًا)`}
+    </p>
+  );
 }
 
+/** مسجّل جولات ميداني بيد واحدة: يدعم اختيار التمرين، إدخال الوزن المباشر، ووراثة الجولة السابقة. */
 export function SetLogger({
   activityKey,
   loggedSets,
   blockTitles = [],
   syncedReps,
-  onSetSaved,
+  onSetLogged,
 }: {
   readonly activityKey: string;
   readonly loggedSets: readonly LoggedSetSummary[];
   readonly blockTitles?: readonly string[];
   readonly syncedReps?: { readonly count: number; readonly seq: number } | undefined;
-  readonly onSetSaved?: () => void;
+  /** لحظة الضغط: الراحة وقت فعلي يبدأ بانتهاء الجولة، وحالة حفظها على سطرها. */
+  readonly onSetLogged?: () => void;
 }) {
-  const saver = useSetSaver(activityKey, loggedSets, onSetSaved);
+  const saver = useSetSaver(activityKey, loggedSets);
   const [selectedBlock, setSelectedBlock] = useState(0);
   const blockSets = saver.rows.filter((s) => s.blockIndex === selectedBlock);
   const last = blockSets[blockSets.length - 1];
@@ -236,13 +252,9 @@ export function SetLogger({
   }
 
   function handleSave(): void {
-    saver.saveSet({
-      blockIndex: selectedBlock,
-      setNumber: nextSet,
-      reps,
-      weightTenths: Math.round(weightKg * TENTHS_PER_KG),
-      rpe,
-    });
+    const weightTenths = Math.round(weightKg * TENTHS_PER_KG);
+    const set = { blockIndex: selectedBlock, setNumber: nextSet, reps, weightTenths, rpe };
+    if (saver.saveSet(set)) onSetLogged?.();
   }
 
   return (
@@ -252,7 +264,7 @@ export function SetLogger({
         selectedBlock={selectedBlock}
         onSelect={setSelectedBlock}
       />
-      <p className={styles.muscleLabel}>{formatSetLabel(nextSet, reps, appliedSyncSeq > 0)}</p>
+      <SetLabel nextSet={nextSet} reps={reps} fromCamera={appliedSyncSeq > 0} />
       <WeightAndRepsSteppers
         weightKg={weightKg}
         reps={reps}
@@ -260,7 +272,13 @@ export function SetLogger({
         onReps={setReps}
       />
       <RpeSelector rpe={rpe} onSelect={setRpe} />
-      <SaveSetArea saver={saver} nextSet={nextSet} blockSets={blockSets} onSave={handleSave} />
+      <SaveSetArea
+        saver={saver}
+        nextSet={nextSet}
+        blockSets={blockSets}
+        blockTitles={blockTitles}
+        onSave={handleSave}
+      />
     </div>
   );
 }

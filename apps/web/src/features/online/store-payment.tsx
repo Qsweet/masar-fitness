@@ -1,42 +1,17 @@
-import { findLiveAttemptProvider } from "@masar/db";
 import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
-import { payMethodOf, type PayMethod } from "@/config/payments";
+import type { PayMethod } from "@/config/payments";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { enterAfterPayment } from "@/server/online/auth-actions";
-import { readPurchase } from "@/server/online/auth";
-import { onlineSalesOpen } from "@/server/online/config";
 import { enterPreview, settlePreview, startOnlinePayment } from "@/server/online/purchase-actions";
-import { requestIp } from "@/server/checkout/throttle";
-import { getDb } from "@/server/db";
-import { allowPaymentCheck } from "@/server/payments/throttle";
-import { verifyOrderPayment } from "@/server/payments/verify";
+import { readPurchaseView, type PurchaseView } from "@/server/online/purchase-view";
 import { Card, moneyLabel, Notice } from "./frame";
 import { sanitizeProgramName } from "./online-display";
-import { purchaseState } from "./purchase-state";
+import type { InactivePurchaseState, PurchaseState } from "./purchase-state";
 import { InactiveOrder } from "./store-inactive-order";
 import { OnlineCheckoutStepper, STEP_THREE } from "./store-stepper";
-import { SupportLink } from "./support-link";
-
-type Purchase = NonNullable<Awaited<ReturnType<typeof readPurchase>>>;
-
-async function purchaseStatus(verify: boolean) {
-  const purchase = await readPurchase();
-  if (!purchase) notFound();
-  if (!verify || purchase.order.status !== "pending_payment") return purchase;
-  if (allowPaymentCheck(await requestIp())) {
-    await verifyOrderPayment(purchase.orderId);
-  }
-  return (await readPurchase()) ?? purchase;
-}
-
-/** طريقة الجلسة المفتوحة: الزر الأساسي يكملها هي، فغيرها مرفوض ما دامت حيّة. */
-async function openMethod(orderId: string): Promise<PayMethod> {
-  const provider = await findLiveAttemptProvider(getDb(), orderId);
-  return provider === null ? "moyasar" : payMethodOf(provider);
-}
 
 function ThankYouLaunchpad({
   programName,
@@ -82,18 +57,16 @@ function ThankYouLaunchpad({
   );
 }
 
-/** طلب معلّق قابل للدفع وحده يعرض أزرار الدفع. البيع المغلق يرفض البدء، فلا يُعرض زر ينتهي بصفحة 404. */
-async function PendingOrder({
-  purchase,
+/** طلب يُدفع الآن: وحده يعرض أزرار الدفع. */
+function PayableOrder({
+  view: { purchase, state, method },
   preview,
   status,
 }: {
-  readonly purchase: Purchase;
+  readonly view: PurchaseView;
   readonly preview: boolean;
   readonly status: boolean;
 }) {
-  const method = preview ? "moyasar" : await openMethod(purchase.orderId);
-  const canPay = preview || onlineSalesOpen();
   return (
     <Card title={preview && !status ? t.payment : t.pending}>
       <p>{sanitizeProgramName(purchase.item.nameAr)}</p>
@@ -103,17 +76,11 @@ async function PendingOrder({
       <div className="mo-price">
         <strong>{moneyLabel(purchase.order.totalMinor, purchase.order.currency)}</strong>
       </div>
-      {status && (
+      {/* لا يُقال «نؤكد» إلا وجلسة مفتوحة قد يكون دُفع بها */}
+      {status && state === "resume" && (
         <p className="mo-meta">جاري تأكيد عملية الدفع — يستغرق التحقق ثوانٍ معدودة فقط.</p>
       )}
-      {canPay ? (
-        <PayActions preview={preview} method={method} />
-      ) : (
-        <>
-          <p>{t.serviceOff}</p>
-          <SupportLink />
-        </>
-      )}
+      <PayActions preview={preview} method={method} />
       {!status && (
         <Link className="mo-link" href="/online/status">
           {t.check}
@@ -123,6 +90,16 @@ async function PendingOrder({
   );
 }
 
+function isInactive(state: PurchaseState): state is InactivePurchaseState {
+  return state !== "ready" && state !== "pay" && state !== "resume";
+}
+
+/** تنبيهات الدفع تدعو إلى إعادة المحاولة، فلا تُعرض إلا مع زرها؛ و«جلسة مفتوحة» ما دامت مفتوحة. */
+function payNotice(state: PurchaseState, notice: string | undefined): string | undefined {
+  if (state === "ready" || (state === "pay" && notice === "session_open")) return undefined;
+  return notice;
+}
+
 export async function Payment({
   preview,
   status,
@@ -130,14 +107,14 @@ export async function Payment({
 }: {
   preview: boolean;
   status: boolean;
-  /** تنبيهات الدفع تدعو إلى إعادة المحاولة، فلا تُعرض إلا على طلب يُدفع. */
   notice?: string | undefined;
 }) {
-  const purchase = await purchaseStatus(status && !preview);
-  const state = purchaseState(purchase, new Date());
+  const view = await readPurchaseView(status, preview);
+  if (!view) notFound();
+  const { purchase, state } = view;
   const { reference } = purchase.order;
   const programName = sanitizeProgramName(purchase.item.nameAr);
-  if (state !== "ready" && state !== "pending") {
+  if (isInactive(state)) {
     return (
       <div className="mo-narrow">
         <InactiveOrder state={state} programName={programName} reference={reference} />
@@ -146,7 +123,7 @@ export async function Payment({
   }
   return (
     <div className="mo-narrow">
-      {state === "pending" && <Notice value={notice} />}
+      <Notice value={payNotice(state, notice)} />
       <OnlineCheckoutStepper activeStep={STEP_THREE} />
       {state === "ready" ? (
         <ThankYouLaunchpad
@@ -156,7 +133,7 @@ export async function Payment({
           preview={preview}
         />
       ) : (
-        <PendingOrder purchase={purchase} preview={preview} status={status} />
+        <PayableOrder view={view} preview={preview} status={status} />
       )}
     </div>
   );

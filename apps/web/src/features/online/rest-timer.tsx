@@ -81,7 +81,7 @@ function TimerControls({
   );
 }
 
-/** مؤقّت راحة دقيق مبني على Date.now() (لا ينحرف عند قفل الجوال) ويبدأ تلقائيًا بعد حفظ كل جولة. */
+/** مؤقّت راحة دقيق مبني على Date.now() (لا ينحرف عند قفل الجوال) ويبدأ تلقائيًا مع تسجيل كل جولة. */
 export function RestTimer({
   defaultSeconds = DEFAULT_REST_SECONDS,
   autoStartSignal = 0,

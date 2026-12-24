@@ -13,9 +13,9 @@
   transform: translateY(-4px);
 }
 
+/* أدنى ارتفاع البطاقة من `image-tile` نفسه: لا يُلغى هنا، فلا يعتمد الشكل على ترتيب تحميل الملفين */
 .card > * {
   width: 100%;
-  min-height: 0;
   aspect-ratio: 4 / 3;
 }
 

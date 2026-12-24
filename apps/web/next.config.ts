@@ -40,6 +40,8 @@ const nextConfig: NextConfig = {
   // المنشور (استعلام صغير) كان Next سيبثّه بعد الجسم أحيانًا، فيختلف الرد بالتوقيت ويفوت الزواحف
   // ومعاينات الروابط التي لا تنفّذ JavaScript وليست في قائمته الافتراضية
   htmlLimitedBots: /.*/,
+  // قطع CSS بحسب ما تحمّله كل صفحة فعلًا: الموقع العام لا يحمّل أنماط اللوحة (القرار 110)
+  experimental: { cssChunking: "graph" },
   headers() {
     return Promise.resolve([
       { source: "/:path*", headers: SECURITY_HEADERS },

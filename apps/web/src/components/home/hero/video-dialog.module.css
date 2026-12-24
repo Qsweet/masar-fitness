@@ -1,0 +1,52 @@
+/* حوار المقطع: إطار داكن بحد رفيع، والمقطع بعرض الحوار */
+.dialog {
+  width: min(64rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--white);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 85%);
+  backdrop-filter: blur(6px);
+}
+
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.dialogTitle {
+  font-size: 1.0625rem;
+  font-weight: var(--weight-strong);
+}
+
+.dialogClose {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+
+.dialogVideo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  background: var(--ink);
+}
+
+.dialogNote {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}

@@ -1,13 +1,9 @@
 /* شبكة المرافق الخمس في صف أفقي واحد متوازن على سطح المكتب كما في التصميم المعتمد. */
 .grid {
+  --tile-ratio: 4 / 3;
   display: grid;
   grid-template-columns: 1fr;
   gap: 0.85rem;
-}
-
-.grid > * > * {
-  width: 100%;
-  aspect-ratio: 4 / 3;
 }
 
 @media (width >= 40rem) {
@@ -17,7 +13,9 @@
 }
 
 @media (width >= 64rem) {
+  /* خمسة أعمدة ضيقة: طولية لتسع الشارة والوصف وصف المعلومات فوق الصورة */
   .grid {
+    --tile-ratio: 3 / 4;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 1rem;
   }

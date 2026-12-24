@@ -87,11 +87,8 @@ export const landingAr = {
     label: "التنقل السريع",
     home: "الرئيسية",
     memberships: "العضويات",
-    services: "البرامج",
-    bookings: "الحجوزات",
-    blog: "المدونة",
-    whatsapp: "واتساب",
-    ai: "مسار AI",
+    yallaStart: "يلا ستارت",
+    trial: "تجربة مجانية",
     account: "حسابي",
   },
   paymentSelector: {

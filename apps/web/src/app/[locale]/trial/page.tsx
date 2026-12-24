@@ -5,6 +5,7 @@ import { PageShell } from "@/components/page-shell";
 import { FreeTrialForm } from "@/components/trial/free-trial-form";
 import styles from "@/components/trial/free-trial.module.css";
 import { Icon } from "@/components/ui/icon";
+import { TRIAL_PATH } from "@/config/routes";
 import { whatsappUrl } from "@/content/site/club-links";
 import { isLocale } from "@/i18n/locales";
 import { getSiteContent } from "@/server/content/site-content";
@@ -34,7 +35,7 @@ export default async function FreeTrialPage({ params }: Props) {
   const whatsappBase = whatsappUrl(settings["club.contact"], "");
 
   return (
-    <PageShell locale={locale} path="/trial">
+    <PageShell locale={locale} path={TRIAL_PATH}>
       <PageIntro
         title={isAr ? "احجز تذكرة تجربتك المجانية (Day Pass)" : "Claim Your Free Day Pass"}
         lead={

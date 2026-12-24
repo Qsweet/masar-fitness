@@ -16,6 +16,7 @@ import { cx } from "@/lib/cx";
 import { submitCheckout } from "@/server/checkout/actions";
 import type { CheckoutField } from "@/server/checkout/form-schema";
 import type { CheckoutFormState } from "@/server/checkout/form-state";
+import { Agreement } from "./agreement";
 import { errorText } from "./error-text";
 import { errorId, FIELD_IDS, FIELD_ORDER } from "./field-ids";
 import styles from "./fields.module.css";
@@ -258,6 +259,14 @@ export function DetailsForm(props: DetailsFormProps) {
       />
       <HiddenFields props={props} state={state} />
       <BuyerFields state={state} dictionary={dictionary} />
+      {state.agreement === null ? null : (
+        <Agreement
+          links={state.agreement}
+          checked={state.values.agreed}
+          reason={state.errors.agreement}
+          labels={props.labels}
+        />
+      )}
       <div className={styles.actions}>
         <p className={styles.total} data-testid="confirm-total">
           <span>{form.total}</span>

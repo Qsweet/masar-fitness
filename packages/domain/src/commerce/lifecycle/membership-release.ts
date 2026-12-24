@@ -1,4 +1,4 @@
-/** ما يحدث لاشتراكات العميل حين تُغلق حادثة عكس على طلب أحدها (القرار 157)، وما رآه قبل إغلاقها. */
+/** ما يحدث لاشتراكات العميل حين تُغلق حادثة عكس على طلب أحدها (القرار 158)، وما رآه قبل إغلاقها. */
 import { membershipStanding, type MembershipRecord } from "./membership-standing";
 import { addDays, comparePlainDates, type PlainDate } from "./plain-date";
 

@@ -29,6 +29,14 @@ vi.mock("./throttle", () => ({
   requestIp: () => Promise.resolve("203.0.113.7"),
 }));
 
+const legal = { live: false };
+vi.mock("../content/site-content", () => ({
+  getSiteContent: () => {
+    const page = { published: legal.live, reviewed: true, sections: [{}] };
+    return Promise.resolve({ settings: { "legal.terms": page, "legal.returns": page } });
+  },
+}));
+
 const { submitCheckout } = await import("./actions");
 const { initialCheckoutState } = await import("./form-state");
 
@@ -36,7 +44,7 @@ const KEY = "0b6c1a52-8f0e-4c55-9a43-2f8f8d7c1e11";
 const TOKEN = "a".repeat(43);
 
 function initial(): CheckoutFormState {
-  return { ...initialCheckoutState(money(280_000), "ar"), idempotencyKey: KEY };
+  return { ...initialCheckoutState(money(280_000), "ar", null), idempotencyKey: KEY };
 }
 
 function formData(overrides: Record<string, string> = {}): FormData {
@@ -67,6 +75,7 @@ afterEach(() => {
   flag.enabled = true;
   limits.ip = true;
   limits.mobile = true;
+  legal.live = false;
   placeOrder.mockReset();
   saveCart.mockClear();
   redirect.mockClear();
@@ -110,7 +119,7 @@ describe("submitCheckout", () => {
       mobile: "mobile.not_saudi_mobile",
       email: "buyer.email_invalid",
     });
-    expect(state.values).toEqual({ name: " ", mobile: "123", email: "x@" });
+    expect(state.values).toEqual({ name: " ", mobile: "123", email: "x@", agreed: false });
     expect(state.idempotencyKey).toBe(KEY);
     expect(placeOrder).not.toHaveBeenCalled();
   });
@@ -119,6 +128,34 @@ describe("submitCheckout", () => {
     const state = await submitCheckout(initial(), formData({ email: " " }));
     expect(state.errors).toEqual({ email: "buyer.email_required" });
     expect(placeOrder).not.toHaveBeenCalled();
+  });
+
+  it("الشروط منشورة وبلا موافقة ⇒ خطأ على المربع مع بقية الأخطاء وبلا طلب", async () => {
+    legal.live = true;
+    const state = await submitCheckout(initial(), formData({ email: " " }));
+    expect(state.errors).toEqual({
+      email: "buyer.email_required",
+      agreement: "checkout.agreement_required",
+    });
+    // فُتح النموذج قبل النشر (بلا مربع): الروابط تعود مع الخطأ فيظهر المربع بلا تحديث الصفحة
+    expect(state.agreement).toMatchObject({ terms: "/en/terms", returns: "/en/returns" });
+    expect(placeOrder).not.toHaveBeenCalled();
+  });
+
+  it("خطأ آخر لا يضيّع علامة الموافقة", async () => {
+    legal.live = true;
+    const state = await submitCheckout(initial(), formData({ email: "x@", agreement: "yes" }));
+    expect(state.errors).toEqual({ email: "buyer.email_invalid" });
+    expect(state.values.agreed).toBe(true);
+  });
+
+  it("الشروط منشورة ومعها الموافقة ⇒ يُنشأ الطلب", async () => {
+    legal.live = true;
+    placeOrder.mockResolvedValueOnce(ok({ publicToken: TOKEN }));
+    await expect(submitCheckout(initial(), formData({ agreement: "yes" }))).rejects.toThrow(
+      REDIRECT,
+    );
+    expect(placeOrder).toHaveBeenCalledOnce();
   });
 
   it("كوبون بصيغة خاطئة ⇒ الخطأ على حقل الكوبون بلا طلب", async () => {

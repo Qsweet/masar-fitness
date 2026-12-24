@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { newClub, newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
 
-/** البيانات الصحية في اللوحة (القرار 158): من يفتحها، وسطر واحد لكل فتح حقيقي في المتصفح. */
+/** البيانات الصحية في اللوحة (القرار 159): من يفتحها، وسطر واحد لكل فتح حقيقي في المتصفح. */
 const PAGES = [
   ["/admin/online/cases", "health_cases_viewed"],
   ["/admin/online/scans", "health_scans_viewed"],

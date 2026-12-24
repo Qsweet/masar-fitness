@@ -6,6 +6,7 @@ import {
   articleLocales,
   articlesInLocale,
   localesWithArticles,
+  programGuides,
   relatedArticles,
   visibleArticles,
 } from "./visibility";
@@ -50,6 +51,49 @@ describe("قاعدة الظهور", () => {
     expect(related).toHaveLength(3);
     expect(related.map((a) => a.slug)).not.toContain("published");
     expect(related.map((a) => a.slug)).not.toContain("e");
+  });
+
+  it("ذات الصلة: لا مقال في موضوع من أكثر من أربعة يبقى بلا رابط إليه", () => {
+    const topic = ["a", "b", "c", "d", "e", "f", "g"].map((slug) => article({ slug }));
+    const linked = topic.flatMap((one) => relatedArticles(one, topic, "ar").map((a) => a.slug));
+    for (const { slug } of topic) {
+      expect(linked.filter((target) => target === slug)).toHaveLength(3);
+    }
+  });
+});
+
+describe("أدلة صفحة البرنامج", () => {
+  const about = (slug: string, href?: string) =>
+    article({
+      slug,
+      translations: {
+        ar: translation({
+          sections: [
+            {
+              id: "s",
+              heading: "سؤال؟",
+              blocks: [
+                { type: "recommendation", kind: "swimming" },
+                ...(href === undefined
+                  ? []
+                  : [
+                      {
+                        type: "paragraph" as const,
+                        segments: [{ type: "link" as const, text: "الصفحة", href }],
+                      },
+                    ]),
+              ],
+            },
+          ],
+        }),
+      },
+    });
+
+  it("المربوط بالبرنامج وحده، وما يذكر صفحته أولًا، وبلغة الزائر", () => {
+    const visible = [published, about("one"), about("two", "/programs/adult-swimming")];
+    expect(programGuides("swimming", visible, "ar").map((a) => a.slug)).toEqual(["two", "one"]);
+    expect(programGuides("rehab", visible, "ar")).toEqual([]);
+    expect(programGuides("swimming", visible, "en")).toEqual([]);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { SettingValues } from "@masar/domain";
-import { isLegalPageLive, LEGAL_SETTING_IDS } from "@/components/pages/legal-page";
+import { LEGAL_SETTING_IDS } from "@/components/pages/legal-page";
+import { isLegalPageLive } from "@/content/site/legal-live";
 import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES, type LegalPage } from "@/config/routes";
 
 const LEGAL_PAGES: readonly LegalPage[] = ["terms", "returns"];

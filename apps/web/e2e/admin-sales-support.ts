@@ -146,5 +146,5 @@ export const SHOP_NAV = [
   TEXT.nav.onlineEnrollments,
 ];
 
-/** ما يراه دور المبيعات منهما: بلا تذاكر المدرب، فهي بيانات صحية (القرار 158). */
+/** ما يراه دور المبيعات منهما: بلا تذاكر المدرب، فهي بيانات صحية (القرار 159). */
 export const SALES_DESK_NAV = SHOP_NAV.filter((label) => label !== TEXT.nav.onlineCases);

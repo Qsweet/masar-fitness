@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { isLegalPageLive, LEGAL_SETTING_IDS, LegalPage } from "@/components/pages/legal-page";
+import { LEGAL_SETTING_IDS, LegalPage } from "@/components/pages/legal-page";
+import { isLegalPageLive } from "@/content/site/legal-live";
 import { LEGAL_ROUTES } from "@/config/routes";
 import { isLocale } from "@/i18n/locales";
 import { getSiteContent } from "@/server/content/site-content";

@@ -238,7 +238,7 @@ describe("صفحات تسوية الدفع بصلاحيتها", () => {
   });
 });
 
-/** الملف الوحيد الذي يفك البيانات الصحية للوحة (القرار 158). */
+/** الملف الوحيد الذي يفك البيانات الصحية للوحة (القرار 159). */
 const HEALTH_MODULE = "@/server/admin/online/health";
 const HEALTH_PAGES = [
   "app/admin/(panel)/online/cases/page.tsx",

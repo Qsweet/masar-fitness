@@ -31,6 +31,7 @@ export const CHECKOUT_ERROR_REASONS = [
   "cart.amount_out_of_range",
   "order.too_many_pending",
   "checkout.throttled",
+  "checkout.agreement_required",
   "policy.undecided",
   "form.invalid",
   "form.generic",

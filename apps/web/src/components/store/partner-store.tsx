@@ -141,11 +141,11 @@ function PartnerJoinBanner({
   return (
     <aside className={styles.partnerBanner}>
       <div>
-        <h3>
+        <h2>
           {isArabic
             ? "هل تمثّل مطعمًا صحيًا أو متجرًا أو عيادة في السعودية؟"
             : "Represent a healthy restaurant, clinic, or sports brand in KSA?"}
-        </h3>
+        </h2>
         <p>
           {isArabic
             ? "انضم لشبكة شركاء مسار الأبطال وتابع مبيعات وزيارات الأعضاء لحظة بلحظة من بوابة الشركاء."

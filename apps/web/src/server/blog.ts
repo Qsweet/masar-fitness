@@ -7,12 +7,14 @@ import {
   oldestClubId,
   type BlogScope,
 } from "@masar/db";
+import type { ProgramId } from "@masar/domain";
 import { cache } from "react";
 import { isSiteIndexable } from "@/config/indexability";
 import { STATIC_PATHS } from "@/config/routes";
 import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
 import { articleFromRecord, blogPerson } from "@/content/blog/from-record";
 import type { Article, BlogPerson } from "@/content/blog/types";
+import { programGuides } from "@/content/blog/visibility";
 import { partitionArticles } from "@/content/blog/validate";
 import { isLocale, type Locale } from "@/i18n/locales";
 import { getDb } from "./db";
@@ -67,6 +69,16 @@ export function getVisibleArticles(): Promise<readonly Article[]> {
 /** المنشور فقط، مهما كان الوضع: لخريطة الموقع والخلاصة وllms.txt. لا مسودة فيها أبدًا. */
 export function getPublishedArticles(): Promise<readonly Article[]> {
   return loadArticles("published");
+}
+
+/** أدلة صفحة برنامج؛ عطل قراءة المقالات يُسجَّل ويُخفي القسم ولا يُسقط صفحة البرنامج. */
+export async function getProgramGuides(program: ProgramId, locale: Locale) {
+  try {
+    return programGuides(program, await getVisibleArticles(), locale);
+  } catch (error) {
+    logger.error("blog.program_guides_failed", { error });
+    return [];
+  }
 }
 
 export async function getVisibleArticle(slug: string): Promise<Article | undefined> {

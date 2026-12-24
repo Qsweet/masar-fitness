@@ -18,11 +18,6 @@ export const LEGAL_SETTING_IDS = {
 
 type LegalSetting = SettingValues["legal.terms"];
 
-/** الصفحة تُفتح حين نشرها المالك بعد المراجعة القانونية وفيها قسم؛ وإلا 404 (الشرط نفسه في التذييل). */
-export function isLegalPageLive(setting: LegalSetting): boolean {
-  return setting.published && setting.reviewed && setting.sections.length > 0;
-}
-
 /** فقرات نص متعدد الأسطر: كل سطر فقرة، بلغته الفعلية حين سقطت الترجمة إلى العربية. */
 function Paragraphs({
   text,

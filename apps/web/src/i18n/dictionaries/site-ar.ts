@@ -51,6 +51,7 @@ export const siteAr = {
     priceOnRequest: "السعر عند التواصل. راسلنا على واتساب لمعرفة الباقات المتاحة وترتيب البداية.",
     ask: "استفسر عبر واتساب",
     otherTitle: "برامج أخرى",
+    guidesTitle: "اقرأ قبل أن تبدأ",
     locationLink: "موقع النادي والاتجاهات",
     /** {program}: اسم البرنامج، {club}: اسم النادي */
     metaTitle: "{program} في بريدة",

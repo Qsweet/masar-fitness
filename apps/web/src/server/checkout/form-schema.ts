@@ -32,12 +32,14 @@ const checkoutFormSchema = z.object({
   addons: z.array(slugSchema).max(MAX_ADDONS_PER_ORDER),
   locale: z.enum(LOCALES),
   slug: slugSchema,
+  /** مربع الموافقة: غيابه مقبول هنا، ويحكم `checkAgreement` إن كان مطلوبًا */
+  agreement: z.literal("yes").optional(),
 });
 
 export type CheckoutForm = z.infer<typeof checkoutFormSchema>;
 
 /** حقول النموذج التي يظهر الخطأ بجانبها، و`form` لما لا حقل له. */
-export type CheckoutField = "name" | "mobile" | "email" | "coupon" | "form";
+export type CheckoutField = "name" | "mobile" | "email" | "coupon" | "agreement" | "form";
 
 export type CheckoutFieldErrors = Partial<Record<CheckoutField, string>>;
 
@@ -65,6 +67,7 @@ function rawForm(formData: FormData) {
     addons: formData.getAll("addon"),
     locale: text(formData, "locale"),
     slug: text(formData, "slug"),
+    agreement: text(formData, "agreement"),
   };
 }
 
@@ -90,9 +93,18 @@ export function parseCheckoutForm(formData: FormData): CheckoutFormResult {
   return { ok: true, value: parsed.data };
 }
 
+export interface CheckoutTyped {
+  readonly name: string;
+  readonly mobile: string;
+  readonly email: string;
+  /** علامة مربع الموافقة: تعود مع الخطأ كبقية ما أدخله */
+  readonly agreed: boolean;
+}
+
 /** بيانات المشتري كما كتبها الزائر، لإعادتها في النموذج مع الخطأ. */
-export function typedValues(formData: FormData): { name: string; mobile: string; email: string } {
+export function typedValues(formData: FormData): CheckoutTyped {
   return {
+    agreed: text(formData, "agreement") === "yes",
     name: (text(formData, "name") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
     mobile: (text(formData, "mobile") ?? "").slice(0, MAX_MOBILE_INPUT_LENGTH),
     email: (text(formData, "email") ?? "").slice(0, MAX_EMAIL_INPUT_LENGTH),

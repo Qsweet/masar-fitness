@@ -15,6 +15,7 @@ import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
 import { stampOrderTracking } from "../tracking/stamp-order";
+import { checkAgreement, currentAgreement, type AgreementLinks } from "./agreement";
 import { parseCustomerEmail } from "./email";
 import { requireCheckout } from "./flag";
 import { parseCheckoutForm, typedValues, type CheckoutForm } from "./form-schema";
@@ -33,15 +34,19 @@ interface CheckoutDetails {
   readonly couponCode: CouponCode | null;
 }
 
-/** الاسم والجوال والبريد والكوبون معًا: كل أخطاء الحقول دفعة واحدة. */
-function readDetails(form: CheckoutForm): Result<CheckoutDetails, readonly DomainError[]> {
+/** الاسم والجوال والبريد والكوبون والموافقة معًا: كل أخطاء الحقول دفعة واحدة. */
+function readDetails(
+  form: CheckoutForm,
+  links: AgreementLinks | null,
+): Result<CheckoutDetails, readonly DomainError[]> {
   const buyer = parseBuyer({ name: form.name, mobile: form.mobile });
   const email = parseCustomerEmail(form.email);
   const coupon = parseCouponCode(form.coupon);
-  if (buyer.ok && email.ok && coupon.ok) {
+  const agreement = checkAgreement(form.agreement === "yes", links);
+  if (buyer.ok && email.ok && coupon.ok && agreement.ok) {
     return ok({ buyer: buyer.value, customerEmail: email.value, couponCode: coupon.value });
   }
-  const single = [email, coupon].flatMap((result) => (result.ok ? [] : [result.error]));
+  const single = [email, coupon, agreement].flatMap((result) => (result.ok ? [] : [result.error]));
   return err([...(buyer.ok ? [] : buyer.error), ...single]);
 }
 
@@ -56,7 +61,7 @@ export async function submitCheckout(
   formData: FormData,
 ): Promise<CheckoutFormState> {
   requireCheckout();
-  const state: CheckoutFormState = { ...prev, values: typedValues(formData), notice: null };
+  let state: CheckoutFormState = { ...prev, values: typedValues(formData), notice: null };
   if (!allowSubmitFromIp(await requestIp())) {
     return throttled(state);
   }
@@ -64,7 +69,9 @@ export async function submitCheckout(
   if (!form.ok) {
     return { ...state, errors: form.errors };
   }
-  const details = readDetails(form.value);
+  // المربع يصل مع خطئه إلى من فتح الصفحة قبل نشر الشروط
+  state = { ...state, agreement: await currentAgreement(form.value.locale) };
+  const details = readDetails(form.value, state.agreement);
   if (!details.ok) {
     return { ...state, errors: domainFieldErrors(details.error) };
   }

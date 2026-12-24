@@ -19,6 +19,7 @@ import { getSiteContent } from "@/server/content/site-content";
 import { type Dictionary, defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
+import { currentAgreement } from "@/server/checkout/agreement";
 import { isCheckoutPreview, requireCheckout } from "@/server/checkout/flag";
 import { isSlug, parseCheckoutOptions, type CheckoutOptions } from "@/server/checkout/form-schema";
 import { initialCheckoutState } from "@/server/checkout/form-state";
@@ -111,7 +112,7 @@ async function CheckoutForms({ locale, slug, options, data }: BodyProps & { data
           <DetailsForm
             locale={locale}
             labels={checkout}
-            initialState={initialCheckoutState(quote.total, locale)}
+            initialState={initialCheckoutState(quote.total, locale, await currentAgreement(locale))}
             slug={slug}
             addonSlugs={options.addonSlugs}
             coupon={data.couponCode}

@@ -1,4 +1,5 @@
-import { isLegalPageLive, LEGAL_SETTING_IDS } from "@/components/pages/legal-page";
+import { LEGAL_SETTING_IDS } from "@/components/pages/legal-page";
+import { isLegalPageLive } from "@/content/site/legal-live";
 import { LEGAL_ROUTES, ROUTES } from "@/config/routes";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { getVisibleArticles, hasVisibleBlog } from "./blog";

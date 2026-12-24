@@ -111,7 +111,7 @@ describe("مخطط نموذج الشراء", () => {
 
   it("القيم المكتوبة تُعاد كما هي مقصوصة على الحد", () => {
     expect(typedValues(formData({ name: "ب".repeat(250) })).name).toHaveLength(200);
-    expect(typedValues(new FormData())).toEqual({ name: "", mobile: "", email: "" });
+    expect(typedValues(new FormData())).toEqual({ name: "", mobile: "", email: "", agreed: false });
   });
 });
 

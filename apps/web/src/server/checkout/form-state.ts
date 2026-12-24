@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { money, type DomainError, type Money } from "@masar/domain";
 import { moneyParts, type MoneyParts } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
-import type { CheckoutField, CheckoutFieldErrors } from "./form-schema";
+import type { AgreementLinks } from "./agreement";
+import type { CheckoutField, CheckoutFieldErrors, CheckoutTyped } from "./form-schema";
 
 export type CheckoutNotice = "price_changed" | "data_changed";
 
@@ -12,7 +13,9 @@ export type CheckoutNotice = "price_changed" | "data_changed";
  * والإجمالي منسَّق هنا على الخادم فلا يُحسب في المتصفح.
  */
 export interface CheckoutFormState {
-  readonly values: { readonly name: string; readonly mobile: string; readonly email: string };
+  readonly values: CheckoutTyped;
+  /** ما تلزم الموافقة عليه الآن؛ null ما دامت الشروط أو سياسة الاسترجاع غير منشورة. */
+  readonly agreement: AgreementLinks | null;
   readonly errors: CheckoutFieldErrors;
   readonly idempotencyKey: string;
   readonly quotedTotalMinor: number;
@@ -21,9 +24,14 @@ export interface CheckoutFormState {
 }
 
 /** الحالة الأولى عند عرض الصفحة: مفتاح جديد لهذه النية والإجمالي المعروض. */
-export function initialCheckoutState(total: Money, locale: Locale): CheckoutFormState {
+export function initialCheckoutState(
+  total: Money,
+  locale: Locale,
+  agreement: AgreementLinks | null,
+): CheckoutFormState {
   return {
-    values: { name: "", mobile: "", email: "" },
+    values: { name: "", mobile: "", email: "", agreed: false },
+    agreement,
     errors: {},
     idempotencyKey: randomUUID(),
     quotedTotalMinor: total.amountMinor,
@@ -32,7 +40,7 @@ export function initialCheckoutState(total: Money, locale: Locale): CheckoutForm
   };
 }
 
-const VISIBLE_FIELDS: readonly CheckoutField[] = ["name", "mobile", "email", "coupon"];
+const VISIBLE_FIELDS: readonly CheckoutField[] = ["name", "mobile", "email", "coupon", "agreement"];
 
 /** أخطاء المجال على حقولها؛ ما لا حقل ظاهر له يذهب إلى النموذج. */
 export function domainFieldErrors(errors: readonly DomainError[]): CheckoutFieldErrors {

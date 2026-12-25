@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { oldestClubId, type Db } from "@masar/db";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { SLIDE_KIT } from "../src/content/slider-kit/kit";
 import { ar } from "../src/i18n/dictionaries/ar";
 import { en } from "../src/i18n/dictionaries/en";
@@ -127,11 +127,22 @@ test("الزائر لا يرى شيئًا قبل النشر، والمعاينة
   await visitor.close();
 });
 
-test("لقطات العدّة في الرئيسية: 390 و1440 باللغتين، وكل شريحة على الحاسوب والهاتف", async ({
+/** الشريحة الأولى بالمظهر النهاري: لوحة النص سطح داكن في المظهرين، وما حولها يتبع المظهر. */
+async function shootLight(tab: Page, carousel: Locator, name: string): Promise<void> {
+  const setTheme = (theme: string) =>
+    tab.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+  await setTheme("light");
+  await carousel.screenshot({ path: `${SLIDER_SHOTS_DIR}/${name}-light.png` });
+  await setTheme("dark");
+}
+
+test("لقطات العدّة في الرئيسية: 390 و768 و1440 باللغتين، وكل شريحة بتخطيطاتها الثلاثة", async ({
   browser,
 }) => {
   test.slow();
-  for (const width of [390, 1440]) {
+  for (const width of [390, 768, 1440]) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
       reducedMotion: "reduce",
@@ -146,12 +157,14 @@ test("لقطات العدّة في الرئيسية: 390 و1440 باللغتين
       await carousel.scrollIntoViewIfNeeded();
       for (let index = 0; index < TOTAL; index += 1) {
         await carousel.getByRole("button", { name: new RegExp(` ${String(index + 1)}$`) }).click();
-        const image = carousel.locator(`[data-slide="${String(index)}"] img`);
-        await image.scrollIntoViewIfNeeded();
-        await expect(image).toHaveJSProperty("complete", true);
-        await carousel.screenshot({
-          path: `${SLIDER_SHOTS_DIR}/kit-${locale}-${String(width)}-${String(index + 1)}.png`,
-        });
+        const slide = carousel.locator(`[data-slide="${String(index)}"]`);
+        await slide.scrollIntoViewIfNeeded();
+        await expect(slide.locator("img")).toHaveJSProperty("complete", true);
+        const name = `kit-${locale}-${String(width)}-${String(index + 1)}`;
+        await carousel.screenshot({ path: `${SLIDER_SHOTS_DIR}/${name}.png` });
+        if (index === 0) {
+          await shootLight(tab, carousel, name);
+        }
       }
     }
     await context.close();

@@ -93,7 +93,7 @@
   pointer-events: none;
 }
 
-/* ظل خفيف دائمًا يفصل الشريحة عن الأرضية، وتدرّج كامل حين فوقها نص */
+/* ظل خفيف دائمًا يفصل الشريحة عن الأرضية، وتدرّج واحد من الأسفل حين فوقها نص (الهاتف) */
 .scrim {
   position: absolute;
   inset: 0;
@@ -102,15 +102,13 @@
 }
 
 .scrimText {
-  background:
-    linear-gradient(to top, rgb(10 10 10 / 92%) 0%, rgb(10 10 10 / 60%) 40%, transparent 75%),
-    linear-gradient(to left, rgb(10 10 10 / 78%) 0%, rgb(10 10 10 / 35%) 45%, transparent 75%);
-}
-
-.scrimText:dir(ltr) {
-  background:
-    linear-gradient(to top, rgb(10 10 10 / 92%) 0%, rgb(10 10 10 / 60%) 40%, transparent 75%),
-    linear-gradient(to right, rgb(10 10 10 / 78%) 0%, rgb(10 10 10 / 35%) 45%, transparent 75%);
+  background: linear-gradient(
+    to top,
+    var(--panel) 0%,
+    rgb(9 9 11 / 92%) 40%,
+    rgb(9 9 11 / 70%) 58%,
+    transparent 85%
+  );
 }
 
 .content {
@@ -121,6 +119,95 @@
   max-width: 40rem;
   padding: clamp(1.5rem, 3.5vw, 3rem);
   color: var(--white);
+}
+
+/* رقم الشريحة من عددها بخط العرض: زخرفة (اسم الشريحة يحمل الترتيب لقارئ الشاشة) */
+.counter {
+  display: none;
+  margin: 0;
+  color: var(--grey-on-ink);
+  font-size: 0.875rem;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.counter b {
+  color: var(--yellow);
+  font-size: 1.5rem;
+  font-weight: inherit;
+}
+
+/*
+ * «المضمار المقسوم» من اللوحي فأعلى لشريحة فيها نص: لوحة داكنة للنص في جهة البداية، والصورة حيّة بلا
+ * تعتيم في الباقي، وبينهما حافة مائلة بخط المضمار المتقطع. التباين من اللوحة لا من الصورة، فيثبت مهما
+ * كانت الصورة المرفوعة. شريحة بلا نص تبقى صورة كاملة.
+ */
+.slide {
+  --panel: #0b0b0e;
+  --panel-share: 46%;
+  --counter-top: clamp(1.25rem, 2.5vw, 2.25rem);
+  --edge-slant: 5deg;
+  --edge-reach: 3.5rem;
+}
+
+@media (width >= 48rem) {
+  .split {
+    display: grid;
+    grid-template-columns: var(--panel-share) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .split .image {
+    inset-inline-start: calc(var(--panel-share) - var(--edge-reach));
+    width: calc(100% - var(--panel-share) + var(--edge-reach));
+  }
+
+  .split .scrim {
+    background: linear-gradient(to top, rgb(10 10 10 / 35%) 0%, transparent 30%);
+  }
+
+  .split .content {
+    position: relative;
+    grid-area: 1 / 1;
+    align-content: center;
+    max-width: none;
+    padding-block-start: calc(var(--counter-top) + 2.5rem);
+    padding-inline-end: clamp(1rem, 2vw, 2rem);
+  }
+
+  /* أرضية اللوحة مائلة تتجاوز حدّها نحو الصورة، وحدّها خط المضمار */
+  .split .content::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(-2 * var(--edge-reach)) 0;
+    z-index: -1;
+    border-inline-end: 3px dashed var(--yellow);
+    background: var(--panel);
+    transform: skewX(calc(-1 * var(--edge-slant)));
+    transform-origin: bottom;
+  }
+
+  .split .content:dir(ltr)::before {
+    transform: skewX(var(--edge-slant));
+  }
+
+  .split .counter {
+    position: absolute;
+    inset-block-start: var(--counter-top);
+    inset-inline-start: clamp(1.5rem, 3.5vw, 3rem);
+    z-index: 1;
+    display: block;
+  }
+}
+
+@media (width >= 64rem) {
+  .slide {
+    --panel-share: 42%;
+    --edge-slant: 7deg;
+    --edge-reach: 5rem;
+  }
 }
 
 .eyebrow {

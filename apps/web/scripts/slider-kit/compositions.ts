@@ -4,7 +4,9 @@ import type { Grade } from "./grade";
 /**
  * تكوينات صور عدّة الشريط (docs/SLIDER_KIT.md §2): من أي صورة حقيقية للنادي، وأين مركز القص، وكم يُكبَّر،
  * ولكل شريحة قصّان: الحاسوب 21:9 (يُعرض 16:9 على اللوحي بقص الجانبين، فالموضوع في الوسط) والهاتف 4:5
- * (النص في أسفله، فالموضوع في أعلاه). لوحتان في تكوين واحد بينهما خط أصفر رفيع حيث تحكي الشريحة مكانين.
+ * (النص في أسفله، فالموضوع في أعلاه). على الحاسوب واللوحي تُعرض الصورة بجانب لوحة النص («المضمار المقسوم»)
+ * فيظهر وسطها (نحو ثلثيها على الحاسوب ونصفها على اللوحي): الموضوع في الوسط دائمًا. لوحتان متساويتان في
+ * تكوين واحد بينهما خط أصفر رفيع حيث تحكي الشريحة مكانين، فيقع الفاصل في وسط المعروض.
  */
 export interface Frame {
   /** مركز القص في الأصل (0..1 من العرض والارتفاع). */
@@ -48,7 +50,7 @@ const PEOPLE: Grade = {
   grain: 0.022,
 };
 const TREATED: Grade = { ...PEOPLE, exposure: 0.97, contrast: 0.2, coolMute: 0.6, warmth: 0.3 };
-const WATER: Grade = { ...PEOPLE, exposure: 0.7, saturation: 0.8, coolMute: 0.5, warmth: 0.35 };
+const WATER: Grade = { ...PEOPLE, exposure: 0.85, saturation: 0.8, coolMute: 0.5, warmth: 0.35 };
 
 function single(source: string, frame: Frame): Layout {
   return { direction: "row", panels: [{ source: `${PHOTOS}/${source}`, frame, share: 1 }] };
@@ -57,7 +59,7 @@ function single(source: string, frame: Frame): Layout {
 export const COMPOSITIONS: readonly Composition[] = [
   {
     id: "coaches",
-    desktop: single("trainer-portrait.jpg", { focusX: 0.45, focusY: 0.36, scale: 0.9 }),
+    desktop: single("trainer-portrait.jpg", { focusX: 0.4, focusY: 0.38, scale: 0.8 }),
     mobile: single("trainer-portrait.jpg", { focusX: 0.27, focusY: 0.5, scale: 0.95 }),
     grade: PEOPLE,
     seed: 101,
@@ -81,29 +83,15 @@ export const COMPOSITIONS: readonly Composition[] = [
     desktop: {
       direction: "row",
       panels: [
-        { source: `${PHOTOS}/pool.jpg`, frame: { focusX: 0.5, focusY: 0.6, scale: 1 }, share: 0.6 },
+        { source: `${PHOTOS}/pool.jpg`, frame: { focusX: 0.5, focusY: 0.6, scale: 1 }, share: 0.5 },
         {
           source: `${PHOTOS}/sauna.jpg`,
           frame: { focusX: 0.66, focusY: 0.6, scale: 1 },
-          share: 0.4,
+          share: 0.5,
         },
       ],
     },
-    mobile: {
-      direction: "column",
-      panels: [
-        {
-          source: `${PHOTOS}/pool.jpg`,
-          frame: { focusX: 0.5, focusY: 0.6, scale: 1 },
-          share: 0.56,
-        },
-        {
-          source: `${PHOTOS}/sauna.jpg`,
-          frame: { focusX: 0.66, focusY: 0.62, scale: 1 },
-          share: 0.44,
-        },
-      ],
-    },
+    mobile: single("pool.jpg", { focusX: 0.52, focusY: 0.5, scale: 1 }),
     grade: WATER,
     seed: 404,
   },

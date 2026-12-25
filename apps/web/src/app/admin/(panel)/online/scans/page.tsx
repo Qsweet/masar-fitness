@@ -6,6 +6,7 @@ import { ScanCard } from "@/components/admin/online/scan-card";
 import { EmptyState, Notice, PageHeader, noticeText } from "@/components/admin/ui/kit";
 import { getAdminDictionary } from "@/i18n/admin";
 import { requireStaff } from "@/server/admin/guard";
+import { recordHealthDataView } from "@/server/admin/online/access-log";
 import { listAdminMemberScans } from "@/server/admin/online/queries";
 import { getDb } from "@/server/db";
 
@@ -25,6 +26,7 @@ export default async function OnlineScansPage(props: { readonly searchParams: Pr
     listAdminMemberScans(staff.clubId),
     getSalesSettings(getDb(), staff.clubId),
   ]);
+  await recordHealthDataView(staff, "online.scans.viewed", scans.length);
   const canWrite = hasPermission(staff.role, "catalog.write");
   return (
     <>

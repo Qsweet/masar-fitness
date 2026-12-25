@@ -76,7 +76,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
       TEXT.nav.account,
     ],
     sales: [TEXT.nav.overview, ...SALES_NAV, ...ONLINE_NAV, TEXT.nav.account],
-    editor: [TEXT.nav.onlineContent, ...CONTENT_NAV, TEXT.nav.blog, TEXT.nav.account],
+    editor: [...CONTENT_NAV, TEXT.nav.blog, TEXT.nav.account],
   } as const;
   for (const role of ["owner", "manager", "sales", "editor"] as const) {
     const staff = await newStaff(db, club, { role, withTotp: true });

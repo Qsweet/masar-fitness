@@ -44,7 +44,7 @@ export default async function AdminOnlineCmsPage({
 }: {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }) {
-  await requireStaff("content.write");
+  await requireStaff("content.publish");
   const [cms, search] = await Promise.all([readYallaCms(), searchParams]);
   const notice = typeof search.notice === "string" ? search.notice : undefined;
 

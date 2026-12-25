@@ -6,7 +6,7 @@ import { formatNumber } from "@/i18n/format";
 import { saveCoachScanReviewAction } from "@/server/admin/actions/online-support";
 import type { AdminMemberScanRow } from "@/server/admin/online/queries";
 import { AdminForm } from "../admin-form";
-import { TextAreaField, TextField } from "../ui/fields";
+import { TextAreaField } from "../ui/fields";
 import { Badge, Card, Ltr } from "../ui/kit";
 import { Stat, StatGrid } from "../ui/stats";
 import styles from "./online.module.css";
@@ -14,7 +14,6 @@ import styles from "./online.module.css";
 type Text = AdminDictionary["online"]["scans"];
 
 const NOTE_MAX_LENGTH = 600;
-const COACH_NAME_MAX_LENGTH = 80;
 const NOTE_ROWS = 4;
 const EMPTY = "—";
 
@@ -72,7 +71,7 @@ interface ScanCardProps {
   readonly text: Text;
   readonly errors: AdminDictionary["errors"];
   readonly timezone: string;
-  /** اسم الموظف: القيمة الأولى لاسم المدرب حين لا مراجعة سابقة. */
+  /** اسم حساب الموظف: به يظهر التوجيه للمشترك. */
   readonly staffName: string;
   /** كتابة التوجيه تحتاج `catalog.write`. مرحلة الحمل تظهر لمن يكتب وحده. */
   readonly canWrite: boolean;
@@ -92,21 +91,11 @@ function ReviewForm({
       block
     >
       <input type="hidden" name="orderId" value={item.orderId} />
-      <TextField
-        id={`scan-coach-${item.orderId}`}
-        name="coachName"
-        label={text.coachName}
-        hint={text.coachNameHint}
-        maxLength={COACH_NAME_MAX_LENGTH}
-        defaultValue={item.coachScanReview?.reviewedByName ?? staffName}
-        autoComplete="off"
-        required
-      />
       <TextAreaField
         id={`scan-note-${item.orderId}`}
         name="noteAr"
         label={text.note}
-        hint={text.noteHint}
+        hint={`${text.noteHint} ${fill(text.signedAs, { name: staffName })}`}
         rows={NOTE_ROWS}
         maxLength={NOTE_MAX_LENGTH}
         defaultValue={item.coachScanReview?.noteAr ?? ""}

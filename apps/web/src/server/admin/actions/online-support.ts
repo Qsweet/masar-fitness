@@ -13,7 +13,6 @@ import { requireStaff } from "../guard";
 
 const REPLY_MAX_LENGTH = 1500;
 const SCAN_NOTE_MAX_LENGTH = 600;
-const COACH_NAME_MAX_LENGTH = 80;
 
 const replySchema = z.object({
   caseId: z.uuid(),
@@ -24,7 +23,6 @@ const replySchema = z.object({
 const scanReviewSchema = z.object({
   orderId: z.uuid(),
   noteAr: z.string().trim().min(1).max(SCAN_NOTE_MAX_LENGTH),
-  coachName: z.string().trim().min(1).max(COACH_NAME_MAX_LENGTH),
 });
 
 function fields(formData: FormData, keys: readonly string[]): Record<string, unknown> {
@@ -122,7 +120,7 @@ async function persistCoachScanReview(args: ScanReviewWrite): Promise<boolean> {
         entityId: args.orderId,
         action: "online.scan.reviewed",
         actor: staffActor(args.staffId),
-        data: { staffId: args.staffId, coachName: args.coachName },
+        data: { staffId: args.staffId },
         createdAt: now,
       },
     });
@@ -130,13 +128,16 @@ async function persistCoachScanReview(args: ScanReviewWrite): Promise<boolean> {
   });
 }
 
-/** توجيه المدرب على قراءات القوام والأداء لمشترك من النادي نفسه. */
+/**
+ * توجيه المدرب على قراءات القوام والأداء لمشترك من النادي نفسه. الاسم الظاهر للمشترك اسم حساب
+ * الكاتب، لا نص يكتبه: لا تُنسب مراجعة لغير صاحبها.
+ */
 export async function saveCoachScanReviewAction(
   _previous: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
   const { staff } = await requireStaff("catalog.write");
-  const parsed = scanReviewSchema.safeParse(fields(formData, ["orderId", "noteAr", "coachName"]));
+  const parsed = scanReviewSchema.safeParse(fields(formData, ["orderId", "noteAr"]));
   if (!parsed.success) {
     return failed("online.invalid_review");
   }
@@ -157,7 +158,7 @@ export async function saveCoachScanReviewAction(
     profile: existing.profile,
     profileRevision: existing.profileRevision,
     noteAr: parsed.data.noteAr,
-    coachName: parsed.data.coachName,
+    coachName: staff.displayName,
   });
   if (!saved) {
     return failed("online.review_conflict");

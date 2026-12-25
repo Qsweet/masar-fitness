@@ -24,6 +24,8 @@ export const AUDIT_ENTITY_TYPES = [
   "blog_article",
   "person",
   "content_generation",
+  "digital_enrollment",
+  "digital_support_case",
   STAFF_AUDIT_ENTITY,
 ] as const satisfies readonly (AuditEntityType | typeof STAFF_AUDIT_ENTITY)[];
 export type AuditEntityFilter = (typeof AUDIT_ENTITY_TYPES)[number];

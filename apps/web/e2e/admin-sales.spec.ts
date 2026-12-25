@@ -89,7 +89,7 @@ test("المحرر لا يرى شيئًا من المبيعات: لا تنقل،
   await signIn(page, editor);
   const nav = TEXT.nav;
   const content = [nav.contentTexts, nav.contentSlider, nav.contentSettings, nav.contentMedia];
-  const expected = [nav.onlineContent, ...content, nav.contentPublishing, nav.blog, nav.account];
+  const expected = [...content, nav.contentPublishing, nav.blog, nav.account];
   expect(await navLinks(page)).toEqual(expected);
   for (const path of [
     "/admin/sales",

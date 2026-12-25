@@ -2,6 +2,7 @@ import { blogAuditActionsAr } from "./blog-review-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
 import { integrationsAuditAr } from "./integrations-ar";
 import { sliderAuditActionsAr, sliderAuditDetailsAr } from "./media-ar";
+import { onlineAuditAr } from "./online-ar";
 import {
   salesAr,
   salesAuditActionsAr,
@@ -51,6 +52,7 @@ export const auditAr = {
     blog_article: "مقال",
     person: "شخص (مؤلف أو مراجع)",
     content_generation: "خط توليد المقالات",
+    ...onlineAuditAr.entities,
   },
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",
@@ -80,6 +82,7 @@ export const auditAr = {
     ...sliderAuditActionsAr,
     ...integrationsAuditAr.actions,
     ...blogAuditActionsAr,
+    ...onlineAuditAr.actions,
   },
   details: {
     ip: "العنوان",
@@ -91,6 +94,7 @@ export const auditAr = {
     ...contentAuditDetailsAr,
     ...sliderAuditDetailsAr,
     ...integrationsAuditAr.details,
+    ...onlineAuditAr.details,
   },
   reasons: {
     bad_password: "كلمة مرور خاطئة",

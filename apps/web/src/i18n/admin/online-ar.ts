@@ -86,8 +86,8 @@ export const onlineAr = {
     /** {exercise}: التمرين، {reps}: التكرارات. */
     formHint: "{exercise} · التكرارات: {reps}",
     none: "لا قراءة بعد",
-    coachName: "اسم المدرب",
-    coachNameHint: "يظهر للمشترك مع التوجيه.",
+    /** {name}: اسم حساب الموظف الكاتب. */
+    signedAs: "يظهر باسمك: {name}.",
     note: "توجيه المدرب",
     noteHint: "يقرؤه المشترك كما تكتبه.",
     submit: "احفظ التوجيه",
@@ -101,7 +101,7 @@ export const onlineAr = {
 export const onlineErrorsAr = {
   "online.invalid_reply": "اكتب ردًا لا يتجاوز 1,500 حرف.",
   "online.case_not_found": "الاستفسار غير موجود.",
-  "online.invalid_review": "اكتب اسم المدرب وتوجيهًا لا يتجاوز 600 حرف.",
+  "online.invalid_review": "اكتب توجيهًا لا يتجاوز 600 حرف.",
   "online.enrollment_not_found": "الاشتراك غير موجود.",
   "online.review_conflict": "تغيّر ملف المشترك أثناء الكتابة. أعد الحفظ.",
 } as const;
@@ -109,4 +109,19 @@ export const onlineErrorsAr = {
 export const onlineNoticesAr = {
   online_case_replied: "أُرسل الرد إلى المشترك.",
   online_scan_reviewed: "حُفظ التوجيه وظهر للمشترك.",
+} as const;
+
+/** أحداث يلا ستارت في سجل التدقيق، وكياناتها، ومفتاح عدد السجلات في تفاصيلها. */
+export const onlineAuditAr = {
+  actions: {
+    "online.case.replied": "رُدّ على استفسار مشترك",
+    "online.scan.reviewed": "كُتب توجيه على قراءات مشترك",
+    "online.cases.viewed": "فُتحت استفسارات المشتركين",
+    "online.scans.viewed": "فُتحت قراءات القوام والأداء",
+  },
+  entities: {
+    digital_support_case: "استفسار مشترك",
+    digital_enrollment: "اشتراك يلا ستارت",
+  },
+  details: { rows: "عدد السجلات" },
 } as const;

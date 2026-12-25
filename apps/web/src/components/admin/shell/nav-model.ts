@@ -140,7 +140,7 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         key: "onlineContent",
         href: ADMIN_ROUTES.onlineContent,
         icon: "globe",
-        permission: "content.write",
+        permission: "content.publish",
       },
     ],
   },

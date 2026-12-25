@@ -453,3 +453,12 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - الشريط الجانبي: بندان جديدان في يلا ستارت، و`nav-inventory.test.ts` يحرس الجرد: صفحة جديدة ثابتة المسار تُضاف إلى الشريط أو إلى قائمة الأسباب في الاختبار.
 - e2e: `admin-partners`، `admin-partneroffers`، `admin-abandoned`، `admin-onlinestaff`، `admin-growtha11y`، `admin-tables`. خادم اللوحة في e2e يحمل `ONLINE_DATA_KEY` اختباريًا.
 - e2e كاملة: 763 ناجحة بلا فشل. القرارات المعلّقة في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+
+## ثلاثة قرارات للمالك في يلا ستارت باللوحة (Claude، 2026-12-25)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- محرر محتوى يلا ستارت يطلب `content.publish`.
+- فتح `/admin/online/cases` و`/admin/online/scans` يكتب سطر تدقيق (`online.cases.viewed`، `online.scans.viewed`) على كيان `club`.
+- اسم المدرب في توجيه القراءات من `staff.displayName`؛ لا حقل له في النموذج.
+- التفاصيل في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md` (الدفعة الخامسة عشرة).

@@ -6,6 +6,7 @@ import styles from "@/components/admin/online/online.module.css";
 import { EmptyState, Notice, PageHeader, noticeText } from "@/components/admin/ui/kit";
 import { getAdminDictionary } from "@/i18n/admin";
 import { requireStaff } from "@/server/admin/guard";
+import { recordHealthDataView } from "@/server/admin/online/access-log";
 import { listAdminSupportCases } from "@/server/admin/online/queries";
 import { getDb } from "@/server/db";
 
@@ -25,6 +26,7 @@ export default async function OnlineCasesPage(props: { readonly searchParams: Pr
     listAdminSupportCases(staff.clubId),
     getSalesSettings(getDb(), staff.clubId),
   ]);
+  await recordHealthDataView(staff, "online.cases.viewed", cases.length);
   const canReply = hasPermission(staff.role, "catalog.write");
   return (
     <>

@@ -21,20 +21,23 @@ import { testDb } from "./payments-support";
 /**
  * صفحات يلا ستارت للموظفين في اللوحة: اللوحة والمشتركون والاستفسارات وقراءات القوام، برد المدرب وتوجيهه
  * (`server/admin/actions/online-support.ts`). الصفوف حقيقية: اشتراك مدفوع، وسؤال وملف مختومان بمفتاح
- * خادم الاختبار. القراءة لمن يرى العملاء، والكتابة لمن يعدّل الكتالوج.
+ * خادم الاختبار. القراءة لمن يرى العملاء (وكل فتح يُسجَّل)، والكتابة لمن يعدّل الكتالوج، ومحرر المحتوى
+ * لمن ينشر.
  */
 const ROUTES = {
   home: "/admin/online",
   enrollments: "/admin/online/enrollments",
   cases: "/admin/online/cases",
   scans: "/admin/online/scans",
+  content: "/admin/online/content",
 } as const;
 const ERRORS = TEXT.errors;
 const NOTICES = TEXT.notices;
 const QUESTION = "هل أزيد وزن القرفصاء هذا الأسبوع؟";
 const REPLY = "زد خمسة كيلوغرامات إن أتممت كل الجولات براحة.";
 const COACH_NOTE = "ركّز على استقامة الكتفين قبل زيادة الحمل.";
-const COACH_NAME = "المدرب سالم";
+const STAFF_NAME = { owner: "سالم الحربي", sales: "نورة العتيبي", editor: "هند الزهراني" } as const;
+const VIEWS = ["online.cases.viewed", "online.scans.viewed"];
 const BLANK = "   ";
 
 let db: Db;
@@ -70,14 +73,14 @@ function auditActions(entityId: string): Promise<string[]> {
 }
 
 async function signInAs(page: Page, club: Club, role: "owner" | "sales" | "editor") {
-  const staff = await newStaff(db, club, { role, withTotp: true });
+  const staff = await newStaff(db, club, { role, withTotp: true, displayName: STAFF_NAME[role] });
   await signIn(page, staff);
   return staff;
 }
 
 test("المالك يرى اللوحة والمشتركين والاستفسار وقراءة القوام بصفوفها", async ({ page }) => {
   const { club, member } = await seedClub();
-  await signInAs(page, club, "owner");
+  const owner = await signInAs(page, club, "owner");
   const home = ONLINE.home;
 
   await page.goto(ROUTES.home);
@@ -111,6 +114,16 @@ test("المالك يرى اللوحة والمشتركين والاستفسار
   await expect(statValue(page, stats, scans.stats.priority)).toHaveText(SCAN.priority);
   await expect(statValue(page, stats, scans.stats.form)).toContainText(String(SCAN.formScore));
   await expect(page.getByText(scans.pending, { exact: true })).toBeVisible();
+
+  const views = await db.auditLog.findMany({
+    where: { clubId: club.id, action: { in: VIEWS } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  expect(views.map((row) => row.action)).toEqual(VIEWS);
+  for (const row of views) {
+    expect(row.actor).toBe(`staff:${owner.id}`);
+    expect(row.data).toEqual({ staffId: owner.id, rows: 1 });
+  }
 });
 
 test("الرد على استفسار: الفارغ يُرفض بسببه، والرد يُختم ويُحفظ ويظهر تنبيه النجاح", async ({
@@ -167,13 +180,13 @@ test("توجيه المدرب على قراءة القوام: الفارغ يُ�
   await signInAs(page, club, "owner");
   const text = ONLINE.scans;
   await page.goto(ROUTES.scans);
+  await expect(page.getByText(text.signedAs.replace("{name}", STAFF_NAME.owner))).toBeVisible();
 
   await page.getByLabel(text.note, { exact: true }).fill(BLANK);
   await page.getByRole("button", { name: text.submit }).click();
   await expect(formAlert(page)).toHaveText(ERRORS["online.invalid_review"]);
   expect(await storedProfile(db, member.orderId)).not.toHaveProperty("coachScanReview");
 
-  await page.getByLabel(text.coachName).fill(COACH_NAME);
   await page.getByLabel(text.note, { exact: true }).fill(COACH_NOTE);
   await page.getByRole("button", { name: text.submit }).click();
   await expect(page).toHaveURL(/done=online_scan_reviewed$/);
@@ -182,7 +195,10 @@ test("توجيه المدرب على قراءة القوام: الفارغ يُ�
   await expect(page.getByLabel(text.note, { exact: true })).toHaveValue(COACH_NOTE);
 
   const profile = await storedProfile(db, member.orderId);
-  expect(profile.coachScanReview).toMatchObject({ noteAr: COACH_NOTE, reviewedByName: COACH_NAME });
+  expect(profile.coachScanReview).toMatchObject({
+    noteAr: COACH_NOTE,
+    reviewedByName: STAFF_NAME.owner,
+  });
   expect(profile.goalId).toBe(SCAN.goal);
   expect(profile.bodyScanLatest).toMatchObject({ overallScore: SCAN.latestScore });
   const row = await db.digitalEnrollment.findUniqueOrThrow({ where: { orderId: member.orderId } });
@@ -194,7 +210,7 @@ test("توجيه المدرب على قراءة القوام: الفارغ يُ�
   await signInAs(salesPage, club, "sales");
   await salesPage.goto(ROUTES.scans);
   await expect(salesPage.getByText(COACH_NOTE)).toBeVisible();
-  await expect(salesPage.getByText(text.noteBy.replace("{coach}", COACH_NAME))).toBeVisible();
+  await expect(salesPage.getByText(text.noteBy.replace("{coach}", STAFF_NAME.owner))).toBeVisible();
   await expect(salesPage.getByText(text.readOnly)).toBeVisible();
   await expect(salesPage.getByRole("button", { name: text.submit })).toHaveCount(0);
   await context.close();
@@ -208,4 +224,5 @@ test("المحرر لا يفتح شيئًا من يلا ستارت: كل مسا�
     await expect(page.locator("body")).not.toContainText(maskedEmail(member.email));
     await expect(page.locator("body")).not.toContainText(QUESTION);
   }
+  expect(await db.auditLog.count({ where: { clubId: club.id, action: { in: VIEWS } } })).toBe(0);
 });

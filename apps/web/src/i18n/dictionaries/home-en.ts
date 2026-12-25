@@ -98,9 +98,8 @@ export const homeEn: HomeDictionary = {
   },
   cta: {
     title: "Start your membership today.",
-    lead: "Choose your duration, and the club team will contact you to activate it.",
     action: "Choose a membership",
-    note: "Men aged {age} and over · Membership starts from activation at the club",
+    note: "Men aged {age} and over · Membership starts on the day of payment",
   },
   contact: {
     eyebrow: "Contact us",

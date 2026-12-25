@@ -11,6 +11,7 @@ import {
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
+import { activeStoreOfferWhere } from "./active-offers";
 import { inTransaction, type Tx } from "../commerce/transaction";
 
 const QR_TOKEN_BYTES = 24;
@@ -314,12 +315,7 @@ export async function listActiveStoreOffers(
   now: Date = new Date(),
 ): Promise<ActiveStoreOfferRow[]> {
   const rows = await db.partnerOffer.findMany({
-    where: {
-      active: true,
-      startsAt: { lte: now },
-      OR: [{ endsAt: null }, { endsAt: { gte: now } }],
-      partner: { clubId, active: true },
-    },
+    where: activeStoreOfferWhere(clubId, now),
     orderBy: [{ createdAt: "desc" }],
     include: {
       partner: {

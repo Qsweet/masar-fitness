@@ -34,8 +34,8 @@ const TERMS_SECTIONS = [
   section(
     ["الاشتراكات", "Memberships"],
     [
-      "تفاصيل كل باقة (المدة، المزايا، الأشهر المجانية، مدة التجميد) موضحة في صفحتها، وعلى المشترك مراجعتها قبل الدفع.\nالاشتراك شخصي ولا يجوز استخدامه من شخص آخر. وباقات «الشلة» تتطلب 3 أشخاص وتُحجز عبر واتساب.\nيبدأ الاشتراك من تاريخ التفعيل في النادي.",
-      "The details of each package (duration, benefits, free months, freeze allowance) are shown on its page, and you should review them before paying.\nA membership is personal and may not be used by anyone else. Group packages require 3 people and are booked through WhatsApp.\nThe membership starts on the date it is activated at the club.",
+      "تفاصيل كل باقة (المدة، المزايا، الأشهر المجانية، مدة التجميد) موضحة في صفحتها، وعلى المشترك مراجعتها قبل الدفع.\nالاشتراك شخصي ولا يجوز استخدامه من شخص آخر. وباقات «الشلة» تتطلب 3 أشخاص وتُحجز عبر واتساب.\nيبدأ الاشتراك من يوم الدفع.",
+      "The details of each package (duration, benefits, free months, freeze allowance) are shown on its page, and you should review them before paying.\nA membership is personal and may not be used by anyone else. Group packages require 3 people and are booked through WhatsApp.\nThe membership starts on the day of payment.",
     ],
   ),
   section(

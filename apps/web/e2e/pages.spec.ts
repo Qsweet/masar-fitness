@@ -51,7 +51,9 @@ test.describe("الرئيسية", () => {
     await expect(annual).not.toContainText(QUARTER.nameAr);
     // شريط الأشهر ببديله النصي، والمقارنة بالأقصر مدة بأرقام الخادم
     await expect(annual.getByRole("img", { name: "14 شهرًا، منها شهران مجانًا" })).toBeVisible();
-    await expect(annual).toContainText("تدفع شهريًا نحو 107 ر.س بدل 175 ر.س في انطلاقة الأبطال");
+    await expect(annual).toContainText(
+      "ما يعادل نحو 107 ر.س شهريًا بدل 175 ر.س في انطلاقة الأبطال",
+    );
     // سطر الضريبة مرة واحدة تحت عنوان القسم، لا تحت كل سعر (الضريبة غير مؤكدة في صفحات المنتجات)
     await expect(page.locator("#plans").getByText(/الضريبة/)).toHaveCount(1);
     await expect(page.locator("#plans .lead").first()).toContainText(
@@ -76,7 +78,7 @@ test.describe("الرئيسية", () => {
     await expect(quarter).not.toContainText(ANNUAL.nameAr);
     await expect(quarter.getByRole("img", { name: "4 أشهر، منها شهر مجانًا" })).toBeVisible();
     // الأقصر مدة هو المرجع: لا سطر مقارنة له
-    await expect(quarter).not.toContainText("تدفع شهريًا");
+    await expect(quarter).not.toContainText("ما يعادل");
     // البطاقات الأخرى باقية ظاهرة بأسعارها
     await expect(card(page, ANNUAL.slug)).toBeVisible();
     await expect(card(page, ANNUAL.slug)).toContainText(`${ANNUAL.price} ر.س`);
@@ -146,7 +148,7 @@ test.describe("صفحة الاشتراكات", () => {
 });
 
 test.describe("صفحة الاشتراك", () => {
-  test("عرض مركّز بلا محدِّد مكرر: السعر للشخص والمدة، وما يشمله، وشروط التفعيل والتجميد", async ({
+  test("عرض مركّز بلا محدِّد مكرر: السعر للشخص والمدة، وما يشمله، وشروط البداية والتجميد", async ({
     page,
   }) => {
     await page.goto(`/memberships/${ANNUAL.slug}`);
@@ -166,7 +168,10 @@ test.describe("صفحة الاشتراك", () => {
     });
     await expect(terms).toContainText("تجميد حتى 60 يومًا");
     await expect(terms).toContainText("5 أيام لكل شهر مدفوع");
-    await expect(terms).toContainText("يبدأ الاشتراك من تاريخ التفعيل في النادي.");
+    await expect(terms).toContainText("يبدأ الاشتراك من يوم الدفع.");
+    // قرار المالك 2026-12-25: لا شرط «التفعيل» ولا وعد بتواصل الفريق لتفعيل العضوية
+    await expect(terms.getByRole("listitem")).toHaveCount(4);
+    await expect(terms).not.toContainText("التفعيل");
     await expect(terms).toContainText("لا يجوز استخدام الاشتراك من شخص آخر");
     // رأس واحد: لا سطر «الاشتراكات» تحت رابط «كل الاشتراكات»
     await expect(page.locator("#top .eyebrow")).toHaveCount(0);

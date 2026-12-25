@@ -20,6 +20,11 @@ const MAX_PERCENT = 100;
 const FRACTION_DIGITS = 2;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * المدينة بالإنجليزية حين لا يرسلها النموذج: القيمة المنشورة كما هي. لا حقل لها في النموذج بعد، والاسم
+ * العربي لا يُعرض في ‎/en/store‎ مكانها.
+ */
+const DEFAULT_CITY_EN = "Riyadh";
 const PERCENT_PATTERN = /^(\d{1,3})(?:\.(\d{1,2}))?$/;
 
 export type PartnerInputError =
@@ -136,7 +141,7 @@ export function parsePartnerForm(formData: FormData): Parsed<PartnerFields> {
     nameEn: nameAr,
     category,
     cityAr,
-    cityEn: cityAr,
+    cityEn: field(formData, "cityEn") || DEFAULT_CITY_EN,
     websiteUrl,
     commissionBps,
     portalPin,

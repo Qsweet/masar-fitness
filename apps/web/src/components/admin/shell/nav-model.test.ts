@@ -1,7 +1,8 @@
 import { STAFF_ROLES } from "@masar/domain";
 import { describe, expect, it } from "vitest";
 import { getAdminDictionary } from "@/i18n/admin";
-import { breadcrumbTrail, isCurrentSection, navGroupsFor } from "./nav-model";
+import { navGroupsFor } from "./nav-model";
+import { breadcrumbTrail, isCurrentSection } from "./nav-paths";
 
 const dictionary = getAdminDictionary();
 

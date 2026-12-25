@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { AdminIcon } from "../admin-icon";
 import { CURRENT_LINK_SELECTOR } from "./attributes";
-import { isCurrentSection, type NavGroup, type NavKey } from "./nav-model";
+import type { NavGroup, NavKey } from "./nav-model";
+import { isCurrentSection } from "./nav-paths";
 import styles from "./sidebar.module.css";
 
 interface AdminNavProps {

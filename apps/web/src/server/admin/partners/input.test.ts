@@ -49,7 +49,8 @@ describe("parsePartnerForm", () => {
         nameEn: "هيلثي بول",
         category: "meals",
         cityAr: "الرياض",
-        cityEn: "الرياض",
+        // لا حقل للمدينة الإنجليزية في النموذج: القيمة المنشورة، لا الاسم العربي
+        cityEn: "Riyadh",
         websiteUrl: null,
         commissionBps: 0,
         portalPin: null,

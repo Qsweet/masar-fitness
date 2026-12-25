@@ -27,6 +27,7 @@
 | الاشتراكات | `memberships`                                                        | طلب مدفوع واحد = اشتراك واحد                                          | منفَّذ             |
 | الاسترداد  | `refunds`                                                            | نموذج بيانات بلا كاتب حتى يُحسم الاسترداد                             | منفَّذ             |
 | الحجوزات   | `assessment_requests`                                                | طلب تقييم ⇒ ليد في الـCRM                                             | منفَّذ             |
+| الزوار     | `lead_requests`                                                      | تجربة مجانية أو استفسار قبل واتساب (القرار 162)                       | منفَّذ             |
 | الامتثال   | `audit_logs`                                                         | إلحاق فقط، بلا جوال ولا اسم                                           | منفَّذ             |
 | المدفوعات  | `payment_attempts`, `payment_incidents`                              | التفعيل فقط بعد تحقق خادمي، والطلب لا يُنهى ومحاولته حيّة             | منفَّذ             |
 | المدفوعات  | `payment_transactions`, `provider_events`                            | التحصيل المنفصل (4ب) وسجل الإشعارات                                   | مؤجَّل (القرار 52) |
@@ -476,3 +477,12 @@ Refund:     requested → approved → processing → completed
 - جزء من لقطة الطلب: `orders_guard_update` يرفض تعديلها بعد الإنشاء. خارج بصمة منع التكرار.
 - الترحيل جملة `DO` واحدة تعيد المحاولة عند انشغال الجدول: 20 محاولة بمهلة قفل ثانيتين واستراحة بينها، فلا تقف قراءة على `orders` أكثر من نحو ثانيتين في المرة، ولا يبقى سجل فاشل إلا إن فشلت كلها.
 - لا فهرس. نص نسخة يُستخرج من لقطة إصدار المحتوى (`content_releases.snapshot`) التي تطابق بصمتها.
+
+## 26. طلبات الزوار (القرار 162، ترحيل `20261231090000_lead_requests`)
+
+جدول `lead_requests` ونوعه `lead_kind` (`trial` أو `contact`). الأعمدة: `club_id`، `kind`، `name`، `mobile` (اختياري في الاستفسار)، `locale`، `trial_goal`، `trial_slot`، `trial_code`، `trial_expires_at`، `interest`، `message`، `created_at`. لا مفتاح أجنبي إليه من جدول آخر.
+
+- **`lead_requests_kind_shape`:** صف التجربة جواله سعودي بصيغة E.164 وله هدف ووقت ورمز ونهاية صلاحية بعد إنشائه؛ صف الاستفسار له اهتمام وأعمدة التجربة فيه NULL.
+- **`lead_requests_club_trial_mobile_key`:** فريد جزئي على (`club_id`, `mobile`) حيث `kind = 'trial'`: تجربة واحدة لكل جوال في النادي ما دام صفها محفوظًا. الفهارس الجزئية ليست في `schema.prisma` (Prisma لا يمثّلها)، و`migrate diff` فارغ معها.
+- **الفهارس:** `lead_requests_club_created_idx`، `lead_requests_club_trial_code_idx`، `lead_requests_club_mobile_idx`، `lead_requests_created_idx` (لمهمة الحذف بعد سنة).
+- **ترتيب الترحيلات:** هذا الترحيل أقدم ختمًا من `20261231100000_order_purchase_agreement` المطبَّق على الإنتاج قبله؛ `migrate deploy` يطبّق المعلّق الأقدم ختمًا (فُحص، انظر `docs/PROGRESS.md`).

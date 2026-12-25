@@ -43,6 +43,7 @@ function salesCrumbs({ nav, sales }: AdminDictionary): Record<string, string> {
     [orderSettlePath("*")]: sales.breadcrumbs.settle,
     [orderIncidentPath("*")]: sales.breadcrumbs.incident,
     [ADMIN_ROUTES.customers]: nav.customers,
+    [ADMIN_ROUTES.leads]: nav.leads,
     [customerPath("*")]: sales.breadcrumbs.customer,
     [ADMIN_ROUTES.plans]: nav.plans,
     [ADMIN_ROUTES.plansNew]: sales.breadcrumbs.planNew,

@@ -49,6 +49,7 @@ export const shellAr = {
     overview: "overview dashboard home الرئيسية لوحة",
     orders: "orders sales طلب مبيعات",
     customers: "customers clients عميل جوال",
+    leads: "leads trial pass contact inquiries تجربة مجانية تذكرة رمز استفسار زائر",
     plans: "plans memberships catalog باقة باقات كتالوج",
     promotions: "promotions coupons discounts كوبون خصم",
     showcase: "showcase offers countdown عروض عرض عداد الأصدقاء",

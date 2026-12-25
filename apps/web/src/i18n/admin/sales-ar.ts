@@ -10,6 +10,7 @@ import { messagesAr } from "./messages-ar";
 import { salesAbandonedAr } from "./sales-abandoned-ar";
 import { salesOrderActionsAr } from "./sales-actions-ar";
 import { salesCustomersAr } from "./sales-customers-ar";
+import { leadsAuditActionsAr, leadsAuditDetailsAr, salesLeadsAr } from "./sales-leads-ar";
 import {
   catalogAuditActionsAr,
   catalogAuditDetailsAr,
@@ -37,6 +38,7 @@ export const salesAr = {
     orders: "الطلبات",
     abandoned: salesAbandonedAr.title,
     customers: "العملاء",
+    leads: salesLeadsAr.title,
     plans: salesPlansAr.title,
     promotions: salesPromotionsAr.title,
     showcase: salesShowcaseAr.title,
@@ -63,6 +65,7 @@ export const salesAr = {
   messages: messagesAr,
   orders: { ...salesOrdersAr, ...salesOrderActionsAr, incident: incidentAr },
   customers: salesCustomersAr,
+  leads: salesLeadsAr,
   plans: salesPlansAr,
   abandoned: salesAbandonedAr,
   promotions: salesPromotionsAr,
@@ -110,6 +113,8 @@ export const salesErrorsAr = {
   "customers.mobile_invalid": "اكتب رقم جوال سعوديًا كاملًا، مثل 05XXXXXXXX.",
   "customers.too_many_lookups": "عمليات بحث كثيرة. انتظر عشر دقائق ثم حاول.",
   "customers.too_many_reveals": "كشفتَ أرقامًا كثيرة في وقت قصير. انتظر عشر دقائق ثم حاول.",
+  "lead.not_found": "لم يُعثر على هذا الطلب أو لا جوال فيه. حدّث الصفحة.",
+  "lead.reset_unconfirmed": "أكّد الإلغاء بتحديد الخانة أولًا.",
   "sales.invalid_request": "طلب غير صالح. حدّث الصفحة وحاول من جديد.",
   ...incidentErrorsAr,
   ...catalogErrorsAr,
@@ -126,6 +131,7 @@ export const salesNoticesAr = {
 
 /** أحداث البيع والدفع في سجل التدقيق والخط الزمني. المفاتيح رموز يكتبها الكود. */
 export const salesAuditActionsAr = {
+  ...leadsAuditActionsAr,
   order_created: "أُنشئ الطلب",
   order_expired: "انتهت مهلة الطلب",
   order_cancelled: "أُلغي الطلب",
@@ -164,6 +170,7 @@ export const membershipReasonsAr = {
 } as const;
 
 export const salesAuditDetailsAr = {
+  ...leadsAuditDetailsAr,
   reference: "المرجع",
   orderReference: "مرجع الطلب",
   orderId: "الطلب",

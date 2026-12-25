@@ -24,6 +24,8 @@ import { walletAuditActionsAr, walletAuditDetailsAr } from "./wallet-ar";
 export const auditAr = {
   title: "سجل التدقيق",
   lead: "كل حدث مهم في النظام: من فعل ماذا ومتى. السجل للإلحاق فقط ولا يُعدَّل.",
+  leadRevealsLead:
+    "كشوف جوال طلب زائر واحد: من رأى الرقم ومتى. اختر من التصفية للعودة إلى السجل كله.",
   filters: {
     legend: "تصفية السجل",
     entity: "النوع",

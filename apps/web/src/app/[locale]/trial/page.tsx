@@ -71,7 +71,13 @@ export default async function FreeTrialPage({ params }: Props) {
                 <span>{isAr ? "بلا أي التزام أو بطاقة بنكية" : "No Card or Commitment"}</span>
               </li>
             </ul>
-            <FreeTrialForm locale={locale} whatsappBaseHref={whatsappBase} />
+            <FreeTrialForm
+              locale={locale}
+              whatsappBaseHref={whatsappBase}
+              mobileInvalid={dictionary.checkout.errors["mobile.not_saudi_mobile"]}
+              privacy={dictionary.contact.trialPrivacy}
+              outcome={{ pass: dictionary.contact.trialPass, direct: dictionary.contact.direct }}
+            />
           </section>
         </div>
       </div>

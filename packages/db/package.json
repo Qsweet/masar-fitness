@@ -19,6 +19,7 @@
     "seed:eval": "tsx prisma/seed-eval.ts",
     "seed:eval:clean": "tsx prisma/clean-eval.ts",
     "orders:expire": "tsx prisma/expire-orders.ts",
+    "leads:purge": "tsx prisma/purge-leads.ts",
     "memberships:activate-scheduled": "tsx prisma/activate-scheduled-memberships.ts",
     "memberships:scheduled": "tsx prisma/list-scheduled-memberships.ts",
     "admin:create-owner": "tsx scripts/admin/create-owner.ts",

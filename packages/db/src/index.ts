@@ -15,6 +15,7 @@ export * from "./orders-admin";
 export * from "./payments";
 export * from "./promotions-admin";
 export * from "./sales-settings";
+export * from "./leads";
 export * from "./staff";
 export * from "./tracking";
 export * from "./showcase";

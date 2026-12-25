@@ -21,6 +21,8 @@ export const ADMIN_ROUTES = {
   orders: `${ADMIN_PATH}/sales/orders`,
   abandoned: `${ADMIN_PATH}/sales/abandoned`,
   customers: `${ADMIN_PATH}/sales/customers`,
+  /** طلبات الزوار: تذاكر التجربة المجانية واستفسارات «تواصل معنا» (القرار 162). */
+  leads: `${ADMIN_PATH}/sales/leads`,
   plans: `${ADMIN_PATH}/sales/plans`,
   plansNew: `${ADMIN_PATH}/sales/plans/new`,
   promotions: `${ADMIN_PATH}/sales/promotions`,

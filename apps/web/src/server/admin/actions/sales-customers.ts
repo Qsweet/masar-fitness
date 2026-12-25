@@ -7,6 +7,7 @@ import { customerPath } from "@/config/admin";
 import { failed, idField, textField, type AdminFormState } from "../form";
 import { requireStaff } from "../guard";
 import { lookupCustomer, revealPhone, unlockCustomer } from "../sales/customers";
+import { revealLeadPhone } from "../sales/leads";
 import type { RevealState } from "../sales/form-state";
 
 const INVALID = "sales.invalid_request";
@@ -43,6 +44,13 @@ function revealTarget(formData: FormData): PhoneRevealTarget | null {
   return source === "customer" ? { source, customerId: id } : null;
 }
 
+/** طلب زائر (القرار 162): المصدر `lead` ومعرّف الطلب. */
+function leadTarget(formData: FormData): string | null {
+  return textField(formData, "source", SOURCE_INPUT_LENGTH) === "lead"
+    ? idField(formData, "id")
+    : null;
+}
+
 /**
  * كشف الجوال الكامل: الرقم يرجع في حالة النموذج فقط، وكل كشف يكتب سطر تدقيق باسم الموظف في المعاملة
  * نفسها. من لا يملك الصلاحية يرد عليه الحارس 404.
@@ -52,11 +60,15 @@ export async function revealPhoneAction(
   formData: FormData,
 ): Promise<RevealState> {
   const context = await requireStaff("customers.reveal_phone");
-  const target = revealTarget(formData);
-  if (target === null) {
+  const leadId = leadTarget(formData);
+  const target = leadId === null ? revealTarget(formData) : null;
+  if (leadId === null && target === null) {
     return { error: INVALID, phone: null };
   }
-  const revealed = await revealPhone(context, target, new Date());
+  const revealed =
+    target === null
+      ? await revealLeadPhone(context, leadId ?? "", new Date())
+      : await revealPhone(context, target, new Date());
   return revealed.ok
     ? { error: null, phone: revealed.value }
     : { error: revealed.error.reason, phone: null };

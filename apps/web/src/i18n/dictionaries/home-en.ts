@@ -121,7 +121,19 @@ export const homeEn: HomeDictionary = {
     message: "Your message",
     submit: "Send on WhatsApp",
     privacy:
-      "We don't store what you write here: it only goes to WhatsApp, and nothing is sent until you press send there.",
+      "We keep what you write here to follow up on your question, then WhatsApp opens with a ready message that is not sent until you press send there.",
+    trialPrivacy:
+      "We keep your name, mobile number and what you choose here so reception can match your pass code and contact you about your trial.",
+    trialPass: {
+      validUntil: "Valid until {date}.",
+      existing:
+        "A free trial pass was already issued for this number, and this is the same pass. The free trial is once per mobile number.",
+      expired:
+        "A free trial pass was issued for this number before and has expired. The free trial is once per mobile number.",
+      unsaved: "We could not register your request just now, so no pass was issued.",
+      unsavedMessage:
+        "Hello, I would like to book a free trial. Name: {name}, Mobile: {mobile}, Goal: {goal}, Time: {slot}",
+    },
     direct: "Or message us directly on WhatsApp",
     compose: {
       greeting: "Hello, I'm {name}.",

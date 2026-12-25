@@ -15,7 +15,7 @@ import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
 import { stampOrderTracking } from "../tracking/stamp-order";
-import { checkAgreement, currentAgreementTerms, type AgreementLinks } from "./agreement";
+import { checkAgreement, currentAgreement, type AgreementTerms } from "./agreement";
 import { parseCustomerEmail } from "./email";
 import { requireCheckout } from "./flag";
 import { parseCheckoutForm, typedValues, type CheckoutForm } from "./form-schema";
@@ -37,17 +37,29 @@ interface CheckoutDetails {
 /** الاسم والجوال والبريد والكوبون والموافقة معًا: كل أخطاء الحقول دفعة واحدة. */
 function readDetails(
   form: CheckoutForm,
-  links: AgreementLinks | null,
+  terms: AgreementTerms | null,
 ): Result<CheckoutDetails, readonly DomainError[]> {
   const buyer = parseBuyer({ name: form.name, mobile: form.mobile });
   const email = parseCustomerEmail(form.email);
   const coupon = parseCouponCode(form.coupon);
-  const agreement = checkAgreement(form.agreement === "yes", links);
+  const { termsVersion, returnsVersion } = form;
+  const submitted = { accepted: form.agreement === "yes", termsVersion, returnsVersion };
+  const agreement = checkAgreement(submitted, terms);
   if (buyer.ok && email.ok && coupon.ok && agreement.ok) {
     return ok({ buyer: buyer.value, customerEmail: email.value, couponCode: coupon.value });
   }
   const single = [email, coupon, agreement].flatMap((result) => (result.ok ? [] : [result.error]));
   return err([...(buyer.ok ? [] : buyer.error), ...single]);
+}
+
+/** خطأ الموافقة يمسح علامتها: النص تغيّر أو لم يُقبل، فتُطلب من جديد على ما يُعرض الآن. */
+function rejectedDetails(
+  state: CheckoutFormState,
+  errors: readonly DomainError[],
+): CheckoutFormState {
+  const fields = domainFieldErrors(errors);
+  const agreed = state.values.agreed && fields.agreement === undefined;
+  return { ...state, values: { ...state.values, agreed }, errors: fields };
 }
 
 /**
@@ -70,11 +82,11 @@ export async function submitCheckout(
     return { ...state, errors: form.errors };
   }
   // المربع يصل مع خطئه إلى من فتح الصفحة قبل نشر الشروط
-  const terms = await currentAgreementTerms(form.value.locale);
-  state = { ...state, agreement: terms?.links ?? null };
-  const details = readDetails(form.value, state.agreement);
+  const terms = await currentAgreement(form.value.locale);
+  state = { ...state, agreement: terms };
+  const details = readDetails(form.value, terms);
   if (!details.ok) {
-    return { ...state, errors: domainFieldErrors(details.error) };
+    return rejectedDetails(state, details.error);
   }
   if (!allowSubmitForMobile(details.value.buyer.mobile)) {
     return throttled(state);
@@ -83,7 +95,7 @@ export async function submitCheckout(
     slug: form.value.slug,
     addonSlugs: form.value.addons,
     ...details.value,
-    // مطلوبة ومقبولة (وإلا رُفض النموذج أعلاه) ⇒ نسختا ما نُشر الآن؛ غير مطلوبة ⇒ null بلا اختلاق
+    // مطلوبة ومقبولة على النص المنشور الآن (وإلا رُفض أعلاه) ⇒ نسختاه؛ غير مطلوبة ⇒ null بلا اختلاق
     agreement: terms?.versions ?? null,
     locale: form.value.locale,
     idempotencyKey: form.value.idempotencyKey,

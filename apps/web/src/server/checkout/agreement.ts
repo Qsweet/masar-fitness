@@ -12,7 +12,7 @@ import { LEGAL_ROUTES, ROUTES } from "@/config/routes";
 import { isLegalPageLive } from "@/content/site/legal-live";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { sha256Hex } from "../content/registry";
-import { getSiteContent } from "../content/site-content";
+import { getPublishedContent } from "../content/site-content";
 
 type LegalSettings = Pick<SettingValues, "legal.terms" | "legal.returns">;
 
@@ -37,12 +37,10 @@ export function agreementLinks(settings: LegalSettings, locale: Locale): Agreeme
   };
 }
 
-/** المطلوب الآن من المحتوى المنشور، لا مما عُرض: النشر قد يأتي والنموذج مفتوح. */
-export async function currentAgreement(locale: Locale): Promise<AgreementLinks | null> {
-  return agreementLinks((await getSiteContent(locale)).settings, locale);
-}
-
-/** المطلوب الآن وما يُحفظ مع الطلب إن قُبل، من قراءة واحدة: الروابط والنسختان من المحتوى نفسه. */
+/**
+ * ما تلزم الموافقة عليه وما يُحفظ مع الطلب إن قُبل، من قراءة واحدة: الروابط والنسختان من المحتوى نفسه.
+ * النسختان تُرسمان حقلين مخفيين في النموذج ليُعرف عند الإرسال أي نص رآه المشتري.
+ */
 export interface AgreementTerms {
   readonly links: AgreementLinks;
   readonly versions: PurchaseAgreement;
@@ -63,16 +61,38 @@ export function agreementTerms(settings: LegalSettings, locale: Locale): Agreeme
   };
 }
 
-export async function currentAgreementTerms(locale: Locale): Promise<AgreementTerms | null> {
-  return agreementTerms((await getSiteContent(locale)).settings, locale);
+/**
+ * المطلوب الآن من المحتوى **المنشور** دائمًا، عند العرض وعند الإرسال: معاينة الموظف لمسودة لا تغيّر ما
+ * يُفرض ولا ما يُختم، فالطلب الحقيقي لا يحمل بصمة نص لم يُنشر (القرار 161).
+ */
+export async function currentAgreement(locale: Locale): Promise<AgreementTerms | null> {
+  return agreementTerms((await getPublishedContent(locale)).settings, locale);
 }
 
-/** الخادم هو الحكم: نموذج مرسل بلا موافقة مطلوبة يُرفض بخطأ على حقله. */
+/** ما وصل من النموذج: علامة المربع والنسختان اللتان رُسمتا معه. للمقارنة فقط، لا يُحفظ منه شيء. */
+export interface SubmittedAgreement {
+  readonly accepted: boolean;
+  readonly termsVersion: string | undefined;
+  readonly returnsVersion: string | undefined;
+}
+
+/** هل وافق المشتري على النص المنشور الآن بعينه؟ نشر بين العرض والإرسال يجعل موافقته على نص آخر. */
+export function sawCurrentText(submitted: SubmittedAgreement, terms: AgreementTerms): boolean {
+  return (
+    submitted.termsVersion === terms.versions.termsVersion &&
+    submitted.returnsVersion === terms.versions.returnsVersion
+  );
+}
+
+/**
+ * الخادم هو الحكم: نموذج بلا موافقة مطلوبة، أو بموافقة على نص غير المنشور الآن، يُرفض بخطأ على حقلها
+ * فيُعاد رسم المربع بالنص الجديد وتُطلب الموافقة من جديد.
+ */
 export function checkAgreement(
-  accepted: boolean,
-  links: AgreementLinks | null,
+  submitted: SubmittedAgreement,
+  terms: AgreementTerms | null,
 ): Result<true, DomainError> {
-  if (accepted || links === null) {
+  if (terms === null || (submitted.accepted && sawCurrentText(submitted, terms))) {
     return ok(true);
   }
   return err(new DomainError("validation", "checkout.agreement_required", { field: "agreement" }));

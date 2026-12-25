@@ -60,6 +60,20 @@ vi.doMock("next/headers", () => ({
   cookies: () =>
     Promise.resolve({ get: () => undefined, set: () => undefined, delete: () => undefined }),
 }));
+// حدّ المعاينة وحده محاكى (كوكي مختوم وجلسة موظف): حين يُفعَّل يرى الطلب مسودة النادي الحقيقية
+const preview = { on: false };
+vi.doMock("../content/preview", () => ({
+  previewTexts: async () =>
+    preview.on
+      ? {
+          target: { kind: "draft" },
+          releaseId: null,
+          overrides: new Map(),
+          slider: EMPTY_SLIDER,
+          settings: draftSettings(await listDraftEntries(db, clubId)).settings,
+        }
+      : null,
+}));
 vi.doMock("./throttle", () => ({
   allowSubmitForMobile: () => true,
   allowSubmitFromIp: () => true,
@@ -68,6 +82,8 @@ vi.doMock("./throttle", () => ({
 
 const { submitCheckout } = await import("./actions");
 const { initialCheckoutState } = await import("./form-state");
+const { currentAgreement } = await import("./agreement");
+const { getSiteContent } = await import("../content/site-content");
 const { money } = await import("@masar/domain");
 
 const sha256Hex = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
@@ -84,6 +100,8 @@ function legalPage(body: string): LegalSetting {
 
 const TERMS = legalPage("نص الشروط");
 const TERMS_EDITED = legalPage("نص الشروط بعد التعديل");
+const TERMS_REPUBLISHED = legalPage("نص الشروط بعد نشر ثانٍ");
+const TERMS_DRAFT = legalPage("مسودة شروط لم تُنشر");
 const RETURNS = legalPage("نص سياسة الاسترجاع");
 
 let clubId: string;
@@ -93,9 +111,11 @@ let phone = 700;
 
 const digestOf = (value: unknown) => sha256Hex(JSON.stringify(value));
 
-/** يحفظ الصفحتين في المسودة وينشرهما إصدارًا، كما تفعل اللوحة. */
-async function publishLegal(terms: LegalSetting, returns: LegalSetting): Promise<void> {
-  const who = { clubId, staffId, actor: staffActor(staffId), now: new Date() };
+const author = () => ({ clubId, staffId, actor: staffActor(staffId), now: new Date() });
+
+/** يحفظ الصفحتين في المسودة كما تفعل اللوحة، بلا نشر. */
+async function draftLegal(terms: LegalSetting, returns: LegalSetting): Promise<void> {
+  const who = author();
   const rows = await listDraftEntries(db, clubId);
   const token = (key: string) =>
     rows.find((row) => row.key === key)?.lockToken ?? ABSENT_LOCK_TOKEN;
@@ -111,6 +131,12 @@ async function publishLegal(terms: LegalSetting, returns: LegalSetting): Promise
     });
     expect(saved.ok).toBe(true);
   }
+}
+
+/** يحفظ الصفحتين وينشرهما إصدارًا. */
+async function publishLegal(terms: LegalSetting, returns: LegalSetting): Promise<void> {
+  await draftLegal(terms, returns);
+  const who = author();
   const snapshotOf = (entries: readonly DraftRow[]) =>
     buildSnapshot(new Map(), EMPTY_SLIDER, draftSettings(entries).settings);
   const snapshot = snapshotOf(await listDraftEntries(db, clubId));
@@ -153,6 +179,15 @@ function form(overrides: Record<string, string> = {}): {
     data.append(key, value);
   }
   return { state: { ...initialCheckoutState(money(PRICE), "ar", null), idempotencyKey }, data };
+}
+
+/** حقول الموافقة كما ترسمها صفحة الشراء الآن: العلامة ونسختا ما يراه المشتري. */
+async function agreed(): Promise<Record<string, string>> {
+  const terms = await currentAgreement("ar");
+  if (terms === null) {
+    throw new Error("الشروط غير منشورة الآن");
+  }
+  return { agreement: "yes", ...terms.versions };
 }
 
 /** يرسل النموذج ويرجع صف الطلب الذي أُنشئ بمفتاحه. */
@@ -202,12 +237,7 @@ describe("موافقة الشراء من النموذج إلى الطلب", () =
 
   it("منشورة ومعها العلامة: وقت الخادم ونسختا النصين المنشورين، لا ما يرسله المتصفح", async () => {
     const started = Date.now();
-    const row = await order({
-      agreement: "yes",
-      termsVersion: "forged",
-      returnsVersion: "forged",
-      termsAcceptedAt: "2020-01-01T00:00:00.000Z",
-    });
+    const row = await order({ ...(await agreed()), termsAcceptedAt: "2020-01-01T00:00:00.000Z" });
     expect(row.termsVersion).toBe(legalTextVersion(TERMS, sha256Hex));
     expect(row.returnsVersion).toBe(legalTextVersion(RETURNS, sha256Hex));
     expect(row.termsAcceptedAt).toEqual(row.createdAt);
@@ -216,9 +246,9 @@ describe("موافقة الشراء من النموذج إلى الطلب", () =
   });
 
   it("إعادة نشر الشروط بنص آخر: الطلب التالي بنسخة جديدة، والسابق كما خُتم", async () => {
-    const first = await order({ agreement: "yes" });
+    const first = await order(await agreed());
     await publishLegal(TERMS_EDITED, RETURNS);
-    const second = await order({ agreement: "yes" });
+    const second = await order(await agreed());
     expect(second.termsVersion).toBe(legalTextVersion(TERMS_EDITED, sha256Hex));
     expect(second.termsVersion).not.toBe(first.termsVersion);
     expect(second.returnsVersion).toBe(first.returnsVersion);
@@ -226,8 +256,63 @@ describe("موافقة الشراء من النموذج إلى الطلب", () =
     expect(kept.termsVersion).toBe(legalTextVersion(TERMS, sha256Hex));
   });
 
+  it("نشر بين عرض الصفحة والإرسال: يُرفض ولا يُكتب شيء، ثم الموافقة على النص الجديد تُختم بنسخته", async () => {
+    const seen = await agreed();
+    await publishLegal(TERMS_REPUBLISHED, RETURNS);
+    const before = { orders: await db.order.count(), customers: await db.customer.count() };
+    const { state, data } = form(seen);
+    const result = await submitCheckout(state, data);
+    expect(result.errors).toEqual({ agreement: "checkout.agreement_required" });
+    expect(result.values.agreed).toBe(false);
+    expect(result.agreement?.versions.termsVersion).toBe(
+      legalTextVersion(TERMS_REPUBLISHED, sha256Hex),
+    );
+    expect({ orders: await db.order.count(), customers: await db.customer.count() }).toEqual(
+      before,
+    );
+    const row = await order(await agreed());
+    expect(row.termsVersion).toBe(legalTextVersion(TERMS_REPUBLISHED, sha256Hex));
+    expect(row.termsVersion).not.toBe(seen.termsVersion);
+  });
+
+  it("نسخة مختلقة من المتصفح لا تُختم: تُقارن فتُرفض", async () => {
+    const forged = {
+      agreement: "yes",
+      termsVersion: "f".repeat(64),
+      returnsVersion: "f".repeat(64),
+    };
+    const { state, data } = form(forged);
+    const result = await submitCheckout(state, data);
+    expect(result.errors).toEqual({ agreement: "checkout.agreement_required" });
+    expect(await db.order.count({ where: { idempotencyKey: state.idempotencyKey } })).toBe(0);
+    expect(await db.order.count({ where: { termsVersion: forged.termsVersion } })).toBe(0);
+  });
+
+  it("موظف يعاين مسودة لم تُنشر: طلبه يُختم بنسخة المنشور، وبصمة المسودة مرفوضة", async () => {
+    await draftLegal(TERMS_DRAFT, RETURNS);
+    preview.on = true;
+    try {
+      // المعاينة فعّالة حقًا: قراءة الصفحات العامة ترى نص المسودة
+      const seenInPreview = await getSiteContent("ar");
+      expect(seenInPreview.mode).toBe("preview");
+      const draftVersion = legalTextVersion(seenInPreview.settings["legal.terms"], sha256Hex);
+      expect(draftVersion).toBe(legalTextVersion(TERMS_DRAFT, sha256Hex));
+
+      const row = await order(await agreed());
+      expect(row.termsVersion).toBe(legalTextVersion(TERMS_REPUBLISHED, sha256Hex));
+      expect(row.returnsVersion).toBe(legalTextVersion(RETURNS, sha256Hex));
+
+      const { state, data } = form({ ...(await agreed()), termsVersion: draftVersion });
+      const result = await submitCheckout(state, data);
+      expect(result.errors).toEqual({ agreement: "checkout.agreement_required" });
+      expect(await db.order.count({ where: { termsVersion: draftVersion } })).toBe(0);
+    } finally {
+      preview.on = false;
+    }
+  });
+
   it("إخفاء إحدى الصفحتين: الموافقة لم تعد مطلوبة، والطلب بلا موافقة مسجلة", async () => {
-    await publishLegal({ ...TERMS_EDITED, published: false }, RETURNS);
+    await publishLegal({ ...TERMS_REPUBLISHED, published: false }, RETURNS);
     expect(await order()).toMatchObject({ termsAcceptedAt: null, termsVersion: null });
   });
 });

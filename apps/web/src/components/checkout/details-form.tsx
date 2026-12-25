@@ -261,7 +261,7 @@ export function DetailsForm(props: DetailsFormProps) {
       <BuyerFields state={state} dictionary={dictionary} />
       {state.agreement === null ? null : (
         <Agreement
-          links={state.agreement}
+          terms={state.agreement}
           checked={state.values.agreed}
           reason={state.errors.agreement}
           labels={props.labels}

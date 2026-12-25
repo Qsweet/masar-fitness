@@ -58,18 +58,38 @@ describe("agreementTerms", () => {
 });
 
 describe("checkAgreement", () => {
-  const links = agreementLinks(LIVE, "ar");
+  const terms = agreementTerms(LIVE, "ar");
+  if (terms === null) {
+    throw new Error("الصفحتان منشورتان في هذا الاختبار");
+  }
+  const seen = { accepted: true, ...terms.versions };
+  const reasonOf = (result: ReturnType<typeof checkAgreement>) =>
+    result.ok ? null : [result.error.reason, result.error.field];
+  const REQUIRED = ["checkout.agreement_required", "agreement"];
 
   it("مطلوبة وبلا علامة ⇒ خطأ على حقلها", () => {
-    const result = checkAgreement(false, links);
-    expect(result.ok ? null : [result.error.reason, result.error.field]).toEqual([
-      "checkout.agreement_required",
-      "agreement",
-    ]);
+    expect(reasonOf(checkAgreement({ ...seen, accepted: false }, terms))).toEqual(REQUIRED);
   });
 
-  it("مطلوبة ومعها العلامة، أو غير مطلوبة ⇒ مقبول", () => {
-    expect(checkAgreement(true, links).ok).toBe(true);
-    expect(checkAgreement(false, null).ok).toBe(true);
+  it("علامة على النص المنشور الآن ⇒ مقبول", () => {
+    expect(checkAgreement(seen, terms).ok).toBe(true);
+  });
+
+  it.each([
+    ["نسخة شروط أخرى", { ...seen, termsVersion: "0".repeat(64) }],
+    ["نسخة استرجاع أخرى", { ...seen, returnsVersion: "0".repeat(64) }],
+    ["بلا نسخة الشروط", { ...seen, termsVersion: undefined }],
+    ["بلا نسخة الاسترجاع", { ...seen, returnsVersion: undefined }],
+  ])(
+    "علامة على غير المنشور الآن (%s) ⇒ الخطأ نفسه، فتُطلب الموافقة من جديد",
+    (_name, submitted) => {
+      expect(reasonOf(checkAgreement(submitted, terms))).toEqual(REQUIRED);
+    },
+  );
+
+  it("غير مطلوبة ⇒ مقبول بأي حقول", () => {
+    const nothing = { accepted: false, termsVersion: undefined, returnsVersion: undefined };
+    expect(checkAgreement(nothing, null).ok).toBe(true);
+    expect(checkAgreement({ ...seen, termsVersion: "forged" }, null).ok).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "./client";
@@ -6,6 +7,7 @@ import { getOrderDetail } from "./orders-admin";
 import {
   createPlan,
   createTestClub,
+  newPublicToken,
   orderInput,
   resetCommerceTables,
   testBuyer,
@@ -22,6 +24,12 @@ const SEALED = { termsVersion: "1".repeat(64), returnsVersion: "2".repeat(64) };
 const OTHER = { termsVersion: "c".repeat(64), returnsVersion: "d".repeat(64) };
 const NOW = new Date("2026-12-25T09:30:00.000Z");
 const COLUMNS = ["terms_accepted_at", "terms_version", "returns_version"] as const;
+const CONSTRAINTS = [
+  "orders_purchase_agreement_complete",
+  "orders_purchase_agreement_version_shape",
+] as const;
+/** الطلبات التي تنشئها اختبارات الملف قبل فحص القيدين. */
+const ORDERS_CREATED = 5;
 const MIGRATION = readFileSync(
   new URL(
     "../prisma/migrations/20261231100000_order_purchase_agreement/migration.sql",
@@ -119,19 +127,68 @@ describe("الموافقة جزء من لقطة الطلب", () => {
   });
 });
 
+describe("قيدا القاعدة على أعمدة الموافقة", () => {
+  /** نسخة من طلب قائم بهوية جديدة وأعمدة موافقة تُجرَّب؛ القيد يُفحص عند الإدراج قبل أي شيء آخر. */
+  async function cloneWith(agreement: {
+    termsAcceptedAt: Date | null;
+    termsVersion: string | null;
+    returnsVersion: string | null;
+  }): Promise<unknown> {
+    const source = await db.order.findFirstOrThrow({ omit: { id: true, reference: true } });
+    return db.order.create({
+      data: {
+        ...source,
+        idempotencyKey: randomUUID(),
+        publicToken: newPublicToken(),
+        ...agreement,
+      },
+    });
+  }
+  const full = { termsAcceptedAt: NOW, ...AGREEMENT };
+
+  it.each([
+    ["وقت بلا نسختين", { ...full, termsVersion: null, returnsVersion: null }],
+    ["نسختان بلا وقت", { ...full, termsAcceptedAt: null }],
+    ["بلا نسخة الاسترجاع", { ...full, returnsVersion: null }],
+    ["بلا نسخة الشروط", { ...full, termsVersion: null }],
+  ])("موافقة ناقصة (%s) مرفوضة", async (_name, agreement) => {
+    await expect(cloneWith(agreement)).rejects.toThrow(/orders_purchase_agreement_complete/);
+  });
+
+  it.each([
+    ["نص حر", { ...full, termsVersion: "forged" }],
+    ["حروف كبيرة", { ...full, returnsVersion: "A".repeat(64) }],
+    ["أطول من بصمة", { ...full, termsVersion: "a".repeat(65) }],
+  ])("نسخة ليست بصمة SHA-256 (%s) مرفوضة", async (_name, agreement) => {
+    await expect(cloneWith(agreement)).rejects.toThrow(/orders_purchase_agreement_version_shape/);
+  });
+
+  it("القيدان مُتحقَّق منهما (لا NOT VALID)، ولم يُكتب صف من المحاولات", async () => {
+    const rows = await db.$queryRaw<{ name: string; validated: boolean }[]>`
+      SELECT conname AS name, convalidated AS validated FROM pg_constraint
+      WHERE conrelid = 'orders'::regclass AND conname LIKE 'orders_purchase_agreement%'
+      ORDER BY conname`;
+    expect(rows).toEqual([
+      { name: "orders_purchase_agreement_complete", validated: true },
+      { name: "orders_purchase_agreement_version_shape", validated: true },
+    ]);
+    expect(await db.order.count()).toBe(ORDERS_CREATED);
+  });
+});
+
 describe("ترحيل أعمدة الموافقة", () => {
-  it("جملة واحدة: إضافة أعمدة تقبل NULL بلا افتراضي ولا تعبئة ولا فهرس", () => {
+  it("جملة واحدة بمهلة قفل 5 ثوانٍ: أعمدة تقبل NULL وقيدان، بلا افتراضي ولا تعبئة ولا فهرس", () => {
     expect(ADD_COLUMNS).not.toBe("");
     const statements = MIGRATION.split("\n")
       .filter((line) => !line.startsWith("--") && line.trim() !== "")
       .join("\n");
     expect(statements).toBe(
-      `BEGIN;\nSET LOCAL lock_timeout = '60s';\n\n${ADD_COLUMNS}\n\nCOMMIT;`.replaceAll(
+      `BEGIN;\nSET LOCAL lock_timeout = '5s';\n\n${ADD_COLUMNS}\n\nCOMMIT;`.replaceAll(
         "\n\n",
         "\n",
       ),
     );
-    expect(ADD_COLUMNS).not.toMatch(/NOT NULL|DEFAULT|UPDATE|INDEX|CONSTRAINT|CHECK/i);
+    expect(ADD_COLUMNS).not.toMatch(/NOT NULL|DEFAULT|UPDATE|INDEX|NOT VALID/i);
   });
 
   it("تُطبَّق على جدول بصورته السابقة وفيه طلبات: الصفوف باقية والأعمدة NULL", async () => {
@@ -139,6 +196,9 @@ describe("ترحيل أعمدة الموافقة", () => {
     expect(before).toBeGreaterThan(0);
     const run = db.$transaction(async (tx) => {
       // الصورة السابقة للجدول بصفوفها، داخل معاملة تُلغى: لا أثر على القاعدة المشتركة
+      for (const constraint of CONSTRAINTS) {
+        await tx.$executeRawUnsafe(`ALTER TABLE "orders" DROP CONSTRAINT "${constraint}"`);
+      }
       for (const column of COLUMNS) {
         await tx.$executeRawUnsafe(`ALTER TABLE "orders" DROP COLUMN "${column}"`);
       }

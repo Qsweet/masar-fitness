@@ -350,6 +350,8 @@ Totals: open 4 High, 9 Medium, 16 Low; fixed 1 High, 3 Medium. The review rates 
 
 ## Club purchase agreement record (2026-12-25)
 
-Work assigned under the label ENG-071 stores the club purchase agreement with the order (Decision 161; it completes item 2 of Decision 156). Status: IN REVIEW on branch `wt/consent`, not merged, not deployed. Migration `20261231100000_order_purchase_agreement` is additive and has not been applied to any shared database.
+**ENG-098** (P1, phase 5, project M, area Database): store the club purchase agreement with the order (Decision 161; completes item 2 of Decision 156). Status: IN REVIEW on branch `wt/consent`, independently reviewed once, not merged, not deployed. Migration `20261231100000_order_purchase_agreement` is additive and has not been applied to any shared database. Not yet merged into the tables above or their totals.
 
-ENG-071 as defined in the tables above is a Yalla Start finding (`digital_offers.terms_version` stays the same while the text is edited in place). This work does not touch it, so its row and the totals line are unchanged and it stays open. The club record uses a content hash as the version, which avoids the same flaw for club orders.
+Acceptance: an order placed while both legal pages are published stores server time and the SHA-256 of each published text the buyer was shown; an order placed otherwise stores NULL; a publish between page render and submit refuses the order and asks for consent again; the database rejects partial consent and later edits.
+
+ENG-071 is a different finding (Yalla Start `digital_offers.terms_version` stays the same while the text is edited in place). ENG-098 does not touch it; its row is unchanged and it stays open.

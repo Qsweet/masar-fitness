@@ -30,9 +30,10 @@ vi.mock("./throttle", () => ({
   requestIp: () => Promise.resolve("203.0.113.7"),
 }));
 
-const legal = { live: false };
+const legal = { live: false, terms: "terms" };
 vi.mock("../content/site-content", () => ({
-  getSiteContent: () => {
+  // المنشور وحده: قراءة المعاينة (`getSiteContent`) غير معرَّفة هنا، فاستعمالها يُسقط الاختبار
+  getPublishedContent: () => {
     const page = (text: string) => ({
       published: legal.live,
       reviewed: true,
@@ -40,13 +41,14 @@ vi.mock("../content/site-content", () => ({
       intro: { ar: "", en: "" },
       sections: [{ heading: { ar: text, en: text }, body: { ar: text, en: text } }],
     });
-    const settings = { "legal.terms": page("terms"), "legal.returns": page("returns") };
+    const settings = { "legal.terms": page(legal.terms), "legal.returns": page("returns") };
     return Promise.resolve({ settings });
   },
 }));
 
 const { submitCheckout } = await import("./actions");
 const { initialCheckoutState } = await import("./form-state");
+const { currentAgreement } = await import("./agreement");
 
 const KEY = "0b6c1a52-8f0e-4c55-9a43-2f8f8d7c1e11";
 const TOKEN = "a".repeat(43);
@@ -76,6 +78,15 @@ function formData(overrides: Record<string, string> = {}): FormData {
   return data;
 }
 
+/** حقول الموافقة كما يرسمها النموذج الآن: العلامة ونسختا المنشور. */
+async function agreed(): Promise<Record<string, string>> {
+  const terms = await currentAgreement("en");
+  if (terms === null) {
+    throw new Error("الشروط غير منشورة في هذا الاختبار");
+  }
+  return { agreement: "yes", ...terms.versions };
+}
+
 function rejectWith(error: DomainError): void {
   placeOrder.mockResolvedValueOnce(err(error));
 }
@@ -85,6 +96,7 @@ afterEach(() => {
   limits.ip = true;
   limits.mobile = true;
   legal.live = false;
+  legal.terms = "terms";
   placeOrder.mockReset();
   saveCart.mockClear();
   redirect.mockClear();
@@ -149,13 +161,14 @@ describe("submitCheckout", () => {
       agreement: "checkout.agreement_required",
     });
     // فُتح النموذج قبل النشر (بلا مربع): الروابط تعود مع الخطأ فيظهر المربع بلا تحديث الصفحة
-    expect(state.agreement).toMatchObject({ terms: "/en/terms", returns: "/en/returns" });
+    expect(state.agreement?.links).toMatchObject({ terms: "/en/terms", returns: "/en/returns" });
+    expect(state.agreement?.versions.termsVersion).toMatch(SHA256_HEX);
     expect(placeOrder).not.toHaveBeenCalled();
   });
 
   it("خطأ آخر لا يضيّع علامة الموافقة", async () => {
     legal.live = true;
-    const state = await submitCheckout(initial(), formData({ email: "x@", agreement: "yes" }));
+    const state = await submitCheckout(initial(), formData({ email: "x@", ...(await agreed()) }));
     expect(state.errors).toEqual({ email: "buyer.email_invalid" });
     expect(state.values.agreed).toBe(true);
   });
@@ -163,9 +176,8 @@ describe("submitCheckout", () => {
   it("الشروط منشورة ومعها الموافقة ⇒ يُنشأ الطلب بنسختي النصين المنشورين", async () => {
     legal.live = true;
     placeOrder.mockResolvedValueOnce(ok({ publicToken: TOKEN }));
-    await expect(submitCheckout(initial(), formData({ agreement: "yes" }))).rejects.toThrow(
-      REDIRECT,
-    );
+    const fields = await agreed();
+    await expect(submitCheckout(initial(), formData(fields))).rejects.toThrow(REDIRECT);
     expect(placeOrder).toHaveBeenCalledOnce();
     const sent = z
       .object({ agreement: z.object({ termsVersion: z.string(), returnsVersion: z.string() }) })
@@ -173,6 +185,40 @@ describe("submitCheckout", () => {
     expect(sent.agreement.termsVersion).toMatch(SHA256_HEX);
     expect(sent.agreement.returnsVersion).toMatch(SHA256_HEX);
     expect(sent.agreement.termsVersion).not.toBe(sent.agreement.returnsVersion);
+    expect(sent.agreement).toEqual({
+      termsVersion: fields.termsVersion,
+      returnsVersion: fields.returnsVersion,
+    });
+  });
+
+  it("نُشر نص آخر بين العرض والإرسال ⇒ لا طلب، والمربع يعود بلا علامة وبنسخة النص الجديد", async () => {
+    legal.live = true;
+    const seen = await agreed();
+    legal.terms = "terms after republish";
+    const state = await submitCheckout(initial(), formData(seen));
+    expect(state.errors).toEqual({ agreement: "checkout.agreement_required" });
+    expect(state.values.agreed).toBe(false);
+    expect(state.agreement?.versions.termsVersion).not.toBe(seen.termsVersion);
+    expect(state.agreement?.versions.returnsVersion).toBe(seen.returnsVersion);
+    expect(placeOrder).not.toHaveBeenCalled();
+    // الموافقة من جديد على ما عُرض الآن تُنشئ الطلب بنسخته
+    placeOrder.mockResolvedValueOnce(ok({ publicToken: TOKEN }));
+    const again = await agreed();
+    await expect(submitCheckout(state, formData(again))).rejects.toThrow(REDIRECT);
+    expect(placeOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ agreement: state.agreement?.versions }),
+    );
+  });
+
+  it.each([
+    ["بلا حقلي النسخة (نموذج فُتح قبل النشر)", {}],
+    ["بنسخة مختلقة", { termsVersion: "f".repeat(64), returnsVersion: "f".repeat(64) }],
+  ])("علامة موافقة %s ⇒ لا طلب", async (_name, versions) => {
+    legal.live = true;
+    const state = await submitCheckout(initial(), formData({ agreement: "yes", ...versions }));
+    expect(state.errors).toEqual({ agreement: "checkout.agreement_required" });
+    expect(state.values.agreed).toBe(false);
+    expect(placeOrder).not.toHaveBeenCalled();
   });
 
   it("علامة موافقة والشروط غير منشورة ⇒ طلب بلا موافقة مسجلة", async () => {

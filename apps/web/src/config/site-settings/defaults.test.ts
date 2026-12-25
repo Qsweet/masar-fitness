@@ -54,6 +54,16 @@ describe("افتراضيات الإعدادات المنظَّمة", () => {
     }
   });
 
+  it("تقييم Google الذي أقرّه المالك (القرار 165): السطر مفعَّل بـ4.5 من 1,903، والشارة مطفأة", () => {
+    expect(SITE_SETTING_DEFAULTS["club.rating"]).toEqual({
+      showLine: true,
+      value: "4.5",
+      count: "1903",
+      show: false,
+      asOf: "2026-12-25",
+    });
+  });
+
   it("العنوان المؤكد من ملف Google: الدائري الغربي", () => {
     const contact = SITE_SETTING_DEFAULTS["club.contact"];
     expect(contact.street.ar).toContain("الطريق الدائري الغربي");

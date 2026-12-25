@@ -4,7 +4,7 @@ import type { SettingValues } from "@masar/domain";
  * افتراضيات بيانات النادي (ADMIN_A3_CONTENT §5): المصدر الواحد للتواصل والعنوان والأوقات، وتُعدَّل من
  * اللوحة بإصدار محتوى. المنشور هنا ما أكده المالك وحده (docs/research/OLD_SITE_GAP.md «أجوبة المالك»
  * 2026-11-28): العنوان والإحداثيات والرمز من ملف Google الرسمي. ما لم يُؤكَّد (البريد، السجل التجاري،
- * الرقم الضريبي، تقييم Google، التقسيط وSTC Pay، عدد الأجهزة) فارغ أو مطفأ حتى يدخله المالك.
+ * الرقم الضريبي، التقسيط وSTC Pay، عدد الأجهزة) فارغ أو مطفأ حتى يدخله المالك.
  */
 export const CONTACT_DEFAULT: SettingValues["club.contact"] = {
   phone: "+966163240111",
@@ -39,11 +39,17 @@ export const FACTS_DEFAULT: SettingValues["club.facts"] = {
   showVatNumber: false,
 };
 
+/**
+ * تقييم ملف النادي الموثَّق على Google كما قرأه المالك وأقرّه في 2026-12-25 (القرار 165): 4.5 من 1,903
+ * مراجعة. سطر الثقة مفعَّل، وشارة الرئيسية وشريط الأرقام مطفآن حتى يفعّلهما المالك. الرقمان يتغيران،
+ * فيحدّثهما المالك من اللوحة.
+ */
 export const RATING_DEFAULT: SettingValues["club.rating"] = {
+  showLine: true,
+  value: "4.5",
+  count: "1903",
   show: false,
-  value: "",
-  count: "",
-  asOf: "",
+  asOf: "2026-12-25",
 };
 
 export const PAYMENT_MARKS_DEFAULT: SettingValues["club.paymentMarks"] = {

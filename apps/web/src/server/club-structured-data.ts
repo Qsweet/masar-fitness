@@ -13,7 +13,9 @@ import type { JsonObject } from "./json-ld";
 /**
  * حقائق النادي في البيانات المنظَّمة من الإعدادات المنشورة نفسها التي ترسم الصفحة (ADMIN_A3_CONTENT §5):
  * الهاتف والعنوان والخريطة من `club.contact`، وساعات النادي من `club.hours` (المعتاد، ثم كل فترة خاصة
- * لم تنتهِ بمداها)، والحسابات من `club.social`. فما يقرؤه محرك البحث هو ما يراه الزائر.
+ * لم تنتهِ بمداها)، والحسابات من `club.social`. فما يقرؤه محرك البحث هو ما يراه الزائر. ملف النادي على
+ * Google في `sameAs` أيضًا (القرار 165). ولا `aggregateRating` ولا `Review` إطلاقًا: تقييم يعلنه النادي
+ * عن نفسه غير مؤهَّل في إرشادات Google، والسطر الظاهر رابط إلى مصدره لا ترميز.
  */
 export interface ClubData {
   readonly settings: SettingValues;
@@ -61,6 +63,12 @@ export function openingHours({ settings, today }: ClubData): JsonObject[] {
   return [...slots(hours.gym), ...specials];
 }
 
+/** حسابات النادي ثم ملفه على Google، بلا فارغ ولا مكرر. */
+function sameAsUrls(social: SettingValues["club.social"], mapUrl: string): string[] {
+  const urls = [...SOCIAL_IDS.map((id) => social[id]), mapUrl].filter((url) => url !== "");
+  return [...new Set(urls)];
+}
+
 /** خصائص النادي مكانًا: ما أُدخل وحده (البريد الفارغ لا يُعلَن). */
 export function gymFacts({ settings }: ClubData, locale: Locale): JsonObject {
   const contact = settings["club.contact"];
@@ -89,7 +97,7 @@ export function gymFacts({ settings }: ClubData, locale: Locale): JsonObject {
       longitude: Number(contact.longitude),
     },
     hasMap: contact.mapUrl,
-    sameAs: SOCIAL_IDS.map((id) => social[id]).filter((url) => url !== ""),
+    sameAs: sameAsUrls(social, contact.mapUrl),
     ...(amenities.length > 0 ? { amenityFeature: amenities } : {}),
   };
 }

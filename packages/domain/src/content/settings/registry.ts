@@ -2,6 +2,7 @@ import { err, type Result } from "../../result";
 import type { ContentPermission } from "../registry";
 import { checkShape, type SettingIssue } from "./check";
 import {
+  adoptRating,
   checkContact,
   checkFacts,
   checkRating,
@@ -43,13 +44,17 @@ function define<S extends Shape>(
   permission: ContentPermission,
   check: Check<S> = () => [],
   upgrade: (value: ShapeValue<S>) => ShapeValue<S> = (value) => value,
+  adopt: (raw: unknown) => unknown = (raw) => raw,
 ) {
   return {
     shape,
     permission,
-    /** قراءة لقطة: الشروط البنيوية وحدها ثم ترقية ما حُفظ بشكل أقدم، أو null. */
+    /**
+     * قراءة لقطة: `adopt` يكمل ما حُفظ قبل إضافة حقل، ثم الشروط البنيوية وحدها، ثم ترقية ما حُفظ بشكل
+     * أقدم، أو null.
+     */
     read: (raw: unknown): ShapeValue<S> | null => {
-      const checked = checkShape(shape, raw, { lint: false });
+      const checked = checkShape(shape, adopt(raw), { lint: false });
       return checked.ok ? upgrade(checked.value) : null;
     },
     /** الحفظ والنشر: كل الحقول بتدقيق النصوص، ثم القواعد المترابطة. */
@@ -75,7 +80,7 @@ export const SETTINGS = {
   "club.contact": define(CONTACT_SHAPE, "content.facts", checkContact),
   "club.social": define(SOCIAL_SHAPE, "content.facts"),
   "club.facts": define(FACTS_SHAPE, "content.facts", checkFacts),
-  "club.rating": define(RATING_SHAPE, "content.facts", checkRating),
+  "club.rating": define(RATING_SHAPE, "content.facts", checkRating, (value) => value, adoptRating),
   "club.paymentMarks": define(PAYMENT_MARKS_SHAPE, "content.facts"),
   "club.hours": define(HOURS_SHAPE, "content.facts", checkHours),
   "home.sections": define(SECTIONS_SHAPE, "content.write", checkSections, completeSections),

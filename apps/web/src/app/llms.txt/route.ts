@@ -21,6 +21,7 @@ export async function GET(): Promise<Response> {
     articles: await getPublishedArticles(),
     dictionaries,
     contact: ar.settings["club.contact"],
+    rating: ar.settings["club.rating"],
     onlineOpen: onlineLinkVisible(),
   });
   return new Response(text, { headers: TEXT_HEADERS });

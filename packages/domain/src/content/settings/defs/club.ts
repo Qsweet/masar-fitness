@@ -115,22 +115,48 @@ const RATING_MAX = 3;
 const COUNT_DIGITS = 7;
 const DATE_MAX = 10;
 
-/** تقييم Google: لا يُعرض إلا بقيمته وعدد مراجعاته وتاريخ قراءته معًا. */
+/**
+ * تقييم Google (القرار 165): سطر الثقة في الرئيسية وصفحة الاشتراكات (`showLine`) بالقيمة وعدد المراجعات،
+ * وشارة الرئيسية وشريط الأرقام (`show`) بهما وبتاريخ القراءة معًا. لكلٍّ مفتاحه، فإطفاء أحدهما لا يطفئ الآخر.
+ */
 export const RATING_SHAPE = {
-  show: bool(),
+  showLine: bool(),
   value: text("rating", RATING_MAX),
   count: text("int", COUNT_DIGITS),
+  show: bool(),
   asOf: text("date", DATE_MAX),
 };
 export type RatingSetting = ShapeValue<typeof RATING_SHAPE>;
 
+/** أقل عدد مراجعات يُعرض: تقييم بلا مراجعة واحدة لا معنى له. */
+export const RATING_MIN_COUNT = 1;
+
+function ratingRequired(value: RatingSetting): readonly ("value" | "count" | "asOf")[] {
+  return [
+    ...(value.showLine || value.show ? (["value", "count"] as const) : []),
+    ...(value.show ? (["asOf"] as const) : []),
+  ];
+}
+
 export function checkRating(value: RatingSetting): SettingIssue[] {
-  if (!value.show) {
-    return [];
-  }
-  return (["value", "count", "asOf"] as const)
+  const issues: SettingIssue[] = ratingRequired(value)
     .filter((field) => value[field] === "")
     .map((field) => ({ field, reason: "settings.required" }));
+  if (value.count !== "" && Number(value.count) < RATING_MIN_COUNT) {
+    issues.push({ field: "count", reason: "settings.count_min" });
+  }
+  return issues;
+}
+
+/**
+ * تقييم حُفظ قبل سطر الثقة لا مفتاح للسطر فيه: يُقرأ والسطر مفعَّل (قرار المالك)، فلا يُسقط ما أدخله المالك
+ * كله لغياب حقل. السطر لا يُرسم إلا بقيمة وعدد صالحين على أي حال.
+ */
+export function adoptRating(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw) || "showLine" in raw) {
+    return raw;
+  }
+  return { ...raw, showLine: true };
 }
 
 /** القائمة المغلقة لطرق الدفع المعروضة؛ الترتيب ترتيب العرض. */

@@ -151,6 +151,7 @@ describe("homeGraph", () => {
       "https://x.com/mmastersway",
       "https://www.snapchat.com/add/Mmastersway",
       "https://www.tiktok.com/@Mmastersway",
+      "https://maps.app.goo.gl/YBbFEXF2StKmbn137",
     ]);
     // البريد الرسمي لم يؤكده المالك: فارغ في الافتراضي فلا يُعلَن
     expect(gym.email).toBeUndefined();

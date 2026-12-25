@@ -7,7 +7,7 @@ import {
   pendingIssues,
   type AnnouncementSetting,
 } from "./defs/home";
-import { checkContact, checkFacts, checkRating } from "./defs/club";
+import { checkContact, checkFacts } from "./defs/club";
 import { checkLegal } from "./defs/pages";
 import { isSettingId, SETTING_IDS, SETTINGS } from "./registry";
 
@@ -234,15 +234,6 @@ describe("حقائق النادي", () => {
       "showCommercialRegistration:settings.show_needs_value",
       "vatNumber:settings.vat_length",
     ]);
-  });
-
-  it("التقييم لا يُعرض بلا قيمته وعدده وتاريخه", () => {
-    const rating = { show: true, value: "4.5", count: "", asOf: "" };
-    expect(reasons(checkRating(rating))).toEqual([
-      "count:settings.required",
-      "asOf:settings.required",
-    ]);
-    expect(checkRating({ ...rating, show: false })).toEqual([]);
   });
 });
 

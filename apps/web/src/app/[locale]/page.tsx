@@ -13,6 +13,7 @@ import { clubToday, hoursView } from "@/components/home/hours-view";
 import { HomeSlider } from "@/components/home/slider/home-slider";
 import { PageShell } from "@/components/page-shell";
 import { toPlanViews } from "@/components/plans/plan-view";
+import { ratingLine } from "@/content/site/rating-line";
 import { isLocale } from "@/i18n/locales";
 import { getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
@@ -87,7 +88,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       locale={locale}
       path={PATH}
       hasPlans={plans.length > 0}
-      hero={<Hero dictionary={dictionary} />}
+      hero={<Hero dictionary={dictionary} rating={ratingLine(settings, dictionary)} />}
     >
       <ScrollProgressBar />
       <HomeSlider slider={slider} locale={locale} dictionary={dictionary} now={now} />

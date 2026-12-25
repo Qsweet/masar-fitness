@@ -16,6 +16,10 @@
     animation: heroGlide 640ms cubic-bezier(0.22, 1, 0.36, 1) 230ms both;
   }
 
+  .trust {
+    animation: heroGlide 640ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+  }
+
   .scroll svg {
     animation: nudge 1.8s var(--ease) 3;
   }

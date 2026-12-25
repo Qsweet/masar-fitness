@@ -237,8 +237,15 @@
   }
 }
 
-/* وفوقه شريط إعلان: سطور أقرب وعنوان أصغر قليلًا، فتتسع أول شاشة مع إعلان طويل أيضًا */
+/*
+ * وفوقه شريط إعلان: سطور أقرب وعنوان أصغر قليلًا، فتتسع أول شاشة مع إعلان طويل أيضًا. وسطر تقييم Google
+ * يُسقط هنا وحده (أول شاشة ممتلئة بالضبط، وأي سطر زائد ينزل «اكتشف المزيد» عنها)؛ يبقى في صفحة الاشتراكات.
+ */
 @media (width < 48rem) and (height < 42rem) {
+  :global(html:has([data-testid="announcement-bar"])) .trust {
+    display: none;
+  }
+
   :global(html:has([data-testid="announcement-bar"])) .place {
     font-size: var(--text-small);
     line-height: 1.35;

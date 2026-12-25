@@ -168,7 +168,7 @@ export async function Offer({
 export function SignIn({ preview }: { preview: boolean }) {
   return (
     <div className="mo-narrow">
-      <Card title={t.authHeading}>
+      <Card level={1} title={t.authHeading}>
         {preview ? (
           <Link className="mo-primary" href="/online">
             {t.demoBuy}

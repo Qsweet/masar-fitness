@@ -57,6 +57,14 @@ test.beforeEach(async ({ context }) => {
   await freshIp(context);
 });
 
+test("صفحتا الدخول والتفعيل لكلٍّ عنوان رئيسي واحد", async ({ page }) => {
+  for (const path of ["/online/sign-in", "/online/activate"]) {
+    await page.goto(path);
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1, name: t.authHeading })).toBeVisible();
+  }
+});
+
 test("رابط البريد يدخل المشترك مرة واحدة، والاستعمال الثاني مرفوض", async ({
   page,
   browser,

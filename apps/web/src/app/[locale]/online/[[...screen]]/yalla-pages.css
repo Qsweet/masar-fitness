@@ -41,12 +41,12 @@
   box-shadow: var(--ys-shadow);
   align-content: start;
 }
-.mo[data-page] .mo-card > h2 {
+.mo[data-page] .mo-card > :is(h2, h1.mo-card-title) {
   display: flex;
   align-items: center;
   gap: 0.65rem;
 }
-.mo[data-page] .mo-card > h2:before {
+.mo[data-page] .mo-card > :is(h2, h1.mo-card-title):before {
   content: "";
   height: 1.1em;
   width: 0.26rem;

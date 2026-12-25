@@ -75,6 +75,8 @@ describe("pnpm slider:launch-kit", () => {
     await createTestStaff(db, clubId);
     expect(await runLaunchKit(deps(false))).toEqual({ ok: false, error: KIT_MESSAGES.uploadsOff });
     await resetCommerceTables(db);
+    // التفريغ يحذف نادي الاختبار نفسه: بلا نادٍ أقدم في القاعدة يسبق «لا نادٍ» رسالةَ «لا مالك»
+    clubId = (await oldestClubId(db)) ?? (await createTestClub(db));
     expect(await runLaunchKit(deps())).toEqual({ ok: false, error: KIT_MESSAGES.noOwner });
     expect(await counts()).toEqual({ slides: 0, assets: 0, releases: 0 });
   });

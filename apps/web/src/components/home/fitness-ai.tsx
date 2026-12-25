@@ -33,6 +33,9 @@ const RING_CENTER = 34;
 const FULL_CIRCLE_PERCENT = 100;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
+/** مكان القيمة قبل أن يحسب الزائر: شرطة بلا رقم، فلا تُعرض نتيجة لم يطلبها أحد. */
+const EMPTY_VALUE = "—";
+
 const GOAL_KEYS: readonly FitnessGoal[] = ["weight_loss", "muscle_gain", "rehab", "fitness"];
 
 type AiCopy = Dictionary["fitnessAi"];
@@ -163,32 +166,42 @@ function AssessmentForm(props: AssessmentFormProps) {
   );
 }
 
-function AssessmentVisual({
+/**
+ * لوحة النتيجة: قبل ضغط «احسب» تُرسم بالتخطيط نفسه وقيمها شرطات والحلقة فارغة (`result` غائب)، فلا
+ * يرى الزائر نتيجة محسوبة من قيم لم يدخلها، ولا يتحرك التخطيط حين تظهر نتيجته.
+ */
+export function AssessmentVisual({
   copy,
   result,
 }: {
   readonly copy: AiCopy;
-  readonly result: FitnessAssessmentResult;
+  readonly result: FitnessAssessmentResult | null;
 }) {
   return (
-    <div className={styles.visual} aria-live="polite">
+    <div
+      className={styles.visual}
+      aria-live="polite"
+      data-result={result === null ? "empty" : "ready"}
+    >
       <div className={styles.metrics}>
         <div className={styles.gauge}>
-          <RingGauge percent={result.fitnessIndex} />
+          <RingGauge percent={result?.fitnessIndex ?? 0} />
           <div className={styles.metric}>
             <span className={styles.metricLabel}>{copy.fitnessIndexLabel}</span>
             <strong className={cx(styles.metricValue, styles.metricAccent)}>
-              {result.fitnessIndex}%
+              {result === null ? EMPTY_VALUE : `${String(result.fitnessIndex)}%`}
             </strong>
           </div>
         </div>
         <div className={styles.metric}>
           <span className={styles.metricLabel}>{copy.bmiLabel}</span>
-          <strong className={styles.metricValue}>{result.bmi}</strong>
+          <strong className={styles.metricValue}>{result?.bmi ?? EMPTY_VALUE}</strong>
         </div>
         <div className={styles.metric}>
           <span className={styles.metricLabel}>{copy.levelLabel}</span>
-          <strong className={styles.metricValue}>{copy.levels[result.level]}</strong>
+          <strong className={styles.metricValue}>
+            {result === null ? EMPTY_VALUE : copy.levels[result.level]}
+          </strong>
         </div>
       </div>
       <div className={styles.scanWrap}>
@@ -205,15 +218,6 @@ function AssessmentVisual({
   );
 }
 
-function defaultAssessment(): FitnessAssessmentResult {
-  return computeFitnessAssessment({
-    age: DEFAULT_AGE,
-    weightKg: DEFAULT_WEIGHT_KG,
-    heightCm: DEFAULT_HEIGHT_CM,
-    goal: DEFAULT_GOAL,
-  });
-}
-
 /**
  * قسم التقييم الرياضي الذكي (MASAR FIT AI): حساب إرشادي فوري في المتصفح دون تخزين أي بيانات صحية.
  */
@@ -223,7 +227,7 @@ export function FitnessAiSection({ dictionary }: { readonly dictionary: Dictiona
   const [weight, setWeight] = useState(String(DEFAULT_WEIGHT_KG));
   const [height, setHeight] = useState(String(DEFAULT_HEIGHT_CM));
   const [goal, setGoal] = useState<FitnessGoal>(DEFAULT_GOAL);
-  const [result, setResult] = useState<FitnessAssessmentResult>(defaultAssessment);
+  const [result, setResult] = useState<FitnessAssessmentResult | null>(null);
 
   function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();

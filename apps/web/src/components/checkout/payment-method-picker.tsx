@@ -1,5 +1,6 @@
 "use client";
 
+import type { BnplAvailability } from "@masar/payments";
 import { useState, type ReactElement } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -66,6 +67,21 @@ const METHODS: readonly MethodMeta[] = [
 
 interface PaymentMethodPickerProps {
   readonly labels: Dictionary["paymentSelector"];
+  /**
+   * مزوّدو التقسيط المفعَّلون فعلًا بمفاتيحهم، يحسبها مكوّن الخادم (`bnplAvailability`) ويمرّرها قيمتين
+   * منطقيتين فقط: المتصفح لا يقرأ مفتاحًا، وصف المزوّد غير المفعَّل ووعد دفعاته لا يظهران.
+   */
+  readonly bnpl: BnplAvailability;
+}
+
+/** الصفوف المعروضة: البطاقة وApple Pay دائمًا، وصف كل مزوّد تقسيط حين يُفعَّل هو وحده. */
+export function visibleMethods(bnpl: BnplAvailability): readonly MethodMeta[] {
+  return METHODS.filter((method) => {
+    if (method.key === "tabby") {
+      return bnpl.tabby;
+    }
+    return method.key === "tamara" ? bnpl.tamara : true;
+  });
 }
 
 function isArabicLabel(text: string): boolean {
@@ -119,7 +135,7 @@ function MethodRow({
  * قائمة اختيار وسيلة الدفع بأسلوب Stripe / Amazon Checkout: ثنائية اللغة (عربي/إنجليزي)،
  * بشعارات متجهة رسمية وإفصاحات دقيقة متوافقة مع أنظمة التجارة الإلكترونية وساما.
  */
-export function PaymentMethodPicker({ labels }: PaymentMethodPickerProps) {
+export function PaymentMethodPicker({ labels, bnpl }: PaymentMethodPickerProps) {
   const [selected, setSelected] = useState<PaymentMethodKey>("mada");
   const arabic = isArabicLabel(labels.title);
   return (
@@ -140,7 +156,7 @@ export function PaymentMethodPicker({ labels }: PaymentMethodPickerProps) {
       </div>
 
       <div className={styles.list} role="radiogroup" aria-label={labels.title}>
-        {METHODS.map((method) => (
+        {visibleMethods(bnpl).map((method) => (
           <MethodRow
             key={method.key}
             method={method}

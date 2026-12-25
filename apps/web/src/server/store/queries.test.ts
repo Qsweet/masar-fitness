@@ -29,7 +29,7 @@ const list = vi.fn(() => Promise.resolve([ROW]));
 vi.mock("@masar/db", () => ({ listActiveStoreOffers: list }));
 vi.mock("@/server/logger", () => ({ logger: { error: vi.fn() } }));
 
-const { loadStoreOfferCards } = await import("./queries");
+const { isStoreOpen, loadStoreOfferCards } = await import("./queries");
 
 describe("loadStoreOfferCards", () => {
   it.each([true, false])("لا يرسل الكود المشترك الحقيقي (isArabic=%s)", async (isArabic) => {
@@ -44,5 +44,18 @@ describe("loadStoreOfferCards", () => {
     expect(await loadStoreOfferCards(true)).toEqual([]);
     list.mockRejectedValueOnce(new Error("down"));
     expect(await loadStoreOfferCards(true)).toEqual([]);
+  });
+});
+
+describe("isStoreOpen", () => {
+  it("مفتوح وفيه عرض مفعّل", async () => {
+    expect(await isStoreOpen()).toBe(true);
+  });
+
+  it("مغلق بلا عرض مفعّل أو بعطل في القاعدة: لا رابط إلى صفحة «قريبًا»", async () => {
+    list.mockResolvedValueOnce([]);
+    expect(await isStoreOpen()).toBe(false);
+    list.mockRejectedValueOnce(new Error("down"));
+    expect(await isStoreOpen()).toBe(false);
   });
 });

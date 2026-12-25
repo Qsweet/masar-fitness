@@ -74,7 +74,9 @@ export function PaymentPanel({ view }: PaymentPanelProps) {
         </p>
       )}
       <p>{view.lead}</p>
-      {view.payLabel !== null && <PaymentMethodPicker labels={selectorLabels} />}
+      {view.payLabel !== null && (
+        <PaymentMethodPicker labels={selectorLabels} bnpl={bnplAvailability(process.env)} />
+      )}
       <div className={styles.actions}>
         {view.payLabel !== null && <PayOrderForm view={view} />}
         {view.refresh !== null && (

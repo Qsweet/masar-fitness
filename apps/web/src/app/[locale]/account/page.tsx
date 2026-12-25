@@ -61,7 +61,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   const whatsappHref = whatsappUrl(settings["club.contact"], dictionary.location.whatsappMessage);
 
   return (
-    <PageShell locale={locale} path={ACCOUNT_PATH} hasPlans={plans.length > 0}>
+    <PageShell locale={locale} path={ACCOUNT_PATH}>
       <PageIntro title={dictionary.memberPortal.title} lead={dictionary.memberPortal.loginLead} />
       <section className="section">
         <div className="container">

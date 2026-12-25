@@ -1,6 +1,7 @@
 import "server-only";
 import { listActiveStoreOffers, type ActiveStoreOfferRow } from "@masar/db";
 import { partnerCategoryImageSrc, type OfferEligibilityTier } from "@masar/domain";
+import { cache } from "react";
 import type { StoreOfferCardItem } from "@/components/store/store-offer";
 import { getDb } from "@/server/db";
 import { logger } from "@/server/logger";
@@ -45,18 +46,28 @@ function mapDbOfferToCard(row: ActiveStoreOfferRow, isArabic: boolean): StoreOff
  * العروض المفعّلة في لوحة الشركاء وحدها (قرار المالك 2026-12-24): بلا عرض مفعّل القائمة فارغة، ولا
  * نماذج مكانها. عطل القاعدة يُسجَّل ويُخفي العروض ولا يُسقط الصفحة.
  */
-export async function loadStoreOfferCards(
-  isArabic: boolean,
-): Promise<readonly StoreOfferCardItem[]> {
+const loadActiveOfferRows = cache(async (): Promise<readonly ActiveStoreOfferRow[]> => {
   try {
     const db = getDb();
     const club = await db.club.findFirst({ select: { id: true } });
-    if (club === null) {
-      return [];
-    }
-    return (await listActiveStoreOffers(db, club.id)).map((row) => mapDbOfferToCard(row, isArabic));
+    return club === null ? [] : await listActiveStoreOffers(db, club.id);
   } catch (error) {
     logger.error("store.offers_failed", { error });
     return [];
   }
+});
+
+/** `cache` يجعل القراءة واحدة لكل طلب مهما تعدد المستدعون: إطار الصفحة وبياناتها الوصفية وجسمها. */
+export async function loadStoreOfferCards(
+  isArabic: boolean,
+): Promise<readonly StoreOfferCardItem[]> {
+  return (await loadActiveOfferRows()).map((row) => mapDbOfferToCard(row, isArabic));
+}
+
+/**
+ * المتجر مفتوح حين فيه عرض شريك مفعّل وسارٍ: شرط ظهور رابطه في التنقل، وهو نفسه شرط فهرسة صفحته
+ * ودخولها الخريطة. يقرأ من قراءة الطلب نفسها، فصفحة المتجر لا تزيد استعلامًا.
+ */
+export async function isStoreOpen(): Promise<boolean> {
+  return (await loadActiveOfferRows()).length > 0;
 }

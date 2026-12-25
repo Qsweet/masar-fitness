@@ -1,0 +1,61 @@
+/* عنوان مجموعة في تنقل اللوحة: زر يطويها ويبسطها. رموز ‎--a-*‎ وحدها. */
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a-2);
+  width: 100%;
+  min-height: 1.5rem;
+  padding: 0 0.625rem 0.25rem;
+  border: 0;
+  border-radius: var(--a-radius-sm);
+  background: none;
+  color: var(--a-subtle);
+  font: inherit;
+  font-size: var(--a-fs-overline);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--a-text);
+}
+
+.toggle svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  transition: transform var(--a-dur-1) ease;
+}
+
+.toggle[aria-expanded="false"] svg {
+  transform: rotate(90deg);
+}
+
+.toggle[aria-expanded="false"]:dir(ltr) svg {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle svg {
+    transition: none;
+  }
+}
+
+/* المجموعة المطوية تُبقي القسم الحالي وحده ظاهرًا، فلا يضيع موضع الموظف (li: يغلب عرض ‎.item‎) */
+li.folded {
+  display: none;
+}
+
+/* الشريط المطوي إلى أيقونات بلا عناوين مجموعات: كل الأقسام ظاهرة فيه */
+@media (width >= 64rem) {
+  :global([data-collapsed]) .toggle {
+    display: none;
+  }
+
+  :global([data-collapsed]) li.folded {
+    display: flex;
+  }
+}

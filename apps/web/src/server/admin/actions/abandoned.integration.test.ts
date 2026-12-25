@@ -24,6 +24,8 @@ const TERMS = "test-terms";
 const MS_PER_HOUR = 3_600_000;
 const WEBHOOK = "https://gateway.example.test/send";
 const REMINDED = "order.recovery_reminded";
+const PARALLEL_CALLS = 4;
+const GATEWAY_DELAY_MS = 150;
 
 let db: Db;
 let clubId = "";
@@ -121,6 +123,24 @@ describe("sendAbandonedReminderAction: مدة التهدئة لكل طلب", () 
     ]);
     const second = await sendAbandonedReminderAction(orderId);
     expect(second).toEqual({ ok: false, outcome: "reminded_recently" });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(await reminders(orderId)).toHaveLength(1);
+  });
+
+  it("نداءات متزامنة للطلب نفسه: إرسال واحد وسطر واحد، والبقية reminded_recently", async () => {
+    // البوابة تتأخر ليتداخل النداءان فعلًا: بلا القفل يمرّ الفحصان قبل أي سطر تدقيق
+    post.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, GATEWAY_DELAY_MS));
+      return { kind: "accepted", status: 200 };
+    });
+    const calls = Array.from({ length: PARALLEL_CALLS }, () =>
+      sendAbandonedReminderAction(orderId),
+    );
+    const outcomes = (await Promise.all(calls)).map((result) => result.outcome).sort();
+    expect(outcomes).toEqual([
+      "reminded",
+      ...Array<string>(PARALLEL_CALLS - 1).fill("reminded_recently"),
+    ]);
     expect(post).toHaveBeenCalledTimes(1);
     expect(await reminders(orderId)).toHaveLength(1);
   });

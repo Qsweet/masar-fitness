@@ -6,7 +6,7 @@ import { REMINDER_COOLDOWN_HOURS } from "@/config/admin-abandoned";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
 import { getDb } from "@/server/db";
-import { recoveryMessageText } from "@/server/messaging/recovery-text";
+import { recoveryMessageText, type RecoveryOrder } from "@/server/messaging/recovery-text";
 import { sendCustomerMessage } from "@/server/messaging/transport";
 
 /** نتيجة المتابعة بسبب ثابت؛ نصه من القاموس (`sales.abandoned.outcomes`). */
@@ -20,35 +20,61 @@ export type AbandonedOutcome =
 const MS_PER_HOUR = 3_600_000;
 const REMINDER_ACTION = "order.recovery_reminded";
 
-/** هل أُرسل للطلب تذكير آلي داخل مدة التهدئة؟ من سطر التدقيق الذي يكتبه كل تذكير ناجح. */
-async function remindedRecently(orderId: string, clubId: string, now: Date): Promise<boolean> {
-  const since = new Date(now.getTime() - REMINDER_COOLDOWN_HOURS * MS_PER_HOUR);
-  const recent = await getDb().auditLog.count({
-    where: {
-      clubId,
-      entityType: "order",
-      entityId: orderId,
-      action: REMINDER_ACTION,
-      createdAt: { gt: since },
+/** أقصى انتظار للقفل، ومدة المعاملة: تشمل مهلة البوابة (5 ثوانٍ) وهامشًا. */
+const LOCK_WAIT_MS = 10_000;
+const REMINDER_TX_MS = 15_000;
+
+interface ReminderOrder extends RecoveryOrder {
+  readonly id: string;
+  readonly clubId: string;
+  readonly customerPhoneE164: string;
+}
+
+/**
+ * الفحص والإرسال وسطر التدقيق تحت قفل واحد للطلب (`abandoned_reminder:` بادئة هذا القفل وحده)، يتحرر
+ * بنهاية المعاملة: نقرتان متزامنتان تتسلسلان، والثانية تجد سطر الأولى فلا ترسل.
+ */
+async function remindUnderLock(order: ReminderOrder, staffId: string): Promise<AbandonedOutcome> {
+  const key = `abandoned_reminder:${order.id}`;
+  return getDb().$transaction(
+    async (tx) => {
+      // ‏`::text` لأن pg_advisory_xact_lock ترجع void، ومحوّل Prisma لا يقرأ عمود void
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 0))::text AS locked`;
+      const now = new Date();
+      const audit = { clubId: order.clubId, entityType: "order", entityId: order.id };
+      const since = new Date(now.getTime() - REMINDER_COOLDOWN_HOURS * MS_PER_HOUR);
+      const recent = await tx.auditLog.count({
+        where: { ...audit, action: REMINDER_ACTION, createdAt: { gt: since } },
+      });
+      if (recent > 0) {
+        return "reminded_recently";
+      }
+      const delivery = await sendCustomerMessage({
+        phoneE164: order.customerPhoneE164,
+        text: recoveryMessageText(order),
+        kind: "abandoned_recovery",
+      });
+      if (!delivery.delivered) {
+        return "gateway_unavailable";
+      }
+      await tx.auditLog.create({
+        data: {
+          ...audit,
+          action: REMINDER_ACTION,
+          actor: `staff:${staffId}`,
+          data: { channel: delivery.channel, reference: order.reference },
+          createdAt: now,
+        },
+      });
+      return "reminded";
     },
-  });
-  return recent > 0;
-}
-
-export interface AbandonedReminderResult {
-  readonly ok: boolean;
-  readonly outcome: AbandonedOutcome;
-}
-
-export interface AbandonedWhatsAppResult {
-  readonly ok: boolean;
-  readonly whatsappUrl: string | null;
-  readonly outcome: AbandonedOutcome;
+    { maxWait: LOCK_WAIT_MS, timeout: REMINDER_TX_MS },
+  );
 }
 
 /**
  * يرسل تذكير استرداد آلي عبر بوابة الرسائل المهيّأة ويسجّل العملية في `audit_logs`. الطلب الذي ذُكّر
- * صاحبه داخل مدة التهدئة لا يُرسل له ثانٍ، أيًّا كان الموظف.
+ * صاحبه داخل مدة التهدئة لا يُرسل له ثانٍ، أيًّا كان الموظف، ولو تزامنت النقرتان.
  */
 export async function sendAbandonedReminderAction(
   orderId: string,
@@ -75,29 +101,10 @@ export async function sendAbandonedReminderAction(
   if (order === null) {
     return { ok: false, outcome: "not_found" };
   }
-  const now = new Date();
-  if (await remindedRecently(order.id, order.clubId, now)) {
-    return { ok: false, outcome: "reminded_recently" };
+  const outcome = await remindUnderLock(order, staff.id);
+  if (outcome !== "reminded") {
+    return { ok: false, outcome };
   }
-  const delivery = await sendCustomerMessage({
-    phoneE164: order.customerPhoneE164,
-    text: recoveryMessageText(order),
-    kind: "abandoned_recovery",
-  });
-  if (!delivery.delivered) {
-    return { ok: false, outcome: "gateway_unavailable" };
-  }
-  await db.auditLog.create({
-    data: {
-      clubId: order.clubId,
-      entityType: "order",
-      entityId: order.id,
-      action: REMINDER_ACTION,
-      actor: `staff:${staff.id}`,
-      data: { channel: delivery.channel, reference: order.reference },
-      createdAt: now,
-    },
-  });
   revalidatePath(ADMIN_ROUTES.abandoned);
   return { ok: true, outcome: "reminded" };
 }

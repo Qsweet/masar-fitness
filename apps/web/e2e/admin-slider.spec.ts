@@ -7,6 +7,7 @@ import {
   PHOTO,
   PHOTO_2,
   SLIDER,
+  SLIDER_SHOTS_DIR,
   uploadPhoto,
 } from "./admin-slider-support";
 import { newClub, newStaff, signIn, TEXT } from "./admin-support";
@@ -83,6 +84,56 @@ test("المحرر: رفع بأسبابه، ثم شريحة بتحقق الرا�
   await expect(page.getByRole("link", { name: TEXT.content.overview.publish })).toHaveCount(0);
   const response = await page.goto("/admin/content/publish");
   expect(response?.status()).toBe(404);
+});
+
+/** هل لوحة النص بجانب الصورة لا فوقها (العربية: النص يمين مركز الصورة)، وكل النص داخل الإطار. */
+function besideImage(frame: Element): boolean {
+  const box = frame.getBoundingClientRect();
+  const image = frame.querySelector("img")?.getBoundingClientRect();
+  const texts = [...frame.querySelectorAll("span")].map((node) => node.getBoundingClientRect());
+  if (image === undefined || texts.length === 0) {
+    return false;
+  }
+  const centre = image.left + image.width / 2;
+  return texts.every((text) => text.left > centre && text.bottom <= box.bottom + 1);
+}
+
+/** المعاينة تُلتقط فوق الحقول على الهاتف وبجانبها على الحاسوب. */
+const PREVIEW_WIDTHS = [390, 1440] as const;
+
+test("المعاينة الحية بتخطيط الموقع: بلا نص صورة كاملة، ومع النص لوحة بجانب الصورة، وقبل الحقول", async ({
+  page,
+}) => {
+  const club = await newClub(db);
+  await signIn(page, await newStaff(db, club, { role: "editor", withTotp: true }));
+  await page.goto("/admin/content/media");
+  await uploadPhoto(page, PHOTO);
+  await page.goto("/admin/content/slider/new");
+  const preview = page.getByTestId("slide-preview");
+  await fillSlide(page, { photo: "trainer-portrait.jpg" });
+  const frame = preview.locator("[data-layout]");
+  await expect(frame).toHaveAttribute("data-layout", "full");
+
+  await fillSlide(page, {
+    photo: "trainer-portrait.jpg",
+    eyebrow: { ar: "فريق التدريب", en: "Coaches" },
+    title: { ar: "مدربون معتمدون معك من أول يوم", en: "Certified coaches" },
+    subtitle: { ar: "في الصالة دائمًا لمساعدتك.", en: "Always on the floor." },
+  });
+  await expect(frame).toHaveAttribute("data-layout", "split");
+  await expect(frame).toContainText("مدربون معتمدون معك من أول يوم");
+  for (const width of PREVIEW_WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await frame.evaluate(besideImage)).toBe(true);
+    await preview.screenshot({ path: `${SLIDER_SHOTS_DIR}/editor-preview-${String(width)}.png` });
+  }
+  const precedes = await preview.evaluate((node) => {
+    const first = node.closest("form")?.querySelector("input:not([type=hidden]), textarea, select");
+    return (
+      first !== null && first !== undefined && Boolean(node.compareDocumentPosition(first) & 4)
+    );
+  });
+  expect(precedes).toBe(true);
 });
 
 test("قفل متفائل: تعديلان من نسختين قديمتين يمر أولهما ويُرفض الثاني", async ({ page }) => {

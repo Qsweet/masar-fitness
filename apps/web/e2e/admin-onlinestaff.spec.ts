@@ -21,8 +21,8 @@ import { testDb } from "./payments-support";
 /**
  * صفحات يلا ستارت للموظفين في اللوحة: اللوحة والمشتركون والاستفسارات وقراءات القوام، برد المدرب وتوجيهه
  * (`server/admin/actions/online-support.ts`). الصفوف حقيقية: اشتراك مدفوع، وسؤال وملف مختومان بمفتاح
- * خادم الاختبار. القراءة لمن يرى العملاء (وكل فتح يُسجَّل)، والكتابة لمن يعدّل الكتالوج، ومحرر المحتوى
- * لمن ينشر.
+ * خادم الاختبار. الاستفسارات والقراءات بيانات صحية: لمن يملك `health.read` (المالك والمدير، القرار 159)
+ * وكل فتح يكتب سطر قراءة؛ والمبيعات ترى اللوحة والمشتركين وحدهما؛ ومحرر المحتوى لمن ينشر.
  */
 const ROUTES = {
   home: "/admin/online",
@@ -36,8 +36,16 @@ const NOTICES = TEXT.notices;
 const QUESTION = "هل أزيد وزن القرفصاء هذا الأسبوع؟";
 const REPLY = "زد خمسة كيلوغرامات إن أتممت كل الجولات براحة.";
 const COACH_NOTE = "ركّز على استقامة الكتفين قبل زيادة الحمل.";
-const STAFF_NAME = { owner: "سالم الحربي", sales: "نورة العتيبي", editor: "هند الزهراني" } as const;
-const VIEWS = ["online.cases.viewed", "online.scans.viewed"];
+const STAFF_NAME = {
+  owner: "سالم الحربي",
+  manager: "ريم القحطاني",
+  sales: "نورة العتيبي",
+  editor: "هند الزهراني",
+} as const;
+type Role = keyof typeof STAFF_NAME;
+/** سطرا قراءة البيانات الصحية (`packages/db/src/staff/health-reads.ts`) بترتيب الفتح في الاختبار. */
+const VIEWS = ["health_cases_viewed", "health_scans_viewed"];
+const HEALTH_ROUTES = ["/admin/online/cases", "/admin/online/scans"];
 const BLANK = "   ";
 
 let db: Db;
@@ -72,7 +80,14 @@ function auditActions(entityId: string): Promise<string[]> {
     .then((rows) => rows.map((row) => row.action));
 }
 
-async function signInAs(page: Page, club: Club, role: "owner" | "sales" | "editor") {
+function healthReads(clubId: string) {
+  return db.auditLog.findMany({
+    where: { clubId, action: { in: VIEWS } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+}
+
+async function signInAs(page: Page, club: Club, role: Role) {
   const staff = await newStaff(db, club, { role, withTotp: true, displayName: STAFF_NAME[role] });
   await signIn(page, staff);
   return staff;
@@ -115,14 +130,17 @@ test("المالك يرى اللوحة والمشتركين والاستفسار
   await expect(statValue(page, stats, scans.stats.form)).toContainText(String(SCAN.formScore));
   await expect(page.getByText(scans.pending, { exact: true })).toBeVisible();
 
-  const views = await db.auditLog.findMany({
-    where: { clubId: club.id, action: { in: VIEWS } },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-  });
+  // سطر قراءة لكل فتح: من قرأ وطلبات من قُرئت بياناتهم، بلا سؤال ولا نتيجة ولا بريد
+  const views = await healthReads(club.id);
   expect(views.map((row) => row.action)).toEqual(VIEWS);
+  expect(views.map((row) => row.entityType)).toEqual([
+    "digital_support_case",
+    "digital_enrollment",
+  ]);
   for (const row of views) {
     expect(row.actor).toBe(`staff:${owner.id}`);
-    expect(row.data).toEqual({ staffId: owner.id, rows: 1 });
+    expect(row.entityId).toBe(club.id);
+    expect(row.data).toEqual({ count: 1, orderIds: member.orderId });
   }
 });
 
@@ -159,16 +177,13 @@ test("الرد على استفسار: الفارغ يُرفض بسببه، وا�
   const audit = await db.auditLog.findFirstOrThrow({ where: { entityId: caseId } });
   expect(audit).toMatchObject({ actor: `staff:${owner.id}`, fromState: "open", toState: "closed" });
 
-  // دور المبيعات يقرأ الرد المحفوظ ولا يرى نموذجًا
+  // المدير يقرأ الرد المحفوظ في نموذجه؛ والمبيعات لا تفتح الصفحة (بيانات صحية)
   const context = await browser.newContext({ viewport: page.viewportSize() });
-  const salesPage = await context.newPage();
-  await signInAs(salesPage, club, "sales");
-  await salesPage.goto(ROUTES.cases);
-  await expect(salesPage.getByText(REPLY)).toBeVisible();
-  await expect(salesPage.getByText(text.statuses.closed, { exact: true })).toBeVisible();
-  await expect(salesPage.getByText(text.readOnly)).toBeVisible();
-  await expect(salesPage.getByRole("button", { name: text.submit })).toHaveCount(0);
-  await expect(salesPage.locator("textarea")).toHaveCount(0);
+  const managerPage = await context.newPage();
+  await signInAs(managerPage, club, "manager");
+  await managerPage.goto(ROUTES.cases);
+  await expect(managerPage.getByLabel(text.answer, { exact: true })).toHaveValue(REPLY);
+  await expect(managerPage.getByText(text.statuses.closed, { exact: true })).toBeVisible();
   await context.close();
 });
 
@@ -205,15 +220,41 @@ test("توجيه المدرب على قراءة القوام: الفارغ يُ�
   expect(row.profileRevision).toBe(2);
   expect(await auditActions(member.orderId)).toContain("online.scan.reviewed");
 
+  // المدير يرى التوجيه المحفوظ باسم كاتبه، ونموذجه يقول بأي اسم يظهر توجيهه هو
   const context = await browser.newContext({ viewport: page.viewportSize() });
-  const salesPage = await context.newPage();
-  await signInAs(salesPage, club, "sales");
-  await salesPage.goto(ROUTES.scans);
-  await expect(salesPage.getByText(COACH_NOTE)).toBeVisible();
-  await expect(salesPage.getByText(text.noteBy.replace("{coach}", STAFF_NAME.owner))).toBeVisible();
-  await expect(salesPage.getByText(text.readOnly)).toBeVisible();
-  await expect(salesPage.getByRole("button", { name: text.submit })).toHaveCount(0);
+  const managerPage = await context.newPage();
+  await signInAs(managerPage, club, "manager");
+  await managerPage.goto(ROUTES.scans);
+  await expect(managerPage.getByLabel(text.note, { exact: true })).toHaveValue(COACH_NOTE);
+  await expect(managerPage.getByText(text.reviewed, { exact: true })).toBeVisible();
+  await expect(
+    managerPage.getByText(text.signedAs.replace("{name}", STAFF_NAME.manager)),
+  ).toBeVisible();
   await context.close();
+});
+
+test("المبيعات: اللوحة والمشتركون مفتوحان، والاستفسارات والقراءات 404 بلا سطر قراءة", async ({
+  page,
+}) => {
+  const { club, member } = await seedClub();
+  await signInAs(page, club, "sales");
+  const home = ONLINE.home;
+
+  await page.goto(ROUTES.home);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(home.title);
+  await expect(statValue(page, home.statsLabel, home.stats.cases)).toHaveText("1");
+  for (const path of HEALTH_ROUTES) {
+    await expect(page.locator(`a[href="${path}"]`)).toHaveCount(0);
+  }
+  await page.goto(ROUTES.enrollments);
+  await expect(page.locator("tbody tr")).toContainText(maskedEmail(member.email));
+
+  for (const path of HEALTH_ROUTES) {
+    await expectNotFound(page, path);
+    await expect(page.locator("body")).not.toContainText(QUESTION);
+    await expect(page.locator("body")).not.toContainText(SCAN.priority);
+  }
+  expect(await healthReads(club.id)).toEqual([]);
 });
 
 test("المحرر لا يفتح شيئًا من يلا ستارت: كل مسار 404 بلا بيانات مشترك", async ({ page }) => {
@@ -224,5 +265,5 @@ test("المحرر لا يفتح شيئًا من يلا ستارت: كل مسا�
     await expect(page.locator("body")).not.toContainText(maskedEmail(member.email));
     await expect(page.locator("body")).not.toContainText(QUESTION);
   }
-  expect(await db.auditLog.count({ where: { clubId: club.id, action: { in: VIEWS } } })).toBe(0);
+  expect(await healthReads(club.id)).toEqual([]);
 });

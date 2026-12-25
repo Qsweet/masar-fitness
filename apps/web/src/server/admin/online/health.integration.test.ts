@@ -225,7 +225,8 @@ describe("مداخل الصفحتين", () => {
       expect(sales).not.toContain(link);
       expect(manager).toContain(link);
     }
-    expect(manager.split(HEALTH_LINKS[0] ?? "")).toHaveLength(3);
+    // رابط الاستفسارات ثلاث مرات للمدير: رقم «استفسارات مفتوحة» وقسمها في لوحة يلا ستارت، وشريحة المتابعة
+    expect(manager.split(HEALTH_LINKS[0] ?? "")).toHaveLength(4);
     expect(sales).toContain("/admin/online/enrollments");
     expect(await auditRows()).toEqual([]);
   });

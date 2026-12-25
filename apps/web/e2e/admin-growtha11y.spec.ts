@@ -18,12 +18,8 @@ import { testDb } from "./payments-support";
  * المظهرين وبمقاسي المشروعين، بصفوف حقيقية وبالحالات التي لا تُفتح برابط (خطأ نموذج، نتيجة متابعة).
  */
 const ABANDONED = "/admin/sales/abandoned";
-const ONLINE_PATHS = [
-  "/admin/online",
-  "/admin/online/enrollments",
-  "/admin/online/cases",
-  "/admin/online/scans",
-];
+const SALES_ONLINE_PATHS = ["/admin/online", "/admin/online/enrollments"];
+const ONLINE_PATHS = [...SALES_ONLINE_PATHS, "/admin/online/cases", "/admin/online/scans"];
 
 let db: Db;
 
@@ -106,10 +102,11 @@ test("صفحات يلا ستارت للموظفين بلا مخالفات وصو
     await expectAccessible(page, `${theme} case error`);
   });
 
-  // ما يراه القارئ بلا نموذج (دور المبيعات)
+  // ما يراه دور المبيعات: اللوحة بلا رابطي البيانات الصحية، والمشتركون، والشركاء بلا أزرار كتابة.
+  // الاستفسارات والقراءات مغلقة عليه (`health.read`، القرار 159) فلا تُفحص باسمه
   const context = await browser.newContext({ viewport: page.viewportSize() });
   const salesPage = await context.newPage();
   await signIn(salesPage, await newStaff(db, club, { role: "sales", withTotp: true }));
-  await expectPagesAccessible(salesPage, [...ONLINE_PATHS, PARTNER_PATHS.list]);
+  await expectPagesAccessible(salesPage, [...SALES_ONLINE_PATHS, PARTNER_PATHS.list]);
   await context.close();
 });

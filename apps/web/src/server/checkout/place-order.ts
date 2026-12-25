@@ -1,6 +1,11 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { createOrder, type CreatedOrder } from "@masar/db";
+import {
+  createOrder,
+  findReplayedOrder,
+  type CreatedOrder,
+  type CreateOrderInput,
+} from "@masar/db";
 import type {
   Buyer,
   CouponCode,
@@ -34,26 +39,40 @@ export function newPublicToken(): string {
   return randomBytes(PUBLIC_TOKEN_BYTES).toString("base64url");
 }
 
+function createInput(input: PlaceOrderInput): CreateOrderInput {
+  return {
+    planSlug: input.slug,
+    addonSlugs: input.addonSlugs,
+    couponCode: input.couponCode,
+    buyer: input.buyer,
+    customerEmail: input.customerEmail,
+    ...(input.agreement === null ? {} : { agreement: input.agreement }),
+    locale: input.locale,
+    idempotencyKey: input.idempotencyKey,
+    publicToken: newPublicToken(),
+    quotedTotalMinor: input.quotedTotalMinor,
+    membershipOnly: true,
+    maxPendingOrders: MAX_PENDING_ORDERS_PER_CUSTOMER,
+    now: new Date(),
+  };
+}
+
 /**
  * ينشئ الطلب المعلّق. أخطاء العمل تُرجَع نتيجة ليعرضها النموذج؛ عطل القاعدة يُسجَّل منقّحًا
  * (بلا جوال) ويُرمى خطأً عامًا. الضغطتان بالمفتاح نفسه ترجعان الطلب نفسه برمزه الأول.
  */
 export function placeOrder(input: PlaceOrderInput): Promise<Result<CreatedOrder, DomainError>> {
   return guardCheckout("checkout.place_order_failed", () =>
-    createOrder(getDb(), {
-      planSlug: input.slug,
-      addonSlugs: input.addonSlugs,
-      couponCode: input.couponCode,
-      buyer: input.buyer,
-      customerEmail: input.customerEmail,
-      ...(input.agreement === null ? {} : { agreement: input.agreement }),
-      locale: input.locale,
-      idempotencyKey: input.idempotencyKey,
-      publicToken: newPublicToken(),
-      quotedTotalMinor: input.quotedTotalMinor,
-      membershipOnly: true,
-      maxPendingOrders: MAX_PENDING_ORDERS_PER_CUSTOMER,
-      now: new Date(),
-    }),
+    createOrder(getDb(), createInput(input)),
+  );
+}
+
+/**
+ * الطلب الذي أنشأه هذا النموذج نفسه من قبل (المفتاح والبيانات نفسها)، أو null. قراءة فقط: لمن أعاد
+ * إرسال نموذج طلبه قائم وموافقته المعروضة لم تعد تطابق المنشور؛ يعود إلى طلبه وموافقته كما خُتمت.
+ */
+export function findPlacedOrder(input: PlaceOrderInput): Promise<CreatedOrder | null> {
+  return guardCheckout("checkout.place_order_failed", () =>
+    findReplayedOrder(getDb(), createInput(input)),
   );
 }

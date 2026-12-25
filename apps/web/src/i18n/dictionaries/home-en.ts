@@ -122,7 +122,7 @@ export const homeEn: HomeDictionary = {
     message: "Your message",
     submit: "Send on WhatsApp",
     privacy:
-      "We don't store what you write here: it only goes to WhatsApp, and nothing is sent until you press send there.",
+      "We keep what you write here to follow up on your question, then WhatsApp opens with a ready message that is not sent until you press send there.",
     direct: "Or message us directly on WhatsApp",
     compose: {
       greeting: "Hello, I'm {name}.",

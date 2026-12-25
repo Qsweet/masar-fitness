@@ -9,6 +9,7 @@ import {
 import { messagesAr } from "./messages-ar";
 import { salesOrderActionsAr } from "./sales-actions-ar";
 import { salesCustomersAr } from "./sales-customers-ar";
+import { leadsAuditActionsAr, salesLeadsAr } from "./sales-leads-ar";
 import {
   catalogAuditActionsAr,
   catalogAuditDetailsAr,
@@ -35,6 +36,7 @@ export const salesAr = {
   nav: {
     orders: "الطلبات",
     customers: "العملاء",
+    leads: salesLeadsAr.title,
     plans: salesPlansAr.title,
     promotions: salesPromotionsAr.title,
     showcase: salesShowcaseAr.title,
@@ -61,6 +63,7 @@ export const salesAr = {
   messages: messagesAr,
   orders: { ...salesOrdersAr, ...salesOrderActionsAr, incident: incidentAr },
   customers: salesCustomersAr,
+  leads: salesLeadsAr,
   plans: salesPlansAr,
   promotions: salesPromotionsAr,
   showcase: salesShowcaseAr,
@@ -123,6 +126,7 @@ export const salesNoticesAr = {
 
 /** أحداث البيع والدفع في سجل التدقيق والخط الزمني. المفاتيح رموز يكتبها الكود. */
 export const salesAuditActionsAr = {
+  ...leadsAuditActionsAr,
   order_created: "أُنشئ الطلب",
   order_expired: "انتهت مهلة الطلب",
   order_cancelled: "أُلغي الطلب",

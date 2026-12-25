@@ -81,11 +81,13 @@ test.describe("الأوقات والآراء", () => {
 });
 
 test.describe("التواصل والتذييل", () => {
-  test("النموذج يفتح واتساب برسالة جاهزة ولا يرسل شيئًا إلى الخادم", async ({ page }) => {
-    const posts: string[] = [];
+  test("النموذج يحفظ الاستفسار في خادمنا وحده ثم يفتح واتساب برسالة جاهزة (القرار 162)", async ({
+    page,
+  }) => {
+    const sent: string[] = [];
     page.on("request", (request) => {
-      if (request.method() !== "GET") {
-        posts.push(request.url());
+      if (request.method() !== "GET" || request.url().startsWith("https://wa.me/")) {
+        sent.push(request.url());
       }
     });
     await page.route("https://wa.me/**", (route) => route.fulfill({ status: 200, body: "ok" }));
@@ -100,7 +102,11 @@ test.describe("التواصل والتذييل", () => {
     const url = new URL(request.url());
     expect(url.pathname).toBe("/966553240111");
     expect(url.searchParams.get("text")).toBe("مرحبًا، أنا سعد.\nأستفسر عن: تعليم السباحة.");
-    expect(posts).toEqual([]);
+    // طلب حفظ واحد إلى موقعنا نفسه (لا طرف ثالث)، وقبل فتح واتساب
+    expect(sent).toHaveLength(2);
+    expect(new URL(sent[0] ?? "").origin).toBe(new URL(page.url()).origin);
+    expect(sent[1]).toBe(request.url());
+    await expect(form.getByText("نحفظ ما تكتبه هنا لمتابعة استفسارك")).toBeVisible();
   });
 
   test("الخريطة رابط إلى Google بلا تضمين، والهاتف، ولا بريد غير مؤكد", async ({ page }) => {
@@ -184,5 +190,38 @@ test.describe("التواصل والتذييل", () => {
         await expectTabsFit(page, width);
       }
     }
+  });
+});
+
+test.describe("التجربة المجانية", () => {
+  test("الخادم يصدر الرمز بعد جوال صحيح، ورابط التأكيد واتساب (القرار 162)", async ({ page }) => {
+    await page.goto("/trial");
+    const form = page.locator("form");
+    await form.getByLabel("الاسم الكامل").fill("خالد العتيبي");
+    await form.getByLabel("رقم الجوال (السعودية)").fill("0551234567");
+    const [saved] = await Promise.all([
+      page.waitForRequest((request) => request.method() === "POST"),
+      form.getByRole("button", { name: /احجز تذكرة التجربة المجانية الآن/ }).click(),
+    ]);
+    expect(new URL(saved.url()).origin).toBe(new URL(page.url()).origin);
+    const pass = page.getByRole("status");
+    await expect(pass.getByText("MSR-DAY-4567", { exact: true })).toBeVisible();
+    await expect(pass.getByText(/أبرز هذا الرمز عند الاستقبال/)).toBeVisible();
+    const href = await pass
+      .getByRole("link", { name: /تأكيد الموعد عبر واتساب/ })
+      .getAttribute("href");
+    const confirm = new URL(href ?? "");
+    expect(confirm.origin).toBe("https://wa.me");
+    expect(confirm.searchParams.get("text")).toContain("(MSR-DAY-4567)");
+  });
+
+  test("جوال غير صحيح: الخادم يرفضه، فخطأ بجانب الحقل ولا رمز", async ({ page }) => {
+    await page.goto("/trial");
+    const form = page.locator("form");
+    await form.getByLabel("الاسم الكامل").fill("خالد");
+    await form.getByLabel("رقم الجوال (السعودية)").fill("12345");
+    await form.getByRole("button", { name: /احجز تذكرة التجربة المجانية الآن/ }).click();
+    await expect(form.getByRole("alert")).toHaveText("اكتب رقم جوال سعودي صحيحًا، مثل 05XXXXXXXX.");
+    await expect(page.getByText(/MSR-DAY-/)).toHaveCount(0);
   });
 });

@@ -1,18 +1,33 @@
 "use client";
 
+import type { TrialGoal, TrialSlot } from "@masar/domain";
 import { useState, type SyntheticEvent } from "react";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
+import { LEAD_MAX_MOBILE, LEAD_MAX_NAME } from "@/config/leads";
 import type { Locale } from "@/i18n/locales";
+import { requestTrialPassAction } from "@/server/leads/actions";
 import styles from "./free-trial.module.css";
+import {
+  offlinePassCode,
+  TRIAL_GOAL_LABELS,
+  TRIAL_GOAL_ORDER as TRIAL_GOALS,
+  TRIAL_SLOT_LABELS,
+  TRIAL_SLOT_ORDER as TRIAL_SLOTS,
+} from "./trial-options";
 
 interface FreeTrialFormProps {
   readonly locale: Locale;
   readonly whatsappBaseHref: string;
+  /** نص خطأ الجوال من القاموس (نص نموذج الشراء القائم). */
+  readonly mobileInvalid: string;
 }
 
-const PASS_PREFIX = "MSR-DAY-";
-const CODE_SLICE_LEN = 4;
+/** الوقت المفضّل المختار ابتداءً، كما كان: المساء. */
+const DEFAULT_SLOT: TrialSlot = "evening";
+const MOBILE_ERROR_ID = "trial-mobile-error";
+/** اسم فيه محرف غير المسافة: `required` وحدها تقبل مسافات فقط. رسالة المتصفح نفسها. */
+const NAME_PATTERN = ".*\\S.*";
 
 function IssuedPassView({
   isAr,
@@ -72,18 +87,9 @@ function TrialCopy(isAr: boolean) {
     namePh: isAr ? "مثال: خالد العتيبي" : "e.g. Khalid Al-Otaibi",
     mobile: isAr ? "رقم الجوال (السعودية)" : "Mobile Number (KSA)",
     goal: isAr ? "هدفك الأساسي" : "Primary Goal",
-    goals: isAr
-      ? ["حرق الدهون واللياقة", "بناء العضل والقوة", "التأهيل والاستشفاء", "التدريب الشخصي (PT)"]
-      : [
-          "Fat loss & fitness",
-          "Muscle & strength",
-          "Recovery & mobility",
-          "Personal Training (PT)",
-        ],
+    goals: TRIAL_GOAL_LABELS[isAr ? "ar" : "en"],
     slot: isAr ? "الوقت المفضّل للزيارة" : "Preferred Visit Time",
-    slots: isAr
-      ? ["الصباح (6ص – 12م)", "العصر (1م – 5م)", "المساء (5م – 10م)"]
-      : ["Morning (6am – 12pm)", "Afternoon (1pm – 5pm)", "Evening (5pm – 10pm)"],
+    slots: TRIAL_SLOT_LABELS[isAr ? "ar" : "en"],
     cta: isAr ? "احجز تذكرة التجربة المجانية الآن ←" : "Claim Free Day Pass Now →",
   };
 }
@@ -95,12 +101,15 @@ function TrialContactFields({
   copy,
   name,
   mobile,
+  mobileError,
   onName,
   onMobile,
 }: {
   readonly copy: TrialCopyText;
   readonly name: string;
   readonly mobile: string;
+  /** خطأ الجوال بعد الإرسال، أو null. */
+  readonly mobileError: string | null;
   readonly onName: (next: string) => void;
   readonly onMobile: (next: string) => void;
 }) {
@@ -116,7 +125,8 @@ function TrialContactFields({
           }}
           placeholder={copy.namePh}
           required
-          maxLength={80}
+          pattern={NAME_PATTERN}
+          maxLength={LEAD_MAX_NAME}
         />
       </label>
       <label className={styles.field}>
@@ -132,8 +142,15 @@ function TrialContactFields({
           }}
           placeholder="05xxxxxxxx"
           required
-          maxLength={20}
+          maxLength={LEAD_MAX_MOBILE}
+          aria-invalid={mobileError !== null}
+          aria-describedby={mobileError === null ? undefined : MOBILE_ERROR_ID}
         />
+        {mobileError === null ? null : (
+          <span id={MOBILE_ERROR_ID} className={styles.fieldError} role="alert">
+            {mobileError}
+          </span>
+        )}
       </label>
     </>
   );
@@ -148,10 +165,10 @@ function TrialChoiceFields({
   onSlot,
 }: {
   readonly copy: TrialCopyText;
-  readonly goal: string;
-  readonly slot: string;
-  readonly onGoal: (next: string) => void;
-  readonly onSlot: (next: string) => void;
+  readonly goal: TrialGoal;
+  readonly slot: TrialSlot;
+  readonly onGoal: (next: TrialGoal) => void;
+  readonly onSlot: (next: TrialSlot) => void;
 }) {
   return (
     <>
@@ -161,11 +178,13 @@ function TrialChoiceFields({
           className={styles.select}
           value={goal}
           onChange={(e) => {
-            onGoal(e.target.value);
+            onGoal(TRIAL_GOALS.find((key) => key === e.target.value) ?? goal);
           }}
         >
-          {copy.goals.map((g) => (
-            <option key={g}>{g}</option>
+          {TRIAL_GOALS.map((key) => (
+            <option key={key} value={key}>
+              {copy.goals[key]}
+            </option>
           ))}
         </select>
       </label>
@@ -175,11 +194,13 @@ function TrialChoiceFields({
           className={styles.select}
           value={slot}
           onChange={(e) => {
-            onSlot(e.target.value);
+            onSlot(TRIAL_SLOTS.find((key) => key === e.target.value) ?? slot);
           }}
         >
-          {copy.slots.map((s) => (
-            <option key={s}>{s}</option>
+          {TRIAL_SLOTS.map((key) => (
+            <option key={key} value={key}>
+              {copy.slots[key]}
+            </option>
           ))}
         </select>
       </label>
@@ -187,20 +208,50 @@ function TrialChoiceFields({
   );
 }
 
-export function FreeTrialForm({ locale, whatsappBaseHref }: FreeTrialFormProps) {
+/**
+ * يطلب الرمز من الخادم، وهو يتحقق ويحفظ الطلب قبل أن يرجعه (القرار 162). null: الخادم رفض الجوال. تعذّر
+ * الوصول إلى الخادم لا يحرم الزائر رمزه: يُشتق محليًا (`offlinePassCode`)، ويبقى تأكيد واتساب قناته.
+ */
+async function issuePass(lead: {
+  readonly name: string;
+  readonly mobile: string;
+  readonly goal: TrialGoal;
+  readonly slot: TrialSlot;
+  readonly locale: Locale;
+}): Promise<string | null> {
+  try {
+    const result = await requestTrialPassAction(lead);
+    if (result.ok) {
+      return result.code;
+    }
+    return result.reason === "mobile" ? null : offlinePassCode(lead.mobile);
+  } catch {
+    return offlinePassCode(lead.mobile);
+  }
+}
+
+export function FreeTrialForm({ locale, whatsappBaseHref, mobileInvalid }: FreeTrialFormProps) {
   const isAr = locale === "ar";
   const copy = TrialCopy(isAr);
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
-  const [goal, setGoal] = useState(copy.goals[0] ?? "");
-  const [slot, setSlot] = useState(copy.slots[2] ?? "");
+  const [goal, setGoal] = useState<TrialGoal>(TRIAL_GOALS[0]);
+  const [slot, setSlot] = useState<TrialSlot>(DEFAULT_SLOT);
   const [issuedCode, setIssuedCode] = useState<string | null>(null);
+  const [mobileError, setMobileError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
-  const handleSubmit = (ev: SyntheticEvent<HTMLFormElement>) => {
+  const handleSubmit = async (ev: SyntheticEvent<HTMLFormElement>) => {
     ev.preventDefault();
-    const digits = mobile.replace(/\D/g, "");
-    const suffix = digits.slice(-CODE_SLICE_LEN) || "2027";
-    setIssuedCode(`${PASS_PREFIX}${suffix}`);
+    setMobileError(null);
+    setPending(true);
+    const code = await issuePass({ name, mobile, goal, slot, locale });
+    setPending(false);
+    if (code === null) {
+      setMobileError(mobileInvalid);
+      return;
+    }
+    setIssuedCode(code);
   };
 
   if (issuedCode !== null) {
@@ -209,8 +260,8 @@ export function FreeTrialForm({ locale, whatsappBaseHref }: FreeTrialFormProps) 
         isAr={isAr}
         name={name}
         mobile={mobile}
-        goal={goal}
-        slot={slot}
+        goal={copy.goals[goal]}
+        slot={copy.slots[slot]}
         issuedCode={issuedCode}
         whatsappBaseHref={whatsappBaseHref}
       />
@@ -218,16 +269,17 @@ export function FreeTrialForm({ locale, whatsappBaseHref }: FreeTrialFormProps) 
   }
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
+    <form onSubmit={(ev) => void handleSubmit(ev)} className={styles.form}>
       <TrialContactFields
         copy={copy}
         name={name}
         mobile={mobile}
+        mobileError={mobileError}
         onName={setName}
         onMobile={setMobile}
       />
       <TrialChoiceFields copy={copy} goal={goal} slot={slot} onGoal={setGoal} onSlot={setSlot} />
-      <button type="submit" className={buttonClass("primary", true)}>
+      <button type="submit" className={buttonClass("primary", true)} disabled={pending}>
         <Icon name="spark" />
         <span>{copy.cta}</span>
       </button>

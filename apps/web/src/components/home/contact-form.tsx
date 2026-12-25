@@ -4,17 +4,22 @@ import { useId, type SubmitEvent } from "react";
 import { buttonClass } from "@/components/ui/button-link";
 import { newEventId, track } from "@/components/tracking/track";
 import { Icon } from "@/components/ui/icon";
+import {
+  CONTACT_SAVE_TIMEOUT_MS,
+  LEAD_MAX_MESSAGE as MAX_MESSAGE,
+  LEAD_MAX_MOBILE as MAX_MOBILE,
+  LEAD_MAX_NAME as MAX_NAME,
+} from "@/config/leads";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { composeMessage } from "./contact-message";
+import type { Locale } from "@/i18n/locales";
+import { saveContactLeadAction } from "@/server/leads/actions";
+import { composeMessage, contactLeadPayload } from "./contact-message";
 import styles from "./contact.module.css";
 
-/** حدود طول الحقول: تكفي اسمًا ورقمًا ورسالة قصيرة، وتمنع رابط واتساب طويلًا بلا داعٍ. */
-const MAX_NAME = 80;
-const MAX_MOBILE = 20;
-const MAX_MESSAGE = 600;
 const MESSAGE_ROWS = 4;
 
 interface ContactFormProps {
+  readonly locale: Locale;
   readonly copy: Dictionary["contact"];
   /** رقم واتساب النادي بلا رموز (wa.me) */
   readonly whatsappNumber: string;
@@ -69,14 +74,32 @@ function Fields({ copy }: Pick<ContactFormProps, "copy">) {
 }
 
 /**
- * نموذج الاستفسار: لا يُخزَّن شيء ولا يُرسل لطرف ثالث. عند الإرسال يُفتح واتساب برسالة جاهزة يرسلها الزائر
- * بنفسه. ‎method="dialog"‎ خارج نافذة حوار لا يرسل شيئًا، فبلا JavaScript لا تذهب البيانات إلى أي عنوان
- * (ولا تظهر في سجلات الخادم)، ويبقى رابط واتساب المباشر تحته.
+ * يحفظ الاستفسار في الخادم قبل فتح واتساب (القرار 162)، بمهلة: فشل الحفظ أو تأخره لا يحجز الزائر، فواتساب
+ * قناته الأساسية. لا يرمي أبدًا.
  */
-export function ContactForm({ copy, whatsappNumber, fallbackHref }: ContactFormProps) {
+async function saveBeforeRedirect(payload: Readonly<Record<string, string>>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, CONTACT_SAVE_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([saveContactLeadAction(payload), timeout]);
+  } catch {
+    // الزائر يكمل إلى واتساب؛ العطل يسجّله الخادم إن بلغه الطلب
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * نموذج الاستفسار: ما يكتبه الزائر يُحفظ عندنا لمتابعة طلبه (القرار 162) ولا يُرسل لطرف ثالث، ثم يُفتح
+ * واتساب برسالة جاهزة يرسلها بنفسه. ‎method="dialog"‎ خارج نافذة حوار لا يرسل شيئًا، فبلا JavaScript لا
+ * تذهب البيانات إلى أي عنوان، ويبقى رابط واتساب المباشر تحته.
+ */
+export function ContactForm({ locale, copy, whatsappNumber, fallbackHref }: ContactFormProps) {
   const id = useId();
 
-  function onSubmit(event: SubmitEvent<HTMLFormElement>): void {
+  async function onSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const text = composeMessage(data, copy);
@@ -88,6 +111,8 @@ export function ContactForm({ copy, whatsappNumber, fallbackHref }: ContactFormP
         ? { interest }
         : {}),
     });
+    // القياس لا يحمل شيئًا مما يُحفظ: الاسم والجوال والرسالة للخادم وحده
+    await saveBeforeRedirect(contactLeadPayload(data, locale));
     window.location.assign(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`);
   }
 
@@ -95,7 +120,7 @@ export function ContactForm({ copy, whatsappNumber, fallbackHref }: ContactFormP
     <form
       method="dialog"
       className={styles.form}
-      onSubmit={onSubmit}
+      onSubmit={(event) => void onSubmit(event)}
       aria-labelledby={`${id}-title`}
     >
       <h3 id={`${id}-title`} className="title-block">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ar } from "@/i18n/dictionaries/ar";
-import { composeMessage } from "./contact-message";
+import { composeMessage, contactLeadPayload } from "./contact-message";
 
 function form(values: Record<string, string>): FormData {
   const data = new FormData();
@@ -27,5 +27,17 @@ describe("composeMessage", () => {
     expect(composeMessage(form({ name: "سعد", interest: "toString" }), ar.contact)).toBe(
       "مرحبًا، أنا سعد.",
     );
+  });
+});
+
+describe("contactLeadPayload", () => {
+  it("حقول النموذج الأربعة بلا مسافات الأطراف مع اللغة، والغائب نص فارغ", () => {
+    expect(contactLeadPayload(form({ name: " سعد ", interest: "rehab" }), "ar")).toEqual({
+      name: "سعد",
+      mobile: "",
+      interest: "rehab",
+      message: "",
+      locale: "ar",
+    });
   });
 });

@@ -122,6 +122,7 @@ export function Contact(props: ContactProps) {
         />
         <div className={styles.layout}>
           <ContactForm
+            locale={props.locale}
             copy={contact}
             whatsappNumber={whatsappDigits(props.contact)}
             fallbackHref={chatHref}

@@ -2056,3 +2056,11 @@ ROLLBACK;
 - **Playwright (قاعدة جديدة بخطوات CI، `--trace off`):** `public-text` 22 ناجحة. الدفع (`checkout*` في خمسة مشاريع) 53 ناجحة و3 متخطاة. البوابة (`portal-390` و`portal-1440`، كل المواصفات) 132 ناجحة. اللوحة (`admin-390` و`admin-1440` و`admin-preview`) 339 ناجحة و19 متخطاة، وفشل اختبار واحد بالمقاسين: فحص الوصول للسلال المتروكة كان يذكّر الطلب نفسه مرتين فحجبته مدة التهدئة؛ صُحّح ليفحص النتيجتين، وأُعيدت مواصفاته مع `admin-abandoned` و`admin-onlinestaff` و`admin-contentpublish` و`admin-catalog`: 42 ناجحة. اختباران تذبذبا تحت الحمل ونجحا في الإعادة الآلية (`admin-contentpublish` عند 390، و`admin-catalog` عند 1440 بخطأ «too many clients» من خادم القاعدة المشترك).
 - **ملاحظة تشغيل:** `order-receipt.integration.test.ts` يفشل بلا `SITE_URL` في البيئة (CI يضبطه)؛ ليس عطلًا في الكود.
 - **لم يُشغَّل:** `pnpm e2e` كاملة (بقية مشاريع الموقع العام والمحتوى والمدفوعات)، ولا تشغيل كامل للوحة بعد تصحيح المواصفة، `css:order`، `pnpm audit`، `shellcheck`.
+
+### 2026-12-25 · تكامل فرع اللوحة: قفل تذكير السلة المتروكة ودمج `3435d06` (Claude، فرع `wt/admin-int`)
+
+- **الحالة:** IMPLEMENTED وTESTED محليًا. غير مرفوع وغير منشور.
+- **ما تغيّر:** فحص التهدئة والإرسال وسطر التدقيق تحت قفل استشاري لكل طلب (`abandoned_reminder:<order>`) داخل معاملة واحدة في `server/admin/actions/abandoned.ts`؛ اختبار تكامل بأربعة نداءات متزامنة يثبت إرسالًا واحدًا (ويفشل بلا القفل). ثم دمج `3435d06` بالإيداع `11528a4`: تعارضان في `PROJECT_HANDOFF.md` و`docs/PROGRESS.md` وحدهما، وأُبقي الطرفان. لا لقطة أُعيد توليدها.
+- **الفحوص على `23f0c4e`:** `format:check` و`lint` و`typecheck` و`build` ناجحة. الوحدة 5409 ناجحة (domain 1475، db 148، tracking 22، payments 395، web 3369). التكامل (`SITE_URL` كما في CI): db 830 و12 متخطاة، payments 99، tracking 9، web 252.
+- **Playwright (قاعدة جديدة، `--trace off`):** `public-text` 22. الدفع (ومنه `checkout-no-provider`) 71 ناجحة و3 متخطاة. البوابة 132. اللوحة (`admin-390` و`admin-1440` و`admin-preview`) 343 ناجحة و19 متخطاة، بلا فشل ولا تذبذب.
+- **لم يُشغَّل:** بقية مشاريع `pnpm e2e`، `css:order`، `pnpm audit`، `shellcheck`.

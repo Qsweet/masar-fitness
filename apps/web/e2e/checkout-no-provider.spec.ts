@@ -62,3 +62,59 @@ test("بريد خاطئ: الخطأ بجانب حقله والقيم محفوظ�
   await expect(email).toHaveValue("buyer@");
   await expect(page).toHaveURL(/\/checkout\/three-months$/);
 });
+
+/**
+ * قرار المالك «الإخفاء حتى تصل المفاتيح»: الشراء مفتوح وبلا مفاتيح تقسيط ⇒ لا اسم تابي ولا تمارا ولا ذكر
+ * أقساط في أي نص ظاهر، ولا اسم مزوّد في مصدر الصفحة كله (حمولة المكوّنات داخل وسوم script منه)، وقائمة
+ * «طرق الدفع» باقية بوسائلها الثابتة.
+ */
+const BNPL_TEXT = /تابي|تمارا|tabby|tamara|تقسيط|أقساط|قسّط|instal/iu;
+/** في المصدر كله: الاسم الظاهر للمزوّد. المعرّف التقني بحروف صغيرة (`tabby`) مفتاح خاصية لا نص. */
+const BNPL_NAME = /تابي|تمارا|Tabby|Tamara/u;
+const BNPL_LOGO = 'img[src*="tabby"], img[src*="tamara"]';
+const BNPL_FREE_PAGES = [
+  { path: "/", list: null, fixed: null },
+  { path: "/en", list: null, fixed: null },
+  { path: "/memberships", list: "طرق الدفع", fixed: "مدى" },
+  { path: "/memberships/three-months", list: "طرق الدفع", fixed: "مدى" },
+  { path: "/en/memberships", list: "Payment methods", fixed: "mada" },
+  { path: "/en/memberships/three-months", list: "Payment methods", fixed: "mada" },
+  { path: "/checkout/three-months", list: null, fixed: null },
+  { path: "/en/checkout/three-months", list: null, fixed: null },
+] as const;
+
+for (const { path, list, fixed } of BNPL_FREE_PAGES) {
+  test(`بلا مفاتيح تقسيط: لا تابي ولا تمارا في نص ${path} ولا في مصدرها`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    if (list !== null) {
+      const section = page.locator("section", {
+        has: page.getByRole("heading", { name: list, exact: true }),
+      });
+      await expect(section.getByRole("listitem").filter({ hasText: fixed })).toHaveCount(1);
+      await expect(section.locator("p.lead")).toHaveCount(0);
+    }
+    expect(await page.locator("body").innerText()).not.toMatch(BNPL_TEXT);
+    expect(await page.content()).not.toMatch(BNPL_NAME);
+    await expect(page.locator(BNPL_LOGO)).toHaveCount(0);
+  });
+}
+
+test("بلا مفاتيح تقسيط: شريط وسائل الدفع في سلة فيها اشتراك بلا شعار تابي ولا تمارا", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .locator('#plans article[data-plan="three-months"]')
+    .getByRole("button", { name: "اختر" })
+    .click();
+  await expect(page).toHaveURL(/\/cart\?note=added$/);
+  // الشريط مرسوم فعلًا بشعار مدى: السلة الفارغة لا ترسمه، فلا يُثبت غيابُ الشعارين شيئًا فيها
+  const strip = page.locator("section", { has: page.locator('img[src*="mada"]') }).last();
+  await expect(strip).toHaveAccessibleName("اختر طريقة الدفع");
+  await expect(strip.locator("img")).not.toHaveCount(0);
+  await expect(strip.locator(BNPL_LOGO)).toHaveCount(0);
+  await expect(page.locator(BNPL_LOGO)).toHaveCount(0);
+  expect(await page.locator("body").innerText()).not.toMatch(BNPL_TEXT);
+  expect(await page.content()).not.toMatch(BNPL_NAME);
+});

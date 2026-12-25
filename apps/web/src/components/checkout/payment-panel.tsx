@@ -6,6 +6,7 @@ import { defaultDictionary } from "@/i18n/dictionaries";
 import { payOrder } from "@/server/payments/actions";
 import { PaymentMethodPicker } from "./payment-method-picker";
 import type { PaymentPanelView } from "./payment-view";
+import { pickerLabels } from "./picker-labels";
 import reviewStyles from "./order-review.module.css";
 import styles from "./payment-panel.module.css";
 
@@ -61,7 +62,7 @@ function PayOrderForm({ view }: PaymentPanelProps) {
  * JavaScript: الخادم ينشئ المحاولة ويوجّه إلى صفحة المزوّد المستضافة. لا حقل بطاقة في صفحاتنا.
  */
 export function PaymentPanel({ view }: PaymentPanelProps) {
-  const selectorLabels = defaultDictionary(view.locale).paymentSelector;
+  const selectorLabels = pickerLabels(defaultDictionary(view.locale).paymentSelector);
   return (
     <section aria-labelledby="payment-title" className={reviewStyles.panel}>
       <h2 id="payment-title" className={reviewStyles.panelTitle}>

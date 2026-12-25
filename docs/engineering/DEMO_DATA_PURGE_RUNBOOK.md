@@ -1,7 +1,7 @@
 # Demo data purge and product rename: operator runbook
 
-Status: IMPLEMENTED and TESTED locally. Not reviewed, not deployed, never run on production.
-Nothing here may run on production before an independent review and the owner's explicit order.
+Status: IMPLEMENTED and TESTED locally, revised after the independent adversarial review of 25 Dec.
+Never run on production. Nothing here may run on production before the owner's explicit order.
 
 Tool: `deploy/demo-purge.mjs` (modules in `deploy/demo-purge/`). It runs inside the site container with
 the container's own environment. It prints counts, order references, masked mobiles and product names.
@@ -11,13 +11,19 @@ It never prints the database address, a secret, a customer name, a full mobile o
 
 | Mode                  | Writes?                   | Purpose                                                              |
 | --------------------- | ------------------------- | -------------------------------------------------------------------- |
-| `inventory` (default) | No. READ ONLY transaction | Counts, order list, proof per order, verdict, the purge arguments    |
+| `inventory` (default) | No. READ ONLY transaction | Counts, orders, wallets, proof per row, verdict, the purge arguments |
 | `purge --dry-run`     | No. Always rolls back     | Does the whole purge, verifies it, prints the plan, rolls back       |
-| `purge`               | Yes, one transaction      | Deletes demo orders and what hangs from them                         |
+| `purge`               | Yes, one transaction      | Deletes demo orders and what hangs from them, zeroes demo balances   |
 | `rename`              | Yes, one transaction      | Stored name of the digital product becomes «يلا ستارت» / Yalla Start |
 
-Exit codes: `0` success, `2` wrong usage, `20` refused by a safety condition (nothing changed), `1` failed
-(everything rolled back).
+Exit codes: `0` success, `2` wrong usage (nothing changed), `20` refused by a safety condition (nothing
+changed), `1` failed. Every ending is one line: `USAGE`, `REFUSED`, `BUSY` (site holds a lock, nothing
+changed, try again), `FAILED, everything rolled back`, or `STATE UNKNOWN` (the connection dropped during
+COMMIT: run inventory to see which state the database is in).
+
+Flags without a value (`--dry-run`, `--backup-verified`, `--suspend-delete-guards`) are accepted bare or as
+`=yes` only. Any other value, an unknown flag, or a repeated flag is a usage error. `--dry-run=true` does
+not run anything.
 
 ### How an order is proven demo
 
@@ -29,65 +35,101 @@ whole purge. There is no override flag.
 | `preview`            | `paid_provider = preview`, payment id equals the order id, enrolment email ends in `@preview.invalid`, no payment attempt | `apps/web/src/server/online/purchase-actions.ts` `settlePreview` |
 | `demo-seed`          | `paid_provider = demo_seed`, payment id `DEMO-SEED-PAY-001`, the fixed demo mobile, no payment attempt                    | `packages/db/prisma/seed-demo-member.ts`                         |
 | `provider-test-mode` | The payment attempt that settled the order has `provider_mode = test`                                                     | `packages/payments/src/start.ts`                                 |
-| `unpaid`             | Never paid, not open for payment any more, no live-mode attempt                                                           | Checkout that was abandoned, expired or cancelled                |
+| `preview-wallet`     | `paid_provider = masar_wallet`, payment id `wallet:<order>`, the debit is in the buyer's wallet, wallet funding is proven | `apps/web/src/server/wallet/pay-order.ts`                        |
+| `unpaid`             | Never paid, not open for payment any more                                                                                 | Checkout that was abandoned, expired or cancelled                |
 
-Blocks the purge: a refund row, a manual settlement by staff (`manual`), any payment attempt in live mode,
-an order still open for payment, a paid order with none of the proofs above.
+Blocks the purge, whatever else holds: a refund row; a manual settlement by staff; any payment attempt in
+live mode; an order still open for payment; a payment incident that is open, or has no attempt, or whose
+attempt is not in test mode (pay-later incidents are written with no attempt and no mode, and can mean
+captured money); a paid order with none of the proofs above.
+
+### Wallets
+
+Wallet rows and ledger entries are never deleted and their guards are never suspended. A wallet's funding
+is proven demo only if every credit is a preview top-up as `settlePreviewTopup` writes it: a
+`topup_settled` entry pointing at a `wallet_topups` row with provider `preview`, settled, same amount, no
+provider payment id. A staff credit, a refund credit, a top-up entry without such a row, or a pending or
+settled top-up at any other provider blocks the purge like an unproven order (`wallet_topups` has no
+test/live column, so nothing else can be proven).
+
+A proven wallet with a balance is zeroed by one reversing ledger entry (`admin_adjustment`, negative,
+balance after 0, reference `demo_purge`) plus an audit row `wallet.demo_balance_zeroed`. Inventory prints
+`--expect-wallet-zeroing=<wallets>:<total halalas>`; purge refuses unless it matches exactly.
 
 ### Delete and keep
 
-| Deleted (rows created at or before the cutoff)                                                                                    | Kept, untouched                                                                                           |
+| Deleted (rows created at or before the cutoff)                                                                                    | Kept                                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `orders`, `order_items`, `order_discounts`, `memberships`                                                                         | `clubs` (sales settings, including `membership_start_rule`), `staff_users` and sessions                   |
 | `payment_attempts`, `payment_incidents`                                                                                           | `products`, `product_versions`, `product_benefits`, `product_addons`, `digital_offers` (no price changes) |
 | `digital_enrollments` and its children (freezes, activity, delivery, proofs, measures, readiness, sets, hydration, support cases) | Content, slider, media, blog, people, showcase offers, tracking integrations                              |
 | `order_tracking`, `tracking_outbox` rows of orders, `tracking_browser_purchases`, `order_receipts`                                | `audit_logs` (append-only; the history of the deleted orders stays, it holds no name or mobile)           |
-| `customer_sessions` of deleted customers, `customer_otp_challenges`                                                               | `wallet_accounts`, `wallet_ledger_entries`, `wallet_topups` (append-only ledger)                          |
-| `customers` with nothing left pointing at them                                                                                    | `partners`, partner offers, code pool, redemptions; `rate_limit_counters` (expire by themselves)          |
-| `assessment_requests` only with `--delete-leads=N`                                                                                | `refunds`, `manual_payments` (a row in either blocks the purge)                                           |
+| `assessment_requests`, and `lead_requests` (trial and contact requests) when that table exists                                    | `wallet_accounts`, `wallet_ledger_entries`, `wallet_topups` (append-only; balances zeroed, rows stay)     |
+| `customer_otp_challenges` (all, also for kept customers), `customer_sessions` of deleted customers                                | `partners`, partner offers, code pool, redemptions; `rate_limit_counters` (expire by themselves)          |
+| `customers` with no wallet and no partner record                                                                                  | `refunds`, `manual_payments` (a row in either blocks the purge)                                           |
 
-A customer who owns a wallet, a partner redemption, a partner code, or (without `--delete-leads`) an
-assessment request is kept as is; inventory marks them `KEPT by purge`.
+Unpaid abandoned pre-launch orders, and the name, mobile and email stored on them, are deleted too.
+
+Customers and visitor requests carry no demo marker. They are deleted because they predate the launch,
+and only by exact count: inventory lists customers in three groups (deleted with their orders, deleted
+without any order, rows that remain) and prints `--expect-customers` and `--expect-leads`.
+
+A customer row is a mobile number and nothing else. The row of a customer who owns a wallet or a partner
+record remains, because what points at it is never deleted. See section 4, decision 4.
 
 Archived, not deleted, with the same meaning as the admin buttons and an audit row each: the seeded add-on
 `demo-addon` («إضافة تجريبية») and the seeded coupons `DEMO10` and `DEMOONCE`. They are matched by slug or
 code **and** seeded name together. No version and no price is touched.
 
-The order number sequence `order_reference_seq` is not reset. See section 4.
+The order number sequence `order_reference_seq` is never reset (owner decision, 25 Dec).
 
 ### Delete guards
 
 The database forbids deleting these rows: `orders`, `order_items`, `order_discounts`, `memberships`,
 `payment_attempts`, `payment_incidents`, `customers`, `assessment_requests` and the digital enrolment
-tables each carry a trigger that rejects `DELETE` (migrations `20261125090100_commerce`,
-`20261125150000_payments`, `20261211090000_digital_programs`, `20261224120000_digital_enrollment_freezes`).
-There is no way to delete a demo order without suspending them. This is an owner decision, not a detail:
-`purge` refuses without `--suspend-delete-guards=yes` (section 4, decision 1).
+tables each carry a trigger that rejects `DELETE`. The owner approved (25 Dec) suspending them inside the
+purge transaction only, for this tool's pre-launch run; nothing permanent is added to the database.
+`purge` still refuses without `--suspend-delete-guards`.
 
-With that flag the tool disables exactly the named trigger of one table, deletes, and enables it again,
-all inside the one transaction (`ALTER TABLE ... DISABLE TRIGGER` is transactional). No other session
-ever sees a disabled trigger, and a failure restores them with the rollback. Before commit the tool
-compares the state of every trigger in the schema with the state before.
+The tool disables exactly the named trigger of one table, deletes, and enables it again, all inside the
+one transaction (`ALTER TABLE ... DISABLE TRIGGER` is transactional). No other session ever sees a disabled
+trigger, and a failure or a dropped connection restores them with the rollback. Before commit it compares
+the state of every trigger with the state before; after commit it checks on a new connection that every
+trigger is enabled. Inventory lists any trigger that is not enabled and then recommends no purge.
 
 Never suspended and never deleted from, checked in code on every run: `audit_logs`, `wallet_accounts`,
 `wallet_ledger_entries`, `wallet_topups`, `refunds`, `manual_payments`.
 
+### Locking
+
+Purge takes `EXCLUSIVE` table locks, `orders` first, then `customers`, then the rest in a fixed order.
+Pages keep reading; every write and every `SELECT ... FOR UPDATE` on those tables waits. The lock wait is
+0.8 seconds, shorter than PostgreSQL's deadlock check, so if the site holds a lock the tool backs off with
+`BUSY` instead of making a customer's request fail.
+
 ### Refusal conditions of `purge`
 
-1. `--expect-orders` is missing or differs from the number of orders in the database.
-2. `--cutoff` is missing, not a full UTC timestamp, or in the future.
-3. Any order, customer or assessment request is newer than the cutoff.
-4. `--backup-verified=yes` is missing, or the backup record (`last-success.json` in `BACKUP_STATUS_DIR`)
-   is missing, failed, or older than 6 hours.
-5. `--suspend-delete-guards=yes` is missing.
-6. Any order is not provably demo (table above).
-7. `--delete-leads=N` differs from the number of assessment requests.
+1. `--expect-orders`, `--expect-customers`, `--expect-leads` or `--expect-wallet-zeroing` differs from
+   what the database holds at that moment.
+2. `--cutoff` is in the future, or any order, customer, visitor request, wallet, top-up or ledger entry
+   is newer than it.
+3. `--backup-verified` is missing; or, in the container, `last-success.json` is missing, failed or older
+   than 6 hours; or `last-drill.json` does not record a successful restore drill of that same snapshot
+   with tables and rows counted (written by `restore.sh`: proof the dump restores, not only that it exists).
+4. `--suspend-delete-guards` is missing.
+5. Sales are open in the container: `CHECKOUT_ENABLED=true` or `ONLINE_SALES_ENABLED=yes`.
+6. Any order or any wallet is not provably demo.
+7. Any trigger in the schema is not enabled.
 8. A table this tool does not know references a table it deletes from (schema newer than the tool).
-9. Lock not obtained in 15 seconds, for example a checkout in flight (exit 1; run again).
 
-It commits only if every delete count equals the plan, every table's remaining count equals
-before minus planned, every other table in the schema has exactly the row count it had (the audit log
-grows only by the archive rows), and every trigger is enabled. Otherwise it rolls back.
+It commits only if every delete count equals the plan, every table in the plan holds exactly before minus
+planned, the ledger grew by exactly the zeroing entries, no demo balance is left, no other table lost a
+row, and every trigger is enabled. Otherwise it rolls back.
+
+Tables the running site changes are judged by "never fewer rows" (a staff session, an audit row or a
+rate-limit counter may appear during the purge). Not checked at all, because normal site work shrinks
+them: `rate_limit_counters`, `partner_sessions`, `staff_recovery_codes`, `product_benefits`,
+`product_addons`, `promotion_products`, `content_draft_entries`, `content_slides`.
 
 ## 2. Commands for the owner (hosting panel terminal, as root)
 
@@ -99,12 +141,44 @@ Each command prints counts and flags only. Paste the output back as a screenshot
 ### Step 0: confirm the tool is in the running site
 
 ```bash
-docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app sh -c 'test -f deploy/demo-purge.mjs && echo tool-present'
+docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app sh -c 'test -f deploy/demo-purge/wallets.mjs && echo tool-present'
 ```
 
-If it does not print `tool-present`, the release that contains the tool is not deployed yet. Stop.
+If it does not print `tool-present`, the release that contains this version of the tool is not deployed
+yet. Stop.
 
-### Step 1: backup, then prove it restores
+### Step 1: close sales, and keep them closed until step 6 has passed
+
+Sales are two lines in `/opt/masar/deploy/.env`: `CHECKOUT_ENABLED=true` opens the gym checkout and
+`ONLINE_SALES_ENABLED=yes` opens Yalla Start sales. See how they stand, values only:
+
+```bash
+grep -E '^(CHECKOUT_ENABLED|ONLINE_SALES_ENABLED)=' /opt/masar/deploy/.env
+```
+
+Close both (any value other than `true` / `yes` is closed; the previous file is kept as `.env.before-purge`):
+
+```bash
+cp -p /opt/masar/deploy/.env /opt/masar/deploy/.env.before-purge && sed -i -E 's/^CHECKOUT_ENABLED=.*/CHECKOUT_ENABLED=false/; s/^ONLINE_SALES_ENABLED=.*/ONLINE_SALES_ENABLED=no/' /opt/masar/deploy/.env
+```
+
+Restart the site container with the new values:
+
+```bash
+docker compose --project-name masar -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env up -d --no-build app
+```
+
+This restart command follows `docs/DEPLOYMENT.md` but has not been rehearsed on the server for a change of
+these two lines: engineering confirms it with the owner before the day. The check does not depend on it:
+step 3 prints both flags as the running site sees them, and purge refuses while either is open.
+
+Reopening (after step 6 only): put the two lines back as they were in `.env.before-purge` and run the
+same restart command.
+
+**Why closed the whole time:** a restore (step 7) puts the database back to the backup of step 2. Every
+order and payment taken after that backup would be erased. With sales closed there is none.
+
+### Step 2: backup, then prove it restores
 
 ```bash
 /opt/masar/deploy/backup/backup.sh run
@@ -117,51 +191,51 @@ the row count of every table, and deletes the side copy. It does not touch the s
 /opt/masar/deploy/backup/restore.sh
 ```
 
-Ends with a line starting «نجح التحقق». Then list the snapshots and keep the first 8 characters of the
-newest id in a note. It is the id to restore from in step 6:
+Ends with a line starting «نجح التحقق». The purge reads the drill's record and refuses without it. Then
+list the snapshots and keep the first 8 characters of the newest id in a note (for step 7):
 
 ```bash
 /opt/masar/deploy/backup/backup.sh snapshots
 ```
 
-The purge must run within 6 hours of the backup. After that it refuses until a new backup is taken.
+The purge must run within 6 hours of the backup. After that it refuses until a new backup and drill.
 
-### Step 2: inventory (read-only)
+### Step 3: inventory (read-only)
 
 ```bash
 docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app node deploy/demo-purge.mjs inventory
 ```
 
-Send the whole output to engineering. Continue only if the verdict says `PURGE-ELIGIBLE` and engineering
-confirms the list. If it says `DO NOT PURGE`, stop.
+Send the whole output to engineering. Continue only if the verdict says `PURGE-ELIGIBLE`, the header shows
+`CHECKOUT_ENABLED` and `ONLINE_SALES_ENABLED` closed, and engineering and the owner have confirmed the
+three customer groups and the wallet list. If it says `DO NOT PURGE`, stop.
 
-The last lines give the exact arguments for the next steps, for example
-`--expect-orders=35 --cutoff=2026-12-26T09:15:02.118Z`.
+The last line gives the exact arguments for the next steps, for example
+`--expect-orders=35 --expect-customers=31 --expect-leads=4 --expect-wallet-zeroing=2:40000 --cutoff=2026-12-26T09:15:02.118Z`.
 
-### Step 3: dry run (changes nothing)
+### Step 4: dry run (changes nothing)
 
-Replace `N` and `T` with the two values printed by inventory:
+Replace `ARGS` with that whole line, exactly as printed:
 
 ```bash
-docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app node deploy/demo-purge.mjs purge --expect-orders=N --cutoff=T --backup-verified=yes --suspend-delete-guards=yes --dry-run
+docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app node deploy/demo-purge.mjs purge ARGS --backup-verified --suspend-delete-guards --dry-run
 ```
 
 It must end with `DRY RUN, rolled back, nothing changed (verified: every count matches the plan)`.
 Send the table to engineering.
 
-### Step 4: purge
+### Step 5: purge
 
-Run it at a quiet moment. While it runs (seconds) no order can be created; a checkout submitted in that
-instant waits or has to be retried. The same command without `--dry-run`:
+The same command without `--dry-run`:
 
 ```bash
-docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app node deploy/demo-purge.mjs purge --expect-orders=N --cutoff=T --backup-verified=yes --suspend-delete-guards=yes
+docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app node deploy/demo-purge.mjs purge ARGS --backup-verified --suspend-delete-guards
 ```
 
-It must end with `COMMITTED (verified: every count matches the plan)`. `REFUSED` or `FAILED` means nothing
-changed.
+It must end with `COMMITTED (verified: every count matches the plan; every trigger is enabled)`.
+`REFUSED`, `USAGE`, `BUSY` or `FAILED` means nothing changed. `STATE UNKNOWN` means run step 3 and send it.
 
-### Step 5: rename the digital product, then verify
+### Step 6: rename the digital product, then verify
 
 Inventory prints `rename command: rename --expect-products=K`. Dry run first, then the real one:
 
@@ -179,20 +253,24 @@ Verify with a second inventory:
 docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app node deploy/demo-purge.mjs inventory
 ```
 
-Expected: `orders 0`, `paid orders: 0`, `rename command: rename --expect-products=0`, the demo add-on and
-both demo coupons `archived`, staff and club settings as before. In the admin panel: overview shows no
-revenue and no plan sales, the audit log shows `demo_data_purged`.
+Expected: `orders 0`, `paid orders: 0`, every wallet `balance already 0` or `never funded`,
+`triggers not enabled: 0`, `rename command: rename --expect-products=0`, the demo add-on and both demo
+coupons `archived`, staff and club settings as before, and purge arguments all zero. In the admin panel:
+no revenue, no plan sales, and `demo_data_purged` in the audit log. Only then reopen sales (step 1).
 
-### Step 6: if anything looks wrong, restore
+### Step 7: if anything looks wrong, restore (before sales reopen)
 
-This puts the database and the images back as they were at the backup of step 1. The site stops for the
+This puts the database and the images back as they were at the backup of step 2. The site stops for the
 duration. It asks for two typed confirmations and keeps the replaced database under another name:
 
 ```bash
 /opt/masar/deploy/backup/restore.sh --production --snapshot XXXXXXXX
 ```
 
-`XXXXXXXX` is the snapshot id noted in step 1. Details: `docs/BACKUP.md` §6.2 and §6.3.
+`XXXXXXXX` is the snapshot id noted in step 2. Details: `docs/BACKUP.md` §6.2 and §6.3.
+
+**Never restore this backup after sales have reopened:** it erases every real order and payment taken
+since. From the first real order on, a mistake found in the purge is repaired forward, not by restore.
 
 ## 3. Facts the design rests on
 
@@ -211,33 +289,36 @@ duration. It asks for two typed confirmations and keeps the replaced database un
 - The storefront masks the old name with `sanitizeProgramName`
   (`apps/web/src/features/online/online-display.ts`). After the rename the mask no longer fires.
 
-## 4. Decisions for the owner before the purge
+## 4. Owner decisions
 
-1. **Suspending the delete guards.** The schema was built so that orders, customers and memberships can
-   never be deleted. Engineering recommends (a); it needs the owner's explicit yes and the independent
-   review. Options:
-   - (a) This tool: suspend the named guards inside one transaction, delete, restore, verify. History in
-     `audit_logs` stays and will mention order ids that no longer exist.
-   - (b) Delete nothing: demo orders stay in the admin lists and in the revenue figures for good.
-   - (c) A new empty database with staff, settings, catalog, content and articles copied over. No guard
-     is touched and numbering starts clean, but copying configuration by hand is the larger risk, and
-     the tool for it does not exist.
-2. **Displayed name.** Today the storefront shows «يلا ستارت — Yalla Start» (the mask). The rename stores
-   Arabic «يلا ستارت» and English «Yalla Start», the pair the brand dictionary and the preview seed use.
-   After it the storefront heading reads «يلا ستارت». Confirm this wording, or ask for the long form.
-3. **Order numbers.** They continue after the gap (first real order is not `MSR-0001000`). Restarting the
-   sequence would reuse references that remain in the audit log. Recommended: keep the gap.
-4. **Wallets.** Any wallet, ledger entry or top-up stays, with its owner. A preview top-up leaves a balance
-   that can buy a real product. If inventory shows a balance, decide before opening sales.
-5. **Leads.** Assessment requests stay unless `--delete-leads=N` is added.
+Decided on 25 Dec:
+
+1. **Delete guards:** suspended inside the purge transaction only, for this one pre-launch run. No
+   permanent bypass is added to the database.
+2. **Stored name:** «يلا ستارت» (Arabic) and "Yalla Start" (English). The storefront heading shortens
+   from the masked «يلا ستارت — Yalla Start» to the name in the page's language.
+3. **Order numbers** continue after the gap; `order_reference_seq` is never reset.
+4. **Nothing demo stays:** preview wallet balances are zeroed; trial, contact and assessment requests
+   are deleted with the rest.
+
+Still open:
+
+5. **Shell customers.** After zeroing, the row of every customer who owns a wallet remains: one mobile
+   number, the empty wallet, its ledger and its top-up rows. Inventory counts them («rows that REMAIN»).
+   Deleting them needs the wallet guards suspended, which this tool never does. The schema would allow
+   replacing the mobile with a placeholder (only `DELETE` is guarded on `customers`), and that is
+   **not implemented**. If done: the person, signing in again with that mobile, gets a new empty account,
+   and the old ledger no longer names anyone. If not done: a demo mobile stays in the database, and whoever
+   signs in with it sees an empty wallet with its history. Engineering proposes anonymising as a separate,
+   reviewed step if the owner wants no demo mobile left.
 6. **Seeded plans and prices.** `three-months`, `six-months`, `one-year` carry the provisional prices from
    the seed. They are kept and never changed here. Confirm them in the admin panel.
 7. **Preview reviewer account.** If inventory shows a `preview reviewer` staff account, it is kept: the
    digital offer needs an active approver. Decide separately.
-8. **Audit history.** Audit rows of the deleted orders stay (append-only, never touched).
-9. **If inventory says `DO NOT PURGE`.** A manual settlement, a refund, a live-mode attempt or a paid
-   order without a demo marker cannot be proven demo from data, and the tool has no override. The owner
-   then says, order by order, what each one was, and engineering proposes a separate reviewed change.
+8. **If inventory says `DO NOT PURGE`.** A manual settlement, a refund, a live-mode attempt, a payment
+   incident, unprovable wallet funding or a paid order without a demo marker cannot be proven demo from
+   data, and the tool has no override. The owner then says, row by row, what each one was, and
+   engineering proposes a separate reviewed change.
 
 ## 5. Not in this tool
 

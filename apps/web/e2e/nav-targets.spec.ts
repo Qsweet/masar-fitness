@@ -13,7 +13,9 @@ for (const prefix of ["", "/en"]) {
     await page.goto(`${prefix}/account`);
     await expect(page.locator("#plans")).toHaveCount(0);
     await expect(page.locator('a[href="#plans"]')).toHaveCount(0);
-    const join = page.getByRole("banner").getByRole("link", { name: HEADER_JOIN });
+    // على الهاتف الزر مخفي بالتنسيق (شريط التبويب مكانه): يُقرأ من الصفحة لا من شجرة الوصول
+    const join = page.locator("header a", { hasText: HEADER_JOIN });
+    await expect(join).toHaveCount(1);
     await expect(join).toHaveAttribute("href", `${prefix}/memberships`);
   });
 

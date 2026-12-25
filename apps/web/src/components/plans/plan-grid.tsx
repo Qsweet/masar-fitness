@@ -43,7 +43,7 @@ function PlanPerks({
       ) : null}
       <li className={styles.perk}>
         <Icon name="check" />
-        <span>{labels.startsOnActivation}</span>
+        <span>{labels.startsOnPayment}</span>
       </li>
     </ul>
   );

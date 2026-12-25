@@ -176,18 +176,18 @@ describe("شريط الأشهر والمقارنة الشهرية", () => {
   it("المقارنة بالأقصر مدة باسم فئته وبالتقريب المعروض نفسه، ولا سطر للمرجع نفسه", () => {
     const [short, long] = toPlanViews([quarter, year], "ar", false, CONTACT_DEFAULT);
     expect(long?.savingsText).toBe(
-      "تدفع شهريًا نحو 107\u00a0ر.س بدل 175\u00a0ر.س في انطلاقة الأبطال",
+      "ما يعادل نحو 107\u00a0ر.س شهريًا بدل 175\u00a0ر.س في انطلاقة الأبطال",
     );
     expect(short?.savingsText).toBeUndefined();
     const [, en] = toPlanViews([quarter, year], "en", false, CONTACT_DEFAULT);
     expect(en?.savingsText).toBe(
-      "You pay about 107\u00a0SAR a month instead of 175\u00a0SAR on Champions' Start",
+      "Works out at about 107\u00a0SAR a month instead of 175\u00a0SAR on Champions' Start",
     );
   });
 
   it("بلا اسم فئة يُسمّى المرجع باسمه، واشتراك وحيد بلا مقارنة", () => {
     const [, view] = toPlanViews([monthly, annual], "ar", false, CONTACT_DEFAULT);
-    expect(view?.savingsText).toBe("تدفع شهريًا نحو 200\u00a0ر.س بدل 350\u00a0ر.س في شهري");
+    expect(view?.savingsText).toBe("ما يعادل نحو 200\u00a0ر.س شهريًا بدل 350\u00a0ر.س في شهري");
     expect(toPlanViews([year], "ar", false, CONTACT_DEFAULT)[0]?.savingsText).toBeUndefined();
   });
 

@@ -161,7 +161,7 @@ test.describe("بطاقات الأسعار", () => {
       await expect(card.getByRole("img", { name: duration })).toBeVisible();
       await expect(card).toContainText(`${price} ر.س`);
       await expect(card).toContainText(freeze);
-      await expect(card).toContainText("يبدأ من تاريخ التفعيل في النادي");
+      await expect(card).toContainText("يبدأ من يوم الدفع");
     }
   });
 

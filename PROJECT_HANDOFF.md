@@ -462,3 +462,7 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - فتح `/admin/online/cases` و`/admin/online/scans` يكتب سطر تدقيق (`online.cases.viewed`، `online.scans.viewed`) على كيان `club`.
 - اسم المدرب في توجيه القراءات من `staff.displayName`؛ لا حقل له في النموذج.
 - التفاصيل في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md` (الدفعة الخامسة عشرة).
+
+## تسليم عمل لوحة التحكم (Claude، 2026-12-25)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027`. جلسة اللوحة توقفت عن بدء عمل جديد بأمر المالك؛ ملف التسليم `docs/handover/dashboard-2026-12-25.md`، وفيه تعارضات الدمج مع `preview-v2` (51 ملفًا) والعمل المكرر الواجب حسمه.

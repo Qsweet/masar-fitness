@@ -6,7 +6,7 @@ import { formatNumber } from "@/i18n/format";
 import { saveCoachScanReviewAction } from "@/server/admin/actions/online-support";
 import type { AdminMemberScanRow } from "@/server/admin/online/rows";
 import { AdminForm } from "../admin-form";
-import { TextAreaField } from "../ui/fields";
+import { TextAreaField, TextField } from "../ui/fields";
 import { Badge, Card, Ltr } from "../ui/kit";
 import { Stat, StatGrid } from "../ui/stats";
 import styles from "./online.module.css";
@@ -71,18 +71,11 @@ interface ScanCardProps {
   readonly text: Text;
   readonly errors: AdminDictionary["errors"];
   readonly timezone: string;
-  /** اسم حساب الموظف: به يظهر التوجيه للمشترك. */
-  readonly staffName: string;
   /** كتابة التوجيه تحتاج `catalog.write`. مرحلة الحمل تظهر لمن يكتب وحده. */
   readonly canWrite: boolean;
 }
 
-function ReviewForm({
-  item,
-  text,
-  errors,
-  staffName,
-}: Omit<ScanCardProps, "timezone" | "canWrite">) {
+function ReviewForm({ item, text, errors }: Omit<ScanCardProps, "timezone" | "canWrite">) {
   return (
     <AdminForm
       action={saveCoachScanReviewAction}
@@ -91,11 +84,19 @@ function ReviewForm({
       block
     >
       <input type="hidden" name="orderId" value={item.orderId} />
+      <TextField
+        id={`scan-coach-${item.orderId}`}
+        name="coachName"
+        label={text.coachName}
+        hint={text.coachNameHint}
+        defaultValue={item.coachScanReview?.reviewedByName ?? text.coachNameDefault}
+        required
+      />
       <TextAreaField
         id={`scan-note-${item.orderId}`}
         name="noteAr"
         label={text.note}
-        hint={`${text.noteHint} ${fill(text.signedAs, { name: staffName })}`}
+        hint={text.noteHint}
         rows={NOTE_ROWS}
         maxLength={NOTE_MAX_LENGTH}
         defaultValue={item.coachScanReview?.noteAr ?? ""}
@@ -115,7 +116,7 @@ function audience(item: AdminMemberScanRow, text: Text, showStage: boolean): str
 }
 
 /** قراءات مشترك: أرقام القوام والتمرين، ثم نموذج توجيه المدرب أو التوجيه المحفوظ للقارئ. */
-export function ScanCard({ item, text, errors, timezone, staffName, canWrite }: ScanCardProps) {
+export function ScanCard({ item, text, errors, timezone, canWrite }: ScanCardProps) {
   const review = item.coachScanReview;
   const badge = (
     <Badge tone={review === undefined ? "warning" : "success"}>
@@ -139,7 +140,7 @@ export function ScanCard({ item, text, errors, timezone, staffName, canWrite }: 
         <ScanStats item={item} text={text} />
         {canWrite ? (
           <div className={styles.form}>
-            <ReviewForm item={item} text={text} errors={errors} staffName={staffName} />
+            <ReviewForm item={item} text={text} errors={errors} />
           </div>
         ) : (
           <>

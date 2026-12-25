@@ -5,14 +5,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ADMIN_ROUTES } from "@/config/admin";
+import { getAdminDictionary } from "@/i18n/admin";
 import { getDb } from "@/server/db";
-import { readAnswers, readExtendedProfile } from "@/server/online/portal";
+import { isStorableProfileMeta, readAnswers, readExtendedProfile } from "@/server/online/portal";
 import { protect, sealText, supportCasePurpose } from "@/server/online/vault";
 import { failed, type AdminFormState } from "../form";
 import { requireStaff } from "../guard";
 
 const REPLY_MAX_LENGTH = 1500;
 const SCAN_NOTE_MAX_LENGTH = 600;
+const COACH_NAME_MAX_LENGTH = 80;
 
 const replySchema = z.object({
   caseId: z.uuid(),
@@ -23,7 +25,10 @@ const replySchema = z.object({
 const scanReviewSchema = z.object({
   orderId: z.uuid(),
   noteAr: z.string().trim().min(1).max(SCAN_NOTE_MAX_LENGTH),
+  coachName: z.string().trim().min(1).max(COACH_NAME_MAX_LENGTH),
 });
+
+type ScanReviewOutcome = "saved" | "conflict" | "unstorable";
 
 function fields(formData: FormData, keys: readonly string[]): Record<string, unknown> {
   return Object.fromEntries(keys.map((key) => [key, formData.get(key)]));
@@ -89,8 +94,12 @@ interface ScanReviewWrite {
   readonly coachName: string;
 }
 
-/** يكتب التوجيه في ملف المشترك المشفَّر بشرط رقم المراجعة: false إن تغيّر الملف أثناء الكتابة. */
-async function persistCoachScanReview(args: ScanReviewWrite): Promise<boolean> {
+/**
+ * يكتب التوجيه في ملف المشترك المشفَّر بشرط رقم المراجعة: `conflict` إن تغيّر الملف أثناء الكتابة.
+ * الملف الجديد يُفحص بمخطط القراءة قبل ختمه: ما لا يقرؤه المخطط لا يُكتب (`unstorable`)، وإلا قُرئ الملف
+ * بعدها فارغًا وضاعت قراءات المشترك.
+ */
+async function persistCoachScanReview(args: ScanReviewWrite): Promise<ScanReviewOutcome> {
   const now = new Date();
   const answers = readAnswers(args.orderId, args.profile);
   const meta = readExtendedProfile(args.orderId, args.profile);
@@ -102,6 +111,9 @@ async function persistCoachScanReview(args: ScanReviewWrite): Promise<boolean> {
       reviewedAtIso: now.toISOString(),
     },
   };
+  if (!isStorableProfileMeta(nextMeta)) {
+    return "unstorable";
+  }
   return getDb().$transaction(async (tx) => {
     const written = await tx.digitalEnrollment.updateMany({
       where: { orderId: args.orderId, profileRevision: args.profileRevision },
@@ -111,7 +123,7 @@ async function persistCoachScanReview(args: ScanReviewWrite): Promise<boolean> {
       },
     });
     if (written.count === 0) {
-      return false;
+      return "conflict";
     }
     await tx.auditLog.create({
       data: {
@@ -120,26 +132,32 @@ async function persistCoachScanReview(args: ScanReviewWrite): Promise<boolean> {
         entityId: args.orderId,
         action: "online.scan.reviewed",
         actor: staffActor(args.staffId),
-        data: { staffId: args.staffId },
+        data: { staffId: args.staffId, coachName: args.coachName },
         createdAt: now,
       },
     });
-    return true;
+    return "saved";
   });
 }
 
 /**
- * توجيه المدرب على قراءات القوام والأداء لمشترك من النادي نفسه. الاسم الظاهر للمشترك اسم حساب
- * الكاتب، لا نص يكتبه: لا تُنسب مراجعة لغير صاحبها.
+ * توجيه المدرب على قراءات القوام والأداء لمشترك من النادي نفسه. الاسم الظاهر للمشترك ما يُكتب في
+ * النموذج، والفارغ يصير الاسم الافتراضي: السلوك المنشور كما هو. إظهار اسم حساب الموظف قرار معلّق
+ * عند المالك.
  */
 export async function saveCoachScanReviewAction(
   _previous: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
   const { staff } = await requireStaff("catalog.write");
-  const parsed = scanReviewSchema.safeParse(fields(formData, ["orderId", "noteAr"]));
+  const raw = fields(formData, ["orderId", "noteAr", "coachName"]);
+  const typedName = typeof raw.coachName === "string" ? raw.coachName.trim() : "";
+  const coachName =
+    typedName === "" ? getAdminDictionary().online.scans.coachNameDefault : typedName;
+  const parsed = scanReviewSchema.safeParse({ ...raw, coachName });
   if (!parsed.success) {
-    return failed("online.invalid_review");
+    const nameRejected = parsed.error.issues.some((issue) => issue.path[0] === "coachName");
+    return failed(nameRejected ? "online.invalid_coach_name" : "online.invalid_review");
   }
   const existing = await getDb().digitalEnrollment.findFirst({
     where: {
@@ -158,10 +176,10 @@ export async function saveCoachScanReviewAction(
     profile: existing.profile,
     profileRevision: existing.profileRevision,
     noteAr: parsed.data.noteAr,
-    coachName: staff.displayName,
+    coachName: parsed.data.coachName,
   });
-  if (!saved) {
-    return failed("online.review_conflict");
+  if (saved !== "saved") {
+    return failed(saved === "conflict" ? "online.review_conflict" : "online.invalid_review");
   }
   revalidatePath(ADMIN_ROUTES.onlineScans);
   revalidatePath("/online/week");

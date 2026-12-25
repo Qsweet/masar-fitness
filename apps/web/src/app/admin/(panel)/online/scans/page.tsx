@@ -42,7 +42,6 @@ export default async function OnlineScansPage(props: { readonly searchParams: Pr
               text={text}
               errors={dictionary.errors}
               timezone={club.timezone}
-              staffName={staff.displayName}
               canWrite={canWrite}
             />
           ))}

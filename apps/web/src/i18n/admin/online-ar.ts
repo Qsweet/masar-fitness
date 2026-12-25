@@ -86,8 +86,10 @@ export const onlineAr = {
     /** {exercise}: التمرين، {reps}: التكرارات. */
     formHint: "{exercise} · التكرارات: {reps}",
     none: "لا قراءة بعد",
-    /** {name}: اسم حساب الموظف الكاتب. */
-    signedAs: "يظهر باسمك: {name}.",
+    coachName: "اسم المدرب المعتمد",
+    coachNameHint: "يظهر للمشترك بجانب التوجيه.",
+    /** الاسم حين يُترك الحقل فارغًا، وهو ما يظهر للمشترك. */
+    coachNameDefault: "مدرب مسار المعتمد",
     note: "توجيه المدرب",
     noteHint: "يقرؤه المشترك كما تكتبه.",
     submit: "احفظ التوجيه",
@@ -102,6 +104,7 @@ export const onlineErrorsAr = {
   "online.invalid_reply": "اكتب ردًا لا يتجاوز 1,500 حرف.",
   "online.case_not_found": "الاستفسار غير موجود.",
   "online.invalid_review": "اكتب توجيهًا لا يتجاوز 600 حرف.",
+  "online.invalid_coach_name": "اكتب اسم المدرب بما لا يتجاوز 80 حرفًا.",
   "online.enrollment_not_found": "الاشتراك غير موجود.",
   "online.review_conflict": "تغيّر ملف المشترك أثناء الكتابة. أعد الحفظ.",
 } as const;

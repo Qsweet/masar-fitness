@@ -195,7 +195,8 @@ test("توجيه المدرب على قراءة القوام: الفارغ يُ�
   await signInAs(page, club, "owner");
   const text = ONLINE.scans;
   await page.goto(ROUTES.scans);
-  await expect(page.getByText(text.signedAs.replace("{name}", STAFF_NAME.owner))).toBeVisible();
+  // الاسم الظاهر للمشترك ما في الحقل، ويبدأ بالاسم الافتراضي المنشور لا باسم حساب الموظف
+  await expect(page.getByLabel(text.coachName, { exact: true })).toHaveValue(text.coachNameDefault);
 
   await page.getByLabel(text.note, { exact: true }).fill(BLANK);
   await page.getByRole("button", { name: text.submit }).click();
@@ -212,7 +213,7 @@ test("توجيه المدرب على قراءة القوام: الفارغ يُ�
   const profile = await storedProfile(db, member.orderId);
   expect(profile.coachScanReview).toMatchObject({
     noteAr: COACH_NOTE,
-    reviewedByName: STAFF_NAME.owner,
+    reviewedByName: text.coachNameDefault,
   });
   expect(profile.goalId).toBe(SCAN.goal);
   expect(profile.bodyScanLatest).toMatchObject({ overallScore: SCAN.latestScore });
@@ -220,16 +221,16 @@ test("توجيه المدرب على قراءة القوام: الفارغ يُ�
   expect(row.profileRevision).toBe(2);
   expect(await auditActions(member.orderId)).toContain("online.scan.reviewed");
 
-  // المدير يرى التوجيه المحفوظ باسم كاتبه، ونموذجه يقول بأي اسم يظهر توجيهه هو
+  // المدير يرى التوجيه المحفوظ واسم المدرب المحفوظ معه في النموذج
   const context = await browser.newContext({ viewport: page.viewportSize() });
   const managerPage = await context.newPage();
   await signInAs(managerPage, club, "manager");
   await managerPage.goto(ROUTES.scans);
   await expect(managerPage.getByLabel(text.note, { exact: true })).toHaveValue(COACH_NOTE);
   await expect(managerPage.getByText(text.reviewed, { exact: true })).toBeVisible();
-  await expect(
-    managerPage.getByText(text.signedAs.replace("{name}", STAFF_NAME.manager)),
-  ).toBeVisible();
+  await expect(managerPage.getByLabel(text.coachName, { exact: true })).toHaveValue(
+    text.coachNameDefault,
+  );
   await context.close();
 });
 

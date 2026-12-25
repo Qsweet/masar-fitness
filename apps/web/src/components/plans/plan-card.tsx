@@ -116,7 +116,7 @@ function Feature({ icon, children }: { readonly icon: IconName; readonly childre
 
 /**
  * المزايا مرة واحدة: سطر التجميد وحده يتغير بالاشتراك (نسخة لكل اشتراك في المكان نفسه)، و«يشمل
- * جميع المرافق» حين تتطابق مزايا كل الاشتراكات (محسوب)، وبدء الاشتراك من التفعيل.
+ * جميع المرافق» حين تتطابق مزايا كل الاشتراكات (محسوب)، وبدء الاشتراك من يوم الدفع.
  */
 function Features({
   plans,
@@ -145,7 +145,7 @@ function Features({
       {plans[0]?.benefitsShared === true ? (
         <Feature icon="dumbbell">{labels.includesAll}</Feature>
       ) : null}
-      <Feature icon="calendar">{labels.startsOnActivation}</Feature>
+      <Feature icon="calendar">{labels.startsOnPayment}</Feature>
     </ul>
   );
 }

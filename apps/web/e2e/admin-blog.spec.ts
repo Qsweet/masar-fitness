@@ -31,7 +31,8 @@ async function expectAccessible(page: Page, name: string): Promise<void> {
   });
   const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
   expect(
-    results.violations.map((violation) => violation.id),
+    // العنصر مع القاعدة: اسم القاعدة وحده لا يدل على ما يُصلَح
+    results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })),
     name,
   ).toEqual([]);
 }

@@ -1,3 +1,4 @@
+import { REMINDER_COOLDOWN_HOURS } from "../src/config/admin-abandoned";
 import { markOrderPaid, type Db } from "@masar/db";
 import { unwrap } from "@masar/db/test-support";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -141,6 +142,13 @@ test("التذكير الآلي: يُعلن «أُرسل التذكير»، وي
   await expect(button(page, text.remindLabel, lapsed)).toHaveText(text.remind);
   await expect(stat(page, stats.waiting)).toHaveText("1");
   await expect(stat(page, stats.followed)).toHaveText("1");
+
+  // تذكير ثانٍ للطلب نفسه داخل مدة التهدئة: لا يُرسل ولا يُسجَّل، والسبب معلن
+  await button(page, text.remindLabel, pending).click();
+  await expect(row.getByRole("status")).toHaveText(
+    text.outcomes.reminded_recently.replace("{hours}", String(REMINDER_COOLDOWN_HOURS)),
+  );
+  expect(await recoveryAudit(pending.orderId)).toHaveLength(1);
 });
 
 test("واتساب: رابط wa.me برقم العميل ورسالة فيها مرجعه ورابط إتمامه، وكشف الرقم يُسجَّل", async ({

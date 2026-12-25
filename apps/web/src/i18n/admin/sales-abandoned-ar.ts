@@ -37,6 +37,8 @@ export const salesAbandonedAr = {
   whatsappLabel: "افتح واتساب للطلب {reference}",
   outcomes: {
     reminded: "أُرسل التذكير.",
+    /** {hours}: أقل مدة بين تذكيرين للطلب نفسه. */
+    reminded_recently: "أُرسل تذكير لهذا الطلب خلال آخر {hours} ساعة. لم يُرسل تذكير ثانٍ.",
     whatsapp_opened: "فُتحت المحادثة، وسُجّل كشف الرقم.",
     not_found: "الطلب لم يعد معلّقًا. حدّث الصفحة.",
     gateway_unavailable: "الرسائل الآلية غير مربوطة بعد. استعمل واتساب.",

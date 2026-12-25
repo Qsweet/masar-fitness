@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { REMINDER_COOLDOWN_HOURS } from "@/config/admin-abandoned";
 import type { AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
+import { formatNumber } from "@/i18n/format";
 import {
   revealAbandonedWhatsAppAction,
   sendAbandonedReminderAction,
@@ -65,7 +67,9 @@ export function AbandonedActions({ orderId, reference, followedUp, text }: Aband
         </button>
       </div>
       <p className={styles.outcome} role="status">
-        {outcome === null ? null : text.outcomes[outcome]}
+        {outcome === null
+          ? null
+          : fill(text.outcomes[outcome], { hours: formatNumber(REMINDER_COOLDOWN_HOURS) })}
       </p>
     </div>
   );

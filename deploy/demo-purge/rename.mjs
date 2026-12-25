@@ -40,6 +40,6 @@ export async function runRename(client, flags, expected) {
       say("COMMITTED: product name updated");
     }
   } finally {
-    if (!committed) await client.query("ROLLBACK");
+    if (!committed) await client.query("ROLLBACK").catch(() => undefined);
   }
 }

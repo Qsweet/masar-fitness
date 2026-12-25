@@ -62,12 +62,12 @@ export function runTool(args: readonly string[], env: Record<string, string> = {
 }
 
 /** الإقراران اللذان يكتبهما المشغّل بيده: نسخة احتياطية حديثة، وقبول تعليق محفّزات منع الحذف. */
-export const ACKNOWLEDGEMENTS = ["--backup-verified=yes", "--suspend-delete-guards=yes"];
+export const ACKNOWLEDGEMENTS = ["--backup-verified", "--suspend-delete-guards"];
 
-/** وسيطا التنظيف كما يطبعهما الجرد: العدد والحدّ الزمني. */
+/** وسائط التنظيف كما يطبعها الجرد: الأعداد والحدّ الزمني. */
 export function purgeArguments(): string[] {
   const line = /^purge arguments: (.+)$/m.exec(runTool(["inventory"]).output)?.[1];
-  if (line === undefined) throw new Error("الجرد لم يطبع وسيطي التنظيف");
+  if (line === undefined) throw new Error("الجرد لم يطبع وسائط التنظيف");
   return ["purge", ...line.split(" "), ...ACKNOWLEDGEMENTS];
 }
 
@@ -138,8 +138,17 @@ export async function cleanDemoWorld(db: Db, world: DemoWorld | undefined): Prom
   }
 }
 
-export async function newPlanOrder(db: Db, world: DemoWorld, now = TEST_NOW): Promise<string> {
-  const input = orderInput(world.plan.slug, PLAN_PRICE, { buyer: testBuyer(nextPhone()), now });
+const E164_PREFIX_LENGTH = 4;
+
+/** `phoneE164`: طلب لعميل قائم (جواله الدولي كما في صفّه)، وإلا عميل جديد. */
+export async function newPlanOrder(
+  db: Db,
+  world: DemoWorld,
+  now = TEST_NOW,
+  phoneE164?: string,
+): Promise<string> {
+  const mobile = phoneE164 === undefined ? nextPhone() : `0${phoneE164.slice(E164_PREFIX_LENGTH)}`;
+  const input = orderInput(world.plan.slug, PLAN_PRICE, { buyer: testBuyer(mobile), now });
   return unwrap(await createOrder(db, input)).orderId;
 }
 
@@ -175,10 +184,14 @@ export async function addSeedMemberOrder(db: Db, world: DemoWorld): Promise<stri
 /** طلب دفعته محاولة في بيئة اختبار المزوّد عبر طبقة الدفع الحقيقية. */
 export async function addTestModeOrder(db: Db, world: DemoWorld): Promise<string> {
   const orderId = await newPlanOrder(db, world);
+  await settleInTestMode(db, orderId);
+  return orderId;
+}
+
+export async function settleInTestMode(db: Db, orderId: string): Promise<void> {
   const attempt = await openTestAttempt(db, orderId);
   const paid = sessionSnapshot(attempt, [paymentSnapshot(attempt, "paid")]);
   await applyTestSnapshot(db, attempt, paid, TEST_NOW);
-  return orderId;
 }
 
 /** طلب «يبدو حقيقيًا»: مدفوع عند مزوّد بلا أي محاولة في بيئة الاختبار تثبت أنه تجريبي. */
@@ -222,7 +235,7 @@ export async function addOrderChildren(db: Db, world: DemoWorld, orderId: string
   await db.orderReceipt.create({ data: { ...base, nextAttemptAt: later, updatedAt: TEST_NOW } });
 }
 
-/** جلسة ورمز دخول لعميل، ثم عميلان يبقيان: صاحب محفظة وصاحب طلب تقييم. */
+/** جلسة ورمز دخول لعميل بلا طلب، ثم صاحب محفظة فارغة (يبقى صفّه) وصاحب طلب تقييم (يُحذف). */
 export async function addVisitorRows(db: Db, world: DemoWorld) {
   const { clubId } = world;
   const later = new Date(TEST_NOW.getTime() + HOUR_MS);

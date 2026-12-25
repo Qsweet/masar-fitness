@@ -1,35 +1,30 @@
 /**
- * خطة الحذف: الجداول بترتيب المفاتيح الأجنبية، وشرط كل جدول، ومحفّز منع الحذف الذي يُعطَّل حوله داخل
+ * خطة الحذف: الجداول بترتيب المفاتيح الأجنبية، وشرط كل جدول، ومحفّز منع الحذف الذي يُعلَّق حوله داخل
  * المعاملة وحدها. `$1` في كل شرط هو حدّ الوقت (cutoff).
  *
- * لا يُمس: audit_logs (إلحاق فقط)، wallet_accounts وwallet_ledger_entries وwallet_topups (دفتر إلحاق فقط)،
- * partner_*، refunds وmanual_payments (وجود صف فيهما يرفض التنظيف)، والكتالوج والموظفون والمحتوى والإعدادات.
- * العميل الذي له محفظة أو استخدام شريك أو كود شريك يبقى كما هو.
+ * لا يُحذف منه أبدًا: audit_logs (إلحاق فقط)، wallet_accounts وwallet_ledger_entries وwallet_topups (دفتر
+ * إلحاق فقط؛ الرصيد التجريبي يُصفَّر بقيد عكسي في wallets.mjs)، partner_*، refunds وmanual_payments (وجود
+ * صف فيهما يرفض التنظيف)، والكتالوج والموظفون والمحتوى والإعدادات.
+ * العميل الذي له محفظة أو استخدام شريك أو كود شريك يبقى صفّه (جواله وحده) لأن ما يشير إليه لا يُحذف.
  */
-import { refuse, rows } from "./lib.mjs";
+import { refuse, rows, tableExists } from "./lib.mjs";
 
 const BY_ORDER = "order_id IN (SELECT id FROM orders WHERE created_at <= $1)";
+/** جدول طلبات الزوار (تجربة مجانية وتواصل) من فرع موازٍ: قد لا يكون في هذا المخطط بعد. */
+export const LEAD_REQUESTS = "lead_requests";
 
-/** العميل يُحذف فقط إن لم يبقَ ما يشير إليه غير جلساته. `leads` يقرر هل طلبات التقييم تُبقيه. */
-function purgedCustomers(deleteLeads) {
-  const keptByLead = deleteLeads
-    ? ""
-    : "AND NOT EXISTS (SELECT 1 FROM assessment_requests r WHERE r.customer_id = c.id)";
-  return `SELECT c.id FROM customers c WHERE c.created_at <= $1
+/** العميل يُحذف إن لم يبقَ ما يشير إليه غير ما يُحذف معه. */
+export const PURGED_CUSTOMERS = `SELECT c.id FROM customers c WHERE c.created_at <= $1
     AND NOT EXISTS (SELECT 1 FROM wallet_accounts w WHERE w.customer_id = c.id)
     AND NOT EXISTS (SELECT 1 FROM wallet_topups t WHERE t.customer_id = c.id)
     AND NOT EXISTS (SELECT 1 FROM partner_redemptions p WHERE p.customer_id = c.id)
-    AND NOT EXISTS (SELECT 1 FROM partner_code_pool k WHERE k.claimed_by_customer_id = c.id)
-    ${keptByLead}`;
-}
+    AND NOT EXISTS (SELECT 1 FROM partner_code_pool k WHERE k.claimed_by_customer_id = c.id)`;
 
 const step = (table, where, guard = null) => ({ table, where, guard });
 
-export function deleteSteps(deleteLeads) {
-  const customers = purgedCustomers(deleteLeads);
-  const leads = deleteLeads
-    ? [step("assessment_requests", "created_at <= $1", "assessment_requests_forbid_mutation")]
-    : [];
+/** `withLeadRequests`: هل جدول `lead_requests` موجود في هذه القاعدة. */
+export function deleteSteps(withLeadRequests) {
+  const visitorLeads = withLeadRequests ? [step(LEAD_REQUESTS, "created_at <= $1")] : [];
   return [
     step("digital_auth_proofs", BY_ORDER),
     step("digital_measures", BY_ORDER),
@@ -51,11 +46,16 @@ export function deleteSteps(deleteLeads) {
     step("order_discounts", BY_ORDER, "order_discounts_forbid_mutation"),
     step("order_items", BY_ORDER, "order_items_forbid_mutation"),
     step("orders", "created_at <= $1", "orders_forbid_delete"),
-    ...leads,
-    step("customer_sessions", `customer_id IN (${customers})`),
+    step("assessment_requests", "created_at <= $1", "assessment_requests_forbid_mutation"),
+    ...visitorLeads,
+    step("customer_sessions", `customer_id IN (${PURGED_CUSTOMERS})`),
     step("customer_otp_challenges", "created_at <= $1"),
-    step("customers", `id IN (${customers})`, "customers_forbid_delete"),
+    step("customers", `id IN (${PURGED_CUSTOMERS})`, "customers_forbid_delete"),
   ];
+}
+
+export async function presentSteps(client) {
+  return deleteSteps(await tableExists(client, LEAD_REQUESTS));
 }
 
 /** جداول تشير إلى ما يُحذف وتبقى عمدًا: وجود صف فيها يُبقي صاحبه أو يرفض التنظيف، ولا يُحذف منها. */
@@ -89,7 +89,27 @@ export function assertPlanSparesLedgers(steps) {
   }
 }
 
-/** كل جدول في المخطط ليس في خطة الحذف: يُتحقق بعد الحذف أن عدد صفوفه لم يتغير إطلاقًا. */
+/** جداول الدفتر: مقفلة أثناء التنظيف، فعددها بعده معروف بالضبط (الدفتر يزيد بقيود التصفير وحدها). */
+export const LEDGER_TABLES = ["wallet_accounts", "wallet_ledger_entries", "wallet_topups"];
+/**
+ * جداول ينقص عددها بعمل الموقع العادي (تنظيف ما انتهى، أو تعديل موظف يستبدل الصفوف): لا تُفحص، لأن
+ * الموقع يعمل أثناء التنظيف والأداة لا تقفلها ولا تكتب فيها.
+ */
+const SHRINKS_BY_ITSELF = new Set([
+  "rate_limit_counters",
+  "partner_sessions",
+  "staff_recovery_codes",
+  "product_benefits",
+  "product_addons",
+  "promotion_products",
+  "content_draft_entries",
+  "content_slides",
+]);
+
+/**
+ * كل جدول في المخطط ليس في خطة الحذف. القاعدة بعد الحذف: لا ينقص عدد أي منها (الزيادة من عمل الموقع
+ * مقبولة: جلسة موظف، سطر تدقيق، عدّاد)، إلا ما في `SHRINKS_BY_ITSELF` فلا يُفحص.
+ */
 export async function keptTables(client, steps) {
   const deleted = new Set(steps.map((entry) => entry.table));
   const found = await rows(
@@ -97,11 +117,37 @@ export async function keptTables(client, steps) {
     `SELECT tablename FROM pg_tables WHERE schemaname = current_schema()
        AND tablename <> '_prisma_migrations' ORDER BY tablename`,
   );
-  return found.map((row) => row.tablename).filter((table) => !deleted.has(table));
+  return found
+    .map((row) => row.tablename)
+    .filter((table) => !deleted.has(table) && !SHRINKS_BY_ITSELF.has(table));
 }
 
-/** جذور البيانات المعاملاتية: صف أحدث من الحدّ فيها يعني أن شيئًا حدث بعد الجرد. */
-export const ROOT_TABLES = ["orders", "customers", "assessment_requests"];
+/** جداول فيها `created_at` وتمثّل نشاط زائر أو مال: صف أحدث من الحدّ فيها يعني أن شيئًا حدث بعد الجرد. */
+const ROOT_TABLES = [
+  "orders",
+  "customers",
+  "assessment_requests",
+  "wallet_accounts",
+  "wallet_topups",
+  "wallet_ledger_entries",
+];
+
+export function rootTables(steps) {
+  const leads = steps.some((entry) => entry.table === LEAD_REQUESTS) ? [LEAD_REQUESTS] : [];
+  return [...ROOT_TABLES, ...leads];
+}
+
+/**
+ * ترتيب القفل: الطلبات ثم العملاء أولًا، ثم الباقي بترتيب ثابت. الموقع يقفل صف الطلب أو صف العميل ثم
+ * يكتب في البقية، فمن سبق إلى أحدهما ينتظره الآخر عند أول جدول ولا يتشابكان.
+ */
+export function lockOrder(steps) {
+  const first = ["orders", "customers"];
+  const rest = [...new Set([...steps.map((entry) => entry.table), ...LEDGER_TABLES])]
+    .filter((table) => !first.includes(table))
+    .sort();
+  return [...first, ...rest, "refunds", "manual_payments"];
+}
 
 const REFERRERS = `
   SELECT DISTINCT conrelid::regclass::text AS child, confrelid::regclass::text AS parent
@@ -124,13 +170,22 @@ export async function assertKnownSchema(client) {
 
 /** حالة كل محفّزات المخطط (اسم الجدول، اسم المحفّز، مفعّل أم لا) للمقارنة قبل وبعد. */
 export async function triggerStates(client) {
+  return (await triggerRows(client)).join("\n");
+}
+
+/** محفّزات ليست في حالتها العادية (`O`): معطّلة أو مقصورة على النسخ. لا يجوز أن يوجد منها شيء. */
+export async function abnormalTriggers(client) {
+  return (await triggerRows(client)).filter((state) => !state.endsWith("=O"));
+}
+
+async function triggerRows(client) {
   const found = await rows(
     client,
     `SELECT tgrelid::regclass::text || '.' || tgname || '=' || tgenabled::text AS state
      FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
      WHERE NOT tgisinternal AND c.relnamespace = current_schema()::regnamespace ORDER BY 1`,
   );
-  return found.map((row) => row.state).join("\n");
+  return found.map((row) => row.state);
 }
 
 export async function countRows(client, table, where = "TRUE", values = []) {

@@ -1,28 +1,42 @@
 /**
- * التنظيف: معاملة واحدة تحت قفل يوقف إنشاء الطلبات، حذف بترتيب المفاتيح الأجنبية، ثم إعادة عدّ.
- * لا COMMIT إلا إن طابق كل عدد الخطة بالضبط وعادت كل المحفّزات مفعّلة. `--dry-run` يفعل كل شيء ثم يتراجع.
- * محفّزات منع الحذف تُعطَّل بالاسم داخل المعاملة وحدها (ALTER TABLE ... DISABLE TRIGGER معاملاتي): لا تراها
- * جلسة أخرى معطّلة أبدًا، وأي فشل يعيدها مع التراجع.
+ * التنظيف: معاملة واحدة تحت قفل يوقف إنشاء الطلبات والعملاء، حذف بترتيب المفاتيح الأجنبية، تصفير الأرصدة
+ * التجريبية بقيد عكسي، ثم إعادة عدّ. لا COMMIT إلا إن طابق كل عدد الخطة بالضبط وعادت كل المحفّزات مفعّلة.
+ * `--dry-run` يفعل كل شيء ثم يتراجع.
+ * محفّزات منع الحذف تُعلَّق بالاسم داخل المعاملة وحدها (ALTER TABLE ... DISABLE TRIGGER معاملاتي): لا تراها
+ * جلسة أخرى معلّقة أبدًا، وأي فشل أو انقطاع يعيدها مع التراجع. الدفتر والتدقيق لا يُعلَّق لهما حارس.
  */
 import { archiveSeedCatalog, countSeedCatalog } from "./catalog.mjs";
 import { blockingOrders, readOrders } from "./classify.mjs";
-import { MAX_BACKUP_AGE_HOURS, pad, readBackupAgeHours, refuse, say, scalar } from "./lib.mjs";
+import { connect, pad, refuse, say, scalar } from "./lib.mjs";
 import {
+  abnormalTriggers,
   assertKnownSchema,
   assertPlanSparesLedgers,
   countRows,
-  deleteSteps,
-  keptTables,
-  ROOT_TABLES,
-  triggerStates,
+  LEAD_REQUESTS,
+  lockOrder,
+  presentSteps,
+  rootTables,
 } from "./schema.mjs";
+import { snapshotKept, verify } from "./verify.mjs";
+import { blockingWallets, readWallets, zeroingPlan, zeroWallets } from "./wallets.mjs";
 
-const LOCK_TIMEOUT = "15s";
+/**
+ * أقصر من مهلة كشف التشابك في PostgreSQL (ثانية واحدة افتراضيًا): إن كان الموقع يمسك قفلًا نحتاجه
+ * انسحبت الأداة قبل أن يُلغى طلب عميل.
+ */
+const LOCK_TIMEOUT = "800ms";
 const STATEMENT_TIMEOUT = "120s";
+const LOCK_NOT_AVAILABLE = "55P03";
 const TABLE_WIDTH = 28;
 const NUMBER_WIDTH = 8;
 const AUDIT_ACTION = "demo_data_purged";
-const AUDIT_TABLE = "audit_logs";
+const LEAD_TABLES = ["assessment_requests", LEAD_REQUESTS];
+
+/** الموقع يمسك قفلًا: لم يتغير شيء، والمحاولة تُعاد. */
+export class Busy extends Error {}
+/** انقطع الاتصال أثناء COMMIT: لا يُعرف هل اعتُمد. */
+export class UnknownOutcome extends Error {}
 
 /**
  * الحذف من جداول الطلبات والعملاء مستحيل دون تعليق محفّزات منع الحذف عليها. هذا قرار للمالك لا للأداة:
@@ -31,34 +45,33 @@ const AUDIT_TABLE = "audit_logs";
 export function assertGuardSuspensionAccepted(flags) {
   if (flags["suspend-delete-guards"] !== "yes") {
     refuse(
-      "--suspend-delete-guards=yes is required: orders and customers carry delete-forbidding triggers, and the purge suspends them inside its own transaction (see the runbook, section 4, decision 1)",
+      "--suspend-delete-guards is required: orders and customers carry delete-forbidding triggers, and the purge suspends them inside its own transaction (see the runbook, section 4, decision 1)",
     );
   }
 }
 
-export function assertBackup(flags, env, now) {
-  if (flags["backup-verified"] !== "yes") {
-    refuse("--backup-verified=yes is required: take and verify a backup first (see the runbook)");
-  }
-  const age = readBackupAgeHours(env, now);
-  if (age !== null && (age < 0 || age > MAX_BACKUP_AGE_HOURS)) {
-    refuse(`the last successful backup is not fresh (limit ${String(MAX_BACKUP_AGE_HOURS)}h)`);
-  }
-}
-
-/** قفل يتعارض مع INSERT وUPDATE وDELETE على كل جدول يُحذف منه: لا طلب ولا عميل جديد حتى النهاية. */
+/** EXCLUSIVE يمنع كل كتابة وكل `SELECT ... FOR UPDATE` على هذه الجداول، ويترك القراءة العادية للموقع. */
 async function lockTables(client, steps) {
   await client.query(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
   await client.query(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT}'`);
-  const tables = [...new Set([...steps.map((step) => step.table), ...ROOT_TABLES])];
-  await client.query(
-    `LOCK TABLE ${tables.join(", ")}, refunds, manual_payments IN SHARE ROW EXCLUSIVE MODE`,
-  );
+  try {
+    for (const table of lockOrder(steps)) {
+      await client.query(`LOCK TABLE ${table} IN EXCLUSIVE MODE`);
+    }
+  } catch (error) {
+    if (error.code === LOCK_NOT_AVAILABLE) throw new Busy();
+    throw error;
+  }
 }
 
-async function assertNothingNewer(client, cutoff) {
+async function assertGuardsIntact(client) {
+  const abnormal = await abnormalTriggers(client);
+  if (abnormal.length > 0) refuse(`triggers are not enabled: ${abnormal.join(", ")}`);
+}
+
+async function assertNothingNewer(client, steps, cutoff) {
   if (cutoff > (await scalar(client, "SELECT now()"))) refuse("--cutoff is in the future");
-  for (const table of ROOT_TABLES) {
+  for (const table of rootTables(steps)) {
     const newer = await countRows(client, table, "created_at > $1", [cutoff]);
     if (newer > 0) {
       refuse(`${String(newer)} row(s) in ${table} are newer than the cutoff: run inventory again`);
@@ -78,13 +91,19 @@ async function assertOrdersAreDemo(client, expected) {
   }
 }
 
-async function resolveLeads(client, flags, cutoff) {
-  if (flags["delete-leads"] === undefined) return false;
-  const leads = await countRows(client, "assessment_requests", "created_at <= $1", [cutoff]);
-  if (Number(flags["delete-leads"]) !== leads) {
-    refuse(`--delete-leads=${flags["delete-leads"]} but the database has ${String(leads)}`);
+async function assertWalletsAreDemo(client, expected) {
+  const wallets = await readWallets(client);
+  const blocking = blockingWallets(wallets);
+  if (blocking.length > 0) {
+    refuse(`${String(blocking.length)} wallet(s) hold funding that is not provably preview`);
   }
-  return true;
+  const plan = zeroingPlan(wallets);
+  if (plan.count !== expected.count || plan.total !== expected.total) {
+    refuse(
+      `--expect-wallet-zeroing=${String(expected.count)}:${String(expected.total)} but the database has ${String(plan.count)}:${String(plan.total)}`,
+    );
+  }
+  return wallets;
 }
 
 async function buildPlan(client, steps, cutoff) {
@@ -95,6 +114,23 @@ async function buildPlan(client, steps, cutoff) {
     plan.push({ ...step, before, doomed });
   }
   return plan;
+}
+
+const doomedIn = (plan, tables) =>
+  plan.filter((step) => tables.includes(step.table)).reduce((sum, step) => sum + step.doomed, 0);
+
+/** العملاء وطلبات الزوار بلا دليل «تجريبي» من البيانات: المشغّل يؤكد عددهما كما طبعه الجرد. */
+function assertCountsConfirmed(plan, expected) {
+  const customers = doomedIn(plan, ["customers"]);
+  if (customers !== expected.customers) {
+    refuse(
+      `--expect-customers=${String(expected.customers)} but ${String(customers)} would be deleted`,
+    );
+  }
+  const leads = doomedIn(plan, LEAD_TABLES);
+  if (leads !== expected.leads) {
+    refuse(`--expect-leads=${String(expected.leads)} but ${String(leads)} would be deleted`);
+  }
 }
 
 async function deleteStep(client, step, cutoff) {
@@ -112,40 +148,8 @@ async function deleteStep(client, step, cutoff) {
   }
 }
 
-async function keptCounts(client, tables) {
-  const counts = {};
-  for (const table of tables) counts[table] = await countRows(client, `"${table}"`);
-  return counts;
-}
-
-/** لا جدول خارج الخطة يتغير عدده، إلا التدقيق: يزيد بسطور الأرشفة وحدها (سطر التنظيف يُكتب بعد التحقق). */
-async function verifyKept(client, kept, archivedRows) {
-  const now = await keptCounts(client, Object.keys(kept));
-  for (const [table, before] of Object.entries(kept)) {
-    const expected = table === AUDIT_TABLE ? before + archivedRows : before;
-    if (now[table] !== expected) {
-      throw new Error(`${table}: ${String(now[table])} rows, expected ${String(expected)}`);
-    }
-  }
-}
-
-async function verify(client, plan, kept, triggers, archivedRows) {
-  for (const step of plan) {
-    const after = await countRows(client, step.table);
-    if (after !== step.before - step.doomed) {
-      throw new Error(
-        `${step.table}: ${String(after)} rows remain, expected ${String(step.before - step.doomed)}`,
-      );
-    }
-  }
-  await verifyKept(client, kept, archivedRows);
-  if ((await triggerStates(client)) !== triggers) throw new Error("a trigger was left disabled");
-  const seed = await countSeedCatalog(client);
-  if (seed.products + seed.promotions !== 0) throw new Error("demo catalog rows are still active");
-}
-
-async function writeAudit(client, plan, archived, cutoff) {
-  const data = { source: "deploy/demo-purge", cutoff: cutoff.toISOString(), ...archived };
+async function writeAudit(client, plan, done, cutoff) {
+  const data = { source: "deploy/demo-purge", cutoff: cutoff.toISOString(), ...done };
   for (const step of plan) data[`deleted_${step.table}`] = step.doomed;
   await client.query(
     `INSERT INTO audit_logs
@@ -156,7 +160,7 @@ async function writeAudit(client, plan, archived, cutoff) {
   );
 }
 
-function printPlan(plan, seed) {
+function printPlan(plan, seed, zeroing) {
   say(
     `${pad("table", TABLE_WIDTH)} ${pad("before", NUMBER_WIDTH)} ${pad("delete", NUMBER_WIDTH)} after`,
   );
@@ -166,56 +170,100 @@ function printPlan(plan, seed) {
     );
   }
   say(
+    `zero preview-funded wallets: ${String(zeroing.count)} (${String(zeroing.total)} halalas, by reversing ledger entries)`,
+  );
+  say(
     `archive demo add-on products: ${String(seed.products)}, demo coupons: ${String(seed.promotions)}`,
   );
 }
 
-async function execute(client, flags, cutoff) {
-  const deleteLeads = await resolveLeads(client, flags, cutoff);
-  const steps = deleteSteps(deleteLeads);
-  assertPlanSparesLedgers(steps);
-  const plan = await buildPlan(client, steps, cutoff);
+async function execute(client, steps, plan, wallets, cutoff) {
   const seed = await countSeedCatalog(client);
-  printPlan(plan, seed);
-  const work = plan.reduce((sum, step) => sum + step.doomed, 0) + seed.products + seed.promotions;
-  if (work === 0) return null;
-  const kept = await keptCounts(client, await keptTables(client, steps));
-  const triggers = await triggerStates(client);
+  const zeroing = zeroingPlan(wallets);
+  printPlan(plan, seed, zeroing);
+  const work =
+    doomedIn(
+      plan,
+      steps.map((step) => step.table),
+    ) + zeroing.count;
+  if (work + seed.products + seed.promotions === 0) return null;
+  const before = await snapshotKept(client, steps);
   for (const step of plan) await deleteStep(client, step, cutoff);
+  const zeroed = await zeroWallets(client, wallets, cutoff);
   const archived = await archiveSeedCatalog(client);
   if (archived.products !== seed.products || archived.promotions !== seed.promotions) {
     throw new Error("archived demo catalog rows do not match the plan");
   }
-  await verify(client, plan, kept, triggers, archived.products + archived.promotions);
+  await verify(client, plan, before, zeroed.count);
   await writeAudit(
     client,
     plan,
-    { archived_products: archived.products, archived_promotions: archived.promotions },
+    {
+      archived_products: archived.products,
+      archived_promotions: archived.promotions,
+      zeroed_wallets: zeroed.count,
+      zeroed_minor: zeroed.total,
+    },
     cutoff,
   );
   return "verified: every count matches the plan";
 }
 
-export async function runPurge(client, flags, cutoff, expectedOrders) {
+async function prepare(client, expected, cutoff) {
+  await assertKnownSchema(client);
+  const steps = await presentSteps(client);
+  assertPlanSparesLedgers(steps);
+  await lockTables(client, steps);
+  await assertGuardsIntact(client);
+  await assertNothingNewer(client, steps, cutoff);
+  await assertOrdersAreDemo(client, expected.orders);
+  const wallets = await assertWalletsAreDemo(client, expected.wallets);
+  const plan = await buildPlan(client, steps, cutoff);
+  assertCountsConfirmed(plan, expected);
+  return { steps, plan, wallets };
+}
+
+/** الإيداع نفسه: إن انقطع الاتصال أثناءه فلا يُعرف هل اعتُمد، ولا يُقال «تراجع كل شيء». */
+async function commit(client) {
+  try {
+    await client.query("COMMIT");
+  } catch {
+    throw new UnknownOutcome();
+  }
+}
+
+/** بعد الإيداع، باتصال جديد لا يرى شيئًا من معاملتنا: كل محفّز في القاعدة مفعّل. */
+async function assertGuardsOnFreshConnection() {
+  const fresh = await connect();
+  try {
+    const abnormal = await abnormalTriggers(fresh);
+    if (abnormal.length > 0) {
+      throw new Error(`COMMITTED, but triggers are not enabled: ${abnormal.join(", ")}`);
+    }
+  } finally {
+    await fresh.end().catch(() => undefined);
+  }
+}
+
+export async function runPurge(client, flags, cutoff, expected) {
   const dryRun = flags["dry-run"] === "yes";
-  let committed = false;
+  let open = true;
   await client.query("BEGIN");
   try {
-    await assertKnownSchema(client);
-    await lockTables(client, deleteSteps(true));
-    await assertNothingNewer(client, cutoff);
-    await assertOrdersAreDemo(client, expectedOrders);
-    const outcome = await execute(client, flags, cutoff);
+    const { steps, plan, wallets } = await prepare(client, expected, cutoff);
+    const outcome = await execute(client, steps, plan, wallets, cutoff);
     if (outcome === null) {
       say("NOTHING TO PURGE: no row matches, nothing changed");
     } else if (dryRun) {
       say(`DRY RUN, rolled back, nothing changed (${outcome})`);
     } else {
-      await client.query("COMMIT");
-      committed = true;
-      say(`COMMITTED (${outcome})`);
+      open = false;
+      await commit(client);
+      await assertGuardsOnFreshConnection();
+      say(`COMMITTED (${outcome}; every trigger is enabled)`);
     }
   } finally {
-    if (!committed) await client.query("ROLLBACK");
+    // اتصال مقطوع لا يقبل ROLLBACK: الخادم تراجع عن المعاملة بنفسه
+    if (open) await client.query("ROLLBACK").catch(() => undefined);
   }
 }

@@ -47,7 +47,6 @@ async function keptDigest(): Promise<string> {
       (SELECT string_agg(t::text, ',' ORDER BY id) FROM blog_articles t),
       (SELECT string_agg(t::text, ',' ORDER BY id) FROM blog_article_versions t),
       (SELECT string_agg(t::text, ',' ORDER BY id) FROM wallet_accounts t),
-      (SELECT string_agg(t::text, ',' ORDER BY id) FROM assessment_requests t),
       (SELECT string_agg(t::text, ',' ORDER BY id) FROM tracking_outbox t WHERE order_id IS NULL)
     )) AS d`;
   return rows[0]?.d ?? "";
@@ -102,13 +101,22 @@ describe("الجرد", () => {
     expect(run.code).toBe(0);
     expect(await databaseDigest(db)).toBe(before);
     expect(run.output).toContain(`PURGE-ELIGIBLE: all ${String(DEMO_ORDERS + 1)} order(s)`);
-    expect(run.output).toMatch(/purge arguments: --expect-orders=7 --cutoff=\d{4}-.*Z/);
+    expect(run.output).toMatch(
+      /purge arguments: --expect-orders=7 --expect-customers=8 --expect-leads=1 --expect-wallet-zeroing=0:0 --cutoff=\d{4}-.*Z/,
+    );
+    expect(run.output).toContain(
+      "deleted WITHOUT any order (signed in, never bought; confirm these): 2",
+    );
+    expect(run.output).toContain("triggers not enabled: 0");
     expect(run.output).toContain(`rename target: ${world.digital.program.slug}`);
     expect(run.output).toContain("4 x preview");
     expect(run.output).toContain("1 x demo-seed");
     expect(run.output).toContain("1 x provider-test-mode");
     expect(run.output).toContain("1 x unpaid");
-    expect(run.output).toContain("KEPT by purge: wallet");
+    expect(run.output).toContain(
+      "rows that REMAIN (a wallet or a partner record points at them): 1",
+    );
+    expect(run.output).toContain("[never funded]");
     const customers = await db.customer.findMany({ select: { phoneE164: true } });
     for (const { phoneE164 } of customers) expect(run.output).not.toContain(phoneE164);
     expect(run.output).not.toContain(BUYER_NAME);
@@ -132,7 +140,9 @@ describe("التنظيف", () => {
     const kept = await keptDigest();
     const sequence = await db.$queryRaw`SELECT last_value FROM order_reference_seq`;
     const run = runTool(purgeArguments());
-    expect(run.output).toContain("COMMITTED (verified: every count matches the plan)");
+    expect(run.output).toContain(
+      "COMMITTED (verified: every count matches the plan; every trigger is enabled)",
+    );
     expect(run.code).toBe(0);
     for (const table of [
       "orders",
@@ -148,15 +158,16 @@ describe("التنظيف", () => {
       "tracking_browser_purchases",
       "customer_sessions",
       "customer_otp_challenges",
+      "assessment_requests",
     ]) {
       expect([table, await count(table)]).toEqual([table, 0]);
     }
     expect(await keptDigest()).toBe(kept);
     expect(await count("blog_articles")).toBeGreaterThan(0);
     expect(await db.$queryRaw`SELECT last_value FROM order_reference_seq`).toEqual(sequence);
-    // يبقى صاحب المحفظة وصاحب طلب التقييم وحدهما
+    // يبقى صف صاحب المحفظة وحده: المحفظة لا تُحذف وتشير إليه
     const left = await db.customer.findMany({ select: { id: true } });
-    expect(left.map((row) => row.id).sort()).toEqual([people.walletOwner, people.lead].sort());
+    expect(left.map((row) => row.id)).toEqual([people.walletOwner]);
     expect(await count("pg_trigger WHERE tgenabled <> 'O' AND NOT tgisinternal")).toBe(0);
   });
 
@@ -181,7 +192,10 @@ describe("التنظيف", () => {
       deleted_orders: 7,
       deleted_memberships: 2,
       deleted_digital_enrollments: 4,
-      deleted_customers: 7,
+      deleted_customers: 8,
+      deleted_assessment_requests: 1,
+      zeroed_wallets: 0,
+      zeroed_minor: 0,
       archived_products: 1,
       archived_promotions: 2,
     });
@@ -203,19 +217,33 @@ describe("التنظيف", () => {
     expect(await databaseDigest(db)).toBe(after);
   });
 
-  it("--delete-leads بالعدد الدقيق يحذف طلبات التقييم وأصحابها، وبعدد خاطئ يرفض", async () => {
+  it("عدد العملاء أو طلبات الزوار لا يطابق الجرد: رفض بلا تغيير", async () => {
     const before = await databaseDigest(db);
-    const wrong = runTool([...purgeArguments(), "--delete-leads=5"]);
-    expect(wrong.code).toBe(20);
+    const good = purgeArguments();
+    const swap = (from: string, to: string) => good.map((arg) => (arg === from ? to : arg));
+    const customers = runTool(swap("--expect-customers=8", "--expect-customers=7"));
+    expect(customers.output).toContain("--expect-customers=7 but 8 would be deleted");
+    expect(customers.code).toBe(20);
+    const leads = runTool(swap("--expect-leads=1", "--expect-leads=0"));
+    expect(leads.output).toContain("--expect-leads=0 but 1 would be deleted");
+    expect(leads.code).toBe(20);
     expect(await databaseDigest(db)).toBe(before);
-    expect(runTool([...purgeArguments(), "--delete-leads=1"]).code).toBe(0);
-    expect(await count("assessment_requests")).toBe(0);
-    const left = await db.customer.findMany({ select: { id: true } });
-    expect(left.map((row) => row.id)).toEqual([people.walletOwner]);
   });
 });
 
 describe("إعادة التسمية", () => {
+  it("اسم يحوي الكلمة ولا يساويها لا يُمس: المطابقة للاسم كله", async () => {
+    await db.product.update({
+      where: { id: world.digital.program.productId },
+      data: { nameAr: "برنامج العزم للمبتدئين", nameEn: "Azm starter" },
+    });
+    const before = await databaseDigest(db);
+    expect(runTool(["inventory"]).output).toContain("rename command: rename --expect-products=0");
+    expect(runTool(["rename", "--expect-products=1"]).code).toBe(20);
+    expect(runTool(["rename", "--expect-products=0"]).output).toContain("NOTHING TO RENAME");
+    expect(await databaseDigest(db)).toBe(before);
+  });
+
   it("تجربة بلا تغيير، ثم الاسم المخزَّن «يلا ستارت» مع سطر تدقيق، ثم لا شيء", async () => {
     const before = await databaseDigest(db);
     expect(runTool(["rename", "--expect-products=2"]).code).toBe(20);

@@ -16,8 +16,13 @@ const SEED_PLAN_SLUGS = ["three-months", "six-months", "one-year", "one-month"];
 /** منتج معاينة يلا ستارت (apps/web/scripts/seed-online-preview.ts): مخفي خارج وضع المعاينة. */
 const PREVIEW_PROGRAM_SLUG = "be-strong-preview";
 
-/** المعيار نفسه الذي تستعمله الواجهة (`sanitizeProgramName` في online-display.ts). */
+/** كلمة «عزم» أينما وردت، كما تقنّعها الواجهة (`sanitizeProgramName`): للبحث والعرض في الجرد وحده. */
 export const OLD_NAME_AR = "عَ?زْ?م";
+/**
+ * هدف إعادة التسمية: الاسم كله «عزم» (بتشكيل أو بلا تشكيل، وبمسافات حوله)، أو الاسم الإنجليزي كله AZM.
+ * مطابقة كاملة لا جزئية: منتج اسمه «برنامج العزم للمبتدئين» لا يُمس.
+ */
+const OLD_WHOLE_NAME_AR = "^\\s*عَ?زْ?م\\s*$";
 const OLD_NAME_EN = "^\\s*azm\\s*$";
 /** `onlineBrand.name` و`onlineBrand.latinName` (apps/web/src/i18n/dictionaries/online-brand-ar.ts). */
 export const NEW_NAME = { ar: "يلا ستارت", en: "Yalla Start" };
@@ -94,7 +99,7 @@ export async function archiveSeedCatalog(client) {
 }
 
 const RENAME_TARGETS = `kind = 'digital_program' AND (name_ar ~ $1 OR name_en ~* $2)`;
-const renameValues = [OLD_NAME_AR, OLD_NAME_EN];
+const renameValues = [OLD_WHOLE_NAME_AR, OLD_NAME_EN];
 
 export function readRenameTargets(client) {
   return rows(

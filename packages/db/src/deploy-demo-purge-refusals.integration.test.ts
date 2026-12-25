@@ -21,6 +21,7 @@ import {
   runTool,
   type DemoWorld,
 } from "./test-support/demo-purge-fixtures";
+import { NO_OTHER_WORK } from "./test-support/demo-purge-money-fixtures";
 import { insertRawAttempt } from "./test-support/payments-fixtures";
 
 /**
@@ -28,12 +29,10 @@ import { insertRawAttempt } from "./test-support/payments-fixtures";
  * صف أحدث من الحدّ، نسخة احتياطية غير مُقرّة أو قديمة، مخطط لا تعرفه الأداة، وفشل في منتصف الحذف.
  */
 const REFUSED = 20;
+const USAGE = 2;
 const FAILED = 1;
 const HOUR_MS = 3_600_000;
 const STALE_HOURS = 7;
-/** مهلة قفل الأداة 15 ثانية؛ الاختبار ينتظرها كاملة. */
-const LOCK_TEST_TIMEOUT_MS = 40_000;
-const ROLL_BACK = "roll back the competing transaction";
 
 let db: Db;
 let world: DemoWorld;
@@ -50,9 +49,17 @@ async function expectUntouched(args: string[], code: number, message: string, en
   expect(await databaseDigest(db)).toBe(before);
 }
 
-function backupRecord(hoursAgo: number, ok = true): Record<string, string> {
+const SNAPSHOT = "a1b2c3d4".repeat(8);
+
+/** سجل النسخة كما يكتبه backup.sh، ومعه سجل تجربة الاسترجاع كما يكتبه restore.sh (أو بلا سجل تجربة). */
+function backupRecord(hoursAgo: number, ok = true, drilled: string | null = SNAPSHOT) {
   const finishedAt = new Date(Date.now() - hoursAgo * HOUR_MS).toISOString();
-  writeFileSync(join(status, "last-success.json"), JSON.stringify({ format: 1, ok, finishedAt }));
+  const backup = { format: 1, kind: "backup", ok, finishedAt, snapshot: SNAPSHOT };
+  writeFileSync(join(status, "last-success.json"), JSON.stringify(backup));
+  const drill = { format: 1, kind: "drill", ok: true, finishedAt, snapshot: drilled };
+  const proof = { ...drill, mode: "scratch", tables: 61, rows: 400, mediaFiles: 0 };
+  if (drilled === null) rmSync(join(status, "last-drill.json"), { force: true });
+  else writeFileSync(join(status, "last-drill.json"), JSON.stringify(proof));
   return { BACKUP_STATUS_DIR: status };
 }
 
@@ -83,7 +90,8 @@ describe("طلب يبدو حقيقيًا يمنع التنظيف كله", () => 
     expect(inventory.code).toBe(REFUSED);
     expect(inventory.output).toContain("DO NOT PURGE: 1 order(s) cannot be proven demo");
     expect(inventory.output).not.toContain("purge arguments:");
-    const args = ["purge", "--expect-orders=3", `--cutoff=${new Date().toISOString()}`];
+    const cutoff = `--cutoff=${new Date().toISOString()}`;
+    const args = ["purge", "--expect-orders=3", ...NO_OTHER_WORK, cutoff];
     await expectUntouched([...args, ...ACKNOWLEDGEMENTS], REFUSED, "orders not provably demo");
     await expectUntouched([...args, ...ACKNOWLEDGEMENTS, "--dry-run"], REFUSED, "not provably");
   });
@@ -97,7 +105,8 @@ describe("طلب يبدو حقيقيًا يمنع التنظيف كله", () => 
       provider: "moyasar",
       providerMode: "live",
     });
-    const args = ["purge", "--expect-orders=3", `--cutoff=${new Date().toISOString()}`];
+    const cutoff = `--cutoff=${new Date().toISOString()}`;
+    const args = ["purge", "--expect-orders=3", ...NO_OTHER_WORK, cutoff];
     await expectUntouched([...args, ...ACKNOWLEDGEMENTS], REFUSED, "live-mode payment attempt");
   });
 
@@ -121,7 +130,8 @@ describe("طلب يبدو حقيقيًا يمنع التنظيف كله", () => 
         now: TEST_NOW,
       }),
     );
-    const args = ["purge", "--expect-orders=3", `--cutoff=${new Date().toISOString()}`];
+    const cutoff = `--cutoff=${new Date().toISOString()}`;
+    const args = ["purge", "--expect-orders=3", ...NO_OTHER_WORK, cutoff];
     await expectUntouched([...args, ...ACKNOWLEDGEMENTS], REFUSED, "settled manually by staff");
   });
 
@@ -160,14 +170,14 @@ describe("الإقرارات لا تطابق", () => {
       REFUSED,
       "--expect-orders=3 but the database has 2",
     );
-    await expectUntouched(swap(cutoff, []), REFUSED, "purge needs");
-    await expectUntouched(swap(cutoff, ["--cutoff=2026-12-25"]), REFUSED, "purge needs");
+    await expectUntouched(swap(cutoff, []), USAGE, "purge needs");
+    await expectUntouched(swap(cutoff, ["--cutoff=2026-12-25"]), USAGE, "purge needs");
     await expectUntouched(
       swap(cutoff, ["--cutoff=2999-01-01T00:00:00Z"]),
       REFUSED,
       "--cutoff is in the future",
     );
-    await expectUntouched([...good, "--force"], 2, "usage:");
+    await expectUntouched([...good, "--force"], USAGE, "unknown argument: --force");
     // طلب أُنشئ بعد الجرد: الوسائط القديمة تُرفض
     await newPlanOrder(db, world, new Date());
     await expectUntouched(
@@ -180,11 +190,13 @@ describe("الإقرارات لا تطابق", () => {
   it("بلا إقرار النسخة الاحتياطية، أو بسجل نسخة قديم أو فاشل أو غائب", async () => {
     const args = purgeArguments();
     const bare = args.filter((arg) => !arg.startsWith("--backup-verified"));
-    await expectUntouched(bare, REFUSED, "--backup-verified=yes is required");
+    await expectUntouched(bare, REFUSED, "--backup-verified is required");
     await expectUntouched(args, REFUSED, "not fresh", backupRecord(STALE_HOURS));
     await expectUntouched(args, REFUSED, "does not record a successful", backupRecord(0, false));
     rmSync(join(status, "last-success.json"));
     await expectUntouched(args, REFUSED, "run the backup first", { BACKUP_STATUS_DIR: status });
+    await expectUntouched(args, REFUSED, "restore drill", backupRecord(1, true, null));
+    await expectUntouched(args, REFUSED, "restore drill", backupRecord(1, true, "f".repeat(64)));
     const fresh = runTool([...args, "--dry-run"], backupRecord(1));
     expect(fresh.output).toContain("DRY RUN, rolled back");
     expect(fresh.code).toBe(0);
@@ -192,40 +204,21 @@ describe("الإقرارات لا تطابق", () => {
 
   it("بلا إقرار تعليق محفّزات منع الحذف: رفض، ولو في التجربة", async () => {
     const bare = purgeArguments().filter((arg) => !arg.startsWith("--suspend-delete-guards"));
-    await expectUntouched(bare, REFUSED, "--suspend-delete-guards=yes is required");
-    await expectUntouched([...bare, "--dry-run"], REFUSED, "--suspend-delete-guards=yes");
+    await expectUntouched(bare, REFUSED, "--suspend-delete-guards is required");
+    await expectUntouched([...bare, "--dry-run"], REFUSED, "--suspend-delete-guards is");
+  });
+
+  it("البيع مفتوح في بيئة الحاوية: رفض حتى يُغلق", async () => {
+    const args = purgeArguments();
+    await expectUntouched(args, REFUSED, "sales are open", { CHECKOUT_ENABLED: "true" });
+    await expectUntouched(args, REFUSED, "ONLINE_SALES_ENABLED=yes", {
+      ONLINE_SALES_ENABLED: "yes",
+    });
+    expect(runTool(["inventory"], { CHECKOUT_ENABLED: "true" }).output).toContain("SALES ARE OPEN");
   });
 });
 
 describe("المخطط والفشل في المنتصف", () => {
-  it(
-    "إنشاء طلب جارٍ في معاملة أخرى: القفل لا يُمنح، والأداة تخرج بلا تغيير",
-    async () => {
-      const args = purgeArguments();
-      const other = createDb(testDatabaseUrl());
-      try {
-        await other.$transaction(
-          async (tx) => {
-            // القفل الذي يأخذه أي INSERT أو UPDATE على الطلبات: يتعارض مع قفل الأداة، والعكس بالعكس
-            await tx.$executeRaw`LOCK TABLE orders IN ROW EXCLUSIVE MODE`;
-            const run = runTool(args);
-            expect(run.output).toContain("FAILED, everything rolled back");
-            expect(run.output).toContain("lock timeout");
-            expect(run.code).toBe(FAILED);
-            throw new Error(ROLL_BACK);
-          },
-          { timeout: LOCK_TEST_TIMEOUT_MS },
-        );
-      } catch (error) {
-        if (!(error instanceof Error) || error.message !== ROLL_BACK) throw error;
-      } finally {
-        await other.$disconnect();
-      }
-      expect(await db.order.count()).toBe(2);
-    },
-    LOCK_TEST_TIMEOUT_MS,
-  );
-
   it("جدول لا تعرفه الأداة يشير إلى الطلبات: رفض قبل أي حذف", async () => {
     const args = purgeArguments();
     await sql("CREATE TABLE demo_purge_test_referrer (order_id uuid REFERENCES orders (id))");

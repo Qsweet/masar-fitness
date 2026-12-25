@@ -9,23 +9,32 @@ import {
   readRenameTargets,
   scanOldName,
 } from "./catalog.mjs";
+import { openSalesFlags } from "./backup.mjs";
 import { blockingOrders, paymentIdShape, readOrders } from "./classify.mjs";
-import { maskPhone, pad, rows, say, scalar } from "./lib.mjs";
-import { assertKnownSchema, countRows } from "./schema.mjs";
+import { printCustomers, printLeads, printMoney, printWallets } from "./inventory-people.mjs";
+import { pad, rows, say, scalar, section } from "./lib.mjs";
+import { abnormalTriggers, assertKnownSchema, countRows, presentSteps } from "./schema.mjs";
+import { blockingWallets, readWallets, zeroingPlan } from "./wallets.mjs";
 
 const MAX_LISTED = 200;
 const TABLE_WIDTH = 34;
 const REF_WIDTH = 13;
 const STATUS_WIDTH = 17;
+const MODES_WIDTH = 32;
 const PROVIDER_WIDTH = 11;
 const SHAPE_WIDTH = 14;
 const MONEY_WIDTH = 9;
 const SLUG_WIDTH = 22;
 const KIND_WIDTH = 16;
 /** أعلام بيئة غير سرية تحدد وضع النشر. قيمها كلمات قصيرة (yes، live، true)، لا مفاتيح. */
-const MODE_FLAGS = ["PAYMENTS_MODE", "CHECKOUT_PREVIEW", "ONLINE_PREVIEW", "SITE_INDEXABLE"];
-
-const section = (title) => say(`\n== ${title} ==`);
+const MODE_FLAGS = [
+  "PAYMENTS_MODE",
+  "CHECKOUT_ENABLED",
+  "ONLINE_SALES_ENABLED",
+  "CHECKOUT_PREVIEW",
+  "ONLINE_PREVIEW",
+  "SITE_INDEXABLE",
+];
 
 async function printHeader(client) {
   const now = await scalar(client, "SELECT date_trunc('milliseconds', now())");
@@ -50,7 +59,7 @@ async function printTableCounts(client) {
 }
 
 function orderLine(order) {
-  const modes = `attempts=${String(order.attempts)}/live=${String(order.live_attempts)}`;
+  const modes = `attempts=${String(order.attempts)}/live=${String(order.live_attempts)}/incidents=${String(order.incidents)}`;
   return [
     pad(order.reference, REF_WIDTH),
     order.created_at.toISOString(),
@@ -58,7 +67,7 @@ function orderLine(order) {
     pad(order.status, STATUS_WIDTH),
     pad(order.paid_provider ?? "-", PROVIDER_WIDTH),
     pad(paymentIdShape(order), SHAPE_WIDTH),
-    pad(modes, STATUS_WIDTH),
+    pad(modes, MODES_WIDTH),
     `[${order.verdict.demo ? "demo" : "REAL?"}: ${order.verdict.proof}]`,
     order.item ?? "-",
   ].join(" ");
@@ -66,7 +75,9 @@ function orderLine(order) {
 
 function printOrders(orders) {
   section(`orders (${String(orders.length)})`);
-  say("reference, created, total (halalas), status, provider, payment id, attempts, proof, item");
+  say(
+    "reference, created, total (halalas), status, provider, payment id, attempts/incidents, proof, item",
+  );
   for (const order of orders.slice(0, MAX_LISTED)) say(orderLine(order));
   if (orders.length > MAX_LISTED) say(`... ${String(orders.length - MAX_LISTED)} more not listed`);
   const byProof = new Map();
@@ -76,55 +87,6 @@ function printOrders(orders) {
   const paid = orders.filter((order) => order.paid);
   const revenue = paid.reduce((sum, order) => sum + order.total_minor, 0);
   say(`paid orders: ${String(paid.length)}, paid total: ${String(revenue)} halalas`);
-}
-
-async function printCustomers(client) {
-  const customers = await rows(
-    client,
-    `SELECT c.phone_e164, c.created_at,
-       (SELECT count(*)::int FROM orders o WHERE o.customer_id = c.id) AS orders,
-       EXISTS (SELECT 1 FROM wallet_accounts w WHERE w.customer_id = c.id) AS wallet,
-       EXISTS (SELECT 1 FROM assessment_requests r WHERE r.customer_id = c.id) AS lead,
-       EXISTS (SELECT 1 FROM partner_redemptions p WHERE p.customer_id = c.id)
-         OR EXISTS (SELECT 1 FROM partner_code_pool k WHERE k.claimed_by_customer_id = c.id) AS partner
-     FROM customers c ORDER BY c.created_at`,
-  );
-  section(`customers (${String(customers.length)}), masked`);
-  for (const customer of customers.slice(0, MAX_LISTED)) {
-    const kept = ["wallet", "lead", "partner"].filter((reason) => customer[reason]);
-    const note = kept.length > 0 ? `  KEPT by purge: ${kept.join("+")}` : "";
-    say(
-      `${maskPhone(customer.phone_e164)} ${customer.created_at.toISOString()} orders=${String(customer.orders)}${note}`,
-    );
-  }
-  if (customers.length > MAX_LISTED) say(`... ${String(customers.length - MAX_LISTED)} more`);
-}
-
-async function printMoneyOutsideOrders(client) {
-  section("money outside orders (never deleted by this tool)");
-  const topups = await rows(
-    client,
-    `SELECT provider, status, count(*)::int AS n, sum(amount_minor)::int AS minor
-     FROM wallet_topups GROUP BY provider, status ORDER BY provider, status`,
-  );
-  for (const row of topups) {
-    say(
-      `wallet top-ups ${row.provider}/${row.status}: ${String(row.n)} (${String(row.minor)} halalas)`,
-    );
-  }
-  const funded = await rows(
-    client,
-    `SELECT count(*)::int AS n, coalesce(sum(balance_minor + bonus_balance_minor), 0)::int AS minor
-     FROM wallet_accounts WHERE balance_minor + bonus_balance_minor > 0`,
-  );
-  say(`wallets with a balance: ${String(funded[0].n)} (${String(funded[0].minor)} halalas)`);
-  say(`refunds: ${String(await countRows(client, "refunds"))}`);
-  say(`manual payments: ${String(await countRows(client, "manual_payments"))}`);
-  say(`assessment requests (leads): ${String(await countRows(client, "assessment_requests"))}`);
-  return {
-    wallets: funded[0].n,
-    topups: topups.filter((row) => row.provider !== "preview").length,
-  };
 }
 
 async function printCatalog(client) {
@@ -178,20 +140,64 @@ async function printOldName(client) {
     say(`  ${pad(hit.place, TABLE_WIDTH)} ${String(hit.rows)}`);
 }
 
-function printVerdict(orders, blocking, money, cutoff) {
-  section("verdict");
-  if (blocking.length > 0) {
-    say(`DO NOT PURGE: ${String(blocking.length)} order(s) cannot be proven demo from data:`);
-    for (const order of blocking) say(`  ${order.reference}: ${order.verdict.proof}`);
-    return;
+async function printGuards(client) {
+  section("delete guards (triggers)");
+  const abnormal = await abnormalTriggers(client);
+  say(`triggers not enabled: ${String(abnormal.length)}`);
+  for (const state of abnormal) say(`  ${state}`);
+  return abnormal;
+}
+
+function printBlockers(found) {
+  const { orders, wallets, triggers } = found;
+  if (orders.length > 0) {
+    say(`DO NOT PURGE: ${String(orders.length)} order(s) cannot be proven demo from data:`);
+    for (const order of orders) say(`  ${order.reference}: ${order.verdict.proof}`);
   }
-  say(`PURGE-ELIGIBLE: all ${String(orders.length)} order(s) are provably demo or unpaid.`);
-  if (money.wallets > 0 || money.topups > 0) {
+  if (wallets.length > 0) {
+    say(`DO NOT PURGE: ${String(wallets.length)} wallet(s) hold funding not provable as preview.`);
+  }
+  if (triggers.length > 0) {
     say(
-      "WARNING: wallet money exists and is NOT touched; its owners are kept. Owner decision needed.",
+      `DO NOT PURGE: ${String(triggers.length)} trigger(s) are not enabled; engineering must look.`,
     );
   }
-  say(`purge arguments: --expect-orders=${String(orders.length)} --cutoff=${cutoff.toISOString()}`);
+  return orders.length + wallets.length + triggers.length > 0;
+}
+
+/** الأعداد كما سيحسبها التنظيف عند هذا الحدّ: المشغّل ينسخ السطر ولا يحسب شيئًا. */
+async function purgeArguments(client, orders, wallets, cutoff) {
+  const doomed = {};
+  for (const step of await presentSteps(client)) {
+    doomed[step.table] = await countRows(client, step.table, step.where, [cutoff]);
+  }
+  const zeroing = zeroingPlan(wallets);
+  return [
+    `--expect-orders=${String(orders.length)}`,
+    `--expect-customers=${String(doomed.customers)}`,
+    `--expect-leads=${String(doomed.assessment_requests + (doomed.lead_requests ?? 0))}`,
+    `--expect-wallet-zeroing=${String(zeroing.count)}:${String(zeroing.total)}`,
+    `--cutoff=${cutoff.toISOString()}`,
+  ].join(" ");
+}
+
+async function printVerdict(client, found, cutoff) {
+  section("verdict");
+  const blocked = printBlockers({
+    orders: blockingOrders(found.orders),
+    wallets: blockingWallets(found.wallets),
+    triggers: found.triggers,
+  });
+  if (blocked) return false;
+  say(`PURGE-ELIGIBLE: all ${String(found.orders.length)} order(s) are provably demo or unpaid.`);
+  const open = openSalesFlags(process.env);
+  if (open.length > 0) {
+    say(
+      `SALES ARE OPEN (${open.join(", ")}): purge refuses until they are closed (runbook step 1).`,
+    );
+  }
+  say(`purge arguments: ${await purgeArguments(client, found.orders, found.wallets, cutoff)}`);
+  return true;
 }
 
 export async function runInventory(client) {
@@ -201,12 +207,15 @@ export async function runInventory(client) {
   await printTableCounts(client);
   const orders = await readOrders(client);
   printOrders(orders);
-  await printCustomers(client);
-  const money = await printMoneyOutsideOrders(client);
+  await printCustomers(client, cutoff);
+  const wallets = await readWallets(client);
+  printWallets(wallets);
+  await printMoney(client);
+  await printLeads(client);
   await printCatalog(client);
   await printOldName(client);
-  const blocking = blockingOrders(orders);
-  printVerdict(orders, blocking, money, cutoff);
+  const triggers = await printGuards(client);
+  const eligible = await printVerdict(client, { orders, wallets, triggers }, cutoff);
   await client.query("ROLLBACK");
-  return blocking.length === 0;
+  return eligible;
 }

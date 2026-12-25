@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { PAYMENT_MARK_IDS } from "@masar/domain";
 import { describe, expect, it, vi } from "vitest";
 import { PAYMENT_MARKS_DEFAULT } from "@/config/site-settings/club";
 import { defaultDictionary } from "@/i18n/dictionaries";
@@ -43,6 +44,22 @@ describe("شعارات التقسيط في التذييل", () => {
     expect(footer("ar", true, false)).not.toContain("تمارا");
     expect(footer("en", false, true)).toContain("Tamara");
     expect(footer("en", false, true)).not.toContain("Tabby");
+  });
+
+  it("المفاتيح مضبوطة والمالك فعّل الشعارين: يظهران معًا باسميهما وصورتيهما باللغتين", () => {
+    expect(shownPaymentMarks(ALL_ON, { tabby: true, tamara: true })).toEqual(
+      PAYMENT_MARK_IDS.filter((id) => ALL_ON[id]),
+    );
+    for (const [locale, names] of [
+      ["ar", ["تابي", "تمارا"]],
+      ["en", ["Tabby", "Tamara"]],
+    ] as const) {
+      const out = footer(locale, true, true);
+      for (const name of names) {
+        expect(out).toContain(name);
+      }
+      expect(out).toMatch(/tabby\.svg.*tamara\.svg/u);
+    }
   });
 
   it("المفاتيح مضبوطة والمالك لم يفعّل الشعار: لا يظهر", () => {

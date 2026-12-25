@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * صفحة اشتراك واحد، عرض مركّز لا محدِّد مكرر: السعر والمدة وزر واحد، ثم ما يشمله، ثم شروطه
- * (التفعيل والتجميد وأنه شخصي) من شروط النادي الحالية، ثم التواصل. المقارنة في صفحة الاشتراكات.
+ * (البداية والتجميد وأنه شخصي) من شروط النادي الحالية، ثم التواصل. المقارنة في صفحة الاشتراكات.
  */
 export default async function PlanPage({ params }: Props) {
   const { locale, slug } = await params;

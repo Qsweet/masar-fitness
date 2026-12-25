@@ -13,14 +13,16 @@ vi.mock("@/components/ui/logo", () => ({ Logo: () => null }));
 
 const dictionary = defaultDictionary("ar");
 const ONLINE_LINK = /href="\/online"/g;
+const STORE_LINK = /href="\/store"/g;
 
-function header(showOnline: boolean) {
+function header(showOnline: boolean, showStore = false) {
   return createElement(SiteHeader, {
     locale: "ar",
     path: "/",
     joinHref: "#plans",
     showBlog: false,
     showOnline,
+    showStore,
     cart: null,
     theme: "dark",
     dictionary,
@@ -51,5 +53,16 @@ describe("روابط يلا ستارت حسب حالة المنصة", () => {
   ])("%s", (_name, view, links) => {
     expect(renderToStaticMarkup(view(true)).match(ONLINE_LINK)).toHaveLength(links);
     expect(renderToStaticMarkup(view(false)).match(ONLINE_LINK)).toBeNull();
+  });
+});
+
+/** رابط المتجر في الترويسة وقائمة الهاتف: يظهر وفيه عرض مفعّل فقط، وإلا فصفحته تقول «قريبًا». */
+describe("رابط المتجر حسب حالة العروض", () => {
+  it.each([
+    [true, 2],
+    [false, 0],
+  ])("showStore=%s ⇒ %i رابطًا (الترويسة وقائمة الهاتف)", (showStore, count) => {
+    const html = renderToStaticMarkup(header(false, showStore));
+    expect(html.match(STORE_LINK) ?? []).toHaveLength(count);
   });
 });

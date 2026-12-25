@@ -111,8 +111,8 @@ describe("شبكة البطاقات كما تصل بلا JavaScript (القرا�
     const [three, twelve] = pair(html);
     expect(html.match(/الأكثر قيمة/g)).toHaveLength(1);
     expect(twelve).toContain("الأكثر قيمة");
-    expect(twelve).toContain("تدفع شهريًا نحو 107\u00a0ر.س بدل 175\u00a0ر.س في three");
-    expect(three).not.toContain("تدفع شهريًا");
+    expect(twelve).toContain("ما يعادل نحو 107\u00a0ر.س شهريًا بدل 175\u00a0ر.س في three");
+    expect(three).not.toContain("ما يعادل");
   });
 
   it("زر شراء كل بطاقة رابط واتساب يسمّي اشتراكها هي، فالشراء صحيح بلا JavaScript", () => {

@@ -1,4 +1,5 @@
 import { majorNumber, type DomainError, type Quote } from "@masar/domain";
+import { bnplAvailability } from "@masar/payments";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -105,7 +106,10 @@ async function CheckoutForms({ locale, slug, options, data }: BodyProps & { data
         <QuoteSummary view={toQuoteView(quote, locale)} labels={checkout.summary} />
       </div>
       <div className={styles.forms}>
-        <PaymentMethodPicker labels={defaultDictionary(locale).paymentSelector} />
+        <PaymentMethodPicker
+          labels={defaultDictionary(locale).paymentSelector}
+          bnpl={bnplAvailability(process.env)}
+        />
         {coupon?.blocking === true ? (
           <p className={styles.blocked}>{checkout.options.fixCoupon}</p>
         ) : (

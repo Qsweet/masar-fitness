@@ -37,7 +37,12 @@ const MIGRATION = readFileSync(
   ),
   "utf8",
 );
-const ADD_COLUMNS = /^ALTER TABLE "orders"[^;]*;/m.exec(MIGRATION)?.[0] ?? "";
+/** الملف بلا ترويسته: جملة DO واحدة تعيد المحاولة وحدها. */
+const STATEMENT = MIGRATION.split("\n")
+  .filter((line) => !line.startsWith("--"))
+  .join("\n")
+  .trim();
+const ALTERS = STATEMENT.match(/ALTER TABLE "orders"[^;]*;/g) ?? [];
 
 class RolledBack extends Error {}
 
@@ -177,18 +182,18 @@ describe("قيدا القاعدة على أعمدة الموافقة", () => {
 });
 
 describe("ترحيل أعمدة الموافقة", () => {
-  it("جملة واحدة بمهلة قفل 5 ثوانٍ: أعمدة تقبل NULL وقيدان، بلا افتراضي ولا تعبئة ولا فهرس", () => {
-    expect(ADD_COLUMNS).not.toBe("");
-    const statements = MIGRATION.split("\n")
-      .filter((line) => !line.startsWith("--") && line.trim() !== "")
-      .join("\n");
-    expect(statements).toBe(
-      `BEGIN;\nSET LOCAL lock_timeout = '5s';\n\n${ADD_COLUMNS}\n\nCOMMIT;`.replaceAll(
-        "\n\n",
-        "\n",
-      ),
-    );
-    expect(ADD_COLUMNS).not.toMatch(/NOT NULL|DEFAULT|UPDATE|INDEX|NOT VALID/i);
+  it("جملة DO واحدة تعيد المحاولة: 20 محاولة بمهلة قفل ثانيتين، وALTER واحد بلا افتراضي ولا تعبئة ولا فهرس", () => {
+    expect(STATEMENT.startsWith("DO $$")).toBe(true);
+    expect(STATEMENT.endsWith("$$;")).toBe(true);
+    // جملة واحدة ذرّية: لا BEGIN/COMMIT على مستوى الملف، ولا جملة بعد DO
+    expect(STATEMENT.match(/\$\$/g)).toHaveLength(2);
+    expect(STATEMENT).not.toMatch(/^(BEGIN|COMMIT);/m);
+    expect(STATEMENT).toContain("max_attempts CONSTANT integer := 20;");
+    expect(STATEMENT).toContain("SET LOCAL lock_timeout = '2s';");
+    expect(STATEMENT).toContain("EXCEPTION WHEN lock_not_available THEN");
+    expect(STATEMENT).toContain("RAISE EXCEPTION 'orders stayed locked through % attempts");
+    expect(ALTERS).toHaveLength(1);
+    expect(ALTERS[0]).not.toMatch(/NOT NULL|DEFAULT|UPDATE|INDEX|NOT VALID/i);
   });
 
   it("تُطبَّق على جدول بصورته السابقة وفيه طلبات: الصفوف باقية والأعمدة NULL", async () => {
@@ -202,7 +207,7 @@ describe("ترحيل أعمدة الموافقة", () => {
       for (const column of COLUMNS) {
         await tx.$executeRawUnsafe(`ALTER TABLE "orders" DROP COLUMN "${column}"`);
       }
-      await tx.$executeRawUnsafe(ADD_COLUMNS);
+      await tx.$executeRawUnsafe(STATEMENT);
       const rows = await tx.$queryRaw<{ total: bigint; filled: bigint }[]>`
         SELECT count(*) AS total,
           count(*) FILTER (WHERE terms_accepted_at IS NOT NULL OR terms_version IS NOT NULL

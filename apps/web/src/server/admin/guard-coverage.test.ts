@@ -275,9 +275,10 @@ describe("البيانات الصحية بصلاحيتها", () => {
   });
 
   it("لا ملف في اللوحة يفك نصًا صحيًا غير ملف القراءة المدقَّقة وإجراء رد المدرب", () => {
-    // `actions/online.ts` يفك الملف ليعيد كتابته مع المراجعة، ولا يعرض منه شيئًا
+    // `actions/online-support.ts` (توجيه المدرب، نُقل إليه من `actions/online.ts`) يفك الملف ليعيد كتابته
+    // مع المراجعة، ولا يعرض منه شيئًا
     expect(containing(HEALTH_READERS)).toEqual([
-      "server/admin/actions/online.ts",
+      "server/admin/actions/online-support.ts",
       "server/admin/online/health.ts",
     ]);
   });

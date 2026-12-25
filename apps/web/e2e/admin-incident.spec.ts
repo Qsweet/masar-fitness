@@ -1,13 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Db } from "@masar/db";
 import type { TestProduct } from "@masar/db/test-support";
 import { expect, test, type Page } from "@playwright/test";
+import { expectNoAxeViolations } from "./admin-axe";
 import { orderUrl, SALES, seedPaidOrder, seedPlan, type SeededOrder } from "./admin-sales-support";
 import { formAlert, newClub, newStaff, setTheme, signIn, TEXT, type Club } from "./admin-support";
 import { testDb } from "./payments-support";
 
 /** إغلاق حادثة دفع معكوسة من اللوحة (ENG-078): الصلاحية، والنص المعلن قبل الزر، والنتيجة. */
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const text = SALES.orders.incident;
 const NOTE = "راجعت لوحة المزوّد يوم الأحد، الدفعة 8841";
 let db: Db;
@@ -41,11 +40,7 @@ async function reverse(order: SeededOrder): Promise<string> {
 }
 
 async function expectAccessible(page: Page, name: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-  expect(
-    results.violations.map(({ id }) => id),
-    name,
-  ).toEqual([]);
+  await expectNoAxeViolations(page, name);
 }
 
 test("المدير يغلق حادثة بنتيجة وملاحظة، والطلب والاشتراك كما كانا", async ({ page }) => {

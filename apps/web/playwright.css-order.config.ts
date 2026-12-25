@@ -18,7 +18,6 @@ export default defineConfig({
       TRACKING_TRANSPORT: "fake",
       CHECKOUT_ENABLED: "true",
       ONLINE_ENABLED: "yes",
-      ONLINE_DATA_KEY: "a".repeat(64),
       ...ADMIN_ENV,
       ...FAKE_PAYMENTS_ENV,
     },

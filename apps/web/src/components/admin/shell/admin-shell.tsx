@@ -15,7 +15,7 @@ import drawerStyles from "./drawer.module.css";
 import { MobileDrawer } from "./mobile-drawer";
 import { AdminNav } from "./nav";
 import { navCounts } from "./nav-counts";
-import { navGroupsFor, PERSONAL_GROUP, type NavGroup } from "./nav-model";
+import { navGroupsFor, PERSONAL_GROUP, staffHomePath } from "./nav-model";
 import { ShellCommands } from "./shell-commands";
 import styles from "./shell.module.css";
 import { ClubHead, HelpLink, Sidebar } from "./sidebar";
@@ -31,11 +31,6 @@ interface AdminShellProps {
   readonly preferences: DisplayPreferences;
   readonly environment: EnvironmentBadge;
   readonly children: ReactNode;
-}
-
-/** الصفحة الأولى المتاحة للموظف: وجهة الشعار. */
-function homeOf(groups: readonly NavGroup[]): string {
-  return groups[0]?.items[0]?.href ?? ADMIN_ROUTES.account;
 }
 
 function SearchBar({ text }: { readonly text: AdminDictionary["shell"] }) {
@@ -111,7 +106,7 @@ export function AdminShell(props: AdminShellProps) {
   const groups = navGroupsFor(role, dictionary);
   const sidebarGroups = groups.filter((group) => group.id !== PERSONAL_GROUP);
   const counts = navCounts(role, clubId, shell.counts);
-  const head = <ClubHead home={homeOf(groups)} clubName={clubName} dictionary={dictionary} />;
+  const head = <ClubHead home={staffHomePath(role)} clubName={clubName} dictionary={dictionary} />;
   const drawer = (
     <MobileDrawer
       labels={{ open: shell.openMenu, close: shell.closeMenu, title: nav.label }}

@@ -43,6 +43,8 @@ export type NavKey =
   | "onlinePrograms"
   | "onlineCases"
   | "onlineEnrollments"
+  | "onlineScans"
+  | "onlineContent"
   | "partners"
   | "staff"
   | "audit"
@@ -71,7 +73,7 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
       {
         key: "abandoned",
         href: ADMIN_ROUTES.abandoned,
-        icon: "clock",
+        icon: "cart",
         permission: "orders.read",
       },
       {
@@ -80,7 +82,7 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         icon: "customers",
         permission: "customers.read",
       },
-      { key: "leads", href: ADMIN_ROUTES.leads, icon: "customers", permission: "customers.read" },
+      { key: "leads", href: ADMIN_ROUTES.leads, icon: "chat", permission: "customers.read" },
       { key: "plans", href: ADMIN_ROUTES.plans, icon: "plans", permission: "catalog.read" },
       {
         key: "promotions",
@@ -91,13 +93,13 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
       {
         key: "showcase",
         href: ADMIN_ROUTES.showcase,
-        icon: "clock",
+        icon: "calendar",
         permission: "promotions.read",
       },
       {
         key: "partners",
         href: ADMIN_ROUTES.partners,
-        icon: "promotions",
+        icon: "store",
         permission: "promotions.read",
       },
       {
@@ -111,24 +113,36 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
   {
     id: "online",
     sections: [
-      { key: "online", href: ADMIN_ROUTES.online, icon: "overview", permission: "catalog.read" },
+      { key: "online", href: ADMIN_ROUTES.online, icon: "activity", permission: "catalog.read" },
       {
         key: "onlinePrograms",
         href: ADMIN_ROUTES.onlinePrograms,
-        icon: "plans",
+        icon: "dumbbell",
         permission: "catalog.read",
       },
       {
         key: "onlineCases",
         href: ADMIN_ROUTES.onlineCases,
-        icon: "customers",
+        icon: "chat",
+        permission: "health.read",
+      },
+      {
+        key: "onlineScans",
+        href: ADMIN_ROUTES.onlineScans,
+        icon: "eye",
         permission: "health.read",
       },
       {
         key: "onlineEnrollments",
         href: ADMIN_ROUTES.onlineEnrollments,
-        icon: "orders",
+        icon: "members",
         permission: "customers.read",
+      },
+      {
+        key: "onlineContent",
+        href: ADMIN_ROUTES.onlineContent,
+        icon: "globe",
+        permission: "content.publish",
       },
     ],
   },
@@ -219,60 +233,12 @@ export function navGroupsFor(role: StaffRole, dictionary: AdminDictionary): NavG
   })).filter((group) => group.items.length > 0);
 }
 
-const isUnderPath = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
-
 /**
- * أقسام جذرها يشمل أقسامًا أخرى: تطابق نفسها ومساراتها المعلنة وحدها («النشر والسجل» في ‎/admin/content‎
- * لا تُعلَّم حالية في ‎/admin/content/texts‎).
+ * وجهة الموظف الأولى (جذر اللوحة ورابط الشعار): «نظرة عامة» لمن يقرؤها، وإلا نصوص الموقع، وإلا حسابه.
  */
-const OWNED_PATHS: Readonly<Record<string, readonly string[]>> = {
-  [ADMIN_ROUTES.home]: [],
-  [ADMIN_ROUTES.online]: [],
-  [ADMIN_ROUTES.content]: [
-    ADMIN_ROUTES.contentPublish,
-    ADMIN_ROUTES.contentHistory,
-    ADMIN_ROUTES.contentDiscard,
-  ],
-};
-
-/** القسم الحالي: الرئيسية بمطابقة تامة، وغيرها ببادئة المسار (صفحة موظف داخل «الموظفون»). */
-export function isCurrentSection(pathname: string, href: string): boolean {
-  const owned = Object.hasOwn(OWNED_PATHS, href) ? OWNED_PATHS[href] : undefined;
-  if (owned !== undefined) {
-    return pathname === href || owned.some((path) => isUnderPath(pathname, path));
+export function staffHomePath(role: StaffRole): string {
+  if (hasPermission(role, "overview.read")) {
+    return ADMIN_ROUTES.home;
   }
-  return isUnderPath(pathname, href);
-}
-
-export interface Crumb {
-  readonly href: string;
-  readonly label: string;
-}
-
-const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const ANY_ID = "*";
-
-/**
- * مسار التنقل من الرابط: كل مقطع له اسم معروف يصير حلقة. المعرّف في الرابط يُطابَق بـ‎`*`‎ في خريطة
- * الأسماء («‎/admin/sales/orders/*‎» و«‎/admin/sales/orders/*‎/cancel»)، وما لا اسم له يأخذ الاسم
- * العام. الجذر «اللوحة» دائمًا أولًا.
- */
-export function breadcrumbTrail(
-  pathname: string,
-  labels: Readonly<Record<string, string>>,
-  detailLabel: string,
-): Crumb[] {
-  const segments = pathname.split("/").filter((segment) => segment !== "");
-  const trail: Crumb[] = [];
-  let href = "";
-  let pattern = "";
-  for (const segment of segments) {
-    href = `${href}/${segment}`;
-    pattern = `${pattern}/${UUID_SEGMENT.test(segment) ? ANY_ID : segment}`;
-    const key = Object.hasOwn(labels, href) ? href : pattern;
-    const known = Object.hasOwn(labels, key) ? labels[key] : undefined;
-    trail.push({ href, label: known ?? detailLabel });
-  }
-  return trail;
+  return hasPermission(role, "content.read") ? ADMIN_ROUTES.contentTexts : ADMIN_ROUTES.account;
 }

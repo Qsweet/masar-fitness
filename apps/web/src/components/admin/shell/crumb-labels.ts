@@ -28,6 +28,7 @@ import {
   blogReviewPath,
   blogStatusPath,
 } from "@/config/admin-blog";
+import { PARTNER_ROUTES } from "@/config/admin-partners";
 import type { AdminDictionary } from "@/i18n/admin";
 
 /** أسماء المسارات لمسار التنقل، من القاموس. */
@@ -64,6 +65,7 @@ function blogCrumbs({ nav, blog }: AdminDictionary): Record<string, string> {
   return {
     [ADMIN_ROUTES.blog]: nav.blog,
     [ADMIN_ROUTES.blogNew]: blog.create.title,
+    [ADMIN_ROUTES.blogLaunch]: blog.launch.title,
     [blogArticlePath("*")]: blog.nav.editor,
     [blogReferencesPath("*")]: blog.nav.references,
     [blogPreviewPath("*")]: blog.nav.preview,
@@ -77,7 +79,7 @@ function blogCrumbs({ nav, blog }: AdminDictionary): Record<string, string> {
 }
 
 export function crumbLabels(dictionary: AdminDictionary): Record<string, string> {
-  const { nav, staffNew, breadcrumbs, content, slider, settings } = dictionary;
+  const { nav, staffNew, breadcrumbs, content, slider, settings, partners } = dictionary;
   const settingPages = Object.entries(settings.items).map(([id, item]): [string, string] => [
     contentSettingPath(id),
     item.title,
@@ -94,7 +96,12 @@ export function crumbLabels(dictionary: AdminDictionary): Record<string, string>
     [ADMIN_ROUTES.onlinePrograms]: nav.onlinePrograms,
     [ADMIN_ROUTES.onlineCases]: nav.onlineCases,
     [ADMIN_ROUTES.onlineEnrollments]: nav.onlineEnrollments,
+    [ADMIN_ROUTES.onlineScans]: nav.onlineScans,
+    [ADMIN_ROUTES.onlineContent]: nav.onlineContent,
     [ADMIN_ROUTES.partners]: nav.partners,
+    [PARTNER_ROUTES.create]: partners.breadcrumbs.newPartner,
+    [PARTNER_ROUTES.offerCreate]: partners.breadcrumbs.newOffer,
+    [PARTNER_ROUTES.codes]: partners.breadcrumbs.codes,
     [ADMIN_ROUTES.staff]: nav.staff,
     [ADMIN_ROUTES.staffNew]: staffNew.title,
     [staffMemberPath("*")]: breadcrumbs.staffMember,

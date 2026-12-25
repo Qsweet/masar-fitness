@@ -7,6 +7,7 @@ import {
   incidentNoticesAr,
 } from "./incident-ar";
 import { messagesAr } from "./messages-ar";
+import { salesAbandonedAr } from "./sales-abandoned-ar";
 import { salesOrderActionsAr } from "./sales-actions-ar";
 import { salesCustomersAr } from "./sales-customers-ar";
 import { leadsAuditActionsAr, leadsAuditDetailsAr, salesLeadsAr } from "./sales-leads-ar";
@@ -35,6 +36,7 @@ import { salesStatusesAr } from "./statuses-ar";
 export const salesAr = {
   nav: {
     orders: "الطلبات",
+    abandoned: salesAbandonedAr.title,
     customers: "العملاء",
     leads: salesLeadsAr.title,
     plans: salesPlansAr.title,
@@ -65,6 +67,7 @@ export const salesAr = {
   customers: salesCustomersAr,
   leads: salesLeadsAr,
   plans: salesPlansAr,
+  abandoned: salesAbandonedAr,
   promotions: salesPromotionsAr,
   showcase: salesShowcaseAr,
   settings: salesSettingsAr,

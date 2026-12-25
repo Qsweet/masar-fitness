@@ -9,6 +9,8 @@ const PAGES = [
   ["/admin/online/scans", "health_scans_viewed"],
 ] as const;
 const ENTRIES = PAGES.map(([path]) => `main a[href="${path}"]`).join(", ");
+/** مداخل الصفحتين في لوحة يلا ستارت: قسم لكل صفحة، وبلاطة «استفسارات مفتوحة» رابط ثانٍ إلى الاستفسارات. */
+const ENTRY_LINKS = PAGES.length + 1;
 let db: Db;
 
 test.beforeAll(() => {
@@ -32,7 +34,7 @@ test("المدير يفتح الصفحتين بسطر واحد لكل فتح، �
   await signIn(page, manager);
   await page.goto("/admin");
   await page.goto("/admin/online");
-  await expect(page.locator(ENTRIES)).toHaveCount(PAGES.length);
+  await expect(page.locator(ENTRIES)).toHaveCount(ENTRY_LINKS);
   await page.locator(ENTRIES).last().hover();
   await page.waitForLoadState("networkidle");
   expect(await reads()).toEqual([]);

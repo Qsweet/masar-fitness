@@ -16,6 +16,7 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { demoProgram } from "@/features/online/demo-program";
+import { getAdminDictionary } from "@/i18n/admin";
 import type { StaffContext } from "../session";
 
 /**
@@ -208,7 +209,8 @@ describe.each(PAGES)("صفحة $path", ({ open, read, texts, audit }) => {
 describe("مداخل الصفحتين", () => {
   async function markup(role: StaffRole): Promise<string> {
     await actAs(role);
-    const pulse = await EmpirePulseSection({ clubId, role });
+    const text = getAdminDictionary().overview.pulse;
+    const pulse = await EmpirePulseSection({ clubId, role, text });
     return html(await OverviewPage()) + html(pulse);
   }
 
@@ -223,7 +225,8 @@ describe("مداخل الصفحتين", () => {
       expect(sales).not.toContain(link);
       expect(manager).toContain(link);
     }
-    expect(manager.split(HEALTH_LINKS[0] ?? "")).toHaveLength(3);
+    // رابط الاستفسارات ثلاث مرات للمدير: رقم «استفسارات مفتوحة» وقسمها في لوحة يلا ستارت، وشريحة المتابعة
+    expect(manager.split(HEALTH_LINKS[0] ?? "")).toHaveLength(4);
     expect(sales).toContain("/admin/online/enrollments");
     expect(await auditRows()).toEqual([]);
   });

@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoAxeViolations } from "./admin-axe";
 import type { Db } from "@masar/db";
 import { createPlan, createPromotion } from "@masar/db/test-support";
 import { expect, test, type Page } from "@playwright/test";
@@ -12,7 +12,6 @@ import { testDb } from "./payments-support";
  */
 const text = TEXT.sales.showcase;
 const form = text.form;
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const AR = TEXT.content.locales.ar;
 const EN = TEXT.content.locales.en;
 
@@ -27,12 +26,7 @@ test.afterAll(async () => {
 });
 
 async function expectAccessible(page: Page, name: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-  const summary = results.violations.map(
-    (violation) =>
-      `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
-  );
-  expect(summary, name).toEqual([]);
+  await expectNoAxeViolations(page, name);
 }
 
 test("إنشاء عرض شراء مربوط بعرض تسعير: أخطاء الحقول، ثم القائمة والمعاينة بسعره المخصوم", async ({

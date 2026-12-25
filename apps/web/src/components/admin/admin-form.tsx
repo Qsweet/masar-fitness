@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
 import { lookup } from "@/i18n/admin";
 import { cx } from "@/lib/cx";
 import { EMPTY_FORM_STATE, type AdminFormState } from "@/server/admin/form";
@@ -61,12 +68,27 @@ export function AdminForm({
 }: AdminFormProps) {
   const [state, formAction, pending] = useActionState(action, EMPTY_FORM_STATE);
   const alert = useRef<HTMLParagraphElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     alert.current?.focus();
+    // نجاح بلا انتقال (نموذج قصير في الصفحة نفسها): يُفرَّغ كما كان. الرفض يُبقي ما كتبه الموظف.
+    if (state !== EMPTY_FORM_STATE && state.error === null) {
+      form.current?.reset();
+    }
   }, [state]);
+  // React يفرّغ النموذج بعد كل إجراء، فيضيع ما كُتب عند الرفض. الإرسال اليدوي داخل انتقال يتجاوز
+  // التفريغ، و`action` يبقى ليعمل النموذج بلا JavaScript.
+  const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const { submitter } = event.nativeEvent as SubmitEvent;
+    const data = new FormData(event.currentTarget, submitter);
+    startTransition(() => {
+      formAction(data);
+    });
+  };
   const fallback = lookup(labels.errors, "fallback", "");
   return (
-    <form action={formAction} className={styles.form}>
+    <form ref={form} action={formAction} onSubmit={submit} className={styles.form}>
       {state.error === null ? null : (
         <p ref={alert} tabIndex={-1} role="alert" className={cx(styles.alert, styles.alertDanger)}>
           {lookup(labels.errors, state.error, fallback)}

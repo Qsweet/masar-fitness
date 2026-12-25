@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoAxeViolations } from "./admin-axe";
 import type { Db } from "@masar/db";
 import { base32Decode } from "@masar/domain";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
@@ -17,7 +17,6 @@ import {
 import { testDb } from "./payments-support";
 
 /** فحص WCAG 2.2 AA الآلي (axe) لكل صفحة في اللوحة، بمقاسي المشروعين. */
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NEW_PASSWORD = "silver-orchard-compass-36";
 const THEMES = ["dark", "light"] as const;
 
@@ -32,14 +31,7 @@ test.afterAll(async () => {
 });
 
 async function expectAccessible(page: Page, name: string): Promise<void> {
-  // العنوان يصل ببث الصفحة بعد التنقل: ننتظره كي لا يفحص axe مستندًا لم يكتمل
-  await expect(page).toHaveTitle(/\S/);
-  const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-  const summary = results.violations.map(
-    (violation) =>
-      `${violation.id} (${violation.impact ?? "?"}): ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
-  );
-  expect(summary, name).toEqual([]);
+  await expectNoAxeViolations(page, name);
 }
 
 for (const theme of THEMES) {

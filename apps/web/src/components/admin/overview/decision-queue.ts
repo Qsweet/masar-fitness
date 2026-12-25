@@ -1,12 +1,19 @@
 import { hasPermission, type StaffRole } from "@masar/domain";
 import { ADMIN_ROUTES } from "@/config/admin";
+import type { AdminDictionary } from "@/i18n/admin";
+import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
-import type { EmpirePulseSnapshot } from "@/server/admin/overview/empire-pulse";
+import {
+  EXPIRY_WINDOW_DAYS,
+  LOW_CODES_THRESHOLD,
+  WALLET_ALERT_DAYS,
+  type EmpirePulseSnapshot,
+} from "@/server/admin/overview/empire-pulse";
 
-/** لا إغلاق لتنبيه الشحن بعد، فيُعدّ ما فُتح في هذه المدة. */
-export const WALLET_ALERT_DAYS = 30;
 /** تنبيهات الشحن وحدها: على محفظة العميل ويكتبها المزوّد، لا الموظف. */
 const WALLET_ALERTS_HREF = `${ADMIN_ROUTES.audit}?entity=wallet_account&actor=provider`;
+
+type Text = AdminDictionary["overview"]["pulse"]["queue"];
 
 export interface QueueItem {
   readonly href: string;
@@ -14,45 +21,48 @@ export interface QueueItem {
   readonly count: number;
 }
 
-/** شرائح «ما يحتاج قرارًا الآن»: ما له عدد، ولمن يفتح رابطه. */
-export function buildQueue(data: EmpirePulseSnapshot, role: StaffRole): readonly QueueItem[] {
-  const items: QueueItem[] = [];
+/** شرائح «ما يحتاج متابعة»: ما له عدد، ولمن يفتح رابطه. */
+export function buildQueue(
+  data: EmpirePulseSnapshot,
+  role: StaffRole,
+  text: Text,
+): readonly QueueItem[] {
   // المال أولًا، لمن يسوّي الدفع ويقرأ السجل الذي يفتحه الرابط
   const paymentsStaff = hasPermission(role, "orders.settle") && hasPermission(role, "audit.read");
-  if (data.walletTopupAlerts > 0 && paymentsStaff) {
-    items.push({
+  const items: readonly (QueueItem & { readonly allowed: boolean })[] = [
+    {
       href: WALLET_ALERTS_HREF,
-      label: `تنبيهات شحن المحفظة (آخر ${formatNumber(WALLET_ALERT_DAYS)} يومًا)`,
+      label: fill(text.walletAlerts, { days: formatNumber(WALLET_ALERT_DAYS) }),
       count: data.walletTopupAlerts,
-    });
-  }
-  if (data.awaitingPaymentOrders > 0) {
-    items.push({
+      allowed: paymentsStaff,
+    },
+    {
       href: `${ADMIN_ROUTES.orders}?tab=awaiting`,
-      label: "طلبات بانتظار الدفع",
+      label: text.awaiting,
       count: data.awaitingPaymentOrders,
-    });
-  }
-  if (data.yallaStartOpenCases > 0 && hasPermission(role, "health.read")) {
-    items.push({
+      allowed: true,
+    },
+    {
       href: ADMIN_ROUTES.onlineCases,
-      label: "تذاكر مدرب مفتوحة",
+      label: text.cases,
       count: data.yallaStartOpenCases,
-    });
-  }
-  if (data.expiringMemberships14d > 0) {
-    items.push({
+      // الاستفسارات بيانات صحية: شريحتها لمن يملك `health.read` وحده، كالصفحة نفسها
+      allowed: hasPermission(role, "health.read"),
+    },
+    {
       href: ADMIN_ROUTES.onlineEnrollments,
-      label: "اشتراكات تنتهي خلال 14 يومًا",
-      count: data.expiringMemberships14d,
-    });
-  }
-  if (data.lowCodeOffersCount > 0) {
-    items.push({
+      label: fill(text.expiringOnline, { days: formatNumber(EXPIRY_WINDOW_DAYS) }),
+      count: data.expiringOnline,
+      allowed: true,
+    },
+    {
       href: ADMIN_ROUTES.partners,
-      label: "عروض شركاء بمخزون أكواد منخفض",
+      label: fill(text.lowCodes, { max: formatNumber(LOW_CODES_THRESHOLD) }),
       count: data.lowCodeOffersCount,
-    });
-  }
-  return items;
+      allowed: true,
+    },
+  ];
+  return items
+    .filter((item) => item.allowed && item.count > 0)
+    .map(({ href, label, count }) => ({ href, label, count }));
 }

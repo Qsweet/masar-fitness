@@ -26,6 +26,7 @@ export async function uploadPhoto(page: Page, path: string): Promise<string> {
 export interface SlideInput {
   readonly photo: string;
   readonly mobilePhoto?: string;
+  readonly eyebrow?: { readonly ar: string; readonly en: string };
   readonly title?: { readonly ar: string; readonly en: string };
   readonly subtitle?: { readonly ar: string; readonly en: string };
   readonly cta?: { readonly ar: string; readonly en: string };
@@ -85,6 +86,7 @@ export async function fillSlide(page: Page, input: SlideInput): Promise<void> {
   await page
     .getByLabel(`النص البديل · ${TEXT.content.locales.en}`)
     .fill("A club coach in the weights hall");
+  await fillPair(page, "eyebrow", input.eyebrow);
   await fillPair(page, "title", input.title);
   await fillPair(page, "subtitle", input.subtitle);
   await fillPair(page, "cta", input.cta);

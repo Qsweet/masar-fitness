@@ -3,6 +3,7 @@ export type { ActivationOptions, ActivationSummary } from "./activate-membership
 export { createAssessmentRequest } from "./assessment";
 export type { AssessmentRequestCommand, CreatedAssessmentRequest } from "./assessment";
 export { createOrder } from "./create-order";
+export { findReplayedOrder } from "./replay-order";
 export type { CreateOrderInput, CreatedOrder } from "./create-order";
 export { activeDigitalEnrollmentWhere } from "./digital-access";
 export { endDigitalEnrollmentFreeze, startDigitalEnrollmentFreeze } from "./digital-freeze";

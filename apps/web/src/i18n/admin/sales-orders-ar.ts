@@ -63,6 +63,9 @@ export const salesOrdersAr = {
     customerPage: "صفحة العميل",
     locale: "لغة العميل",
     locales: { ar: "العربية", en: "الإنجليزية" },
+    agreement: "الموافقة على الشروط",
+    /** {at}: وقت الموافقة. {terms} و{returns}: أول محارف بصمة كل نص. */
+    agreementValue: "{at} · نسخة الشروط {terms} · نسخة الاسترجاع {returns}",
     items: "السطور",
     itemColumns: {
       item: "البند",

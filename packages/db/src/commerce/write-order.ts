@@ -1,5 +1,5 @@
 /** كتابة مسودة الطلب حرفيًا: الرأس، ثم السطور، ثم الخصومات، ثم التدقيق. لا حساب هنا. */
-import type { AppliedDiscount, OrderDraft, OrderItemDraft } from "@masar/domain";
+import type { AppliedDiscount, OrderDraft, OrderItemDraft, PurchaseAgreement } from "@masar/domain";
 import type { Prisma } from "../generated/prisma/client";
 import { writeAudit } from "./audit";
 import type { Tx } from "./transaction";
@@ -8,6 +8,8 @@ export interface OrderIds {
   readonly clubId: string;
   readonly customerId: string;
   readonly customerEmail: string | null;
+  /** null حين لم تكن الموافقة مطلوبة: لا تُختلق موافقة. */
+  readonly agreement: PurchaseAgreement | null;
   readonly idempotencyKey: string;
   readonly fingerprint: string;
   readonly publicToken: string;
@@ -71,6 +73,18 @@ function discountRow(
   };
 }
 
+/** أعمدة الموافقة الثلاثة معًا: وقتها وقت إنشاء الطلب بساعة الخادم، أو كلها NULL. */
+function agreementColumns(agreement: PurchaseAgreement | null, acceptedAt: Date) {
+  if (agreement === null) {
+    return { termsAcceptedAt: null, termsVersion: null, returnsVersion: null };
+  }
+  return {
+    termsAcceptedAt: acceptedAt,
+    termsVersion: agreement.termsVersion,
+    returnsVersion: agreement.returnsVersion,
+  };
+}
+
 function headRow(draft: OrderDraft, ids: OrderIds): Prisma.OrderUncheckedCreateInput {
   return {
     clubId: ids.clubId,
@@ -90,6 +104,7 @@ function headRow(draft: OrderDraft, ids: OrderIds): Prisma.OrderUncheckedCreateI
     vatMinor: draft.vat.amountMinor,
     createdAt: draft.createdAt,
     expiresAt: draft.expiresAt,
+    ...agreementColumns(ids.agreement, draft.createdAt),
   };
 }
 

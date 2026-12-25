@@ -69,13 +69,27 @@ function SlideAction({ slide, locale, labels }: Omit<SlideItemProps, "index" | "
   );
 }
 
+const COUNTER_DIGITS = 2;
+
+/** رقم الشريحة من عددها («01 / 05») زخرفةً فوق النص؛ الترتيب المقروء في اسم المجموعة. */
+function SlideCounter({ index, total }: Pick<SlideItemProps, "index" | "total">) {
+  const pad = (value: number) => String(value).padStart(COUNTER_DIGITS, "0");
+  return (
+    <p className={styles.counter} aria-hidden="true">
+      <span dir="ltr">
+        <b>{pad(index + 1)}</b> / {pad(total)}
+      </span>
+    </p>
+  );
+}
+
 /** شريحة واحدة بمجموعتها (APG): الصورة بنسخها، والتدرّج، والنصوص بلغة الزائر، والرابط. */
 export function SlideItem({ slide, index, total, locale, labels }: SlideItemProps) {
   const texts = slide.texts[locale];
   const hasText = texts.eyebrow !== "" || texts.title !== "" || texts.subtitle !== "";
   return (
     <div
-      className={styles.slide}
+      className={cx(styles.slide, hasText && styles.split)}
       data-slide={index}
       role="group"
       aria-roledescription="slide"
@@ -91,6 +105,7 @@ export function SlideItem({ slide, index, total, locale, labels }: SlideItemProp
         className={styles.image}
       />
       <div className={cx(styles.scrim, hasText && styles.scrimText)} aria-hidden="true" />
+      {hasText ? <SlideCounter index={index} total={total} /> : null}
       <div className={styles.content} data-surface="dark">
         {texts.eyebrow === "" ? null : <p className={styles.eyebrow}>{texts.eyebrow}</p>}
         {texts.title === "" ? null : <h3 className={styles.title}>{texts.title}</h3>}

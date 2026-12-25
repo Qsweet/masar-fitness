@@ -29,17 +29,34 @@ const SLIDE: Slide = {
   endsAt: null,
 };
 
+function render(slide: Slide): string {
+  return renderToStaticMarkup(
+    createElement(SlideItem, {
+      slide,
+      index: 0,
+      total: 5,
+      locale: "ar",
+      labels: defaultDictionary("ar").slider,
+    }),
+  );
+}
+
 describe("شريحة الشريط", () => {
   it("نصها فوق الصورة على سطح داكن في المظهرين", () => {
-    const html = renderToStaticMarkup(
-      createElement(SlideItem, {
-        slide: SLIDE,
-        index: 0,
-        total: 1,
-        locale: "ar",
-        labels: defaultDictionary("ar").slider,
-      }),
+    expect(render(SLIDE)).toMatch(/data-surface="dark"[^>]*><h3[^>]*>عنوان<\/h3>/);
+  });
+
+  it("شريحة فيها نص مقسومة، ورقمها من عددها زخرفة يتخطاها قارئ الشاشة", () => {
+    const html = render(SLIDE);
+    expect(html).toMatch(/^<div class="[^"]*split[^"]*"/);
+    expect(html).toMatch(
+      /<p class="[^"]*counter[^"]*" aria-hidden="true"><span dir="ltr"><b>01<\/b> \/ 05/,
     );
-    expect(html).toMatch(/data-surface="dark"[^>]*><h3[^>]*>عنوان<\/h3>/);
+  });
+
+  it("شريحة بلا نص صورة كاملة: لا تقسيم ولا رقم", () => {
+    const empty: SlideTexts = { eyebrow: "", title: "", subtitle: "", cta: "" };
+    const html = render({ ...SLIDE, texts: { ar: empty, en: empty } });
+    expect(html).not.toMatch(/split|counter/);
   });
 });

@@ -18,6 +18,7 @@ export type { ManualPaymentView } from "./manual-payment-view";
 export { getOrderDetail } from "./order-detail";
 export type {
   OrderAttemptView,
+  OrderAgreementView,
   OrderDetail,
   OrderIncidentView,
   OrderPaymentView,

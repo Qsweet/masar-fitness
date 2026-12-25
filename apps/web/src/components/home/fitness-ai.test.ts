@@ -36,6 +36,8 @@ describe.each(LOCALES)("لوحة التقييم (%s)", (locale) => {
     });
     const html = renderToStaticMarkup(createElement(AssessmentVisual, { copy, result }));
     expect(html).toContain('data-result="ready"');
+    // النتيجة تُعلَن كاملة عند كل حساب، لا القيمة التي تغيّرت وحدها
+    expect(html).toContain('aria-live="polite" aria-atomic="true"');
     expect(values(html)).toEqual([
       `${String(result.fitnessIndex)}%`,
       String(result.bmi),

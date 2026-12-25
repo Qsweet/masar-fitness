@@ -22,11 +22,15 @@ const ROW = {
   sharedCode: SECRET_CODE,
 };
 
-vi.mock("@/server/db", () => ({
-  getDb: () => ({ club: { findFirst: () => Promise.resolve({ id: "club-1" }) } }),
-}));
+vi.mock("@/server/db", () => ({ getDb: () => ({}) }));
 const list = vi.fn(() => Promise.resolve([ROW]));
-vi.mock("@masar/db", () => ({ listActiveStoreOffers: list }));
+const hasOffer = vi.fn(() => Promise.resolve(true));
+const clubId = vi.fn((): Promise<string | null> => Promise.resolve("club-1"));
+vi.mock("@masar/db", () => ({
+  hasActiveStoreOffer: hasOffer,
+  listActiveStoreOffers: list,
+  oldestClubId: clubId,
+}));
 vi.mock("@/server/logger", () => ({ logger: { error: vi.fn() } }));
 
 const { isStoreOpen, loadStoreOfferCards } = await import("./queries");
@@ -48,14 +52,19 @@ describe("loadStoreOfferCards", () => {
 });
 
 describe("isStoreOpen", () => {
-  it("مفتوح وفيه عرض مفعّل", async () => {
+  it("مفتوح وفيه عرض مفعّل، بقراءة وجود لا بقائمة العروض", async () => {
+    list.mockClear();
     expect(await isStoreOpen()).toBe(true);
+    expect(hasOffer).toHaveBeenLastCalledWith(expect.anything(), "club-1");
+    expect(list).not.toHaveBeenCalled();
   });
 
-  it("مغلق بلا عرض مفعّل أو بعطل في القاعدة: لا رابط إلى صفحة «قريبًا»", async () => {
-    list.mockResolvedValueOnce([]);
+  it("مغلق بلا عرض مفعّل أو بلا نادٍ أو بعطل في القاعدة: لا رابط إلى صفحة «قريبًا»", async () => {
+    hasOffer.mockResolvedValueOnce(false);
     expect(await isStoreOpen()).toBe(false);
-    list.mockRejectedValueOnce(new Error("down"));
+    clubId.mockResolvedValueOnce(null);
+    expect(await isStoreOpen()).toBe(false);
+    hasOffer.mockRejectedValueOnce(new Error("down"));
     expect(await isStoreOpen()).toBe(false);
   });
 });

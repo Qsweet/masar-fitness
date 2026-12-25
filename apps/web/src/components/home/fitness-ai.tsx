@@ -181,6 +181,7 @@ export function AssessmentVisual({
     <div
       className={styles.visual}
       aria-live="polite"
+      aria-atomic="true"
       data-result={result === null ? "empty" : "ready"}
     >
       <div className={styles.metrics}>

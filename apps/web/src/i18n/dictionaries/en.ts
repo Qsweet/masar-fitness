@@ -111,7 +111,7 @@ export const en: Dictionary = {
   plan: {
     metaTitle: "{name} membership",
     metaDescription:
-      "{name} membership at {club} in Buraidah: {duration} for {price} in total. What it covers, plus the activation and freeze terms.",
+      "{name} membership at {club} in Buraidah: {duration} for {price} in total. What it covers, plus the freeze terms.",
     back: "All memberships",
     includesTitle: "The membership includes",
     buyWhatsapp: "Join via WhatsApp",
@@ -123,10 +123,6 @@ export const en: Dictionary = {
     termsEyebrow: "Before you join",
     termsTitle: "Membership terms",
     terms: {
-      activation: {
-        title: "Activation",
-        line: "After you order, the club team contacts you to confirm it and arrange your activation.",
-      },
       start: { title: "Start date", line: "The membership starts on the day of payment." },
       freeze: {
         title: "{freeze}",

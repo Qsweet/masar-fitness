@@ -57,6 +57,7 @@ export {
   type ClaimedPartnerPerk,
   type PartnerDashboardMetrics,
 } from "./partners/store";
+export { hasActiveStoreOffer } from "./partners/active-offers";
 export { listPartnerRedemptions, type PartnerRedemptionLogRow } from "./partners/portal";
 export {
   signInPartner,

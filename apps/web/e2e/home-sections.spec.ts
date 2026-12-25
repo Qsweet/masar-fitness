@@ -93,7 +93,7 @@ test.describe("المرافق", () => {
 
   test("مزايا صفحة الاشتراك بأسماء المرافق نفسها، وكل بطاقة تختصرها في سطر", async ({ page }) => {
     await page.goto("/");
-    // المزايا متطابقة: في كل بطاقة قائمة واحدة بثلاثة أسطر (التجميد، كل المرافق، البدء من التفعيل)
+    // المزايا متطابقة: في كل بطاقة قائمة واحدة بثلاثة أسطر (التجميد، كل المرافق، البدء من يوم الدفع)
     await expect(cards(page)).toHaveCount(3);
     for (const card of await cards(page).all()) {
       const features = card.getByRole("list");

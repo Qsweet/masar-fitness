@@ -148,7 +148,7 @@ test.describe("صفحة الاشتراكات", () => {
 });
 
 test.describe("صفحة الاشتراك", () => {
-  test("عرض مركّز بلا محدِّد مكرر: السعر للشخص والمدة، وما يشمله، وشروط التفعيل والتجميد", async ({
+  test("عرض مركّز بلا محدِّد مكرر: السعر للشخص والمدة، وما يشمله، وشروط البداية والتجميد", async ({
     page,
   }) => {
     await page.goto(`/memberships/${ANNUAL.slug}`);
@@ -169,6 +169,9 @@ test.describe("صفحة الاشتراك", () => {
     await expect(terms).toContainText("تجميد حتى 60 يومًا");
     await expect(terms).toContainText("5 أيام لكل شهر مدفوع");
     await expect(terms).toContainText("يبدأ الاشتراك من يوم الدفع.");
+    // قرار المالك 2026-12-25: لا شرط «التفعيل» ولا وعد بتواصل الفريق لتفعيل العضوية
+    await expect(terms.getByRole("listitem")).toHaveCount(4);
+    await expect(terms).not.toContainText("التفعيل");
     await expect(terms).toContainText("لا يجوز استخدام الاشتراك من شخص آخر");
     // رأس واحد: لا سطر «الاشتراكات» تحت رابط «كل الاشتراكات»
     await expect(page.locator("#top .eyebrow")).toHaveCount(0);

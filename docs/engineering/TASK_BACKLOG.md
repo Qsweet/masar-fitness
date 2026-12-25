@@ -202,6 +202,10 @@ The single authoritative backlog: 106 audit findings (EA-001..EA-106) and 68 new
 | ENG-088 | Browser tests for the signed-in Yalla Start portal                         | P1       | 2     | Y       | Testing        | IN PROGRESS | N     | no       |
 | ENG-089 | `auth-limits` integration test fails now and then                          | P2       | 2     | S       | Testing        | IN PROGRESS | N     | no       |
 | ENG-090 | Fingerprint video names in `public/media` before long caching              | P3       | 9     | M       | Performance    | IN REVIEW   | N     | no       |
+| ENG-094 | Store free-trial and contact requests before WhatsApp (Decision 162)       | P1       | 5     | M       | Product        | IN REVIEW   | Y     | no       |
+| ENG-095 | Retention, deletion and privacy-policy text for `lead_requests` (EA-028)   | P1       | 7     | M       | Privacy        | BLOCKED     | Y     | no       |
+| ENG-096 | Owner rules for the trial pass: one per number, expiry, unguessable code   | P2       | 5     | M       | Product        | BLOCKED     | Y     | no       |
+| ENG-097 | Staff handling status for visitor requests, and hand-off to the CRM        | P2       | 5     | M       | Product        | BACKLOG     | Y     | no       |
 
 ## 3. What remains, and what was not exercised
 
@@ -339,6 +343,10 @@ DONE tasks with Owner = Y: EA-010 (confirm who owns the domain) and EA-018 (appr
 | ENG-088 | Sign-in, today, plan, health gate and freeze run in CI at 390 and 1440 with axe                                                                                                                                                                                                                                                              |
 | ENG-089 | No shared state between cases; repeated runs pass. Seen once in CI on `e20092a`                                                                                                                                                                                                                                                              |
 | ENG-090 | File name changes with content; long cache header only after that                                                                                                                                                                                                                                                                            |
+| ENG-094 | Owner approves the new privacy line under the contact form (Decision 162 §7) and checks the published text; independent review of migration, isolation and guard; browser specs run in CI                                                                                                                                                    |
+| ENG-095 | Owner and counsel set the retention period and the deletion path; privacy policy names these requests; no deletion is implemented before that                                                                                                                                                                                                |
+| ENG-096 | Owner answers: one trial per number or not, how long a code is valid, and whether the code must be unguessable; then a rule with tests                                                                                                                                                                                                       |
+| ENG-097 | Owner decides who handles a request and what "handled" means; additive status column; audit row per change; CRM hand-off agreed with `masterway-crm`                                                                                                                                                                                         |
 
 ## Security review additions (2026-12-23)
 

@@ -1,13 +1,20 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { oldestClubId, type Db } from "@masar/db";
+import { SLIDE_TEXT_LIMITS } from "@masar/domain";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { SLIDE_KIT } from "../src/content/slider-kit/kit";
 import { ar } from "../src/i18n/dictionaries/ar";
 import { en } from "../src/i18n/dictionaries/en";
 import { KIT_MESSAGES } from "../src/server/slider-kit/messages";
 import { mediaEnv } from "./admin-env";
-import { publishAll, SLIDER, SLIDER_SHOTS_DIR } from "./admin-slider-support";
+import {
+  createSlide,
+  publishAll,
+  SLIDER,
+  SLIDER_SHOTS_DIR,
+  type SlideInput,
+} from "./admin-slider-support";
 import { newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
 
@@ -127,6 +134,67 @@ test("الزائر لا يرى شيئًا قبل النشر، والمعاينة
   await visitor.close();
 });
 
+test("الشريحة كلها رابط من اللوحي فأعلى: النقر على الصورة نفسها يصيب رابطها", async ({
+  browser,
+}) => {
+  for (const width of [768, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const tab = await context.newPage();
+    await tab.goto("/");
+    const slide = region(tab, ar.slider.label).locator('[data-slide="0"]');
+    await slide.scrollIntoViewIfNeeded();
+    const href = await slide.locator("img").evaluate((image) => {
+      const box = image.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return hit?.closest("a")?.getAttribute("href") ?? null;
+    });
+    expect(href).toBe("/#services");
+    await context.close();
+  }
+});
+
+/** نص بطول الحد تمامًا (نقاط ترميز)، بلا مسافة في آخره. */
+function fit(phrase: string, length: number): string {
+  const text = Array.from(phrase.repeat(Math.ceil(length / phrase.length)))
+    .slice(0, length)
+    .join("");
+  return text.endsWith(" ") ? `${text.slice(0, -1)}م` : text;
+}
+
+const LIMITS = SLIDE_TEXT_LIMITS;
+const pair = (ar: string, en: string, length: number) => ({
+  ar: fit(ar, length),
+  en: fit(en, length).replace(/م$/, "s"),
+});
+const LONGEST: SlideInput = {
+  photo: "coaches-desktop.jpg",
+  eyebrow: pair("سطر صغير فوق العنوان ", "A small line above ", LIMITS.eyebrow),
+  title: pair("عنوان طويل يبلغ حد الحقل ", "A long title at the limit ", LIMITS.title),
+  subtitle: pair(
+    "سطر شارح طويل يبلغ حد الحقل كاملًا ",
+    "A long line that explains ",
+    LIMITS.subtitle,
+  ),
+  cta: pair("زر بتسمية طويلة جدًا ", "A long button label ", LIMITS.cta),
+  internal: "/memberships",
+  wholeSlide: true,
+};
+
+/** هل كل عناصر نص الشريحة داخل حدودها، والعدّاد فوق أول سطر لا عليه؟ */
+function fitsInside(slide: Element): boolean {
+  const frame = slide.getBoundingClientRect();
+  const parts = [...slide.querySelectorAll("p, h3, a")].map((part) => part.getBoundingClientRect());
+  const inside = parts.every(
+    (box) =>
+      box.top >= frame.top &&
+      box.bottom <= frame.bottom &&
+      box.left >= frame.left &&
+      box.right <= frame.right,
+  );
+  const [counter, first] = parts;
+  return inside && counter !== undefined && first !== undefined && counter.bottom <= first.top;
+}
+
 /** الشريحة الأولى بالمظهر النهاري: لوحة النص سطح داكن في المظهرين، وما حولها يتبع المظهر. */
 async function shootLight(tab: Page, carousel: Locator, name: string): Promise<void> {
   const setTheme = (theme: string) =>
@@ -166,6 +234,40 @@ test("لقطات العدّة في الرئيسية: 390 و768 و1440 باللغ
           await shootLight(tab, carousel, name);
         }
       }
+    }
+    await context.close();
+  }
+});
+
+test("نص بحدود الحقول القصوى يمدّ الشريحة ولا يُقص: 768 و1024 و1440 باللغتين", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  await manager(page);
+  await createSlide(page, LONGEST);
+  await publishAll(page);
+  const last = TOTAL + 1;
+  for (const width of [768, 1024, 1440]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 900 },
+      reducedMotion: "reduce",
+    });
+    const tab = await context.newPage();
+    for (const [locale, label] of [
+      ["ar", ar.slider.label],
+      ["en", en.slider.label],
+    ] as const) {
+      await tab.goto(locale === "ar" ? "/" : "/en");
+      const carousel = region(tab, label);
+      await carousel.getByRole("button", { name: new RegExp(` ${String(last)}$`) }).click();
+      const slide = carousel.locator(`[data-slide="${String(TOTAL)}"]`);
+      await slide.scrollIntoViewIfNeeded();
+      await expect(slide.getByRole("link")).toBeVisible();
+      await carousel.screenshot({
+        path: `${SLIDER_SHOTS_DIR}/longest-${locale}-${String(width)}.png`,
+      });
+      expect(await slide.evaluate(fitsInside)).toBe(true);
     }
     await context.close();
   }

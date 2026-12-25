@@ -616,3 +616,11 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - **لـCodex:** `member-row.png` و`member-athlete.png` صارتا WebP، والاسمان القديمان يعملان بإعادة كتابة. حدّث الأنماط ثم احذف `RENAMED_PHOTOS`. ومقترحات منطقتك في القسم 9 من `docs/engineering/PERFORMANCE_REVIEW_2026-12.md`.
 - **SQL والبيانات وAPI:** لا تغيير. **النشر:** لم يُنشر.
 - **المتبقي:** نشر، ثم تحقق على المضيفين. دُمج فوق `5edd15d` مع القرار 156: صورة `public` تمر من `decideByHost` ثم `photoFile` في `proxy.ts`، بهذا الترتيب.
+
+## شريط الشرائح: «المضمار المقسوم» (Claude، جلسة التصاميم، 2026-12-25)
+
+- **الحالة:** PUSHED TO GITHUB على `claude/kind-gauss-w0vb1j`. لم يُدمج ولم يُنشر؛ الدمج والنشر عند جلسة الموقع الرسمي بعد مراجعة مستقلة.
+- **ما تغيّر:** `components/home/slider/{slider.module.css,slide-item.tsx,slide-item.test.ts}`، و`scripts/slider-kit/compositions.ts` وثلاث صور في `assets/slider-kit/`، وتلميح صورة الحاسوب في `i18n/admin/slider-ar.ts`، و`e2e/slider-kit.spec.ts` و`e2e/admin-slider-support.ts`. التفاصيل والأعداد في `docs/handover/slider-design-2026-12-25.md`.
+- **قاعدة لمن يعدّل الشريط:** لوحة النص مرسومة على `.scrim` والنص ساكن، فلا تضع `position` على `.content` (يكسر رابط الشريحة الكاملة). والنسبة حد أدنى للارتفاع بدعامة `.split::before`، لا `aspect-ratio`، فالنص الطويل يمدّ الشريحة.
+- **SQL والبيانات وAPI:** لا تغيير ولا ترحيل. **التراجع:** `git revert` لإيداعات الفرع.
+- **المتبقي:** معاينة المحرر في اللوحة لا تطابق التصميم الجديد (مع عمل `/admin` المؤجل). ميزانيات `quality` لا ترى الشريط لأن البذرة بلا شرائح.

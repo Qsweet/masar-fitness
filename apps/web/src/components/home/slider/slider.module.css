@@ -130,6 +130,7 @@
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .counter b {
@@ -141,21 +142,32 @@
 /*
  * «المضمار المقسوم» من اللوحي فأعلى لشريحة فيها نص: لوحة داكنة للنص في جهة البداية، والصورة حيّة بلا
  * تعتيم في الباقي، وبينهما حافة مائلة بخط المضمار المتقطع. التباين من اللوحة لا من الصورة، فيثبت مهما
- * كانت الصورة المرفوعة. شريحة بلا نص تبقى صورة كاملة.
+ * كانت الصورة المرفوعة. اللوحة مرسومة على عنصر التدرّج (مطلق داخل الشريحة) والنص ساكن فوقها، فيبقى
+ * رابط الشريحة الكاملة مرتكزًا على الشريحة كلها. النسبة حد أدنى للارتفاع لا سقف: نص أطول يمدّ الشريحة
+ * ولا يُقص. شريحة بلا نص تبقى صورة كاملة.
  */
 .slide {
   --panel: #0b0b0e;
   --panel-share: 46%;
-  --counter-top: clamp(1.25rem, 2.5vw, 2.25rem);
   --edge-slant: 5deg;
   --edge-reach: 3.5rem;
+  --counter-top: clamp(1.25rem, 2.5vw, 2.25rem);
+  --ratio: calc(16 / 9);
 }
 
 @media (width >= 48rem) {
   .split {
     display: grid;
     grid-template-columns: var(--panel-share) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
+    aspect-ratio: auto;
+  }
+
+  /* دعامة بنسبة الشريحة على عرضها كله: تحجز الارتفاع قبل تحميل الصورة، والنص الأطول يتجاوزها */
+  .split::before {
+    content: "";
+    grid-area: 1 / 1 / 2 / 3;
+    padding-block-start: calc(100% / var(--ratio));
+    pointer-events: none;
   }
 
   .split .image {
@@ -163,12 +175,20 @@
     width: calc(100% - var(--panel-share) + var(--edge-reach));
   }
 
+  /* اللوحة: بعرضها كاملًا عند أعلاها وتتسع مائلةً نحو الصورة في أسفلها، وحدّها خط المضمار */
   .split .scrim {
-    background: linear-gradient(to top, rgb(10 10 10 / 35%) 0%, transparent 30%);
+    inset-inline: calc(-1 * var(--edge-reach)) calc(100% - var(--panel-share));
+    border-inline-end: 3px dashed var(--yellow);
+    background: var(--panel);
+    transform: skewX(calc(-1 * var(--edge-slant)));
+    transform-origin: top;
+  }
+
+  .split .scrim:dir(ltr) {
+    transform: skewX(var(--edge-slant));
   }
 
   .split .content {
-    position: relative;
     grid-area: 1 / 1;
     align-content: center;
     max-width: none;
@@ -176,28 +196,14 @@
     padding-inline-end: clamp(1rem, 2vw, 2rem);
   }
 
-  /* أرضية اللوحة مائلة تتجاوز حدّها نحو الصورة، وحدّها خط المضمار */
-  .split .content::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    inset-inline: calc(-2 * var(--edge-reach)) 0;
-    z-index: -1;
-    border-inline-end: 3px dashed var(--yellow);
-    background: var(--panel);
-    transform: skewX(calc(-1 * var(--edge-slant)));
-    transform-origin: bottom;
-  }
-
-  .split .content:dir(ltr)::before {
-    transform: skewX(var(--edge-slant));
+  .split .title {
+    font-size: clamp(1.5rem, 1.6vw + 0.85rem, 2.5rem);
   }
 
   .split .counter {
     position: absolute;
     inset-block-start: var(--counter-top);
     inset-inline-start: clamp(1.5rem, 3.5vw, 3rem);
-    z-index: 1;
     display: block;
   }
 }
@@ -207,6 +213,7 @@
     --panel-share: 42%;
     --edge-slant: 7deg;
     --edge-reach: 5rem;
+    --ratio: calc(21 / 9);
   }
 }
 

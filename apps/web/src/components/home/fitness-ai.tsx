@@ -221,9 +221,9 @@ export function AssessmentVisual({
 
 /**
  * قسم التقييم الرياضي الذكي (MASAR FIT AI): حساب إرشادي فوري في المتصفح دون تخزين أي بيانات صحية.
+ * يستلم نصوص قسمه وحدها: القاموس كاملًا لا يدخل حمولة الصفحة.
  */
-export function FitnessAiSection({ dictionary }: { readonly dictionary: Dictionary }) {
-  const copy = dictionary.fitnessAi;
+export function FitnessAiSection({ copy }: { readonly copy: Dictionary["fitnessAi"] }) {
   const [age, setAge] = useState(String(DEFAULT_AGE));
   const [weight, setWeight] = useState(String(DEFAULT_WEIGHT_KG));
   const [height, setHeight] = useState(String(DEFAULT_HEIGHT_CM));

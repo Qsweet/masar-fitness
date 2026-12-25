@@ -3,7 +3,7 @@
 import type { BnplAvailability } from "@masar/payments";
 import { useState, type ReactElement } from "react";
 import { Icon } from "@/components/ui/icon";
-import type { Dictionary } from "@/i18n/dictionaries";
+import type { PickerLabels } from "./picker-labels";
 import { cx } from "@/lib/cx";
 import { ApplePayLogo, MadaLogo, TabbyLogo, TamaraLogo } from "./payment-logos";
 import styles from "./payment-method-picker.module.css";
@@ -66,7 +66,8 @@ const METHODS: readonly MethodMeta[] = [
 ];
 
 interface PaymentMethodPickerProps {
-  readonly labels: Dictionary["paymentSelector"];
+  /** العنوان وسطر الأمان وحدهما: أسماء الوسائل في القاموس لا تدخل حمولة الصفحة. */
+  readonly labels: PickerLabels;
   /**
    * مزوّدو التقسيط المفعَّلون فعلًا بمفاتيحهم، يحسبها مكوّن الخادم (`bnplAvailability`) ويمرّرها قيمتين
    * منطقيتين فقط: المتصفح لا يقرأ مفتاحًا، وصف المزوّد غير المفعَّل ووعد دفعاته لا يظهران.

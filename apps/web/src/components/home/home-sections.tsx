@@ -62,7 +62,7 @@ export function homeSections(context: HomeContext): Readonly<Record<HomeSectionI
     goals: (
       <>
         <Goals dictionary={dictionary} />
-        <FitnessAiSection dictionary={dictionary} />
+        <FitnessAiSection copy={dictionary.fitnessAi} />
       </>
     ),
     facilities: (

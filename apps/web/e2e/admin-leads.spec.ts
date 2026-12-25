@@ -108,6 +108,53 @@ test("الكشف صفًّا صفًّا: الرقم يظهر لصفه وحده و
   await context.close();
 });
 
+test("إلغاء التذكرة: للمالك بخانة تأكيد، يحذف الصف بسطر تدقيق، ولا يراه دور المبيعات", async ({
+  page,
+  browser,
+}) => {
+  const kept = await seedTrialLead(db, club);
+  const removed = await seedTrialLead(db, club, "فهد القحطاني");
+  await signIn(page, await newStaff(db, club, { role: "sales", withTotp: true }));
+  await page.goto(LEADS);
+  await expect(page.getByTestId("leads-table")).toContainText(removed.name);
+  await expect(page.getByTestId("lead-reset")).toHaveCount(0);
+
+  const context = await browser.newContext({ viewport: page.viewportSize() });
+  const ownerPage = await context.newPage();
+  const owner = await newStaff(db, club, { withTotp: true });
+  await signIn(ownerPage, owner);
+  await ownerPage.goto(LEADS);
+  const table = ownerPage.getByTestId("leads-table");
+  const row = table.locator("tr", { hasText: removed.name });
+  const reset = row.getByTestId("lead-reset");
+  await reset.getByText(text.reset.open, { exact: true }).click();
+  await expect(reset).toContainText(text.reset.warning);
+  const submit = reset.getByRole("button", { name: text.reset.submit });
+  // بلا خانة التأكيد المتصفح لا يرسل: الصف باقٍ
+  await submit.click();
+  expect(await db.leadRequest.count({ where: { id: removed.id } })).toBe(1);
+  await reset.getByLabel(text.reset.confirm.replace("{name}", removed.name)).check();
+  await submit.click();
+  await expect(table).not.toContainText(removed.name);
+  await expect(table).toContainText(kept.name);
+  expect(await db.leadRequest.count({ where: { id: removed.id } })).toBe(0);
+  const lines = await db.auditLog.findMany({
+    where: { clubId: club.id, action: "lead_trial_reset" },
+  });
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toMatchObject({
+    actor: `staff:${owner.id}`,
+    data: { leadId: removed.id, kind: "trial", numberMask: maskOf(removed.mobile) },
+  });
+  expect(JSON.stringify(lines)).not.toContain(removed.mobile.slice(4));
+  expect(JSON.stringify(lines)).not.toContain(removed.name);
+  await ownerPage.goto("/admin/audit?entity=club");
+  await expect(ownerPage.getByTestId("audit-table")).toContainText(
+    TEXT.audit.salesActions.lead_trial_reset,
+  );
+  await context.close();
+});
+
 test("دور بلا قراءة العملاء لا يفتح الصفحة ولا يراها في القائمة", async ({ page }) => {
   await seedTrialLead(db, club);
   await signIn(page, await newStaff(db, club, { role: "editor", withTotp: true }));

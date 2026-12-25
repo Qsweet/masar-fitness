@@ -197,7 +197,8 @@ test.describe("التواصل والتذييل", () => {
   });
 });
 
-const MOBILE_SUBMIT_LIMIT = 5;
+/** حد العنوان اليومي (`LEAD_LIMITS.ipDay`): ما بعده لا يُقرأ ولا يُحفظ. */
+const IP_DAILY_LIMIT = 15;
 const MOBILE_SUFFIX_DIGITS = 8;
 const OCTET = 256;
 
@@ -252,7 +253,11 @@ test.describe("التجربة المجانية", () => {
     expect(new URL(saved.url()).origin).toBe(siteOrigin);
     const pass = page.getByRole("status");
     await expect(pass.getByText(code, { exact: true })).toBeVisible();
-    await expect(pass.getByTestId("trial-valid-until")).toHaveText(/^صالحة حتى \d{1,2} .+ \d{4}/);
+    // اليوم وحده، بلا وقت: لا يُفصح عن لحظة الطلب
+    await expect(pass.getByTestId("trial-valid-until")).toHaveText(
+      /^صالحة حتى \d{1,2} \S+ \d{4}\D*$/,
+    );
+    await expect(pass.getByTestId("trial-valid-until")).not.toHaveText(/\d:\d/);
     await expect(pass.getByText(/أبرز هذا الرمز عند الاستقبال/)).toBeVisible();
     const href = await pass
       .getByRole("link", { name: /تأكيد الموعد عبر واتساب/ })
@@ -265,15 +270,16 @@ test.describe("التجربة المجانية", () => {
   test("ما لم يُحفظ لا رمز له: بعد حد المحاولات يكمل الزائر عبر واتساب برسالة جاهزة", async ({
     page,
   }) => {
+    test.slow();
     const mobile = randomLocalMobile();
-    // حد الجوال خمس محاولات في عشر دقائق: السادسة لا تُحفظ ولا تقرأ تذكرة
-    for (let attempt = 0; attempt < MOBILE_SUBMIT_LIMIT; attempt += 1) {
+    // الأولى تصدر التذكرة وما بعدها يرجعها نفسها؛ بعد حد العنوان اليومي لا يُقرأ شيء ولا يُحفظ
+    for (let attempt = 0; attempt < IP_DAILY_LIMIT; attempt += 1) {
       await page.goto("/trial");
       await requestPass(page, mobile);
       await expect(page.getByRole("status").getByText(/^MSR-DAY-\d{4}$/)).toBeVisible();
     }
     await page.goto("/trial");
-    await requestPass(page, mobile);
+    await requestPass(page, randomLocalMobile());
     const notice = page.getByTestId("trial-unsaved");
     await expect(notice).toContainText("لم نتمكن من تسجيل طلبك الآن، فلم تصدر تذكرة.");
     await expect(page.getByText(/MSR-DAY-/)).toHaveCount(0);

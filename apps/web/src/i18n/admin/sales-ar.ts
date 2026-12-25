@@ -9,7 +9,7 @@ import {
 import { messagesAr } from "./messages-ar";
 import { salesOrderActionsAr } from "./sales-actions-ar";
 import { salesCustomersAr } from "./sales-customers-ar";
-import { leadsAuditActionsAr, salesLeadsAr } from "./sales-leads-ar";
+import { leadsAuditActionsAr, leadsAuditDetailsAr, salesLeadsAr } from "./sales-leads-ar";
 import {
   catalogAuditActionsAr,
   catalogAuditDetailsAr,
@@ -110,6 +110,7 @@ export const salesErrorsAr = {
   "customers.mobile_invalid": "اكتب رقم جوال سعوديًا كاملًا، مثل 05XXXXXXXX.",
   "customers.too_many_lookups": "عمليات بحث كثيرة. انتظر عشر دقائق ثم حاول.",
   "customers.too_many_reveals": "كشفتَ أرقامًا كثيرة في وقت قصير. انتظر عشر دقائق ثم حاول.",
+  "lead.not_found": "لم يُعثر على هذا الطلب أو لا جوال فيه. حدّث الصفحة.",
   "sales.invalid_request": "طلب غير صالح. حدّث الصفحة وحاول من جديد.",
   ...incidentErrorsAr,
   ...catalogErrorsAr,
@@ -165,6 +166,7 @@ export const membershipReasonsAr = {
 } as const;
 
 export const salesAuditDetailsAr = {
+  ...leadsAuditDetailsAr,
   reference: "المرجع",
   orderReference: "مرجع الطلب",
   orderId: "الطلب",

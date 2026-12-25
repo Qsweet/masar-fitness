@@ -2,6 +2,7 @@ import "server-only";
 import {
   CONTACT_INTERESTS,
   parseSaudiMobile,
+  toAsciiDigits,
   TRIAL_GOALS,
   TRIAL_SLOTS,
   type ContactInterest,
@@ -13,19 +14,36 @@ import { z } from "zod";
 import { LEAD_MAX_MESSAGE, LEAD_MAX_MOBILE, LEAD_MAX_NAME } from "@/config/leads";
 import { LOCALES, type Locale } from "@/i18n/locales";
 
-/** محارف التحكم (ومنها NUL الذي يرفضه PostgreSQL) والعلامات غير المرئية لا مكان لها في اسم. */
-const CONTROL = /\p{Cc}/u;
+/**
+ * التنظيف لا الرفض: النموذج يقبل أي نص، فما يُلصق فيه (جدولة في الاسم، سطر عمودي في الرسالة) يُنظَّف ويُحفظ
+ * ولا يُسقط الطلب كله. محارف التحكم (ومنها NUL الذي يرفضه PostgreSQL) تصير مسافة، والعلامات غير المرئية تُحذف
+ * من الاسم والجوال.
+ */
+const CONTROL = /\p{Cc}/gu;
 const INVISIBLE = /\p{Cf}/gu;
+const WHITESPACE_RUN = /\s+/gu;
+const LINE_BREAK = /\r\n?|[\v\f\u0085\u2028\u2029]/gu;
 /** محارف التحكم عدا السطر الجديد والجدولة: الرسالة نص حر بأسطر. */
-const MESSAGE_CONTROL = /[^\P{Cc}\n\r\t]/u;
+const MESSAGE_CONTROL = /[^\P{Cc}\n\t]/gu;
+const SEPARATORS = /[\s\-.()]/g;
 /** جوال غير سعودي في نموذج الاستفسار: أرقام فقط بعلامة + اختيارية (قيد `lead_requests_mobile_shape`). */
 const FOREIGN_MOBILE = /^\+?\d{5,19}$/;
+/** رقم واحد وسط نص («واتس 0551234567»): أرقام تتخللها فواصل الكتابة المعتادة. */
+const NUMBER_IN_TEXT = /\+?\d[\d \-.()]{3,}\d/g;
+
+function cleanName(value: string): string {
+  return value.replace(INVISIBLE, "").replace(CONTROL, " ").replace(WHITESPACE_RUN, " ").trim();
+}
+
+function cleanMessage(value: string): string {
+  return value.replace(LINE_BREAK, "\n").replace(MESSAGE_CONTROL, " ").trim();
+}
 
 const name = z
   .string()
   .max(LEAD_MAX_NAME)
-  .transform((value) => value.replace(INVISIBLE, "").trim())
-  .refine((value) => value !== "" && !CONTROL.test(value));
+  .transform(cleanName)
+  .refine((value) => value !== "");
 const mobileText = z.string().max(LEAD_MAX_MOBILE);
 
 const trialSchema = z.object({
@@ -40,12 +58,7 @@ const contactSchema = z.object({
   name,
   mobile: mobileText.default(""),
   interest: z.enum(CONTACT_INTERESTS),
-  message: z
-    .string()
-    .max(LEAD_MAX_MESSAGE)
-    .default("")
-    .transform((value) => value.trim())
-    .refine((value) => !MESSAGE_CONTROL.test(value)),
+  message: z.string().max(LEAD_MAX_MESSAGE).default("").transform(cleanMessage),
   locale: z.enum(LOCALES),
 });
 
@@ -83,20 +96,31 @@ export function parseTrialLead(raw: unknown): Parsed<TrialLead> {
   return { ok: true, value: { ...form.data, mobile: mobile.value } };
 }
 
-/** الجوال اختياري: E.164 حين يكون سعوديًا، وإلا أرقامه كما كُتبت، وما ليس رقمًا يُرفض. */
-function contactMobile(typed: string): Parsed<string | null> {
-  const cleaned = typed.replace(INVISIBLE, "").trim();
-  if (cleaned === "") {
-    return { ok: true, value: null };
-  }
-  const saudi = parseSaudiMobile(cleaned);
+function asMobile(text: string): string | null {
+  const saudi = parseSaudiMobile(text);
   if (saudi.ok) {
-    return { ok: true, value: saudi.value };
+    return saudi.value;
   }
-  const digits = cleaned.replace(/[\s\-.()]/g, "");
-  return FOREIGN_MOBILE.test(digits)
-    ? { ok: true, value: digits }
-    : { ok: false, reason: "mobile" };
+  const digits = text.replace(SEPARATORS, "");
+  return FOREIGN_MOBILE.test(digits) ? digits : null;
+}
+
+/**
+ * جوال الاستفسار اختياري والحقل يقبل أي نص، فلا يُسقط الطلب بسببه أبدًا: E.164 حين يكون سعوديًا، وإلا أرقامه،
+ * وإلا الرقم الوحيد وسط النص، وإلا null (رقمان أو ما لا يُقرأ رقمًا). الأرقام العربية تُوحَّد أولًا.
+ */
+export function contactMobile(typed: string): string | null {
+  const ascii = toAsciiDigits(typed.replace(INVISIBLE, "")).trim();
+  if (ascii === "") {
+    return null;
+  }
+  const whole = asMobile(ascii);
+  if (whole !== null) {
+    return whole;
+  }
+  const numbers = ascii.match(NUMBER_IN_TEXT) ?? [];
+  const [only] = numbers;
+  return numbers.length === 1 && only !== undefined ? asMobile(only) : null;
 }
 
 export function parseContactLead(raw: unknown): Parsed<ContactLead> {
@@ -104,13 +128,9 @@ export function parseContactLead(raw: unknown): Parsed<ContactLead> {
   if (!form.success) {
     return { ok: false, reason: "input" };
   }
-  const mobile = contactMobile(form.data.mobile);
-  if (!mobile.ok) {
-    return mobile;
-  }
-  const { message, ...rest } = form.data;
+  const { message, mobile, ...rest } = form.data;
   return {
     ok: true,
-    value: { ...rest, mobile: mobile.value, message: message === "" ? null : message },
+    value: { ...rest, mobile: contactMobile(mobile), message: message === "" ? null : message },
   };
 }

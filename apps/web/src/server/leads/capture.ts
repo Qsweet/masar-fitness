@@ -10,11 +10,20 @@ export type TrialPassResult =
   | { readonly ok: true; readonly code: string }
   | { readonly ok: false; readonly reason: LeadRejection };
 
-/** لماذا لم يُحفظ صف: للسجل وحده، بلا اسم ولا جوال ولا نص مما كُتب. */
-type Skip = "rejected" | "rate_limited" | "no_club";
+/**
+ * لماذا لم يُحفظ صف، بحدث ثابت لكل سبب (للسجل والتنبيه)، بلا اسم ولا جوال ولا نص مما كُتب:
+ * `lead.rejected` شكل لا يصدر عن النموذج، `lead.rate_limited` حدٌّ بُلغ، `lead.limiter_unavailable` المحدِّد
+ * تعطّل (خطأ عندنا)، `lead.no_club` لا نادٍ في القاعدة، و`lead.save_failed` عطل الكتابة.
+ */
+type Skip = "rejected" | "rate_limited" | "limiter_unavailable" | "no_club";
 
 function skipped(kind: LeadKind, reason: Skip): false {
-  logger.warn("lead.not_stored", { kind, reason });
+  const event = `lead.${reason}`;
+  if (reason === "limiter_unavailable" || reason === "no_club") {
+    logger.error(event, { kind });
+  } else {
+    logger.warn(event, { kind });
+  }
   return false;
 }
 
@@ -30,8 +39,9 @@ async function saveQuietly(
 ): Promise<boolean> {
   try {
     const now = new Date();
-    if (!(await reserveLeadSubmit(ip, mobile, now))) {
-      return skipped(kind, "rate_limited");
+    const decision = await reserveLeadSubmit(ip, mobile, now);
+    if (decision !== "allowed") {
+      return skipped(kind, decision === "limited" ? "rate_limited" : "limiter_unavailable");
     }
     const clubId = await oldestClubId(getDb());
     if (clubId === null) {

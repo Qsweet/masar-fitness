@@ -1,15 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/server/db", () => ({ getDb: () => ({}) }));
-const listLeadRequests = vi.fn(() => Promise.resolve([]));
+vi.mock("@/server/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+const listLeadRequests = vi.fn((): Promise<unknown[]> => Promise.resolve([]));
 const recordLeadsRead = vi.fn(() => Promise.resolve());
+const revealLeadMobile = vi.fn(() => Promise.resolve({ ok: true, value: "+966551234567" }));
 vi.mock("@masar/db", () => ({
   listLeadRequests,
   recordLeadsRead,
+  revealLeadMobile,
   staffActor: (id: string) => `staff:${id}`,
 }));
+const allowPhoneReveal = vi.fn(() => true);
+vi.mock("../throttle", () => ({ allowPhoneReveal }));
 
-const { leadsHref, listLeadsForStaff, parseLeadsQuery } = await import("./leads");
+const { leadsHref, listLeadsForStaff, parseLeadsQuery, revealLeadPhone } = await import("./leads");
 
 describe("parseLeadsQuery", () => {
   it("بلا شيء: كل الأنواع وبلا بحث", () => {
@@ -62,5 +67,48 @@ describe("listLeadsForStaff", () => {
       expect.anything(),
       expect.objectContaining({ clubId: "club-1", actor: "staff:s2", count: 0 }),
     );
+  });
+
+  it.each(["owner", "manager", "sales"] as const)(
+    "%s: الجوال مقنَّع في القائمة دائمًا، حتى لمن يملك الكشف",
+    async (role) => {
+      listLeadRequests.mockResolvedValueOnce([
+        { id: "l1", mobile: "+966551234567" },
+        { id: "l2", mobile: "+14155550100" },
+        { id: "l3", mobile: null },
+      ]);
+      const reader = { staff: { id: "s3", clubId: "club-1", role } } as never;
+      const rows = await listLeadsForStaff(reader, filter, new Date());
+      expect(rows.map((row) => row.mobile)).toEqual(["+966•••••4567", "•••••••••", null]);
+    },
+  );
+});
+
+describe("revealLeadPhone", () => {
+  const now = new Date();
+
+  it("يكشف بنادي الجلسة وباسم الموظف", async () => {
+    const sales = { staff: { id: "s2", clubId: "club-1", role: "sales" } } as never;
+    expect(await revealLeadPhone(sales, "lead-1", now)).toEqual({
+      ok: true,
+      value: "+966551234567",
+    });
+    expect(revealLeadMobile).toHaveBeenCalledWith(expect.anything(), {
+      clubId: "club-1",
+      leadId: "lead-1",
+      actor: "staff:s2",
+      now,
+    });
+  });
+
+  it("بلا `customers.reveal_phone` أو فوق حد الكشف: رفض بلا قراءة", async () => {
+    revealLeadMobile.mockClear();
+    const editor = { staff: { id: "s1", clubId: "club-1", role: "editor" } } as never;
+    expect((await revealLeadPhone(editor, "lead-1", now)).ok).toBe(false);
+    allowPhoneReveal.mockReturnValueOnce(false);
+    const sales = { staff: { id: "s2", clubId: "club-1", role: "sales" } } as never;
+    const throttled = await revealLeadPhone(sales, "lead-1", now);
+    expect(throttled.ok ? null : throttled.error.reason).toBe("customers.too_many_reveals");
+    expect(revealLeadMobile).not.toHaveBeenCalled();
   });
 });

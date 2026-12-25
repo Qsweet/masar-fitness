@@ -31,7 +31,6 @@ describe("parseTrialLead", () => {
   it.each([
     ["اسم فارغ", { name: "   " }],
     ["اسم أطول من الحد", { name: "م".repeat(81) }],
-    ["اسم فيه محرف تحكم", { name: "خالد\u0000" }],
     ["هدف خارج القائمة", { goal: "حرق الدهون واللياقة" }],
     ["وقت خارج القائمة", { slot: "night" }],
     ["لغة مجهولة", { locale: "fr" }],
@@ -43,6 +42,13 @@ describe("parseTrialLead", () => {
 
   it.each([null, undefined, "نص", 3, []])("مدخل ليس كائنًا (%j) يُرفض", (raw) => {
     expect(parseTrialLead(raw).ok).toBe(false);
+  });
+
+  it("محارف التحكم والجدولة في الاسم تُنظَّف ولا تُسقط الطلب", () => {
+    expect(parseTrialLead({ ...TRIAL, name: "خالد\t\u0000 العتيبي\u200f" })).toMatchObject({
+      ok: true,
+      value: { name: "خالد العتيبي" },
+    });
   });
 });
 
@@ -62,26 +68,51 @@ describe("parseContactLead", () => {
     });
   });
 
-  it("جوال سعودي يُوحَّد، وغيره تُحفظ أرقامه كما كُتبت", () => {
-    const saudi = parseContactLead({ ...CONTACT, mobile: "0551234567" });
-    expect(saudi).toMatchObject({ ok: true, value: { mobile: "+966551234567" } });
-    const foreign = parseContactLead({ ...CONTACT, mobile: "+1 (415) 555-0100" });
-    expect(foreign).toMatchObject({ ok: true, value: { mobile: "+14155550100" } });
-  });
-
-  it("الرسالة تحتفظ بأسطرها", () => {
-    const parsed = parseContactLead({ ...CONTACT, message: " سطر أول\nسطر ثانٍ " });
-    expect(parsed).toMatchObject({ ok: true, value: { message: "سطر أول\nسطر ثانٍ" } });
+  it.each([
+    ["سعودي", "0551234567", "+966551234567"],
+    ["سعودي بأرقام عربية", "٠٥٥١٢٣٤٥٦٧", "+966551234567"],
+    ["غير سعودي", "+1 (415) 555-0100", "+14155550100"],
+    ["رقم واحد وسط نص", "واتس 0551234567", "+966551234567"],
+    ["غير سعودي وسط نص", "tel +44 20 7946 0958", "+442079460958"],
+  ])("الجوال (%s) يُحفظ موحَّدًا", (_label, mobile, stored) => {
+    expect(parseContactLead({ ...CONTACT, mobile })).toMatchObject({
+      ok: true,
+      value: { mobile: stored },
+    });
   });
 
   it.each([
-    ["جوال بحروف", { mobile: "call me" }, "mobile"],
-    ["اهتمام خارج القائمة", { interest: "boxing" }, "input"],
-    ["اهتمام من سلسلة النموذج الأولي", { interest: "toString" }, "input"],
-    ["رسالة أطول من الحد", { message: "م".repeat(601) }, "input"],
-    ["رسالة فيها محرف تحكم", { message: "a\u0000b" }, "input"],
-    ["اسم فارغ", { name: "" }, "input"],
-  ])("%s يُرفض", (_label, change, reason) => {
-    expect(parseContactLead({ ...CONTACT, ...change })).toEqual({ ok: false, reason });
+    ["رقمان", "0551234 / 0559876"],
+    ["حروف وأرقام قليلة", "x12"],
+    ["أقل من خمسة أرقام", "1234"],
+    ["نص بلا رقم", "call me"],
+    ["مسافات فقط", "   "],
+  ])("جوال لا يُقرأ (%s): يُحفظ الاستفسار بلا جوال ولا يُسقط", (_label, mobile) => {
+    expect(parseContactLead({ ...CONTACT, mobile })).toMatchObject({
+      ok: true,
+      value: { name: "Sara", mobile: null, interest: "swimming" },
+    });
+  });
+
+  it("الرسالة تحتفظ بأسطرها، ومحارف التحكم فيها وفي الاسم تُنظَّف", () => {
+    const parsed = parseContactLead({
+      ...CONTACT,
+      name: "Sara\tAli",
+      message: " سطر أول\r\nسطر ثانٍ\u000Bثالث\u0085رابع\u0000 ",
+    });
+    expect(parsed).toMatchObject({
+      ok: true,
+      value: { name: "Sara Ali", message: "سطر أول\nسطر ثانٍ\nثالث\nرابع" },
+    });
+  });
+
+  it.each([
+    ["اهتمام خارج القائمة", { interest: "boxing" }],
+    ["اهتمام من سلسلة النموذج الأولي", { interest: "toString" }],
+    ["رسالة أطول من الحد", { message: "م".repeat(601) }],
+    ["اسم فارغ", { name: "" }],
+    ["اسم كله محارف تحكم", { name: "\u0000\t" }],
+  ])("%s يُرفض", (_label, change) => {
+    expect(parseContactLead({ ...CONTACT, ...change })).toEqual({ ok: false, reason: "input" });
   });
 });

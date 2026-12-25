@@ -75,6 +75,7 @@ export default async function FreeTrialPage({ params }: Props) {
               locale={locale}
               whatsappBaseHref={whatsappBase}
               mobileInvalid={dictionary.checkout.errors["mobile.not_saudi_mobile"]}
+              privacy={dictionary.contact.trialPrivacy}
             />
           </section>
         </div>

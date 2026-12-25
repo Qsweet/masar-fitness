@@ -27,9 +27,10 @@ const storeContactLead = vi.fn<Store>(() => {
 const oldestClubId = vi.fn((): Promise<string | null> => Promise.resolve("club-1"));
 vi.mock("@masar/db", () => ({ oldestClubId, storeContactLead, storeTrialLead }));
 vi.mock("../db", () => ({ getDb: () => ({}) }));
-const reserveLeadSubmit = vi.fn<(ip: string, mobile: string | null, now: Date) => Promise<boolean>>(
-  () => Promise.resolve(true),
-);
+type Decision = "allowed" | "limited" | "unavailable";
+const reserveLeadSubmit = vi.fn<
+  (ip: string, mobile: string | null, now: Date) => Promise<Decision>
+>(() => Promise.resolve("allowed"));
 vi.mock("./throttle", () => ({ reserveLeadSubmit }));
 const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 vi.mock("../logger", () => ({ logger }));
@@ -44,7 +45,7 @@ beforeEach(() => {
   events.length = 0;
   vi.clearAllMocks();
   oldestClubId.mockResolvedValue("club-1");
-  reserveLeadSubmit.mockResolvedValue(true);
+  reserveLeadSubmit.mockResolvedValue("allowed");
 });
 
 describe("captureTrialLead", () => {
@@ -87,13 +88,19 @@ describe("captureTrialLead", () => {
   });
 
   it("تجاوز الحد: لا يُحفظ صف، والزائر يأخذ رمزه", async () => {
-    reserveLeadSubmit.mockResolvedValue(false);
+    reserveLeadSubmit.mockResolvedValue("limited");
     expect(await captureTrialLead(TRIAL, IP)).toEqual({ ok: true, code: "MSR-DAY-4567" });
     expect(storeTrialLead).not.toHaveBeenCalled();
-    expect(logger.warn).toHaveBeenCalledWith("lead.not_stored", {
-      kind: "trial",
-      reason: "rate_limited",
-    });
+    expect(logger.warn).toHaveBeenCalledWith("lead.rate_limited", { kind: "trial" });
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it("تعطّل المحدِّد حدث مستقل بمستوى خطأ، لا «حد متجاوز»", async () => {
+    reserveLeadSubmit.mockResolvedValue("unavailable");
+    expect(await captureTrialLead(TRIAL, IP)).toEqual({ ok: true, code: "MSR-DAY-4567" });
+    expect(storeTrialLead).not.toHaveBeenCalled();
+    expect(logger.error).toHaveBeenCalledWith("lead.limiter_unavailable", { kind: "trial" });
+    expect(logger.warn).not.toHaveBeenCalled();
   });
 
   it("عطل القاعدة: الزائر يأخذ رمزه، والسجل بنوع الخطأ ورمزه فقط", async () => {
@@ -116,6 +123,10 @@ describe("captureTrialLead", () => {
     oldestClubId.mockResolvedValueOnce(null);
     expect(await captureTrialLead(TRIAL, IP)).toEqual({ ok: true, code: "MSR-DAY-4567" });
     expect(storeTrialLead).not.toHaveBeenCalled();
+    expect(logger.error.mock.calls.map(([event]) => event as string)).toEqual([
+      "lead.save_failed",
+      "lead.no_club",
+    ]);
   });
 });
 
@@ -139,6 +150,14 @@ describe("captureContactLead", () => {
     );
   });
 
+  it("جوال لا يُقرأ: الاستفسار يُحفظ بلا جوال", async () => {
+    expect(await captureContactLead({ ...CONTACT, mobile: "x12" }, IP)).toBe(true);
+    expect(storeContactLead).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ name: "سارة الحربي", mobile: null }),
+    );
+  });
+
   it("بلا جوال: الحد على العنوان وحده", async () => {
     await captureContactLead({ ...CONTACT, mobile: "" }, IP);
     expect(reserveLeadSubmit).toHaveBeenCalledWith(IP, null, expect.any(Date));
@@ -146,7 +165,8 @@ describe("captureContactLead", () => {
 
   it("مدخل مرفوض أو حد متجاوز أو عطل: false بلا رمي، ولا شيء مما كُتب في السجل", async () => {
     expect(await captureContactLead({ ...CONTACT, interest: "boxing" }, IP)).toBe(false);
-    reserveLeadSubmit.mockResolvedValueOnce(false);
+    expect(logger.warn).toHaveBeenLastCalledWith("lead.rejected", { kind: "contact" });
+    reserveLeadSubmit.mockResolvedValueOnce("limited");
     expect(await captureContactLead(CONTACT, IP)).toBe(false);
     storeContactLead.mockRejectedValueOnce(new Error(`${CONTACT.name} ${CONTACT.message}`));
     expect(await captureContactLead(CONTACT, IP)).toBe(false);

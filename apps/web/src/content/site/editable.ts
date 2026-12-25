@@ -104,6 +104,7 @@ const SECTIONS: readonly Rule[] = [
   lock("cta.note", "terms"),
   write("contact"),
   lock("contact.privacy", "claim"),
+  lock("contact.trialPrivacy", "claim"),
   lock("contact.compose", "whatsapp"),
 ];
 

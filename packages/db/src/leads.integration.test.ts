@@ -2,9 +2,11 @@ import { parseSaudiMobile, trialPassCode, type SaudiMobile } from "@masar/domain
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   createDb,
+  LEAD_PHONE_REVEALED_ACTION,
   LEADS_READ_ACTION,
   listLeadRequests,
   recordLeadsRead,
+  revealLeadMobile,
   storeContactLead,
   storeTrialLead,
   type Db,
@@ -193,5 +195,49 @@ describe("سطر قراءة القائمة", () => {
     });
     expect(line).toMatchObject({ entityType: "club", entityId: clubA, actor: STAFF });
     expect(line.data).toEqual({ count: 3 });
+  });
+});
+
+describe("كشف جوال طلب واحد", () => {
+  const reveals = () => db.auditLog.findMany({ where: { action: LEAD_PHONE_REVEALED_ACTION } });
+
+  it("يرجع الرقم وسطر التدقيق يسمّي الطلب ولا يحمل الرقم", async () => {
+    const before = (await reveals()).length;
+    const { id } = await trial(clubA, FIRST, 0);
+    const revealed = await revealLeadMobile(db, {
+      clubId: clubA,
+      leadId: id,
+      actor: STAFF,
+      now: AT,
+    });
+    expect(revealed).toEqual({ ok: true, value: FIRST });
+    const lines = await reveals();
+    expect(lines).toHaveLength(before + 1);
+    expect(lines.at(-1)).toMatchObject({
+      clubId: clubA,
+      entityType: "club",
+      actor: STAFF,
+      data: { leadId: id, kind: "trial" },
+    });
+    expect(JSON.stringify(lines)).not.toContain("551234567");
+  });
+
+  it("طلب نادٍ آخر أو بلا جوال أو مجهول: `lead.not_found` بلا سطر", async () => {
+    const before = (await reveals()).length;
+    const other = await trial(clubB, FIRST, 0);
+    const noMobile = await storeContactLead(db, {
+      clubId: clubA,
+      name: "سارة",
+      mobile: null,
+      locale: "ar",
+      interest: "rehab",
+      message: null,
+      now: AT,
+    });
+    for (const leadId of [other.id, noMobile.id, "018f4e2a-0000-7000-8000-00000000ffff"]) {
+      const refused = await revealLeadMobile(db, { clubId: clubA, leadId, actor: STAFF, now: AT });
+      expect(refused.ok ? null : refused.error.reason).toBe("lead.not_found");
+    }
+    expect(await reveals()).toHaveLength(before);
   });
 });

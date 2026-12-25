@@ -123,6 +123,8 @@ export const homeEn: HomeDictionary = {
     submit: "Send on WhatsApp",
     privacy:
       "We keep what you write here to follow up on your question, then WhatsApp opens with a ready message that is not sent until you press send there.",
+    trialPrivacy:
+      "We keep your name, mobile number and what you choose here so reception can match your pass code and contact you about your trial.",
     direct: "Or message us directly on WhatsApp",
     compose: {
       greeting: "Hello, I'm {name}.",

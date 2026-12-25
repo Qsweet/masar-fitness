@@ -2,11 +2,13 @@
  * قراءة طلبات الزوار للوحة (القرار 162). كل استعلام مقيَّد بنادي الموظف: `clubId` إلزامي في التوقيع، فلا
  * قراءة عابرة للأندية. وكل فتح للقائمة سطر تدقيق بالعدد وحده، بلا اسم ولا جوال.
  */
-import type { LeadKind } from "@masar/domain";
+import { DomainError, err, ok, type LeadKind, type Result } from "@masar/domain";
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
+import { inTransaction } from "../commerce/transaction";
 
 export const LEADS_READ_ACTION = "leads_viewed";
+export const LEAD_PHONE_REVEALED_ACTION = "lead_phone_revealed";
 
 export interface LeadListQuery {
   readonly clubId: string;
@@ -87,5 +89,45 @@ export async function recordLeadsRead(db: Db, read: LeadsRead): Promise<void> {
     actor: read.actor,
     data: { count: read.count },
     at: read.now,
+  });
+}
+
+export interface RevealLeadMobileInput {
+  readonly clubId: string;
+  readonly leadId: string;
+  readonly actor: StaffAuditActor;
+  readonly now: Date;
+}
+
+/**
+ * يكشف جوال طلب واحد ويكتب سطر تدقيقه في المعاملة نفسها: بلا سطر لا رقم (نمط `revealCustomerPhone`).
+ * السطر يسمّي الطلب (`leadId`) ونوعه، ولا يحمل الرقم. كيانه النادي: قيد `audit_logs` على أنواع الكيانات
+ * قائم، وتوسيعه تعديل لجدول قائم خارج هذا الترحيل. طلب نادٍ آخر أو بلا جوال: `lead.not_found` بلا سطر.
+ */
+export async function revealLeadMobile(
+  db: Db,
+  input: RevealLeadMobileInput,
+): Promise<Result<string, DomainError>> {
+  return inTransaction(db, async (tx) => {
+    const lead = await tx.leadRequest.findFirst({
+      where: { id: input.leadId, clubId: input.clubId },
+      select: { id: true, kind: true, mobile: true },
+    });
+    const mobile = lead?.mobile;
+    if (lead === null || typeof mobile !== "string") {
+      return err(new DomainError("not_found", "lead.not_found"));
+    }
+    await writeAudit(tx, {
+      clubId: input.clubId,
+      entityType: "club",
+      entityId: input.clubId,
+      action: LEAD_PHONE_REVEALED_ACTION,
+      fromState: null,
+      toState: null,
+      actor: input.actor,
+      data: { leadId: lead.id, kind: lead.kind },
+      at: input.now,
+    });
+    return ok(mobile);
   });
 }

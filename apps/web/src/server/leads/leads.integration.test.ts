@@ -50,6 +50,7 @@ vi.mock("@/server/admin/flag", () => ({ isAdminEnabled: () => true }));
 vi.mock("@/server/admin/session", () => ({
   currentStaffSession: () => Promise.resolve(state.current),
 }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error(NOT_FOUND);
@@ -60,6 +61,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { requestTrialPassAction, saveContactLeadAction } = await import("./actions");
+const { revealPhoneAction } = await import("../admin/actions/sales-customers");
 const { default: LeadsPage } = await import("@/app/admin/(panel)/sales/leads/page");
 
 const html = (element: ReactElement) => renderToStaticMarkup(element);
@@ -77,6 +79,18 @@ async function actAs(role: StaffRole, clubId = clubA): Promise<void> {
 
 function leadsViewed() {
   return db.auditLog.findMany({ where: { action: "leads_viewed" } });
+}
+
+function reveals() {
+  return db.auditLog.findMany({ where: { action: "lead_phone_revealed" } });
+}
+
+/** ضغطة «اكشف الجوال» في صف: الإجراء الحقيقي بحارسه. */
+function reveal(leadId: string) {
+  const form = new FormData();
+  form.set("source", "lead");
+  form.set("id", leadId);
+  return revealPhoneAction({ error: null, phone: null }, form);
 }
 
 beforeAll(async () => {
@@ -222,19 +236,61 @@ describe("صفحة اللوحة", () => {
   }
 
   it.each(["owner", "manager", "sales"] as const)(
-    "%s يرى طلبات ناديه بجوالها كاملًا، ولا شيء من نادٍ آخر",
+    "%s يرى طلبات ناديه بجوال مقنَّع وزر كشف لكل صف، ولا شيء من نادٍ آخر",
     async (role) => {
       await seed();
       await actAs(role);
       const page = html(await open());
       expect(page).toContain("خالد العتيبي");
-      expect(page).toContain("+966551234567");
+      expect(page).toContain("+966•••••4567");
       expect(page).toContain("MSR-DAY-4567");
       expect(page).toContain("استفسار النادي الأول");
+      expect(page).not.toContain("551234567");
       expect(page).not.toContain("عميل النادي الآخر");
-      expect(page).not.toContain("+966540004567");
+      expect(page).not.toContain("540004567");
+      const [trial] = await leads();
+      expect(page).toContain(`name="source" value="lead"`);
+      expect(page).toContain(`name="id" value="${trial?.id ?? ""}"`);
+      // فتح القائمة لا يكشف رقمًا: لا سطر كشف
+      expect(await reveals()).toEqual([]);
     },
   );
+
+  it("الكشف صفًّا صفًّا: الرقم يرجع وسطر تدقيق يسمّي الطلب والموظف", async () => {
+    await seed();
+    await actAs("sales");
+    const [trial] = await leads();
+    expect(await reveal(trial?.id ?? "")).toEqual({ error: null, phone: "+966551234567" });
+    const lines = await reveals();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      clubId: clubA,
+      actor: `staff:${state.current?.staff.id ?? ""}`,
+      data: { leadId: trial?.id, kind: "trial" },
+    });
+    expect(JSON.stringify(lines)).not.toMatch(/خالد|551234567/);
+  });
+
+  it("طلب نادٍ آخر لا يُكشف ولا يُسجَّل، ولا طلب بلا جوال ولا معرّف مشوَّه", async () => {
+    await seed();
+    await actAs("owner");
+    const [foreign] = await leads(clubB);
+    expect(await reveal(foreign?.id ?? "")).toEqual({ error: "lead.not_found", phone: null });
+    const noMobile = (await leads()).find((row) => row.mobile === null);
+    expect(await reveal(noMobile?.id ?? "")).toEqual({ error: "lead.not_found", phone: null });
+    expect(await reveal("not-a-uuid")).toEqual({ error: "sales.invalid_request", phone: null });
+    expect(await reveals()).toEqual([]);
+  });
+
+  it("بلا `customers.reveal_phone`: الحارس يرد 404 ولا سطر", async () => {
+    await seed();
+    const [trial] = await leads();
+    await actAs("editor");
+    await expect(reveal(trial?.id ?? "")).rejects.toThrow(NOT_FOUND);
+    state.current = null;
+    await expect(reveal(trial?.id ?? "")).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(await reveals()).toEqual([]);
+  });
 
   it("البحث بالرمز لا يعبر الأندية: الرمز نفسه في نادٍ آخر لا يظهر", async () => {
     await seed();

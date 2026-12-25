@@ -1,6 +1,7 @@
 import type { LeadRequestRow } from "@masar/db";
-import { TRIAL_GOALS, TRIAL_SLOTS } from "@masar/domain";
+import { hasPermission, TRIAL_GOALS, TRIAL_SLOTS } from "@masar/domain";
 import type { Metadata } from "next";
+import { RevealPhone, type RevealPhoneLabels } from "@/components/admin/sales/reveal-phone";
 import { Cell, DataTable, TableCard } from "@/components/admin/ui/data-table";
 import {
   ButtonLink,
@@ -65,12 +66,15 @@ function LeadsTable({
   text,
   timeZone,
   interests,
+  reveal,
 }: {
   readonly rows: readonly LeadRequestRow[];
   readonly text: LeadsText;
   readonly timeZone: string;
   /** نصوص الاهتمامات المنشورة بالعربية، كما يراها الزائر. */
   readonly interests: Interests;
+  /** نصوص زر الكشف لمن يملك `customers.reveal_phone`، وإلا null: الرقم يبقى مقنَّعًا. */
+  readonly reveal: RevealPhoneLabels | null;
 }) {
   const { columns } = text;
   return (
@@ -86,6 +90,9 @@ function LeadsTable({
           </Cell>
           <Cell label={columns.mobile} nowrap>
             {row.mobile === null ? text.noMobile : <Ltr>{row.mobile}</Ltr>}
+            {row.mobile === null || reveal === null ? null : (
+              <RevealPhone source="lead" id={row.id} labels={reveal} subject={row.name} />
+            )}
           </Cell>
           <Cell label={columns.detail}>
             <bdi>{detailOf(row, text, interests)}</bdi>
@@ -147,7 +154,12 @@ interface Props {
 /** طلبات الزوار (`/admin/sales/leads`): قائمة قراءة فقط لنادي الموظف، وبحث الاستقبال برمز التذكرة. */
 export default async function LeadsPage({ searchParams }: Props) {
   const context = await requireStaff("customers.read");
-  const text = getAdminDictionary().sales.leads;
+  const { sales, errors } = getAdminDictionary();
+  const text = sales.leads;
+  // الملاحظة الطويلة تحت الزر مكانها وصف الصفحة: الصف يحمل الزر وحده
+  const reveal = hasPermission(context.staff.role, "customers.reveal_phone")
+    ? { ...sales.customers.reveal, lead: "", errors }
+    : null;
   const filter = parseLeadsQuery(await searchParams);
   const [rows, club, site] = await Promise.all([
     listLeadsForStaff(context, filter, new Date()),
@@ -175,6 +187,7 @@ export default async function LeadsPage({ searchParams }: Props) {
             text={text}
             timeZone={club?.timezone ?? FALLBACK_TIMEZONE}
             interests={site.dictionary.contact.interests}
+            reveal={reveal}
           />
         )}
       </TableCard>

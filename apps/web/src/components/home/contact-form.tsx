@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type SubmitEvent } from "react";
+import { useId, useRef, useState, type SubmitEvent } from "react";
 import { buttonClass } from "@/components/ui/button-link";
 import { newEventId, track } from "@/components/tracking/track";
 import { Icon } from "@/components/ui/icon";
@@ -98,9 +98,17 @@ async function saveBeforeRedirect(payload: Readonly<Record<string, string>>): Pr
  */
 export function ContactForm({ locale, copy, whatsappNumber, fallbackHref }: ContactFormProps) {
   const id = useId();
+  const [pending, setPending] = useState(false);
+  /** ضغطة ثانية أثناء الحفظ لا تحفظ صفًّا ثانيًا: المرجع يسبق إعادة الرسم التي تعطّل الزر. */
+  const submitting = useRef(false);
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (submitting.current) {
+      return;
+    }
+    submitting.current = true;
+    setPending(true);
     const data = new FormData(event.currentTarget);
     const text = composeMessage(data, copy);
     // نوع الاهتمام وحده (قائمة مغلقة)، لا شيء مما كُتب: يُرسل فقط إن وافق الزائر وفُعّلت منصة
@@ -114,6 +122,9 @@ export function ContactForm({ locale, copy, whatsappNumber, fallbackHref }: Cont
     // القياس لا يحمل شيئًا مما يُحفظ: الاسم والجوال والرسالة للخادم وحده
     await saveBeforeRedirect(contactLeadPayload(data, locale));
     window.location.assign(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`);
+    // الرجوع من واتساب إلى الصفحة نفسها (سجل المتصفح) يجد الزر صالحًا
+    submitting.current = false;
+    setPending(false);
   }
 
   return (
@@ -127,7 +138,7 @@ export function ContactForm({ locale, copy, whatsappNumber, fallbackHref }: Cont
         {copy.formTitle}
       </h3>
       <Fields copy={copy} />
-      <button type="submit" className={buttonClass("primary", true)}>
+      <button type="submit" className={buttonClass("primary", true)} disabled={pending}>
         <Icon name="chat" />
         {copy.submit}
       </button>

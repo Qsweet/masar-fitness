@@ -21,6 +21,8 @@ interface FreeTrialFormProps {
   readonly whatsappBaseHref: string;
   /** نص خطأ الجوال من القاموس (نص نموذج الشراء القائم). */
   readonly mobileInvalid: string;
+  /** سطر الخصوصية تحت الزر، من القاموس (`contact.trialPrivacy`). */
+  readonly privacy: string;
 }
 
 /** الوقت المفضّل المختار ابتداءً، كما كان: المساء. */
@@ -230,7 +232,12 @@ async function issuePass(lead: {
   }
 }
 
-export function FreeTrialForm({ locale, whatsappBaseHref, mobileInvalid }: FreeTrialFormProps) {
+export function FreeTrialForm({
+  locale,
+  whatsappBaseHref,
+  mobileInvalid,
+  privacy,
+}: FreeTrialFormProps) {
   const isAr = locale === "ar";
   const copy = TrialCopy(isAr);
   const [name, setName] = useState("");
@@ -283,6 +290,7 @@ export function FreeTrialForm({ locale, whatsappBaseHref, mobileInvalid }: FreeT
         <Icon name="spark" />
         <span>{copy.cta}</span>
       </button>
+      <p className={styles.privacy}>{privacy}</p>
     </form>
   );
 }

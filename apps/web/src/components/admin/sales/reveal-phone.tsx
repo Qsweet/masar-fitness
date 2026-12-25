@@ -17,17 +17,19 @@ export interface RevealPhoneLabels {
 }
 
 interface RevealPhoneProps {
-  readonly source: "order" | "customer";
-  /** معرّف الطلب أو العميل، بحسب المصدر. */
+  readonly source: "order" | "customer" | "lead";
+  /** معرّف الطلب أو العميل أو طلب الزائر، بحسب المصدر. */
   readonly id: string;
   readonly labels: RevealPhoneLabels;
+  /** في جدول: اسم صاحب الصف، فيميّز قارئ الشاشة زر كل صف (الاسم المرئي يبقى أول الاسم المقروء). */
+  readonly subject?: string;
 }
 
 /**
  * كشف الجوال الكامل: زر يرسل إجراء خادم، والرقم يرجع في حالة النموذج (لا في رابط ولا في حمولة الصفحة
  * قبل الضغط) ويبقى ظاهرًا حتى مغادرة الصفحة. يعمل بلا JavaScript.
  */
-export function RevealPhone({ source, id, labels }: RevealPhoneProps) {
+export function RevealPhone({ source, id, labels, subject }: RevealPhoneProps) {
   const [state, formAction, pending] = useActionState(revealPhoneAction, HIDDEN_PHONE);
   if (state.phone !== null) {
     return (
@@ -49,11 +51,14 @@ export function RevealPhone({ source, id, labels }: RevealPhoneProps) {
         disabled={pending}
         data-pending={pending}
         className={buttonClass({ size: "small" })}
+        aria-label={subject === undefined ? undefined : `${labels.submit}: ${subject}`}
       >
         {labels.submit}
       </button>
       {state.error === null ? (
-        <span className={styles.note}>{labels.lead}</span>
+        labels.lead === "" ? null : (
+          <span className={styles.note}>{labels.lead}</span>
+        )
       ) : (
         <p role="alert" className={cx(uiStyles.alert, uiStyles.alertDanger)}>
           {lookup(labels.errors, state.error, fallback)}

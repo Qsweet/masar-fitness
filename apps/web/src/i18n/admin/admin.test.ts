@@ -134,6 +134,8 @@ describe("قاموس اللوحة", () => {
       "customers.mobile_invalid",
       "customers.too_many_lookups",
       "customers.too_many_reveals",
+      "lead.not_found",
+      "lead.reset_unconfirmed",
       "incident.already_resolved",
       "incident.kind_not_resolvable",
       "incident.not_found",
@@ -171,6 +173,9 @@ describe("قاموس اللوحة", () => {
       INCIDENT_RESOLVED_ACTION,
       ...HEALTH_READ_ACTIONS,
       "phone_revealed",
+      "leads_viewed",
+      "lead_phone_revealed",
+      "lead_trial_reset",
       "membership_activated",
       "membership_closed_by_renewal",
     ]) {

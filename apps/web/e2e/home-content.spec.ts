@@ -81,16 +81,23 @@ test.describe("الأوقات والآراء", () => {
 });
 
 test.describe("التواصل والتذييل", () => {
-  test("النموذج يفتح واتساب برسالة جاهزة ولا يرسل شيئًا إلى الخادم", async ({ page }) => {
-    const posts: string[] = [];
+  test("النموذج يحفظ الاستفسار في خادمنا وحده ثم يفتح واتساب برسالة جاهزة (القرار 162)", async ({
+    page,
+  }) => {
+    const sent: string[] = [];
     page.on("request", (request) => {
-      if (request.method() !== "GET") {
-        posts.push(request.url());
+      if (request.method() !== "GET" || request.url().startsWith("https://wa.me/")) {
+        sent.push(request.url());
       }
     });
     await page.route("https://wa.me/**", (route) => route.fulfill({ status: 200, body: "ok" }));
     await page.goto("/");
+    // قبل الإرسال: بعده عنوان الصفحة عنوان واتساب
+    const siteOrigin = new URL(page.url()).origin;
     const form = page.locator("#contact form");
+    await expect(form.getByRole("button", { name: "أرسل عبر واتساب" })).toHaveAccessibleDescription(
+      /نحفظ ما تكتبه هنا لمتابعة استفسارك/,
+    );
     await form.getByLabel("الاسم").fill("سعد");
     await form.getByLabel("ما الذي يهمك؟").selectOption({ label: "تعليم السباحة" });
     const [request] = await Promise.all([
@@ -100,7 +107,10 @@ test.describe("التواصل والتذييل", () => {
     const url = new URL(request.url());
     expect(url.pathname).toBe("/966553240111");
     expect(url.searchParams.get("text")).toBe("مرحبًا، أنا سعد.\nأستفسر عن: تعليم السباحة.");
-    expect(posts).toEqual([]);
+    // طلب حفظ واحد إلى موقعنا نفسه (لا طرف ثالث)، وقبل فتح واتساب
+    expect(sent).toHaveLength(2);
+    expect(new URL(sent[0] ?? "").origin).toBe(siteOrigin);
+    expect(sent[1]).toBe(request.url());
   });
 
   test("الخريطة رابط إلى Google بلا تضمين، والهاتف، ولا بريد غير مؤكد", async ({ page }) => {
@@ -184,5 +194,126 @@ test.describe("التواصل والتذييل", () => {
         await expectTabsFit(page, width);
       }
     }
+  });
+});
+
+/** حد العنوان اليومي (`LEAD_LIMITS.ipDay`): ما بعده لا يُقرأ ولا يُحفظ. */
+const IP_DAILY_LIMIT = 15;
+const MOBILE_SUFFIX_DIGITS = 8;
+const OCTET = 256;
+
+/** جوال سعودي عشوائي كما يكتبه الزائر: التجربة واحدة لكل جوال، فلكل اختبار رقمه. */
+function randomLocalMobile(): string {
+  const suffix = Math.floor(Math.random() * 10 ** MOBILE_SUFFIX_DIGITS);
+  return `05${String(suffix).padStart(MOBILE_SUFFIX_DIGITS, "0")}`;
+}
+
+async function requestPass(page: Page, mobile: string): Promise<void> {
+  const form = page.locator("form");
+  await form.getByLabel("الاسم الكامل").fill("خالد العتيبي");
+  await form.getByLabel("رقم الجوال (السعودية)").fill(mobile);
+  await form.getByRole("button", { name: /احجز تذكرة التجربة المجانية الآن/ }).click();
+}
+
+test.describe("التجربة المجانية", () => {
+  // عنوان لكل اختبار: حد العنوان المشترك لا يتراكم بين الاختبارات ولا بين تشغيلين متقاربين
+  test.beforeEach(async ({ page }) => {
+    const octet = () => String(Math.floor(Math.random() * OCTET));
+    await page.context().setExtraHTTPHeaders({
+      "x-forwarded-for": `198.51.${octet()}.${octet()}`,
+    });
+  });
+
+  test("سطر الخصوصية قبل الزر والزر موصوف به", async ({ page }) => {
+    await page.goto("/trial");
+    const form = page.locator("form");
+    const submit = form.getByRole("button", { name: /احجز تذكرة التجربة المجانية الآن/ });
+    await expect(submit).toHaveAccessibleDescription(/نحفظ اسمك ورقم جوالك/);
+    const order = await form.evaluate((node) => {
+      const privacy = node.querySelector("#trial-privacy");
+      const button = node.querySelector("button[type=submit]");
+      return privacy !== null && button !== null
+        ? privacy.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING
+        : 0;
+    });
+    expect(order).toBeGreaterThan(0);
+  });
+
+  test("الخادم يصدر الرمز بعد جوال صحيح بتاريخ صلاحيته، ورابط التأكيد واتساب (القرار 162)", async ({
+    page,
+  }) => {
+    const mobile = randomLocalMobile();
+    const code = `MSR-DAY-${mobile.slice(-4)}`;
+    await page.goto("/trial");
+    const siteOrigin = new URL(page.url()).origin;
+    const [saved] = await Promise.all([
+      page.waitForRequest((request) => request.method() === "POST"),
+      requestPass(page, mobile),
+    ]);
+    expect(new URL(saved.url()).origin).toBe(siteOrigin);
+    const pass = page.getByRole("status");
+    await expect(pass.getByText(code, { exact: true })).toBeVisible();
+    // اليوم وحده، بلا وقت: لا يُفصح عن لحظة الطلب
+    await expect(pass.getByTestId("trial-valid-until")).toHaveText(
+      /^صالحة حتى \d{1,2} \S+ \d{4}\D*$/,
+    );
+    await expect(pass.getByTestId("trial-valid-until")).not.toHaveText(/\d:\d/);
+    await expect(pass.getByText(/أبرز هذا الرمز عند الاستقبال/)).toBeVisible();
+    const href = await pass
+      .getByRole("link", { name: /تأكيد الموعد عبر واتساب/ })
+      .getAttribute("href");
+    const confirm = new URL(href ?? "");
+    expect(confirm.origin).toBe("https://wa.me");
+    expect(confirm.searchParams.get("text")).toContain(`(${code})`);
+  });
+
+  test("ما لم يُحفظ لا رمز له: بعد حد المحاولات يكمل الزائر عبر واتساب برسالة جاهزة", async ({
+    page,
+  }) => {
+    test.slow();
+    const mobile = randomLocalMobile();
+    // الأولى تصدر التذكرة وما بعدها يرجعها نفسها؛ بعد حد العنوان اليومي لا يُقرأ شيء ولا يُحفظ
+    for (let attempt = 0; attempt < IP_DAILY_LIMIT; attempt += 1) {
+      await page.goto("/trial");
+      await requestPass(page, mobile);
+      await expect(page.getByRole("status").getByText(/^MSR-DAY-\d{4}$/)).toBeVisible();
+    }
+    await page.goto("/trial");
+    await requestPass(page, randomLocalMobile());
+    const notice = page.getByTestId("trial-unsaved");
+    await expect(notice).toContainText("لم نتمكن من تسجيل طلبك الآن، فلم تصدر تذكرة.");
+    await expect(page.getByText(/MSR-DAY-/)).toHaveCount(0);
+    const href = await notice.getByRole("link", { name: /واتساب/ }).getAttribute("href");
+    const direct = new URL(href ?? "");
+    expect(direct.origin).toBe("https://wa.me");
+    expect(direct.searchParams.get("text")).toContain(
+      "أرغب في حجز تجربة مجانية. الاسم: خالد العتيبي",
+    );
+  });
+
+  test("اسم كله محارف لا تُرى لا يُرسل", async ({ page }) => {
+    await page.goto("/trial");
+    const form = page.locator("form");
+    const name = form.getByLabel("الاسم الكامل");
+    await name.fill("\u3164\u2800");
+    await form.getByLabel("رقم الجوال (السعودية)").fill("0551234567");
+    let posted = false;
+    page.on("request", (request) => {
+      posted ||= request.method() === "POST";
+    });
+    await form.getByRole("button", { name: /احجز تذكرة التجربة المجانية الآن/ }).click();
+    await expect(name).toHaveValue("");
+    await expect(page.getByRole("status")).toHaveCount(0);
+    expect(posted).toBe(false);
+  });
+
+  test("جوال غير صحيح: الخادم يرفضه، فخطأ بجانب الحقل ولا رمز", async ({ page }) => {
+    await page.goto("/trial");
+    const form = page.locator("form");
+    await form.getByLabel("الاسم الكامل").fill("خالد");
+    await form.getByLabel("رقم الجوال (السعودية)").fill("12345");
+    await form.getByRole("button", { name: /احجز تذكرة التجربة المجانية الآن/ }).click();
+    await expect(form.getByRole("alert")).toHaveText("اكتب رقم جوال سعودي صحيحًا، مثل 05XXXXXXXX.");
+    await expect(page.getByText(/MSR-DAY-/)).toHaveCount(0);
   });
 });

@@ -136,6 +136,7 @@ export const SHOP_NAV = [
   TEXT.nav.orders,
   TEXT.nav.abandoned,
   TEXT.nav.customers,
+  TEXT.nav.leads,
   TEXT.nav.plans,
   TEXT.nav.promotions,
   TEXT.nav.showcase,

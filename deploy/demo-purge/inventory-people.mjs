@@ -7,6 +7,7 @@ import { maskPhone, pad, rows, say, section, tableExists } from "./lib.mjs";
 
 const MAX_LISTED = 200;
 const MONEY_WIDTH = 9;
+const NEWER_WIDTH = 24;
 
 function listMasked(customers) {
   for (const customer of customers.slice(0, MAX_LISTED)) {
@@ -87,4 +88,34 @@ export async function printLeads(client) {
     ? String(await countRows(client, LEAD_REQUESTS))
     : "table not in this schema";
   say(`trial and contact requests (${LEAD_REQUESTS}): ${leads}`);
+}
+
+/** قيود الدفتر التي كتبها التنظيف نفسه (تصفير) ليست نشاط زائر. */
+const NEWER = [
+  ["orders", "TRUE"],
+  ["customers", "TRUE"],
+  ["customer_sessions", "TRUE"],
+  ["assessment_requests", "TRUE"],
+  [LEAD_REQUESTS, "TRUE"],
+  ["wallet_accounts", "TRUE"],
+  ["wallet_topups", "TRUE"],
+  ["wallet_ledger_entries", "reference_type IS DISTINCT FROM 'demo_purge'"],
+];
+
+/**
+ * ما وصل بعد حدّ التنظيف: شحن المحفظة ودخول العميل وطلبات الزوار لا يغلقها علما البيع. استرجاع النسخة
+ * الاحتياطية يمحو هذه الصفوف، فعددها يُعرف قبل أي قرار استرجاع.
+ */
+export async function printNewerRows(client, since) {
+  section(`rows newer than ${since.toISOString()} (a restore would erase them)`);
+  let total = 0;
+  for (const [table, filter] of NEWER) {
+    if (!(await tableExists(client, table))) continue;
+    const count = await countRows(client, table, `created_at > $1 AND ${filter}`, [since]);
+    total += count;
+    say(`${pad(table, NEWER_WIDTH)} ${String(count)}`);
+  }
+  say(
+    total === 0 ? "NOTHING NEW since the cutoff." : `NEW ROWS since the cutoff: ${String(total)}`,
+  );
 }

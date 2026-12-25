@@ -214,7 +214,20 @@ describe("الإقرارات لا تطابق", () => {
     await expectUntouched(args, REFUSED, "ONLINE_SALES_ENABLED=yes", {
       ONLINE_SALES_ENABLED: "yes",
     });
+    await expectUntouched(args, REFUSED, "ONLINE_PREVIEW=yes", { ONLINE_PREVIEW: "yes" });
     expect(runTool(["inventory"], { CHECKOUT_ENABLED: "true" }).output).toContain("SALES ARE OPEN");
+  });
+
+  it("SEED_DEMO_DATA=yes في بيئة الحاوية: التنظيف وإعادة التسمية يرفضان، والجرد يطبع العلم", async () => {
+    const seed = { SEED_DEMO_DATA: "yes" };
+    await expectUntouched(purgeArguments(), REFUSED, "SEED_DEMO_DATA=yes is set", seed);
+    await expectUntouched(["rename", "--expect-products=1"], REFUSED, "seed demo data again", seed);
+    const inventory = runTool(["inventory"], seed).output;
+    expect(inventory).toContain(
+      "SEED_DEMO_DATA=yes  SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION=no",
+    );
+    expect(inventory).toContain("purge and rename refuse until it is turned off");
+    expect(runTool(["inventory"]).output).toContain("SEED_DEMO_DATA=no  SEED_DEMO_DATA_ON");
   });
 });
 

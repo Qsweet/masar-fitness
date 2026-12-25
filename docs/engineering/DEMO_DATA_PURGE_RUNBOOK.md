@@ -12,6 +12,7 @@ It never prints the database address, a secret, a customer name, a full mobile o
 | Mode                  | Writes?                   | Purpose                                                              |
 | --------------------- | ------------------------- | -------------------------------------------------------------------- |
 | `inventory` (default) | No. READ ONLY transaction | Counts, orders, wallets, proof per row, verdict, the purge arguments |
+| `inventory --since=T` | No. READ ONLY transaction | The same, plus the rows that arrived after an earlier purge cutoff   |
 | `purge --dry-run`     | No. Always rolls back     | Does the whole purge, verifies it, prints the plan, rolls back       |
 | `purge`               | Yes, one transaction      | Deletes demo orders and what hangs from them, zeroes demo balances   |
 | `rename`              | Yes, one transaction      | Stored name of the digital product becomes «يلا ستارت» / Yalla Start |
@@ -48,7 +49,8 @@ captured money); a paid order with none of the proofs above.
 Wallet rows and ledger entries are never deleted and their guards are never suspended. A wallet's funding
 is proven demo only if every credit is a preview top-up as `settlePreviewTopup` writes it: a
 `topup_settled` entry pointing at a `wallet_topups` row with provider `preview`, settled, same amount, no
-provider payment id. A staff credit, a refund credit, a top-up entry without such a row, or a pending or
+provider payment id. A top-up paid through Moyasar in TEST mode cannot be proven either and blocks the
+purge: the top-up row does not record the mode. A staff credit, a refund credit, a top-up entry without such a row, or a pending or
 settled top-up at any other provider blocks the purge like an unproven order (`wallet_topups` has no
 test/live column, so nothing else can be proven).
 
@@ -65,7 +67,7 @@ balance after 0, reference `demo_purge`) plus an audit row `wallet.demo_balance_
 | `digital_enrollments` and its children (freezes, activity, delivery, proofs, measures, readiness, sets, hydration, support cases) | Content, slider, media, blog, people, showcase offers, tracking integrations                              |
 | `order_tracking`, `tracking_outbox` rows of orders, `tracking_browser_purchases`, `order_receipts`                                | `audit_logs` (append-only; the history of the deleted orders stays, it holds no name or mobile)           |
 | `assessment_requests`, and `lead_requests` (trial and contact requests) when that table exists                                    | `wallet_accounts`, `wallet_ledger_entries`, `wallet_topups` (append-only; balances zeroed, rows stay)     |
-| `customer_otp_challenges` (all, also for kept customers), `customer_sessions` of deleted customers                                | `partners`, partner offers, code pool, redemptions; `rate_limit_counters` (expire by themselves)          |
+| `customer_otp_challenges` and `customer_sessions` (all, also for customers whose row remains)                                     | `partners`, partner offers, code pool, redemptions; `rate_limit_counters` (expire by themselves)          |
 | `customers` with no wallet and no partner record                                                                                  | `refunds`, `manual_payments` (a row in either blocks the purge)                                           |
 
 Unpaid abandoned pre-launch orders, and the name, mobile and email stored on them, are deleted too.
@@ -111,13 +113,14 @@ Pages keep reading; every write and every `SELECT ... FOR UPDATE` on those table
 
 1. `--expect-orders`, `--expect-customers`, `--expect-leads` or `--expect-wallet-zeroing` differs from
    what the database holds at that moment.
-2. `--cutoff` is in the future, or any order, customer, visitor request, wallet, top-up or ledger entry
-   is newer than it.
+2. `--cutoff` is in the future, or any order, customer, customer session, visitor request, wallet,
+   top-up or ledger entry is newer than it.
 3. `--backup-verified` is missing; or, in the container, `last-success.json` is missing, failed or older
    than 6 hours; or `last-drill.json` does not record a successful restore drill of that same snapshot
    with tables and rows counted (written by `restore.sh`: proof the dump restores, not only that it exists).
 4. `--suspend-delete-guards` is missing.
-5. Sales are open in the container: `CHECKOUT_ENABLED=true` or `ONLINE_SALES_ENABLED=yes`.
+5. Sales are open in the container (`CHECKOUT_ENABLED=true`, `ONLINE_SALES_ENABLED=yes` or
+   `ONLINE_PREVIEW=yes`), or `SEED_DEMO_DATA=yes` is set (`rename` refuses on the seed flag too).
 6. Any order or any wallet is not provably demo.
 7. Any trigger in the schema is not enabled.
 8. A table this tool does not know references a table it deletes from (schema newer than the tool).
@@ -141,42 +144,91 @@ Each command prints counts and flags only. Paste the output back as a screenshot
 ### Step 0: confirm the tool is in the running site
 
 ```bash
-docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app sh -c 'test -f deploy/demo-purge/wallets.mjs && echo tool-present'
+docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app sh -c 'grep -q since= deploy/demo-purge.mjs && echo tool-present'
 ```
 
 If it does not print `tool-present`, the release that contains this version of the tool is not deployed
 yet. Stop.
 
-### Step 1: close sales, and keep them closed until step 6 has passed
+### Step 1: stop automatic updates, turn the demo seed off, close sales
 
-Sales are two lines in `/opt/masar/deploy/.env`: `CHECKOUT_ENABLED=true` opens the gym checkout and
-`ONLINE_SALES_ENABLED=yes` opens Yalla Start sales. See how they stand, values only:
+Everything in this step stays as set until step 8.
 
-```bash
-grep -E '^(CHECKOUT_ENABLED|ONLINE_SALES_ENABLED)=' /opt/masar/deploy/.env
-```
-
-Close both (any value other than `true` / `yes` is closed; the previous file is kept as `.env.before-purge`):
+**1a. Stop the automatic update timer**, so no deploy restarts the site in the middle:
 
 ```bash
-cp -p /opt/masar/deploy/.env /opt/masar/deploy/.env.before-purge && sed -i -E 's/^CHECKOUT_ENABLED=.*/CHECKOUT_ENABLED=false/; s/^ONLINE_SALES_ENABLED=.*/ONLINE_SALES_ENABLED=no/' /opt/masar/deploy/.env
+systemctl stop masar-update.timer
 ```
 
-Restart the site container with the new values:
+```bash
+systemctl is-active masar-update.timer
+```
+
+The second command must print `inactive`.
+
+**1b. See the flags.** These lines are switches, not secrets; the command prints only them:
+
+```bash
+grep -E '^(SEED_DEMO_DATA|SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION|CHECKOUT_ENABLED|ONLINE_SALES_ENABLED|ONLINE_PREVIEW)=' /opt/masar/deploy/.env
+```
+
+Send the output to engineering and keep it: step 8 puts the sales lines back from it.
+
+**1c. Keep a copy of the settings file:**
+
+```bash
+cp -p /opt/masar/deploy/.env /opt/masar/deploy/.env.before-purge
+```
+
+**1d. Turn the demo seed off.** With `SEED_DEMO_DATA=yes` the site seeds the demo add-on, coupons and
+demo member again at every start once the database has no real rows, which is exactly its state after
+the purge (`deploy/start.sh`, `deploy/db-check.mjs`). It stays off for good:
+
+```bash
+sed -i -E 's/^SEED_DEMO_DATA=.*/SEED_DEMO_DATA=/' /opt/masar/deploy/.env
+```
+
+```bash
+sed -i -E 's/^SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION=.*/SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION=/' /opt/masar/deploy/.env
+```
+
+**1e. Close sales.** `CHECKOUT_ENABLED=true` opens the gym checkout, `ONLINE_SALES_ENABLED=yes` opens
+Yalla Start sales, and `ONLINE_PREVIEW=yes` opens Yalla Start preview sales by itself:
+
+```bash
+sed -i -E 's/^CHECKOUT_ENABLED=.*/CHECKOUT_ENABLED=false/' /opt/masar/deploy/.env
+```
+
+```bash
+sed -i -E 's/^ONLINE_SALES_ENABLED=.*/ONLINE_SALES_ENABLED=no/' /opt/masar/deploy/.env
+```
+
+```bash
+sed -i -E 's/^ONLINE_PREVIEW=.*/ONLINE_PREVIEW=no/' /opt/masar/deploy/.env
+```
+
+**1f. Check, then restart the site container with the new values:**
+
+```bash
+grep -E '^(SEED_DEMO_DATA|SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION|CHECKOUT_ENABLED|ONLINE_SALES_ENABLED|ONLINE_PREVIEW)=' /opt/masar/deploy/.env
+```
 
 ```bash
 docker compose --project-name masar -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env up -d --no-build app
 ```
 
 This restart command follows `docs/DEPLOYMENT.md` but has not been rehearsed on the server for a change of
-these two lines: engineering confirms it with the owner before the day. The check does not depend on it:
-step 3 prints both flags as the running site sees them, and purge refuses while either is open.
+these lines: engineering confirms it with the owner before the day. The check does not depend on it:
+step 3 prints every one of these flags as the running site sees them, and purge and rename refuse while
+the seed is on or any sale is open.
 
-Reopening (after step 6 only): put the two lines back as they were in `.env.before-purge` and run the
-same restart command.
+**What closing sales does not close.** Wallet top-ups, customer sign-in by code, and the trial, contact
+and assessment forms stay open: none of them reads these flags. A real person can still top up a wallet
+or leave a request during the work. So:
 
-**Why closed the whole time:** a restore (step 7) puts the database back to the backup of step 2. Every
-order and payment taken after that backup would be erased. With sales closed there is none.
+- purge refuses if any such row is newer than the cutoff (run inventory again), and
+- before any restore, step 6 counts what arrived after the cutoff. A restore (step 7) puts the database
+  back to the backup of step 2 and erases every row that arrived after it.
 
 ### Step 2: backup, then prove it restores
 
@@ -207,7 +259,7 @@ docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.en
 ```
 
 Send the whole output to engineering. Continue only if the verdict says `PURGE-ELIGIBLE`, the header shows
-`CHECKOUT_ENABLED` and `ONLINE_SALES_ENABLED` closed, and engineering and the owner have confirmed the
+`SEED_DEMO_DATA=no` and no `SALES ARE OPEN` line, and engineering and the owner have confirmed the
 three customer groups and the wallet list. If it says `DO NOT PURGE`, stop.
 
 The last line gives the exact arguments for the next steps, for example
@@ -256,9 +308,19 @@ docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.en
 Expected: `orders 0`, `paid orders: 0`, every wallet `balance already 0` or `never funded`,
 `triggers not enabled: 0`, `rename command: rename --expect-products=0`, the demo add-on and both demo
 coupons `archived`, staff and club settings as before, and purge arguments all zero. In the admin panel:
-no revenue, no plan sales, and `demo_data_purged` in the audit log. Only then reopen sales (step 1).
+no revenue, no plan sales, and `demo_data_purged` in the audit log.
 
-### Step 7: if anything looks wrong, restore (before sales reopen)
+Then count what arrived after the purge. `T` is the `--cutoff` value used in step 5:
+
+```bash
+docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app node deploy/demo-purge.mjs inventory --since=T
+```
+
+The section `rows newer than T` must end with `NOTHING NEW since the cutoff.` If it ends with
+`NEW ROWS since the cutoff: N`, real people acted during the work (a top-up, a sign-in, a request): send
+the output to engineering, and do **not** restore without the owner deciding what happens to those rows.
+
+### Step 7: if anything looks wrong, restore (before step 8, and only after the count in step 6)
 
 This puts the database and the images back as they were at the backup of step 2. The site stops for the
 duration. It asks for two typed confirmations and keeps the replaced database under another name:
@@ -271,6 +333,50 @@ duration. It asks for two typed confirmations and keeps the replaced database un
 
 **Never restore this backup after sales have reopened:** it erases every real order and payment taken
 since. From the first real order on, a mistake found in the purge is repaired forward, not by restore.
+
+### Step 8: reopen sales and restart the automatic updates
+
+Only after step 6 passed. Run only the lines for sales that were open in the output kept from step 1b.
+`SEED_DEMO_DATA` stays off. `ONLINE_PREVIEW` is a preview switch, not a sales switch for a live site:
+it is put back only on engineering's word.
+
+Gym checkout:
+
+```bash
+sed -i -E 's/^CHECKOUT_ENABLED=.*/CHECKOUT_ENABLED=true/' /opt/masar/deploy/.env
+```
+
+```bash
+grep -E '^CHECKOUT_ENABLED=' /opt/masar/deploy/.env
+```
+
+Yalla Start sales:
+
+```bash
+sed -i -E 's/^ONLINE_SALES_ENABLED=.*/ONLINE_SALES_ENABLED=yes/' /opt/masar/deploy/.env
+```
+
+```bash
+grep -E '^ONLINE_SALES_ENABLED=' /opt/masar/deploy/.env
+```
+
+Restart the site container:
+
+```bash
+docker compose --project-name masar -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env up -d --no-build app
+```
+
+Start the automatic updates again and check:
+
+```bash
+systemctl start masar-update.timer
+```
+
+```bash
+systemctl is-active masar-update.timer
+```
+
+The last command must print `active`.
 
 ## 3. Facts the design rests on
 
@@ -304,13 +410,12 @@ Decided on 25 Dec:
 Still open:
 
 5. **Shell customers.** After zeroing, the row of every customer who owns a wallet remains: one mobile
-   number, the empty wallet, its ledger and its top-up rows. Inventory counts them («rows that REMAIN»).
-   Deleting them needs the wallet guards suspended, which this tool never does. The schema would allow
-   replacing the mobile with a placeholder (only `DELETE` is guarded on `customers`), and that is
-   **not implemented**. If done: the person, signing in again with that mobile, gets a new empty account,
-   and the old ledger no longer names anyone. If not done: a demo mobile stays in the database, and whoever
-   signs in with it sees an empty wallet with its history. Engineering proposes anonymising as a separate,
-   reviewed step if the owner wants no demo mobile left.
+   number, the empty wallet, its ledger and its top-up rows. Their sign-in sessions are deleted. Inventory
+   counts them («rows that REMAIN»). Deleting them needs the wallet guards suspended, which this tool
+   never does. Replacing the mobile with a placeholder is **not possible today**: the constraint
+   `customers_phone_shape` accepts only a valid Saudi mobile, so anonymising needs a migration and an
+   owner decision. If nothing is done, a demo mobile stays in the database, and whoever signs in with it
+   sees an empty wallet with its history. The owner decides after seeing the inventory.
 6. **Seeded plans and prices.** `three-months`, `six-months`, `one-year` carry the provisional prices from
    the seed. They are kept and never changed here. Confirm them in the admin panel.
 7. **Preview reviewer account.** If inventory shows a `preview reviewer` staff account, it is kept: the

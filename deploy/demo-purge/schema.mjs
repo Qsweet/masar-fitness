@@ -48,7 +48,8 @@ export function deleteSteps(withLeadRequests) {
     step("orders", "created_at <= $1", "orders_forbid_delete"),
     step("assessment_requests", "created_at <= $1", "assessment_requests_forbid_mutation"),
     ...visitorLeads,
-    step("customer_sessions", `customer_id IN (${PURGED_CUSTOMERS})`),
+    // كل الجلسات حتى الحدّ، ومنها جلسات من يبقى صفّه: دخول تجريبي لا يبقى صالحًا بعد الافتتاح
+    step("customer_sessions", "created_at <= $1"),
     step("customer_otp_challenges", "created_at <= $1"),
     step("customers", `id IN (${PURGED_CUSTOMERS})`, "customers_forbid_delete"),
   ];
@@ -126,6 +127,7 @@ export async function keptTables(client, steps) {
 const ROOT_TABLES = [
   "orders",
   "customers",
+  "customer_sessions",
   "assessment_requests",
   "wallet_accounts",
   "wallet_topups",

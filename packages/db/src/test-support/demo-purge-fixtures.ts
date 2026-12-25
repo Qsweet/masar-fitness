@@ -249,6 +249,10 @@ export async function addVisitorRows(db: Db, world: DemoWorld) {
   const walletPhone = nextPhone();
   const walletOwner = await ensureCustomer(db, clubId, walletPhone);
   await db.walletAccount.create({ data: { clubId, customerId: walletOwner } });
+  // جلسة دخول لمن يبقى صفّه: تُحذف هي أيضًا
+  await db.customerSession.create({
+    data: { clubId, customerId: walletOwner, tokenDigest: digest(), expiresAt: later },
+  });
   const service = await createAssessedService(db, clubId, { priceMinor: PLAN_PRICE });
   const leadPhone = nextPhone();
   const lead = await ensureCustomer(db, clubId, leadPhone);

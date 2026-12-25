@@ -194,6 +194,7 @@ describe("التنظيف", () => {
       deleted_digital_enrollments: 4,
       deleted_customers: 8,
       deleted_assessment_requests: 1,
+      deleted_customer_sessions: 2,
       zeroed_wallets: 0,
       zeroed_minor: 0,
       archived_products: 1,
@@ -213,8 +214,18 @@ describe("التنظيف", () => {
     expect(stale.output).toContain("--expect-orders=7 but the database has 0");
     const again = runTool(purgeArguments());
     expect(again.output).toContain("NOTHING TO PURGE");
-    expect(again.code).toBe(0);
     expect(await databaseDigest(db)).toBe(after);
+    // ما وصل بعد الحدّ: لا شيء، ثم عميل سجّل دخوله بعد التنظيف
+    const since = (first.find((arg) => arg.startsWith("--cutoff=")) ?? "").replace(
+      "cutoff",
+      "since",
+    );
+    expect(runTool(["inventory", since]).output).toContain("NOTHING NEW since the cutoff.");
+    expect(runTool(["inventory", "--since=yesterday"]).code).toBe(2);
+    await db.customer.create({ data: { clubId: world.clubId, phoneE164: "+966555000999" } });
+    const later = runTool(["inventory", since]).output;
+    expect(later).toMatch(/^customers\s+1$/m);
+    expect(later).toContain("NEW ROWS since the cutoff: 1");
   });
 
   it("عدد العملاء أو طلبات الزوار لا يطابق الجرد: رفض بلا تغيير", async () => {

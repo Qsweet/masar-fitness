@@ -78,7 +78,25 @@ export function openSalesFlags(env) {
   const open = [];
   if (env.CHECKOUT_ENABLED === "true") open.push("CHECKOUT_ENABLED=true");
   if (env.ONLINE_SALES_ENABLED === "yes") open.push("ONLINE_SALES_ENABLED=yes");
+  // وضع المعاينة يفتح بيع يلا ستارت وحده، بلا ONLINE_SALES_ENABLED (apps/web/src/server/online/config.ts)
+  if (env.ONLINE_PREVIEW === "yes") open.push("ONLINE_PREVIEW=yes");
   return open;
+}
+
+const SEED_FLAG = "SEED_DEMO_DATA";
+
+/**
+ * deploy/start.sh يبذر البيانات التجريبية عند كل إقلاع إن كان `SEED_DEMO_DATA=yes`، وdb-check يسمح به متى
+ * خلت القاعدة من صفوف حقيقية: وهذه حالها بعد التنظيف بالضبط. فأي إعادة تشغيل بعده تعيد ما حُذف.
+ */
+export const demoSeedRequested = (env) => env[SEED_FLAG] === "yes";
+
+export function assertNoDemoSeed(env) {
+  if (demoSeedRequested(env)) {
+    refuse(
+      `${SEED_FLAG}=yes is set in this container: the next restart would seed demo data again. Turn it off first (runbook step 1)`,
+    );
+  }
 }
 
 export function assertSalesClosed(env) {

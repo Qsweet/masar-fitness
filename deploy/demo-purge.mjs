@@ -2,8 +2,9 @@
  * تنظيف البيانات التجريبية قبل استقبال طلبات حقيقية (docs/engineering/DEMO_DATA_PURGE_RUNBOOK.md).
  * يعمل داخل صورة الموقع بمتغيرات بيئته، ولا يطبع عنوان القاعدة ولا سرًّا ولا بيانات عميل.
  *
- *   node deploy/demo-purge.mjs inventory
+ *   node deploy/demo-purge.mjs inventory [--since=ISO]
  *       الافتراضي. قراءة فقط (معاملة READ ONLY): الأعداد، الطلبات والمحافظ بلا بيانات شخصية، وحكم صريح.
+ *       `--since` (حدّ تنظيف سبق) يطبع عدد ما وصل بعده من طلبات وعملاء وشحنات وطلبات زوار.
  *   node deploy/demo-purge.mjs purge --expect-orders=N --expect-customers=N --expect-leads=N
  *                                    --expect-wallet-zeroing=COUNT:HALALAS --cutoff=ISO
  *                                    --backup-verified --suspend-delete-guards [--dry-run]
@@ -14,7 +15,7 @@
  * الأعلام بلا قيمة (`--dry-run`) تُقبل عارية أو `=yes` وحدهما؛ أي قيمة أخرى خطأ استعمال.
  * رموز الخروج: 0 نجاح، 2 استعمال خاطئ، 20 رفض بشرط أمان (لم يتغير شيء)، 1 فشل (السطر يقول ما حدث).
  */
-import { assertBackup, assertSalesClosed } from "./demo-purge/backup.mjs";
+import { assertBackup, assertNoDemoSeed, assertSalesClosed } from "./demo-purge/backup.mjs";
 import { runInventory } from "./demo-purge/inventory.mjs";
 import {
   complain,
@@ -46,12 +47,22 @@ const PURGE_FLAGS = {
   "dry-run": "boolean",
 };
 const RENAME_FLAGS = { "expect-products": "value", "dry-run": "boolean" };
+const INVENTORY_FLAGS = { since: "value" };
 /** مهلة قفل انقضت في أي خطوة (لا في القفل الأول وحده): الموقع يمسك صفًّا تحتاجه الأداة. */
 const LOCK_NOT_AVAILABLE = "55P03";
 const USAGE = "see the header of deploy/demo-purge.mjs or the runbook for the exact commands";
 
-async function inventory(client) {
-  const eligible = await runInventory(client);
+/** `--since`: الحدّ الزمني لتنظيف سبق، ليُطبع ما وصل بعده. */
+function prepareInventory(flags) {
+  if (flags.since === undefined) return null;
+  const since = parseCutoff(flags.since);
+  if (since === null)
+    throw new UsageError("--since needs the cutoff of the purge: a full UTC time");
+  return since;
+}
+
+async function inventory(client, since) {
+  const eligible = await runInventory(client, since);
   return eligible ? EXIT.ok : EXIT.refused;
 }
 
@@ -77,6 +88,7 @@ function preparePurge(flags) {
   assertBackup(flags, process.env, new Date());
   assertGuardSuspensionAccepted(flags);
   assertSalesClosed(process.env);
+  assertNoDemoSeed(process.env);
   return parsed;
 }
 
@@ -85,11 +97,16 @@ function prepareRename(flags) {
   if (expected === null) {
     throw new UsageError("rename needs --expect-products=N (printed by inventory)");
   }
+  assertNoDemoSeed(process.env);
   return expected;
 }
 
 const MODES = {
-  inventory: { flags: {}, prepare: () => null, run: (client) => inventory(client) },
+  inventory: {
+    flags: INVENTORY_FLAGS,
+    prepare: prepareInventory,
+    run: (client, flags, since) => inventory(client, since),
+  },
   purge: {
     flags: PURGE_FLAGS,
     prepare: preparePurge,

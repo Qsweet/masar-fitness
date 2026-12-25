@@ -9,9 +9,15 @@ import {
   readRenameTargets,
   scanOldName,
 } from "./catalog.mjs";
-import { openSalesFlags } from "./backup.mjs";
+import { demoSeedRequested, openSalesFlags } from "./backup.mjs";
 import { blockingOrders, paymentIdShape, readOrders } from "./classify.mjs";
-import { printCustomers, printLeads, printMoney, printWallets } from "./inventory-people.mjs";
+import {
+  printCustomers,
+  printLeads,
+  printMoney,
+  printNewerRows,
+  printWallets,
+} from "./inventory-people.mjs";
 import { pad, rows, say, scalar, section } from "./lib.mjs";
 import { abnormalTriggers, assertKnownSchema, countRows, presentSteps } from "./schema.mjs";
 import { blockingWallets, readWallets, zeroingPlan } from "./wallets.mjs";
@@ -27,6 +33,7 @@ const MONEY_WIDTH = 9;
 const SLUG_WIDTH = 22;
 const KIND_WIDTH = 16;
 /** أعلام بيئة غير سرية تحدد وضع النشر. قيمها كلمات قصيرة (yes، live، true)، لا مفاتيح. */
+const SEED_FLAGS = ["SEED_DEMO_DATA", "SEED_DEMO_DATA_ON_A_SERVER_I_CONFIRM_IS_NOT_PRODUCTION"];
 const MODE_FLAGS = [
   "PAYMENTS_MODE",
   "CHECKOUT_ENABLED",
@@ -41,6 +48,8 @@ async function printHeader(client) {
   say(`database: ${await scalar(client, "SELECT current_database()")}`);
   say(`inventory time (use as --cutoff): ${now.toISOString()}`);
   say(MODE_FLAGS.map((name) => `${name}=${process.env[name] || "(unset)"}`).join("  "));
+  // أعلام البذرة: الاسم ونعم أو لا وحدهما
+  say(SEED_FLAGS.map((name) => `${name}=${process.env[name] === "yes" ? "yes" : "no"}`).join("  "));
   return now;
 }
 
@@ -196,11 +205,14 @@ async function printVerdict(client, found, cutoff) {
       `SALES ARE OPEN (${open.join(", ")}): purge refuses until they are closed (runbook step 1).`,
     );
   }
+  if (demoSeedRequested(process.env)) {
+    say("SEED_DEMO_DATA=yes: purge and rename refuse until it is turned off (runbook step 1).");
+  }
   say(`purge arguments: ${await purgeArguments(client, found.orders, found.wallets, cutoff)}`);
   return true;
 }
 
-export async function runInventory(client) {
+export async function runInventory(client, since = null) {
   await client.query("BEGIN TRANSACTION READ ONLY");
   const cutoff = await printHeader(client);
   await assertKnownSchema(client);
@@ -212,6 +224,7 @@ export async function runInventory(client) {
   printWallets(wallets);
   await printMoney(client);
   await printLeads(client);
+  if (since !== null) await printNewerRows(client, since);
   await printCatalog(client);
   await printOldName(client);
   const triggers = await printGuards(client);

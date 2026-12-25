@@ -38,3 +38,31 @@ Changes to the programme itself: assessments, plans and process. Product and cod
 ### Not changed
 
 - Production. No deployment, migration, server or provider change was made.
+
+## 2026-12-25
+
+Summary of the last entry of [PROGRESS.md](../PROGRESS.md) for this date and of the handoff log row `7340964`. No claim is added to what those record.
+
+### Production
+
+- First production deployment of the day: `preview-v2` at `7340964` since 08:08 UTC, with the owner's approval of that exact push. Both CI jobs passed on that commit. No migration.
+- Demo data purged from the production database by the owner, command by command, from [DEMO_DATA_PURGE_RUNBOOK.md](DEMO_DATA_PURGE_RUNBOOK.md) (Decision 164): sales closed and `masar-update.timer` stopped, backup taken and restored on the side, inventory, dry run, purge, rename, final inventory, sales reopened and the timer restarted.
+- Six scheduled jobs installed by `deploy/jobs/install.sh`; none had been installed before. The first run of four succeeded (payment reconciliation, order expiry, tracking, receipts). `masar-memberships-activate` is optional and stays off.
+
+### Reported, not recorded in the repository
+
+- The owner resubmitted the sitemaps to the search engines. This was reported by the coordinating session; no entry in `PROGRESS.md` or `PROJECT_HANDOFF.md` records it at `bf69f64`. NOT VERIFIED.
+
+### Added (documentation, this batch)
+
+- [START_HERE.md](../START_HERE.md): single entry point, document map, code map, branches, local setup, glossary.
+- [WORKING_METHOD.md](WORKING_METHOD.md): the working protocol, including handover and takeover.
+- A dated section in [ARCHITECTURE.md](../ARCHITECTURE.md); a rewritten [AGENTS.md](../../AGENTS.md) and a pointer `GEMINI.md`; a records section appended to [CLAUDE.md](../../CLAUDE.md).
+
+### Not verified (from the same entry)
+
+- The payment page on the live site with a real order, the pages behind sign-in, the first run of `digital-delivery` and `tracking-purge`, and removal of the pre-purge environment copy on the server.
+
+### Not changed
+
+- Code, tests, configuration, migrations and deployment files.

@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { GENERATED_MEDIA } from "@/config/generated-media";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import styles from "./fitness-ai.module.css";
 
 const DEFAULT_AGE = 30;
@@ -197,7 +198,7 @@ function AssessmentVisual({
           fill
           sizes="180px"
           className={styles.scanImage}
-          placeholder="blur"
+          placeholder={softPlaceholder(GENERATED_MEDIA.aiBodyScan)}
         />
       </div>
     </div>

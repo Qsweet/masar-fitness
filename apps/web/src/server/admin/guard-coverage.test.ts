@@ -223,6 +223,66 @@ describe("المدونة بصلاحياتها", () => {
   });
 });
 
+/** صفحات تأكيد تغيّر مالًا أو تُنهي حادثته: للمالك والمدير وحدهما، لا لكل من يقرأ الطلبات. */
+const SETTLE_PAGES = [
+  "app/admin/(panel)/sales/orders/[id]/incident/page.tsx",
+  "app/admin/(panel)/sales/orders/[id]/settle/page.tsx",
+];
+
+describe("صفحات تسوية الدفع بصلاحيتها", () => {
+  it.each(SETTLE_PAGES)("%s: حارسها orders.settle لا قراءة الطلبات", (file) => {
+    const page = exportedFunctions(parse(join(SRC, file))).find((node) =>
+      hasModifier(node, ts.SyntaxKind.DefaultKeyword),
+    );
+    expect(page === undefined ? null : guardPermission(page)).toBe("orders.settle");
+  });
+});
+
+/** الملف الوحيد الذي يفك البيانات الصحية للوحة (القرار 159). */
+const HEALTH_MODULE = "@/server/admin/online/health";
+const HEALTH_PAGES = [
+  "app/admin/(panel)/online/cases/page.tsx",
+  "app/admin/(panel)/online/scans/page.tsx",
+];
+/** ومعها `reveal` الخام: باستدعائها، أو باستيرادها ولو باسم آخر. */
+const HEALTH_READERS =
+  /\b(revealText|readExtendedProfile|readAnswers)\b|\breveal\s*\(|\bimport\s*(?:\{[^}]*\breveal\b[^}]*\}|\*[^;]*)\s*from\s*"[^"]*online\/vault"/;
+
+describe("البيانات الصحية بصلاحيتها", () => {
+  const code = [
+    ...filesUnder(ADMIN_APP),
+    ...filesUnder(join(SRC, "components/admin")),
+    ...filesUnder(join(SRC, "server/admin")),
+  ].filter((path) => /\.tsx?$/.test(path) && !path.includes(".test."));
+  const containing = (pattern: RegExp | string) =>
+    code
+      .filter((path) => {
+        const text = readFileSync(path, "utf8");
+        return typeof pattern === "string" ? text.includes(pattern) : pattern.test(text);
+      })
+      .map(name)
+      .sort();
+
+  it.each(HEALTH_PAGES)("%s: حارسها health.read لا قراءة العملاء العامة", (file) => {
+    const page = exportedFunctions(parse(join(SRC, file))).find((node) =>
+      hasModifier(node, ts.SyntaxKind.DefaultKeyword),
+    );
+    expect(page === undefined ? null : guardPermission(page)).toBe("health.read");
+  });
+
+  it("لا صفحة غيرهما تقرأ من ملف البيانات الصحية", () => {
+    expect(containing(HEALTH_MODULE)).toEqual(HEALTH_PAGES);
+  });
+
+  it("لا ملف في اللوحة يفك نصًا صحيًا غير ملف القراءة المدقَّقة وإجراء رد المدرب", () => {
+    // `actions/online.ts` يفك الملف ليعيد كتابته مع المراجعة، ولا يعرض منه شيئًا
+    expect(containing(HEALTH_READERS)).toEqual([
+      "server/admin/actions/online.ts",
+      "server/admin/online/health.ts",
+    ]);
+  });
+});
+
 describe("لا loading.tsx تحت اللوحة", () => {
   it("الملف يبدأ البث بحالة 200 قبل أن يقرر الحارس 404 (القرارات 62 و87)", () => {
     expect(

@@ -27,7 +27,7 @@ import {
 import { legacyRenewal } from "./test-support/legacy-renewal";
 import { resetCommerceTables } from "./test-support/reset-database";
 
-/** تفعيل التجديدات العالقة من قبل القرار 143 (EA-046) على قاعدة حقيقية. التجديد الجديد في membership-renewal. */
+/** تفعيل التجديدات العالقة من قبل القرار 143 (EA-046) على قاعدة حقيقية. التجديد الجديد في membership-renewal، وما حجزته حادثة في orders-admin-incident-renewal. */
 const PRICE = 90_000;
 const PACKAGE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** الاشتراك الأول من 16 يونيو إلى 16 أكتوبر 2026 (حدّ غير مشمول) بتوقيت الرياض. */

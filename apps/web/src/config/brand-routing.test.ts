@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { brandHosts } from "./brand-hosts";
 import { decideByHost } from "./brand-routing";
+import { CACHED_PHOTO_PATHS } from "./public-photos";
 
 const PUBLIC_HOSTS = brandHosts("https://club.example", "yalla.example");
 
@@ -29,6 +30,14 @@ describe("طلب بلا مضيف على الموقع العام", () => {
     "وغير الصور يبقى مرفوضًا: %s",
     (pathname) => {
       expect(decide(null, pathname)).toEqual({ kind: "not-found" });
+    },
+  );
+
+  it.each([null, "club.example", "yalla.example"])(
+    "كل صورة مخزَّنة (القرار 160) تُخدَّم بلا تحويل على %s",
+    (host) => {
+      const refused = CACHED_PHOTO_PATHS.filter((path) => decide(host, path).kind !== "pass");
+      expect(refused).toEqual([]);
     },
   );
 

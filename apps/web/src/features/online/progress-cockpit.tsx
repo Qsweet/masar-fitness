@@ -3,6 +3,7 @@ import { online as t } from "@/i18n/dictionaries/online-ar";
 import { readMeasurements } from "@/server/online/portal";
 import { recordWeight } from "@/server/online/portal-actions";
 import type { Portal } from "./member";
+import { MemberForm } from "./member-form";
 import { MEASURE_RANGE } from "./model";
 import { computeJourneyProgress } from "./online-display";
 import { HealthGateCard } from "./health-gate-card";
@@ -191,7 +192,7 @@ function LuxuryWeightForm({
           ? "أفضل وقت للقياس هو الصباح قبل الأكل لتتبّع أدق لتقدّمكِ."
           : "أفضل وقت للقياس هو الصباح قبل الأكل لتتبّع أدق لتقدّمك."}
       </p>
-      <form className="mo-form" action={recordWeight}>
+      <MemberForm className="mo-form" action={recordWeight}>
         <label className={styles.weightField}>
           <span>الوزن بالكيلوغرام</span>
           <div className={styles.inputRow}>
@@ -220,7 +221,7 @@ function LuxuryWeightForm({
           </label>
         )}
         <button className="mo-primary">حفظ قياس اليوم وتحديث المنحنى ←</button>
-      </form>
+      </MemberForm>
     </section>
   );
 }

@@ -101,7 +101,7 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
       {issue === null ? null : <Alert tone="info">{overview.range.issues[issue]}</Alert>}
       <AlertSections {...section} />
       <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
-        <EmpirePulseSection clubId={staff.clubId} />
+        <EmpirePulseSection clubId={staff.clubId} role={staff.role} />
       </Slot>
       {hasPermission(staff.role, "system.read") || !hasOrders ? (
         <Slot fallback={<CardSkeleton kind="chart" />} dictionary={dictionary}>

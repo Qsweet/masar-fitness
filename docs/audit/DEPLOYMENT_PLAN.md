@@ -496,7 +496,7 @@ git -C /opt/masar log -1 --oneline                         # يطابق الإص
 | `payment.bnpl_unknown_order`    | دفعة عند المزوّد لا طلب عندنا يطابقها.                                            | مطابقة يدوية في لوحة المزوّد.                              |
 | `payment.bnpl_incident`         | رفض دائم وفُتحت حادثة في `payment_incidents`: مبلغ أو عملة أو طلب غير قابل للدفع. | معالجة الحادثة من اللوحة، واسترداد من لوحة المزوّد إن لزم. |
 | `payment.bnpl_incident_deduped` | رفض دائم والحادثة من النوع نفسه مفتوحة سلفًا للطلب، وقد تكون لدفعة أخرى.          | مراجعة الطلب: قد تكون دفعتان.                              |
-| `wallet.topup_ledger_error`     | شحن محفظة مؤكد عند المزوّد ورُفض قيد الدفتر. الشحن يبقى `pending`.                | فحص السبب، ولا مطابقة دورية للشحن بعد (EA-015).            |
+| `wallet.topup_ledger_error`     | شحن محفظة مؤكد عند المزوّد ورُفض قيد الدفتر. الشحن يبقى كما كان.                  | فحص السبب. المطابقة الدورية تعيده (القرار 157).            |
 
 ```bash
 $C logs --since 24h app | grep -E 'payment\.bnpl_(webhook_failed|webhook_retry|unknown_order|incident|incident_deduped)|wallet\.topup_ledger_error'

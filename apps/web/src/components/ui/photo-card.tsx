@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import { BidiText } from "./bidi-text";
 import { Icon, type IconName } from "./icon";
 import styles from "./photo-card.module.css";
@@ -28,7 +29,13 @@ export function PhotoCard(props: PhotoCardProps) {
   return (
     <li id={props.id} className={cx(styles.card, props.className)}>
       <div className={styles.media}>
-        <Image src={photo.src} alt={photo.alt} fill placeholder="blur" sizes={props.sizes} />
+        <Image
+          src={photo.src}
+          alt={photo.alt}
+          fill
+          placeholder={softPlaceholder(photo.src)}
+          sizes={props.sizes}
+        />
       </div>
       <div className={styles.body}>
         <h3 className={styles.title}>{props.title}</h3>

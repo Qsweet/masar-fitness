@@ -1,5 +1,6 @@
 import { blogAuditActionsAr } from "./blog-review-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
+import { healthAuditActionsAr, healthAuditDetailsAr } from "./health-ar";
 import { integrationsAuditAr } from "./integrations-ar";
 import { partnerAuditActionsAr, partnerAuditDetailsAr, partnerAuditReasonsAr } from "./partners-ar";
 import { onlineAuditActionsAr, onlineAuditDetailsAr } from "./online-targets-ar";
@@ -12,6 +13,7 @@ import {
   salesAuditValuesAr,
   salesErrorsAr,
 } from "./sales-ar";
+import { walletAuditActionsAr, walletAuditDetailsAr } from "./wallet-ar";
 
 /** نصوص سجل التدقيق: العناوين، وأسماء الكيانات والفاعلين والأحداث وتسميات بياناتها. جزء من `adminAr`. */
 export const auditAr = {
@@ -56,6 +58,9 @@ export const auditAr = {
     content_generation: "خط توليد المقالات",
     partner: "شريك متجر",
     partner_offer: "عرض شريك",
+    wallet_account: "محفظة عميل",
+    digital_enrollment: "اشتراك يلا ستارت",
+    digital_support_case: "تذكرة مدرب",
   },
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",
@@ -87,6 +92,8 @@ export const auditAr = {
     ...blogAuditActionsAr,
     ...partnerAuditActionsAr,
     ...onlineAuditActionsAr,
+    ...walletAuditActionsAr,
+    ...healthAuditActionsAr,
   },
   details: {
     ip: "العنوان",
@@ -100,6 +107,8 @@ export const auditAr = {
     ...integrationsAuditAr.details,
     ...partnerAuditDetailsAr,
     ...onlineAuditDetailsAr,
+    ...walletAuditDetailsAr,
+    ...healthAuditDetailsAr,
   },
   reasons: {
     bad_password: "كلمة مرور خاطئة",

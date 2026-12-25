@@ -483,7 +483,7 @@
   padding: 0.4rem 0.95rem;
   border: 1px solid rgb(148 163 184 / 28%);
   border-radius: var(--radius-sm);
-  background: rgb(6 11 16 / 80%);
+  background: var(--mo-surface);
   color: var(--mo-text);
   font-size: 0.875rem;
   font-weight: var(--weight-strong);
@@ -498,7 +498,8 @@
 .setFields {
   display: grid;
   gap: 0.65rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* على الجوال حقل فوق حقل: متجاورين يغطي زر التكرارات زر «+2.5» */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 }
 
 .field {
@@ -527,12 +528,13 @@
 
 .loggedRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.55rem 0.85rem;
   border-radius: var(--radius-sm);
-  background: rgb(6 11 16 / 72%);
+  background: var(--mo-surface);
   color: var(--mo-text);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
@@ -657,7 +659,7 @@
 
 .stepperRow {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
 }
@@ -675,6 +677,7 @@
 }
 
 .stepReadout {
+  min-width: 0;
   text-align: center;
   font-family: var(--font-display);
   font-size: 1.05rem;

@@ -11,6 +11,22 @@ export { paymentDisplayState } from "./display";
 export type { PaymentDisplayInput, PaymentDisplayState } from "./display";
 export { INCIDENT_KINDS, incidentKindForRejection } from "./incident";
 export type { IncidentData, IncidentKind, IncidentNote } from "./incident";
+export {
+  INCIDENT_NOTE_MAX_LENGTH,
+  INCIDENT_NOTE_MIN_LENGTH,
+  INCIDENT_OUTCOMES,
+  decideIncidentResolution,
+  formatIncidentResolution,
+  isIncidentOutcome,
+  isResolvableIncident,
+  parseIncidentNote,
+  parseIncidentResolution,
+} from "./incident-resolution";
+export type {
+  IncidentOutcome,
+  IncidentResolution,
+  IncidentResolutionFacts,
+} from "./incident-resolution";
 export { PROVIDER_MODES } from "./snapshot";
 export type {
   AttemptFacts,
@@ -22,5 +38,7 @@ export type {
 } from "./snapshot";
 export { PROVIDER_SESSION_MARGIN_MINUTES, paymentDeadline } from "./timing";
 export type { PaymentDeadlineInput } from "./timing";
+export { decideTopup } from "./topup";
+export type { TopupDecision, TopupFacts, TopupStatus } from "./topup";
 export { ATTEMPT_FAILURE_REASONS, decideVerification } from "./verify";
 export type { AttemptFailureReason, VerificationContext, VerificationDecision } from "./verify";

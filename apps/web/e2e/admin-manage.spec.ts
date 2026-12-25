@@ -15,7 +15,7 @@ import {
   TEXT,
   withFreshIp,
 } from "./admin-support";
-import { SHOP_NAV } from "./admin-sales-support";
+import { SALES_DESK_NAV, SHOP_NAV } from "./admin-sales-support";
 import { testDb } from "./payments-support";
 
 /** الصلاحيات، وإدارة الموظفين، و«حسابي»، وسجل التدقيق. docs/ADMIN_DESIGN.md §4.7–4.11. */
@@ -76,7 +76,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
       TEXT.nav.integrations,
       TEXT.nav.account,
     ],
-    sales: [TEXT.nav.overview, ...SHOP_NAV, TEXT.nav.account],
+    sales: [TEXT.nav.overview, ...SALES_DESK_NAV, TEXT.nav.account],
     editor: [...CONTENT_NAV, TEXT.nav.blog, TEXT.nav.account],
   } as const;
   for (const role of ["owner", "manager", "sales", "editor"] as const) {

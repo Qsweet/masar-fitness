@@ -20,6 +20,7 @@ const TABLE: Readonly<Record<Permission, readonly [boolean, boolean, boolean, bo
   "customers.read": [true, true, false, true],
   "customers.reveal_phone": [true, true, false, true],
   "customers.unlock_sign_in": [true, true, false, true],
+  "health.read": [true, true, false, false],
   "sales.settings": [true, false, false, false],
   "content.read": [true, true, true, false],
   "content.write": [true, true, true, false],
@@ -76,6 +77,13 @@ describe("خريطة الصلاحيات", () => {
     expect(can("sales.settings")).toEqual(["owner"]);
     expect(can("orders.cancel")).toEqual(["owner", "manager", "sales"]);
     expect(can("customers.reveal_phone")).toEqual(["owner", "manager", "sales"]);
+  });
+
+  it("البيانات الصحية للمالك والمدير وحدهما، ولا تأتي مع قراءة العملاء", () => {
+    const can = (permission: Permission) =>
+      STAFF_ROLES.filter((role) => hasPermission(role, permission));
+    expect(can("health.read")).toEqual(["owner", "manager"]);
+    expect(can("customers.read")).toContain("sales");
   });
 
   it("المحرر لا يملك شيئًا من المبيعات: حسابه والمحتوى ومسودات المدونة ومراجعتها فقط", () => {

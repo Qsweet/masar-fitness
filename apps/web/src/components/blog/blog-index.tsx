@@ -13,6 +13,7 @@ import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import styles from "./blog-index.module.css";
 
 type Listed = Article & { readonly translation: ArticleTranslation };
@@ -38,7 +39,7 @@ function ArticleCard({
           src={PHOTOS[photo]}
           alt=""
           fill
-          placeholder="blur"
+          placeholder={softPlaceholder(PHOTOS[photo])}
           sizes="(min-width: 48rem) 45vw, 100vw"
         />
         <span className={styles.chip}>{topicText(dictionary, article.topic).label}</span>

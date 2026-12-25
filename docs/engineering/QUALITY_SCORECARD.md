@@ -3,8 +3,8 @@
 |                     |                                                                                                                      |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Assessed            | 2026-12-24, third measurement, branch at `cf51d4e` (earlier: `dce96ac` and `6c75049`, 2026-12-23)                    |
-| Overall score       | **52.86 / 100**, was 45.14 (target: at least 95)                                                                     |
-| Assessment coverage | **115 of 124** applicable criteria (93%)                                                                             |
+| Overall score       | **53.86 / 100**, was 52.86 (target: at least 95)                                                                     |
+| Assessment coverage | **117 of 124** applicable criteria (94%)                                                                             |
 | Release verdict     | **NOT PRODUCTION-READY**: of 10 global blockers, 5 OPEN, 3 NOT VERIFIED, 2 CLOSED                                    |
 | Deployed            | The audit branch up to `f5e9f30` is DEPLOYED TO PRODUCTION. `cf51d4e` (light theme, header, announcement bar) is not |
 
@@ -24,7 +24,7 @@ This is an internal assessment, not a certification or a claim of conformance to
 
 ## 2. Summary
 
-Third measurement. Earlier measurements are kept in sections 7 and 8.
+Third measurement, with the performance category re-assessed the same day on the performance branch (section 6). Earlier measurements are kept in sections 7 and 8.
 
 | Category                           | Weight  | PASS   | PARTIAL | FAIL   | NOT VERIFIED | N/A   | Second    | Now       | Delta     | Coverage          |
 | ---------------------------------- | ------- | ------ | ------- | ------ | ------------ | ----- | --------- | --------- | --------- | ----------------- |
@@ -34,12 +34,12 @@ Third measurement. Earlier measurements are kept in sections 7 and 8.
 | Automated Testing and QA           | 12      | 4      | 6       | 1      | 1            | 0     | 6.00      | 7.00      | +1.00     | 11/12 (92%)       |
 | Database and Data Integrity        | 10      | 6      | 5       | 1      | 0            | 0     | 5.83      | 7.08      | +1.25     | 12/12 (100%)      |
 | E-commerce and Payment Reliability | 10      | 2      | 6       | 2      | 1            | 1     | 4.55      | 4.55      | 0         | 10/11 (91%)       |
-| Performance and Scalability        | 8       | 2      | 4       | 3      | 3            | 0     | 1.33      | 2.67      | +1.33     | 9/12 (75%)        |
+| Performance and Scalability        | 8       | 2      | 7       | 2      | 1            | 0     | 1.33      | 3.67      | +2.33     | 11/12 (92%)       |
 | DevOps and Reliability             | 5       | 2      | 6       | 3      | 0            | 0     | 1.14      | 2.27      | +1.14     | 11/11 (100%)      |
 | Frontend and Accessibility         | 5       | 0      | 6       | 1      | 2            | 0     | 1.67      | 1.67      | 0         | 7/9 (78%)         |
 | SEO and Marketing Data Integrity   | 3       | 4      | 3       | 1      | 1            | 0     | 1.33      | 1.83      | +0.50     | 8/9 (89%)         |
 | Documentation and Onboarding       | 2       | 6      | 5       | 1      | 0            | 0     | 1.42      | 1.42      | 0         | 12/12 (100%)      |
-| **Total**                          | **100** | **36** | **60**  | **19** | **9**        | **1** | **45.14** | **52.86** | **+7.72** | **115/124 (93%)** |
+| **Total**                          | **100** | **36** | **63**  | **18** | **7**        | **1** | **45.14** | **53.86** | **+8.72** | **117/124 (94%)** |
 
 Category scores are shown rounded; the total is computed from unrounded values.
 
@@ -55,34 +55,45 @@ Weight × (PASS + 0.5 × PARTIAL) ÷ applicable criteria:
 | Automated Testing and QA           | 12 × (4 + 0.5 × 6) ÷ 12 | 7.0000                      |
 | Database and Data Integrity        | 10 × (6 + 0.5 × 5) ÷ 12 | 7.0833                      |
 | E-commerce and Payment Reliability | 10 × (2 + 0.5 × 6) ÷ 11 | 4.5455                      |
-| Performance and Scalability        | 8 × (2 + 0.5 × 4) ÷ 12  | 2.6667                      |
+| Performance and Scalability        | 8 × (2 + 0.5 × 7) ÷ 12  | 3.6667                      |
 | DevOps and Reliability             | 5 × (2 + 0.5 × 6) ÷ 11  | 2.2727                      |
 | Frontend and Accessibility         | 5 × (0 + 0.5 × 6) ÷ 9   | 1.6667                      |
 | SEO and Marketing Data Integrity   | 3 × (4 + 0.5 × 3) ÷ 9   | 1.8333                      |
 | Documentation and Onboarding       | 2 × (6 + 0.5 × 5) ÷ 12  | 1.4167                      |
-| **Total**                          | Sum of the above        | **52.8598, shown as 52.86** |
+| **Total**                          | Sum of the above        | **53.8598, shown as 53.86** |
 
 Changes since the second measurement (16 criteria):
 
+| Criterion | From         | To      | Effect on the score                                                                                                                                                            |
+| --------- | ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| AR-09     | FAIL         | PARTIAL | 15 × 0.5 ÷ 12 = +0.6250                                                                                                                                                        |
+| SP-04     | NOT VERIFIED | PASS    | 15 × 1 ÷ 12 = +1.2500                                                                                                                                                          |
+| SP-09     | PARTIAL      | PASS    | 15 × 0.5 ÷ 12 = +0.6250                                                                                                                                                        |
+| QA-03     | FAIL         | PARTIAL | 12 × 0.5 ÷ 12 = +0.5000                                                                                                                                                        |
+| QA-10     | PARTIAL      | PASS    | 12 × 0.5 ÷ 12 = +0.5000                                                                                                                                                        |
+| DB-03     | PARTIAL      | PASS    | 10 × 0.5 ÷ 12 = +0.4167                                                                                                                                                        |
+| DB-05     | PARTIAL      | PASS    | 10 × 0.5 ÷ 12 = +0.4167                                                                                                                                                        |
+| DB-11     | PARTIAL      | PASS    | 10 × 0.5 ÷ 12 = +0.4167                                                                                                                                                        |
+| PF-04     | NOT VERIFIED | PARTIAL | CLS under 0.1 on every page measured on Slow 4G at 390 and 1440; `/privacy` 0.008, at worst 0.093. LCP passes on a fast connection (PERFORMANCE_REVIEW_2026-12 §4, §5)         | LCP above 2.5 s on Slow 4G on photo pages; account and admin; not deployed |
+| PF-06     | FAIL         | PASS    | 8 × 1 ÷ 12 = +0.6667                                                                                                                                                           |
+| PF-11     | NOT VERIFIED | PARTIAL | Database: hot lookups under 5 ms at 200,000 synthetic orders (DATABASE_REVIEW_2026-12 §1). Local p50 and p95 for 13 pages and the health route (PERFORMANCE_REVIEW_2026-12 §7) | Payment and account API routes; production                                 |
+| DO-02     | FAIL         | PASS    | 5 × 1 ÷ 11 = +0.4545                                                                                                                                                           |
+| DO-04     | FAIL         | PASS    | 5 × 1 ÷ 11 = +0.4545                                                                                                                                                           |
+| DO-05     | FAIL         | PARTIAL | 5 × 0.5 ÷ 11 = +0.2273                                                                                                                                                         |
+| SE-02     | PARTIAL      | PASS    | 3 × 0.5 ÷ 9 = +0.1667                                                                                                                                                          |
+| SE-05     | FAIL         | PASS    | 3 × 1 ÷ 9 = +0.3333                                                                                                                                                            |
+| **Sum**   |              |         | **+7.7197** (from 45.1402)                                                                                                                                                     |
+
+Performance re-assessment on 2026-12-24 (3 criteria, branch only, PARTIAL at most by the rule above):
+
 | Criterion | From         | To      | Effect on the score        |
 | --------- | ------------ | ------- | -------------------------- |
-| AR-09     | FAIL         | PARTIAL | 15 × 0.5 ÷ 12 = +0.6250    |
-| SP-04     | NOT VERIFIED | PASS    | 15 × 1 ÷ 12 = +1.2500      |
-| SP-09     | PARTIAL      | PASS    | 15 × 0.5 ÷ 12 = +0.6250    |
-| QA-03     | FAIL         | PARTIAL | 12 × 0.5 ÷ 12 = +0.5000    |
-| QA-10     | PARTIAL      | PASS    | 12 × 0.5 ÷ 12 = +0.5000    |
-| DB-03     | PARTIAL      | PASS    | 10 × 0.5 ÷ 12 = +0.4167    |
-| DB-05     | PARTIAL      | PASS    | 10 × 0.5 ÷ 12 = +0.4167    |
-| DB-11     | PARTIAL      | PASS    | 10 × 0.5 ÷ 12 = +0.4167    |
-| PF-04     | NOT VERIFIED | PARTIAL | 8 × 0.5 ÷ 12 = +0.3333     |
-| PF-06     | FAIL         | PASS    | 8 × 1 ÷ 12 = +0.6667       |
-| PF-11     | NOT VERIFIED | PARTIAL | 8 × 0.5 ÷ 12 = +0.3333     |
-| DO-02     | FAIL         | PASS    | 5 × 1 ÷ 11 = +0.4545       |
-| DO-04     | FAIL         | PASS    | 5 × 1 ÷ 11 = +0.4545       |
-| DO-05     | FAIL         | PARTIAL | 5 × 0.5 ÷ 11 = +0.2273     |
-| SE-02     | PARTIAL      | PASS    | 3 × 0.5 ÷ 9 = +0.1667      |
-| SE-05     | FAIL         | PASS    | 3 × 1 ÷ 9 = +0.3333        |
-| **Sum**   |              |         | **+7.7197** (from 45.1402) |
+| PF-02     | NOT VERIFIED | PARTIAL | 8 × 0.5 ÷ 12 = +0.3333     |
+| PF-03     | NOT VERIFIED | PARTIAL | 8 × 0.5 ÷ 12 = +0.3333     |
+| PF-07     | FAIL         | PARTIAL | 8 × 0.5 ÷ 12 = +0.3333     |
+| **Sum**   |              |         | **+1.0000** (from 52.8598) |
+
+No Frontend criterion changed: FE-08 and FE-09 need a manual keyboard and device test, the rest depend on open tasks outside this work.
 
 ### How to read it
 
@@ -99,7 +110,7 @@ Upper bound if the listed criteria reach PASS. These are not forecasts.
 | ------------------------------------------------------------------------------------------- | ---------------------------------------- | ------- |
 | Give health data consent, permission and audit; move the backup off the server; verify ASVS | SP-03, SP-08, SP-12                      | +3.75   |
 | Provider sandboxes and one real payment                                                     | QA-12, EC-03, EC-04, EC-05, EC-06, EC-11 | +3.73   |
-| Measure performance: Lighthouse, real users, response times, load                           | PF-02, PF-03, PF-04, PF-05, PF-11, PF-12 | +3.33   |
+| Measure performance: Lighthouse, real users, response times, load                           | PF-02, PF-03, PF-04, PF-05, PF-11, PF-12 | +2.67   |
 | Install and monitor the background jobs, top-ups included                                   | AR-12, EC-07, EC-09, DO-07, DO-09        | +2.67   |
 | Separate server code from UI folders and direct database calls                              | AR-04, AR-05                             | +2.50   |
 | Yalla Start portal browser and accessibility tests                                          | QA-03, QA-08, QA-11, FE-05               | +1.78   |
@@ -182,7 +193,7 @@ Score **7.00 / 12** = 12 × 7 ÷ 12 (second measurement: 6.00). Coverage 11/12 (
 | QA-06 | Branch coverage is reported separately                               | PASS         | BASELINE_METRICS §3, at `6c75049`; not re-measured                                                                                                                                                                                                                                              | —                                                                                           |
 | QA-07 | All applicable mandatory scenarios are covered                       | PARTIAL      | 19 applicable at the baseline: 11 full, 7 partial, 1 none (BUSINESS_WORKFLOWS §22). Not recounted; later tests add renewal, freeze, instalment and receipt paths                                                                                                                                | Refund has no scenario (EA-045); recount                                                    |
 | QA-08 | Accessibility tests cover all customer surfaces                      | PARTIAL      | axe specs for club, checkout and admin; `a11y-light.spec.ts` added for the light theme                                                                                                                                                                                                          | Member area, partner portal and store                                                       |
-| QA-09 | Performance is tested automatically                                  | PARTIAL      | Page-weight, LCP and CLS budgets run in the browser job and pass in CI run 51582120673 on `cf51d4e`                                                                                                                                                                                             | No load test (ENG-033); Yalla Start and signed-in pages have no budget                      |
+| QA-09 | Performance is tested automatically                                  | PARTIAL      | Page-weight, LCP and CLS budgets run in the browser job. Added on the performance branch: Yalla Start public pages, cart, checkout and slow-network layout shift                                                                                                                                | No load test (ENG-033); signed-in pages have no budget                                      |
 | QA-10 | Migrations are tested from empty and from a production-like state    | PASS         | **Changed (was PARTIAL).** 53 migrations apply to an empty database in CI. Independent rehearsal on a production-shaped local database passed 12 of 12, with the previous code running on the new schema (`docs/PROGRESS.md`, 2026-12-24). Production then went from 40 to 53 with none pending | —                                                                                           |
 | QA-11 | Authorization is tested defensively across roles, members and brands | PARTIAL      | Staff roles, action guards and host separation are tested                                                                                                                                                                                                                                       | Cross-member and brand isolation in a browser (ENG-012, ENG-088)                            |
 | QA-12 | Provider contracts are verified against real sandbox responses       | FAIL         | All provider tests use a fake or a simulator. One documented required object is missing from each instalment payload (BNPL_ENGINE_INTEGRATION §6.1)                                                                                                                                             | Sandbox runs (ENG-007)                                                                      |
@@ -227,22 +238,22 @@ Score **4.55 / 10** = 10 × 5 ÷ 11 (second measurement: 4.55). Coverage 10/11 (
 
 ### Performance and Scalability (8)
 
-Score **2.67 / 8** = 8 × 4 ÷ 12 (second measurement: 1.33). Coverage 9/12 (75%).
+Score **3.67 / 8** = 8 × 5.5 ÷ 12 (third measurement: 2.67). Coverage 11/12 (92%).
 
-| #     | Acceptance criterion                                                 | Status       | Evidence                                                                                                                                                                                          | What is missing                                                                                               |
-| ----- | -------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| PF-01 | Performance budgets are defined and enforced                         | PARTIAL      | Budgets in `quality-sweep.spec.ts` for seven public templates; enforced in CI and passing                                                                                                         | Branch protection, so that CI can block (EA-033); budgets for Yalla Start and checkout                        |
-| PF-02 | Lighthouse Performance is at least 95                                | NOT VERIFIED | Deferred (BASELINE_METRICS §10; ENG-017)                                                                                                                                                          | Lighthouse runs (ENG-017)                                                                                     |
-| PF-03 | Lighthouse Accessibility, Best Practices and SEO are at least 95     | NOT VERIFIED | Deferred (ENG-017)                                                                                                                                                                                | Lighthouse runs (ENG-017)                                                                                     |
-| PF-04 | Lab LCP is at most 2.5 s and CLS at most 0.1 on representative pages | PARTIAL      | **Changed (was NOT VERIFIED).** Seven public templates pass LCP limits of 0.8 to 2.5 s and CLS 0.001 at 390 and 1440 in CI run 51582120673 on `cf51d4e`, on a local server with fast fonts        | Cart, checkout, account, admin and Yalla Start; `/privacy` measured CLS 0.164 at 10 Mbps, above 0.1 (ENG-079) |
-| PF-05 | Field Core Web Vitals meet targets at p75                            | NOT VERIFIED | No real-user monitoring in the repository (BASELINE_METRICS §10; ENG-018)                                                                                                                         | Real-user measurement (ENG-018)                                                                               |
-| PF-06 | JavaScript and CSS stay within budget                                | PASS         | **Changed (was FAIL).** Budgets unchanged at 650,000 B and 150,000 B and passing on every template in CI run 51582120673 on `cf51d4e`. Home page: JS 588,000 B, CSS 96,147 B (`docs/PROGRESS.md`) | —                                                                                                             |
-| PF-07 | Images and media are optimised                                       | FAIL         | Two PNGs of 2.09 MB and 1.86 MB remain in `public/online` (EA-038); the restored hero video is 1.7 MB on phones and 6.6 MB on wide screens (OD-084)                                               | EA-038; decision on the video                                                                                 |
-| PF-08 | Rendering and caching strategy fits public traffic                   | FAIL         | Public site is `force-dynamic` with no data cache, re-checked at `cf51d4e` (EA-058)                                                                                                               | Caching strategy; versioned media names (ENG-090)                                                             |
-| PF-09 | Code splitting and hydration cost are controlled                     | PARTIAL      | Route-level chunks; 576 KB shared shell, camera analyser imported statically (BASELINE_METRICS §9; EA-091)                                                                                        | Load the camera analyser on demand (EA-091)                                                                   |
-| PF-10 | Fonts are self-hosted and marketing scripts load only after consent  | PASS         | INTEGRATIONS_MAP §4.2, §7                                                                                                                                                                         | —                                                                                                             |
-| PF-11 | API response and database query times are measured                   | PARTIAL      | **Changed (was NOT VERIFIED).** Database: hot lookups under 5 ms at 200,000 synthetic orders (DATABASE_REVIEW_2026-12 §1)                                                                         | API response times never measured                                                                             |
-| PF-12 | The system can scale beyond one instance under a known load          | FAIL         | Authentication limits now survive several processes. Other limits in memory, local media volume, one host                                                                                         | Load test (ENG-033), shared limits (ENG-010)                                                                  |
+| #     | Acceptance criterion                                                 | Status       | Evidence                                                                                                                                                                                                  | What is missing                                                                                               |
+| ----- | -------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| PF-01 | Performance budgets are defined and enforced                         | PARTIAL      | Budgets for seven public templates, enforced in CI. Added on the performance branch: `/online`, sign-in, cart and checkout, with tighter JavaScript and CSS limits                                        | Branch protection, so that CI can block (EA-033)                                                              |
+| PF-02 | Lighthouse Performance is at least 95                                | PARTIAL      | **Changed (was NOT VERIFIED).** Local medians of four runs: all ten pages at least 99 on desktop; four of ten at least 95 on mobile, the others 87 to 94.5 (PERFORMANCE_REVIEW_2026-12 §3)                | Six mobile pages, home at 87; not deployed; the machine was loaded                                            |
+| PF-03 | Lighthouse Accessibility, Best Practices and SEO are at least 95     | PARTIAL      | **Changed (was NOT VERIFIED).** Local: accessibility 98 to 100, best practices 100. SEO 100 with indexing open on seven of eight pages; sign-in is deliberately `noindex` (PERFORMANCE_REVIEW_2026-12 §3) | Blog, account, admin, cart and checkout; a run on production                                                  |
+| PF-04 | Lab LCP is at most 2.5 s and CLS at most 0.1 on representative pages | PARTIAL      | **Changed (was NOT VERIFIED).** Seven public templates pass LCP limits of 0.8 to 2.5 s and CLS 0.001 at 390 and 1440 in CI run 51582120673 on `cf51d4e`, on a local server with fast fonts                | Cart, checkout, account, admin and Yalla Start; `/privacy` measured CLS 0.164 at 10 Mbps, above 0.1 (ENG-079) |
+| PF-05 | Field Core Web Vitals meet targets at p75                            | NOT VERIFIED | No real-user monitoring in the repository (BASELINE_METRICS §10; ENG-018)                                                                                                                                 | Real-user measurement (ENG-018)                                                                               |
+| PF-06 | JavaScript and CSS stay within budget                                | PASS         | **Changed (was FAIL).** Budgets unchanged at 650,000 B and 150,000 B and passing on every template in CI run 51582120673 on `cf51d4e`. Home page: JS 588,000 B, CSS 96,147 B (`docs/PROGRESS.md`)         | —                                                                                                             |
+| PF-07 | Images and media are optimised                                       | PARTIAL      | **Changed (was FAIL).** On the performance branch: no image in `public/` above 300 KB, checked by a test; the two 2 MB PNGs are gone (EA-038)                                                             | Deployment; 6.6 MB hero video on wide screens (OD-084)                                                        |
+| PF-08 | Rendering and caching strategy fits public traffic                   | FAIL         | Public site is `force-dynamic` with no data cache (EA-058). Hashed video and cached photos on the performance branch do not change that                                                                   | Caching strategy for pages and data (EA-058)                                                                  |
+| PF-09 | Code splitting and hydration cost are controlled                     | PARTIAL      | Route-level chunks; 576 KB shared shell, camera analyser imported statically (BASELINE_METRICS §9; EA-091)                                                                                                | Load the camera analyser on demand (EA-091)                                                                   |
+| PF-10 | Fonts are self-hosted and marketing scripts load only after consent  | PASS         | INTEGRATIONS_MAP §4.2, §7                                                                                                                                                                                 | —                                                                                                             |
+| PF-11 | API response and database query times are measured                   | PARTIAL      | **Changed (was NOT VERIFIED).** Database: hot lookups under 5 ms at 200,000 synthetic orders (DATABASE_REVIEW_2026-12 §1)                                                                                 | API response times never measured                                                                             |
+| PF-12 | The system can scale beyond one instance under a known load          | FAIL         | Authentication limits now survive several processes. Other limits in memory, local media volume, one host                                                                                                 | Load test (ENG-033), shared limits (ENG-010)                                                                  |
 
 ### DevOps and Reliability (5)
 
@@ -343,17 +354,18 @@ The directive asks for separate evaluations. Criteria have not been assessed sep
 | MastersWay Store      | NOT APPLICABLE as a separate store | One shared commerce engine; `/store` is a partner-perks page shared by both brands (SYSTEM_INVENTORY §8)                                                                |
 | Yalla Start Store     | NOT APPLICABLE as a separate store | A checkout front-end on the same engine                                                                                                                                 |
 | Shared infrastructure | NOT VERIFIED                       | Tracked deployment and an on-server backup with a passed restore drill. Single host, no off-server copy, no monitoring, unverified provider behaviour                   |
-| Entire ecosystem      | 52.86                              | This scorecard. The CRM is a separate repository and was not assessed                                                                                                   |
+| Entire ecosystem      | 53.86                              | This scorecard. The CRM is a separate repository and was not assessed                                                                                                   |
 
 ## 6. Update rule
 
 Change a status only with new evidence, in the same change that updates TASK_BACKLOG. Recompute the totals; do not adjust them by hand. Record each re-assessment below.
 
-| Date       | Commit    | Score | Coverage | Note                                              |
-| ---------- | --------- | ----- | -------- | ------------------------------------------------- |
-| 2026-12-23 | `6c75049` | 43.69 | 90%      | First assessment                                  |
-| 2026-12-23 | `dce96ac` | 45.14 | 90%      | Second assessment. Branch only, nothing deployed  |
-| 2026-12-24 | `cf51d4e` | 52.86 | 93%      | Third assessment. Branch deployed up to `f5e9f30` |
+| Date       | Commit                          | Score | Coverage | Note                                              |
+| ---------- | ------------------------------- | ----- | -------- | ------------------------------------------------- |
+| 2026-12-23 | `6c75049`                       | 43.69 | 90%      | First assessment                                  |
+| 2026-12-23 | `dce96ac`                       | 45.14 | 90%      | Second assessment. Branch only, nothing deployed  |
+| 2026-12-24 | `cf51d4e`                       | 52.86 | 93%      | Third assessment. Branch deployed up to `f5e9f30` |
+| 2026-12-24 | performance branch on `7f5ae5c` | 53.86 | 94%      | Performance category only. Not deployed           |
 
 ## 7. First measurement (history)
 

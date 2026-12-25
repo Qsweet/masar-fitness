@@ -12,6 +12,7 @@ import styles from "./account-luxury.module.css";
 import { Card } from "./frame";
 import { ClearLocalHealthForm } from "./local-health-data";
 import type { Portal } from "./member";
+import { MemberForm } from "./member-form";
 import { sanitizeProgramName } from "./online-display";
 import { SupportLink } from "./support-link";
 
@@ -170,7 +171,7 @@ function SurveyCard() {
 function ReminderCard({ time }: { time: string | null }) {
   return (
     <Card title={t.reminder}>
-      <form className="mo-form" action={updateReminder}>
+      <MemberForm className="mo-form" action={updateReminder}>
         <label>
           {t.reminder}
           <input type="time" name="time" defaultValue={time ?? undefined} />
@@ -182,7 +183,7 @@ function ReminderCard({ time }: { time: string | null }) {
             {t.off}
           </button>
         </div>
-      </form>
+      </MemberForm>
     </Card>
   );
 }

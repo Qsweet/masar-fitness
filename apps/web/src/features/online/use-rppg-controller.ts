@@ -17,7 +17,9 @@ import {
   type SetStateAction,
 } from "react";
 import { saveRppgScanAction } from "@/server/online/after-sales-actions";
+import type { SavedRppgScan } from "@/server/online/profile-reader";
 import { openCameraStream } from "./form-scan-vision";
+import { useLatestSave } from "./use-latest-save";
 
 const SAMPLE_INTERVAL_MS = 66;
 const MAX_SAMPLE_GAP_MS = 250;
@@ -110,6 +112,7 @@ interface RppgUi {
   readonly setLive: Dispatch<SetStateAction<RppgLiveSnapshot>>;
   readonly setReport: Dispatch<SetStateAction<RppgFinalReport | null>>;
   readonly setErrorMsg: Dispatch<SetStateAction<string | null>>;
+  readonly save: (scan: SavedRppgScan) => void;
   readonly stopScan: () => void;
 }
 
@@ -118,7 +121,7 @@ function completeRppgScan(rt: RppgRefs, ui: RppgUi) {
   ui.stopScan();
   if (finalReport) {
     ui.setReport(finalReport);
-    void saveRppgScanAction({
+    ui.save({
       bpm: finalReport.bpm,
       hrvMs: finalReport.rmssdMs,
       readinessLabelAr: finalReport.bandLabelAr,
@@ -196,6 +199,7 @@ export function useRppgController(videoRef: RefObject<HTMLVideoElement | null>) 
   const [live, setLive] = useState<RppgLiveSnapshot>(INITIAL_LIVE);
   const [report, setReport] = useState<RppgFinalReport | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const reportSave = useLatestSave(saveRppgScanAction);
   const rtRef = useRef<RppgRefs>({
     stream: null,
     timer: null,
@@ -229,8 +233,10 @@ export function useRppgController(videoRef: RefObject<HTMLVideoElement | null>) 
     setStarting(true);
     setErrorMsg(null);
     setReport(null);
+    reportSave.reset();
     setLive(INITIAL_LIVE);
-    const ui: RppgUi = { setActive, setStarting, setLive, setReport, setErrorMsg, stopScan };
+    const save = reportSave.send;
+    const ui: RppgUi = { setActive, setStarting, setLive, setReport, setErrorMsg, save, stopScan };
     try {
       await runRppgStart(rtRef.current, videoRef, ui);
     } catch (err) {
@@ -239,7 +245,7 @@ export function useRppgController(videoRef: RefObject<HTMLVideoElement | null>) 
     }
   };
 
-  return { active, starting, live, report, errorMsg, startScan, stopScan };
+  return { active, starting, live, report, reportSave, errorMsg, startScan, stopScan };
 }
 
 export type RppgController = ReturnType<typeof useRppgController>;

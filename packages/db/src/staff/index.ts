@@ -58,6 +58,8 @@ export {
 export type { FunnelRow, PeriodDay, PeriodWindow, PlanSales } from "./overview-period";
 export { countOrdersToday, findClubSummary, listClubs } from "./overview";
 export type { ClubSummary, OrderCounts } from "./overview";
+export { HEALTH_READ_ACTIONS, HEALTH_READ_SEPARATOR, recordHealthRead } from "./health-reads";
+export type { HealthRead } from "./health-reads";
 export { AUDIT_ACTOR_KINDS, AUDIT_ENTITY_TYPES, listAuditLogs } from "./read-audit";
 export type {
   AuditActorKind,

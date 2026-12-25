@@ -8,16 +8,19 @@ import type {
   OnlineGender,
 } from "@masar/domain";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { saveBodyScanAction } from "@/server/online/scan-actions";
 import {
   commitCurrentBodyView,
   createBodyScanRuntime,
   disposeBodyScanRuntime,
+  savedBodyScan,
   startBodyScanCamera,
   stopBodyScanRuntime,
   type BodyScanRuntime,
 } from "./body-scan-runner";
 import { loadSavedBodyAssessment } from "./body-scan-voice";
 import type { VideoInputDevice } from "./form-scan-vision";
+import { useLatestSave } from "./use-latest-save";
 
 const INITIAL_FRAMING: FramingCheckResult = {
   ready: false,
@@ -86,7 +89,10 @@ function useBodyScanState() {
 
 type BodyScanState = ReturnType<typeof useBodyScanState>;
 
-function createBodyScanCallbacks(s: BodyScanState) {
+function createBodyScanCallbacks(
+  s: BodyScanState,
+  save: (scan: ReturnType<typeof savedBodyScan>) => void,
+) {
   return {
     onFraming: (next: FramingCheckResult, cd: number | null) => {
       s.setFraming(next);
@@ -100,6 +106,7 @@ function createBodyScanCallbacks(s: BodyScanState) {
       s.setCameraActive(false);
       s.setReport(rep);
       s.setCountdown(null);
+      save(savedBodyScan(rep));
     },
   };
 }
@@ -160,6 +167,7 @@ export function useBodyScanController(params: BodyScanParams) {
   const rtRef = useRef<BodyScanRuntime | null>(null);
   const voiceOnRef = useRef(true);
   const { voiceOn } = s;
+  const reportSave = useLatestSave(saveBodyScanAction);
 
   useEffect(() => {
     voiceOnRef.current = voiceOn;
@@ -175,7 +183,7 @@ export function useBodyScanController(params: BodyScanParams) {
     rtRef.current ??= createBodyScanRuntime();
     return rtRef.current;
   };
-  const cb = createBodyScanCallbacks(s);
+  const cb = createBodyScanCallbacks(s, reportSave.send);
   const isVoiceOn = () => voiceOnRef.current;
   return {
     cameraActive: s.cameraActive,
@@ -193,8 +201,11 @@ export function useBodyScanController(params: BodyScanParams) {
     errorMsg: s.errorMsg,
     report: s.report,
     setReport: s.setReport,
-    start: (overrideDev?: string, overrideFacing?: "user" | "environment") =>
-      startBodyScan({ params, s, getRt, isVoiceOn, cb }, overrideDev, overrideFacing),
+    reportSave,
+    start: (overrideDev?: string, overrideFacing?: "user" | "environment") => {
+      reportSave.reset();
+      return startBodyScan({ params, s, getRt, isVoiceOn, cb }, overrideDev, overrideFacing);
+    },
     stop: () => {
       stopBodyScanRuntime(getRt(), params.videoRef.current);
       s.setLoading(false);

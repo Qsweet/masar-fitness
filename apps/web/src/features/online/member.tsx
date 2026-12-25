@@ -9,8 +9,10 @@ import { BentoTodayDashboard } from "./bento-today-dashboard";
 import { countCompletedSessions } from "./dashboard-progress";
 import { Card } from "./frame";
 import { HealthGateCard } from "./health-gate-card";
+import { MemberForm } from "./member-form";
 import type { MemberNutrition } from "./member-nutrition";
 import { PerkSpotlightModal } from "./perk-spotlight-modal";
+import { FinishWorkoutForm, UnsavedSetsProvider } from "./unsaved-sets";
 import { WorkoutPlayer } from "./workout-player";
 
 export type Portal = Awaited<ReturnType<typeof readPortal>>;
@@ -81,11 +83,11 @@ function WorkoutPreviewStart({
           ))}
         </ol>
         <div className="mo-actions">
-          <form action={activityAction}>
+          <MemberForm action={activityAction}>
             <input type="hidden" name="key" value={active.key} />
             <input type="hidden" name="mode" value="start" />
             <button className="mo-primary">ابدأ تمرين اليوم الآن</button>
-          </form>
+          </MemberForm>
           {isFirstSession && (
             <Link className="mo-secondary" href="/online/scan">
               تقييم القوام بالكاميرا أولاً (اختياري · دقيقتان)
@@ -150,7 +152,7 @@ export function Workout({
     return <WorkoutPreviewStart active={active} isFirstSession={isFirstSession} />;
   }
   return (
-    <div className="mo-stack">
+    <UnsavedSetsProvider>
       <WorkoutPlayer
         title={active.title}
         activityKey={active.key}
@@ -165,12 +167,8 @@ export function Workout({
         }
       />
       <Card>
-        <form action={activityAction} className="mo-actions">
-          <input type="hidden" name="key" value={active.key} />
-          <input type="hidden" name="mode" value="finish" />
-          <button className="mo-primary">{t.finish}</button>
-        </form>
+        <FinishWorkoutForm action={activityAction} activityKey={active.key} label={t.finish} />
       </Card>
-    </div>
+    </UnsavedSetsProvider>
   );
 }

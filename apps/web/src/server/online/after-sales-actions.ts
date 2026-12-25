@@ -55,7 +55,7 @@ export async function submitNpsFeedbackAction(formData: FormData): Promise<void>
     score: readFormStr(formData, "score"),
     noteAr: rawNote.length > 0 ? rawNote : undefined,
   });
-  if (!parsed.success) redirect("/online/account?notice=failed");
+  if (!parsed.success) redirect("/online/account?notice=unavailable");
   const ok = await patchAccountMeta((existing) => ({
     ...existing,
     npsFeedback: {
@@ -65,5 +65,5 @@ export async function submitNpsFeedbackAction(formData: FormData): Promise<void>
     },
   }));
   revalidatePath("/online/account");
-  redirect(ok ? "/online/account?notice=saved" : "/online/account?notice=failed");
+  redirect(ok ? "/online/account?notice=saved" : "/online/account?notice=unavailable");
 }

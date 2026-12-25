@@ -2,157 +2,12 @@
 
 import { resolveConciergeAnswer, type ConciergeRequest, type ConciergeScope } from "@masar/domain";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
-import { cx } from "@/lib/cx";
+import { useState } from "react";
 import type { SupportCaseItem } from "@/server/online/engagement";
-import { syncShoppingCheckedAction } from "@/server/online/after-sales-actions";
 import { submitCoachQuestionAction } from "@/server/online/engagement-actions";
+import { MemberForm } from "./member-form";
+import { ShoppingChecklist, type ShoppingItem } from "./shopping-checklist";
 import styles from "./shopping-and-coach.module.css";
-
-const SHOPPING_STORAGE_KEY = "yalla_shopping_checked_v1";
-
-interface ShoppingItem {
-  readonly item: string;
-  readonly count: number;
-}
-
-const EMPTY_RAW = "[]";
-const listeners = new Set<() => void>();
-
-function subscribeShopping(cb: () => void) {
-  listeners.add(cb);
-  return () => {
-    listeners.delete(cb);
-  };
-}
-
-function getShoppingSnapshot(): string {
-  try {
-    return window.localStorage.getItem(SHOPPING_STORAGE_KEY) ?? EMPTY_RAW;
-  } catch {
-    return EMPTY_RAW;
-  }
-}
-
-function parseShoppingRaw(raw: string): ReadonlySet<string> {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? new Set(parsed.filter((v): v is string => typeof v === "string"))
-      : new Set();
-  } catch {
-    return new Set();
-  }
-}
-
-function persistShopping(next: ReadonlySet<string>) {
-  try {
-    window.localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify([...next]));
-  } catch {
-    // تجاهل أخطاء مساحة التخزين في وضع التصفح الخاص
-  }
-  for (const cb of listeners) cb();
-}
-
-function ShoppingHead({
-  items,
-  doneCount,
-  onClear,
-}: {
-  readonly items: readonly ShoppingItem[];
-  readonly doneCount: number;
-  readonly onClear: () => void;
-}) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: "0.75rem",
-      }}
-    >
-      <h2 className={styles.title}>
-        قائمة التسوق الذكية{" "}
-        {items.length > 0 ? `(${String(doneCount)}/${String(items.length)})` : ""}
-      </h2>
-      {doneCount > 0 && (
-        <button type="button" className="mo-link" onClick={onClear}>
-          مسح المحدد
-        </button>
-      )}
-    </div>
-  );
-}
-
-function ShoppingItems({
-  items,
-  checked,
-  onToggle,
-}: {
-  readonly items: readonly ShoppingItem[];
-  readonly checked: ReadonlySet<string>;
-  readonly onToggle: (item: string) => void;
-}) {
-  return (
-    <ul className={styles.list}>
-      {items.map((entry) => {
-        const done = checked.has(entry.item);
-        return (
-          <li key={entry.item}>
-            <button
-              type="button"
-              aria-pressed={done}
-              className={cx(styles.itemBtn, done && styles.itemDone)}
-              onClick={() => {
-                onToggle(entry.item);
-              }}
-            >
-              <span>{entry.item}</span>
-              <span>×{entry.count}</span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function ShoppingChecklist({
-  items,
-  initialChecked = [],
-}: {
-  readonly items: readonly ShoppingItem[];
-  readonly initialChecked?: readonly string[];
-}) {
-  const raw = useSyncExternalStore(subscribeShopping, getShoppingSnapshot, () => EMPTY_RAW);
-  const localChecked = parseShoppingRaw(raw);
-  const checked = localChecked.size > 0 ? localChecked : new Set(initialChecked);
-  const doneCount = items.filter((entry) => checked.has(entry.item)).length;
-
-  function toggle(item: string) {
-    const next = new Set(checked);
-    if (next.has(item)) next.delete(item);
-    else next.add(item);
-    persistShopping(next);
-    void syncShoppingCheckedAction([...next]);
-  }
-
-  function clearChecked() {
-    persistShopping(new Set());
-  }
-
-  return (
-    <section className={styles.card} aria-label="قائمة التسوق الأسبوعية">
-      <ShoppingHead items={items} doneCount={doneCount} onClear={clearChecked} />
-      {items.length === 0 ? (
-        <p className="mo-meta">أكمل الاستبيان لتتولّد قائمة التسوق تلقائيًا من وجباتك المعتمدة.</p>
-      ) : (
-        <ShoppingItems items={items} checked={checked} onToggle={toggle} />
-      )}
-    </section>
-  );
-}
 
 const QUICK_PROMPTS = [
   "أشعر بألم أثناء التمرين وأحتاج بديلاً آمناً: ",
@@ -258,7 +113,7 @@ function CoachQuestionCard({
         ))}
       </div>
       <InstantConciergeReply question={question} profile={concierge} withheldText={withheldText} />
-      <form action={submitCoachQuestionAction} className="mo-stack">
+      <MemberForm action={submitCoachQuestionAction} className="mo-stack">
         <textarea
           name="question"
           required
@@ -274,7 +129,7 @@ function CoachQuestionCard({
         <button type="submit" className="mo-primary">
           إرسال للمدرب للمراجعة
         </button>
-      </form>
+      </MemberForm>
       <CoachCases cases={cases} />
     </section>
   );

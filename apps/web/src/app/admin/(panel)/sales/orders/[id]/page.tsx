@@ -3,11 +3,11 @@ import { hasPermission, type StaffRole } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { OrderDiscounts, OrderItems } from "@/components/admin/sales/order-lines";
+import { OrderIncidents } from "@/components/admin/sales/order-incidents";
 import { OrderStatusBadge } from "@/components/admin/sales/order-parts";
 import { OrderMessages } from "@/components/admin/sales/order-messages";
 import {
   OrderAttempts,
-  OrderIncidents,
   OrderMembership,
   OrderPayment,
   OrderRefunds,
@@ -92,6 +92,18 @@ function OrderMoney({ detail, dictionary, names }: AsideProps) {
   );
 }
 
+/** ما جرى للدفع: المحاولات، ثم الحوادث، ثم الاسترداد. */
+function OrderRecords({ role, ...props }: AsideProps & { readonly role: StaffRole }) {
+  const { detail, dictionary } = props;
+  return (
+    <>
+      <OrderAttempts detail={detail} dictionary={dictionary} />
+      <OrderIncidents {...props} role={role} />
+      <OrderRefunds detail={detail} sales={dictionary.sales} />
+    </>
+  );
+}
+
 async function staffNames(clubId: string): Promise<Map<string, string>> {
   const members = await listStaff(getDb(), clubId);
   return new Map(members.map((member) => [member.id, member.displayName]));
@@ -153,9 +165,7 @@ export default async function OrderPage(props: PageProps<"/admin/sales/orders/[i
             <OrderMoney detail={detail} dictionary={dictionary} names={names} />
             <OrderDiscounts order={order} sales={sales} />
             <OrderMessages detail={detail} text={sales.messages} />
-            <OrderAttempts detail={detail} dictionary={dictionary} />
-            <OrderIncidents detail={detail} sales={sales} />
-            <OrderRefunds detail={detail} sales={sales} />
+            <OrderRecords detail={detail} dictionary={dictionary} names={names} role={staff.role} />
           </>
         }
       />

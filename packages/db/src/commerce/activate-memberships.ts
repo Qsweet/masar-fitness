@@ -1,6 +1,7 @@
 /**
- * كتابة تفعيل التجديدات العالقة من قبل القرار 143: مدة كاملة من يوم التشغيل. (التجديد الجديد يُفعَّل عند
- * تسوية دفعه في membership-write.ts.) حق العميل لا ينتظرها: القراءة تشتق
+ * كتابة تفعيل التجديدات المجدولة التي حان دورها: مدة كاملة من يوم الكتابة. هي ما عُلِّق قبل القرار 143، وما
+ * حُجز عند تسويته لحادثة عكس أو سابق مجمَّد ثم زال حجزه. (غيرها يُفعَّل عند تسوية دفعه في
+ * membership-write.ts.) حق العميل لا ينتظرها: القراءة تشتق
  * الحالة بـ`membershipStanding` نفسها. الكتابة تثبّت التاريخين (ولا يتغيران بعدها، trigger
  * `memberships_guard`) وتُبقي التقارير متسقة.
  *
@@ -18,6 +19,7 @@ import {
 } from "@masar/domain";
 import type { Db } from "../client";
 import { writeAudit } from "./audit";
+import { lockCustomer } from "./locks";
 import { MEMBERSHIP_RECORD_SELECT, toMembershipRecords } from "./membership-read";
 import { ensureTransaction, type Tx } from "./transaction";
 
@@ -105,6 +107,19 @@ async function activateForCustomer(tx: Tx, customerId: string, now: Date): Promi
     await writeActivation(tx, customer, record, standing, now);
   }
   return due.length;
+}
+
+/**
+ * يفعّل ما حان دوره من اشتراكات عميل واحد داخل معاملة المستدعي (إغلاق حادثة عكس، القرار 158)، فتُكتب المدة
+ * معها ولا تنتظر العامل. القفل هنا ينتظر ولا يتخطى: من سبقنا (العامل أو تسوية) يُنهي عمله ثم نقرأ ما كتب.
+ */
+export async function activateDueMemberships(
+  tx: Tx,
+  customerId: string,
+  now: Date,
+): Promise<number> {
+  await lockCustomer(tx, customerId);
+  return activateForCustomer(tx, customerId, now);
 }
 
 async function nextCustomers(db: Db, after: string | null, limit: number): Promise<string[]> {

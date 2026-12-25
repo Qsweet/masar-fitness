@@ -9,6 +9,7 @@ const PENDING: AdminMembershipView = {
   id: "m",
   orderId: "o",
   status: "scheduled",
+  storedStatus: "scheduled",
   paidMonths: 1,
   bonusMonths: 0,
   carriedDays: 0,
@@ -16,6 +17,9 @@ const PENDING: AdminMembershipView = {
   endsOn: null,
   activationDue: false,
   hold: "queue",
+  release: null,
+  renewal: null,
+  daysMoved: false,
 };
 
 describe("membershipText", () => {

@@ -10,6 +10,7 @@ import type { programGuides } from "@/content/blog/visibility";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import type { ProgramPageView } from "./program-view";
 import styles from "./info-pages.module.css";
 
@@ -122,7 +123,7 @@ export function ProgramBody(props: ProgramBodyProps) {
             src={PHOTOS[look.photo]}
             alt={dictionary.photos[look.photo]}
             fill
-            placeholder="blur"
+            placeholder={softPlaceholder(PHOTOS[look.photo])}
             sizes="(min-width: 64rem) 40vw, 100vw"
           />
         </div>

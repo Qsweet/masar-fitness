@@ -173,39 +173,6 @@ export function OrderAttempts({
   );
 }
 
-/** حوادث الدفع قراءةً فقط (حسمها في مرحلة الدفع من اللوحة). */
-export function OrderIncidents({ detail, sales }: Pick<SectionProps, "detail" | "sales">) {
-  if (detail.incidents.length === 0) {
-    return null;
-  }
-  const text = sales.orders.detail;
-  const columns = text.incidentColumns;
-  const when = (date: Date) => formatDateTime(date, detail.order.timeZone);
-  return (
-    <Card title={text.incidents} flush>
-      <DataTable caption={text.incidents} columns={Object.values(columns)} testId="order-incidents">
-        {detail.incidents.map((incident) => (
-          <tr key={incident.id}>
-            <Cell label={columns.kind} strong>
-              {lookup(sales.statuses.incident, incident.kind, incident.kind)}
-            </Cell>
-            <Cell label={columns.opened} muted nowrap>
-              {when(incident.openedAt)}
-            </Cell>
-            <Cell label={columns.resolved}>
-              {incident.resolvedAt === null ? (
-                <Badge tone="warning">{text.incidentOpen}</Badge>
-              ) : (
-                when(incident.resolvedAt)
-              )}
-            </Cell>
-          </tr>
-        ))}
-      </DataTable>
-    </Card>
-  );
-}
-
 /** صفوف الاسترداد حين توجد فقط: لا كاتب لها من اللوحة بعد، ولا قسم فارغ. */
 export function OrderRefunds({ detail, sales }: Pick<SectionProps, "detail" | "sales">) {
   if (detail.refunds.length === 0) {

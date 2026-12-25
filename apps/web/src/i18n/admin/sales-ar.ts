@@ -1,4 +1,11 @@
 import { errorPageAr } from "./error-ar";
+import {
+  incidentAr,
+  incidentAuditActionsAr,
+  incidentAuditDetailsAr,
+  incidentErrorsAr,
+  incidentNoticesAr,
+} from "./incident-ar";
 import { messagesAr } from "./messages-ar";
 import { salesOrderActionsAr } from "./sales-actions-ar";
 import { salesCustomersAr } from "./sales-customers-ar";
@@ -38,6 +45,7 @@ export const salesAr = {
     order: "تفصيل الطلب",
     cancel: "إلغاء الطلب",
     settle: "دفع يدوي",
+    incident: "إغلاق حادثة دفع",
     customer: "صفحة العميل",
     planNew: "منتج جديد",
     plan: "صفحة المنتج",
@@ -51,7 +59,7 @@ export const salesAr = {
   errorPage: errorPageAr,
   statuses: salesStatusesAr,
   messages: messagesAr,
-  orders: { ...salesOrdersAr, ...salesOrderActionsAr },
+  orders: { ...salesOrdersAr, ...salesOrderActionsAr, incident: incidentAr },
   customers: salesCustomersAr,
   plans: salesPlansAr,
   promotions: salesPromotionsAr,
@@ -100,6 +108,7 @@ export const salesErrorsAr = {
   "customers.too_many_lookups": "عمليات بحث كثيرة. انتظر عشر دقائق ثم حاول.",
   "customers.too_many_reveals": "كشفتَ أرقامًا كثيرة في وقت قصير. انتظر عشر دقائق ثم حاول.",
   "sales.invalid_request": "طلب غير صالح. حدّث الصفحة وحاول من جديد.",
+  ...incidentErrorsAr,
   ...catalogErrorsAr,
   ...showcaseErrorsAr,
 } as const;
@@ -107,6 +116,7 @@ export const salesErrorsAr = {
 export const salesNoticesAr = {
   order_cancelled: "أُلغي الطلب.",
   manual_payment_recorded: "سُجّل الدفع وفُعّل الطلب.",
+  ...incidentNoticesAr,
   ...catalogNoticesAr,
   ...showcaseNoticesAr,
 } as const;
@@ -136,6 +146,7 @@ export const salesAuditActionsAr = {
   manual_payment_recorded: "سُجّل دفع يدوي",
   phone_revealed: "كُشف جوال عميل",
   customer_sign_in_unlocked: "فُكّ قفل دخول عميل",
+  ...incidentAuditActionsAr,
   ...catalogAuditActionsAr,
   ...showcaseAuditActionsAr,
 } as const;
@@ -165,6 +176,7 @@ export const salesAuditDetailsAr = {
   carriedDays: "أيام من السابق",
   closedOn: "أُغلق في",
   renewalId: "التجديد",
+  ...incidentAuditDetailsAr,
   ...catalogAuditDetailsAr,
   ...showcaseAuditDetailsAr,
 } as const;

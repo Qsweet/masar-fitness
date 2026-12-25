@@ -6,6 +6,8 @@ import type { StaffRole } from "./roles";
  * `system.read`: بطاقة حالة النظام (الشراء، الدفع، الفهرسة، الإصدار) للمالك والمدير (القرار 64).
  * صلاحيات المبيعات (ADMIN_A2_SALES §2): `orders.settle` تسجيل دفع يدوي يفعّل اشتراكًا بلا تحقق مزوّد،
  * فهي للمالك والمدير وحدهما؛ و`sales.settings` سياسات مختومة على كل طلب، فهي للمالك وحده.
+ * `health.read` (القرار 159): أسئلة المشتركين للمدرب ومسوح القوام، وفيها إصابات وحمل. للمالك والمدير
+ * وحدهما، ولا تتبع `customers.read`؛ وكل قراءة لها سطر تدقيق.
  * صلاحيات المحتوى (ADMIN_A3_CONTENT §2): القراءة (ومعها المعاينة) والكتابة في المسودة للمحرر أيضًا؛
  * `content.facts` اسم النادي وحقائقه (خطأ فيها يدّعي أو يضلّل)، و`content.publish` ما يغيّر الموقع
  * الحي (النشر والاسترجاع وتجاهل المسودة)، فهما للمالك والمدير. `content.purge` حذف صورة من المكتبة
@@ -35,6 +37,7 @@ export const PERMISSIONS = [
   "customers.read",
   "customers.reveal_phone",
   "customers.unlock_sign_in",
+  "health.read",
   "sales.settings",
   "content.read",
   "content.write",
@@ -102,6 +105,7 @@ const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
     "system.read",
     "account.self",
     ...SALES_MANAGEMENT,
+    "health.read",
     "sales.settings",
     ...CONTENT_MANAGEMENT,
     "content.purge",
@@ -117,6 +121,7 @@ const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
     "system.read",
     "account.self",
     ...SALES_MANAGEMENT,
+    "health.read",
     ...CONTENT_MANAGEMENT,
     "integrations.manage",
     ...BLOG_MANAGEMENT,

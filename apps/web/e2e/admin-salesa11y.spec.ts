@@ -62,10 +62,11 @@ test("صفحات المبيعات بلا مخالفات وصول آلية في �
     "/admin/sales/customers",
     `/admin/sales/customers/${paid.customerId}`,
     "/admin/sales/leads",
-    "/admin/sales/leads?kind=contact",
+    "/admin/sales/leads?tab=contact",
     `/admin/sales/leads?code=${lead.code}`,
     "/admin/sales/leads?code=MSR-DAY-0000",
     "/admin/sales/leads?code=abc",
+    `/admin/audit?lead=${lead.id}`,
     "/admin/audit?entity=order",
   ];
   for (const theme of THEMES) {

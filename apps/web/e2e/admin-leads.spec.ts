@@ -1,8 +1,8 @@
 import type { Db } from "@masar/db";
 import { expect, test } from "@playwright/test";
 import { seedContactLead, seedTrialLead } from "./admin-leads-support";
-import { maskOf, SALES } from "./admin-sales-support";
-import { newClub, newStaff, signIn, TEXT, type Club } from "./admin-support";
+import { localMobile, maskOf, randomE164, SALES } from "./admin-sales-support";
+import { newClub, newStaff, signIn, TEXT, withFreshIp, type Club } from "./admin-support";
 import { testDb } from "./payments-support";
 
 /** «طلبات الزوار» في اللوحة (القرار 162): قائمة مقنَّعة، بحث برمز التذكرة، وكشف صفًّا صفًّا بسطر تدقيق. */
@@ -90,6 +90,16 @@ test("الكشف صفًّا صفًّا: الرقم يظهر لصفه وحده و
   const context = await browser.newContext({ viewport: page.viewportSize() });
   const ownerPage = await context.newPage();
   await signIn(ownerPage, await newStaff(db, club, { withTotp: true }));
+  // رابط الصف يجيب «من رأى رقم هذا الزائر» بلا استعلام يدوي
+  await ownerPage.goto(LEADS);
+  await ownerPage
+    .getByRole("link", { name: text.revealLogFor.replace("{name}", first.name) })
+    .click();
+  await expect(ownerPage).toHaveURL(new RegExp(`/admin/audit\\?lead=${first.id}$`));
+  await expect(ownerPage.getByTestId("audit-range")).toHaveText(/1 إلى 1 من 1/);
+  await expect(ownerPage.getByTestId("audit-table")).toContainText(
+    TEXT.audit.salesActions.lead_phone_revealed,
+  );
   await ownerPage.goto("/admin/audit?entity=club");
   const audit = ownerPage.getByTestId("audit-table");
   await expect(audit).toContainText(TEXT.audit.salesActions.lead_phone_revealed);
@@ -104,4 +114,32 @@ test("دور بلا قراءة العملاء لا يفتح الصفحة ولا 
   const response = await page.goto(LEADS);
   expect(response?.status()).toBe(404);
   expect(await reveals()).toEqual([]);
+});
+
+test("نموذج التجربة العام: الصف يصل القاعدة برمزه وصلاحيته، والطلب الثاني يرجع التذكرة نفسها", async ({
+  page,
+}) => {
+  await withFreshIp(page);
+  const mobile = randomE164();
+  const code = `MSR-DAY-${mobile.slice(-4)}`;
+  const request = async (name: string) => {
+    await page.goto("/trial");
+    const form = page.locator("form");
+    await form.getByLabel("الاسم الكامل").fill(name);
+    await form.getByLabel("رقم الجوال (السعودية)").fill(localMobile(mobile));
+    await form.getByRole("button", { name: /احجز تذكرة التجربة المجانية الآن/ }).click();
+    await expect(page.getByRole("status").getByText(code, { exact: true })).toBeVisible();
+    await expect(page.getByTestId("trial-valid-until")).toHaveText(/^صالحة حتى \d{1,2} .+ \d{4}/);
+  };
+  await request("زائر الاختبار");
+  await expect(page.getByTestId("trial-existing")).toHaveCount(0);
+  const rows = await db.leadRequest.findMany({ where: { mobile } });
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ kind: "trial", name: "زائر الاختبار", trialCode: code });
+  const created = rows[0]?.createdAt.getTime() ?? 0;
+  expect((rows[0]?.trialExpiresAt?.getTime() ?? 0) - created).toBe(7 * 86_400_000);
+
+  await request("اسم آخر");
+  await expect(page.getByTestId("trial-existing")).toContainText("مرة واحدة لكل رقم جوال");
+  expect(await db.leadRequest.count({ where: { mobile } })).toBe(1);
 });

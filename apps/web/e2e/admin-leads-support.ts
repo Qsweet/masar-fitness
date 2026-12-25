@@ -1,4 +1,4 @@
-import { storeContactLead, storeTrialLead, type Db } from "@masar/db";
+import { claimTrialPass, storeContactLead, type Db } from "@masar/db";
 import { parseSaudiMobile, trialPassCode } from "@masar/domain";
 import { randomE164 } from "./admin-sales-support";
 import type { Club } from "./admin-support";
@@ -22,7 +22,7 @@ export async function seedTrialLead(
   }
   const mobile = parsed.value;
   const code = trialPassCode(mobile);
-  const { id } = await storeTrialLead(db, {
+  const { id } = await claimTrialPass(db, {
     clubId: club.id,
     name,
     mobile,

@@ -35,6 +35,7 @@ model Club {
   memberships          Membership[]
   refunds              Refund[]
   assessmentRequests   AssessmentRequest[]
+  leadRequests         LeadRequest[]
   walletAccounts       WalletAccount[]
   walletTopups         WalletTopup[]
   customerOtpChallenges CustomerOtpChallenge[]
@@ -554,6 +555,42 @@ model AssessmentRequest {
   @@index([clubId, createdAt])
   @@index([customerPhoneE164])
   @@map("assessment_requests")
+}
+
+/// نوع طلب الزائر (القرار 162): تذكرة التجربة المجانية أو استفسار «تواصل معنا».
+enum LeadKind {
+  trial
+  contact
+
+  @@map("lead_kind")
+}
+
+/// ما كتبه الزائر في نموذجي التجربة المجانية والاستفسار، يُحفظ قبل فتح واتساب (القرار 162).
+/// جدول واحد: الحقول المشتركة (الاسم والجوال والنادي والوقت) والقائمة والاحتفاظ واحدة، والقيد
+/// `lead_requests_kind_shape` يضمن أن كل نوع يحمل حقوله وحدها. بيانات شخصية: لا تدخل سجلًّا ولا قياسًا.
+model LeadRequest {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  clubId    String   @map("club_id") @db.Uuid
+  kind      LeadKind
+  name      String
+  /// E.164 حين يكون جوالًا سعوديًا صحيحًا (دائمًا في التجربة)، وإلا أرقام ما كتبه الزائر.
+  mobile    String?
+  locale    String   @db.Char(2)
+  /// التجربة: مفتاح الهدف والوقت المفضّل (قائمتان مغلقتان) والرمز الصادر من الخادم.
+  trialGoal String?  @map("trial_goal")
+  trialSlot String?  @map("trial_slot")
+  trialCode String?  @map("trial_code")
+  /// الاستفسار: مفتاح الاهتمام (قائمة مغلقة) والرسالة الاختيارية.
+  interest  String?
+  message   String?
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([clubId, createdAt(sort: Desc)], map: "lead_requests_club_created_idx")
+  @@index([clubId, trialCode], map: "lead_requests_club_trial_code_idx")
+  @@index([clubId, mobile], map: "lead_requests_club_mobile_idx")
+  @@map("lead_requests")
 }
 
 /// سجل تدقيق للإلحاق فقط. data بلا جوال ولا اسم.

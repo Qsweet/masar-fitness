@@ -10,7 +10,7 @@ import { cx } from "@/lib/cx";
 import { AdminIcon } from "../admin-icon";
 import { CommandTrigger } from "./command-trigger";
 import { AdminNav } from "./nav";
-import { NAV_FOLDS_COOKIE } from "./nav-folds";
+import { knownFolds, NAV_FOLDS_COOKIE } from "./nav-folds";
 import type { NavGroup, NavKey } from "./nav-model";
 import shellStyles from "./shell.module.css";
 import styles from "./sidebar.module.css";
@@ -74,7 +74,10 @@ interface SidebarProps {
 /** الشريط الجانبي على الشاشة الواسعة: النادي، ثم الأقسام بعدّاداتها، ثم المساعدة والطي. */
 export async function Sidebar({ head, groups, counts, collapsed, dictionary }: SidebarProps) {
   const { nav, shell } = dictionary;
-  const folds = (await cookies()).get(NAV_FOLDS_COOKIE)?.value ?? "";
+  const folds = knownFolds(
+    (await cookies()).get(NAV_FOLDS_COOKIE)?.value,
+    groups.map((group) => group.id),
+  );
   return (
     <aside className={styles.sidebar} data-surface="dark">
       {head}

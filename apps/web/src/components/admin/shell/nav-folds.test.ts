@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   foldsCookie,
+  knownFolds,
   NAV_FOLDS_COOKIE,
   parseFolds,
   readFoldsCookie,
@@ -19,6 +20,16 @@ describe("المجموعات المطوية في تنقل اللوحة", () => {
     expect(parseFolds(undefined).size).toBe(0);
     expect(parseFolds("").size).toBe(0);
     expect([...parseFolds("blog.<script>.Sales.content")]).toEqual(["blog", "content"]);
+  });
+
+  it("الخادم يمرر المعرّفات المعروفة وحدها، وبحدّ للطول والعدد", () => {
+    const known = ["general", "sales", "blog"];
+    expect(knownFolds("blog.zzz.sales.<x>", known)).toBe("blog.sales");
+    expect(knownFolds(undefined, known)).toBe("");
+    const long = `${"a".repeat(500)}.blog`;
+    expect(knownFolds(long, known)).toBe("");
+    const many = Array.from({ length: 40 }, (_, index) => "abcdefghijklmnopqrstuvwxyz"[index % 26]);
+    expect(parseFolds(many.join(".")).size).toBeLessThanOrEqual(16);
   });
 
   it("التبديل يطوي ثم يبسط ولا يغيّر الأصل", () => {

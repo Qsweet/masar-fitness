@@ -134,20 +134,22 @@ test("الزائر لا يرى شيئًا قبل النشر، والمعاينة
   await visitor.close();
 });
 
-test("الشريحة كلها رابط من اللوحي فأعلى: نقرة فأرة حقيقية على الصورة تنتقل، باللغتين", async ({
+/** الرئيسية باللغتين: اللغة، والمسار، واسم منطقة الشريط. */
+const SITES = [
+  ["ar", "/", ar.slider.label],
+  ["en", "/en", en.slider.label],
+] as const;
+
+test("الشريحة كلها رابط من اللوحي فأعلى: تحويم ثم نقرة فأرة على الصورة تنتقل، باللغتين", async ({
   browser,
 }) => {
   for (const width of [768, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const tab = await context.newPage();
-    for (const [home, label] of [
-      ["/", ar.slider.label],
-      ["/en", en.slider.label],
-    ] as const) {
+    for (const [, home, label] of SITES) {
       await tab.goto(home);
       const slide = region(tab, label).locator('[data-slide="0"]');
       await slide.scrollIntoViewIfNeeded();
-      // تحويم ثم نقر كما يفعل الزائر: التحويم كان يُسقط غطاء الرابط تحت المؤشر
       const point = await slide.locator("img").evaluate((image) => {
         const box = image.getBoundingClientRect();
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -209,11 +211,16 @@ function fitsInside(slide: Element): boolean {
   return inside && counter !== undefined && first !== undefined && counter.bottom <= first.top;
 }
 
-/** هل كل شرائح المسار بارتفاعه (شريحة بلا نص تتمدد مع أطول شريحة، فلا شريط فارغ تحتها)؟ */
+/** هل كل شرائح المسار بارتفاعه وعرضه (شريحة بلا نص تتمدد مع الأطول ولا تعرض عن المسار)؟ */
 function slidesFillTrack(slide: Element): boolean {
-  const track = slide.parentElement?.getBoundingClientRect().height ?? 0;
-  const slides = [...(slide.parentElement?.children ?? [])];
-  return slides.every((item) => Math.abs(item.getBoundingClientRect().height - track) <= 1);
+  const track = slide.parentElement?.getBoundingClientRect();
+  const boxes = [...(slide.parentElement?.children ?? [])].map((item) =>
+    item.getBoundingClientRect(),
+  );
+  const same = (a: number, b: number) => Math.abs(a - b) <= 1;
+  return boxes.every(
+    (box) => same(box.height, track?.height ?? 0) && same(box.width, track?.width ?? 0),
+  );
 }
 
 /** الشريحة الأولى بالمظهر النهاري: لوحة النص سطح داكن في المظهرين، وما حولها يتبع المظهر. */
@@ -237,11 +244,8 @@ test("لقطات العدّة في الرئيسية: 390 و768 و1440 باللغ
       reducedMotion: "reduce",
     });
     const tab = await context.newPage();
-    for (const [locale, label] of [
-      ["ar", ar.slider.label],
-      ["en", en.slider.label],
-    ] as const) {
-      await tab.goto(locale === "ar" ? "/" : "/en");
+    for (const [locale, home, label] of SITES) {
+      await tab.goto(home);
       const carousel = region(tab, label);
       await carousel.scrollIntoViewIfNeeded();
       for (let index = 0; index < TOTAL; index += 1) {
@@ -276,11 +280,8 @@ test("نص بحدود الحقول القصوى يمدّ الشريحة ولا �
       reducedMotion: "reduce",
     });
     const tab = await context.newPage();
-    for (const [locale, label] of [
-      ["ar", ar.slider.label],
-      ["en", en.slider.label],
-    ] as const) {
-      await tab.goto(locale === "ar" ? "/" : "/en");
+    for (const [locale, home, label] of SITES) {
+      await tab.goto(home);
       const carousel = region(tab, label);
       await carousel.getByRole("button", { name: new RegExp(` ${String(last)}$`) }).click();
       const slide = carousel.locator(`[data-slide="${String(TOTAL)}"]`);

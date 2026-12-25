@@ -134,21 +134,28 @@ test("الزائر لا يرى شيئًا قبل النشر، والمعاينة
   await visitor.close();
 });
 
-test("الشريحة كلها رابط من اللوحي فأعلى: النقر على الصورة نفسها يصيب رابطها", async ({
+test("الشريحة كلها رابط من اللوحي فأعلى: نقرة فأرة حقيقية على الصورة تنتقل، باللغتين", async ({
   browser,
 }) => {
   for (const width of [768, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const tab = await context.newPage();
-    await tab.goto("/");
-    const slide = region(tab, ar.slider.label).locator('[data-slide="0"]');
-    await slide.scrollIntoViewIfNeeded();
-    const href = await slide.locator("img").evaluate((image) => {
-      const box = image.getBoundingClientRect();
-      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-      return hit?.closest("a")?.getAttribute("href") ?? null;
-    });
-    expect(href).toBe("/#services");
+    for (const [home, label] of [
+      ["/", ar.slider.label],
+      ["/en", en.slider.label],
+    ] as const) {
+      await tab.goto(home);
+      const slide = region(tab, label).locator('[data-slide="0"]');
+      await slide.scrollIntoViewIfNeeded();
+      // تحويم ثم نقر كما يفعل الزائر: التحويم كان يُسقط غطاء الرابط تحت المؤشر
+      const point = await slide.locator("img").evaluate((image) => {
+        const box = image.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      });
+      await tab.mouse.move(point.x, point.y);
+      await tab.mouse.click(point.x, point.y);
+      await expect(tab).toHaveURL(/#services$/);
+    }
     await context.close();
   }
 });
@@ -180,19 +187,33 @@ const LONGEST: SlideInput = {
   wholeSlide: true,
 };
 
-/** هل كل عناصر نص الشريحة داخل حدودها، والعدّاد فوق أول سطر لا عليه؟ */
+/**
+ * هل كل عناصر نص الشريحة داخل حدودها، وزواياها الأربع فوق لوحة النص لا فوق الصورة (لا سطر يعبر
+ * الحافة المائلة)، والعدّاد فوق أول سطر لا عليه؟
+ */
 function fitsInside(slide: Element): boolean {
   const frame = slide.getBoundingClientRect();
+  const panel = slide.querySelector('div[aria-hidden="true"]');
   const parts = [...slide.querySelectorAll("p, h3, a")].map((part) => part.getBoundingClientRect());
+  const onPanel = (x: number, y: number) =>
+    panel !== null && document.elementsFromPoint(x, y).includes(panel);
   const inside = parts.every(
     (box) =>
       box.top >= frame.top &&
       box.bottom <= frame.bottom &&
-      box.left >= frame.left &&
-      box.right <= frame.right,
+      [box.left + 1, box.right - 1].every(
+        (x) => onPanel(x, box.top + 1) && onPanel(x, box.bottom - 1),
+      ),
   );
   const [counter, first] = parts;
   return inside && counter !== undefined && first !== undefined && counter.bottom <= first.top;
+}
+
+/** هل كل شرائح المسار بارتفاعه (شريحة بلا نص تتمدد مع أطول شريحة، فلا شريط فارغ تحتها)؟ */
+function slidesFillTrack(slide: Element): boolean {
+  const track = slide.parentElement?.getBoundingClientRect().height ?? 0;
+  const slides = [...(slide.parentElement?.children ?? [])];
+  return slides.every((item) => Math.abs(item.getBoundingClientRect().height - track) <= 1);
 }
 
 /** الشريحة الأولى بالمظهر النهاري: لوحة النص سطح داكن في المظهرين، وما حولها يتبع المظهر. */
@@ -239,16 +260,17 @@ test("لقطات العدّة في الرئيسية: 390 و768 و1440 باللغ
   }
 });
 
-test("نص بحدود الحقول القصوى يمدّ الشريحة ولا يُقص: 768 و1024 و1440 باللغتين", async ({
+test("نص بحدود الحقول القصوى يمدّ الشريحة ولا يُقص ولا يعبر الحافة: 768 إلى 1920 باللغتين", async ({
   page,
   browser,
 }) => {
   test.slow();
   await manager(page);
   await createSlide(page, LONGEST);
+  await createSlide(page, { photo: LONGEST.photo });
   await publishAll(page);
   const last = TOTAL + 1;
-  for (const width of [768, 1024, 1440]) {
+  for (const width of [768, 1024, 1440, 1920]) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
       reducedMotion: "reduce",
@@ -268,6 +290,7 @@ test("نص بحدود الحقول القصوى يمدّ الشريحة ولا �
         path: `${SLIDER_SHOTS_DIR}/longest-${locale}-${String(width)}.png`,
       });
       expect(await slide.evaluate(fitsInside)).toBe(true);
+      expect(await slide.evaluate(slidesFillTrack)).toBe(true);
     }
     await context.close();
   }

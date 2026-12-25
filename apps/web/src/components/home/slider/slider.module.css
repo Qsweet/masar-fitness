@@ -65,8 +65,10 @@
   isolation: isolate;
 }
 
+/* شريحة أطول (نص طويل) تمدّ المسار: كل الشرائح تملأ ارتفاعه، فلا شريط فارغ تحت صورة أقصر */
 @media (width >= 48rem) {
   .slide {
+    align-self: stretch;
     aspect-ratio: 16 / 9;
   }
 }
@@ -268,6 +270,12 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+}
+
+/* رفعة الزر عند التحويم (transform) تجعله مرجع الغطاء فينهار تحت المؤشر: لا تحويل لرابط الشريحة */
+.slide .stretched:hover,
+.slide .stretched:active {
+  transform: none;
 }
 
 .stretched:focus-visible {

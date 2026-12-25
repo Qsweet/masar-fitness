@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { AdminIcon } from "../admin-icon";
+import { CURRENT_LINK_SELECTOR } from "./attributes";
 import { isCurrentSection, type NavGroup, type NavKey } from "./nav-model";
 import styles from "./sidebar.module.css";
 
@@ -19,8 +20,13 @@ interface AdminNavProps {
 export function AdminNav({ label, groups, counts = {} }: AdminNavProps) {
   const pathname = usePathname();
   const id = useId();
+  const nav = useRef<HTMLElement>(null);
+  // القسم الحالي تحت حد التمرير (شاشة قصيرة، أو فتح الصفحة برابطها): يُمرَّر إليه الشريط وحده
+  useEffect(() => {
+    nav.current?.querySelector(CURRENT_LINK_SELECTOR)?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
   return (
-    <nav aria-label={label} className={styles.nav}>
+    <nav ref={nav} aria-label={label} className={styles.nav}>
       {groups.map((group) => (
         <div key={group.id} className={styles.group}>
           <p className={styles.groupLabel} id={`${id}-${group.id}`}>

@@ -8,13 +8,12 @@ import {
   orderRows,
   orderUrl,
   SALES,
-  SALES_DESK_NAV,
   seedLapsedOrder,
   seedPaidOrder,
   seedPendingOrder,
   seedPlan,
-  SHOP_NAV,
 } from "./admin-sales-support";
+import { ONLINE_NAV, ONLINE_NAV_FULL, SALES_NAV } from "./admin-nav";
 import { formAlert, navLinks, newClub, newStaff, signIn, TEXT, type Club } from "./admin-support";
 import { testDb } from "./payments-support";
 
@@ -48,7 +47,8 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
   await signIn(page, manager);
   expect(await navLinks(page)).toEqual([
     TEXT.nav.overview,
-    ...SHOP_NAV,
+    ...SALES_NAV,
+    ...ONLINE_NAV_FULL,
     TEXT.nav.contentTexts,
     TEXT.nav.contentSlider,
     TEXT.nav.contentSettings,
@@ -70,11 +70,8 @@ test("المالك والمدير يريان المبيعات ويسجّلان �
   const salesPage = await context.newPage();
   const sales = await newStaff(db, club, { role: "sales", withTotp: true });
   await signIn(salesPage, sales);
-  expect(await navLinks(salesPage)).toEqual([
-    TEXT.nav.overview,
-    ...SALES_DESK_NAV,
-    TEXT.nav.account,
-  ]);
+  const salesNav = [TEXT.nav.overview, ...SALES_NAV, ...ONLINE_NAV, TEXT.nav.account];
+  expect(await navLinks(salesPage)).toEqual(salesNav);
   await salesPage.goto(orderUrl(order));
   await expect(salesPage.getByRole("link", { name: detail.cancel })).toBeVisible();
   await expect(salesPage.getByRole("link", { name: detail.settle })).toHaveCount(0);
@@ -92,7 +89,8 @@ test("المحرر لا يرى شيئًا من المبيعات: لا تنقل،
   await signIn(page, editor);
   const nav = TEXT.nav;
   const content = [nav.contentTexts, nav.contentSlider, nav.contentSettings, nav.contentMedia];
-  expect(await navLinks(page)).toEqual([...content, nav.contentPublishing, nav.blog, nav.account]);
+  const expected = [...content, nav.contentPublishing, nav.blog, nav.account];
+  expect(await navLinks(page)).toEqual(expected);
   for (const path of [
     "/admin/sales",
     ORDERS,

@@ -91,6 +91,15 @@ describe("كل صفحة تحت /admin تبدأ بالحارس", () => {
   });
 });
 
+describe("لا حد تحميل فوق صفحة محروسة", () => {
+  it("لا loading.tsx تحت /admin: به يُرسَل 200 قبل أن يبلغ الحارس notFound (القرار 66)", () => {
+    const loading = filesUnder(ADMIN_APP)
+      .filter((path) => path.endsWith("/loading.tsx"))
+      .map((path) => relative(SRC, path));
+    expect(loading).toEqual([]);
+  });
+});
+
 describe("عنوان صفحة الإعداد ثابت", () => {
   it("generateMetadata في content/settings/[id] لا تقرأ معرّفًا من الرابط قبل الحارس", () => {
     const source = parse(join(SRC, "app/admin/(panel)/content/settings/[id]/page.tsx"));
@@ -275,9 +284,10 @@ describe("البيانات الصحية بصلاحيتها", () => {
   });
 
   it("لا ملف في اللوحة يفك نصًا صحيًا غير ملف القراءة المدقَّقة وإجراء رد المدرب", () => {
-    // `actions/online.ts` يفك الملف ليعيد كتابته مع المراجعة، ولا يعرض منه شيئًا
+    // `actions/online-support.ts` (توجيه المدرب، نُقل إليه من `actions/online.ts`) يفك الملف ليعيد كتابته
+    // مع المراجعة، ولا يعرض منه شيئًا
     expect(containing(HEALTH_READERS)).toEqual([
-      "server/admin/actions/online.ts",
+      "server/admin/actions/online-support.ts",
       "server/admin/online/health.ts",
     ]);
   });

@@ -2,9 +2,14 @@ import { blogAuditActionsAr } from "./blog-review-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
 import { healthAuditActionsAr, healthAuditDetailsAr } from "./health-ar";
 import { integrationsAuditAr } from "./integrations-ar";
-import { partnerAuditActionsAr, partnerAuditDetailsAr, partnerAuditReasonsAr } from "./partners-ar";
+import {
+  partnerAuditActionsAr,
+  partnerAuditDetailsAr,
+  partnerAuditReasonsAr,
+} from "./partners-audit-ar";
 import { onlineAuditActionsAr, onlineAuditDetailsAr } from "./online-targets-ar";
 import { sliderAuditActionsAr, sliderAuditDetailsAr } from "./media-ar";
+import { onlineAuditAr } from "./online-ar";
 import {
   membershipReasonsAr,
   salesAr,
@@ -59,8 +64,7 @@ export const auditAr = {
     partner: "شريك متجر",
     partner_offer: "عرض شريك",
     wallet_account: "محفظة عميل",
-    digital_enrollment: "اشتراك يلا ستارت",
-    digital_support_case: "تذكرة مدرب",
+    ...onlineAuditAr.entities,
   },
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",
@@ -94,6 +98,7 @@ export const auditAr = {
     ...onlineAuditActionsAr,
     ...walletAuditActionsAr,
     ...healthAuditActionsAr,
+    ...onlineAuditAr.actions,
   },
   details: {
     ip: "العنوان",

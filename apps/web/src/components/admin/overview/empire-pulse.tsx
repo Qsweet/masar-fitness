@@ -1,82 +1,87 @@
 import type { StaffRole } from "@masar/domain";
 import Link from "next/link";
 import { ADMIN_ROUTES } from "@/config/admin";
-import { formatNumber } from "@/i18n/format";
-import { loadEmpirePulse } from "@/server/admin/overview/empire-pulse";
+import type { AdminDictionary } from "@/i18n/admin";
+import { fill } from "@/i18n/fill";
+import { formatNumber, moneyParts } from "@/i18n/format";
+import { EXPIRY_WINDOW_DAYS, loadEmpirePulse } from "@/server/admin/overview/empire-pulse";
+import { MoneyStat, Stat, StatGrid } from "../ui/stats";
 import { buildQueue, type QueueItem } from "./decision-queue";
 import styles from "./empire-pulse.module.css";
 
-const HALALA_PER_SAR = 100;
+type Text = AdminDictionary["overview"]["pulse"];
 
-function toSar(minor: number): string {
-  return `${formatNumber(Math.round(minor / HALALA_PER_SAR))} ر.س`;
-}
-
-function ActionQueueStrip({ items }: { readonly items: readonly QueueItem[] }) {
-  if (items.length === 0) return null;
+function Queue({ items, label }: { readonly items: readonly QueueItem[]; readonly label: string }) {
+  if (items.length === 0) {
+    return null;
+  }
   return (
-    <div className={styles.queueBar} role="region" aria-label="ما يحتاج قرارًا الآن">
-      <span className={styles.queueTitle}>ما يحتاج قرارًا الآن:</span>
-      {items.map((item) => (
-        <Link key={item.label} href={item.href} prefetch={false} className={styles.queueChip}>
-          <span>{item.label}</span>
-          <strong className={styles.chipCount}>{formatNumber(item.count)}</strong>
-        </Link>
-      ))}
-    </div>
+    <nav className={styles.queue} aria-label={label}>
+      <span className={styles.queueTitle}>{label}</span>
+      <ul className={styles.queueList}>
+        {items.map((item) => (
+          <li key={item.href}>
+            <Link href={item.href} prefetch={false} className={styles.chip}>
+              {item.label}
+              <bdi className={styles.chipCount}>{formatNumber(item.count)}</bdi>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
 interface EmpirePulseProps {
   readonly clubId: string;
+  /** دور الموظف: شرائح المتابعة لمن يفتح رابطها وحده. */
   readonly role: StaffRole;
+  readonly text: Text;
 }
 
-/** شريط النبض التنفيذي الموحّد في `/admin`: يجمع المحفظة + الشركاء + يلا ستارت + رادار التجديد. */
-export async function EmpirePulseSection({ clubId, role }: EmpirePulseProps) {
+/**
+ * ما لا تغطيه مؤشرات المبيعات في «نظرة عامة»: أرصدة المحافظ، مبيعات الشركاء، مشتركو يلا ستارت، وما
+ * ينتهي قريبًا. فوقها بنود المتابعة. أرقام لحظية لا تتبع الفترة المختارة.
+ */
+export async function EmpirePulseSection({ clubId, role, text }: EmpirePulseProps) {
   const data = await loadEmpirePulse(clubId);
-  const queue = buildQueue(data, role);
-
+  const count = (value: number) => ({ count: formatNumber(value) });
+  const bonusParts = moneyParts(data.walletBonus, "ar");
+  const bonus = `${bonusParts.amount} ${bonusParts.unit}`;
   return (
-    <section className={styles.wrap} aria-label="نبض المنظومة الموحّد">
-      <ActionQueueStrip items={queue} />
-      <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>
-          نبض المنظومة الموحّد (المحفظة · الشركاء · يلا ستارت · التجديد)
-        </h2>
-        <span className={styles.sectionHint}>قراءة حيّة مباشرة من قاعدة البيانات</span>
-      </div>
-      <div className={styles.pulseGrid}>
-        <Link href={ADMIN_ROUTES.customers} className={styles.pulseCard}>
-          <span className={styles.pulseLabel}>الرصيد العائم بالمحافظ (Wallet Float)</span>
-          <p className={styles.pulseValue}>{toSar(data.walletFloatMinor)}</p>
-          <p className={styles.pulseMeta}>
-            رصيد مكافآت: {toSar(data.walletBonusMinor)} · {formatNumber(data.walletCount)} محفظة
-          </p>
-        </Link>
-        <Link href={ADMIN_ROUTES.partners} className={styles.pulseCard}>
-          <span className={styles.pulseLabel}>مبيعات شبكة الشركاء (Partner GMV)</span>
-          <p className={styles.pulseValue}>{toSar(data.partnerGmvMinor)}</p>
-          <p className={styles.pulseMeta}>
-            {formatNumber(data.partnerRedeemedCount)} استفادة مؤكدة ·{" "}
-            {formatNumber(data.lowCodeOffersCount)} عرض بمخزون منخفض
-          </p>
-        </Link>
-        <Link href={ADMIN_ROUTES.online} className={styles.pulseCard}>
-          <span className={styles.pulseLabel}>مشتركو يلا ستارت النشطون</span>
-          <p className={styles.pulseValue}>{formatNumber(data.yallaStartActiveEnrollments)}</p>
-          <p className={styles.pulseMeta}>
-            تذاكر مدرب مفتوحة: {formatNumber(data.yallaStartOpenCases)}
-          </p>
-        </Link>
-        <Link href={ADMIN_ROUTES.orders} className={styles.pulseCard}>
-          <span className={styles.pulseLabel}>رادار انتهاء الاشتراكات (14 يومًا)</span>
-          <p className={styles.pulseValue}>{formatNumber(data.expiringMemberships14d)}</p>
-          <p className={styles.pulseMeta}>
-            طلبات بانتظار الدفع: {formatNumber(data.awaitingPaymentOrders)}
-          </p>
-        </Link>
-      </div>
+    <section className={styles.wrap} aria-labelledby="pulse-title">
+      <Queue items={buildQueue(data, role, text.queue)} label={text.queueLabel} />
+      <h2 id="pulse-title" className={styles.title}>
+        {text.title}
+      </h2>
+      <StatGrid label={text.title}>
+        <MoneyStat
+          label={text.wallet}
+          value={data.walletFloat}
+          hint={fill(text.walletHint, { ...count(data.walletCount), bonus })}
+          href={ADMIN_ROUTES.customers}
+        />
+        <MoneyStat
+          label={text.partnerSales}
+          value={data.partnerSales}
+          hint={fill(text.partnerSalesHint, count(data.partnerRedeemedCount))}
+          href={ADMIN_ROUTES.partners}
+        />
+        <Stat
+          label={text.online}
+          value={formatNumber(data.yallaStartActiveEnrollments)}
+          hint={fill(text.onlineHint, count(data.yallaStartOpenCases))}
+          href={ADMIN_ROUTES.online}
+        />
+        <Stat
+          label={fill(text.expiring, { days: String(EXPIRY_WINDOW_DAYS) })}
+          value={formatNumber(data.expiringClub + data.expiringOnline)}
+          hint={fill(text.expiringHint, {
+            club: formatNumber(data.expiringClub),
+            online: formatNumber(data.expiringOnline),
+          })}
+        />
+      </StatGrid>
     </section>
   );
 }

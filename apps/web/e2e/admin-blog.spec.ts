@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoAxeViolations } from "./admin-axe";
 import type { Db } from "@masar/db";
 import { importableArticles, importArticles } from "@masar/db/blog-import";
 import { createTestPerson } from "@masar/db/test-support";
@@ -12,8 +12,6 @@ import { testDb } from "./payments-support";
  * موافقة مراجع مسمّى مربوط بحسابه وبلا مرجع موثّق في موضوع صحي؛ والمحرر بلا صفة مراجع لا يوقّع.
  */
 const blog = TEXT.blog;
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-
 let db: Db;
 
 test.beforeAll(() => {
@@ -29,12 +27,7 @@ async function expectAccessible(page: Page, name: string): Promise<void> {
   await page.evaluate(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   });
-  const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-  expect(
-    // العنصر مع القاعدة: اسم القاعدة وحده لا يدل على ما يُصلَح
-    results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })),
-    name,
-  ).toEqual([]);
+  await expectNoAxeViolations(page, name);
 }
 
 async function createDraft(page: Page, slug: string): Promise<string> {

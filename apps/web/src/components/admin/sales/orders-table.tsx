@@ -32,6 +32,7 @@ export function OrdersTable({ rows, sales, now, timezone, caption, page }: Order
       columns={alignColumns(columns, ["total"])}
       testId="orders-table"
       compact
+      wide={full}
       sticky={full}
     >
       {rows.map((row) => (

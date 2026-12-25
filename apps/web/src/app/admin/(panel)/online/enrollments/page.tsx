@@ -1,69 +1,97 @@
+import { getSalesSettings } from "@masar/db";
 import type { Metadata } from "next";
-import { EmptyState, PageHeader } from "@/components/admin/ui/kit";
+import { alignColumns, Cell, DataTable, TableCard } from "@/components/admin/ui/data-table";
+import { Badge, EmptyState, Ltr, PageHeader } from "@/components/admin/ui/kit";
 import { freezeStaffText } from "@/features/online/freeze-format";
-import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
+import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
+import { formatDay } from "@/i18n/admin/format";
+import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
 import { requireStaff } from "@/server/admin/guard";
-import { listAdminDigitalEnrollments } from "@/server/admin/online/queries";
-import styles from "../online-admin.module.css";
+import {
+  listAdminDigitalEnrollments,
+  type AdminEnrollmentRow,
+} from "@/server/admin/online/queries";
+import { getDb } from "@/server/db";
 
-export const metadata: Metadata = { title: "مشتركو يلا ستارت" };
+type Text = AdminDictionary["online"]["enrollments"];
 
-const ISO_DATE_LEN = 10;
+const NUMERIC_COLUMNS = ["sessions", "sets"];
+const EMPTY = "—";
 
-export default async function AdminOnlineEnrollmentsPage() {
+export function generateMetadata(): Metadata {
+  return { title: getAdminDictionary().online.enrollments.title };
+}
+
+interface RowProps {
+  readonly row: AdminEnrollmentRow;
+  readonly text: Text;
+  readonly now: Date;
+  readonly timezone: string;
+}
+
+function EnrollmentRow({ row, text, now, timezone }: RowProps) {
+  const { columns } = text;
+  const sessions = fill(text.sessions, {
+    done: formatNumber(row.completedSessions),
+    total: formatNumber(row.totalSessions),
+  });
+  return (
+    <tr>
+      <Cell label={columns.email} strong>
+        <Ltr>{row.email}</Ltr>
+      </Cell>
+      <Cell label={columns.program}>{row.programNameAr}</Cell>
+      <Cell label={columns.survey}>
+        <Badge tone={row.surveyCompleted ? "success" : "warning"}>
+          {row.surveyCompleted ? text.surveyDone : text.surveyPending}
+        </Badge>
+      </Cell>
+      <Cell label={columns.sessions} align="numeric">
+        {sessions}
+      </Cell>
+      <Cell label={columns.sets} align="numeric">
+        {formatNumber(row.loggedSets)}
+      </Cell>
+      <Cell label={columns.expires} muted nowrap>
+        {row.expiresAt === null ? EMPTY : formatDay(row.expiresAt, timezone)}
+      </Cell>
+      <Cell label={columns.freeze} muted>
+        {freezeStaffText(row.freeze, now)}
+      </Cell>
+    </tr>
+  );
+}
+
+/** مشتركو يلا ستارت: حال الاستبيان والجلسات وتاريخ الانتهاء والتجميد لكل اشتراك. */
+export default async function OnlineEnrollmentsPage() {
   const { staff } = await requireStaff("customers.read");
+  const text = getAdminDictionary().online.enrollments;
   const now = new Date();
-  const rows = await listAdminDigitalEnrollments(staff.clubId);
-
+  const [rows, club] = await Promise.all([
+    listAdminDigitalEnrollments(staff.clubId),
+    getSalesSettings(getDb(), staff.clubId),
+  ]);
   return (
     <>
-      <PageHeader
-        title="مشتركو يلا ستارت"
-        description="متابعة حالة التفعيل، إتمام استبيان التخصيص، التقدم في الجلسات، والجولات المسجّلة."
-      />
-      {rows.length === 0 ? (
-        <EmptyState
-          icon="orders"
-          title="لا يوجد مشتركون بعد"
-          description="سيظهر المشتركون هنا فور تفعيل أول اشتراك."
-        />
-      ) : (
-        <div className={styles.card}>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>البريد الإلكتروني</th>
-                  <th>البرنامج</th>
-                  <th>الاستبيان</th>
-                  <th>الجلسات</th>
-                  <th>الجولات المسجّلة</th>
-                  <th>تاريخ الانتهاء</th>
-                  <th>{freezeText.adminColumn}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.orderId}>
-                    <td dir="ltr">{row.email}</td>
-                    <td>{row.programNameAr}</td>
-                    <td>{row.surveyCompleted ? "مكتمل ✓" : "لم يُكمل"}</td>
-                    <td dir="ltr">
-                      {formatNumber(row.completedSessions)} / {formatNumber(row.totalSessions)}
-                    </td>
-                    <td>{formatNumber(row.loggedSets)}</td>
-                    <td dir="ltr">
-                      {row.expiresAt ? row.expiresAt.toISOString().slice(0, ISO_DATE_LEN) : "—"}
-                    </td>
-                    <td>{freezeStaffText(row.freeze, now)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      <PageHeader title={text.title} description={text.lead} />
+      <TableCard>
+        {rows.length === 0 ? (
+          <EmptyState icon="members" title={text.empty.title} description={text.empty.lead} />
+        ) : (
+          <DataTable caption={text.title} columns={alignColumns(text.columns, NUMERIC_COLUMNS)}>
+            {rows.map((row) => (
+              <EnrollmentRow
+                key={row.orderId}
+                row={row}
+                text={text}
+                now={now}
+                timezone={club.timezone}
+              />
+            ))}
+          </DataTable>
+        )}
+      </TableCard>
     </>
   );
 }

@@ -2,15 +2,11 @@ import "server-only";
 import { recordHealthRead, staffActor, type HealthRead } from "@masar/db";
 import { DomainError, hasPermission } from "@masar/domain";
 import { getDb } from "@/server/db";
-import {
-  readExtendedProfile,
-  type CoachScanReview,
-  type SavedBodyScan,
-  type SavedFormScan,
-} from "@/server/online/portal";
+import { readExtendedProfile } from "@/server/online/portal";
 import { revealText, supportCasePurpose } from "@/server/online/vault";
 import type { StaffContext } from "../session";
 import { maskEmail } from "./mask-email";
+import type { AdminMemberScanRow, AdminSupportCaseRow } from "./rows";
 
 /**
  * قراءة الموظفين للبيانات الصحية (EA-042، القرار 159). هذا الملف وحده يفكها للوحة: كل قراءة تفحص
@@ -20,29 +16,7 @@ type Reader = Pick<StaffContext, "staff">;
 
 const MAX_LIST_ROWS = 100;
 
-export interface AdminSupportCaseRow {
-  readonly id: string;
-  readonly orderId: string;
-  readonly subscriberEmail: string;
-  readonly programNameAr: string;
-  readonly question: string;
-  readonly answer: string | null;
-  readonly status: string;
-  readonly createdAt: Date;
-  readonly resolvedAt: Date | null;
-}
-
-export interface AdminMemberScanRow {
-  readonly orderId: string;
-  readonly subscriberEmail: string;
-  readonly programNameAr: string;
-  readonly gender: "male" | "female" | undefined;
-  readonly femaleStage: "standard" | "pregnant" | "postpartum_nursing" | undefined;
-  readonly bodyScanBaseline: SavedBodyScan | undefined;
-  readonly bodyScanLatest: SavedBodyScan | undefined;
-  readonly lastFormScan: SavedFormScan | undefined;
-  readonly coachScanReview: CoachScanReview | undefined;
-}
+export type { AdminMemberScanRow, AdminSupportCaseRow };
 
 async function readSupportCases(clubId: string): Promise<AdminSupportCaseRow[]> {
   const rows = await getDb().digitalSupportCase.findMany({

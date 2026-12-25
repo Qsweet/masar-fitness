@@ -42,6 +42,8 @@ export type NavKey =
   | "onlinePrograms"
   | "onlineCases"
   | "onlineEnrollments"
+  | "onlineScans"
+  | "onlineContent"
   | "partners"
   | "staff"
   | "audit"
@@ -70,7 +72,7 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
       {
         key: "abandoned",
         href: ADMIN_ROUTES.abandoned,
-        icon: "clock",
+        icon: "cart",
         permission: "orders.read",
       },
       {
@@ -89,13 +91,13 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
       {
         key: "showcase",
         href: ADMIN_ROUTES.showcase,
-        icon: "clock",
+        icon: "calendar",
         permission: "promotions.read",
       },
       {
         key: "partners",
         href: ADMIN_ROUTES.partners,
-        icon: "promotions",
+        icon: "store",
         permission: "promotions.read",
       },
       {
@@ -109,24 +111,36 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
   {
     id: "online",
     sections: [
-      { key: "online", href: ADMIN_ROUTES.online, icon: "overview", permission: "catalog.read" },
+      { key: "online", href: ADMIN_ROUTES.online, icon: "activity", permission: "catalog.read" },
       {
         key: "onlinePrograms",
         href: ADMIN_ROUTES.onlinePrograms,
-        icon: "plans",
+        icon: "dumbbell",
         permission: "catalog.read",
       },
       {
         key: "onlineCases",
         href: ADMIN_ROUTES.onlineCases,
-        icon: "customers",
+        icon: "chat",
+        permission: "health.read",
+      },
+      {
+        key: "onlineScans",
+        href: ADMIN_ROUTES.onlineScans,
+        icon: "eye",
         permission: "health.read",
       },
       {
         key: "onlineEnrollments",
         href: ADMIN_ROUTES.onlineEnrollments,
-        icon: "orders",
+        icon: "members",
         permission: "customers.read",
+      },
+      {
+        key: "onlineContent",
+        href: ADMIN_ROUTES.onlineContent,
+        icon: "globe",
+        permission: "content.publish",
       },
     ],
   },
@@ -215,6 +229,16 @@ export function navGroupsFor(role: StaffRole, dictionary: AdminDictionary): NavG
       .filter((section) => hasPermission(role, section.permission))
       .map(({ key, href, icon }) => ({ key, href, icon, label: dictionary.nav[key] })),
   })).filter((group) => group.items.length > 0);
+}
+
+/**
+ * وجهة الموظف الأولى (جذر اللوحة ورابط الشعار): «نظرة عامة» لمن يقرؤها، وإلا نصوص الموقع، وإلا حسابه.
+ */
+export function staffHomePath(role: StaffRole): string {
+  if (hasPermission(role, "overview.read")) {
+    return ADMIN_ROUTES.home;
+  }
+  return hasPermission(role, "content.read") ? ADMIN_ROUTES.contentTexts : ADMIN_ROUTES.account;
 }
 
 const isUnderPath = (pathname: string, href: string) =>

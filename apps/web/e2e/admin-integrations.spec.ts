@@ -1,8 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoAxeViolations } from "./admin-axe";
 import type { Db } from "@masar/db";
 import { expect, test, type Page } from "@playwright/test";
 import { formAlert, newClub, newStaff, setTheme, signIn, TEXT } from "./admin-support";
-import { settleAnimations } from "./admin-shots-support";
 import { testDb } from "./payments-support";
 
 /**
@@ -11,7 +10,6 @@ import { testDb } from "./payments-support";
  * والصلاحيات. لقطات الصفحة في screens/tracking.
  */
 const TEXTS = TEXT.integrations;
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const SECRET = "EAAB-e2e-server-token-9Q7Z";
 const SHOTS_DIR = "screens/tracking";
 
@@ -26,21 +24,11 @@ test.afterAll(async () => {
 });
 
 async function expectAccessible(page: Page, name: string): Promise<void> {
-  await expect(page).toHaveTitle(/\S/);
-  // ما بقي من حركات الصفحة بعد الإجراء ينتهي أولًا: axe يقيس الأهداف في مواضعها المستقرة (target-size)
-  await settleAnimations(page);
   // من أعلى الصفحة: الشريط العلوي اللاصق قد يغطي نصف رابط الرجوع فيُحسب هدفًا صغيرًا
   await page.evaluate(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   });
-  const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-  expect(
-    results.violations.map(
-      (violation) =>
-        `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
-    ),
-    name,
-  ).toEqual([]);
+  await expectNoAxeViolations(page, name);
 }
 
 async function openMeta(page: Page): Promise<void> {

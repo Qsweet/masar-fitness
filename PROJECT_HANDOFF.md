@@ -616,3 +616,137 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - **لـCodex:** `member-row.png` و`member-athlete.png` صارتا WebP، والاسمان القديمان يعملان بإعادة كتابة. حدّث الأنماط ثم احذف `RENAMED_PHOTOS`. ومقترحات منطقتك في القسم 9 من `docs/engineering/PERFORMANCE_REVIEW_2026-12.md`.
 - **SQL والبيانات وAPI:** لا تغيير. **النشر:** لم يُنشر.
 - **المتبقي:** نشر، ثم تحقق على المضيفين. دُمج فوق `5edd15d` مع القرار 156: صورة `public` تمر من `decideByHost` ثم `photoFile` في `proxy.ts`، بهذا الترتيب.
+
+## لوحة التحكم: السلال المتروكة وعدّ المعلّقات (Claude، 2026-12-23)
+
+الفرع `claude/admin-panel-2027` متفرع من `claude/engineering-audit-v1` عند `dce96ac` (يعدّل ملفات اللوحة نفسها، فالتفرع من `staging/isolated-databases` كان سيتعارض معه). التفصيل والمتبقي في [مراجعة اللوحة](docs/engineering/ADMIN_PANEL_AUDIT.md).
+
+- **ما تغيّر:** صفحة `/admin/sales/abandoned` أُعيد بناؤها على عدّة اللوحة (كانت بلا تنسيق)؛ الاستعلام انتقل إلى `server/admin/sales/abandoned.ts` والنصوص إلى `i18n/admin/sales-abandoned-ar.ts`. شريط النبض يعدّ المعلّقات بـ`countAwaitingPayment` (كان يعدّ ما بلغ مهلته). مكوّن `ui/stats.tsx` جديد، وموضع `actions` في `DataTable` المضغوط، وخمس أيقونات جديدة في `admin-icon.tsx`.
+- **SQL وبيانات وAPI:** لا ترحيل ولا تغيير بيانات. إجراءا `sendAbandonedReminderAction` و`revealAbandonedWhatsAppAction` يعيدان `outcome` (سبب ثابت) بدل `message`؛ لا مستهلك لهما غير صفحة السلال. الصلاحيات وسجل التدقيق كما هي.
+- **الاختبارات:** lint وformat وtypecheck وبناء Next ناجحة. وحدة كل الحزم 4359/0. تكامل `eligibility.integration.test.ts` ‏6/6. axe نظيف على الصفحة بالمظهرين. لم تُشغَّل e2e الكاملة.
+- **الحالة:** PUSHED TO GITHUB. لا طلب دمج ولا نشر. التراجع `git revert`.
+- **المتبقي:** الشركاء، ونبض المنظومة، وصفحات يلا ستارت في اللوحة (جدول الأولويات في المراجعة).
+
+## لوحة التحكم: شركاء المتجر وشريط النبض (Claude، 2026-12-23)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- `/admin/partners` قائمة وملخص، والإضافة في `partners/new` و`partners/offers/new` و`partners/codes`. المسارات في `config/admin-partners.ts`، النصوص في `i18n/admin/partners-ar.ts`، التحقق في `server/admin/partners/input.ts`.
+- إجراءات الشركاء صارت بتوقيع `AdminForm` (`AdminFormState`) وتنتهي بـ`redirect` مع `?done=`. العمولة تُدخل نسبة مئوية.
+- `AdminForm` يُبقي قيم الحقول عند الرفض: يمس كل نماذج اللوحة.
+- `EmpirePulseSnapshot`: `walletFloat` و`walletBonus` و`partnerSales` من نوع `Money`، و`expiringMemberships14d` انقسم إلى `expiringClub` و`expiringOnline`.
+- لا ترحيل ولا تغيير في `packages/db`.
+- مفتوح: أربعة اختبارات e2e للوحة تفشل على الفرع الأساس (صفحة مرفوضة تعيد 200 لا 404). التفصيل في `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+
+## لوحة التحكم: صفحات يلا ستارت (Claude، 2026-12-23)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- `/admin/online` و`enrollments` و`cases` و`scans` على عدّة اللوحة وقاموس `i18n/admin/online-ar.ts`، ومكوّناتها في `components/admin/online`.
+- `replySupportCaseAction` و`saveCoachScanReviewAction` انتقلا من `actions/online.ts` إلى `actions/online-support.ts` بتوقيع `AdminFormState`. الصلاحيات والتشفير وسجل التدقيق كما هي. اسم المدرب صار مطلوبًا بلا قيمة ثابتة بديلة.
+- نموذج الرد والتوجيه يظهر لمن يملك `catalog.write` وحده.
+- لم يُمَس: `features/online`، صفحتا البرامج ومحرر المحتوى، `packages/db`.
+
+## لوحة التحكم: الصفحة المرفوضة تعيد 404 (Claude، 2026-12-23)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج). يمس سلوك الرفض، فيحتاج مراجعة مستقلة قبل الدمج.
+
+- حُذف `app/admin/(panel)/loading.tsx`: كان يُرسل 200 قبل الحارس (القرار 66). لا تغيير في `requireStaff` ولا في الصلاحيات.
+- لا تُضِف `loading.tsx` تحت `/admin`. التحميل الجزئي بـ`Suspense` داخل الصفحة بعد الحارس.
+- قوائم الشريط لكل دور في e2e صارت في `e2e/admin-nav.ts`.
+
+## تشغيل e2e الكامل على `claude/admin-panel-2027` (Claude، 2026-12-23)
+
+- 678 ناجحة، 32 فاشلة، 34 متخطّاة. الفاشلة كلها تفشل على الأساس `dce96ac` أيضًا. التفصيل في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+- مفتوح: ميزانية الأداء للموقع العام، رابط `/online` المكسور في الرئيسية، زر بسط الشريط الجانبي خارج الشاشة عند 1440×900، وزيادة نحو 15 ألف بايت CSS من هذا الفرع على الصفحات العامة.
+
+## لوحة التحكم: الشريط الجانبي المطوي (Claude، 2026-12-23)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- الشريط المطوي يُمرَّر وزرّا الأسفل ثابتان (`shell/sidebar.module.css`). `admin-shell` و`admin-shots` ناجحان.
+- زيادة CSS على الصفحات العامة ليست أنماطًا جديدة بل إعادة توزيع القطع من أداة البناء. علاجها حزمة القرار 110 بقرار المالك. التفصيل في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+
+## فصل CSS اللوحة عن الموقع العام (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج). يمس الموقع العام.
+
+- `experimental.cssChunking: "graph"` في `next.config.ts` (القرار 110). CSS الرئيسية من 183,048 إلى 94,426 بايت.
+- حُذفت ثلاث قواعد معطّلة كانت تعتمد على ترتيب التحميل (الخصوصية، بطاقات الأهداف، بطاقات المرافق). 395 من 400 لقطة متطابقة بكسلًا قبل وبعد، والخمس الباقية تذبذب لا فرق.
+- قاعدة لمن يكتب CSS بعد اليوم: لا تعتمد على أن ملفًا يُحمَّل بعد آخر. قاعدتان بالخصوصية نفسها على العنصر نفسه في ملفين، نتيجتهما غير مضمونة.
+- اختباران متذبذبان قائمان: `plan-picker` عند 1440 و`admin-integrations` عند 390. التفصيل والقياس في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+
+## اختباران متذبذبان أُصلحا (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج). e2e وحده، لا كود تطبيق.
+
+- `plan-picker-support.ts`: `choose` يُبعد المؤشر بعد النقرة. `admin-shots-support.ts`: `settleScroll` قبل axe في `admin-integrations`.
+- من يكتب اختبار axe بعد إرسال نموذج: استعمل `settleScroll`، فالصفحة تعود إلى أعلاها بتمرير ناعم.
+
+## الموقع العام: رابط يلا ستارت المغلقة، وعتبات الترويسة (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج). يمس الموقع العام.
+
+- `showOnline` من `onlineEnabled()` في `PageShell`: لا رابط يلا ستارت في الترويسة ولا زر أوسط في شريط التبويب حين تكون مغلقة. لقطات `public-text` حُدّثت لذلك.
+- التنقل الكامل في الترويسة يظهر بعتبة لكل لغة وحالة (`data-online`، `data-cart`). من يضيف رابطًا إلى التنقل يعيد القياس. الجدول في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+- لم يُمَس `features/online` ولا `server/online`.
+
+## الموقع العام: زر واتساب المحجوب وشارات الدفع، وتصنيف الإخفاقات (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- زر واتساب يرتفع فوق شريط فعل الصفحة على الهاتف؛ شارات البطاقات بدور `img`.
+- أحد عشر إخفاقًا باقيًا في `footer` و`home-sections` و`home-content` اختبارات قديمة لتصميم غيّره المالك. تحديثها ينتظر تأكيده. الجدول في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+
+## اختبارات الموقع العام محدَّثة للتصميم المعتمد (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- بتأكيد المالك أن التصميم الحالي معتمد: حُدّثت `footer.spec.ts` و`home-content.spec.ts` و`home-sections.spec.ts`. مجموعة الموقع والشراء والدفع 390 ناجحة بلا فشل.
+- الباقي: ميزانية JS للرئيسية في مشروع الجودة.
+
+## حجم JavaScript: نصوص صفحتي العطل في ملف وحدها (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- `i18n/dictionaries/boundary.ts` مصدر نصوص `error.tsx` و`global-error.tsx`، والقاموسان يقرآن منه. نزل JS كل صفحة عامة نحو 72 كيلوبايت، ومشروع الجودة ناجح كله.
+- مكوّن العميل لا يستورد `@/i18n/dictionaries` كقيمة: كل ما فيه ينزل إلى الزائر.
+
+## e2e كاملة ناجحة، واختصار يلا ستارت في «حسابي» (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- كل مشاريع e2e ناجحة بلا فشل (تشغيل يدوي بالمراحل و`--no-deps`، والقاعدة تُعاد نظيفة بين اللوحة والموقع العام).
+- اختصار يلا ستارت في «حسابي» يتبع `onlineEnabled()`. `TabBar` بلا خاصيتيه غير المقروءتين.
+- متروك للمالك: مخلّفات فيديو الخلفية ومفاتيحها. متروك للتنسيق مع Codex: نص `aria-label` الثابت في `ui/payment-brand-logos.tsx`.
+
+## مراجعتان آليتان وإصلاحاتهما (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- مراجعة كود ومراجعة أمنية بالقراءة فقط على `dce96ac..2048e9d`: لا ثغرة ولا عطل مانع. أُصلح ما وجدتاه مما لا يحتاج قرارًا (السلال المتروكة، مدخلات الشركاء، نص التذكير في القاموس، ملحق القرار 110-أ).
+- كشف واتساب في السلال المتروكة يطلب الآن `customers.reveal_phone`.
+- e2e للوحة: `expectNoAxeViolations` من `e2e/admin-axe.ts` بدل نسخ محلية.
+- ست نقاط تنتظر قرار المالك في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md` (الدفعة الثالثة عشرة).
+
+## الجداول على اللوح، روابط الشريط، واختبارات الأقسام الجديدة (Claude، 2026-12-24)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- `DataTable` يتحوّل إلى الصف المضغوط بحسب عرض بطاقته (استعلام حاوية) تحت 1280؛ خاصية `wide` للجداول العريضة.
+- الشريط الجانبي: بندان جديدان في يلا ستارت، و`nav-inventory.test.ts` يحرس الجرد: صفحة جديدة ثابتة المسار تُضاف إلى الشريط أو إلى قائمة الأسباب في الاختبار.
+- e2e: `admin-partners`، `admin-partneroffers`، `admin-abandoned`، `admin-onlinestaff`، `admin-growtha11y`، `admin-tables`. خادم اللوحة في e2e يحمل `ONLINE_DATA_KEY` اختباريًا.
+- e2e كاملة: 763 ناجحة بلا فشل. القرارات المعلّقة في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md`.
+
+## ثلاثة قرارات للمالك في يلا ستارت باللوحة (Claude، 2026-12-25)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027` (طلب الدمج رقم 2، غير مدموج).
+
+- محرر محتوى يلا ستارت يطلب `content.publish`.
+- فتح `/admin/online/cases` و`/admin/online/scans` يكتب سطر تدقيق (`online.cases.viewed`، `online.scans.viewed`) على كيان `club`.
+- اسم المدرب في توجيه القراءات من `staff.displayName`؛ لا حقل له في النموذج.
+- التفاصيل في آخر `docs/engineering/ADMIN_PANEL_AUDIT.md` (الدفعة الخامسة عشرة).
+
+## تسليم عمل لوحة التحكم (Claude، 2026-12-25)
+
+الحالة: PUSHED TO GITHUB على `claude/admin-panel-2027`. جلسة اللوحة توقفت عن بدء عمل جديد بأمر المالك؛ ملف التسليم `docs/handover/dashboard-2026-12-25.md`، وفيه تعارضات الدمج مع `preview-v2` (51 ملفًا) والعمل المكرر الواجب حسمه.

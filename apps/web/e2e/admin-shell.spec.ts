@@ -7,6 +7,10 @@ import { testDb } from "./payments-support";
 /** هيكل اللوحة (الشريط الجانبي، الدرج، قائمة الحساب، المظهر والكثافة). «نظرة عامة» في admin-overview. */
 const DESKTOP_MIN = 1024;
 const NAV_COOKIE = "masar_admin_nav";
+/** ارتفاع حاسوب محمول صغير: أقسام الشريط تتجاوزه فيُمرَّر. */
+const SHORT_SCREEN_HEIGHT = 720;
+/** الرابط كله داخل الإطار (بهامش كسر البكسل). */
+const FULLY_VISIBLE = 0.99;
 
 let db: Db;
 
@@ -156,6 +160,29 @@ test("على الهاتف: درج جانبي يُفتح ويُغلق بلوحة 
   await expect(page).toHaveURL(/\/admin\/audit$/);
   await expect(drawer).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: TEXT.audit.title })).toBeVisible();
+});
+
+test("القسم الحالي في آخر القائمة ظاهر: في الشريط على شاشة قصيرة، وفي الدرج عند فتحه", async ({
+  page,
+}) => {
+  const owner = await newStaff(db, await newClub(db), { withTotp: true });
+  await signIn(page, owner);
+  const width = page.viewportSize()?.width ?? 0;
+  if (isDesktop(width)) {
+    await page.setViewportSize({ width, height: SHORT_SCREEN_HEIGHT });
+  }
+  await page.goto("/admin/integrations");
+  const nav = isDesktop(width)
+    ? page.getByRole("complementary")
+    : page.getByRole("dialog", { name: TEXT.nav.label });
+  if (!isDesktop(width)) {
+    await page.getByRole("button", { name: TEXT.shell.openMenu }).click();
+  }
+  const current = nav.getByRole("link", { name: TEXT.nav.integrations });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  await expect(current).toBeInViewport({ ratio: FULLY_VISIBLE });
+  // الشريط مُرِّر إليه فعلًا: أول الأقسام خرج من الإطار
+  await expect(nav.getByRole("link", { name: TEXT.nav.overview })).not.toBeInViewport();
 });
 
 test("قائمة الحساب: تُغلق بـEsc، والمظهر الفاتح يُحفظ ويرسمه الخادم", async ({ page }) => {

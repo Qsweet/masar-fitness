@@ -16,8 +16,8 @@ import {
   type SectionProps,
 } from "@/components/admin/overview/sections";
 import { CardSkeleton, KpiSkeleton } from "@/components/admin/overview/skeleton";
+import { staffHomePath } from "@/components/admin/shell/nav-model";
 import { Alert } from "@/components/admin/ui/kit";
-import { ADMIN_ROUTES } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
 import { formatCalendarDay, formatDay } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
@@ -67,9 +67,7 @@ function AlertSections(section: SectionProps) {
 export default async function OverviewPage(props: PageProps<"/admin">) {
   const { staff } = await requireStaff("account.self");
   if (!hasPermission(staff.role, "overview.read")) {
-    redirect(
-      hasPermission(staff.role, "content.read") ? ADMIN_ROUTES.contentTexts : ADMIN_ROUTES.account,
-    );
+    redirect(staffHomePath(staff.role));
   }
   const club = (await staffClub(staff.clubId)) ?? notFound();
   const now = new Date();
@@ -101,7 +99,7 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
       {issue === null ? null : <Alert tone="info">{overview.range.issues[issue]}</Alert>}
       <AlertSections {...section} />
       <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
-        <EmpirePulseSection clubId={staff.clubId} role={staff.role} />
+        <EmpirePulseSection clubId={staff.clubId} role={staff.role} text={overview.pulse} />
       </Slot>
       {hasPermission(staff.role, "system.read") || !hasOrders ? (
         <Slot fallback={<CardSkeleton kind="chart" />} dictionary={dictionary}>

@@ -78,6 +78,8 @@ export function PageHeader({ title, description, badge, back, children }: PageHe
 interface CardProps {
   readonly title?: string;
   readonly description?: string | undefined;
+  /** شارة بجانب عنوان البطاقة (حال العنصر). */
+  readonly badge?: ReactNode;
   /** فعل في رأس البطاقة. */
   readonly action?: ReactNode;
   /** المحتوى يلامس حواف البطاقة (جدول). */
@@ -88,7 +90,16 @@ interface CardProps {
   readonly children: ReactNode;
 }
 
-export function Card({ title, description, action, flush, narrow, accent, children }: CardProps) {
+export function Card({
+  title,
+  description,
+  badge,
+  action,
+  flush,
+  narrow,
+  accent,
+  children,
+}: CardProps) {
   return (
     <section
       className={cx(
@@ -100,7 +111,10 @@ export function Card({ title, description, action, flush, narrow, accent, childr
       {title === undefined ? null : (
         <div className={styles.cardHead}>
           <div className={styles.cardTitleRow}>
-            <h2 className={styles.cardTitle}>{title}</h2>
+            <div className={styles.titleRow}>
+              <h2 className={styles.cardTitle}>{title}</h2>
+              {badge}
+            </div>
             {action}
           </div>
           {description === undefined ? null : <p className={styles.cardLead}>{description}</p>}

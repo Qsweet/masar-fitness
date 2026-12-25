@@ -80,7 +80,7 @@ export default async function StaffPage() {
           </p>
         }
       >
-        <DataTable caption={staff.title} columns={Object.values(staff.columns)}>
+        <DataTable caption={staff.title} columns={Object.values(staff.columns)} wide>
           {members.map((member) => (
             <StaffRow
               key={member.id}

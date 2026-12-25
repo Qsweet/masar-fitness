@@ -1,3 +1,4 @@
+import { ONLINE_NAV, ONLINE_NAV_FULL, SALES_NAV } from "./admin-nav";
 import type { Db } from "@masar/db";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
@@ -15,7 +16,6 @@ import {
   TEXT,
   withFreshIp,
 } from "./admin-support";
-import { SALES_DESK_NAV, SHOP_NAV } from "./admin-sales-support";
 import { testDb } from "./payments-support";
 
 /** الصلاحيات، وإدارة الموظفين، و«حسابي»، وسجل التدقيق. docs/ADMIN_DESIGN.md §4.7–4.11. */
@@ -28,8 +28,6 @@ const CONTENT_NAV = [
   TEXT.nav.contentPublishing,
 ];
 const BLOG_NAV = [TEXT.nav.blog, TEXT.nav.blogPeople, TEXT.nav.blogGeneration];
-/** «إعدادات البيع» (للمالك وحده) تقع بعد أقسام المبيعات السبعة وقبل مجموعة يلا ستارت. */
-const SALES_COUNT = 7;
 const NEW_PASSWORD = "copper-meadow-window-71";
 const TEMP_PASSWORD = /^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}$/;
 
@@ -57,9 +55,9 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
   const expected = {
     owner: [
       TEXT.nav.overview,
-      ...SHOP_NAV.slice(0, SALES_COUNT),
+      ...SALES_NAV,
       TEXT.nav.salesSettings,
-      ...SHOP_NAV.slice(SALES_COUNT),
+      ...ONLINE_NAV_FULL,
       ...CONTENT_NAV,
       ...BLOG_NAV,
       TEXT.nav.staff,
@@ -69,14 +67,15 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
     ],
     manager: [
       TEXT.nav.overview,
-      ...SHOP_NAV,
+      ...SALES_NAV,
+      ...ONLINE_NAV_FULL,
       ...CONTENT_NAV,
       ...BLOG_NAV,
       TEXT.nav.audit,
       TEXT.nav.integrations,
       TEXT.nav.account,
     ],
-    sales: [TEXT.nav.overview, ...SALES_DESK_NAV, TEXT.nav.account],
+    sales: [TEXT.nav.overview, ...SALES_NAV, ...ONLINE_NAV, TEXT.nav.account],
     editor: [...CONTENT_NAV, TEXT.nav.blog, TEXT.nav.account],
   } as const;
   for (const role of ["owner", "manager", "sales", "editor"] as const) {

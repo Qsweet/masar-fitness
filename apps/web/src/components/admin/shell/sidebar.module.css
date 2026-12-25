@@ -46,6 +46,7 @@
   flex: 1;
   overflow-y: auto;
   padding: 0 var(--a-3) var(--a-3);
+  scroll-padding-block: var(--a-3);
   scrollbar-width: thin;
 }
 
@@ -197,6 +198,11 @@
   font-size: var(--a-fs-body);
 }
 
+/* الدرج عمود مرن يُمرَّر: زر المساعدة في آخره لا ينضغط تحت ارتفاعه حين تطول القائمة */
+:global([data-drawer]) .footButton {
+  flex: none;
+}
+
 @media (width >= 64rem) {
   .sidebar {
     position: sticky;
@@ -224,29 +230,28 @@
     display: block;
   }
 
+  /*
+   * الأيقونات تتجاوز ارتفاع الشاشة عند كثرة الأقسام، فالقائمة تُمرَّر وزرّا الأسفل يبقيان ظاهرين.
+   * صندوق التمرير أعرض من الشريط بمقدار التلميح كي لا يقصّه، ولا يلتقط النقر خارج الروابط.
+   */
+  :global([data-collapsed]) .scroll {
+    width: calc(100% + var(--tip-room));
+    padding-inline-end: calc(var(--a-3) + var(--tip-room));
+    scrollbar-width: none;
+    pointer-events: none;
+
+    --tip-room: 16rem;
+  }
+
+  :global([data-collapsed]) .navLink {
+    pointer-events: auto;
+  }
+
   :global([data-collapsed]) .brand,
   :global([data-collapsed]) .navLink,
   :global([data-collapsed]) .footButton {
     justify-content: center;
     padding-inline: 0;
-  }
-
-  /*
-   * الأقسام أطول من الشاشة فتُمرَّر، ومنطقة التمرير تقص ما يخرج عنها. لذلك تتسع جهة النهاية بمقدار
-   * ‎--tip-room‎ (ويعيدها الهامش السالب) فيبقى التلميح absolute يتبع رابطه مع التمرير. المساحة
-   * الزائدة لا تلتقط المؤشر، فالمحتوى تحتها يبقى قابلًا للنقر، وشريط التمرير مخفي كي لا يطفو فوقه.
-   */
-  :global([data-collapsed]) .scroll {
-    --tip-room: 14rem;
-
-    margin-inline-end: calc(-1 * var(--tip-room));
-    padding-inline-end: calc(var(--a-3) + var(--tip-room));
-    pointer-events: none;
-    scrollbar-width: none;
-  }
-
-  :global([data-collapsed]) .item {
-    pointer-events: auto;
   }
 
   :global([data-collapsed]) .navText {

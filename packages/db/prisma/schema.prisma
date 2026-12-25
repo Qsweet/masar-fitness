@@ -580,6 +580,9 @@ model LeadRequest {
   trialGoal String?  @map("trial_goal")
   trialSlot String?  @map("trial_slot")
   trialCode String?  @map("trial_code")
+  /// التجربة: نهاية صلاحية التذكرة (الإنشاء + سبعة أيام بوقت الخادم). تجربة واحدة لكل جوال في النادي:
+  /// فريد جزئي `lead_requests_club_trial_mobile_key (club_id, mobile) WHERE kind = 'trial'` في الترحيل.
+  trialExpiresAt DateTime? @map("trial_expires_at") @db.Timestamptz(3)
   /// الاستفسار: مفتاح الاهتمام (قائمة مغلقة) والرسالة الاختيارية.
   interest  String?
   message   String?
@@ -590,6 +593,7 @@ model LeadRequest {
   @@index([clubId, createdAt(sort: Desc)], map: "lead_requests_club_created_idx")
   @@index([clubId, trialCode], map: "lead_requests_club_trial_code_idx")
   @@index([clubId, mobile], map: "lead_requests_club_mobile_idx")
+  @@index([createdAt], map: "lead_requests_created_idx")
   @@map("lead_requests")
 }
 

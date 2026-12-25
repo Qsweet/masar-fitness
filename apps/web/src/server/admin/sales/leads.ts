@@ -4,6 +4,7 @@ import {
   recordLeadsRead,
   revealLeadMobile,
   staffActor,
+  type LeadPage,
   type LeadRequestRow,
 } from "@masar/db";
 import {
@@ -16,7 +17,7 @@ import {
   type LeadKind,
   type Result,
 } from "@masar/domain";
-import { LEADS_LIST_LIMIT } from "@/config/leads";
+import { LEADS_PAGE_SIZE } from "@/config/leads";
 import { getDb } from "@/server/db";
 import { logger } from "@/server/logger";
 import type { StaffContext } from "../session";
@@ -38,6 +39,8 @@ export interface LeadsFilter {
   readonly code: string | null;
   /** الرمز بصيغته الصحيحة، أو null إن لم يُكتب أو كانت صيغته خاطئة. */
   readonly trialCode: string | null;
+  /** تبدأ من 1. */
+  readonly page: number;
 }
 
 function single(value: string | string[] | undefined): string {
@@ -50,23 +53,42 @@ export function parseLeadsQuery(
 ): LeadsFilter {
   const kind = LEAD_KINDS.find((candidate) => candidate === single(query.tab)) ?? null;
   const code = single(query.code).toUpperCase().slice(0, CODE_MAX_LENGTH);
+  const typed = single(query.page);
+  const page = /^[0-9]{1,4}$/.test(typed) ? Math.max(Number(typed), 1) : 1;
   if (code === "") {
-    return { kind, code: null, trialCode: null };
+    return { kind, code: null, trialCode: null, page };
   }
-  return { kind, code, trialCode: TRIAL_PASS_PATTERN.test(code) ? code : null };
+  return { kind, code, trialCode: TRIAL_PASS_PATTERN.test(code) ? code : null, page };
 }
 
-export function leadsHref(base: string, kind: LeadKind | null): string {
-  return kind === null ? base : `${base}?tab=${kind}`;
+/** رابط القائمة بتبويبها، وببحثها وصفحتها إن وُجدا. */
+export function leadsHref(
+  base: string,
+  kind: LeadKind | null,
+  more: { readonly code?: string | null; readonly page?: number } = {},
+): string {
+  const query = new URLSearchParams();
+  if (kind !== null) {
+    query.set("tab", kind);
+  }
+  if (more.code !== undefined && more.code !== null) {
+    query.set("code", more.code);
+  }
+  if (more.page !== undefined && more.page > 1) {
+    query.set("page", String(more.page));
+  }
+  const search = query.toString();
+  return search === "" ? base : `${base}?${search}`;
 }
 
-async function readRows(clubId: string, filter: LeadsFilter): Promise<LeadRequestRow[]> {
+async function readRows(clubId: string, filter: LeadsFilter): Promise<LeadPage> {
   if (filter.code !== null && filter.trialCode === null) {
-    return [];
+    return { rows: [], total: 0 };
   }
   return listLeadRequests(getDb(), {
     clubId,
-    limit: LEADS_LIST_LIMIT,
+    limit: LEADS_PAGE_SIZE,
+    offset: (filter.page - 1) * LEADS_PAGE_SIZE,
     ...(filter.trialCode === null ? {} : { trialCode: filter.trialCode }),
     ...(filter.kind === null || filter.trialCode !== null ? {} : { kind: filter.kind }),
   });
@@ -83,18 +105,18 @@ export async function listLeadsForStaff(
   { staff }: Reader,
   filter: LeadsFilter,
   now: Date,
-): Promise<LeadRequestRow[]> {
+): Promise<LeadPage> {
   if (!hasPermission(staff.role, "customers.read")) {
     throw new DomainError("invariant", "leads.read_forbidden");
   }
-  const rows = await readRows(staff.clubId, filter);
+  const { rows, total } = await readRows(staff.clubId, filter);
   await recordLeadsRead(getDb(), {
     clubId: staff.clubId,
     actor: staffActor(staff.id),
     count: rows.length,
     now,
   });
-  return rows.map(masked);
+  return { rows: rows.map(masked), total };
 }
 
 /**

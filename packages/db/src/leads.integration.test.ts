@@ -1,15 +1,19 @@
 import { parseSaudiMobile, trialPassCode, type SaudiMobile } from "@masar/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  claimTrialPass,
+  countLeadsSince,
   createDb,
+  findTrialPass,
   LEAD_PHONE_REVEALED_ACTION,
   LEADS_READ_ACTION,
+  listAuditLogs,
   listLeadRequests,
   recordLeadsRead,
   revealLeadMobile,
   storeContactLead,
-  storeTrialLead,
   type Db,
+  type LeadListQuery,
 } from "./index";
 import { createTestClub } from "./test-support/commerce-fixtures";
 import { testDatabaseUrl } from "./test-support/commerce-orders";
@@ -34,8 +38,24 @@ let db: Db;
 let clubA: string;
 let clubB: string;
 
+async function list(query: Omit<LeadListQuery, "limit">) {
+  return (await listLeadRequests(db, { ...query, limit: LIMIT })).rows;
+}
+
+function contact(clubId: string, at: Date, phone: string | null = null) {
+  return storeContactLead(db, {
+    clubId,
+    name: "سارة",
+    mobile: phone,
+    locale: "ar",
+    interest: "rehab",
+    message: null,
+    now: at,
+  });
+}
+
 function trial(clubId: string, phone: SaudiMobile, minute: number, name = "خالد العتيبي") {
-  return storeTrialLead(db, {
+  return claimTrialPass(db, {
     clubId,
     name,
     mobile: phone,
@@ -57,10 +77,11 @@ function rawInsert(columns: Readonly<Record<string, string | null>>): Promise<nu
   };
   return db.$executeRaw`
     INSERT INTO lead_requests (id, club_id, kind, name, mobile, locale, trial_goal, trial_slot,
-      trial_code, interest, message, created_at)
+      trial_code, trial_expires_at, interest, message, created_at)
     VALUES (gen_random_uuid(), ${clubA}::uuid, ${row.kind}::lead_kind, ${row.name},
       ${row.mobile ?? null}, ${row.locale}, ${row.trial_goal ?? null}, ${row.trial_slot ?? null},
-      ${row.trial_code ?? null}, ${row.interest ?? null}, ${row.message ?? null}, now())`;
+      ${row.trial_code ?? null}, now() + (${row.expires_in ?? null})::interval,
+      ${row.interest ?? null}, ${row.message ?? null}, now())`;
 }
 
 beforeAll(async () => {
@@ -91,7 +112,7 @@ describe("حفظ طلبات الزوار", () => {
       message: "متى تبدأ الدورة؟",
       now: new Date(AT.getTime() + 60_000),
     });
-    const rows = await listLeadRequests(db, { clubId: clubA, limit: LIMIT });
+    const rows = await list({ clubId: clubA });
     expect(rows.map((row) => row.kind)).toEqual(["contact", "trial"]);
     expect(rows[1]).toMatchObject({
       name: "خالد العتيبي",
@@ -105,31 +126,59 @@ describe("حفظ طلبات الزوار", () => {
     expect(rows[0]).toMatchObject({ mobile: null, interest: "swimming", trialCode: null });
   });
 
-  it("الطلب المكرر يُحفظ ولا يُرفض، والقائمة تعرض عدده", async () => {
+  it("تجربة واحدة لكل جوال: الطلب الثاني يرجع التذكرة نفسها ولا يُكتب صف", async () => {
+    const first = await trial(clubA, FIRST, 0);
+    expect(first).toMatchObject({ status: "issued", code: "MSR-DAY-4567" });
+    expect(first.expiresAt.toISOString()).toBe("2027-01-01T09:00:00.000Z");
+    const again = await trial(clubA, FIRST, 90, "اسم آخر");
+    expect(again).toEqual({ ...first, status: "existing" });
+    expect(await findTrialPass(db, clubA, FIRST)).toEqual({
+      id: first.id,
+      code: first.code,
+      expiresAt: first.expiresAt,
+    });
+    expect(await findTrialPass(db, clubA, SECOND)).toBeNull();
+    const rows = await list({ clubId: clubA, kind: "trial" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ name: "خالد العتيبي", trialExpiresAt: first.expiresAt });
+  });
+
+  it("طلبان متزامنان للجوال نفسه: صف واحد وتذكرة واحدة للاثنين", async () => {
+    const claims = await Promise.all([0, 1, 2, 3].map((minute) => trial(clubA, FIRST, minute)));
+    expect(claims.filter((claim) => claim.status === "issued")).toHaveLength(1);
+    expect(new Set(claims.map((claim) => claim.id)).size).toBe(1);
+    expect(await db.leadRequest.count({ where: { clubId: clubA } })).toBe(1);
+  });
+
+  it("الفريد الجزئي للتجربة وحدها: الاستفسار المكرر يُحفظ والقائمة تعرض عدده", async () => {
     await trial(clubA, FIRST, 0);
-    await trial(clubA, FIRST, 1);
-    await trial(clubA, SECOND, 2);
-    const rows = await listLeadRequests(db, { clubId: clubA, kind: "trial", limit: LIMIT });
-    expect(rows.map((row) => [row.mobile, row.sameMobileCount])).toEqual([
-      [SECOND, 1],
-      [FIRST, 2],
-      [FIRST, 2],
+    await contact(clubA, AT, FIRST);
+    await contact(clubA, new Date(AT.getTime() + 60_000), FIRST);
+    const rows = await list({ clubId: clubA });
+    expect(rows.map((row) => [row.kind, row.sameMobileCount])).toEqual([
+      ["contact", 2],
+      ["contact", 2],
+      ["trial", 1],
     ]);
+  });
+
+  it("الصفحات: `offset` يتخطى الأحدث، و`total` كل ما يطابق", async () => {
+    for (let minute = 0; minute < 5; minute += 1) {
+      await contact(clubA, new Date(AT.getTime() + minute * 60_000));
+    }
+    const page = await listLeadRequests(db, { clubId: clubA, limit: 2, offset: 4 });
+    expect(page.total).toBe(5);
+    expect(page.rows.map((row) => row.createdAt)).toEqual([AT]);
+    expect(await countLeadsSince(db, clubA, new Date(AT.getTime() + 120_000))).toBe(3);
   });
 
   it("بحث الاستقبال بالرمز مطابقة تامة، ويرجع كل من يحمله", async () => {
     await trial(clubA, FIRST, 0, "خالد");
     await trial(clubA, mobile("0540004567"), 1, "فهد");
     await trial(clubA, SECOND, 2, "سعد");
-    const found = await listLeadRequests(db, {
-      clubId: clubA,
-      trialCode: "MSR-DAY-4567",
-      limit: LIMIT,
-    });
+    const found = await list({ clubId: clubA, trialCode: "MSR-DAY-4567" });
     expect(found.map((row) => row.name)).toEqual(["فهد", "خالد"]);
-    expect(
-      await listLeadRequests(db, { clubId: clubA, trialCode: "MSR-DAY-456", limit: LIMIT }),
-    ).toEqual([]);
+    expect(await list({ clubId: clubA, trialCode: "MSR-DAY-456" })).toEqual([]);
   });
 });
 
@@ -137,22 +186,18 @@ describe("عزل الأندية", () => {
   it("قائمة نادٍ لا ترى صفوف نادٍ آخر، ولا بالرمز نفسه، ولا تعدّها في التكرار", async () => {
     await trial(clubA, FIRST, 0);
     await trial(clubB, FIRST, 1, "عميل النادي الآخر");
-    await trial(clubB, FIRST, 2, "عميل النادي الآخر");
-    const inA = await listLeadRequests(db, { clubId: clubA, limit: LIMIT });
+    await trial(clubB, SECOND, 2, "عميل النادي الآخر");
+    const inA = await list({ clubId: clubA });
     expect(inA).toHaveLength(1);
     expect(inA[0]).toMatchObject({ name: "خالد العتيبي", sameMobileCount: 1 });
-    const byCode = await listLeadRequests(db, {
-      clubId: clubA,
-      trialCode: "MSR-DAY-4567",
-      limit: LIMIT,
-    });
+    const byCode = await list({ clubId: clubA, trialCode: "MSR-DAY-4567" });
     expect(byCode.map((row) => row.name)).toEqual(["خالد العتيبي"]);
-    expect(await listLeadRequests(db, { clubId: clubB, limit: LIMIT })).toHaveLength(2);
+    expect(await list({ clubId: clubB })).toHaveLength(2);
   });
 
   it("الصف المرجَع بلا معرّف النادي", async () => {
     await trial(clubA, FIRST, 0);
-    const [row] = await listLeadRequests(db, { clubId: clubA, limit: LIMIT });
+    const [row] = await list({ clubId: clubA });
     expect(row).toBeDefined();
     expect(Object.keys(row ?? {})).not.toContain("clubId");
   });
@@ -164,14 +209,19 @@ describe("قيود الجدول", () => {
     trial_goal: "fat_loss",
     trial_slot: "evening",
     trial_code: "MSR-DAY-4567",
+    expires_in: "7 days",
   };
 
-  it("صف تجربة صحيح يُقبل", async () => {
+  it("صف تجربة صحيح يُقبل، وثانٍ بالجوال نفسه يرفضه الفريد الجزئي", async () => {
     await expect(rawInsert(validTrial)).resolves.toBe(1);
+    await expect(rawInsert(validTrial)).rejects.toThrow();
   });
 
   it.each([
     ["تجربة بلا رمز", { ...validTrial, trial_code: null }],
+    ["تجربة بلا نهاية صلاحية", { ...validTrial, expires_in: null }],
+    ["تجربة تنتهي قبل إنشائها", { ...validTrial, expires_in: "-1 second" }],
+    ["استفسار يحمل نهاية صلاحية", { kind: "contact", interest: "rehab", expires_in: "7 days" }],
     ["تجربة بلا جوال", { ...validTrial, mobile: null }],
     ["تجربة برمز بشكل آخر", { ...validTrial, trial_code: "FREE-1" }],
     ["تجربة بجوال غير سعودي", { ...validTrial, mobile: "+14155550100" }],
@@ -222,18 +272,24 @@ describe("كشف جوال طلب واحد", () => {
     expect(JSON.stringify(lines)).not.toContain("551234567");
   });
 
+  it("سجل التدقيق يُصفّى بطلب واحد: من كشف جوال هذا الزائر", async () => {
+    const first = await trial(clubA, FIRST, 0);
+    const second = await trial(clubA, SECOND, 1);
+    for (const leadId of [first.id, second.id, first.id]) {
+      await revealLeadMobile(db, { clubId: clubA, leadId, actor: STAFF, now: AT });
+    }
+    const detail = { action: LEAD_PHONE_REVEALED_ACTION, key: "leadId", value: first.id };
+    const page = await listAuditLogs(db, { clubId: clubA, page: 1, pageSize: 10, detail });
+    expect(page.total).toBe(2);
+    expect(page.rows.map((row) => row.data.leadId)).toEqual([first.id, first.id]);
+    const elsewhere = await listAuditLogs(db, { clubId: clubB, page: 1, pageSize: 10, detail });
+    expect(elsewhere.total).toBe(0);
+  });
+
   it("طلب نادٍ آخر أو بلا جوال أو مجهول: `lead.not_found` بلا سطر", async () => {
     const before = (await reveals()).length;
     const other = await trial(clubB, FIRST, 0);
-    const noMobile = await storeContactLead(db, {
-      clubId: clubA,
-      name: "سارة",
-      mobile: null,
-      locale: "ar",
-      interest: "rehab",
-      message: null,
-      now: AT,
-    });
+    const noMobile = await contact(clubA, AT);
     for (const leadId of [other.id, noMobile.id, "018f4e2a-0000-7000-8000-00000000ffff"]) {
       const refused = await revealLeadMobile(db, { clubId: clubA, leadId, actor: STAFF, now: AT });
       expect(refused.ok ? null : refused.error.reason).toBe("lead.not_found");

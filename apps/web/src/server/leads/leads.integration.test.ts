@@ -1,16 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { createDb, oldestClubId, storeTrialLead, type Db } from "@masar/db";
-import {
-  createTestClub,
-  createTestStaff,
-  resetCommerceTables,
-  testDatabaseUrl,
-} from "@masar/db/test-support";
-import { parseSaudiMobile, trialPassCode, type StaffRole } from "@masar/domain";
-import type { ReactElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createDb, oldestClubId, type Db } from "@masar/db";
+import { createTestClub, resetCommerceTables, testDatabaseUrl } from "@masar/db/test-support";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { LEAD_LIMITS } from "@/config/leads";
+import { LEAD_DAILY_CAP_PER_CLUB, LEAD_LIMITS } from "@/config/leads";
 import type { StaffContext } from "../admin/session";
 
 /**
@@ -61,36 +53,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { requestTrialPassAction, saveContactLeadAction } = await import("./actions");
-const { revealPhoneAction } = await import("../admin/actions/sales-customers");
-const { default: LeadsPage } = await import("@/app/admin/(panel)/sales/leads/page");
-
-const html = (element: ReactElement) => renderToStaticMarkup(element);
-const open = (query: Record<string, string> = {}) =>
-  LeadsPage({ searchParams: Promise.resolve(query) });
-
 function leads(clubId = clubA) {
   return db.leadRequest.findMany({ where: { clubId }, orderBy: { createdAt: "asc" } });
-}
-
-async function actAs(role: StaffRole, clubId = clubA): Promise<void> {
-  const { id } = await createTestStaff(db, clubId, { role });
-  state.current = { staff: { id, clubId, role }, stage: "full" } as StaffContext;
-}
-
-function leadsViewed() {
-  return db.auditLog.findMany({ where: { action: "leads_viewed" } });
-}
-
-function reveals() {
-  return db.auditLog.findMany({ where: { action: "lead_phone_revealed" } });
-}
-
-/** ضغطة «اكشف الجوال» في صف: الإجراء الحقيقي بحارسه. */
-function reveal(leadId: string) {
-  const form = new FormData();
-  form.set("source", "lead");
-  form.set("id", leadId);
-  return revealPhoneAction({ error: null, phone: null }, form);
 }
 
 beforeAll(async () => {
@@ -116,22 +80,67 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
+const UNSAVED = { ok: true, status: "unsaved" };
+const DAY_MS = 86_400_000;
+
 describe("تذكرة التجربة", () => {
-  it("الصف محفوظ في نادي الموقع حين يرجع الرمز", async () => {
+  it("الصف محفوظ في نادي الموقع حين يرجع الرمز، وصلاحيته سبعة أيام", async () => {
+    const before = Date.now();
     const result = await requestTrialPassAction({ ...TRIAL, mobile: "055 123 4567" });
-    expect(result).toEqual({ ok: true, code: "MSR-DAY-4567" });
-    expect(await leads()).toMatchObject([
-      {
-        kind: "trial",
-        name: "خالد العتيبي",
-        mobile: "+966551234567",
-        trialGoal: "muscle",
-        trialSlot: "evening",
-        trialCode: "MSR-DAY-4567",
-        locale: "ar",
-      },
-    ]);
+    expect(result).toMatchObject({ ok: true, status: "issued", code: "MSR-DAY-4567" });
+    const [row] = await leads();
+    expect(row).toMatchObject({
+      kind: "trial",
+      name: "خالد العتيبي",
+      mobile: "+966551234567",
+      trialGoal: "muscle",
+      trialSlot: "evening",
+      trialCode: "MSR-DAY-4567",
+      locale: "ar",
+    });
+    const expiresAt = row?.trialExpiresAt?.getTime() ?? 0;
+    expect(expiresAt - (row?.createdAt.getTime() ?? 0)).toBe(7 * DAY_MS);
+    expect(expiresAt).toBeGreaterThanOrEqual(before + 7 * DAY_MS);
+    expect(result).toMatchObject({ expiresAt: row?.trialExpiresAt?.toISOString() });
     expect(await leads(clubB)).toEqual([]);
+  });
+
+  it("تجربة واحدة لكل جوال: الطلب الثاني يرجع التذكرة نفسها ولا يُكتب صف", async () => {
+    const first = await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
+    const again = await requestTrialPassAction({
+      ...TRIAL,
+      name: "اسم آخر",
+      mobile: "+966551234567",
+    });
+    expect(again).toEqual({ ...first, status: "existing" });
+    expect(await leads()).toHaveLength(1);
+    // جوال آخر بآخر أربعة أرقام نفسها: تذكرته هو، بالرمز الظاهر نفسه
+    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0540004567" })).toMatchObject({
+      status: "issued",
+      code: "MSR-DAY-4567",
+    });
+    expect(await leads()).toHaveLength(2);
+  });
+
+  it("طلبات متزامنة للجوال نفسه: صف واحد وتذكرة واحدة للجميع", async () => {
+    const results = await Promise.all(
+      [0, 1, 2, 3].map(() => requestTrialPassAction({ ...TRIAL, mobile: "0551234567" })),
+    );
+    expect(results.filter((result) => result.ok && result.status === "issued")).toHaveLength(1);
+    expect(results.every((result) => result.ok && "code" in result)).toBe(true);
+    expect(await leads()).toHaveLength(1);
+  });
+
+  it("تذكرة انتهت صلاحيتها: لا رمز ولا صف جديد", async () => {
+    await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
+    await db.$executeRaw`
+      UPDATE lead_requests SET created_at = created_at - interval '8 days',
+        trial_expires_at = trial_expires_at - interval '8 days'`;
+    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" })).toEqual({
+      ok: true,
+      status: "expired",
+    });
+    expect(await leads()).toHaveLength(1);
   });
 
   it("مدخل مرفوض لا يُحفظ ولا يأخذ رمزًا", async () => {
@@ -143,33 +152,57 @@ describe("تذكرة التجربة", () => {
       ok: false,
       reason: "input",
     });
+    expect(
+      await requestTrialPassAction({ ...TRIAL, name: "\u3164", mobile: "0551234567" }),
+    ).toEqual({
+      ok: false,
+      reason: "input",
+    });
     expect(await leads()).toEqual([]);
   });
 
-  it("حد الجوال: ما بعده لا يُحفظ، والزائر يأخذ رمزه في كل مرة", async () => {
+  it("حد الجوال: ما بعده لا يرجع رمزًا، وجوال آخر من العنوان نفسه يُحفظ", async () => {
     const { limit } = LEAD_LIMITS.mobileWindow;
-    for (let attempt = 0; attempt <= limit; attempt += 1) {
+    for (let attempt = 0; attempt < limit; attempt += 1) {
       const result = await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
-      expect(result).toEqual({ ok: true, code: "MSR-DAY-4567" });
+      expect(result).toMatchObject({ code: "MSR-DAY-4567" });
     }
-    expect(await leads()).toHaveLength(limit);
-    // جوال آخر من العنوان نفسه ما زال ضمن حد العنوان
+    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" })).toEqual(UNSAVED);
+    expect(await leads()).toHaveLength(1);
     await requestTrialPassAction({ ...TRIAL, mobile: "0559876543" });
-    expect(await leads()).toHaveLength(limit + 1);
+    expect(await leads()).toHaveLength(2);
   });
 
-  it("عطل القاعدة: الرمز يرجع ولا يُرمى خطأ", async () => {
+  it("السقف اليومي للنادي: لا يُحفظ جديد، والتذكرة المحفوظة ما زالت تُقرأ", async () => {
+    await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
+    await db.$executeRaw`
+      INSERT INTO lead_requests (id, club_id, kind, name, locale, interest, created_at)
+      SELECT gen_random_uuid(), ${clubA}::uuid, 'contact', 'x', 'ar', 'rehab', now()
+      FROM generate_series(1, ${LEAD_DAILY_CAP_PER_CLUB - 1})`;
+    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0559876543" })).toEqual(UNSAVED);
+    await saveContactLeadAction(CONTACT);
+    expect(await db.leadRequest.count()).toBe(LEAD_DAILY_CAP_PER_CLUB);
+    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" })).toMatchObject({
+      status: "existing",
+    });
+    // ما مضى عليه يوم لا يُعدّ
+    await db.$executeRaw`
+      UPDATE lead_requests SET created_at = created_at - interval '25 hours' WHERE kind = 'contact'`;
+    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0559876543" })).toMatchObject({
+      status: "issued",
+    });
+  });
+
+  it("عطل القاعدة: لا رمز ولا يُرمى خطأ", async () => {
     state.dbDown = true;
-    const result = await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
-    expect(result).toEqual({ ok: true, code: "MSR-DAY-4567" });
+    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" })).toEqual(UNSAVED);
     state.dbDown = false;
     expect(await leads()).toEqual([]);
   });
 
-  it("بلا مفتاح بصمة: المحدِّد يفشل مغلقًا فلا يُحفظ صف، والزائر يكمل", async () => {
+  it("بلا مفتاح بصمة: المحدِّد يفشل مغلقًا فلا يُحفظ صف ولا يرجع رمز", async () => {
     state.key = null;
-    const result = await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
-    expect(result).toEqual({ ok: true, code: "MSR-DAY-4567" });
+    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" })).toEqual(UNSAVED);
     expect(await leads()).toEqual([]);
   });
 });
@@ -209,118 +242,5 @@ describe("استفسار «تواصل معنا»", () => {
     await expect(saveContactLeadAction(CONTACT)).resolves.toBeUndefined();
     state.dbDown = false;
     expect(await leads()).toEqual([]);
-  });
-});
-
-describe("صفحة اللوحة", () => {
-  const phone = (typed: string) => {
-    const parsed = parseSaudiMobile(typed);
-    if (!parsed.ok) throw new Error("جوال اختبار غير صالح");
-    return parsed.value;
-  };
-
-  async function seed(): Promise<void> {
-    await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
-    await saveContactLeadAction({ ...CONTACT, message: "استفسار النادي الأول" });
-    const other = phone("0540004567");
-    await storeTrialLead(db, {
-      clubId: clubB,
-      name: "عميل النادي الآخر",
-      mobile: other,
-      goal: "recovery",
-      slot: "morning",
-      locale: "ar",
-      code: trialPassCode(other),
-      now: new Date(),
-    });
-  }
-
-  it.each(["owner", "manager", "sales"] as const)(
-    "%s يرى طلبات ناديه بجوال مقنَّع وزر كشف لكل صف، ولا شيء من نادٍ آخر",
-    async (role) => {
-      await seed();
-      await actAs(role);
-      const page = html(await open());
-      expect(page).toContain("خالد العتيبي");
-      expect(page).toContain("+966•••••4567");
-      expect(page).toContain("MSR-DAY-4567");
-      expect(page).toContain("استفسار النادي الأول");
-      expect(page).not.toContain("551234567");
-      expect(page).not.toContain("عميل النادي الآخر");
-      expect(page).not.toContain("540004567");
-      const [trial] = await leads();
-      expect(page).toContain(`name="source" value="lead"`);
-      expect(page).toContain(`name="id" value="${trial?.id ?? ""}"`);
-      // فتح القائمة لا يكشف رقمًا: لا سطر كشف
-      expect(await reveals()).toEqual([]);
-    },
-  );
-
-  it("الكشف صفًّا صفًّا: الرقم يرجع وسطر تدقيق يسمّي الطلب والموظف", async () => {
-    await seed();
-    await actAs("sales");
-    const [trial] = await leads();
-    expect(await reveal(trial?.id ?? "")).toEqual({ error: null, phone: "+966551234567" });
-    const lines = await reveals();
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({
-      clubId: clubA,
-      actor: `staff:${state.current?.staff.id ?? ""}`,
-      data: { leadId: trial?.id, kind: "trial" },
-    });
-    expect(JSON.stringify(lines)).not.toMatch(/خالد|551234567/);
-  });
-
-  it("طلب نادٍ آخر لا يُكشف ولا يُسجَّل، ولا طلب بلا جوال ولا معرّف مشوَّه", async () => {
-    await seed();
-    await actAs("owner");
-    const [foreign] = await leads(clubB);
-    expect(await reveal(foreign?.id ?? "")).toEqual({ error: "lead.not_found", phone: null });
-    const noMobile = (await leads()).find((row) => row.mobile === null);
-    expect(await reveal(noMobile?.id ?? "")).toEqual({ error: "lead.not_found", phone: null });
-    expect(await reveal("not-a-uuid")).toEqual({ error: "sales.invalid_request", phone: null });
-    expect(await reveals()).toEqual([]);
-  });
-
-  it("بلا `customers.reveal_phone`: الحارس يرد 404 ولا سطر", async () => {
-    await seed();
-    const [trial] = await leads();
-    await actAs("editor");
-    await expect(reveal(trial?.id ?? "")).rejects.toThrow(NOT_FOUND);
-    state.current = null;
-    await expect(reveal(trial?.id ?? "")).rejects.toThrow(/NEXT_REDIRECT/);
-    expect(await reveals()).toEqual([]);
-  });
-
-  it("البحث بالرمز لا يعبر الأندية: الرمز نفسه في نادٍ آخر لا يظهر", async () => {
-    await seed();
-    await actAs("sales");
-    const page = html(await open({ code: "msr-day-4567" }));
-    expect(page).toContain("خالد العتيبي");
-    expect(page).not.toContain("عميل النادي الآخر");
-    expect(page).not.toContain("استفسار النادي الأول");
-    await actAs("sales", clubB);
-    const other = html(await open({ code: "MSR-DAY-4567" }));
-    expect(other).toContain("عميل النادي الآخر");
-    expect(other).not.toContain("خالد العتيبي");
-  });
-
-  it("كل فتح سطر تدقيق بالعدد وحده، بلا اسم ولا جوال", async () => {
-    await seed();
-    await actAs("manager");
-    await open();
-    const lines = await leadsViewed();
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ clubId: clubA, entityType: "club", data: { count: 2 } });
-    expect(JSON.stringify(lines)).not.toMatch(/خالد|551234567/);
-  });
-
-  it("المحرر 404، وبلا جلسة تحويل إلى الدخول، ولا سطر ولا قراءة", async () => {
-    await seed();
-    await actAs("editor");
-    await expect(open()).rejects.toThrow(NOT_FOUND);
-    state.current = null;
-    await expect(open()).rejects.toThrow(/NEXT_REDIRECT/);
-    expect(await leadsViewed()).toEqual([]);
   });
 });

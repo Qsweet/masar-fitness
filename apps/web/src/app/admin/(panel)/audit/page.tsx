@@ -1,6 +1,7 @@
 import {
   AUDIT_ACTOR_KINDS,
   AUDIT_ENTITY_TYPES,
+  LEAD_PHONE_REVEALED_ACTION,
   listAuditLogs,
   listStaff,
   type AuditActorKind,
@@ -18,6 +19,7 @@ import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
 import { auditRowView, type AuditRowView } from "@/server/admin/audit-view";
 import { staffClub } from "@/server/admin/club";
+import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
 import { getDb } from "@/server/db";
 
@@ -103,22 +105,40 @@ function AuditPagination({ text, page, shown, total, filters }: PagerProps) {
   );
 }
 
+type Query = Readonly<Record<string, string | string[] | undefined>>;
+
+/**
+ * تصفية الرابط: نوع الكيان والفاعل من قائمتيهما، و`lead` معرّف طلب زائر يحصر السجل في كشوف جواله (رابط من
+ * «طلبات الزوار»): من رأى رقم هذا الزائر ومتى.
+ */
+function auditFilters(query: Query) {
+  const entityType: AuditEntityFilter | undefined = oneOf(AUDIT_ENTITY_TYPES, query.entity);
+  const actorKind: AuditActorKind | undefined = oneOf(AUDIT_ACTOR_KINDS, query.actor);
+  const leadId = typeof query.lead === "string" && isUuid(query.lead) ? query.lead : undefined;
+  return {
+    entityType,
+    actorKind,
+    leadId,
+    where: {
+      ...(entityType === undefined ? {} : { entityType }),
+      ...(actorKind === undefined ? {} : { actorKind }),
+      ...(leadId === undefined
+        ? {}
+        : { detail: { action: LEAD_PHONE_REVEALED_ACTION, key: "leadId", value: leadId } }),
+    },
+  };
+}
+
 /** سجل التدقيق: تصفية بنوع الكيان والفاعل، وصفحات، الأحدث أولًا. قراءة فقط. */
 export default async function AuditPage(props: PageProps<"/admin/audit">) {
   const { staff } = await requireStaff("audit.read");
   const query = await props.searchParams;
-  const entityType: AuditEntityFilter | undefined = oneOf(AUDIT_ENTITY_TYPES, query.entity);
-  const actorKind: AuditActorKind | undefined = oneOf(AUDIT_ACTOR_KINDS, query.actor);
+  const filters = auditFilters(query);
+  const { entityType, actorKind, leadId } = filters;
   const page = pageNumber(query.page);
   const db = getDb();
   const [log, members, club] = await Promise.all([
-    listAuditLogs(db, {
-      clubId: staff.clubId,
-      page,
-      pageSize: AUDIT_PAGE_SIZE,
-      ...(entityType === undefined ? {} : { entityType }),
-      ...(actorKind === undefined ? {} : { actorKind }),
-    }),
+    listAuditLogs(db, { clubId: staff.clubId, page, pageSize: AUDIT_PAGE_SIZE, ...filters.where }),
     listStaff(db, staff.clubId),
     staffClub(staff.clubId),
   ]);
@@ -128,7 +148,10 @@ export default async function AuditPage(props: PageProps<"/admin/audit">) {
   const rows = log.rows.map((row) => auditRowView(row, names, dictionary));
   return (
     <>
-      <PageHeader title={audit.title} description={audit.lead} />
+      <PageHeader
+        title={audit.title}
+        description={leadId === undefined ? audit.lead : audit.leadRevealsLead}
+      />
       <TableCard
         toolbar={<AuditFilters text={audit} entityType={entityType} actorKind={actorKind} />}
         footer={
@@ -138,7 +161,7 @@ export default async function AuditPage(props: PageProps<"/admin/audit">) {
               page={page}
               shown={rows.length}
               total={log.total}
-              filters={{ entity: entityType, actor: actorKind }}
+              filters={{ entity: entityType, actor: actorKind, lead: leadId }}
             />
           )
         }

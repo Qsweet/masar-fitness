@@ -88,6 +88,15 @@
     radial-gradient(circle at 88% 12%, rgb(16 185 129 / 16%), transparent 55%), var(--surface-panel);
 }
 
+.noPass {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+
 .passCode {
   font-family: var(--font-display);
   font-size: 1.75rem;

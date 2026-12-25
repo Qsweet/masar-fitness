@@ -48,17 +48,3 @@ export const TRIAL_SLOT_ORDER = [
   "afternoon",
   "evening",
 ] as const satisfies readonly TrialSlot[];
-
-const OFFLINE_PREFIX = "MSR-DAY-";
-const OFFLINE_DIGITS = 4;
-
-/**
- * رمز احتياطي حين يتعذر الوصول إلى الخادم وحده: الاشتقاق نفسه (آخر أربعة أرقام)، فلا يُحرم الزائر رمزه
- * وتأكيد واتساب. غير محفوظ عندنا. null إن لم تكفِ الأرقام.
- */
-export function offlinePassCode(typedMobile: string): string | null {
-  const digits = typedMobile.replace(/\D/g, "");
-  return digits.length < OFFLINE_DIGITS
-    ? null
-    : `${OFFLINE_PREFIX}${digits.slice(-OFFLINE_DIGITS)}`;
-}

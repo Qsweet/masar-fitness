@@ -16,6 +16,8 @@ export interface LeadListQuery {
   /** رمز تذكرة التجربة بمطابقة تامة (بحث الاستقبال). */
   readonly trialCode?: string;
   readonly limit: number;
+  /** صفوف تُتخطى (الصفحات الأقدم). */
+  readonly offset?: number;
 }
 
 export interface LeadRequestRow {
@@ -27,6 +29,7 @@ export interface LeadRequestRow {
   readonly trialGoal: string | null;
   readonly trialSlot: string | null;
   readonly trialCode: string | null;
+  readonly trialExpiresAt: Date | null;
   readonly interest: string | null;
   readonly message: string | null;
   readonly createdAt: Date;
@@ -50,24 +53,38 @@ async function countByMobile(
   return new Map(groups.map((group) => [`${group.kind}:${group.mobile ?? ""}`, group._count._all]));
 }
 
-/** الأحدث أولًا، بحد أقصى `limit`. */
-export async function listLeadRequests(db: Db, query: LeadListQuery): Promise<LeadRequestRow[]> {
-  const rows = await db.leadRequest.findMany({
-    where: {
-      clubId: query.clubId,
-      ...(query.kind === undefined ? {} : { kind: query.kind }),
-      ...(query.trialCode === undefined ? {} : { trialCode: query.trialCode }),
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: query.limit,
-    omit: { clubId: true },
-  });
+export interface LeadPage {
+  readonly rows: LeadRequestRow[];
+  /** كل ما يطابق التصفية في النادي، لا الصفحة وحدها. */
+  readonly total: number;
+}
+
+/** الأحدث أولًا، صفحة بحد `limit` بعد `offset`. */
+export async function listLeadRequests(db: Db, query: LeadListQuery): Promise<LeadPage> {
+  const where = {
+    clubId: query.clubId,
+    ...(query.kind === undefined ? {} : { kind: query.kind }),
+    ...(query.trialCode === undefined ? {} : { trialCode: query.trialCode }),
+  };
+  const [rows, total] = await Promise.all([
+    db.leadRequest.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: query.offset ?? 0,
+      take: query.limit,
+      omit: { clubId: true },
+    }),
+    db.leadRequest.count({ where }),
+  ]);
   const mobiles = [...new Set(rows.flatMap((row) => (row.mobile === null ? [] : [row.mobile])))];
   const counts = await countByMobile(db, query.clubId, mobiles);
-  return rows.map((row) => ({
-    ...row,
-    sameMobileCount: counts.get(`${row.kind}:${row.mobile ?? ""}`) ?? 1,
-  }));
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      sameMobileCount: counts.get(`${row.kind}:${row.mobile ?? ""}`) ?? 1,
+    })),
+    total,
+  };
 }
 
 export interface LeadsRead {

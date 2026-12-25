@@ -1,4 +1,4 @@
-import { createDb, storeContactLead, storeTrialLead, type Db } from "@masar/db";
+import { claimTrialPass, createDb, storeContactLead, type Db } from "@masar/db";
 import { createTestClub, resetCommerceTables, testDatabaseUrl } from "@masar/db/test-support";
 import { trialPassCode } from "@masar/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -85,7 +85,7 @@ describe("ما يقبله المُحلِّل يقبله الجدول", () => {
   });
 
   it("التجربة: كل تركيبة مقبولة تُحفظ برمزها", async () => {
-    let accepted = 0;
+    const accepted = new Set<string>();
     for (const name of NAMES) {
       for (const mobile of MOBILES) {
         const parsed = parseTrialLead({
@@ -98,12 +98,13 @@ describe("ما يقبله المُحلِّل يقبله الجدول", () => {
         if (parsed.ok) {
           const { goal, slot, ...lead } = parsed.value;
           const code = trialPassCode(lead.mobile);
-          await storeTrialLead(db, { ...lead, goal, slot, code, clubId: clubA, now: new Date() });
-          accepted += 1;
+          await claimTrialPass(db, { ...lead, goal, slot, code, clubId: clubA, now: new Date() });
+          accepted.add(lead.mobile);
         }
       }
     }
-    expect(accepted).toBeGreaterThan(NAMES.length);
-    expect(await db.leadRequest.count({ where: { kind: "trial" } })).toBe(accepted);
+    // تجربة واحدة لكل جوال: صف لكل جوال مقبول مهما تكرر باسم آخر
+    expect(accepted.size).toBeGreaterThan(0);
+    expect(await db.leadRequest.count({ where: { kind: "trial" } })).toBe(accepted.size);
   });
 });

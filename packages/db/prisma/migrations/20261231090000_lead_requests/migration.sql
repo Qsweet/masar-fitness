@@ -2,6 +2,8 @@
 -- إضافة فقط: نوع جديد وجدول جديد وفهارسه. لا يُمس جدول قائم ولا صف قائم، ولا قفل على `clubs` غير
 -- قفل المفتاح الأجنبي القصير (SHARE ROW EXCLUSIVE) لحظة الإنشاء.
 -- الصورة القديمة لا تعرف الجدول وتعمل كما هي؛ والتراجع عن الكود يُبقي الجدول وصفوفه بلا أثر.
+-- عُدّل هذا الملف قبل أي تطبيق خارج قواعد الاختبار (قرار المالك 2026-12-25: تجربة واحدة لكل جوال، صلاحية
+-- سبعة أيام، احتفاظ سنة): عمود `trial_expires_at` وقيده، وفريد جزئي للتجربة، وفهرس الحذف الدوري.
 -- إن انتهت مهلة القفل: prisma migrate resolve --rolled-back 20261231090000_lead_requests ثم migrate deploy.
 BEGIN;
 SET LOCAL lock_timeout = '60s';
@@ -18,6 +20,7 @@ CREATE TABLE "lead_requests" (
   "trial_goal" TEXT,
   "trial_slot" TEXT,
   "trial_code" TEXT,
+  "trial_expires_at" TIMESTAMPTZ(3),
   "interest" TEXT,
   "message" TEXT,
   "created_at" TIMESTAMPTZ(3) NOT NULL,
@@ -35,11 +38,13 @@ CREATE TABLE "lead_requests" (
       AND "mobile" IS NOT NULL AND "mobile" ~ '^\+9665[0-9]{8}$'
       AND "trial_goal" IS NOT NULL AND "trial_slot" IS NOT NULL
       AND "trial_code" IS NOT NULL AND "trial_code" ~ '^MSR-DAY-[0-9]{4}$'
+      AND "trial_expires_at" IS NOT NULL AND "trial_expires_at" > "created_at"
       AND "interest" IS NULL AND "message" IS NULL)
     OR
     ("kind" = 'contact'
       AND "interest" IS NOT NULL
-      AND "trial_goal" IS NULL AND "trial_slot" IS NULL AND "trial_code" IS NULL)
+      AND "trial_goal" IS NULL AND "trial_slot" IS NULL AND "trial_code" IS NULL
+      AND "trial_expires_at" IS NULL)
   )
 );
 -- قائمة اللوحة: الأحدث أولًا داخل النادي
@@ -48,5 +53,11 @@ CREATE INDEX "lead_requests_club_created_idx" ON "lead_requests" ("club_id", "cr
 CREATE INDEX "lead_requests_club_trial_code_idx" ON "lead_requests" ("club_id", "trial_code");
 -- عدّ الطلبات المتكررة للجوال نفسه
 CREATE INDEX "lead_requests_club_mobile_idx" ON "lead_requests" ("club_id", "mobile");
+-- تجربة واحدة لكل جوال في النادي ما دام صفها محفوظًا (سنة): الحاجز الأخير أمام طلبين متزامنين.
+-- فهرس جزئي لا يظهر في schema.prisma (Prisma لا يقرؤه)، كفريد `tracking_outbox` الجزئي.
+CREATE UNIQUE INDEX "lead_requests_club_trial_mobile_key" ON "lead_requests" ("club_id", "mobile")
+  WHERE "kind" = 'trial';
+-- الحذف الدوري بعد سنة، عابرًا للأندية
+CREATE INDEX "lead_requests_created_idx" ON "lead_requests" ("created_at");
 
 COMMIT;

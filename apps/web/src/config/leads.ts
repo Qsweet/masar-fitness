@@ -31,5 +31,12 @@ export const LEAD_LIMITS = {
 /** أقصى انتظار لحفظ الاستفسار قبل فتح واتساب: الحفظ لا يحجز الزائر عن قناته الأساسية. */
 export const CONTACT_SAVE_TIMEOUT_MS = 3_000;
 
-/** أقصى صفوف قائمة اللوحة في الصفحة الواحدة. */
-export const LEADS_LIST_LIMIT = 100;
+/** صفوف قائمة اللوحة في الصفحة الواحدة. */
+export const LEADS_PAGE_SIZE = 50;
+
+/**
+ * سقف ما يُحفظ للنادي في أربع وعشرين ساعة: حاجز إغراق لا قاعدة عمل (حد العنوان وحده يتجاوزه من يوزّع
+ * عناوينه). قيمة هندسية فوق أي يوم حقيقي بكثير؛ إن بُلغت فالحدث `lead.daily_cap_reached` خطأ يستدعي نظرًا.
+ */
+export const LEAD_DAILY_CAP_PER_CLUB = 500;
+export const LEAD_DAILY_CAP_WINDOW_MS = 86_400_000;

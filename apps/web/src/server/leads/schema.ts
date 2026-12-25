@@ -13,27 +13,25 @@ import {
 import { z } from "zod";
 import { LEAD_MAX_MESSAGE, LEAD_MAX_MOBILE, LEAD_MAX_NAME } from "@/config/leads";
 import { LOCALES, type Locale } from "@/i18n/locales";
+import { visibleName } from "@/lib/visible-name";
 
 /**
  * التنظيف لا الرفض: النموذج يقبل أي نص، فما يُلصق فيه (جدولة في الاسم، سطر عمودي في الرسالة) يُنظَّف ويُحفظ
  * ولا يُسقط الطلب كله. محارف التحكم (ومنها NUL الذي يرفضه PostgreSQL) تصير مسافة، والعلامات غير المرئية تُحذف
  * من الاسم والجوال.
  */
-const CONTROL = /\p{Cc}/gu;
 const INVISIBLE = /\p{Cf}/gu;
-const WHITESPACE_RUN = /\s+/gu;
 const LINE_BREAK = /\r\n?|[\v\f\u0085\u2028\u2029]/gu;
 /** محارف التحكم عدا السطر الجديد والجدولة: الرسالة نص حر بأسطر. */
 const MESSAGE_CONTROL = /[^\P{Cc}\n\t]/gu;
 const SEPARATORS = /[\s\-.()]/g;
 /** جوال غير سعودي في نموذج الاستفسار: أرقام فقط بعلامة + اختيارية (قيد `lead_requests_mobile_shape`). */
 const FOREIGN_MOBILE = /^\+?\d{5,19}$/;
-/** رقم واحد وسط نص («واتس 0551234567»): أرقام تتخللها فواصل الكتابة المعتادة. */
-const NUMBER_IN_TEXT = /\+?\d[\d \-.()]{3,}\d/g;
-
-function cleanName(value: string): string {
-  return value.replace(INVISIBLE, "").replace(CONTROL, " ").replace(WHITESPACE_RUN, " ").trim();
-}
+/** قطعة فيها رقم: أرقام تتخللها فواصل الكتابة داخل الرقم الواحد (مسافة، شرطة، نقطة، قوسان). */
+const NUMBER_CHUNK = /\+?\d[\d \-.()]*/g;
+const DIGIT_GROUP = /\d+/g;
+/** مجموعتا أرقام بهذا الطول في قطعة واحدة رقمان لا رقم واحد مفصَّل («0551234567 0561234»). */
+const FULL_NUMBER_DIGITS = 7;
 
 function cleanMessage(value: string): string {
   return value.replace(LINE_BREAK, "\n").replace(MESSAGE_CONTROL, " ").trim();
@@ -42,7 +40,7 @@ function cleanMessage(value: string): string {
 const name = z
   .string()
   .max(LEAD_MAX_NAME)
-  .transform(cleanName)
+  .transform(visibleName)
   .refine((value) => value !== "");
 const mobileText = z.string().max(LEAD_MAX_MOBILE);
 
@@ -106,21 +104,21 @@ function asMobile(text: string): string | null {
 }
 
 /**
- * جوال الاستفسار اختياري والحقل يقبل أي نص، فلا يُسقط الطلب بسببه أبدًا: E.164 حين يكون سعوديًا، وإلا أرقامه،
- * وإلا الرقم الوحيد وسط النص، وإلا null (رقمان أو ما لا يُقرأ رقمًا). الأرقام العربية تُوحَّد أولًا.
+ * جوال الاستفسار اختياري والحقل يقبل أي نص، فلا يُسقط الطلب بسببه أبدًا، ولا يُحفظ رقم مخمَّن: يُحفظ الرقم فقط
+ * حين يكون في النص رقم واحد معقول (E.164 إن كان سعوديًا، وإلا أرقامه). قطعتان فيهما أرقام («055/1234567»،
+ * «0551234567 أو 0559876543») أو رقمان كاملان متجاوران: null. الأرقام العربية تُوحَّد أولًا.
  */
 export function contactMobile(typed: string): string | null {
   const ascii = toAsciiDigits(typed.replace(INVISIBLE, "")).trim();
-  if (ascii === "") {
+  const chunks = ascii.match(NUMBER_CHUNK) ?? [];
+  const [only] = chunks;
+  if (chunks.length !== 1 || only === undefined) {
     return null;
   }
-  const whole = asMobile(ascii);
-  if (whole !== null) {
-    return whole;
-  }
-  const numbers = ascii.match(NUMBER_IN_TEXT) ?? [];
-  const [only] = numbers;
-  return numbers.length === 1 && only !== undefined ? asMobile(only) : null;
+  const full = (only.match(DIGIT_GROUP) ?? []).filter(
+    (group) => group.length >= FULL_NUMBER_DIGITS,
+  );
+  return full.length > 1 ? null : asMobile(only);
 }
 
 export function parseContactLead(raw: unknown): Parsed<ContactLead> {

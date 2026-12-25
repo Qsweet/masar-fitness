@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { RevealPhone, type RevealPhoneLabels } from "@/components/admin/sales/reveal-phone";
 import { Cell, DataTable, TableCard } from "@/components/admin/ui/data-table";
 import {
+  Badge,
   ButtonLink,
   EmptyState,
   Ltr,
@@ -11,12 +12,13 @@ import {
   Tabs,
   buttonClass,
 } from "@/components/admin/ui/kit";
+import { Pagination } from "@/components/admin/ui/pagination";
 import { ToolbarSearch, toolbarStyles } from "@/components/admin/ui/toolbar";
 import { TRIAL_GOAL_LABELS, TRIAL_SLOT_LABELS } from "@/components/trial/trial-options";
 import { ADMIN_ROUTES, FALLBACK_TIMEZONE } from "@/config/admin";
-import { LEADS_LIST_LIMIT } from "@/config/leads";
+import { LEADS_PAGE_SIZE } from "@/config/leads";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
-import { formatDateTime } from "@/i18n/admin/format";
+import { formatDateTime, formatDay } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
 import { staffClub } from "@/server/admin/club";
@@ -61,21 +63,75 @@ function detailOf(row: LeadRequestRow, text: LeadsText, interests: Interests): s
   return row.message === null ? interest : `${interest} · ${row.message}`;
 }
 
-function LeadsTable({
-  rows,
+/** حال التذكرة عند فتح الصفحة: صالحة حتى تاريخ، أو منتهية. الاستفسار بلا تذكرة. */
+function PassState({
+  row,
   text,
   timeZone,
-  interests,
-  reveal,
+  now,
 }: {
+  readonly row: LeadRequestRow;
+  readonly text: LeadsText;
+  readonly timeZone: string;
+  readonly now: Date;
+}) {
+  if (row.trialExpiresAt === null) {
+    return null;
+  }
+  const valid = row.trialExpiresAt.getTime() > now.getTime();
+  const date = formatDay(row.trialExpiresAt, timeZone);
+  return (
+    <Badge tone={valid ? "success" : "neutral"}>
+      {fill(valid ? text.pass.valid : text.pass.expired, { date })}
+    </Badge>
+  );
+}
+
+interface TableProps {
   readonly rows: readonly LeadRequestRow[];
   readonly text: LeadsText;
   readonly timeZone: string;
+  readonly now: Date;
   /** نصوص الاهتمامات المنشورة بالعربية، كما يراها الزائر. */
   readonly interests: Interests;
   /** نصوص زر الكشف لمن يملك `customers.reveal_phone`، وإلا null: الرقم يبقى مقنَّعًا. */
   readonly reveal: RevealPhoneLabels | null;
-}) {
+  /** لمن يملك `audit.read`: رابط الصف إلى كشوف جواله في سجل التدقيق. */
+  readonly auditLinks: boolean;
+}
+
+/** خلية الجوال: المقنَّع، وزر الكشف، ورابط «من كشفه» لمن يقرأ سجل التدقيق. */
+function MobileCell({
+  row,
+  text,
+  reveal,
+  auditLinks,
+}: Pick<TableProps, "text" | "reveal" | "auditLinks"> & { readonly row: LeadRequestRow }) {
+  if (row.mobile === null) {
+    return text.noMobile;
+  }
+  return (
+    <>
+      <Ltr>{row.mobile}</Ltr>
+      {reveal === null ? null : (
+        <RevealPhone source="lead" id={row.id} labels={reveal} subject={row.name} />
+      )}
+      {auditLinks ? (
+        <ButtonLink
+          href={`${ADMIN_ROUTES.audit}?lead=${row.id}`}
+          variant="ghost"
+          size="small"
+          label={fill(text.revealLogFor, { name: row.name })}
+        >
+          {text.revealLog}
+        </ButtonLink>
+      ) : null}
+    </>
+  );
+}
+
+function LeadsTable(props: TableProps) {
+  const { rows, text, timeZone, interests, now } = props;
   const { columns } = text;
   return (
     <DataTable caption={text.caption} columns={Object.values(columns)} testId="leads-table">
@@ -89,16 +145,16 @@ function LeadsTable({
             <bdi>{row.name}</bdi>
           </Cell>
           <Cell label={columns.mobile} nowrap>
-            {row.mobile === null ? text.noMobile : <Ltr>{row.mobile}</Ltr>}
-            {row.mobile === null || reveal === null ? null : (
-              <RevealPhone source="lead" id={row.id} labels={reveal} subject={row.name} />
-            )}
+            <MobileCell row={row} text={text} reveal={props.reveal} auditLinks={props.auditLinks} />
           </Cell>
           <Cell label={columns.detail}>
             <bdi>{detailOf(row, text, interests)}</bdi>
           </Cell>
           <Cell label={columns.repeats} align="numeric">
             {formatNumber(row.sameMobileCount)}
+          </Cell>
+          <Cell label={columns.pass}>
+            <PassState row={row} text={text} timeZone={timeZone} now={now} />
           </Cell>
         </tr>
       ))}
@@ -147,6 +203,39 @@ function LeadsEmpty({ filter, text }: { readonly filter: LeadsFilter; readonly t
   return <EmptyState icon="customers" title={title} description={text.empty.codeLead} />;
 }
 
+/** «1 إلى 50 من 310» ورابطا الأحدث والأقدم، بالتبويب والبحث نفسيهما. */
+function LeadsPagination({
+  text,
+  filter,
+  shown,
+  total,
+}: {
+  readonly text: LeadsText;
+  readonly filter: LeadsFilter;
+  readonly shown: number;
+  readonly total: number;
+}) {
+  const from = (filter.page - 1) * LEADS_PAGE_SIZE + 1;
+  const href = (page: number) =>
+    leadsHref(ADMIN_ROUTES.leads, filter.kind, { code: filter.code, page });
+  return (
+    <Pagination
+      label={text.pagination}
+      range={fill(text.range, {
+        from: formatNumber(shown === 0 ? 0 : from),
+        to: formatNumber(shown === 0 ? 0 : from + shown - 1),
+        total: formatNumber(total),
+      })}
+      rangeTestId="leads-range"
+      previous={{ label: text.newer, href: filter.page > 1 ? href(filter.page - 1) : null }}
+      next={{
+        label: text.older,
+        href: filter.page * LEADS_PAGE_SIZE < total ? href(filter.page + 1) : null,
+      }}
+    />
+  );
+}
+
 interface Props {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }
@@ -161,8 +250,9 @@ export default async function LeadsPage({ searchParams }: Props) {
     ? { ...sales.customers.reveal, lead: "", errors }
     : null;
   const filter = parseLeadsQuery(await searchParams);
-  const [rows, club, site] = await Promise.all([
-    listLeadsForStaff(context, filter, new Date()),
+  const now = new Date();
+  const [{ rows, total }, club, site] = await Promise.all([
+    listLeadsForStaff(context, filter, now),
     staffClub(context.staff.clubId),
     getSiteContent("ar"),
   ]);
@@ -177,7 +267,11 @@ export default async function LeadsPage({ searchParams }: Props) {
       <Tabs label={text.tabs.label} current={filter.kind ?? "all"} tabs={tabs} />
       <TableCard
         toolbar={<CodeSearch filter={filter} text={text} />}
-        footer={fill(text.limitNote, { limit: formatNumber(LEADS_LIST_LIMIT) })}
+        footer={
+          total === 0 ? undefined : (
+            <LeadsPagination text={text} filter={filter} shown={rows.length} total={total} />
+          )
+        }
       >
         {rows.length === 0 ? (
           <LeadsEmpty filter={filter} text={text} />
@@ -186,8 +280,10 @@ export default async function LeadsPage({ searchParams }: Props) {
             rows={rows}
             text={text}
             timeZone={club?.timezone ?? FALLBACK_TIMEZONE}
+            now={now}
             interests={site.dictionary.contact.interests}
             reveal={reveal}
+            auditLinks={hasPermission(context.staff.role, "audit.read")}
           />
         )}
       </TableCard>

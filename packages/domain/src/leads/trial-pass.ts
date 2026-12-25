@@ -32,3 +32,18 @@ export const TRIAL_PASS_PATTERN = /^MSR-DAY-\d{4}$/;
 export function trialPassCode(mobile: SaudiMobile): string {
   return `${TRIAL_PASS_PREFIX}${lastMobileDigits(mobile, TRIAL_PASS_DIGITS)}`;
 }
+
+const DAY_MS = 86_400_000;
+/** قرار المالك (2026-12-25): التذكرة صالحة سبعة أيام من إصدارها، وتجربة واحدة لكل رقم جوال. */
+export const TRIAL_PASS_VALID_DAYS = 7;
+/** قرار المالك (2026-12-25): طلبات الزوار تُحفظ سنة ثم تُحذف آليًا؛ بعدها يطلب الرقم نفسه من جديد. */
+export const LEAD_RETENTION_DAYS = 365;
+
+export function trialPassExpiry(issuedAt: Date): Date {
+  return new Date(issuedAt.getTime() + TRIAL_PASS_VALID_DAYS * DAY_MS);
+}
+
+/** أقدم وقت إنشاء يبقى محفوظًا عند `now`. */
+export function leadRetentionCutoff(now: Date): Date {
+  return new Date(now.getTime() - LEAD_RETENTION_DAYS * DAY_MS);
+}

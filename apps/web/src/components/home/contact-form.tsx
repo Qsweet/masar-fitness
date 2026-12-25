@@ -12,6 +12,7 @@ import {
 } from "@/config/leads";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
+import { visibleName } from "@/lib/visible-name";
 import { saveContactLeadAction } from "@/server/leads/actions";
 import { composeMessage, contactLeadPayload } from "./contact-message";
 import styles from "./contact.module.css";
@@ -91,6 +92,17 @@ async function saveBeforeRedirect(payload: Readonly<Record<string, string>>): Pr
   }
 }
 
+/** اسم كله محارف لا تُرى: يُفرَّغ الحقل فيقول المتصفح رسالة `required` نفسها. true: لا إرسال. */
+function rejectUnseenName(form: HTMLFormElement): boolean {
+  const input = form.elements.namedItem("name");
+  if (!(input instanceof HTMLInputElement) || visibleName(input.value) !== "") {
+    return false;
+  }
+  input.value = "";
+  form.reportValidity();
+  return true;
+}
+
 /**
  * نموذج الاستفسار: ما يكتبه الزائر يُحفظ عندنا لمتابعة طلبه (القرار 162) ولا يُرسل لطرف ثالث، ثم يُفتح
  * واتساب برسالة جاهزة يرسلها بنفسه. ‎method="dialog"‎ خارج نافذة حوار لا يرسل شيئًا، فبلا JavaScript لا
@@ -104,12 +116,13 @@ export function ContactForm({ locale, copy, whatsappNumber, fallbackHref }: Cont
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (submitting.current) {
+    const form = event.currentTarget;
+    if (rejectUnseenName(form) || submitting.current) {
       return;
     }
     submitting.current = true;
     setPending(true);
-    const data = new FormData(event.currentTarget);
+    const data = new FormData(form);
     const text = composeMessage(data, copy);
     // نوع الاهتمام وحده (قائمة مغلقة)، لا شيء مما كُتب: يُرسل فقط إن وافق الزائر وفُعّلت منصة
     const interest = data.get("interest");
@@ -138,11 +151,18 @@ export function ContactForm({ locale, copy, whatsappNumber, fallbackHref }: Cont
         {copy.formTitle}
       </h3>
       <Fields copy={copy} />
-      <button type="submit" className={buttonClass("primary", true)} disabled={pending}>
+      <p id={`${id}-privacy`} className={styles.privacy}>
+        {copy.privacy}
+      </p>
+      <button
+        type="submit"
+        className={buttonClass("primary", true)}
+        disabled={pending}
+        aria-describedby={`${id}-privacy`}
+      >
         <Icon name="chat" />
         {copy.submit}
       </button>
-      <p className={styles.privacy}>{copy.privacy}</p>
       <p className={styles.fallback}>
         <a href={fallbackHref} rel="noopener noreferrer">
           {copy.direct}

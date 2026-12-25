@@ -9,6 +9,7 @@ import {
   seedPendingOrder,
   seedPlan,
 } from "./admin-sales-support";
+import { seedContactLead, seedTrialLead } from "./admin-leads-support";
 import { formAlert, newClub, newStaff, setTheme, signIn } from "./admin-support";
 import { testDb } from "./payments-support";
 
@@ -45,6 +46,8 @@ test("صفحات المبيعات بلا مخالفات وصول آلية في �
   const pending = await seedPendingOrder(db, plan);
   const paid = await seedPaidOrder(db, plan);
   const lapsed = await seedLapsedOrder(db, club, plan);
+  const lead = await seedTrialLead(db, club);
+  await seedContactLead(db, club);
   await signIn(page, owner);
   const pages = [
     "/admin/sales/orders",
@@ -58,6 +61,11 @@ test("صفحات المبيعات بلا مخالفات وصول آلية في �
     `${orderUrl(paid)}/settle`,
     "/admin/sales/customers",
     `/admin/sales/customers/${paid.customerId}`,
+    "/admin/sales/leads",
+    "/admin/sales/leads?kind=contact",
+    `/admin/sales/leads?code=${lead.code}`,
+    "/admin/sales/leads?code=MSR-DAY-0000",
+    "/admin/sales/leads?code=abc",
     "/admin/audit?entity=order",
   ];
   for (const theme of THEMES) {
@@ -82,6 +90,12 @@ test("صفحات المبيعات بلا مخالفات وصول آلية في �
     await page.getByRole("button", { name: SALES.customers.reveal.submit }).click();
     await expect(page.getByTestId("revealed-phone")).toBeVisible();
     await expectAccessible(page, `${theme} revealed phone`);
+    await page.goto("/admin/sales/leads?kind=trial");
+    await page
+      .getByRole("button", { name: `${SALES.customers.reveal.submit}: ${lead.name}` })
+      .click();
+    await expect(page.getByTestId("revealed-phone")).toBeVisible();
+    await expectAccessible(page, `${theme} revealed lead phone`);
   }
 });
 

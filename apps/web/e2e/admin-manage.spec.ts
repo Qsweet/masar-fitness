@@ -28,8 +28,8 @@ const CONTENT_NAV = [
   TEXT.nav.contentPublishing,
 ];
 const BLOG_NAV = [TEXT.nav.blog, TEXT.nav.blogPeople, TEXT.nav.blogGeneration];
-/** «إعدادات البيع» (للمالك وحده) تقع بعد أقسام المبيعات السبعة وقبل مجموعة يلا ستارت. */
-const SALES_COUNT = 7;
+/** «إعدادات البيع» (للمالك وحده) تقع بعد أقسام المبيعات الثمانية وقبل مجموعة يلا ستارت. */
+const SALES_COUNT = 8;
 const NEW_PASSWORD = "copper-meadow-window-71";
 const TEMP_PASSWORD = /^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}$/;
 

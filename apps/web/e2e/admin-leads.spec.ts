@@ -1,0 +1,107 @@
+import type { Db } from "@masar/db";
+import { expect, test } from "@playwright/test";
+import { seedContactLead, seedTrialLead } from "./admin-leads-support";
+import { maskOf, SALES } from "./admin-sales-support";
+import { newClub, newStaff, signIn, TEXT, type Club } from "./admin-support";
+import { testDb } from "./payments-support";
+
+/** «طلبات الزوار» في اللوحة (القرار 162): قائمة مقنَّعة، بحث برمز التذكرة، وكشف صفًّا صفًّا بسطر تدقيق. */
+const LEADS = "/admin/sales/leads";
+const text = SALES.leads;
+let db: Db;
+let club: Club;
+
+test.beforeAll(() => {
+  db = testDb();
+});
+
+test.afterAll(async () => {
+  await db.$disconnect();
+});
+
+test.beforeEach(async () => {
+  club = await newClub(db);
+});
+
+function reveals() {
+  return db.auditLog.findMany({ where: { clubId: club.id, action: "lead_phone_revealed" } });
+}
+
+test("القائمة تعرض الجوال مقنَّعًا، والبحث بالرمز يجد تذكرته وحدها", async ({ page }) => {
+  const first = await seedTrialLead(db, club);
+  const second = await seedTrialLead(db, club, "فهد القحطاني");
+  await seedContactLead(db, club);
+  const other = await seedTrialLead(db, await newClub(db), "عميل نادٍ آخر");
+  await signIn(page, await newStaff(db, club, { role: "sales", withTotp: true }));
+  await page.goto(LEADS);
+  const table = page.getByTestId("leads-table");
+  await expect(table).toContainText(first.name);
+  await expect(table).toContainText(maskOf(first.mobile));
+  await expect(table).toContainText(first.code);
+  await expect(table).toContainText("سارة الحربي");
+  await expect(table).not.toContainText(other.name);
+  const html = await page.content();
+  for (const lead of [first, second, other]) {
+    expect(html).not.toContain(lead.mobile.slice(4));
+  }
+  expect(
+    await db.auditLog.count({ where: { clubId: club.id, action: "leads_viewed" } }),
+  ).toBeGreaterThan(0);
+  expect(await reveals()).toEqual([]);
+
+  const search = page.getByRole("form", { name: text.search.legend });
+  await search.getByRole("searchbox", { name: text.search.code }).fill(second.code.toLowerCase());
+  await search.getByRole("button", { name: text.search.submit }).click();
+  // الرمز يُقبل بأي حالة أحرف
+  await expect(page).toHaveURL(new RegExp(`code=${second.code}`, "i"));
+  await expect(table).toContainText(second.name);
+  if (second.code !== first.code) {
+    await expect(table).not.toContainText(first.name);
+  }
+  await page.goto(`${LEADS}?code=MSR-DAY-0000x`);
+  await expect(page.getByText(text.empty.invalidCodeTitle)).toBeVisible();
+});
+
+test("الكشف صفًّا صفًّا: الرقم يظهر لصفه وحده وسطر تدقيق يسمّي الطلب", async ({
+  page,
+  browser,
+}) => {
+  const first = await seedTrialLead(db, club);
+  const second = await seedTrialLead(db, club, "فهد القحطاني");
+  const sales = await newStaff(db, club, { role: "sales", withTotp: true });
+  await signIn(page, sales);
+  await page.goto(LEADS);
+  const submit = SALES.customers.reveal.submit;
+  await expect(page.getByRole("button", { name: `${submit}: ${second.name}` })).toBeVisible();
+  await page.getByRole("button", { name: `${submit}: ${first.name}` }).click();
+  await expect(page.getByTestId("revealed-phone")).toHaveText(first.mobile);
+  await expect(page.getByTestId("revealed-phone")).toHaveCount(1);
+  expect(await page.content()).not.toContain(second.mobile.slice(4));
+  expect(page.url()).not.toContain(first.mobile.slice(-8));
+  const lines = await reveals();
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toMatchObject({
+    actor: `staff:${sales.id}`,
+    data: { leadId: first.id, kind: "trial" },
+  });
+  expect(JSON.stringify(lines)).not.toContain(first.mobile.slice(4));
+
+  // السطر يظهر للمالك في سجل التدقيق باسمه العربي، وبلا الرقم
+  const context = await browser.newContext({ viewport: page.viewportSize() });
+  const ownerPage = await context.newPage();
+  await signIn(ownerPage, await newStaff(db, club, { withTotp: true }));
+  await ownerPage.goto("/admin/audit?entity=club");
+  const audit = ownerPage.getByTestId("audit-table");
+  await expect(audit).toContainText(TEXT.audit.salesActions.lead_phone_revealed);
+  await expect(audit).toContainText(TEXT.audit.salesActions.leads_viewed);
+  expect(await ownerPage.content()).not.toContain(first.mobile.slice(4));
+  await context.close();
+});
+
+test("دور بلا قراءة العملاء لا يفتح الصفحة ولا يراها في القائمة", async ({ page }) => {
+  await seedTrialLead(db, club);
+  await signIn(page, await newStaff(db, club, { role: "editor", withTotp: true }));
+  const response = await page.goto(LEADS);
+  expect(response?.status()).toBe(404);
+  expect(await reveals()).toEqual([]);
+});

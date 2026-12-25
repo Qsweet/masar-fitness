@@ -92,7 +92,10 @@ test.describe("التواصل والتذييل", () => {
     });
     await page.route("https://wa.me/**", (route) => route.fulfill({ status: 200, body: "ok" }));
     await page.goto("/");
+    // قبل الإرسال: بعده عنوان الصفحة عنوان واتساب
+    const siteOrigin = new URL(page.url()).origin;
     const form = page.locator("#contact form");
+    await expect(form.getByText("نحفظ ما تكتبه هنا لمتابعة استفسارك")).toBeVisible();
     await form.getByLabel("الاسم").fill("سعد");
     await form.getByLabel("ما الذي يهمك؟").selectOption({ label: "تعليم السباحة" });
     const [request] = await Promise.all([
@@ -104,9 +107,8 @@ test.describe("التواصل والتذييل", () => {
     expect(url.searchParams.get("text")).toBe("مرحبًا، أنا سعد.\nأستفسر عن: تعليم السباحة.");
     // طلب حفظ واحد إلى موقعنا نفسه (لا طرف ثالث)، وقبل فتح واتساب
     expect(sent).toHaveLength(2);
-    expect(new URL(sent[0] ?? "").origin).toBe(new URL(page.url()).origin);
+    expect(new URL(sent[0] ?? "").origin).toBe(siteOrigin);
     expect(sent[1]).toBe(request.url());
-    await expect(form.getByText("نحفظ ما تكتبه هنا لمتابعة استفسارك")).toBeVisible();
   });
 
   test("الخريطة رابط إلى Google بلا تضمين، والهاتف، ولا بريد غير مؤكد", async ({ page }) => {

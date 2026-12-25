@@ -72,6 +72,17 @@ async function remindUnderLock(order: ReminderOrder, staffId: string): Promise<A
   );
 }
 
+export interface AbandonedReminderResult {
+  readonly ok: boolean;
+  readonly outcome: AbandonedOutcome;
+}
+
+export interface AbandonedWhatsAppResult {
+  readonly ok: boolean;
+  readonly whatsappUrl: string | null;
+  readonly outcome: AbandonedOutcome;
+}
+
 /**
  * يرسل تذكير استرداد آلي عبر بوابة الرسائل المهيّأة ويسجّل العملية في `audit_logs`. الطلب الذي ذُكّر
  * صاحبه داخل مدة التهدئة لا يُرسل له ثانٍ، أيًّا كان الموظف، ولو تزامنت النقرتان.

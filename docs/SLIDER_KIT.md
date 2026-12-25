@@ -26,10 +26,10 @@
 | `coaches`     | `trainer-portrait.jpg` 1920×823                  | `trainer-portrait.jpg` 1026×1283 |
 | `classes`     | `functional-squat.jpg` 2400×1029                 | `functional-squat.jpg` 1080×1350 |
 | `equipment`   | `machines-turf.jpg` 1672×717                     | `machines-turf.jpg` 753×941      |
-| `recovery`    | `pool.jpg` + `sauna.jpg` نصفين متساويين 2100×900 | `pool.jpg` وحدها 992×1240        |
+| `recovery`    | `pool.jpg` + `sauna.jpg` نصفين متساويين 1806×774 | `pool.jpg` وحدها 992×1240        |
 | `memberships` | `bench-row.jpg` 1672×717                         | `bench-row.jpg` 753×941          |
 
-المجموع 3.3 MB، وهو كل ما تزيده العدّة في صورة Docker (`COPY . .` ينسخ المجلد، و`.dockerignore` لا يستثنيه).
+المجموع 3.1 MB، وهو كل ما تزيده العدّة في صورة Docker (`COPY . .` ينسخ المجلد، و`.dockerignore` لا يستثنيه).
 
 ## 3. الشرائح والأمر
 

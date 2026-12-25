@@ -50,7 +50,14 @@ const PEOPLE: Grade = {
   grain: 0.022,
 };
 const TREATED: Grade = { ...PEOPLE, exposure: 0.97, contrast: 0.2, coolMute: 0.6, warmth: 0.3 };
-const WATER: Grade = { ...PEOPLE, exposure: 0.85, saturation: 0.8, coolMute: 0.5, warmth: 0.35 };
+const WATER: Grade = {
+  ...PEOPLE,
+  grain: 0.008,
+  exposure: 0.85,
+  saturation: 0.8,
+  coolMute: 0.5,
+  warmth: 0.35,
+};
 
 function single(source: string, frame: Frame): Layout {
   return { direction: "row", panels: [{ source: `${PHOTOS}/${source}`, frame, share: 1 }] };
@@ -86,7 +93,7 @@ export const COMPOSITIONS: readonly Composition[] = [
         { source: `${PHOTOS}/pool.jpg`, frame: { focusX: 0.5, focusY: 0.6, scale: 1 }, share: 0.5 },
         {
           source: `${PHOTOS}/sauna.jpg`,
-          frame: { focusX: 0.66, focusY: 0.6, scale: 1 },
+          frame: { focusX: 0.66, focusY: 0.6, scale: 0.86 },
           share: 0.5,
         },
       ],

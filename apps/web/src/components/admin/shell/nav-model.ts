@@ -82,7 +82,7 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         icon: "customers",
         permission: "customers.read",
       },
-      { key: "leads", href: ADMIN_ROUTES.leads, icon: "customers", permission: "customers.read" },
+      { key: "leads", href: ADMIN_ROUTES.leads, icon: "chat", permission: "customers.read" },
       { key: "plans", href: ADMIN_ROUTES.plans, icon: "plans", permission: "catalog.read" },
       {
         key: "promotions",

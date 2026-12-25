@@ -1,5 +1,5 @@
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { AgreementLinks } from "@/server/checkout/agreement";
+import type { AgreementTerms } from "@/server/checkout/agreement";
 import { errorText } from "./error-text";
 import { errorId, FIELD_IDS } from "./field-ids";
 import styles from "./fields.module.css";
@@ -7,18 +7,22 @@ import styles from "./fields.module.css";
 const PLACEHOLDER = /\{(terms|returns|privacy)\}/;
 
 interface AgreementProps {
-  readonly links: AgreementLinks;
+  /** الروابط، والنسختان اللتان يراهما المشتري الآن (حقلان مخفيان يقارنهما الخادم بالمنشور). */
+  readonly terms: AgreementTerms;
   readonly checked: boolean;
   readonly reason: string | undefined;
   readonly labels: Dictionary["checkout"];
 }
 
 /** موافقة صريحة لا محددة مسبقًا، وروابطها في تبويب جديد فلا تضيع البيانات المكتوبة. */
-export function Agreement({ links, checked, reason, labels }: AgreementProps) {
+export function Agreement({ terms, checked, reason, labels }: AgreementProps) {
+  const { links, versions } = terms;
   const { agreement } = labels.form;
   const invalid = reason !== undefined;
   return (
     <div className={styles.field}>
+      <input type="hidden" name="termsVersion" value={versions.termsVersion} />
+      <input type="hidden" name="returnsVersion" value={versions.returnsVersion} />
       <label className={styles.agreement}>
         <input
           id={FIELD_IDS.agreement}

@@ -42,6 +42,13 @@ export function paymentLabel(
   return method === "" ? payment.providers.manual : fill(payment.manualWith, { method });
 }
 
+/** ما يُعرض من بصمة نسخة النص القانوني: يكفي لتمييز نسخة عن أخرى، والبصمة الكاملة في القاعدة. */
+const VERSION_PREVIEW_CHARS = 12;
+
+export function shortVersion(version: string): string {
+  return version.slice(0, VERSION_PREVIEW_CHARS);
+}
+
 type NoticeFacts = Pick<OrderDetail, "payment" | "incidents"> & {
   readonly order: Pick<OrderDetail["order"], "status">;
 };

@@ -347,3 +347,11 @@ ENG-050 to ENG-070 are defined in [SECURITY_REVIEW_2026-12.md](SECURITY_REVIEW_2
 Totals: open 4 High, 9 Medium, 16 Low; fixed 1 High, 3 Medium. The review rates EA-041, EA-042 and EA-028 High. ENG-051 is Medium with high priority. Owner decisions before deployment are in section 3 of the review.
 
 **Update 2026-12-24.** The code of that review was merged and is DEPLOYED TO PRODUCTION in `b40e41e`: EA-041, ENG-050, ENG-069 and the body limit of EA-044. The sentence above about uncommitted code describes 2026-12-23. ENG-050 to ENG-070 are still outside the tables and their totals. ENG-051 (discarding a draft can erase live Yalla Start content) is still open.
+
+## Club purchase agreement record (2026-12-25)
+
+**ENG-098** (P1, phase 5, project M, area Database): store the club purchase agreement with the order (Decision 161; completes item 2 of Decision 156). Status: IN REVIEW on branch `wt/consent`, independently reviewed once, not merged, not deployed. Migration `20261231100000_order_purchase_agreement` is additive and has not been applied to any shared database. Not yet merged into the tables above or their totals.
+
+Acceptance: an order placed while both legal pages are published stores server time and the SHA-256 of each published text the buyer was shown; an order placed otherwise stores NULL; a publish between page render and submit refuses the order and asks for consent again; the database rejects partial consent and later edits.
+
+ENG-071 is a different finding (Yalla Start `digital_offers.terms_version` stays the same while the text is edited in place). ENG-098 does not touch it; its row is unchanged and it stays open.

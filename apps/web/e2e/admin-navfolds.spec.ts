@@ -104,15 +104,13 @@ test("كوكي معبوث به لا يكسر اللوحة ولا يصل نصه �
   test.skip((page.viewportSize()?.width ?? 0) < 1024, "الشريط الجانبي على الشاشة الواسعة");
   const club = await newClub(db);
   await signIn(page, await newStaff(db, club, { withTotp: true }));
-  await page
-    .context()
-    .addCookies([
-      {
-        name: "masar_admin_nav_folds",
-        value: encodeURIComponent(TAMPERED),
-        url: `${baseURL ?? ""}/admin`,
-      },
-    ]);
+  await page.context().addCookies([
+    {
+      name: "masar_admin_nav_folds",
+      value: encodeURIComponent(TAMPERED),
+      url: `${baseURL ?? ""}/admin`,
+    },
+  ]);
   const response = await page.reload();
   expect(response?.status()).toBe(200);
   expect(await response?.text()).not.toContain("alert(1)");

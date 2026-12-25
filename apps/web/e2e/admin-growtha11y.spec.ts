@@ -1,3 +1,4 @@
+import { REMINDER_COOLDOWN_HOURS } from "../src/config/admin-abandoned";
 import type { Db } from "@masar/db";
 import { expect, test } from "@playwright/test";
 import { seedLapsedOrder, seedPendingOrder, seedPlan, SALES } from "./admin-sales-support";
@@ -78,12 +79,21 @@ test("السلال المتروكة بلا مخالفات وصول آلية في
   await signIn(page, await newStaff(db, club, { withTotp: true }));
   const text = SALES.abandoned;
   const remind = text.remindLabel.replace("{reference}", pending.reference);
+  // التذكير الثاني للطلب نفسه داخل مدة التهدئة لا يُرسل: المظهر الأول يفحص «أُرسل»، والثاني يفحص سبب المنع
+  const outcomes = [
+    text.outcomes.reminded,
+    text.outcomes.reminded_recently.replace("{hours}", String(REMINDER_COOLDOWN_HOURS)),
+  ];
+  let attempt = 0;
   await expectPagesAccessible(page, [ABANDONED], async (theme) => {
+    const expected = outcomes[Math.min(attempt, outcomes.length - 1)] ?? "";
+    attempt += 1;
     await page.goto(ABANDONED);
     await page.getByRole("button", { name: remind }).click();
-    await expect(page.getByText(text.outcomes.reminded)).toBeVisible();
+    await expect(page.getByText(expected)).toBeVisible();
     await expectAccessible(page, `${theme} abandoned outcome`);
   });
+  expect(attempt).toBe(outcomes.length);
 });
 
 test("صفحات يلا ستارت للموظفين بلا مخالفات وصول آلية في المظهرين", async ({ page, browser }) => {

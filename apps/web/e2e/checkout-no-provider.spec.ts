@@ -62,3 +62,34 @@ test("بريد خاطئ: الخطأ بجانب حقله والقيم محفوظ�
   await expect(email).toHaveValue("buyer@");
   await expect(page).toHaveURL(/\/checkout\/three-months$/);
 });
+
+/**
+ * قرار المالك «الإخفاء حتى تصل المفاتيح»: الشراء مفتوح وبلا مفاتيح تقسيط ⇒ لا اسم تابي ولا تمارا ولا ذكر
+ * أقساط في أي نص ظاهر، وقائمة «طرق الدفع» باقية بوسائلها الثابتة.
+ */
+const BNPL_TEXT = /تابي|تمارا|tabby|tamara|تقسيط|أقساط|قسّط|instal/iu;
+const BNPL_FREE_PAGES = [
+  { path: "/memberships", list: "طرق الدفع", fixed: "مدى" },
+  { path: "/memberships/three-months", list: "طرق الدفع", fixed: "مدى" },
+  { path: "/en/memberships", list: "Payment methods", fixed: "mada" },
+  { path: "/en/memberships/three-months", list: "Payment methods", fixed: "mada" },
+  { path: "/cart", list: null, fixed: null },
+  { path: "/checkout/three-months", list: null, fixed: null },
+  { path: "/en/checkout/three-months", list: null, fixed: null },
+] as const;
+
+for (const { path, list, fixed } of BNPL_FREE_PAGES) {
+  test(`بلا مفاتيح تقسيط: لا تابي ولا تمارا ولا أقساط في ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    if (list !== null) {
+      const section = page.locator("section", {
+        has: page.getByRole("heading", { name: list, exact: true }),
+      });
+      await expect(section.getByRole("listitem").filter({ hasText: fixed })).toHaveCount(1);
+      await expect(section.locator("p.lead")).toHaveCount(0);
+    }
+    expect(await page.locator("body").innerText()).not.toMatch(BNPL_TEXT);
+    await expect(page.locator('img[src*="tabby"], img[src*="tamara"]')).toHaveCount(0);
+  });
+}

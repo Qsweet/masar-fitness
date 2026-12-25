@@ -122,6 +122,7 @@ async function CheckoutForms({ locale, slug, options, data }: BodyProps & { data
             coupon={data.couponCode}
             whatsappHref={await planWhatsapp(locale, planName)}
             plansHref={localizedPath(locale, "/memberships")}
+            bnpl={bnplAvailability(process.env)}
           />
         )}
         <OptionsForm

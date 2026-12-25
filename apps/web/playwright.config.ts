@@ -102,8 +102,8 @@ const HEADER_URLS = { "header-cart": CHECKOUT_URL, "header-online": ONLINE_URL }
 const ANNOUNCEMENT_SPEC = /[\\/]announcement\.spec\.ts$/;
 /** اللوحة مغلقة صراحةً: مفتاح من بيئة الصدفة لا يفتحها على الخوادم التي تثبت أنها مغلقة. */
 const ADMIN_OFF = { ADMIN_SECRET_KEY: "" };
-/** الدفع مغلق صراحةً: متغير من بيئة الصدفة لا يضبط مزوّدًا على الخادمين الأولين. */
-const PAYMENTS_OFF = { PAYMENTS_MODE: "off" };
+/** الدفع مغلق صراحةً: متغير من بيئة الصدفة لا يضبط مزوّدًا ولا مفتاح تقسيط على الخادمين الأولين. */
+const PAYMENTS_OFF = { PAYMENTS_MODE: "off", TABBY_SECRET_KEY: "", TAMARA_API_TOKEN: "" };
 /** ملفات لها مشاريعها الخاصة: خارج المشروعين العامّين `mobile-390` و`desktop-1440`. */
 const OWN_PROJECT_SPECS = [
   SCREENS_SPEC,

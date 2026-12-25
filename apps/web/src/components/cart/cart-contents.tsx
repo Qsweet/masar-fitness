@@ -1,5 +1,6 @@
+import type { BnplAvailability } from "@masar/payments";
 import Link from "next/link";
-import { ApplePayLogo, MadaLogo, TabbyLogo, TamaraLogo } from "@/components/checkout/payment-logos";
+import { ApplePayLogo, BnplLogos, MadaLogo } from "@/components/checkout/payment-logos";
 import { QuoteSummary } from "@/components/checkout/quote-summary";
 import type { QuoteView } from "@/components/checkout/quote-view";
 import type { PlanView } from "@/components/plans/plan-view";
@@ -25,6 +26,8 @@ interface CartContentsProps {
   readonly dictionary: Dictionary;
   /** رابط واتساب النادي برسالة المساعدة. */
   readonly helpHref: string;
+  /** مزوّدو التقسيط المفعَّلون بمفاتيحهم: شعار كل منهم في شريط وسائل الدفع يتبع تفعيله. */
+  readonly bnpl: BnplAvailability;
 }
 
 function PlanBenefits({ plan }: { readonly plan: PlanView }) {
@@ -105,7 +108,13 @@ function CartLine({ plan, locale, dictionary }: Omit<CartContentsProps, "quote" 
 }
 
 /** شريط وسائل الدفع المعتمدة في الخطوة التالية لتعزيز الثقة الفورية داخل السلة. */
-function PaymentPreviewStrip({ title }: { readonly title: string }) {
+function PaymentPreviewStrip({
+  title,
+  bnpl,
+}: {
+  readonly title: string;
+  readonly bnpl: BnplAvailability;
+}) {
   return (
     <section className={styles.paymentsCard} aria-label={title}>
       <p className={styles.paymentsTitle}>
@@ -115,8 +124,7 @@ function PaymentPreviewStrip({ title }: { readonly title: string }) {
       <div className={styles.paymentsLogos}>
         <MadaLogo />
         <ApplePayLogo />
-        <TabbyLogo />
-        <TamaraLogo />
+        <BnplLogos bnpl={bnpl} />
       </div>
     </section>
   );
@@ -157,7 +165,7 @@ export function CartContents(props: CartContentsProps) {
           <Icon name="arrow" />
         </Link>
         <p className={styles.hint}>{cart.nextStep}</p>
-        <PaymentPreviewStrip title={dictionary.paymentSelector.title} />
+        <PaymentPreviewStrip title={dictionary.paymentSelector.title} bnpl={props.bnpl} />
         <CartHelp labels={cart} href={props.helpHref} />
       </div>
       <CartBar {...props} />

@@ -4,6 +4,7 @@ import {
   type PaymentMarkId,
   type SettingValues,
 } from "@masar/domain";
+import type { BnplAvailability } from "@masar/payments";
 import {
   ApplePayLogo,
   BankTransferBadge,
@@ -139,16 +140,28 @@ function PaymentMarkItem({ id, label }: { readonly id: PaymentMarkId; readonly l
 
 /**
  * شعارات طرق الدفع التي فعّلها المالك في `club.paymentMarks` بشعارات متجهة رسمية موحدة مع صفحة الدفع.
+ * شعار مزوّد التقسيط يحتاج فوق تفعيل المالك مفاتيح المزوّد على الخادم (`bnplAvailability`).
  */
+export function shownPaymentMarks(
+  marks: SettingValues["club.paymentMarks"],
+  bnpl: BnplAvailability,
+): readonly PaymentMarkId[] {
+  return PAYMENT_MARK_IDS.filter(
+    (id) => marks[id] && (id === "tabby" ? bnpl.tabby : id === "tamara" ? bnpl.tamara : true),
+  );
+}
+
 export function PaymentMarks({
   marks,
   dictionary,
+  bnpl,
 }: {
   readonly marks: SettingValues["club.paymentMarks"];
   readonly dictionary: Dictionary;
+  readonly bnpl: BnplAvailability;
 }) {
   const names = dictionary.footer.paymentMarks;
-  const shown = PAYMENT_MARK_IDS.filter((id) => marks[id]);
+  const shown = shownPaymentMarks(marks, bnpl);
   if (shown.length === 0) {
     return null;
   }

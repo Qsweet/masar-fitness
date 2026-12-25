@@ -616,3 +616,13 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - **لـCodex:** `member-row.png` و`member-athlete.png` صارتا WebP، والاسمان القديمان يعملان بإعادة كتابة. حدّث الأنماط ثم احذف `RENAMED_PHOTOS`. ومقترحات منطقتك في القسم 9 من `docs/engineering/PERFORMANCE_REVIEW_2026-12.md`.
 - **SQL والبيانات وAPI:** لا تغيير. **النشر:** لم يُنشر.
 - **المتبقي:** نشر، ثم تحقق على المضيفين. دُمج فوق `5edd15d` مع القرار 156: صورة `public` تمر من `decideByHost` ثم `photoFile` في `proxy.ts`، بهذا الترتيب.
+
+## تنظيف البيانات التجريبية وتسمية «يلا ستارت» (Claude، 2026-12-25، فرع `wt/purge`)
+
+- **الحالة:** IMPLEMENTED وTESTED محليًا. بلا مراجعة مستقلة، ولم يُنشر، ولم يُشغَّل على الإنتاج.
+- **الأداة:** `deploy/demo-purge.mjs` بثلاثة أوضاع: `inventory` (قراءة فقط)، `purge` (مع `--dry-run`)، `rename`. الدليل والأوامر وجدول الحذف والإبقاء في `docs/engineering/DEMO_DATA_PURGE_RUNBOOK.md`.
+- **البيانات:** لا ترحيل. الأداة وحدها تكتب، وبأمر المالك: تحذف الطلبات التجريبية وتوابعها، وتؤرشف `demo-addon` و`DEMO10` و`DEMOONCE`، وتحدّث اسم المنتج الرقمي في `products`.
+- **لمن يضيف جدولًا يشير إلى `orders` أو `customers` أو توابعهما:** أضفه إلى `deploy/demo-purge/schema.mjs`، وإلا رفضت الأداة العمل (انحراف المخطط).
+- **الاختبارات:** `packages/db/src/deploy-demo-purge.integration.test.ts` و`deploy-demo-purge-refusals.integration.test.ts`.
+- **القرار 164.** الأداة ترفض الحذف دون `--suspend-delete-guards=yes`: تعليق محفّزات منع الحذف قرار المالك.
+- **المتبقي:** مراجعة مستقلة (حذف بيانات عملاء وتعليق محفّزات داخل معاملة)، ثم قرارات المالك في القسم 4 من الدليل، ثم التشغيل بيده.

@@ -21,6 +21,11 @@ export const LEAD_LIMITS = {
     limit: MAX_CHECKOUT_SUBMITS_PER_IP,
     windowMs: CHECKOUT_THROTTLE_WINDOW_MS,
   },
+  /**
+   * حد يومي للعنوان (مراجعة القرار 162): عنوان واحد لا يملأ السقف اليومي للنادي ولا يسأل عن أرقام كثيرة.
+   * 15 في اليوم: فوق ما يرسله زائر أو بيت واحد، ودون السقف بكثير.
+   */
+  ipDay: { scope: "lead.submit.ip.day", limit: 15, windowMs: 86_400_000 },
   mobileWindow: {
     scope: "lead.submit.mobile",
     limit: MAX_CHECKOUT_SUBMITS_PER_MOBILE,
@@ -40,3 +45,5 @@ export const LEADS_PAGE_SIZE = 50;
  */
 export const LEAD_DAILY_CAP_PER_CLUB = 500;
 export const LEAD_DAILY_CAP_WINDOW_MS = 86_400_000;
+/** حدث `lead.daily_cap_reached` يُسجَّل مرة في الساعة على الأكثر لكل عملية خادم: لا يغرق السجل. */
+export const LEAD_DAILY_CAP_LOG_INTERVAL_MS = 3_600_000;

@@ -1,18 +1,29 @@
 import "server-only";
 import {
-  claimTrialPass,
-  countLeadsSince,
+  claimTrialPassUnderCap,
   findTrialPass,
   oldestClubId,
-  storeContactLead,
+  storeContactLeadUnderCap,
+  type LeadDailyCap,
   type TrialPass,
 } from "@masar/db";
 import { trialPassCode, type LeadKind } from "@masar/domain";
-import { LEAD_DAILY_CAP_PER_CLUB, LEAD_DAILY_CAP_WINDOW_MS } from "@/config/leads";
+import {
+  LEAD_DAILY_CAP_LOG_INTERVAL_MS,
+  LEAD_DAILY_CAP_PER_CLUB,
+  LEAD_DAILY_CAP_WINDOW_MS,
+} from "@/config/leads";
+import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
 import { getDb } from "../db";
 import { logger } from "../logger";
-import { parseContactLead, parseTrialLead, type LeadRejection, type TrialLead } from "./schema";
-import { reserveLeadSubmit } from "./throttle";
+import {
+  parseContactLead,
+  parseTrialLead,
+  type ContactLead,
+  type LeadRejection,
+  type TrialLead,
+} from "./schema";
+import { reserveLeadAddress, reserveLeadMobile } from "./throttle";
 
 /**
  * ما يراه الزائر (قرار المالك 2026-12-25: تجربة واحدة لكل جوال، والتذكرة سبعة أيام):
@@ -24,8 +35,8 @@ export type TrialPassResult =
       readonly ok: true;
       readonly status: "issued" | "existing";
       readonly code: string;
-      /** نهاية الصلاحية بصيغة ISO. */
-      readonly expiresAt: string;
+      /** يوم نهاية الصلاحية بتقويم النادي (‎YYYY-MM-DD‎)، بلا وقت: لا يُفصح عن لحظة الطلب. */
+      readonly expiresOn: string;
     }
   | { readonly ok: true; readonly status: "expired" | "unsaved" }
   | { readonly ok: false; readonly reason: LeadRejection };
@@ -36,11 +47,19 @@ export type TrialPassResult =
  * تعطّل (خطأ عندنا)، `lead.no_club` لا نادٍ في القاعدة، و`lead.save_failed` عطل الكتابة.
  */
 type Skip = "rejected" | "rate_limited" | "limiter_unavailable" | "no_club" | "daily_cap_reached";
-const OUR_FAULT: readonly Skip[] = ["limiter_unavailable", "no_club", "daily_cap_reached"];
+
+let capLoggedAt = 0;
 
 function skipped(kind: LeadKind, reason: Skip): null {
   const event = `lead.${reason}`;
-  if (OUR_FAULT.includes(reason)) {
+  if (reason === "daily_cap_reached") {
+    // مرة في الساعة على الأكثر: الإغراق الذي بلغ السقف لا يغرق السجل أيضًا
+    const now = Date.now();
+    if (now - capLoggedAt >= LEAD_DAILY_CAP_LOG_INTERVAL_MS) {
+      capLoggedAt = now;
+      logger.error(event, { kind });
+    }
+  } else if (reason === "limiter_unavailable" || reason === "no_club") {
     logger.error(event, { kind });
   } else {
     logger.warn(event, { kind });
@@ -48,42 +67,44 @@ function skipped(kind: LeadKind, reason: Skip): null {
   return null;
 }
 
-/** السقف اليومي للنادي: حاجز إغراق يُفحص قبل كل كتابة. */
-async function underDailyCap(clubId: string, now: Date): Promise<boolean> {
-  const since = new Date(now.getTime() - LEAD_DAILY_CAP_WINDOW_MS);
-  return (await countLeadsSince(getDb(), clubId, since)) < LEAD_DAILY_CAP_PER_CLUB;
+/** يعيد عدّاد سجل السقف: للاختبارات وحدها. */
+export function resetDailyCapLogForTests(): void {
+  capLoggedAt = 0;
+}
+
+type Decision = Awaited<ReturnType<typeof reserveLeadAddress>>;
+
+function refused(kind: LeadKind, decision: Decision): null {
+  return skipped(kind, decision === "limited" ? "rate_limited" : "limiter_unavailable");
 }
 
 interface SaveContext {
   readonly clubId: string;
   readonly now: Date;
-  /** false: بُلغ السقف اليومي؛ القراءة مسموحة والكتابة لا. */
-  readonly mayWrite: boolean;
+  readonly cap: LeadDailyCap;
 }
 
 /**
- * الحد ثم النادي ثم الحفظ. لا يرمي أبدًا: أي عطل يُسجَّل بنوع الخطأ ورمزه فقط (رسائل محوّل القاعدة قد تحمل
- * ما كُتب)، والزائر يكمل عبر واتساب (القرار 162). null: لم يُحفظ شيء.
+ * حدّا العنوان ثم النادي ثم `work`. لا يرمي أبدًا: أي عطل يُسجَّل بنوع الخطأ ورمزه فقط (رسائل محوّل القاعدة قد
+ * تحمل ما كُتب)، والزائر يكمل عبر واتساب (القرار 162). null: لم يُحفظ شيء ولا تذكرة تُعرض.
  */
 async function saveQuietly<T>(
   kind: LeadKind,
   ip: string,
-  mobile: string | null,
-  store: (context: SaveContext) => Promise<T | null>,
+  work: (context: SaveContext) => Promise<T | null>,
 ): Promise<T | null> {
   try {
     const now = new Date();
-    const decision = await reserveLeadSubmit(ip, mobile, now);
-    if (decision !== "allowed") {
-      return skipped(kind, decision === "limited" ? "rate_limited" : "limiter_unavailable");
+    const address = await reserveLeadAddress(ip, now);
+    if (address !== "allowed") {
+      return refused(kind, address);
     }
     const clubId = await oldestClubId(getDb());
     if (clubId === null) {
       return skipped(kind, "no_club");
     }
-    const mayWrite = await underDailyCap(clubId, now);
-    const stored = await store({ clubId, now, mayWrite });
-    return stored ?? skipped(kind, "daily_cap_reached");
+    const since = new Date(now.getTime() - LEAD_DAILY_CAP_WINDOW_MS);
+    return await work({ clubId, now, cap: { limit: LEAD_DAILY_CAP_PER_CLUB, since } });
   } catch (error) {
     const errorName = error instanceof Error ? error.name : typeof error;
     const errorCode =
@@ -95,21 +116,34 @@ async function saveQuietly<T>(
   }
 }
 
-type FoundPass = TrialPass & { readonly status?: "issued" | "existing" };
-
-/** تذكرة الجوال المحفوظة إن وُجدت (ولو بُلغ السقف: قراءة لا كتابة)، وإلا تذكرة جديدة ما دام السقف يسمح. */
-function passFor(lead: TrialLead, context: SaveContext): Promise<FoundPass | null> {
+/**
+ * تذكرة الجوال المحفوظة تُقرأ قبل حد الجوال: من له تذكرة يراها ولو بلغ جواله حد الحفظ، فلا يُقال له «لم تصدر
+ * تذكرة» وهي صادرة. بلا تذكرة: حد الجوال ثم الإدراج تحت السقف اليومي.
+ */
+async function passFor(lead: TrialLead, context: SaveContext): Promise<TrialPass | null> {
   const db = getDb();
-  const { clubId, now } = context;
-  if (!context.mayWrite) {
-    return findTrialPass(db, clubId, lead.mobile);
+  const { clubId, now, cap } = context;
+  const held = await findTrialPass(db, clubId, lead.mobile);
+  if (held !== null) {
+    return held;
   }
-  return claimTrialPass(db, { ...lead, clubId, code: trialPassCode(lead.mobile), now });
+  const mobile = await reserveLeadMobile(lead.mobile, now);
+  if (mobile !== "allowed") {
+    return refused("trial", mobile);
+  }
+  const input = { ...lead, clubId, code: trialPassCode(lead.mobile), now };
+  return (await claimTrialPassUnderCap(db, input, cap)) ?? skipped("trial", "daily_cap_reached");
+}
+
+/** يوم بتقويم النادي ‎YYYY-MM-DD‎. */
+function clubDay(instant: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: CLUB_TIME_ZONE }).format(instant);
 }
 
 /**
  * تذكرة التجربة: الخادم يتحقق، ثم يرجع تذكرة الجوال المحفوظة أو يصدر واحدة ويحفظها قبل أن يرجعها. الجوال
- * غير الصالح يُرفض. ما لم يُحفظ لا يرجع رمزًا: الاستقبال لا يجد ما لم يُكتب.
+ * غير الصالح يُرفض. ما لم يُحفظ لا يرجع رمزًا: الاستقبال لا يجد ما لم يُكتب. لا يخرج من الصف المحفوظ إلا
+ * الرمز (وهو مشتق من الجوال المكتوب) ويوم نهاية الصلاحية: لا اسم ولا هدف ولا وقت.
  */
 export async function captureTrialLead(raw: unknown, ip: string): Promise<TrialPassResult> {
   const parsed = parseTrialLead(raw);
@@ -117,19 +151,35 @@ export async function captureTrialLead(raw: unknown, ip: string): Promise<TrialP
     return parsed;
   }
   const lead = parsed.value;
-  const pass = await saveQuietly("trial", ip, lead.mobile, (context) => passFor(lead, context));
+  const pass = await saveQuietly("trial", ip, (context) => passFor(lead, context));
   if (pass === null) {
     return { ok: true, status: "unsaved" };
   }
   if (pass.expiresAt.getTime() <= Date.now()) {
     return { ok: true, status: "expired" };
   }
+  const issued = "status" in pass && pass.status === "issued";
   return {
     ok: true,
-    status: pass.status === "issued" ? "issued" : "existing",
+    status: issued ? "issued" : "existing",
     code: pass.code,
-    expiresAt: pass.expiresAt.toISOString(),
+    expiresOn: clubDay(pass.expiresAt),
   };
+}
+
+async function storeContact(
+  lead: ContactLead,
+  context: SaveContext,
+): Promise<{ id: string } | null> {
+  if (lead.mobile !== null) {
+    const mobile = await reserveLeadMobile(lead.mobile, context.now);
+    if (mobile !== "allowed") {
+      return refused("contact", mobile);
+    }
+  }
+  const { clubId, now, cap } = context;
+  const stored = await storeContactLeadUnderCap(getDb(), { ...lead, clubId, now }, cap);
+  return stored ?? skipped("contact", "daily_cap_reached");
 }
 
 /** الاستفسار: يُحفظ إن صلح، ولا يرجع للمتصفح شيء: الزائر يذهب إلى واتساب في كل حال. */
@@ -140,8 +190,5 @@ export async function captureContactLead(raw: unknown, ip: string): Promise<bool
     return false;
   }
   const lead = parsed.value;
-  const stored = await saveQuietly("contact", ip, lead.mobile, ({ clubId, now, mayWrite }) =>
-    mayWrite ? storeContactLead(getDb(), { ...lead, clubId, now }) : Promise.resolve(null),
-  );
-  return stored !== null;
+  return (await saveQuietly("contact", ip, (context) => storeContact(lead, context))) !== null;
 }

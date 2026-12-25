@@ -17,68 +17,76 @@ const CONTACT = {
 const events: string[] = [];
 const FUTURE = new Date(Date.now() + 7 * 86_400_000);
 const PAST = new Date(Date.now() - 1000);
+const EXPIRES_ON = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(FUTURE);
 interface Pass {
   id: string;
   code: string;
   expiresAt: Date;
   status?: "issued" | "existing";
 }
-const claimTrialPass = vi.fn<(db: unknown, input: unknown) => Promise<Pass>>(() => {
+const HELD: Pass = { id: "lead-0", code: "MSR-DAY-4567", expiresAt: FUTURE };
+const claimTrialPassUnderCap = vi.fn<
+  (db: unknown, input: unknown, cap: unknown) => Promise<Pass | null>
+>(() => {
   events.push("stored");
-  return Promise.resolve({
-    id: "lead-1",
-    code: "MSR-DAY-4567",
-    expiresAt: FUTURE,
-    status: "issued",
-  });
+  return Promise.resolve({ ...HELD, id: "lead-1", status: "issued" });
 });
 const findTrialPass = vi.fn<(db: unknown, clubId: string, mobile: string) => Promise<Pass | null>>(
   () => Promise.resolve(null),
 );
-const storeContactLead = vi.fn<(db: unknown, input: unknown) => Promise<{ id: string }>>(() => {
+const storeContactLeadUnderCap = vi.fn<
+  (db: unknown, input: unknown, cap: unknown) => Promise<{ id: string } | null>
+>(() => {
   events.push("stored");
   return Promise.resolve({ id: "lead-2" });
 });
-const countLeadsSince = vi.fn<(db: unknown, clubId: string, since: Date) => Promise<number>>(() =>
-  Promise.resolve(0),
-);
 const oldestClubId = vi.fn((): Promise<string | null> => Promise.resolve("club-1"));
 vi.mock("@masar/db", () => ({
-  claimTrialPass,
-  countLeadsSince,
+  claimTrialPassUnderCap,
   findTrialPass,
   oldestClubId,
-  storeContactLead,
+  storeContactLeadUnderCap,
 }));
 vi.mock("../db", () => ({ getDb: () => ({}) }));
 type Decision = "allowed" | "limited" | "unavailable";
-const reserveLeadSubmit = vi.fn<
-  (ip: string, mobile: string | null, now: Date) => Promise<Decision>
->(() => Promise.resolve("allowed"));
-vi.mock("./throttle", () => ({ reserveLeadSubmit }));
+const reserveLeadAddress = vi.fn<(ip: string, now: Date) => Promise<Decision>>(() =>
+  Promise.resolve("allowed"),
+);
+const reserveLeadMobile = vi.fn<(mobile: string, now: Date) => Promise<Decision>>(() =>
+  Promise.resolve("allowed"),
+);
+vi.mock("./throttle", () => ({ reserveLeadAddress, reserveLeadMobile }));
 const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 vi.mock("../logger", () => ({ logger }));
 
-const { captureContactLead, captureTrialLead } = await import("./capture");
-const { LEAD_DAILY_CAP_PER_CLUB } = await import("@/config/leads");
+const { captureContactLead, captureTrialLead, resetDailyCapLogForTests } =
+  await import("./capture");
+const { LEAD_DAILY_CAP_PER_CLUB, LEAD_DAILY_CAP_LOG_INTERVAL_MS } = await import("@/config/leads");
 
 const UNSAVED = { ok: true, status: "unsaved" };
+const CAP: unknown = expect.objectContaining({ limit: LEAD_DAILY_CAP_PER_CLUB });
 
 function logged(): string {
   return JSON.stringify([...logger.warn.mock.calls, ...logger.error.mock.calls]);
 }
 
+function order(mock: { mock: { invocationCallOrder: number[] } }): number {
+  return mock.mock.invocationCallOrder[0] ?? 0;
+}
+
 beforeEach(() => {
   events.length = 0;
   vi.clearAllMocks();
+  vi.useRealTimers();
+  resetDailyCapLogForTests();
   oldestClubId.mockResolvedValue("club-1");
-  reserveLeadSubmit.mockResolvedValue("allowed");
-  countLeadsSince.mockResolvedValue(0);
+  reserveLeadAddress.mockResolvedValue("allowed");
+  reserveLeadMobile.mockResolvedValue("allowed");
   findTrialPass.mockResolvedValue(null);
 });
 
 describe("captureTrialLead", () => {
-  it("يحفظ الصف برمزه ثم يرجع الرمز نفسه ونهاية صلاحيته", async () => {
+  it("يحفظ الصف برمزه ثم يرجع الرمز نفسه ويوم نهاية صلاحيته بلا وقت", async () => {
     const result = await captureTrialLead(TRIAL, IP).then((value) => {
       events.push("returned");
       return value;
@@ -87,10 +95,11 @@ describe("captureTrialLead", () => {
       ok: true,
       status: "issued",
       code: "MSR-DAY-4567",
-      expiresAt: FUTURE.toISOString(),
+      expiresOn: EXPIRES_ON,
     });
+    expect(EXPIRES_ON).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(events).toEqual(["stored", "returned"]);
-    expect(claimTrialPass).toHaveBeenCalledWith(
+    expect(claimTrialPassUnderCap).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         clubId: "club-1",
@@ -101,40 +110,41 @@ describe("captureTrialLead", () => {
         code: "MSR-DAY-4567",
         locale: "ar",
       }),
+      CAP,
     );
   });
 
-  it("للجوال تذكرة محفوظة صالحة: ترجع هي نفسها", async () => {
-    claimTrialPass.mockResolvedValueOnce({
-      id: "lead-0",
-      code: "MSR-DAY-4567",
-      expiresAt: FUTURE,
-      status: "existing",
-    });
-    expect(await captureTrialLead(TRIAL, IP)).toEqual({
+  it("للجوال تذكرة محفوظة صالحة: يرجع رمزها ويومها وحدهما، بلا اسم ولا هدف ولا وقت", async () => {
+    const stored = { ...HELD, name: "اسم محفوظ", trialGoal: "muscle", createdAt: PAST };
+    findTrialPass.mockResolvedValueOnce(stored);
+    const result = await captureTrialLead(TRIAL, IP);
+    expect(result).toEqual({
       ok: true,
       status: "existing",
       code: "MSR-DAY-4567",
-      expiresAt: FUTURE.toISOString(),
+      expiresOn: EXPIRES_ON,
     });
+    expect(Object.keys(result).sort()).toEqual(["code", "expiresOn", "ok", "status"]);
+    expect(claimTrialPassUnderCap).not.toHaveBeenCalled();
   });
 
-  it("للجوال تذكرة انتهت: لا رمز", async () => {
-    claimTrialPass.mockResolvedValueOnce({
-      id: "lead-0",
-      code: "MSR-DAY-4567",
-      expiresAt: PAST,
-      status: "existing",
-    });
+  it("طلب متزامن سبق إلى الحفظ: التذكرة المحفوظة ترجع «existing»", async () => {
+    claimTrialPassUnderCap.mockResolvedValueOnce({ ...HELD, status: "existing" });
+    expect(await captureTrialLead(TRIAL, IP)).toMatchObject({ status: "existing" });
+  });
+
+  it("للجوال تذكرة انتهت: لا رمز ولا تاريخ", async () => {
+    findTrialPass.mockResolvedValueOnce({ ...HELD, expiresAt: PAST });
     expect(await captureTrialLead(TRIAL, IP)).toEqual({ ok: true, status: "expired" });
   });
 
-  it("الحد يُفحص بالعنوان والجوال الموحَّد قبل أي كتابة", async () => {
+  it("الترتيب: حدّا العنوان، ثم قراءة التذكرة، ثم حد الجوال، ثم الكتابة", async () => {
     await captureTrialLead(TRIAL, IP);
-    expect(reserveLeadSubmit).toHaveBeenCalledWith(IP, "+966551234567", expect.any(Date));
-    expect(reserveLeadSubmit.mock.invocationCallOrder[0]).toBeLessThan(
-      claimTrialPass.mock.invocationCallOrder[0] ?? 0,
-    );
+    expect(reserveLeadAddress).toHaveBeenCalledWith(IP, expect.any(Date));
+    expect(reserveLeadMobile).toHaveBeenCalledWith("+966551234567", expect.any(Date));
+    expect(order(reserveLeadAddress)).toBeLessThan(order(findTrialPass));
+    expect(order(findTrialPass)).toBeLessThan(order(reserveLeadMobile));
+    expect(order(reserveLeadMobile)).toBeLessThan(order(claimTrialPassUnderCap));
   });
 
   it("جوال غير صالح: لا رمز ولا صف ولا استهلاك من الحد", async () => {
@@ -142,43 +152,67 @@ describe("captureTrialLead", () => {
       ok: false,
       reason: "mobile",
     });
-    expect(reserveLeadSubmit).not.toHaveBeenCalled();
-    expect(claimTrialPass).not.toHaveBeenCalled();
+    expect(reserveLeadAddress).not.toHaveBeenCalled();
+    expect(claimTrialPassUnderCap).not.toHaveBeenCalled();
   });
 
-  it("تجاوز الحد: لا صف ولا رمز يدّعي تسجيلًا", async () => {
-    reserveLeadSubmit.mockResolvedValue("limited");
+  it("حد الجوال متجاوز وللجوال تذكرة: ترجع تذكرته ولا يُستهلك من حده", async () => {
+    reserveLeadMobile.mockResolvedValue("limited");
+    findTrialPass.mockResolvedValueOnce(HELD);
+    expect(await captureTrialLead(TRIAL, IP)).toMatchObject({
+      status: "existing",
+      code: "MSR-DAY-4567",
+    });
+    expect(reserveLeadMobile).not.toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it("حد الجوال متجاوز ولا تذكرة: لا صف ولا رمز يدّعي تسجيلًا", async () => {
+    reserveLeadMobile.mockResolvedValue("limited");
     expect(await captureTrialLead(TRIAL, IP)).toEqual(UNSAVED);
-    expect(claimTrialPass).not.toHaveBeenCalled();
+    expect(claimTrialPassUnderCap).not.toHaveBeenCalled();
     expect(logger.warn).toHaveBeenCalledWith("lead.rate_limited", { kind: "trial" });
     expect(logger.error).not.toHaveBeenCalled();
   });
 
-  it("تعطّل المحدِّد حدث مستقل بمستوى خطأ، لا «حد متجاوز»", async () => {
-    reserveLeadSubmit.mockResolvedValue("unavailable");
+  it("حد العنوان متجاوز: لا قراءة ولا كتابة، ولو كانت للجوال تذكرة", async () => {
+    reserveLeadAddress.mockResolvedValue("limited");
+    findTrialPass.mockResolvedValue(HELD);
     expect(await captureTrialLead(TRIAL, IP)).toEqual(UNSAVED);
-    expect(claimTrialPass).not.toHaveBeenCalled();
+    expect(findTrialPass).not.toHaveBeenCalled();
+    expect(claimTrialPassUnderCap).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith("lead.rate_limited", { kind: "trial" });
+  });
+
+  it("تعطّل المحدِّد حدث مستقل بمستوى خطأ، لا «حد متجاوز»", async () => {
+    reserveLeadAddress.mockResolvedValue("unavailable");
+    expect(await captureTrialLead(TRIAL, IP)).toEqual(UNSAVED);
+    expect(claimTrialPassUnderCap).not.toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalledWith("lead.limiter_unavailable", { kind: "trial" });
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
-  it("السقف اليومي للنادي: لا كتابة وحدث خطأ، وتذكرة محفوظة من قبل تُقرأ وترجع", async () => {
-    countLeadsSince.mockResolvedValue(LEAD_DAILY_CAP_PER_CLUB);
+  it("السقف اليومي للنادي: لا رمز، وحدث الخطأ مرة في الساعة على الأكثر", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    claimTrialPassUnderCap.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     expect(await captureTrialLead(TRIAL, IP)).toEqual(UNSAVED);
-    expect(claimTrialPass).not.toHaveBeenCalled();
-    expect(logger.error).toHaveBeenCalledWith("lead.daily_cap_reached", { kind: "trial" });
-    findTrialPass.mockResolvedValueOnce({ id: "lead-0", code: "MSR-DAY-4567", expiresAt: FUTURE });
+    expect(await captureTrialLead(TRIAL, IP)).toEqual(UNSAVED);
+    storeContactLeadUnderCap.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    expect(await captureContactLead(CONTACT, IP)).toBe(false);
+    expect(logger.error.mock.calls).toEqual([["lead.daily_cap_reached", { kind: "trial" }]]);
+    vi.advanceTimersByTime(LEAD_DAILY_CAP_LOG_INTERVAL_MS);
+    expect(await captureContactLead(CONTACT, IP)).toBe(false);
+    expect(logger.error).toHaveBeenCalledTimes(2);
+    expect(logger.error).toHaveBeenLastCalledWith("lead.daily_cap_reached", { kind: "contact" });
+    findTrialPass.mockResolvedValueOnce(HELD);
     expect(await captureTrialLead(TRIAL, IP)).toMatchObject({ status: "existing" });
-    expect(claimTrialPass).not.toHaveBeenCalled();
-    countLeadsSince.mockResolvedValue(LEAD_DAILY_CAP_PER_CLUB - 1);
-    expect(await captureTrialLead(TRIAL, IP)).toMatchObject({ status: "issued" });
   });
 
   it("عطل القاعدة: لا رمز، والسجل بنوع الخطأ ورمزه فقط", async () => {
     const failure = Object.assign(new Error(`insert failed for ${TRIAL.name} +966551234567`), {
       code: "P1001",
     });
-    claimTrialPass.mockRejectedValueOnce(failure);
+    claimTrialPassUnderCap.mockRejectedValueOnce(failure);
     expect(await captureTrialLead(TRIAL, IP)).toEqual(UNSAVED);
     expect(logger.error).toHaveBeenCalledWith("lead.save_failed", {
       kind: "trial",
@@ -189,11 +223,11 @@ describe("captureTrialLead", () => {
   });
 
   it("عطل المحدِّد نفسه أو غياب النادي لا يرمي", async () => {
-    reserveLeadSubmit.mockRejectedValueOnce(new Error("limiter down"));
+    reserveLeadAddress.mockRejectedValueOnce(new Error("limiter down"));
     expect(await captureTrialLead(TRIAL, IP)).toEqual(UNSAVED);
     oldestClubId.mockResolvedValueOnce(null);
     expect(await captureTrialLead(TRIAL, IP)).toEqual(UNSAVED);
-    expect(claimTrialPass).not.toHaveBeenCalled();
+    expect(claimTrialPassUnderCap).not.toHaveBeenCalled();
     expect(logger.error.mock.calls.map(([event]) => event as string)).toEqual([
       "lead.save_failed",
       "lead.no_club",
@@ -209,7 +243,7 @@ describe("captureContactLead", () => {
     });
     expect(stored).toBe(true);
     expect(events).toEqual(["stored", "returned"]);
-    expect(storeContactLead).toHaveBeenCalledWith(
+    expect(storeContactLeadUnderCap).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         clubId: "club-1",
@@ -218,37 +252,37 @@ describe("captureContactLead", () => {
         interest: "rehab",
         message: "إصابة في الركبة",
       }),
+      CAP,
     );
+    expect(reserveLeadMobile).toHaveBeenCalledWith("+966559876543", expect.any(Date));
   });
 
   it("جوال لا يُقرأ: الاستفسار يُحفظ بلا جوال", async () => {
     expect(await captureContactLead({ ...CONTACT, mobile: "x12" }, IP)).toBe(true);
-    expect(storeContactLead).toHaveBeenCalledWith(
+    expect(storeContactLeadUnderCap).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ name: "سارة الحربي", mobile: null }),
+      expect.anything(),
     );
-  });
-
-  it("السقف اليومي للنادي: لا يُحفظ الاستفسار وحدث خطأ", async () => {
-    countLeadsSince.mockResolvedValue(LEAD_DAILY_CAP_PER_CLUB);
-    expect(await captureContactLead(CONTACT, IP)).toBe(false);
-    expect(storeContactLead).not.toHaveBeenCalled();
-    expect(logger.error).toHaveBeenCalledWith("lead.daily_cap_reached", { kind: "contact" });
   });
 
   it("بلا جوال: الحد على العنوان وحده", async () => {
     await captureContactLead({ ...CONTACT, mobile: "" }, IP);
-    expect(reserveLeadSubmit).toHaveBeenCalledWith(IP, null, expect.any(Date));
+    expect(reserveLeadAddress).toHaveBeenCalledWith(IP, expect.any(Date));
+    expect(reserveLeadMobile).not.toHaveBeenCalled();
   });
 
   it("مدخل مرفوض أو حد متجاوز أو عطل: false بلا رمي، ولا شيء مما كُتب في السجل", async () => {
     expect(await captureContactLead({ ...CONTACT, interest: "boxing" }, IP)).toBe(false);
     expect(logger.warn).toHaveBeenLastCalledWith("lead.rejected", { kind: "contact" });
-    reserveLeadSubmit.mockResolvedValueOnce("limited");
+    reserveLeadAddress.mockResolvedValueOnce("limited");
     expect(await captureContactLead(CONTACT, IP)).toBe(false);
-    storeContactLead.mockRejectedValueOnce(new Error(`${CONTACT.name} ${CONTACT.message}`));
+    reserveLeadMobile.mockResolvedValueOnce("limited");
     expect(await captureContactLead(CONTACT, IP)).toBe(false);
-    expect(storeContactLead).toHaveBeenCalledTimes(1);
+    expect(storeContactLeadUnderCap).not.toHaveBeenCalled();
+    storeContactLeadUnderCap.mockRejectedValueOnce(new Error(`${CONTACT.name} ${CONTACT.message}`));
+    expect(await captureContactLead(CONTACT, IP)).toBe(false);
+    expect(storeContactLeadUnderCap).toHaveBeenCalledTimes(1);
     expect(logged()).not.toMatch(/سارة|الركبة|9876543/);
   });
 });

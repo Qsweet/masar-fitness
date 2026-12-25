@@ -5,7 +5,7 @@ import { captureContactLead, captureTrialLead, type TrialPassResult } from "./ca
 
 /**
  * إجراءا نموذجي الزائر (القرار 162). عامّان بلا هوية؛ حمايتهما التحقق من الشكل وحد المحاولات داخل
- * `captureTrialLead` و`captureContactLead` (يستدعيان `reserveLeadSubmit` قبل أي كتابة).
+ * `captureTrialLead` و`captureContactLead` (يستدعيان `reserveLeadAddress` قبل أي قراءة أو كتابة).
  */
 export async function requestTrialPassAction(input: unknown): Promise<TrialPassResult> {
   return captureTrialLead(input, await requestIp());

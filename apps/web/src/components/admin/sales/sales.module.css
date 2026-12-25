@@ -240,3 +240,23 @@
   [data-when="listed_products"] {
   display: none;
 }
+
+/* إجراء صف نادر (إلغاء تذكرة): مطوي تحت الشارة، ويفتحه الموظف قصدًا. */
+.rowDetails {
+  margin-block-start: var(--a-2);
+  white-space: normal;
+  min-width: 14rem;
+}
+
+.rowDetails > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--a-danger);
+  font-size: var(--a-text-caption);
+  cursor: pointer;
+}
+
+.rowDetails[open] > summary {
+  margin-block-end: var(--a-2);
+}

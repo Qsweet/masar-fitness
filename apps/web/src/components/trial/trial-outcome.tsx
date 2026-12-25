@@ -1,6 +1,5 @@
 import { buttonClass } from "@/components/ui/button-link";
-import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
-import { formatDateTime } from "@/i18n/dates";
+import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import type { Locale } from "@/i18n/locales";
@@ -24,8 +23,8 @@ export interface TrialVisitor {
 export interface SavedPass {
   readonly status: "issued" | "existing";
   readonly code: string;
-  /** نهاية الصلاحية بصيغة ISO. */
-  readonly expiresAt: string;
+  /** يوم نهاية الصلاحية بتقويم النادي (‎YYYY-MM-DD‎). */
+  readonly expiresOn: string;
 }
 
 function whatsappHref(base: string, text: string): string {
@@ -52,7 +51,7 @@ function IssuedPassView({
   const msg = isAr
     ? `مرحباً مسار الأبطال، حجزت تذكرة تجربة مجانية (${pass.code}) — الاسم: ${name}، الجوال: ${mobile}، الهدف: ${goal}، الوقت المفضّل: ${slot}`
     : `Hello Masar Fitness, I booked a Free Day Pass (${pass.code}) — Name: ${name}, Mobile: ${mobile}, Goal: ${goal}, Time: ${slot}`;
-  const validUntil = formatDateTime(new Date(pass.expiresAt), CLUB_TIME_ZONE, locale);
+  const validUntil = formatDate(pass.expiresOn, locale);
   return (
     <div className={styles.passCard} role="status" aria-live="polite">
       <strong>

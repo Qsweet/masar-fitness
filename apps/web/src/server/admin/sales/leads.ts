@@ -2,6 +2,7 @@ import "server-only";
 import {
   listLeadRequests,
   recordLeadsRead,
+  resetTrialLead,
   revealLeadMobile,
   staffActor,
   type LeadPage,
@@ -10,6 +11,7 @@ import {
 import {
   DomainError,
   err,
+  type Permission,
   hasPermission,
   LEAD_KINDS,
   maskSaudiMobile,
@@ -136,6 +138,32 @@ export async function revealLeadPhone(
     return err(new DomainError("forbidden", "customers.too_many_reveals"));
   }
   return revealLeadMobile(getDb(), {
+    clubId: staff.clubId,
+    leadId,
+    actor: staffActor(staff.id),
+    now,
+  });
+}
+
+/**
+ * صلاحية إلغاء تذكرة تجربة: حذف لا رجعة فيه، فهو للمالك والمدير وحدهما. `orders.settle` أقرب صلاحية قائمة
+ * في المبيعات يملكانها ولا يملكها دور المبيعات؛ لم تُضف صلاحية جديدة.
+ */
+export const TRIAL_RESET_PERMISSION: Permission = "orders.settle";
+
+/**
+ * إلغاء تذكرة تجربة (القرار 162): يحذف صف الطلب في نادي الموظف فيطلب الجوال تذكرة جديدة. الصلاحية تُفحص
+ * هنا أيضًا، وسطر التدقيق يُكتب في معاملة الحذف: فشله يُبقي الصف. طلب نادٍ آخر أو استفسار: `lead.not_found`.
+ */
+export async function resetTrialPass(
+  { staff }: Reader,
+  leadId: string,
+  now: Date,
+): Promise<Result<null, DomainError>> {
+  if (!hasPermission(staff.role, TRIAL_RESET_PERMISSION)) {
+    return err(new DomainError("forbidden", "sales.invalid_request"));
+  }
+  return resetTrialLead(getDb(), {
     clubId: staff.clubId,
     leadId,
     actor: staffActor(staff.id),

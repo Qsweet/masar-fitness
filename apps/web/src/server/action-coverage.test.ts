@@ -27,7 +27,7 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
   "server/checkout/actions.ts": {
     submitCheckout: ["requireCheckout", "allowSubmitFromIp", "allowSubmitForMobile"],
   },
-  // الحد المشترك (`reserveLeadSubmit`) والتحقق من الشكل داخل دالتي الحفظ (القرار 162)
+  // الحد المشترك (`reserveLeadAddress`) والتحقق من الشكل داخل دالتي الحفظ (القرار 162)
   "server/leads/actions.ts": {
     requestTrialPassAction: ["captureTrialLead"],
     saveContactLeadAction: ["captureContactLead"],

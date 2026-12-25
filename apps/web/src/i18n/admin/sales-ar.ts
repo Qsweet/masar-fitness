@@ -111,6 +111,7 @@ export const salesErrorsAr = {
   "customers.too_many_lookups": "عمليات بحث كثيرة. انتظر عشر دقائق ثم حاول.",
   "customers.too_many_reveals": "كشفتَ أرقامًا كثيرة في وقت قصير. انتظر عشر دقائق ثم حاول.",
   "lead.not_found": "لم يُعثر على هذا الطلب أو لا جوال فيه. حدّث الصفحة.",
+  "lead.reset_unconfirmed": "أكّد الإلغاء بتحديد الخانة أولًا.",
   "sales.invalid_request": "طلب غير صالح. حدّث الصفحة وحاول من جديد.",
   ...incidentErrorsAr,
   ...catalogErrorsAr,

@@ -101,7 +101,11 @@ describe("تذكرة التجربة", () => {
     const expiresAt = row?.trialExpiresAt?.getTime() ?? 0;
     expect(expiresAt - (row?.createdAt.getTime() ?? 0)).toBe(7 * DAY_MS);
     expect(expiresAt).toBeGreaterThanOrEqual(before + 7 * DAY_MS);
-    expect(result).toMatchObject({ expiresAt: row?.trialExpiresAt?.toISOString() });
+    const expiresOn = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(
+      row?.trialExpiresAt ?? new Date(0),
+    );
+    // يوم نهاية الصلاحية وحده يخرج: لا وقت ولا اسم ولا هدف
+    expect(result).toEqual({ ok: true, status: "issued", code: "MSR-DAY-4567", expiresOn });
     expect(await leads(clubB)).toEqual([]);
   });
 
@@ -161,16 +165,52 @@ describe("تذكرة التجربة", () => {
     expect(await leads()).toEqual([]);
   });
 
-  it("حد الجوال: ما بعده لا يرجع رمزًا، وجوال آخر من العنوان نفسه يُحفظ", async () => {
+  it("حد الجوال على الإصدار وحده: من له تذكرة يراها بعد بلوغه، ومن لا تذكرة له لا يأخذ رمزًا", async () => {
     const { limit } = LEAD_LIMITS.mobileWindow;
+    const request = () => requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
+    // كل إصدار يستهلك من حد الجوال؛ حذف الصف (كإلغاء الموظف) يجعل الطلب التالي إصدارًا جديدًا
     for (let attempt = 0; attempt < limit; attempt += 1) {
-      const result = await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
-      expect(result).toMatchObject({ code: "MSR-DAY-4567" });
+      await db.leadRequest.deleteMany();
+      expect(await request()).toMatchObject({ status: "issued", code: "MSR-DAY-4567" });
     }
-    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0551234567" })).toEqual(UNSAVED);
+    // الحد بُلغ وللجوال تذكرة: ترجع هي، مرة بعد مرة
+    expect(await request()).toMatchObject({ status: "existing", code: "MSR-DAY-4567" });
+    expect(await request()).toMatchObject({ status: "existing", code: "MSR-DAY-4567" });
     expect(await leads()).toHaveLength(1);
+    // الحد بُلغ ولا تذكرة: لا رمز ولا صف
+    await db.leadRequest.deleteMany();
+    expect(await request()).toEqual(UNSAVED);
+    expect(await leads()).toEqual([]);
     await requestTrialPassAction({ ...TRIAL, mobile: "0559876543" });
-    expect(await leads()).toHaveLength(2);
+    expect(await leads()).toHaveLength(1);
+  });
+
+  it("حد العنوان اليومي: بعده لا تُقرأ تذكرة ولا تُصدر، وعنوان آخر لا يتأثر", async () => {
+    const { limit } = LEAD_LIMITS.ipDay;
+    const request = () => requestTrialPassAction({ ...TRIAL, mobile: "0551234567" });
+    expect(await request()).toMatchObject({ status: "issued" });
+    for (let attempt = 1; attempt < limit; attempt += 1) {
+      expect(await request()).toMatchObject({ status: "existing" });
+    }
+    expect(await request()).toEqual(UNSAVED);
+    expect(await requestTrialPassAction({ ...TRIAL, mobile: "0559876543" })).toEqual(UNSAVED);
+    state.ip = "198.51.100.20";
+    expect(await request()).toMatchObject({ status: "existing" });
+    expect(await leads()).toHaveLength(1);
+  });
+
+  it("طلبات متزامنة عند حافة السقف اليومي: لا يتجاوز المحفوظ السقف", async () => {
+    await db.$executeRaw`
+      INSERT INTO lead_requests (id, club_id, kind, name, locale, interest, created_at)
+      SELECT gen_random_uuid(), ${clubA}::uuid, 'contact', 'x', 'ar', 'rehab', now()
+      FROM generate_series(1, ${LEAD_DAILY_CAP_PER_CLUB - 2})`;
+    const mobiles = ["0551110001", "0551110002", "0551110003", "0551110004", "0551110005"];
+    const results = await Promise.all(
+      mobiles.map((mobile) => requestTrialPassAction({ ...TRIAL, mobile })),
+    );
+    expect(results.filter((result) => result.ok && result.status === "issued")).toHaveLength(2);
+    expect(results.filter((result) => result.ok && result.status === "unsaved")).toHaveLength(3);
+    expect(await db.leadRequest.count()).toBe(LEAD_DAILY_CAP_PER_CLUB);
   });
 
   it("السقف اليومي للنادي: لا يُحفظ جديد، والتذكرة المحفوظة ما زالت تُقرأ", async () => {
@@ -223,8 +263,9 @@ describe("استفسار «تواصل معنا»", () => {
     ]);
   });
 
-  it("حد العنوان: ما بعده لا يُحفظ، وعنوان آخر لا يتأثر", async () => {
-    const { limit } = LEAD_LIMITS.ipWindow;
+  it("حد العنوان اليومي: ما بعده لا يُحفظ، وعنوان آخر لا يتأثر", async () => {
+    const { limit } = LEAD_LIMITS.ipDay;
+    expect(limit).toBeLessThan(LEAD_LIMITS.ipWindow.limit);
     for (let attempt = 0; attempt <= limit; attempt += 1) {
       await saveContactLeadAction(CONTACT);
     }

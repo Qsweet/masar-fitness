@@ -1,10 +1,10 @@
 import type { LeadRequestRow } from "@masar/db";
 import { hasPermission, TRIAL_GOALS, TRIAL_SLOTS } from "@masar/domain";
 import type { Metadata } from "next";
+import { LeadPassCell } from "@/components/admin/sales/lead-pass-cell";
 import { RevealPhone, type RevealPhoneLabels } from "@/components/admin/sales/reveal-phone";
 import { Cell, DataTable, TableCard } from "@/components/admin/ui/data-table";
 import {
-  Badge,
   ButtonLink,
   EmptyState,
   Ltr,
@@ -18,7 +18,7 @@ import { TRIAL_GOAL_LABELS, TRIAL_SLOT_LABELS } from "@/components/trial/trial-o
 import { ADMIN_ROUTES, FALLBACK_TIMEZONE } from "@/config/admin";
 import { LEADS_PAGE_SIZE } from "@/config/leads";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
-import { formatDateTime, formatDay } from "@/i18n/admin/format";
+import { formatDateTime } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
 import { staffClub } from "@/server/admin/club";
@@ -28,6 +28,7 @@ import {
   leadsHref,
   listLeadsForStaff,
   parseLeadsQuery,
+  TRIAL_RESET_PERMISSION,
   type LeadsFilter,
 } from "@/server/admin/sales/leads";
 
@@ -63,30 +64,6 @@ function detailOf(row: LeadRequestRow, text: LeadsText, interests: Interests): s
   return row.message === null ? interest : `${interest} · ${row.message}`;
 }
 
-/** حال التذكرة عند فتح الصفحة: صالحة حتى تاريخ، أو منتهية. الاستفسار بلا تذكرة. */
-function PassState({
-  row,
-  text,
-  timeZone,
-  now,
-}: {
-  readonly row: LeadRequestRow;
-  readonly text: LeadsText;
-  readonly timeZone: string;
-  readonly now: Date;
-}) {
-  if (row.trialExpiresAt === null) {
-    return null;
-  }
-  const valid = row.trialExpiresAt.getTime() > now.getTime();
-  const date = formatDay(row.trialExpiresAt, timeZone);
-  return (
-    <Badge tone={valid ? "success" : "neutral"}>
-      {fill(valid ? text.pass.valid : text.pass.expired, { date })}
-    </Badge>
-  );
-}
-
 interface TableProps {
   readonly rows: readonly LeadRequestRow[];
   readonly text: LeadsText;
@@ -98,6 +75,8 @@ interface TableProps {
   readonly reveal: RevealPhoneLabels | null;
   /** لمن يملك `audit.read`: رابط الصف إلى كشوف جواله في سجل التدقيق. */
   readonly auditLinks: boolean;
+  /** نصوص الأخطاء لمن يملك إلغاء التذكرة، وإلا null. */
+  readonly resetErrors: Readonly<Record<string, string>> | null;
 }
 
 /** خلية الجوال: المقنَّع، وزر الكشف، ورابط «من كشفه» لمن يقرأ سجل التدقيق. */
@@ -154,7 +133,13 @@ function LeadsTable(props: TableProps) {
             {formatNumber(row.sameMobileCount)}
           </Cell>
           <Cell label={columns.pass}>
-            <PassState row={row} text={text} timeZone={timeZone} now={now} />
+            <LeadPassCell
+              row={row}
+              text={text}
+              timeZone={timeZone}
+              now={now}
+              resetErrors={props.resetErrors}
+            />
           </Cell>
         </tr>
       ))}
@@ -240,7 +225,7 @@ interface Props {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }
 
-/** طلبات الزوار (`/admin/sales/leads`): قائمة قراءة فقط لنادي الموظف، وبحث الاستقبال برمز التذكرة. */
+/** طلبات الزوار (`/admin/sales/leads`): قائمة نادي الموظف، وبحث الاستقبال برمز التذكرة، وإلغاء تذكرة للمالك والمدير. */
 export default async function LeadsPage({ searchParams }: Props) {
   const context = await requireStaff("customers.read");
   const { sales, errors } = getAdminDictionary();
@@ -284,6 +269,7 @@ export default async function LeadsPage({ searchParams }: Props) {
             interests={site.dictionary.contact.interests}
             reveal={reveal}
             auditLinks={hasPermission(context.staff.role, "audit.read")}
+            resetErrors={hasPermission(context.staff.role, TRIAL_RESET_PERMISSION) ? errors : null}
           />
         )}
       </TableCard>

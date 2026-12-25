@@ -18,6 +18,7 @@ import {
 /** موافقة شراء النادي على الطلب (القرار 161): تُكتب مع رأس الطلب في معاملته، أو تبقى NULL. */
 const PRICE = 100_000;
 const AGREEMENT = { termsVersion: "a".repeat(64), returnsVersion: "b".repeat(64) };
+const SEALED = { termsVersion: "1".repeat(64), returnsVersion: "2".repeat(64) };
 const OTHER = { termsVersion: "c".repeat(64), returnsVersion: "d".repeat(64) };
 const NOW = new Date("2026-12-25T09:30:00.000Z");
 const COLUMNS = ["terms_accepted_at", "terms_version", "returns_version"] as const;
@@ -94,6 +95,27 @@ describe("موافقة الشراء على الطلب", () => {
     expect(refused.ok ? null : refused.error.reason).toBe("cart.price_changed");
     expect(await db.order.count({ where: { termsVersion: AGREEMENT.termsVersion } })).toBe(2);
     expect(await db.customer.count({ where: { phoneE164: testPhone(4) } })).toBe(0);
+  });
+});
+
+describe("الموافقة جزء من لقطة الطلب", () => {
+  it("القاعدة ترفض تعديلها ومسحها وتعبئتها لاحقًا (orders_guard_update)", async () => {
+    const sealed = unwrap(await createOrder(db, { ...input(5), agreement: SEALED }));
+    const bare = unwrap(await createOrder(db, input(6)));
+    const forged = "e".repeat(64);
+    await expect(
+      db.$executeRaw`UPDATE orders SET terms_version = ${forged} WHERE id = ${sealed.orderId}::uuid`,
+    ).rejects.toThrow();
+    await expect(
+      db.$executeRaw`UPDATE orders SET terms_accepted_at = NULL, terms_version = NULL,
+        returns_version = NULL WHERE id = ${sealed.orderId}::uuid`,
+    ).rejects.toThrow();
+    await expect(
+      db.$executeRaw`UPDATE orders SET terms_accepted_at = now(), terms_version = ${forged},
+        returns_version = ${forged} WHERE id = ${bare.orderId}::uuid`,
+    ).rejects.toThrow();
+    expect(await stored(sealed.orderId)).toMatchObject({ termsAcceptedAt: NOW, ...SEALED });
+    expect(await stored(bare.orderId)).toMatchObject({ termsAcceptedAt: null, termsVersion: null });
   });
 });
 

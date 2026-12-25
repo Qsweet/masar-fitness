@@ -1,3 +1,4 @@
+import { bnplAvailability } from "@masar/payments";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * صفحة اشتراك واحد، عرض مركّز لا محدِّد مكرر: السعر والمدة وزر واحد، ثم ما يشمله، ثم شروطه
- * (التفعيل والتجميد وأنه شخصي) من شروط النادي الحالية، ثم التواصل. المقارنة في صفحة الاشتراكات.
+ * (البداية والتجميد وأنه شخصي) من شروط النادي الحالية، ثم التواصل. المقارنة في صفحة الاشتراكات.
  */
 export default async function PlanPage({ params }: Props) {
   const { locale, slug } = await params;
@@ -78,7 +79,9 @@ export default async function PlanPage({ params }: Props) {
         benefits={view.benefits}
       />
       <PlanTerms plan={view} locale={locale} dictionary={dictionary} />
-      {checkoutEnabled ? <Payment dictionary={dictionary} /> : null}
+      {checkoutEnabled ? (
+        <Payment dictionary={dictionary} bnpl={bnplAvailability(process.env)} />
+      ) : null}
       <ContactSection locale={locale} />
       <PageEvent event="view_item" payload={planPayload(plan, locale)} />
       <JsonLd

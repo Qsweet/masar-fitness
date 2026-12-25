@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CartLink, type CartLinkView } from "@/components/cart/cart-link";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
-import { ACCOUNT_PATH, ONLINE_PATH, ROUTES } from "@/config/routes";
+import { ACCOUNT_PATH, ONLINE_PATH, ROUTES, STORE_PATH } from "@/config/routes";
 import type { ThemeMode } from "@/config/theme";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { LOCALES, localizedPath, type Locale } from "@/i18n/locales";
@@ -25,6 +25,8 @@ interface SiteHeaderProps {
   readonly showBlog: boolean;
   /** منصة يلا ستارت مفتوحة؛ مغلقةً لا رابط إليها (‎/online‎ تردّ 404) */
   readonly showOnline: boolean;
+  /** في متجر الشركاء عرض مفعّل؛ بلا عرض لا رابط إلى صفحة «قريبًا» (العنوان نفسه يبقى يعمل) */
+  readonly showStore: boolean;
   /** رابط السلة وعددها؛ null والشراء الإلكتروني مغلق (لا رابط إلى صفحة 404) */
   readonly cart: CartLinkView | null;
   /** المظهر من كوكي الزائر كما قرأه الخادم */
@@ -39,9 +41,12 @@ function otherLocale(locale: Locale): Locale {
 }
 
 /** روابط التنقل بترتيب تصميم المالك: الرئيسية، العضويات، المرافق، البرامج، المدونة، تواصل. */
-type NavProps = Pick<SiteHeaderProps, "locale" | "showBlog" | "showOnline" | "dictionary">;
+type NavProps = Pick<
+  SiteHeaderProps,
+  "locale" | "showBlog" | "showOnline" | "showStore" | "dictionary"
+>;
 
-function navLinks({ locale, showBlog, showOnline, dictionary }: NavProps) {
+function navLinks({ locale, showBlog, showOnline, showStore, dictionary }: NavProps) {
   const home = localizedPath(locale);
   const { nav } = dictionary;
   const yallaStartLabel = locale === "ar" ? "يلا ستارت" : "Yalla Start";
@@ -54,7 +59,9 @@ function navLinks({ locale, showBlog, showOnline, dictionary }: NavProps) {
       isYallaStart: false,
     },
     ...(showOnline ? [{ href: ONLINE_PATH, label: yallaStartLabel, isYallaStart: true }] : []),
-    { href: localizedPath(locale, "/store"), label: storeLabel, isYallaStart: false },
+    ...(showStore
+      ? [{ href: localizedPath(locale, STORE_PATH), label: storeLabel, isYallaStart: false }]
+      : []),
     { href: `${home}#facilities`, label: nav.facilities, isYallaStart: false },
     { href: `${home}#services`, label: nav.services, isYallaStart: false },
     ...(showBlog
@@ -116,7 +123,8 @@ function LanguageLink({ locale, path, alternatePath, dictionary }: SiteHeaderPro
  */
 export function SiteHeader(props: SiteHeaderProps) {
   const { locale, path, joinHref, cart, dictionary } = props;
-  const nav = { locale, dictionary, showBlog: props.showBlog, showOnline: props.showOnline };
+  const { showBlog, showOnline, showStore } = props;
+  const nav = { locale, dictionary, showBlog, showOnline, showStore };
   return (
     <header
       className={cx(styles.header, fit.bar)}

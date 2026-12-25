@@ -38,7 +38,8 @@ for (const path of ["/", "/en"]) {
       const nav = header.locator("nav").filter({ visible: true });
       await expect(nav).toHaveCount(1);
       await expect(nav.locator(ONLINE_LINK)).toHaveCount(online ? 1 : 0);
-      await expect(nav.getByRole("link")).toHaveCount(online ? 8 : 7);
+      // بلا رابط المتجر: قاعدة الاختبار بلا عرض شريك مفعّل، فالمتجر مغلق ورابطه غائب
+      await expect(nav.getByRole("link")).toHaveCount(online ? 7 : 6);
     }
   });
 }

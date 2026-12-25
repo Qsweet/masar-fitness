@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
+import type { PlanGridLabels } from "./grid-labels";
 import { PurchaseButton } from "./purchase-button";
 import { MonthStrip } from "./month-strip";
 import type { PlanView } from "./plan-view";
@@ -15,7 +16,7 @@ import styles from "./plan-grid.module.css";
 interface PlanGridProps {
   readonly initialSlug: string;
   readonly plans: readonly PlanView[];
-  readonly labels: Dictionary["plans"];
+  readonly labels: PlanGridLabels;
   readonly planLabels: Dictionary["plan"];
 }
 
@@ -25,7 +26,7 @@ function PlanPerks({
   single,
 }: {
   readonly plan: PlanView;
-  readonly labels: Dictionary["plans"];
+  readonly labels: PlanGridLabels;
   readonly single: boolean;
 }) {
   return (
@@ -43,7 +44,7 @@ function PlanPerks({
       ) : null}
       <li className={styles.perk}>
         <Icon name="check" />
-        <span>{labels.startsOnActivation}</span>
+        <span>{labels.startsOnPayment}</span>
       </li>
     </ul>
   );
@@ -79,7 +80,7 @@ function PlanTile({
   single,
 }: {
   readonly plan: PlanView;
-  readonly labels: Dictionary["plans"];
+  readonly labels: PlanGridLabels;
   readonly planLabels: Dictionary["plan"];
   readonly single: boolean;
 }) {

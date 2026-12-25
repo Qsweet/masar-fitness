@@ -16,6 +16,7 @@ import {
   type CommercePolicy,
   type CouponCode,
   type OrderFacts,
+  type PurchaseAgreement,
   type RequestLocale,
   type Result,
 } from "@masar/domain";
@@ -62,6 +63,8 @@ export interface CreateOrderInput {
   /** الإجمالي الذي رآه العميل؛ أي فرق ⇒ `cart.price_changed` بلا كتابة. */
   readonly quotedTotalMinor: number;
   readonly digital?: DigitalCheckout;
+  /** موافقة شراء النادي حين كانت مطلوبة؛ غيابها يُحفظ NULL. خارج البصمة: الإعادة ترجع الطلب الأول. */
+  readonly agreement?: PurchaseAgreement;
   readonly membershipOnly?: boolean;
   readonly maxPendingOrders: number;
   readonly now: Date;
@@ -231,6 +234,7 @@ async function createInTransaction(
     clubId: context.cart.clubId,
     customerId: context.customerId,
     customerEmail: input.customerEmail ?? null,
+    agreement: input.agreement ?? null,
     idempotencyKey: input.idempotencyKey,
     fingerprint,
     publicToken: input.publicToken,

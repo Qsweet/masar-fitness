@@ -60,8 +60,8 @@ export const en: Dictionary = {
     durationBonus: "{total}, including {bonus} free",
     monthly: "About {amount} {unit} a month",
     freeze: "Freeze up to {days}",
-    savings: "You pay about {monthly} a month instead of {reference} on {plan}",
-    startsOnActivation: "Starts from activation at the club",
+    savings: "Works out at about {monthly} a month instead of {reference} on {plan}",
+    startsOnPayment: "Starts on the day of payment",
     includesAll: "Includes all club facilities",
     installmentsExact: "Or {count} payments of {amount} {unit} with {providers}",
     installmentsAbout: "Or {count} payments of about {amount} {unit} each with {providers}",
@@ -81,8 +81,8 @@ export const en: Dictionary = {
     methods: [
       { name: "mada", note: "mada card" },
       { name: "Apple Pay", note: "Pay from your phone" },
-      { name: "Tabby", note: "Instalments, subject to Tabby approval" },
-      { name: "Tamara", note: "Instalments, subject to Tamara approval" },
+      { name: "Tabby", note: "Instalments, subject to Tabby approval", provider: "tabby" },
+      { name: "Tamara", note: "Instalments, subject to Tamara approval", provider: "tamara" },
       { name: "Bank transfer", note: "Arranged with the club" },
     ],
     note: "Instalment amounts and count are set by the provider at checkout, and approval depends on eligibility.",
@@ -111,7 +111,7 @@ export const en: Dictionary = {
   plan: {
     metaTitle: "{name} membership",
     metaDescription:
-      "{name} membership at {club} in Buraidah: {duration} for {price} in total. What it covers, plus the activation and freeze terms.",
+      "{name} membership at {club} in Buraidah: {duration} for {price} in total. What it covers, plus the freeze terms.",
     back: "All memberships",
     includesTitle: "The membership includes",
     buyWhatsapp: "Join via WhatsApp",
@@ -123,11 +123,7 @@ export const en: Dictionary = {
     termsEyebrow: "Before you join",
     termsTitle: "Membership terms",
     terms: {
-      activation: {
-        title: "Activation",
-        line: "After you order, the club team contacts you to confirm it and arrange your activation.",
-      },
-      start: { title: "Start date", line: "The membership starts from activation at the club." },
+      start: { title: "Start date", line: "The membership starts on the day of payment." },
       freeze: {
         title: "{freeze}",
         line: "{days} for every paid month. Ask the club before the freeze starts; free months don't count towards it.",

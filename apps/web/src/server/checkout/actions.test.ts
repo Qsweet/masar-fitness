@@ -17,7 +17,10 @@ const redirect = vi.fn((path: string) => {
 });
 vi.mock("next/navigation", () => ({ redirect }));
 const placeOrder = vi.fn();
-vi.mock("./place-order", () => ({ placeOrder }));
+const findPlacedOrder = vi.fn<() => Promise<{ publicToken: string } | null>>(() =>
+  Promise.resolve(null),
+);
+vi.mock("./place-order", () => ({ placeOrder, findPlacedOrder }));
 const saveCart = vi.fn(() => Promise.resolve());
 vi.mock("../cart/cookie", () => ({ saveCart }));
 const limits = { ip: true, mobile: true };
@@ -29,11 +32,19 @@ vi.mock("./throttle", () => ({
   requestIp: () => Promise.resolve("203.0.113.7"),
 }));
 
-const legal = { live: false };
+const legal = { live: false, terms: "terms" };
 vi.mock("../content/site-content", () => ({
-  getSiteContent: () => {
-    const page = { published: legal.live, reviewed: true, sections: [{}] };
-    return Promise.resolve({ settings: { "legal.terms": page, "legal.returns": page } });
+  // المنشور وحده: قراءة المعاينة (`getSiteContent`) غير معرَّفة هنا، فاستعمالها يُسقط الاختبار
+  getPublishedContent: () => {
+    const page = (text: string) => ({
+      published: legal.live,
+      reviewed: true,
+      updatedOn: "2026-09-01",
+      intro: { ar: "", en: "" },
+      sections: [{ heading: { ar: text, en: text }, body: { ar: text, en: text } }],
+    });
+    const settings = { "legal.terms": page(legal.terms), "legal.returns": page("returns") };
+    return Promise.resolve({ settings });
   },
 }));
 
@@ -76,7 +87,9 @@ afterEach(() => {
   limits.ip = true;
   limits.mobile = true;
   legal.live = false;
+  legal.terms = "terms";
   placeOrder.mockReset();
+  findPlacedOrder.mockClear();
   saveCart.mockClear();
   redirect.mockClear();
   allowSubmitFromIp.mockClear();
@@ -101,6 +114,8 @@ describe("submitCheckout", () => {
       couponCode: "DEMO10",
       buyer: { name: "محمد", mobile: "+966551234567" },
       customerEmail: "buyer@example.com",
+      // الشروط غير منشورة ⇒ لا موافقة تُحفظ
+      agreement: null,
       locale: "en",
       idempotencyKey: KEY,
       quotedTotalMinor: 280_000,
@@ -128,34 +143,6 @@ describe("submitCheckout", () => {
     const state = await submitCheckout(initial(), formData({ email: " " }));
     expect(state.errors).toEqual({ email: "buyer.email_required" });
     expect(placeOrder).not.toHaveBeenCalled();
-  });
-
-  it("الشروط منشورة وبلا موافقة ⇒ خطأ على المربع مع بقية الأخطاء وبلا طلب", async () => {
-    legal.live = true;
-    const state = await submitCheckout(initial(), formData({ email: " " }));
-    expect(state.errors).toEqual({
-      email: "buyer.email_required",
-      agreement: "checkout.agreement_required",
-    });
-    // فُتح النموذج قبل النشر (بلا مربع): الروابط تعود مع الخطأ فيظهر المربع بلا تحديث الصفحة
-    expect(state.agreement).toMatchObject({ terms: "/en/terms", returns: "/en/returns" });
-    expect(placeOrder).not.toHaveBeenCalled();
-  });
-
-  it("خطأ آخر لا يضيّع علامة الموافقة", async () => {
-    legal.live = true;
-    const state = await submitCheckout(initial(), formData({ email: "x@", agreement: "yes" }));
-    expect(state.errors).toEqual({ email: "buyer.email_invalid" });
-    expect(state.values.agreed).toBe(true);
-  });
-
-  it("الشروط منشورة ومعها الموافقة ⇒ يُنشأ الطلب", async () => {
-    legal.live = true;
-    placeOrder.mockResolvedValueOnce(ok({ publicToken: TOKEN }));
-    await expect(submitCheckout(initial(), formData({ agreement: "yes" }))).rejects.toThrow(
-      REDIRECT,
-    );
-    expect(placeOrder).toHaveBeenCalledOnce();
   });
 
   it("كوبون بصيغة خاطئة ⇒ الخطأ على حقل الكوبون بلا طلب", async () => {

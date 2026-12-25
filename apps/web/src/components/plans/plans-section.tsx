@@ -10,6 +10,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { softPlaceholder } from "@/lib/soft-placeholder";
+import { planGridLabels } from "./grid-labels";
 import { PlanGrid } from "./plan-grid";
 import { initialPlanSlug, type PlanView } from "./plan-view";
 import styles from "./plans-section.module.css";
@@ -101,7 +102,7 @@ export function PlansSection(props: PlansSectionProps) {
             <PlanGrid
               initialSlug={initialSlug}
               plans={plans}
-              labels={dictionary.plans}
+              labels={planGridLabels(dictionary.plans)}
               planLabels={dictionary.plan}
             />
             {showCompare && plans.length > 1 ? (

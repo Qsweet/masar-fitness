@@ -44,7 +44,6 @@ export function CtaBand({
         <h2 id="cta-title" className={styles.title}>
           {cta.title}
         </h2>
-        <p className={styles.lead}>{cta.lead}</p>
         <ButtonLink href="#plans" variant="primary" external>
           {cta.action}
           <Icon name="arrow" />

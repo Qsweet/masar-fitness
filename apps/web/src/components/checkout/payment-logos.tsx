@@ -1,3 +1,4 @@
+import type { BnplAvailability } from "@masar/payments";
 import Image from "next/image";
 import madaSvg from "@/assets/payments/mada.svg";
 import tabbySvg from "@/assets/payments/tabby.svg";
@@ -79,6 +80,16 @@ export function ApplePayLogo() {
         />
       </svg>
     </span>
+  );
+}
+
+/** شعارا مزوّدي التقسيط في شرائط الثقة: كل شعار يظهر حين تُضبط مفاتيح مزوّده وحده (`bnplAvailability`). */
+export function BnplLogos({ bnpl }: { readonly bnpl: BnplAvailability }) {
+  return (
+    <>
+      {bnpl.tabby ? <TabbyLogo /> : null}
+      {bnpl.tamara ? <TamaraLogo /> : null}
+    </>
   );
 }
 

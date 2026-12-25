@@ -1,13 +1,20 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { oldestClubId, type Db } from "@masar/db";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { SLIDE_TEXT_LIMITS } from "@masar/domain";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { SLIDE_KIT } from "../src/content/slider-kit/kit";
 import { ar } from "../src/i18n/dictionaries/ar";
 import { en } from "../src/i18n/dictionaries/en";
 import { KIT_MESSAGES } from "../src/server/slider-kit/messages";
 import { mediaEnv } from "./admin-env";
-import { publishAll, SLIDER, SLIDER_SHOTS_DIR } from "./admin-slider-support";
+import {
+  createSlide,
+  publishAll,
+  SLIDER,
+  SLIDER_SHOTS_DIR,
+  type SlideInput,
+} from "./admin-slider-support";
 import { newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
 
@@ -127,32 +134,164 @@ test("الزائر لا يرى شيئًا قبل النشر، والمعاينة
   await visitor.close();
 });
 
-test("لقطات العدّة في الرئيسية: 390 و1440 باللغتين، وكل شريحة على الحاسوب والهاتف", async ({
+/** الرئيسية باللغتين: اللغة، والمسار، واسم منطقة الشريط. */
+const SITES = [
+  ["ar", "/", ar.slider.label],
+  ["en", "/en", en.slider.label],
+] as const;
+
+test("الشريحة كلها رابط من اللوحي فأعلى: تحويم ثم نقرة فأرة على الصورة تنتقل، باللغتين", async ({
+  browser,
+}) => {
+  for (const width of [768, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const tab = await context.newPage();
+    for (const [, home, label] of SITES) {
+      await tab.goto(home);
+      const slide = region(tab, label).locator('[data-slide="0"]');
+      await slide.scrollIntoViewIfNeeded();
+      const point = await slide.locator("img").evaluate((image) => {
+        const box = image.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      });
+      await tab.mouse.move(point.x, point.y);
+      await tab.mouse.click(point.x, point.y);
+      await expect(tab).toHaveURL(/#services$/);
+    }
+    await context.close();
+  }
+});
+
+/** نص بطول الحد تمامًا (نقاط ترميز)، بلا مسافة في آخره. */
+function fit(phrase: string, length: number): string {
+  const text = Array.from(phrase.repeat(Math.ceil(length / phrase.length)))
+    .slice(0, length)
+    .join("");
+  return text.endsWith(" ") ? `${text.slice(0, -1)}م` : text;
+}
+
+const LIMITS = SLIDE_TEXT_LIMITS;
+const pair = (ar: string, en: string, length: number) => ({
+  ar: fit(ar, length),
+  en: fit(en, length).replace(/م$/, "s"),
+});
+const LONGEST: SlideInput = {
+  photo: "coaches-desktop.jpg",
+  eyebrow: pair("سطر صغير فوق العنوان ", "A small line above ", LIMITS.eyebrow),
+  title: pair("عنوان طويل يبلغ حد الحقل ", "A long title at the limit ", LIMITS.title),
+  subtitle: pair(
+    "سطر شارح طويل يبلغ حد الحقل كاملًا ",
+    "A long line that explains ",
+    LIMITS.subtitle,
+  ),
+  cta: pair("زر بتسمية طويلة جدًا ", "A long button label ", LIMITS.cta),
+  internal: "/memberships",
+  wholeSlide: true,
+};
+
+/**
+ * هل كل عناصر نص الشريحة داخل حدودها، وزواياها الأربع فوق لوحة النص لا فوق الصورة (لا سطر يعبر
+ * الحافة المائلة)، والعدّاد فوق أول سطر لا عليه؟
+ */
+function fitsInside(slide: Element): boolean {
+  const frame = slide.getBoundingClientRect();
+  const panel = slide.querySelector('div[aria-hidden="true"]');
+  const parts = [...slide.querySelectorAll("p, h3, a")].map((part) => part.getBoundingClientRect());
+  const onPanel = (x: number, y: number) =>
+    panel !== null && document.elementsFromPoint(x, y).includes(panel);
+  const inside = parts.every(
+    (box) =>
+      box.top >= frame.top &&
+      box.bottom <= frame.bottom &&
+      [box.left + 1, box.right - 1].every(
+        (x) => onPanel(x, box.top + 1) && onPanel(x, box.bottom - 1),
+      ),
+  );
+  const [counter, first] = parts;
+  return inside && counter !== undefined && first !== undefined && counter.bottom <= first.top;
+}
+
+/** هل كل شرائح المسار بارتفاعه وعرضه (شريحة بلا نص تتمدد مع الأطول ولا تعرض عن المسار)؟ */
+function slidesFillTrack(slide: Element): boolean {
+  const track = slide.parentElement?.getBoundingClientRect();
+  const boxes = [...(slide.parentElement?.children ?? [])].map((item) =>
+    item.getBoundingClientRect(),
+  );
+  const same = (a: number, b: number) => Math.abs(a - b) <= 1;
+  return boxes.every(
+    (box) => same(box.height, track?.height ?? 0) && same(box.width, track?.width ?? 0),
+  );
+}
+
+/** الشريحة الأولى بالمظهر النهاري: لوحة النص سطح داكن في المظهرين، وما حولها يتبع المظهر. */
+async function shootLight(tab: Page, carousel: Locator, name: string): Promise<void> {
+  const setTheme = (theme: string) =>
+    tab.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+  await setTheme("light");
+  await carousel.screenshot({ path: `${SLIDER_SHOTS_DIR}/${name}-light.png` });
+  await setTheme("dark");
+}
+
+test("لقطات العدّة في الرئيسية: 390 و768 و1440 باللغتين، وكل شريحة بتخطيطاتها الثلاثة", async ({
   browser,
 }) => {
   test.slow();
-  for (const width of [390, 1440]) {
+  for (const width of [390, 768, 1440]) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
       reducedMotion: "reduce",
     });
     const tab = await context.newPage();
-    for (const [locale, label] of [
-      ["ar", ar.slider.label],
-      ["en", en.slider.label],
-    ] as const) {
-      await tab.goto(locale === "ar" ? "/" : "/en");
+    for (const [locale, home, label] of SITES) {
+      await tab.goto(home);
       const carousel = region(tab, label);
       await carousel.scrollIntoViewIfNeeded();
       for (let index = 0; index < TOTAL; index += 1) {
         await carousel.getByRole("button", { name: new RegExp(` ${String(index + 1)}$`) }).click();
-        const image = carousel.locator(`[data-slide="${String(index)}"] img`);
-        await image.scrollIntoViewIfNeeded();
-        await expect(image).toHaveJSProperty("complete", true);
-        await carousel.screenshot({
-          path: `${SLIDER_SHOTS_DIR}/kit-${locale}-${String(width)}-${String(index + 1)}.png`,
-        });
+        const slide = carousel.locator(`[data-slide="${String(index)}"]`);
+        await slide.scrollIntoViewIfNeeded();
+        await expect(slide.locator("img")).toHaveJSProperty("complete", true);
+        const name = `kit-${locale}-${String(width)}-${String(index + 1)}`;
+        await carousel.screenshot({ path: `${SLIDER_SHOTS_DIR}/${name}.png` });
+        if (index === 0) {
+          await shootLight(tab, carousel, name);
+        }
       }
+    }
+    await context.close();
+  }
+});
+
+test("نص بحدود الحقول القصوى يمدّ الشريحة ولا يُقص ولا يعبر الحافة: 768 إلى 1920 باللغتين", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  await manager(page);
+  await createSlide(page, LONGEST);
+  await createSlide(page, { photo: LONGEST.photo });
+  await publishAll(page);
+  const last = TOTAL + 1;
+  for (const width of [768, 1024, 1440, 1920]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 900 },
+      reducedMotion: "reduce",
+    });
+    const tab = await context.newPage();
+    for (const [locale, home, label] of SITES) {
+      await tab.goto(home);
+      const carousel = region(tab, label);
+      await carousel.getByRole("button", { name: new RegExp(` ${String(last)}$`) }).click();
+      const slide = carousel.locator(`[data-slide="${String(TOTAL)}"]`);
+      await slide.scrollIntoViewIfNeeded();
+      await expect(slide.getByRole("link")).toBeVisible();
+      await carousel.screenshot({
+        path: `${SLIDER_SHOTS_DIR}/longest-${locale}-${String(width)}.png`,
+      });
+      expect(await slide.evaluate(fitsInside)).toBe(true);
+      expect(await slide.evaluate(slidesFillTrack)).toBe(true);
     }
     await context.close();
   }

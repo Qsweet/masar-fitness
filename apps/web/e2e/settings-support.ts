@@ -53,7 +53,10 @@ const DAY_MS = 86_400_000;
 const RIYADH_OFFSET_MS = 10_800_000;
 const DATE_LENGTH = 10;
 
+/** اللحظة مرة واحدة لكل عملية: اختبار يعبر منتصف الليل يحفظ يومًا ويتوقع اليوم نفسه. */
+const RUN_AT = Date.now();
+
 export function clubDay(offsetDays: number): string {
-  const shifted = new Date(Date.now() + RIYADH_OFFSET_MS + offsetDays * DAY_MS);
+  const shifted = new Date(RUN_AT + RIYADH_OFFSET_MS + offsetDays * DAY_MS);
   return shifted.toISOString().slice(0, DATE_LENGTH);
 }

@@ -15,6 +15,9 @@ export const MAX_SLUG_LENGTH = 80;
 /** الإجمالي بالهللة أرقام فقط بلا إشارة ولا كسور، وطوله يكفي حد int4. */
 const MINOR_AMOUNT_PATTERN = /^\d{1,10}$/;
 
+/** طول بصمة SHA-256 ست عشرية. */
+const MAX_LEGAL_VERSION_LENGTH = 64;
+
 const slugSchema = z.string().max(MAX_SLUG_LENGTH).regex(SLUG_PATTERN);
 
 /** حقول النموذج كما تصل: نصوص فقط، والأطوال حماية من المدخلات الضخمة قبل التحقق الحقيقي. */
@@ -34,6 +37,9 @@ const checkoutFormSchema = z.object({
   slug: slugSchema,
   /** مربع الموافقة: غيابه مقبول هنا، ويحكم `checkAgreement` إن كان مطلوبًا */
   agreement: z.literal("yes").optional(),
+  /** نسختا النصين كما رُسمتا مع المربع: للمقارنة بالمنشور عند الإرسال، ولا تُحفظان */
+  termsVersion: z.string().max(MAX_LEGAL_VERSION_LENGTH).optional(),
+  returnsVersion: z.string().max(MAX_LEGAL_VERSION_LENGTH).optional(),
 });
 
 export type CheckoutForm = z.infer<typeof checkoutFormSchema>;
@@ -68,6 +74,8 @@ function rawForm(formData: FormData) {
     locale: text(formData, "locale"),
     slug: text(formData, "slug"),
     agreement: text(formData, "agreement"),
+    termsVersion: text(formData, "termsVersion"),
+    returnsVersion: text(formData, "returnsVersion"),
   };
 }
 

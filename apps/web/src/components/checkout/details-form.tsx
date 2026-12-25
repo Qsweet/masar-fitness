@@ -1,7 +1,8 @@
 "use client";
 
+import type { BnplAvailability } from "@masar/payments";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
-import { ApplePayLogo, MadaLogo, TabbyLogo, TamaraLogo } from "@/components/checkout/payment-logos";
+import { ApplePayLogo, BnplLogos, MadaLogo } from "@/components/checkout/payment-logos";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
@@ -39,6 +40,7 @@ export interface DetailsFormProps {
   readonly coupon: string;
   readonly whatsappHref: string;
   readonly plansHref: string;
+  readonly bnpl: BnplAvailability;
 }
 
 type SummaryProps = Pick<DetailsFormProps, "whatsappHref" | "plansHref"> & {
@@ -261,7 +263,7 @@ export function DetailsForm(props: DetailsFormProps) {
       <BuyerFields state={state} dictionary={dictionary} />
       {state.agreement === null ? null : (
         <Agreement
-          links={state.agreement}
+          terms={state.agreement}
           checked={state.values.agreed}
           reason={state.errors.agreement}
           labels={props.labels}
@@ -288,8 +290,7 @@ export function DetailsForm(props: DetailsFormProps) {
         <div className={styles.trustLogos}>
           <MadaLogo />
           <ApplePayLogo />
-          <TabbyLogo />
-          <TamaraLogo />
+          <BnplLogos bnpl={props.bnpl} />
         </div>
       </div>
     </form>

@@ -6,6 +6,7 @@ import {
   orderNoticeCode,
   paymentLabel,
   providerLabel,
+  shortVersion,
 } from "./order-view";
 
 const { statuses } = getAdminDictionary().sales;
@@ -115,5 +116,12 @@ describe("إغلاق حادثة الدفع", () => {
     for (const id of ["i2", "i3", "i4", "", undefined, ["i1"]]) {
       expect(closableIncident({ incidents }, id)).toBeUndefined();
     }
+  });
+});
+
+describe("نسخة النص القانوني في تفصيل الطلب", () => {
+  it("أول 12 محرفًا من البصمة، والأقصر كما هي", () => {
+    expect(shortVersion(`0123456789ab${"f".repeat(52)}`)).toBe("0123456789ab");
+    expect(shortVersion("abc")).toBe("abc");
   });
 });

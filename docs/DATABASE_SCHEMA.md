@@ -468,3 +468,21 @@ Refund:     requested → approved → processing → completed
 - `memberships.closed_on`: يوم أغلقه تجديد حل محله (حدّ غير مشمول)، و`ends_on` الأصلي يبقى. لا يُكتب إلا مع `expired` وبين التاريخين (`memberships_closed_state`).
 - `memberships.replaced_by_id`: التجديد الذي حل محله (مفتاح أجنبي على الجدول نفسه)، ومعه `closed_on` دائمًا (`memberships_replacement_complete`). باسترداد التجديد يُقرأ السابق ساريًا من جديد بلا كتابة.
 - `memberships_guard` يرفض تغيير `carried_days` بعد كتابة البدء، ومحو الإغلاق أو إرجاعه؛ ويقبل تقدمه مع بديل آخر فقط.
+
+## 25. موافقة شراء النادي على الطلب (ترحيل `20261231100000_order_purchase_agreement`، القرار 161)
+
+- `orders.terms_accepted_at` (`timestamptz(3)`)، و`orders.terms_version` و`orders.returns_version` (نص): وقت الخادم عند إنشاء الطلب، وبصمة SHA-256 لنص الشروط ولنص سياسة الاسترجاع المنشورين لحظتها (`legalTextVersion`). الثلاثة تقبل NULL بلا افتراضي.
+- NULL في الثلاثة حين لم تكن الموافقة مطلوبة (إحدى الصفحتين غير منشورة)، وفي الطلبات السابقة للترحيل، وفي طلبات يلا ستارت (موافقتها في `digital_enrollments.terms_accepted_at`).
+- `orders_purchase_agreement_complete`: الثلاثة معًا أو فارغة معًا. `orders_purchase_agreement_version_shape`: كل نسخة `^[0-9a-f]{64}$`.
+- جزء من لقطة الطلب: `orders_guard_update` يرفض تعديلها بعد الإنشاء. خارج بصمة منع التكرار.
+- الترحيل جملة `DO` واحدة تعيد المحاولة عند انشغال الجدول: 20 محاولة بمهلة قفل ثانيتين واستراحة بينها، فلا تقف قراءة على `orders` أكثر من نحو ثانيتين في المرة، ولا يبقى سجل فاشل إلا إن فشلت كلها.
+- لا فهرس. نص نسخة يُستخرج من لقطة إصدار المحتوى (`content_releases.snapshot`) التي تطابق بصمتها.
+
+## 26. طلبات الزوار (القرار 162، ترحيل `20261231090000_lead_requests`)
+
+جدول `lead_requests` ونوعه `lead_kind` (`trial` أو `contact`). الأعمدة: `club_id`، `kind`، `name`، `mobile` (اختياري في الاستفسار)، `locale`، `trial_goal`، `trial_slot`، `trial_code`، `trial_expires_at`، `interest`، `message`، `created_at`. لا مفتاح أجنبي إليه من جدول آخر.
+
+- **`lead_requests_kind_shape`:** صف التجربة جواله سعودي بصيغة E.164 وله هدف ووقت ورمز ونهاية صلاحية بعد إنشائه؛ صف الاستفسار له اهتمام وأعمدة التجربة فيه NULL.
+- **`lead_requests_club_trial_mobile_key`:** فريد جزئي على (`club_id`, `mobile`) حيث `kind = 'trial'`: تجربة واحدة لكل جوال في النادي ما دام صفها محفوظًا. الفهارس الجزئية ليست في `schema.prisma` (Prisma لا يمثّلها)، و`migrate diff` فارغ معها.
+- **الفهارس:** `lead_requests_club_created_idx`، `lead_requests_club_trial_code_idx`، `lead_requests_club_mobile_idx`، `lead_requests_created_idx` (لمهمة الحذف بعد سنة).
+- **ترتيب الترحيلات:** هذا الترحيل أقدم ختمًا من `20261231100000_order_purchase_agreement` المطبَّق على الإنتاج قبله؛ `migrate deploy` يطبّق المعلّق الأقدم ختمًا (فُحص، انظر `docs/PROGRESS.md`).

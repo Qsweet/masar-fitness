@@ -5,6 +5,7 @@ import type { AdminDictionary } from "@/i18n/admin";
 import { formatDateTime } from "@/i18n/admin/format";
 import { fillNodes } from "@/i18n/fill";
 import { cx } from "@/lib/cx";
+import { shortVersion } from "@/server/admin/sales/order-view";
 import { Card, CardLink, Facts, Ltr } from "../ui/kit";
 import { Amount, OrderStatusBadge } from "./order-parts";
 import styles from "./sales.module.css";
@@ -22,7 +23,7 @@ interface OrderFactsProps {
 
 /** بيانات الطلب من لقطته: المرجع والحالة الفعلية والأوقات والاسم والجوال المقنَّع. */
 export function OrderFacts({ detail, sales, reveal, showCustomerLink }: OrderFactsProps) {
-  const { order, cancelledAt } = detail;
+  const { order, cancelledAt, agreement } = detail;
   const text = sales.orders.detail;
   const when = (date: Date) => formatDateTime(date, order.timeZone);
   const facts: (readonly [string, ReactNode])[] = [
@@ -52,6 +53,19 @@ export function OrderFacts({ detail, sales, reveal, showCustomerLink }: OrderFac
     ],
     [text.locale, text.locales[order.locale]],
   );
+  if (agreement !== null) {
+    const version = (value: string, key: string) => <Ltr key={key}>{shortVersion(value)}</Ltr>;
+    facts.push([
+      text.agreement,
+      <span key="agreement" data-testid="order-agreement">
+        {fillNodes(text.agreementValue, {
+          at: when(agreement.acceptedAt),
+          terms: version(agreement.termsVersion, "terms"),
+          returns: version(agreement.returnsVersion, "returns"),
+        })}
+      </span>,
+    ]);
+  }
   const link = showCustomerLink ? (
     <CardLink href={customerPath(detail.customerId)}>{text.customerPage}</CardLink>
   ) : undefined;

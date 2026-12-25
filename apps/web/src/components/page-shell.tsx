@@ -9,6 +9,7 @@ import { cartCount } from "@/server/cart/codec";
 import { readCart } from "@/server/cart/cookie";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { onlineLinkVisible } from "@/server/online/config";
+import { isStoreOpen } from "@/server/store/queries";
 import { pageTracking } from "@/server/tracking/page-tracking";
 import type { CartLinkView } from "./cart/cart-link";
 import { CART_PATH, ROUTES } from "@/config/routes";
@@ -157,7 +158,8 @@ export async function PageShell({
   const showTabs = mobileAction !== null;
   const phoneBar = phoneBarOf(hasPlans, mobileAction);
   // رابط المدونة لا يظهر ما دامت بلا مقال ظاهر بلغة الزائر (لا صفحة فارغة ولا رابط إلى 404)
-  const showBlog = await hasVisibleBlog(locale);
+  // ورابط المتجر كذلك: بلا عرض شريك مفعّل لا رابط إلى صفحة «قريبًا»
+  const [showBlog, showStore] = await Promise.all([hasVisibleBlog(locale), isStoreOpen()]);
   const showOnline = onlineLinkVisible();
   return (
     <>
@@ -169,6 +171,7 @@ export async function PageShell({
         joinHref={hasPlans ? "#plans" : localizedPath(locale, ROUTES.memberships)}
         showBlog={showBlog}
         showOnline={showOnline}
+        showStore={showStore}
         cart={await cartLink(locale)}
         theme={await visitorTheme()}
         overDarkHero={hero !== undefined}

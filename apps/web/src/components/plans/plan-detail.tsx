@@ -94,14 +94,13 @@ type TermId = keyof Dictionary["plan"]["terms"];
 
 /** أيقونة كل شرط بترتيب العرض. */
 const TERMS: readonly { id: TermId; icon: IconName }[] = [
-  { id: "activation", icon: "phone" },
   { id: "start", icon: "calendar" },
   { id: "freeze", icon: "snowflake" },
   { id: "personal", icon: "person" },
   { id: "age", icon: "shield" },
 ];
 
-/** شروط الاشتراك من شروط النادي الحالية: التفعيل والبداية والتجميد وأنه شخصي وللرجال. */
+/** شروط الاشتراك من شروط النادي الحالية: البداية (من يوم الدفع) والتجميد وأنه شخصي وللرجال. */
 export function PlanTerms({ plan, locale, dictionary }: Omit<PlanDetailProps, "summary" | "id">) {
   const { plan: labels } = dictionary;
   const values = {

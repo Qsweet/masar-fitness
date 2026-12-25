@@ -182,10 +182,20 @@ export function Notice({ value }: { value: string | undefined }) {
   ) : null;
 }
 
-export function Card({ children, title }: { children: ReactNode; title?: string }) {
+/** `level={1}`: للشاشة التي عنوان بطاقتها هو عنوان الصفحة الوحيد (الدخول والتفعيل)، بالمظهر نفسه. */
+export function Card({
+  children,
+  title,
+  level = 2,
+}: {
+  children: ReactNode;
+  title?: string;
+  level?: 1 | 2;
+}) {
+  const Heading = level === 1 ? "h1" : "h2";
   return (
     <section className="mo-card">
-      {title && <h2>{title}</h2>}
+      {title && <Heading className="mo-card-title">{title}</Heading>}
       {children}
     </section>
   );

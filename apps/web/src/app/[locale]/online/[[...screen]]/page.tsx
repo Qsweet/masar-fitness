@@ -74,7 +74,7 @@ function publicView(
         notFound()
       ) : (
         <div className="mo-narrow">
-          <Card title={t.authHeading}>
+          <Card level={1} title={t.authHeading}>
             <Activation label={t.enter} />
           </Card>
         </div>

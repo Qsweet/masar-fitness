@@ -1,4 +1,5 @@
 import { PROGRAM_IDS, type SettingValues } from "@masar/domain";
+import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { PrivacySettingsButton } from "@/components/tracking/privacy-settings-button";
@@ -169,7 +170,11 @@ function BottomBar(props: SiteFooterProps) {
       <p className={styles.rights}>
         © <bdi>{new Date().getFullYear()}</bdi> {club.name}. {footer.rights}.
       </p>
-      <PaymentMarks marks={settings["club.paymentMarks"]} dictionary={dictionary} />
+      <PaymentMarks
+        marks={settings["club.paymentMarks"]}
+        dictionary={dictionary}
+        bnpl={bnplAvailability(process.env)}
+      />
       <LegalLinks {...props} />
       <LegalIds facts={settings["club.facts"]} dictionary={dictionary} />
       {checkoutEnabled ? null : <p className={styles.note}>{footer.joinNote}</p>}

@@ -364,6 +364,13 @@ model Order {
   fulfilledAt           DateTime?   @map("fulfilled_at") @db.Timestamptz(3)
   expiredAt             DateTime?   @map("expired_at") @db.Timestamptz(3)
   cancelledAt           DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  /// موافقة شراء النادي (القرار 161): وقت الخادم ونسختا النصين المنشورين لحظة الطلب. الثلاثة معًا أو
+  /// فارغة معًا (CHECK orders_purchase_agreement_complete): فارغة حين لم تكن الموافقة مطلوبة، وفي الطلبات السابقة، وفي يلا ستارت (digital_enrollments)
+  termsAcceptedAt       DateTime?   @map("terms_accepted_at") @db.Timestamptz(3)
+  /// SHA-256 لنص الشروط والأحكام (`legalTextVersion`)، 64 محرفًا ست عشريًا (CHECK)
+  termsVersion          String?     @map("terms_version")
+  /// SHA-256 لنص سياسة الاسترجاع
+  returnsVersion        String?     @map("returns_version")
 
   club              Club                     @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   customer          Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)

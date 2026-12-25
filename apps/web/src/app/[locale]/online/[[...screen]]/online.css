@@ -417,7 +417,8 @@
 .mo-card > :is(ul, ol, form, details, progress) {
   width: 100%;
 }
-.mo-card h2 {
+.mo-card h2,
+.mo-card > h1.mo-card-title {
   font-size: 1.35rem;
 }
 .mo-product h3 {

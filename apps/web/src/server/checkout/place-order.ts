@@ -1,7 +1,14 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { createOrder, type CreatedOrder } from "@masar/db";
-import type { Buyer, CouponCode, DomainError, RequestLocale, Result } from "@masar/domain";
+import type {
+  Buyer,
+  CouponCode,
+  DomainError,
+  PurchaseAgreement,
+  RequestLocale,
+  Result,
+} from "@masar/domain";
 import { MAX_PENDING_ORDERS_PER_CUSTOMER } from "@/config/checkout";
 import { getDb } from "../db";
 import { guardCheckout } from "./failure";
@@ -15,6 +22,8 @@ export interface PlaceOrderInput {
   readonly couponCode: CouponCode | null;
   readonly buyer: Buyer;
   readonly customerEmail: string;
+  /** نسختا الشروط وسياسة الاسترجاع حين كانت الموافقة مطلوبة وقُبلت، وإلا null. */
+  readonly agreement: PurchaseAgreement | null;
   readonly locale: RequestLocale;
   readonly idempotencyKey: string;
   readonly quotedTotalMinor: number;
@@ -37,6 +46,7 @@ export function placeOrder(input: PlaceOrderInput): Promise<Result<CreatedOrder,
       couponCode: input.couponCode,
       buyer: input.buyer,
       customerEmail: input.customerEmail,
+      ...(input.agreement === null ? {} : { agreement: input.agreement }),
       locale: input.locale,
       idempotencyKey: input.idempotencyKey,
       publicToken: newPublicToken(),

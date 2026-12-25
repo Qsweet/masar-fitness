@@ -1,5 +1,6 @@
 import { DomainError, err, money, ok } from "@masar/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import type { CheckoutFormState } from "./form-state";
 
 const flag = { enabled: true };
@@ -32,8 +33,15 @@ vi.mock("./throttle", () => ({
 const legal = { live: false };
 vi.mock("../content/site-content", () => ({
   getSiteContent: () => {
-    const page = { published: legal.live, reviewed: true, sections: [{}] };
-    return Promise.resolve({ settings: { "legal.terms": page, "legal.returns": page } });
+    const page = (text: string) => ({
+      published: legal.live,
+      reviewed: true,
+      updatedOn: "2026-09-01",
+      intro: { ar: "", en: "" },
+      sections: [{ heading: { ar: text, en: text }, body: { ar: text, en: text } }],
+    });
+    const settings = { "legal.terms": page("terms"), "legal.returns": page("returns") };
+    return Promise.resolve({ settings });
   },
 }));
 
@@ -42,6 +50,7 @@ const { initialCheckoutState } = await import("./form-state");
 
 const KEY = "0b6c1a52-8f0e-4c55-9a43-2f8f8d7c1e11";
 const TOKEN = "a".repeat(43);
+const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 function initial(): CheckoutFormState {
   return { ...initialCheckoutState(money(280_000), "ar", null), idempotencyKey: KEY };
@@ -101,6 +110,8 @@ describe("submitCheckout", () => {
       couponCode: "DEMO10",
       buyer: { name: "محمد", mobile: "+966551234567" },
       customerEmail: "buyer@example.com",
+      // الشروط غير منشورة ⇒ لا موافقة تُحفظ
+      agreement: null,
       locale: "en",
       idempotencyKey: KEY,
       quotedTotalMinor: 280_000,
@@ -149,13 +160,27 @@ describe("submitCheckout", () => {
     expect(state.values.agreed).toBe(true);
   });
 
-  it("الشروط منشورة ومعها الموافقة ⇒ يُنشأ الطلب", async () => {
+  it("الشروط منشورة ومعها الموافقة ⇒ يُنشأ الطلب بنسختي النصين المنشورين", async () => {
     legal.live = true;
     placeOrder.mockResolvedValueOnce(ok({ publicToken: TOKEN }));
     await expect(submitCheckout(initial(), formData({ agreement: "yes" }))).rejects.toThrow(
       REDIRECT,
     );
     expect(placeOrder).toHaveBeenCalledOnce();
+    const sent = z
+      .object({ agreement: z.object({ termsVersion: z.string(), returnsVersion: z.string() }) })
+      .parse(placeOrder.mock.calls[0]?.[0]);
+    expect(sent.agreement.termsVersion).toMatch(SHA256_HEX);
+    expect(sent.agreement.returnsVersion).toMatch(SHA256_HEX);
+    expect(sent.agreement.termsVersion).not.toBe(sent.agreement.returnsVersion);
+  });
+
+  it("علامة موافقة والشروط غير منشورة ⇒ طلب بلا موافقة مسجلة", async () => {
+    placeOrder.mockResolvedValueOnce(ok({ publicToken: TOKEN }));
+    await expect(submitCheckout(initial(), formData({ agreement: "yes" }))).rejects.toThrow(
+      REDIRECT,
+    );
+    expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ agreement: null }));
   });
 
   it("كوبون بصيغة خاطئة ⇒ الخطأ على حقل الكوبون بلا طلب", async () => {

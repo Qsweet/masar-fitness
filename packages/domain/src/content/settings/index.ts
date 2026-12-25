@@ -6,5 +6,6 @@ export * from "./defs/club";
 export * from "./defs/hours";
 export * from "./defs/home";
 export * from "./defs/pages";
+export * from "./legal-version";
 export * from "./registry";
 export * from "./state";

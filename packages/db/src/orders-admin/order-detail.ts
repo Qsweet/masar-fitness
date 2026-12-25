@@ -67,9 +67,18 @@ export interface OrderDigitalAccess {
   readonly endsAt: Date | null;
 }
 
+/** موافقة شراء النادي كما خُتمت على الطلب (القرار 161). */
+export interface OrderAgreementView {
+  readonly acceptedAt: Date;
+  readonly termsVersion: string;
+  readonly returnsVersion: string;
+}
+
 export interface OrderDetail {
   readonly order: OrderView;
   readonly customerId: string;
+  /** null حين لم تكن الموافقة مطلوبة، وللطلبات السابقة للقرار 161. */
+  readonly agreement: OrderAgreementView | null;
   readonly payment: OrderPaymentView | null;
   readonly cancelledAt: Date | null;
   readonly membership: AdminMembershipView | null;
@@ -122,6 +131,14 @@ function toPayment(row: DetailRow): OrderPaymentView | null {
     amount: money(paidAmountMinor ?? row.totalMinor, row.paidCurrency ?? row.currency),
     paidAt,
   };
+}
+
+function toAgreement(row: DetailRow): OrderAgreementView | null {
+  const { termsAcceptedAt, termsVersion, returnsVersion } = row;
+  if (termsAcceptedAt === null || termsVersion === null || returnsVersion === null) {
+    return null;
+  }
+  return { acceptedAt: termsAcceptedAt, termsVersion, returnsVersion };
 }
 
 function toMembership(row: DetailRow, now: Date): AdminMembershipView | null {
@@ -201,6 +218,7 @@ export async function getOrderDetail(
   return {
     order: toOrderView(row, now, ADMIN_VISIBLE_PHONE_DIGITS),
     customerId: row.customerId,
+    agreement: toAgreement(row),
     payment: toPayment(row),
     cancelledAt: row.cancelledAt,
     membership: toMembership(row, now),

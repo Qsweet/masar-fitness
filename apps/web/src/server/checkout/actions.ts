@@ -15,7 +15,7 @@ import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
 import { stampOrderTracking } from "../tracking/stamp-order";
-import { checkAgreement, currentAgreement, type AgreementLinks } from "./agreement";
+import { checkAgreement, currentAgreementTerms, type AgreementLinks } from "./agreement";
 import { parseCustomerEmail } from "./email";
 import { requireCheckout } from "./flag";
 import { parseCheckoutForm, typedValues, type CheckoutForm } from "./form-schema";
@@ -70,7 +70,8 @@ export async function submitCheckout(
     return { ...state, errors: form.errors };
   }
   // المربع يصل مع خطئه إلى من فتح الصفحة قبل نشر الشروط
-  state = { ...state, agreement: await currentAgreement(form.value.locale) };
+  const terms = await currentAgreementTerms(form.value.locale);
+  state = { ...state, agreement: terms?.links ?? null };
   const details = readDetails(form.value, state.agreement);
   if (!details.ok) {
     return { ...state, errors: domainFieldErrors(details.error) };
@@ -82,6 +83,8 @@ export async function submitCheckout(
     slug: form.value.slug,
     addonSlugs: form.value.addons,
     ...details.value,
+    // مطلوبة ومقبولة (وإلا رُفض النموذج أعلاه) ⇒ نسختا ما نُشر الآن؛ غير مطلوبة ⇒ null بلا اختلاق
+    agreement: terms?.versions ?? null,
     locale: form.value.locale,
     idempotencyKey: form.value.idempotencyKey,
     quotedTotalMinor: form.value.quotedTotalMinor,

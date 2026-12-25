@@ -347,3 +347,9 @@ ENG-050 to ENG-070 are defined in [SECURITY_REVIEW_2026-12.md](SECURITY_REVIEW_2
 Totals: open 4 High, 9 Medium, 16 Low; fixed 1 High, 3 Medium. The review rates EA-041, EA-042 and EA-028 High. ENG-051 is Medium with high priority. Owner decisions before deployment are in section 3 of the review.
 
 **Update 2026-12-24.** The code of that review was merged and is DEPLOYED TO PRODUCTION in `b40e41e`: EA-041, ENG-050, ENG-069 and the body limit of EA-044. The sentence above about uncommitted code describes 2026-12-23. ENG-050 to ENG-070 are still outside the tables and their totals. ENG-051 (discarding a draft can erase live Yalla Start content) is still open.
+
+## Club purchase agreement record (2026-12-25)
+
+Work assigned under the label ENG-071 stores the club purchase agreement with the order (Decision 161; it completes item 2 of Decision 156). Status: IN REVIEW on branch `wt/consent`, not merged, not deployed. Migration `20261231100000_order_purchase_agreement` is additive and has not been applied to any shared database.
+
+ENG-071 as defined in the tables above is a Yalla Start finding (`digital_offers.terms_version` stays the same while the text is edited in place). This work does not touch it, so its row and the totals line are unchanged and it stays open. The club record uses a content hash as the version, which avoids the same flaw for club orders.

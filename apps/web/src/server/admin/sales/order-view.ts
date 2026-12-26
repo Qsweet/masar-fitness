@@ -57,6 +57,7 @@ type NoticeFacts = Pick<OrderDetail, "payment" | "incidents"> & {
 const NOTICE_HOLDS: Readonly<Record<string, (detail: NoticeFacts) => boolean>> = {
   manual_payment_recorded: (detail) => detail.payment?.provider === MANUAL,
   order_cancelled: (detail) => detail.order.status === "cancelled",
+  order_refund_recorded: (detail) => detail.order.status === "refunded",
   incident_resolved: (detail) => detail.incidents.some(({ resolvedAt }) => resolvedAt !== null),
 };
 

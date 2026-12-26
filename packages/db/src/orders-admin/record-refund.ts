@@ -22,6 +22,8 @@ import { inTransaction, type Tx } from "../commerce/transaction";
 import { lockOrderInClub, type LockedAdminOrder } from "./locks";
 import { mapOrdersAdminDbError } from "./sql-errors";
 
+const MS_PER_DAY = 86_400_000;
+
 export const REFUND_RECORDED_ACTION = "order_refund_recorded";
 
 export interface RecordFullRefundInput {
@@ -117,7 +119,7 @@ async function recordInTransaction(
     fromState: order.status,
     toState: "refunded",
     actor: input.actor,
-    data: { accountOrderId: accountId, removedMs },
+    data: { accountOrderId: accountId, removedDays: Math.ceil(removedMs / MS_PER_DAY) },
     at: now,
   });
   return ok({ orderId, removedMs });

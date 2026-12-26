@@ -24,11 +24,12 @@ import {
   noticeText,
   PageHeader,
 } from "@/components/admin/ui/kit";
-import { ADMIN_ROUTES, orderCancelPath, orderSettlePath } from "@/config/admin";
+import { ADMIN_ROUTES, orderCancelPath, orderRefundPath, orderSettlePath } from "@/config/admin";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 import { requireStaff } from "@/server/admin/guard";
 import { isUuid } from "@/server/admin/form";
+import { canRecordRefund } from "@/server/admin/sales/refund";
 import { orderNoticeCode } from "@/server/admin/sales/order-view";
 import { timelineEvents } from "@/server/admin/sales/timeline";
 import { isCheckoutPreview } from "@/server/checkout/flag";
@@ -41,7 +42,7 @@ export function generateMetadata(): Metadata {
 interface ActionsProps {
   readonly detail: OrderDetail;
   readonly role: StaffRole;
-  readonly text: AdminDictionary["sales"]["orders"]["detail"];
+  readonly text: AdminDictionary["sales"]["orders"];
 }
 
 /**
@@ -53,15 +54,21 @@ function OrderActions({ detail, role, text }: ActionsProps) {
   const open =
     order.effectiveStatus === "pending_payment" && !attempts.some((attempt) => attempt.live);
   const canSettle = open && hasPermission(role, "orders.settle") && !isCheckoutPreview();
+  const canRefund = hasPermission(role, "orders.settle") && canRecordRefund(detail);
   const canCancel = open && hasPermission(role, "orders.cancel");
   return (
     <>
       {canSettle ? (
         <ButtonLink href={orderSettlePath(order.id)} variant="primary">
-          {text.settle}
+          {text.detail.settle}
         </ButtonLink>
       ) : null}
-      {canCancel ? <ButtonLink href={orderCancelPath(order.id)}>{text.cancel}</ButtonLink> : null}
+      {canCancel ? (
+        <ButtonLink href={orderCancelPath(order.id)}>{text.detail.cancel}</ButtonLink>
+      ) : null}
+      {canRefund ? (
+        <ButtonLink href={orderRefundPath(order.id)}>{text.refund.open}</ButtonLink>
+      ) : null}
     </>
   );
 }
@@ -139,7 +146,7 @@ export default async function OrderPage(props: PageProps<"/admin/sales/orders/[i
         title={fill(text.title, { reference: order.reference })}
         badge={<OrderStatusBadge status={order.effectiveStatus} statuses={sales.statuses} />}
       >
-        <OrderActions detail={detail} role={staff.role} text={text} />
+        <OrderActions detail={detail} role={staff.role} text={sales.orders} />
       </PageHeader>
       <Notice text={noticeText(orderNoticeCode(query.done, detail), dictionary)} />
       {awaitsPayment(detail) ? <Alert tone="info">{text.liveAttempt}</Alert> : null}

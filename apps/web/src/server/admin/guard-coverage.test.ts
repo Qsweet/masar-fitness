@@ -226,6 +226,7 @@ describe("المدونة بصلاحياتها", () => {
 /** صفحات تأكيد تغيّر مالًا أو تُنهي حادثته: للمالك والمدير وحدهما، لا لكل من يقرأ الطلبات. */
 const SETTLE_PAGES = [
   "app/admin/(panel)/sales/orders/[id]/incident/page.tsx",
+  "app/admin/(panel)/sales/orders/[id]/refund/page.tsx",
   "app/admin/(panel)/sales/orders/[id]/settle/page.tsx",
 ];
 

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { oldestClubId, type Db } from "@masar/db";
 import { createApprovedDigitalProgram } from "@masar/db/test-support";
 import { toAsciiDigits } from "@masar/domain";
@@ -6,6 +6,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { demoProgram } from "../src/features/online/demo-program";
 import { online as t } from "../src/i18n/dictionaries/online-ar";
 import { onlineLegal } from "../src/i18n/dictionaries/online-legal-ar";
+import { periodText } from "../src/i18n/dictionaries/online-period-ar";
 import { newStaff, signIn, TEXT } from "./admin-support";
 import { ADMIN_PORT_OFFSET, PAYMENTS_PORT_OFFSET } from "./online-env";
 import { DEMO_URL, randomIp, randomMobile, testDb } from "./payments-support";
@@ -193,5 +194,62 @@ test("والصفحتان منشورتان: بلا موافقة يُرفض ويب
   const order = await payAndCheckStatus(page, buyer.email);
   expect(order).toMatchObject(shown);
   expect(order?.termsAcceptedAt).toEqual(order?.createdAt);
+  await page.context().close();
+});
+
+/** جلسة أثبتت البريد، كما يكتبها فتح الرابط (يختبره `portal-emailproof.spec.ts`). */
+async function openAccount(page: Page, orderId: string): Promise<void> {
+  const token = randomBytes(32).toString("base64url");
+  const digest = createHash("sha256").update(`session:v2:${token}`).digest("hex");
+  const expiresAt = new Date(Date.now() + 3_600_000);
+  await db.digitalAuthProof.create({
+    data: { orderId, digest, purpose: "session", expiresAt, consumedAt: new Date() },
+  });
+  const { origin } = new URL(page.url());
+  await page.context().addCookies([{ name: "masar_online_session", value: token, url: origin }]);
+}
+
+const longDate = (date: Date) =>
+  new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+    dateStyle: "long",
+    timeZone: "Asia/Riyadh",
+  }).format(date);
+
+test("التجديد من الحساب: النهاية الجديدة معروضة قبل الدفع، وهي المكتوبة بعده", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await openForm(browser, baseURL);
+  const notice = page.getByTestId("period-notice");
+  await expect(notice).toContainText(periodText.unsigned);
+  const { email } = await fillForm(page);
+  await agreement(page).check();
+  await submit(page);
+  const first = await payAndCheckStatus(page, email);
+  const account = { where: { orderId: first?.id ?? "" }, include: { offer: true } } as const;
+  const before = await db.digitalEnrollment.findUniqueOrThrow(account);
+  const accessMs = before.offer.accessDays * 86_400_000;
+  const end = new Date((before.expiresAt?.getTime() ?? 0) + accessMs);
+  await openAccount(page, before.orderId);
+
+  await page.goto(new URL(`/online/program/${program.slug}`, page.url()).toString());
+  await expect(page.getByLabel(t.email, { exact: true })).toHaveValue(email);
+  await expect(notice).toContainText(longDate(end));
+  await expect(notice).toContainText(email);
+  await expectNoOverflow(page, "نموذج التجديد");
+  await page.getByLabel(t.name, { exact: true }).fill("مشترٍ من المتصفح");
+  await page.getByLabel(t.mobile, { exact: true }).fill(randomMobile());
+  await page.getByLabel(t.age).check();
+  await agreement(page).check();
+  await submit(page);
+  await expect(page).toHaveURL(/\/online\/payment$/);
+  await expect(notice).toContainText(longDate(end));
+  await page.getByRole("button", { name: t.goProvider }).click();
+  await page.getByRole("button", { name: "دفع ناجح" }).click();
+  await expect(page).toHaveURL(/\/online\/status$/);
+  await expect(notice).toContainText(longDate(end));
+  await page.getByRole("button", { name: periodText.linkedEnter }).click();
+  await expect(page).toHaveURL(/\/online\/account$/);
+  expect((await db.digitalEnrollment.findUniqueOrThrow(account)).expiresAt).toEqual(end);
   await page.context().close();
 });

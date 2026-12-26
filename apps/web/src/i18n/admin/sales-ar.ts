@@ -6,6 +6,13 @@ import {
   incidentErrorsAr,
   incidentNoticesAr,
 } from "./incident-ar";
+import {
+  refundAr,
+  refundAuditActionsAr,
+  refundAuditDetailsAr,
+  refundErrorsAr,
+  refundNoticesAr,
+} from "./refund-ar";
 import { messagesAr } from "./messages-ar";
 import { salesAbandonedAr } from "./sales-abandoned-ar";
 import { salesOrderActionsAr } from "./sales-actions-ar";
@@ -50,6 +57,7 @@ export const salesAr = {
     cancel: "إلغاء الطلب",
     settle: "دفع يدوي",
     incident: "إغلاق حادثة دفع",
+    refund: refundAr.title,
     customer: "صفحة العميل",
     planNew: "منتج جديد",
     plan: "صفحة المنتج",
@@ -63,7 +71,7 @@ export const salesAr = {
   errorPage: errorPageAr,
   statuses: salesStatusesAr,
   messages: messagesAr,
-  orders: { ...salesOrdersAr, ...salesOrderActionsAr, incident: incidentAr },
+  orders: { ...salesOrdersAr, ...salesOrderActionsAr, incident: incidentAr, refund: refundAr },
   customers: salesCustomersAr,
   leads: salesLeadsAr,
   plans: salesPlansAr,
@@ -117,6 +125,7 @@ export const salesErrorsAr = {
   "lead.reset_unconfirmed": "أكّد الإلغاء بتحديد الخانة أولًا.",
   "sales.invalid_request": "طلب غير صالح. حدّث الصفحة وحاول من جديد.",
   ...incidentErrorsAr,
+  ...refundErrorsAr,
   ...catalogErrorsAr,
   ...showcaseErrorsAr,
 } as const;
@@ -125,6 +134,7 @@ export const salesNoticesAr = {
   order_cancelled: "أُلغي الطلب.",
   manual_payment_recorded: "سُجّل الدفع وفُعّل الطلب.",
   ...incidentNoticesAr,
+  ...refundNoticesAr,
   ...catalogNoticesAr,
   ...showcaseNoticesAr,
 } as const;
@@ -156,6 +166,7 @@ export const salesAuditActionsAr = {
   phone_revealed: "كُشف جوال عميل",
   customer_sign_in_unlocked: "فُكّ قفل دخول عميل",
   ...incidentAuditActionsAr,
+  ...refundAuditActionsAr,
   ...catalogAuditActionsAr,
   ...showcaseAuditActionsAr,
 } as const;
@@ -187,6 +198,7 @@ export const salesAuditDetailsAr = {
   closedOn: "أُغلق في",
   renewalId: "التجديد",
   ...incidentAuditDetailsAr,
+  ...refundAuditDetailsAr,
   ...catalogAuditDetailsAr,
   ...showcaseAuditDetailsAr,
 } as const;

@@ -16,7 +16,17 @@ const written: string[] = [];
 vi.mock("./env", () => ({ getEnv: () => env }));
 vi.mock("@/server/env", () => ({ getEnv: () => env }));
 const customer = { customerId: "c", clubId: "k", phoneE164: "+966500000000" };
-const enrollment = { orderId: "o", freeze: null, expiresAt: null };
+const enrollment = {
+  orderId: "o",
+  freeze: null,
+  grantedAt: null,
+  expiresAt: null,
+  periodRefund: null,
+  renewals: [],
+  offer: { content: {}, accessDays: 42 },
+  item: { nameAr: "برنامج" },
+  order: { reference: "R", status: "fulfilled" },
+};
 const authProof = {
   findFirst: vi.fn(() => Promise.resolve<unknown>({ enrollment, consumedAt: null })),
   create: vi.fn(() => Promise.resolve({})),
@@ -25,6 +35,7 @@ const authProof = {
 const tx = {
   $queryRaw: () => Promise.resolve([]),
   digitalAuthProof: { ...authProof, findFirst: () => Promise.resolve(null) },
+  digitalEnrollment: { findFirst: () => Promise.resolve(null) },
 };
 const db = {
   $transaction: (work: (client: typeof tx) => Promise<unknown>) => work(tx),

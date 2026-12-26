@@ -84,6 +84,11 @@ export function orderIncidentPath(id: string): string {
   return `${orderPath(id)}/incident`;
 }
 
+/** تسجيل استرداد كلي تم عند المزوّد، لطلب يلا ستارت. */
+export function orderRefundPath(id: string): string {
+  return `${orderPath(id)}/refund`;
+}
+
 export function customerPath(id: string): string {
   return `${ADMIN_ROUTES.customers}/${id}`;
 }

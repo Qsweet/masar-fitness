@@ -27,6 +27,7 @@ import {
   HEALTH_READ_ACTIONS,
   INCIDENT_RESOLVED_ACTION,
   ORDER_LIST_TABS,
+  REFUND_RECORDED_ACTION,
   PROMOTION_AUDIT_ACTIONS,
   SALES_SETTINGS_AUDIT_ACTION,
   STAFF_AUDIT_ACTIONS,
@@ -146,6 +147,13 @@ describe("قاموس اللوحة", () => {
       "incident.note_too_long",
       "incident.outcome_invalid",
       "incident.would_start_membership",
+      "refund.already_recorded",
+      "refund.confirmation_required",
+      "refund.digital_only",
+      "refund.nothing_paid",
+      "refund.reason_invalid",
+      "refund.reference_invalid",
+      "refund.reference_used",
       "manual_payment.method_invalid",
       "manual_payment.note_too_long",
       "manual_payment.received_on_invalid",
@@ -174,6 +182,8 @@ describe("قاموس اللوحة", () => {
       "order_cancelled",
       "manual_payment_recorded",
       INCIDENT_RESOLVED_ACTION,
+      REFUND_RECORDED_ACTION,
+      "online.renewal.linked",
       ...HEALTH_READ_ACTIONS,
       "phone_revealed",
       "leads_viewed",
@@ -187,6 +197,7 @@ describe("قاموس اللوحة", () => {
     expect(notices.order_cancelled).not.toBe("");
     expect(notices.manual_payment_recorded).not.toBe("");
     expect(notices.incident_resolved).not.toBe("");
+    expect(notices.order_refund_recorded).not.toBe("");
   });
 
   it.each(ADMIN_LOCALES)("%s: كل رمز في الكتالوج والعروض وإعدادات البيع له نص", (locale) => {

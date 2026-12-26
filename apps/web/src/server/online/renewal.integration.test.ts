@@ -40,6 +40,7 @@ const { otherEnrollments } = await import("./email-proof");
 const { readMeasurements, readPortal } = await import("./portal");
 const { activityAction, eraseProfile } = await import("./portal-actions");
 const { buyOnline } = await import("./purchase-actions");
+const { listAdminDigitalEnrollments } = await import("../admin/online/queries");
 const { renewalOffer } = await import("./renewal-account");
 const { protect, revealText, sealText, supportCasePurpose } = await import("./vault");
 
@@ -190,6 +191,12 @@ describe("برنامج المدة الجارية", () => {
       expect(started.map((item) => item.orderId).sort()).toEqual(
         [orderId, purchase.orderId].sort(),
       );
+      const members = await listAdminDigitalEnrollments(openedProgram().clubId);
+      const shown = members.filter((member) =>
+        [orderId, purchase.orderId].includes(member.orderId),
+      );
+      const totalSessions = 2 * demoProgram.sessions.length;
+      expect(shown).toMatchObject([{ orderId, totalSessions, surveyCompleted: true }]);
       const { online } = await import("@/i18n/dictionaries/online-ar");
       await target(eraseProfile(form({ confirm: online.deleteProfile })));
       const left = await testDb().digitalActivity.count({

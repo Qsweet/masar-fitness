@@ -8,7 +8,7 @@ import { mailboxFile } from "./portal-env";
 import { main, test } from "./portal-checks";
 import { freshIp, newMember, openPurchase, signedInMember } from "./portal-support";
 
-/** كوكي الشراء يثبت الدفع لا البريد، وصفحة الحساب لا تعد بتمديد لا يحدث (القرار 180، الدفعة 1). */
+/** كوكي الشراء يثبت الدفع لا البريد، والتجديد والإضافة لمن أثبت بريده وحده (القرار 180). */
 const TOKEN_BYTES = 32;
 const LINK_MS = 900_000;
 const SIGN_IN = /\/online\/sign-in$/;
@@ -29,6 +29,8 @@ async function signInByEmail(page: Page, origin: string, email: string): Promise
   await page.goto("/online/sign-in");
   await page.getByLabel(t.email).fill(email);
   await page.getByRole("button", { name: t.linkRequest }).click();
+  // الرسالة تُكتب قبل أن يكتمل تحويل النموذج، وفتح رابطها أثناءه يُلغى
+  await page.waitForURL(/notice=sent$/);
   await expect.poll(() => linksFor(origin, email).length).toBe(before + 1);
   await page.goto(linksFor(origin, email).at(-1) ?? "");
   await page.getByRole("button", { name: t.enter }).click();
@@ -41,14 +43,30 @@ async function otherBrowser(browser: Browser, origin: string): Promise<Page> {
   return context.newPage();
 }
 
-test("مشترك ساري لا يرى زر تجديد يعد بالتمديد", async ({ page, db, origin }) => {
-  await signedInMember(page, db, origin, { profile: MAN });
+/** زر التجديد لمن أثبت بريده وحده: مدته تُضاف إلى حسابه (القرار 180، الدفعة 2). */
+test("زر التجديد لجلسة أثبتت بريدها، وجلسة كوكي الشراء تفتح رابط بريدها أولًا", async ({
+  page,
+  db,
+  origin,
+}) => {
+  const renewal = main(page).locator('a[href*="#subscribe"]');
+  const { email } = await signedInMember(page, db, origin, { profile: MAN });
   await page.goto("/online/account");
-  await expect(main(page).getByText(periodText.whileActive)).toBeVisible();
-  await expect(main(page).locator('a[href*="#subscribe"]')).toHaveCount(0);
+  await expect(main(page).getByText(periodText.prove)).toBeVisible();
+  await expect(main(page).getByRole("link", { name: periodText.proveLink })).toBeVisible();
+  await expect(renewal).toHaveCount(0);
   await page.goto("/online/today");
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(main(page).locator('a[href*="#subscribe"]')).toHaveCount(0);
+  await expect(renewal).toHaveCount(0);
+
+  await signInByEmail(page, origin, email);
+  await expect(renewal.first()).toHaveText(periodText.renew);
+  await page.goto("/online/account");
+  await expect(main(page).getByText(periodText.whileActive)).toBeVisible();
+  await expect(main(page).getByRole("link", { name: periodText.renew })).toHaveAttribute(
+    "href",
+    "/online?gender=male#subscribe",
+  );
 });
 
 test("من كتب بريد غيره يخرج حين يفتحه صاحب البريد، ولا يعود بكوكي الشراء", async ({
@@ -76,19 +94,31 @@ test("من كتب بريد غيره يخرج حين يفتحه صاحب البر
   await owner.context().close();
 });
 
-test("شراءان بالبريد نفسه: الرابط يفتح الأول، ومنه يصل صاحبه إلى الثاني", async ({
+test("شراء بالبريد نفسه من خارج الحساب: صاحبه يضيفه بضغطة، فتزيد النهاية ولا يتغير الحساب", async ({
   page,
   db,
   origin,
 }) => {
   const first = await newMember(db, { profile: MAN });
   const second = await newMember(db, { email: first.email });
+  const expiry = (orderId: string) =>
+    db.digitalEnrollment
+      .findUniqueOrThrow({ where: { orderId } })
+      .then((row) => row.expiresAt?.getTime() ?? 0);
+  const [end, other] = [await expiry(first.orderId), await expiry(second.orderId)];
   await freshIp(page.context());
   await signInByEmail(page, origin, first.email);
   await page.goto("/online/account");
+  await expect(main(page).getByText(second.reference)).toBeVisible();
+  await page.getByRole("button", { name: periodText.addNow }).click();
+  await expect(page).toHaveURL(/notice=period_added$/);
+  await expect(page.getByRole("status").filter({ hasText: periodText.added })).toBeVisible();
   await expect(page.locator("#invoice").getByText(first.reference)).toBeVisible();
-  await page.getByRole("button", { name: periodText.otherOpen }).click();
-  await expect(page.locator("#invoice").getByText(second.reference)).toBeVisible();
+  await expect(page.getByRole("button", { name: periodText.addNow })).toHaveCount(0);
+  // النهاية زادت المدة الثانية كاملة: 42 يومًا، لا فرق النهايتين
+  const accessMs = 42 * 86_400_000;
+  expect(await expiry(first.orderId)).toBe(end + accessMs);
+  expect(await expiry(second.orderId)).toBe(other);
 });
 
 test("رابط صدر قبل تحديث الروابط: الصفحة تقول ذلك وتعرض طلب غيره، ولا جلسة", async ({

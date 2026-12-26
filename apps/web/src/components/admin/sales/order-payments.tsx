@@ -173,7 +173,7 @@ export function OrderAttempts({
   );
 }
 
-/** صفوف الاسترداد حين توجد فقط: لا كاتب لها من اللوحة بعد، ولا قسم فارغ. */
+/** صفوف الاسترداد حين توجد فقط، بلا قسم فارغ. تكتبها صفحة تسجيل الاسترداد لطلبات يلا ستارت. */
 export function OrderRefunds({ detail, sales }: Pick<SectionProps, "detail" | "sales">) {
   if (detail.refunds.length === 0) {
     return null;

@@ -140,6 +140,7 @@ test("عرض تلقائي من اللوحة: السعر مشطوب في اللو
 
 test("العرض ينتهي والصفحة مفتوحة: العدّاد يبلغ الصفر فيعود سعر القائمة، والشراء يطابقه", async ({
   page,
+  browser,
 }) => {
   test.slow();
   const club = await newClub(db);
@@ -168,6 +169,13 @@ test("العرض ينتهي والصفحة مفتوحة: العدّاد يبلغ
   );
   await expect(clock.locator("[data-unit]")).toHaveCount(2);
   await expect(clock.locator('[data-unit="seconds"]')).toBeVisible();
+  // بلا JavaScript: سطر التاريخ وحده، بلا أرقام مجمَّدة
+  const plain = await browser.newContext({ javaScriptEnabled: false });
+  const still = await plain.newPage();
+  await still.goto(`${CHECKOUT_ORIGIN}/memberships/${plan.slug}`);
+  await expect(still.locator("[data-offer-timer]")).toContainText(ar.plans.offerTimeZone);
+  await expect(still.locator("[data-offer-timer] [data-unit]")).toHaveCount(0);
+  await plain.close();
   const jsonLd = (
     await page.locator('script[type="application/ld+json"]').allTextContents()
   ).join();

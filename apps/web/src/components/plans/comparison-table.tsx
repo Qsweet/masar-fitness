@@ -13,7 +13,8 @@ import { formatList, formatMonths, moneyParts } from "@/i18n/format";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { offerEndsText, planOfferView } from "./plan-offer";
 import { durationText } from "./plan-view";
-import { NowLabel, WasPrice } from "./was-price";
+import { OfferExpiry } from "./offer-expiry";
+import { BasePrice, derivedClass, NowLabel, offerScope, WasPrice } from "./was-price";
 import styles from "./comparison-table.module.css";
 
 interface ComparisonTableProps {
@@ -50,18 +51,33 @@ function IncludedMark({
 }
 
 /**
- * خانة الإجمالي: مع عرض تلقائي (القرار 167) سعر القائمة مشطوبًا ثم المحصَّل. بلا عدّاد هنا (الخانة
- * ضيقة)؛ نهاية العرض في سطر واحد تحت المقارنة.
+ * خانة الإجمالي: مع عرض تلقائي (القرار 167) سعر القائمة مشطوبًا ثم المحصَّل. بلا عدّاد ظاهر هنا (الخانة
+ * ضيقة) ونهاية العرض في سطر واحد تحت المقارنة؛ لكن الخانة تعود إلى سعر القائمة عند النهاية (`OfferExpiry`).
  */
-function PriceCell({ plan, locale }: { readonly plan: MembershipPlan; readonly locale: Locale }) {
-  // لحظة الرسم لا تدخل هنا: الخانة بلا عدّاد
-  const offer = planOfferView(plan, locale, new Date(0));
+function PriceCell({
+  plan,
+  locale,
+  now,
+}: {
+  readonly plan: MembershipPlan;
+  readonly locale: Locale;
+  readonly now: Date;
+}) {
+  const offer = planOfferView(plan, locale, now);
+  const price = <Price parts={moneyParts(plan.price, locale)} className={styles.price} />;
+  if (offer === undefined) {
+    return price;
+  }
   return (
-    <>
-      {offer === undefined ? null : <WasPrice offer={offer} className={styles.was} />}
-      <NowLabel offer={offer} />
-      <Price parts={moneyParts(plan.price, locale)} className={styles.price} />
-    </>
+    <div className={offerScope}>
+      <WasPrice offer={offer} className={styles.was} />
+      <span className={derivedClass(offer)}>
+        <NowLabel offer={offer} />
+        {price}
+      </span>
+      <BasePrice offer={offer} className={styles.price} />
+      {offer.timer === undefined ? null : <OfferExpiry view={offer.timer} />}
+    </div>
   );
 }
 
@@ -78,10 +94,11 @@ function offerNotes(plans: readonly MembershipPlan[], locale: Locale): string[] 
 /** صفا السعر: الإجمالي وما يعادله شهريًا، في الجدول وفي صفوف الجوال. */
 function priceRows({ locale, dictionary }: Omit<ComparisonTableProps, "plans">): Row[] {
   const labels = dictionary.memberships;
+  const now = new Date();
   return [
     {
       label: labels.rowPrice,
-      cell: (plan) => <PriceCell plan={plan} locale={locale} />,
+      cell: (plan) => <PriceCell plan={plan} locale={locale} now={now} />,
     },
     {
       label: labels.rowMonthly,

@@ -22,7 +22,7 @@ export function OfferAmount({
       <span className="sr-only">{offer.labels.before} </span>
       <del className={styles.wasPrice}>
         <Amount value={offer.listPrice} />
-      </del>
+      </del>{" "}
       <span className="sr-only">{offer.labels.now} </span>
       <Amount value={offer.price} />
       <span className={styles.sub}>{offer.name}</span>

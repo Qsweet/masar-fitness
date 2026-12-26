@@ -1,7 +1,13 @@
 import { countdownParts, money, type MembershipPlan, type PriceDiscount } from "@masar/domain";
 import { describe, expect, it } from "vitest";
 import { CONTACT_DEFAULT } from "@/config/site-settings/club";
-import { planOfferView, remainingText, timerUnits, type OfferTimerLabels } from "./plan-offer";
+import {
+  authoritativeNow,
+  planOfferView,
+  remainingText,
+  timerUnits,
+  type OfferTimerLabels,
+} from "./plan-offer";
 import { toPlanViews } from "./plan-view";
 
 const SECOND = 1_000;
@@ -92,7 +98,6 @@ describe("planOfferView", () => {
     expect(view?.timer).toMatchObject({
       endsAtMs: ENDS.getTime(),
       renderedAtMs: NOW.getTime(),
-      initial: { days: 4, hours: 9, minutes: 0, seconds: 0 },
       endsText: "ينتهي في 5 يناير 2027 في 9:00 م بتوقيت الرياض",
     });
   });
@@ -146,5 +151,27 @@ describe("toPlanViews مع عرض تلقائي", () => {
   it("بلا عرض: `offer` غائب", () => {
     const [first] = toPlanViews([monthly, annual], "ar", true, CONTACT_DEFAULT);
     expect(first?.offer).toBeUndefined();
+  });
+});
+
+describe("«الآن» بساعة الخادم لا بساعة الجهاز", () => {
+  const RENDERED = Date.parse("2026-12-26T09:00:00Z");
+  const SKEW = 45_000;
+
+  it("ساعة الجهاز متأخرة 45 ثانية: الخادم هو المرجع، فلا يمتد العرض", () => {
+    expect(authoritativeNow(RENDERED, RENDERED - SKEW, 0)).toBe(RENDERED);
+    expect(authoritativeNow(RENDERED, RENDERED - SKEW + 10_000, 10_000)).toBe(RENDERED + 10_000);
+  });
+
+  it("ساعة الجهاز متقدمة 45 ثانية: تُعتمد، فينتهي العرض أبكر (الاتجاه الآمن)", () => {
+    expect(authoritativeNow(RENDERED, RENDERED + SKEW, 0)).toBe(RENDERED + SKEW);
+    expect(authoritativeNow(RENDERED, RENDERED + SKEW + 10_000, 10_000)).toBe(
+      RENDERED + SKEW + 10_000,
+    );
+  });
+
+  it("ساعة مطابقة، ومدة سالبة من ساعة رتيبة شاذة لا تُرجع الوقت", () => {
+    expect(authoritativeNow(RENDERED, RENDERED + 3_000, 3_000)).toBe(RENDERED + 3_000);
+    expect(authoritativeNow(RENDERED, RENDERED - SKEW, -5_000)).toBe(RENDERED);
   });
 });

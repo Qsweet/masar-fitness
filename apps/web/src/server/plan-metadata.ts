@@ -17,7 +17,8 @@ export function planMetadataText(
 ): { readonly title: string; readonly description: string } {
   const text = defaultDictionary(locale).plan;
   const name = plan.name[locale];
-  const { amount, unit } = moneyParts(plan.price, locale);
+  // سعر القائمة لا سعر العرض: الوصف يُخزَّن في نتائج البحث بعد نهاية العرض ولا يحمل تاريخها (القرار 167)
+  const { amount, unit } = moneyParts(plan.discount?.listPrice ?? plan.price, locale);
   return {
     title: fill(text.metaTitle, { name }),
     description: fill(text.metaDescription, {

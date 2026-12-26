@@ -5,9 +5,8 @@ import styles from "./plan-offer.module.css";
 
 /** أصناف نطاق العرض: الحاوية التي يُعلَّم عليها انتهاء العرض، وما يظهر فيها أثناءه وحده. */
 export const offerScope = styles.scope;
-export const offerOnly = styles.onlyOffer;
 
-/** `offerOnly` حين يوجد عرض، وإلا لا صنف: السطر المشتق من السعر المخفَّض يختفي بانتهاء العرض. */
+/** صنف «أثناء العرض وحده» حين يوجد عرض، وإلا لا صنف: السطر المشتق من السعر المخفَّض يختفي بانتهاء العرض. */
 export function derivedClass(offer: PlanOfferView | undefined): string | undefined {
   return offer === undefined ? undefined : styles.onlyOffer;
 }

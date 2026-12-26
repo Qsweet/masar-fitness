@@ -22,8 +22,8 @@ import { orderInput, testDatabaseUrl, unwrap } from "./test-support/commerce-ord
 import { resetCommerceTables } from "./test-support/reset-database";
 
 /**
- * القرار 167: السعر المعروض في القوائم («بعد الخصم») يساوي إجمالي عرض السعر الحقيقي `quoteCart` للباقة
- * نفسها بلا إضافات ولا كوبون، في كل حالة. أسعار اختبار لا أسعار النادي.
+ * القرار 167: السعر المعروض في القوائم («بعد الخصم») يساوي إجمالي عرض السعر الحقيقي `quoteCart` وإجمالي
+ * الطلب المكتوب `createOrder` للباقة نفسها بلا إضافات ولا كوبون، في كل حالة. أسعار اختبار لا أسعار النادي.
  */
 const PRICE = 90_000;
 const MINUTE_MS = 60_000;
@@ -38,6 +38,12 @@ interface Case {
   readonly promotions: readonly PromotionSeed[];
   /** الإجمالي المتوقع بالهللة؛ يساوي السعر حين لا يُشطب شيء. */
   readonly expected: number;
+  /**
+   * ما يحصّله `createOrder` حين يختلف عن المعروض: العرض المقيَّد بجمهور أو بحد لكل عميل لا يُعرف استحقاقه
+   * إلا بجوال المشتري، فالزائر المجهول يرى سعر القائمة والطلب يُكتب بأقل منه بعد إشعار تغيّر السعر
+   * (سلوك معروف ومقصود، القرار 167). غائب: الطلب يُكتب بالمعروض نفسه.
+   */
+  readonly orderTotal?: number;
 }
 
 const fixed = (amountMinor: number): PromotionSeed => ({
@@ -70,9 +76,19 @@ const CASES: readonly Case[] = [
     promotions: [{ scope: "listed_products" }],
     expected: PRICE,
   },
-  { name: "للعملاء الجدد", promotions: [{ audience: "new_customer" }], expected: PRICE },
+  {
+    name: "للعملاء الجدد",
+    promotions: [{ audience: "new_customer" }],
+    expected: PRICE,
+    orderTotal: 81_000,
+  },
   { name: "للعملاء القائمين", promotions: [{ audience: "existing_customer" }], expected: PRICE },
-  { name: "بحد لكل عميل", promotions: [{ maxRedemptionsPerCustomer: 1 }], expected: PRICE },
+  {
+    name: "بحد لكل عميل",
+    promotions: [{ maxRedemptionsPerCustomer: 1 }],
+    expected: PRICE,
+    orderTotal: 81_000,
+  },
   { name: "كوبون برمز", promotions: [{ code: "SAVE10" }], expected: PRICE },
   { name: "موقوف", promotions: [{ status: "paused" }], expected: PRICE },
   { name: "مسودة", promotions: [{ status: "draft" }], expected: PRICE },
@@ -110,8 +126,15 @@ async function quotedTotal(plan: TestProduct): Promise<number> {
   return unwrap(await quoteCart(db, request, TEST_NOW)).total.amountMinor;
 }
 
-describe("السعر المعروض = إجمالي عرض السعر", () => {
-  it.each(CASES)("$name", async ({ priceMinor = PRICE, promotions, expected }) => {
+/** إجمالي الطلب المكتوب فعلًا في القاعدة. */
+async function orderedTotal(plan: TestProduct, quotedTotalMinor: number): Promise<number> {
+  const created = unwrap(await createOrder(db, orderInput(plan.slug, quotedTotalMinor)));
+  const order = await db.order.findUniqueOrThrow({ where: { id: created.orderId } });
+  return order.totalMinor;
+}
+
+describe("السعر المعروض = إجمالي عرض السعر = إجمالي الطلب", () => {
+  it.each(CASES)("$name", async ({ priceMinor = PRICE, promotions, expected, orderTotal }) => {
     const clubId = await createTestClub(db);
     const plan = await createPlan(db, clubId, { priceMinor, durationMonths: 3 });
     for (const promotion of promotions) {
@@ -125,6 +148,16 @@ describe("السعر المعروض = إجمالي عرض السعر", () => {
     } else {
       expect(shown.discount?.listPrice).toEqual(money(priceMinor));
     }
+    if (orderTotal === undefined) {
+      // createOrder يرفض أي إجمالي غير ما يحسبه: نجاحه بالمعروض إثبات التساوي، والمكتوب يؤكده
+      expect(await orderedTotal(plan, shown.price.amountMinor)).toBe(shown.price.amountMinor);
+      return;
+    }
+    // الاستثناء الموثَّق: الطلب بالمعروض يُرفض بتغيّر السعر، ثم يُكتب بالأقل. لا تحصيل فوق المعروض أبدًا
+    const refused = await createOrder(db, orderInput(plan.slug, shown.price.amountMinor));
+    expect(refused).toMatchObject({ ok: false, error: { reason: "cart.price_changed" } });
+    expect(orderTotal).toBeLessThan(shown.price.amountMinor);
+    expect(await orderedTotal(plan, orderTotal)).toBe(orderTotal);
   });
 
   it("نطاق قائمة يشمل الباقة: يُشطب لها وحدها، باسم العرض ونهايته", async () => {

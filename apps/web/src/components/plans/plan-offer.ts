@@ -1,9 +1,4 @@
-import {
-  countdownParts,
-  remainingMs,
-  type CountdownParts,
-  type MembershipPlan,
-} from "@masar/domain";
+import type { CountdownParts, MembershipPlan } from "@masar/domain";
 import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
 import { countText, type CountForms } from "@/i18n/count";
 import { formatDateTime } from "@/i18n/dates";
@@ -21,18 +16,34 @@ export interface OfferTimerLabels {
   readonly lessThanMinute: string;
 }
 
-/**
- * عدّاد نهاية العرض (القرار 167): الهدف `endsAt` المخزَّن للعرض التلقائي نفسه، ولحظة رسم الخادم ليصحّح
- * بها المتصفح ساعته. لا مؤقت لكل زائر ولا تمديد.
- */
-export interface OfferTimerView {
+/** ما يحتاجه المتصفح ليُنهي العرض في موعده: النهاية المخزَّنة ولحظة رسم الخادم. */
+export interface OfferExpiryView {
   readonly endsAtMs: number;
   readonly renderedAtMs: number;
-  readonly initial: CountdownParts;
+}
+
+/**
+ * عدّاد نهاية العرض (القرار 167): الهدف `endsAt` المخزَّن للعرض التلقائي نفسه. لا مؤقت لكل زائر ولا
+ * تمديد. الخانات تُرسم بعد الترطيب وحده؛ الخادم يرسم سطر التاريخ الثابت.
+ */
+export interface OfferTimerView extends OfferExpiryView {
   /** «ينتهي في 5 يناير 2027، 9:00 م بتوقيت الرياض»: النص الثابت الذي يعمل بلا JavaScript. */
   readonly endsText: string;
   readonly locale: Locale;
   readonly labels: OfferTimerLabels;
+}
+
+/**
+ * «الآن» بساعة الخادم كما يقدّرها المتصفح: لحظة رسم الخادم مضافًا إليها ما مضى منذ الترطيب (بساعة رتيبة
+ * لا تتأثر بضبط ساعة الجهاز)، ولا تقل عن ساعة الجهاز. التقدير لا يسبق ساعة الخادم إلا إن كانت ساعة
+ * الجهاز متقدمة، فيُنهي العرض مبكرًا (الاتجاه الآمن)؛ وساعة جهاز متأخرة لا تمدّه.
+ */
+export function authoritativeNow(
+  renderedAtMs: number,
+  clientNowMs: number,
+  elapsedMs: number,
+): number {
+  return Math.max(clientNowMs, renderedAtMs + Math.max(0, elapsedMs));
 }
 
 /** السعر المشطوب جاهزًا للرسم، بنصوصه. حاضر فقط حين يخفض عرض تلقائي سعر القائمة الآن. */
@@ -57,7 +68,6 @@ function timerView(endsAt: Date, now: Date, locale: Locale): OfferTimerView {
   return {
     endsAtMs: endsAt.getTime(),
     renderedAtMs: now.getTime(),
-    initial: countdownParts(remainingMs(endsAt, now)),
     endsText: offerEndsText(endsAt, locale),
     locale,
     labels: {

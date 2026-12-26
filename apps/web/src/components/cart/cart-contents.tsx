@@ -4,7 +4,14 @@ import { ApplePayLogo, BnplLogos, MadaLogo } from "@/components/checkout/payment
 import { QuoteSummary } from "@/components/checkout/quote-summary";
 import type { QuoteView } from "@/components/checkout/quote-view";
 import type { PlanView } from "@/components/plans/plan-view";
-import { NowLabel, WasPrice } from "@/components/plans/was-price";
+import { OfferExpiry } from "@/components/plans/offer-expiry";
+import {
+  BasePrice,
+  derivedClass,
+  NowLabel,
+  offerScope,
+  WasPrice,
+} from "@/components/plans/was-price";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
@@ -77,15 +84,19 @@ function CartLine({ plan, locale, dictionary }: Omit<CartContentsProps, "quote" 
             <p className={styles.muted}>{plan.durationText}</p>
           </div>
         </div>
-        <div className={styles.priceCol}>
+        <div className={cx(styles.priceCol, plan.offer !== undefined && offerScope)}>
           {plan.offer === undefined ? null : <WasPrice offer={plan.offer} />}
-          <p className={styles.linePrice}>
+          <p className={cx(styles.linePrice, derivedClass(plan.offer))}>
             <NowLabel offer={plan.offer} />
             <Price parts={plan.price} />
           </p>
-          {plan.monthlyText === undefined ? null : (
-            <p className={styles.monthlyHint}>{plan.monthlyText}</p>
+          {plan.offer === undefined ? null : (
+            <BasePrice offer={plan.offer} className={styles.linePrice} />
           )}
+          {plan.monthlyText === undefined ? null : (
+            <p className={cx(styles.monthlyHint, derivedClass(plan.offer))}>{plan.monthlyText}</p>
+          )}
+          {plan.offer?.timer === undefined ? null : <OfferExpiry view={plan.offer.timer} />}
         </div>
       </div>
 

@@ -2,6 +2,7 @@ import { money } from "@masar/domain";
 import { describe, expect, it } from "vitest";
 import { testPlan } from "@/test/plan-fixtures";
 import type { JsonObject } from "./json-ld";
+import { planMetadataText } from "./plan-metadata";
 import { planGraph, type PageInput } from "./structured-data-pages";
 
 /** القرار 167: `Offer.price` هو السعر المحصَّل، و`priceValidUntil` آخر يوم يسري فيه العرض التلقائي. */
@@ -48,5 +49,20 @@ describe("planGraph مع عرض تلقائي", () => {
     expect(offerOf(null)).not.toHaveProperty("priceValidUntil");
     expect(offerOf(undefined)).not.toHaveProperty("priceValidUntil");
     expect(JSON.stringify(offerOf(null))).not.toContain("aggregateRating");
+  });
+});
+
+describe("وصف صفحة الباقة مع عرض تلقائي", () => {
+  it("يحمل سعر القائمة لا سعر العرض: الوصف يبقى في نتائج البحث بعد نهاية العرض", () => {
+    const discount = {
+      listPrice: money(149_900),
+      promotionName: { ar: "عرض", en: "Offer" },
+      endsAt: new Date("2027-01-05T18:00:00Z"),
+    };
+    const offered = planMetadataText(testPlan({ price: money(119_920), discount }), "ar", "النادي");
+    const plain = planMetadataText(testPlan({ price: money(149_900) }), "ar", "النادي");
+    expect(offered.description).toBe(plain.description);
+    expect(offered.description).toContain("1,499");
+    expect(offered.description).not.toContain("1,199");
   });
 });

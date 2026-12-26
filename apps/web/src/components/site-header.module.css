@@ -54,17 +54,16 @@
   border-radius: var(--radius-sm);
 }
 
-/* الشعار الداكن للترويسة الفاتحة وحدها. فوق واجهة داكنة تبقى الترويسة داكنة وشعارها أبيض. */
-.logoDay {
-  display: none;
+/*
+ * الترويسة الفاتحة: الشعار نفسه بحبر داكن خلفيةً، والصورة البيضاء شفافة تحمل الاسم والمقاس. فوق واجهة داكنة
+ * تبقى الترويسة داكنة وشعارها أبيض.
+ */
+:global([data-theme="light"]) .header:not([data-surface="dark"]) .brand {
+  background: url("../assets/brand/logo-lockup-day.svg") center / contain no-repeat;
 }
 
-:global([data-theme="light"]) .header:not([data-surface="dark"]) .logoNight {
-  display: none;
-}
-
-:global([data-theme="light"]) .header:not([data-surface="dark"]) .logoDay {
-  display: block;
+:global([data-theme="light"]) .header:not([data-surface="dark"]) .brand img {
+  opacity: 0;
 }
 
 /*

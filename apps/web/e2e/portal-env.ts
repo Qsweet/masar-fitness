@@ -58,6 +58,8 @@ export function onlineSalesEnv(port: number) {
     ...FAKE_PAYMENTS_ENV,
     ONLINE_PREVIEW: "",
     ONLINE_SALES_ENABLED: "yes",
+    // بيع الخدمات وحجزها (القرار 181): بلا باقة خدمة لا يتغير شيء على بقية اختبارات هذا الخادم
+    SERVICES_ENABLED: "true",
     ...mailSink(port),
   };
 }

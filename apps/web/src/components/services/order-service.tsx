@@ -38,7 +38,7 @@ export function orderServiceView(source: OrderServiceSource): OrderServiceView |
   }
   const { paidLead, receiptNote } = defaultDictionary(locale).serviceSales.order;
   return {
-    paidText: sessions?.open == null ? receiptNote : `${paidLead} ${receiptNote}`,
+    paidText: (sessions?.open ?? null) === null ? receiptNote : `${paidLead} ${receiptNote}`,
     content: contentOf(source, service),
   };
 }

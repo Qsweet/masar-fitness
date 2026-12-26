@@ -151,23 +151,26 @@ export async function closeServicesClub(club: ServicesClub): Promise<void> {
   });
 }
 
+const FOUR_PM_UTC = 13;
+const SEATS = 6;
+const SESSION_MINUTES = 45;
 /** الرابعة عصرًا في الرياض بعد هذه الأيام، مزاحة بساعات: داخل ساعات المسبح والصالة في كل يوم. */
 export function afternoon(days: number, extraHours = 0): Date {
   const day = new Date(Date.now() + days * DAY_MS).toISOString().slice(0, "YYYY-MM-DD".length);
-  return new Date(`${day}T${String(13 + extraHours)}:00:00Z`);
+  return new Date(`${day}T${String(FOUR_PM_UTC + extraHours)}:00:00Z`);
 }
 
 export function openSlot(
   club: ServicesClub,
   category: Category,
   startsAt: Date,
-  capacity = 6,
+  capacity = SEATS,
 ): Promise<string> {
   return createTestSlot(club.author.db, {
     clubId: club.author.clubId,
     coachId: club.coaches[category],
     startsAt,
-    minutes: 45,
+    minutes: SESSION_MINUTES,
     capacity,
     now: new Date(),
   });

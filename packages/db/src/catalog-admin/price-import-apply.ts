@@ -26,11 +26,14 @@ import {
   type PlannedLine,
   type PriceImportPlan,
 } from "./price-import";
+import { unacknowledged } from "./price-import-promotions";
 import { createProduct } from "./write-product";
 
 export interface ApplyPriceImportInput extends Omit<PlanContext, "db"> {
   /** موظف نشط من النادي تُنسب إليه الكتابة، ويعتمد عروض المدد الجديدة. */
   readonly staffId: string;
+  /** إقرار صريح بالعروض القائمة على ما يُسعَّر؛ بلا إقرار يُرفض التطبيق وبعضها قائم. */
+  readonly acknowledgePromotions: boolean;
 }
 
 interface Applying extends ApplyPriceImportInput {
@@ -214,6 +217,10 @@ export async function applyPriceImport(
   return inTransaction(db, async (tx) => {
     await lockClubCatalogStatus(tx, input.clubId);
     const plan = await planPriceImport({ ...input, db: tx });
+    const refusal = unacknowledged(plan.promotions, input.acknowledgePromotions);
+    if (refusal !== null) {
+      return abort(refusal);
+    }
     const run: Applying = { ...input, tx, actor: `staff:${input.staffId}` };
     for (const [index, planned] of plan.lines.entries()) {
       await applyLine(run, planned, index);

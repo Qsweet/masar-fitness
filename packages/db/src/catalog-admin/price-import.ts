@@ -4,11 +4,13 @@
  * - سطر استُورد من قبل (سطر تدقيق `product_price_imported` بمفتاح الدفعة) لا يُمس أبدًا: ما غيّره المالك
  *   في اللوحة بعد أول تشغيل يبقى.
  * - المنتج القائم يُطابَق بنوعه ومدته السارية، ويبقى معرّفه واسمه ومزاياه وترتيبه. المؤرشف لا يدخل المطابقة.
+ * - كل عرض أو كوبون قائم يغطي سطرًا يُكتب سعره يُذكر بالسعر المحصَّل معه (`price-import-promotions.ts`).
  * - لا مطابق ⇒ منتج جديد مسودة. أكثر من مطابق أو معرّف مأخوذ ⇒ السطر موقوف ويُذكر سببه.
  */
 import type { CatalogProductDetail } from "./product-detail";
 import { getCatalogProduct } from "./product-detail";
 import type { ClubPriceLine, DigitalPriceLine, PriceImportData } from "./price-import-data";
+import { linePromotions, type LinePromotions } from "./price-import-promotions";
 import { listCatalogProducts, type CatalogProductRow } from "./read-products";
 import type { Db } from "../client";
 import type { Tx } from "../commerce/transaction";
@@ -59,6 +61,8 @@ export interface PriceImportPlan {
   readonly lines: readonly PlannedLine[];
   /** ما وُجد ولم يُتوقع، ولم يُمس. */
   readonly notes: readonly string[];
+  /** العروض القائمة التي تغطي ما يُكتب سعره، بالسعر الذي يُحصَّل معها. */
+  readonly promotions: readonly LinePromotions[];
 }
 
 export interface PlanContext {
@@ -230,8 +234,12 @@ export async function planPriceImport(context: PlanContext): Promise<PriceImport
   for (const line of data.digital) {
     lines.push(await planDigitalLine(context, line, offers));
   }
+  const planned = lines.map(
+    (line): PlannedLine => (imported.has(line.id) ? { id: line.id, action: "done" } : line),
+  );
   return {
-    lines: lines.map((line) => (imported.has(line.id) ? { id: line.id, action: "done" } : line)),
+    lines: planned,
     notes: unexpectedOffers(data, offers),
+    promotions: await linePromotions(context, planned),
   };
 }

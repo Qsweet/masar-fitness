@@ -32,5 +32,7 @@ export { planPriceImport, PRICE_IMPORT_ACTION } from "./price-import";
 export type { PlannedLine, PriceImportPlan } from "./price-import";
 export { PRICES_2027 } from "./price-import-data";
 export type { ClubPriceLine, DigitalPriceLine, PriceImportData } from "./price-import-data";
+export { PROMOTIONS_NOT_ACKNOWLEDGED } from "./price-import-promotions";
+export type { LinePromotion, LinePromotions } from "./price-import-promotions";
 export { runPriceImport } from "./price-import-run";
 export type { PriceImportReport, PriceImportRun } from "./price-import-run";

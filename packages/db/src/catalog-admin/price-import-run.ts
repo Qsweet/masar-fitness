@@ -8,9 +8,12 @@ import type { Db } from "../client";
 import { applyPriceImport } from "./price-import-apply";
 import { planPriceImport, type PlannedLine, type PriceImportPlan } from "./price-import";
 import type { PriceImportData } from "./price-import-data";
+import type { LinePromotion } from "./price-import-promotions";
 
 export interface PriceImportRun {
   readonly apply: boolean;
+  /** `--acknowledge-promotions`: يُطبَّق رغم عروض قائمة على ما يُسعَّر. */
+  readonly acknowledgePromotions?: boolean;
   readonly clubSlug?: string | undefined;
   readonly staffEmail?: string | undefined;
   readonly data: PriceImportData;
@@ -94,10 +97,29 @@ function describe(planned: PlannedLine): string[] {
   }
 }
 
+const RIYADH_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" });
+
+function promotionText(promotion: LinePromotion): string {
+  const { effect, code, scope, scheduled } = promotion;
+  const kind = code === null ? `عرض تلقائي «${promotion.name}»` : `كوبون ${code}`;
+  const where = scope === "all_products" ? "كل المنتجات" : "هذا المنتج";
+  const when = scheduled ? `مجدول من ${RIYADH_DAY.format(promotion.startsAt)}` : "ساري";
+  const charged =
+    effect.charged === null
+      ? `المحرك يرفض الطلب (${effect.reason ?? ""})`
+      : `يُحصَّل ${sar(effect.charged.amountMinor)}${effect.applied ? "" : `، ولا ينطبق (${effect.reason ?? ""})`}`;
+  return `    عرض قائم: ${kind}، على ${where}، ${when}: ${charged}`;
+}
+
 function planText(plan: PriceImportPlan): string[] {
+  const promotions = new Map(plan.promotions.map((line) => [line.lineId, line.promotions]));
   const lines = plan.lines.flatMap((planned) => {
     const [first = "", ...rest] = describe(planned);
-    return [`${planned.id} — ${first}`, ...rest];
+    return [
+      `${planned.id} — ${first}`,
+      ...rest,
+      ...(promotions.get(planned.id) ?? []).map(promotionText),
+    ];
   });
   return [...lines, ...plan.notes.map((note) => `ملاحظة: ${note}`)];
 }
@@ -119,7 +141,11 @@ export async function runPriceImport(
   if (!staff.ok) {
     return staff;
   }
-  const applied = await applyPriceImport(db, { ...context, staffId: staff.value });
+  const applied = await applyPriceImport(db, {
+    ...context,
+    staffId: staff.value,
+    acknowledgePromotions: run.acknowledgePromotions ?? false,
+  });
   return applied.ok
     ? ok({
         applied: true,

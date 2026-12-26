@@ -32,7 +32,7 @@ export interface ListingPrice {
 }
 
 /** سطر سلة بالحقول التي يقرؤها التسعير؛ النصوص والمزايا لا تدخل في أي حساب. */
-function listingLine(product: ListedProduct): CartLine {
+export function listingLine(product: ListedProduct): CartLine {
   const blank = { ar: "", en: "" };
   return {
     productId: product.productId,

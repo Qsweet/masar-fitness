@@ -931,6 +931,7 @@ model MediaAsset {
   releases      ContentReleaseMedia[]
   showcases     ShowcaseOffer[]
   people        Person[]
+  coaches       ServiceCoach[]
   blogCovers    BlogArticleVersion[]
   blogMedia     BlogVersionMedia[]
 
@@ -1927,10 +1928,16 @@ model ServiceCoach {
   nameEn    String   @map("name_en")
   category  String
   active    Boolean  @default(false)
+  /// ملفه العام (القرار 179): صورة من مكتبة الصور ونبذة وشهادات، بموافقته
+  photoAssetId String?  @map("photo_asset_id") @db.Uuid
+  bioAr        String   @default("") @map("bio_ar")
+  bioEn        String   @default("") @map("bio_en")
+  certificates String[] @default([])
   createdAt DateTime @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
 
   club       Club                    @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  photo      MediaAsset?             @relation(fields: [photoAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   hours      ServiceCoachHours[]
   exceptions ServiceCoachException[]
   slots      ServiceSlot[]
@@ -1938,6 +1945,7 @@ model ServiceCoach {
   @@unique([clubId, crmUserId], map: "service_coaches_club_crm_user_key")
   @@unique([id, clubId, category], map: "service_coaches_id_club_category_key")
   @@index([clubId, category, active], map: "service_coaches_club_category_idx")
+  @@index([photoAssetId])
   @@map("service_coaches")
 }
 

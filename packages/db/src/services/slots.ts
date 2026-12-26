@@ -34,7 +34,8 @@ export interface CreateSlotInput {
   readonly now: Date;
 }
 
-async function createInTransaction(
+/** ينشئ موعدًا داخل معاملة قائمة. كل رفض يسبق الكتابة. */
+export async function createSlotInTransaction(
   tx: Tx,
   input: CreateSlotInput,
 ): Promise<Result<{ slotId: string }, DomainError>> {
@@ -90,7 +91,7 @@ export async function createServiceSlot(
   input: CreateSlotInput,
 ): Promise<Result<{ slotId: string }, DomainError>> {
   try {
-    return await inTransaction(db, (tx) => createInTransaction(tx, input));
+    return await inTransaction(db, (tx) => createSlotInTransaction(tx, input));
   } catch (error) {
     const mapped = mapServiceDbError(error);
     if (mapped !== undefined) {

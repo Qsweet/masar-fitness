@@ -12,6 +12,7 @@ import {
   singleLine,
   type CoachAvailability,
   type CoachException,
+  type CoachProfile,
   type Result,
   type ServiceCategory,
   type WeeklyWindow,
@@ -29,10 +30,15 @@ export interface SaveCoachInput {
   readonly clubId: string;
   /** فارغ = مدرب جديد. */
   readonly coachId?: string;
-  readonly crmUserId: number | null;
+  /** غيابه يترك الربط كما هو (اللوحة لا تعرضه ولا تغيّره). */
+  readonly crmUserId?: number | null;
   readonly name: { readonly ar: string; readonly en: string };
   readonly category: ServiceCategory;
   readonly active: boolean;
+  /** صورة ونبذة وشهادات (القرار 179)؛ غيابه يتركها كما هي (مزامنة المدربين). */
+  readonly profile?: CoachProfile;
+  /** `updated_at` كما رُسم في النموذج: تعديل متزامن يُرفض. */
+  readonly expectedUpdatedAt?: Date;
   readonly actor: StaffAuditActor;
   readonly now: Date;
 }
@@ -50,7 +56,7 @@ function checkCoach(
   if (nameAr === null || nameEn === null) {
     return err(new DomainError("validation", "coach.name_invalid", { field: "name" }));
   }
-  const crm = input.crmUserId;
+  const crm = input.crmUserId ?? null;
   if (crm !== null && (!Number.isInteger(crm) || crm <= 0)) {
     return err(new DomainError("validation", "coach.crm_user_invalid", { field: "crmUserId" }));
   }
@@ -62,8 +68,10 @@ function checkCoach(
 
 /** قفل صف المدرب داخل ناديه: نقطة التسلسل لتوفره ومواعيده (المحفّز يأخذ القفل نفسه). */
 export async function lockCoach(tx: Tx, coachId: string, clubId: string) {
-  const rows = await tx.$queryRaw<{ id: string; category: string; active: boolean }[]>`
-    SELECT id::text AS id, category, active FROM service_coaches
+  const rows = await tx.$queryRaw<
+    { id: string; category: string; active: boolean; updated_at: Date }[]
+  >`
+    SELECT id::text AS id, category, active, updated_at FROM service_coaches
     WHERE id = ${coachId}::uuid AND club_id = ${clubId}::uuid FOR UPDATE`;
   return rows[0];
 }
@@ -76,14 +84,78 @@ async function hasUpcomingOpenSlot(tx: Tx, coachId: string, now: Date): Promise<
   return slot !== null;
 }
 
+/** صورة من مكتبة النادي نفسه؛ معرّف من نادٍ آخر يُرفض. */
+async function isPhotoKnown(tx: Tx, input: SaveCoachInput): Promise<boolean> {
+  const id = input.profile?.photoAssetId ?? null;
+  return id === null || (await tx.mediaAsset.count({ where: { id, clubId: input.clubId } })) === 1;
+}
+
+function profileData(profile: CoachProfile | undefined) {
+  return profile === undefined
+    ? {}
+    : {
+        photoAssetId: profile.photoAssetId,
+        bioAr: profile.bio.ar,
+        bioEn: profile.bio.en,
+        certificates: [...profile.certificates],
+      };
+}
+
+/** المدرب القائم مقفولًا، أو سبب رفض تعديله. */
+async function checkExisting(
+  tx: Tx,
+  coachId: string,
+  input: SaveCoachInput,
+): Promise<Result<true, DomainError>> {
+  const coach = await lockCoach(tx, coachId, input.clubId);
+  if (coach === undefined) {
+    return err(new DomainError("not_found", "coach.not_found"));
+  }
+  const expected = input.expectedUpdatedAt;
+  if (expected !== undefined && expected.getTime() !== coach.updated_at.getTime()) {
+    return err(new DomainError("conflict", "coach.stale_edit"));
+  }
+  // إيقاف مدرب عليه مواعيد قادمة مفتوحة يتركها تُحجز بلا مدرب: تُلغى مواعيده أو يُبدَّل مدربها أولًا
+  if (!input.active && (await hasUpcomingOpenSlot(tx, coachId, input.now))) {
+    return err(new DomainError("conflict", "coach.has_open_slots"));
+  }
+  return ok(true);
+}
+
+async function writeCoachAudit(tx: Tx, coachId: string, input: SaveCoachInput): Promise<void> {
+  const { profile, crmUserId } = input;
+  await writeAudit(tx, {
+    clubId: input.clubId,
+    entityType: "club",
+    entityId: input.clubId,
+    action: "service_coach_saved",
+    fromState: null,
+    toState: input.active ? "active" : "inactive",
+    actor: input.actor,
+    data: {
+      coachId,
+      category: input.category,
+      ...(crmUserId === undefined ? {} : { crmLinked: crmUserId !== null }),
+      ...(profile === undefined
+        ? {}
+        : { photo: profile.photoAssetId !== null, certificates: profile.certificates.length }),
+    },
+    at: input.now,
+  });
+}
+
 async function saveInTransaction(
   tx: Tx,
   input: SaveCoachInput,
   names: { nameAr: string; nameEn: string },
 ): Promise<Result<{ coachId: string }, DomainError>> {
+  if (!(await isPhotoKnown(tx, input))) {
+    return err(new DomainError("validation", "coach.photo_unknown", { field: "photo" }));
+  }
   const data = {
     ...names,
-    crmUserId: input.crmUserId,
+    ...profileData(input.profile),
+    ...(input.crmUserId === undefined ? {} : { crmUserId: input.crmUserId }),
     category: input.category,
     active: input.active,
     updatedAt: input.now,
@@ -96,26 +168,13 @@ async function saveInTransaction(
     });
     coachId = created.id;
   } else {
-    if ((await lockCoach(tx, coachId, input.clubId)) === undefined) {
-      return err(new DomainError("not_found", "coach.not_found"));
-    }
-    // إيقاف مدرب عليه مواعيد قادمة مفتوحة يتركها تُحجز بلا مدرب: تُلغى مواعيده أو يُبدَّل مدربها أولًا
-    if (!input.active && (await hasUpcomingOpenSlot(tx, coachId, input.now))) {
-      return err(new DomainError("conflict", "coach.has_open_slots"));
+    const editable = await checkExisting(tx, coachId, input);
+    if (!editable.ok) {
+      return editable;
     }
     await tx.serviceCoach.update({ where: { id: coachId }, data });
   }
-  await writeAudit(tx, {
-    clubId: input.clubId,
-    entityType: "club",
-    entityId: input.clubId,
-    action: "service_coach_saved",
-    fromState: null,
-    toState: input.active ? "active" : "inactive",
-    actor: input.actor,
-    data: { coachId, category: input.category, crmLinked: input.crmUserId !== null },
-    at: input.now,
-  });
+  await writeCoachAudit(tx, coachId, input);
   return ok({ coachId });
 }
 

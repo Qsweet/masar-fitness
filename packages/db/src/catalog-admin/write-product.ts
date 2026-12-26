@@ -9,6 +9,7 @@ import {
   ok,
   type ProductDraft,
   type ProductIdentity,
+  type ProductKind,
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
@@ -169,19 +170,22 @@ export interface EditableProduct {
   readonly version: LockedVersion | undefined;
 }
 
+const PLAN_KINDS: readonly ProductKind[] = ["membership", "addon"];
+
 /**
  * المنتج ثم نسخته السارية مقفولين (الترتيب الثابت)، بعد فحص النوع ورمز القفل المتفائل. مشترك بين كل
- * كتابات الكتالوج.
+ * كتابات الكتالوج. الأنواع افتراضًا ما تعدّله شاشة الباقات؛ الخدمة تعدّلها شاشاتها وحدها (القرار 179).
  */
 export async function lockEditableProduct(
   tx: Tx,
   input: { productId: string; clubId: string; lockToken: string; now: Date },
+  kinds: readonly ProductKind[] = PLAN_KINDS,
 ): Promise<Result<EditableProduct, DomainError>> {
   const product = await lockProductInClub(tx, input.productId, input.clubId);
   if (product === undefined) {
     return err(new DomainError("not_found", "catalog.product_not_found"));
   }
-  if (product.kind !== "membership" && product.kind !== "addon") {
+  if (!kinds.includes(product.kind)) {
     return err(new DomainError("conflict", "catalog.kind_read_only"));
   }
   const version = await lockCurrentVersion(tx, product.id, input.now);
@@ -199,7 +203,15 @@ async function updateInTransaction(
   if (!locked.ok) {
     return locked;
   }
-  const { product } = locked.value;
+  return applyIdentity(tx, locked.value.product, input);
+}
+
+/** يكتب الهوية لمنتج مقفل مع سطر تدقيقه؛ بلا تغيير لا كتابة. */
+export async function applyIdentity(
+  tx: Tx,
+  product: LockedProduct,
+  input: Pick<UpdateIdentityInput, "identity" | "actor" | "now">,
+): Promise<Result<UpdatedIdentity, DomainError>> {
   const { identity } = input;
   // الحالة تحت قفل الصف: نشر متزامن لا يسبق الفحص
   const texts = checkPublishedTexts(product.status, identity);

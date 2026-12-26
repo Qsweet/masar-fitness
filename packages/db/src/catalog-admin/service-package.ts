@@ -1,0 +1,204 @@
+/**
+ * باقات الخدمات من اللوحة (القرار 179): منتج نوعه `service` بنسخة تسعير وباقتها. تغيير السعر أو الشروط ⇒
+ * نسخة جديدة بباقتها (الباقة للإدراج فقط)، فمن اشترى قبلها يبقى على ما اشتراه.
+ */
+import {
+  DomainError,
+  err,
+  ok,
+  type ProductTerms,
+  type Result,
+  type ServiceOfferTerms,
+  type ServicePackageDraft,
+} from "@masar/domain";
+import type { Db } from "../client";
+import type { AuditValue, StaffAuditActor } from "../commerce/audit";
+import { abort, inTransaction, type Tx } from "../commerce/transaction";
+import { attachServiceOffer } from "../services/offers";
+import { readOfferTerms } from "../services/entitlement-read";
+import { writeCatalogAudit } from "./audit";
+import { insertNextVersion } from "./change-version";
+import { touchProduct, type LockedProduct, type LockedVersion } from "./locks";
+import { isCreateCollision, mapCatalogAdminDbError } from "./sql-errors";
+import { applyIdentity, lockEditableProduct } from "./write-product";
+
+export interface CreateServicePackageInput {
+  /** يولَّد عند رسم النموذج: الإرسال الثاني إعادة لا باقة ثانية. */
+  readonly productId: string;
+  readonly clubId: string;
+  /** المعرّف النصي: يولّده الخادم، ولا يُسأل عنه المالك. */
+  readonly slug: string;
+  readonly draft: ServicePackageDraft;
+  readonly actor: StaffAuditActor;
+  readonly now: Date;
+}
+
+function termsAudit(priceMinor: number, terms: ServiceOfferTerms): Record<string, AuditValue> {
+  const { package: pkg } = terms;
+  return {
+    category: terms.category,
+    priceMinor,
+    sessions: pkg.kind === "sessions" ? pkg.sessions : null,
+    daysPerWeek: pkg.kind === "period" ? pkg.daysPerWeek : null,
+    validityDays: terms.validityDays,
+    sessionMinutes: terms.sessionMinutes,
+  };
+}
+
+async function attachOrAbort(tx: Tx, versionId: string, terms: ServiceOfferTerms): Promise<void> {
+  const attached = await attachServiceOffer(tx, versionId, terms);
+  if (!attached.ok) {
+    abort(attached.error);
+  }
+}
+
+async function createInTransaction(
+  tx: Tx,
+  input: CreateServicePackageInput,
+): Promise<Result<{ productId: string }, DomainError>> {
+  const { clubId, productId, slug, draft, now } = input;
+  const { identity, priceMinor, terms } = draft;
+  const { currency } = await tx.club.findUniqueOrThrow({
+    where: { id: clubId },
+    select: { currency: true },
+  });
+  const product = await tx.product.create({
+    data: {
+      id: productId,
+      clubId,
+      kind: "service",
+      slug,
+      status: "draft",
+      nameAr: identity.name.ar,
+      nameEn: identity.name.en,
+      summaryAr: identity.summary.ar,
+      summaryEn: identity.summary.en,
+      sortOrder: identity.sortOrder,
+      createdAt: now,
+      versions: { create: { priceMinor, currency, validFrom: now } },
+    },
+    select: { versions: { select: { id: true } } },
+  });
+  const versionId = product.versions[0]?.id ?? "";
+  await attachOrAbort(tx, versionId, terms);
+  await writeCatalogAudit(tx, {
+    product: { id: productId, club_id: clubId, slug },
+    action: "product_created",
+    actor: input.actor,
+    at: now,
+    toState: "draft",
+    data: { kind: "service", versionId, ...termsAudit(priceMinor, terms) },
+  });
+  return ok({ productId });
+}
+
+/** ينشئ باقة مخفية بسعرها وشروطها. النشر إجراء منفصل. */
+export async function createServicePackage(
+  db: Db,
+  input: CreateServicePackageInput,
+): Promise<Result<{ productId: string }, DomainError>> {
+  try {
+    return await inTransaction(db, (tx) => createInTransaction(tx, input));
+  } catch (error) {
+    if (!isCreateCollision(error)) {
+      throw error;
+    }
+    const existing = await db.product.findFirst({
+      where: { id: input.productId, clubId: input.clubId, kind: "service" },
+      select: { id: true },
+    });
+    return existing === null
+      ? err(new DomainError("conflict", "catalog.slug_taken", { cause: error }))
+      : ok({ productId: existing.id });
+  }
+}
+
+export interface UpdateServicePackageInput {
+  readonly productId: string;
+  readonly clubId: string;
+  readonly lockToken: string;
+  readonly draft: ServicePackageDraft;
+  /** صلاحية `catalog.publish`: تغيير باقة معروضة للبيع يسري فورًا. */
+  readonly canChangePublished: boolean;
+  readonly actor: StaffAuditActor;
+  readonly now: Date;
+}
+
+interface Locked {
+  readonly product: LockedProduct;
+  readonly version: LockedVersion | undefined;
+}
+
+const SERVICE_TERMS = { durationMonths: null, bonusMonths: 0, benefits: [] } as const;
+
+async function openVersion(tx: Tx, locked: Locked, input: UpdateServicePackageInput) {
+  const { product, version } = locked;
+  const { priceMinor, terms } = input.draft;
+  const next: ProductTerms = { priceMinor, ...SERVICE_TERMS };
+  const opened = await insertNextVersion(tx, { product, version, terms: next, now: input.now });
+  if (!opened.ok) {
+    abort(opened.error);
+  }
+  await attachOrAbort(tx, opened.value, terms);
+  await touchProduct(tx, product, input.now);
+  await writeCatalogAudit(tx, {
+    product,
+    action: "product_version_created",
+    actor: input.actor,
+    at: input.now,
+    data: {
+      versionId: opened.value,
+      previousVersionId: version?.id ?? null,
+      previousPriceMinor: version?.price_minor ?? null,
+      ...termsAudit(priceMinor, terms),
+    },
+  });
+}
+
+function sameTerms(a: ServiceOfferTerms | null, b: ServiceOfferTerms): boolean {
+  return a !== null && JSON.stringify(termsAudit(0, a)) === JSON.stringify(termsAudit(0, b));
+}
+
+async function updateInTransaction(
+  tx: Tx,
+  input: UpdateServicePackageInput,
+): Promise<Result<{ newVersion: boolean }, DomainError>> {
+  const locked = await lockEditableProduct(tx, input, ["service"]);
+  if (!locked.ok) {
+    return locked;
+  }
+  const { product, version } = locked.value;
+  const { priceMinor, terms } = input.draft;
+  const current = version === undefined ? null : await readOfferTerms(tx, version.id);
+  if (current !== null && current.category !== terms.category) {
+    return err(new DomainError("conflict", "service_offer.category_fixed"));
+  }
+  const changed = version?.price_minor !== priceMinor || !sameTerms(current, terms);
+  if (product.status === "active" && !input.canChangePublished) {
+    return err(new DomainError("forbidden", "catalog.publish_required"));
+  }
+  const identity = await applyIdentity(tx, product, { ...input, identity: input.draft.identity });
+  if (!identity.ok) {
+    return identity;
+  }
+  if (changed) {
+    await openVersion(tx, locked.value, input);
+  }
+  return ok({ newVersion: changed });
+}
+
+/** يحفظ الاسم والسعر والشروط معًا. رمز قفل قديم ⇒ `catalog.stale_edit`. */
+export async function updateServicePackage(
+  db: Db,
+  input: UpdateServicePackageInput,
+): Promise<Result<{ newVersion: boolean }, DomainError>> {
+  try {
+    return await inTransaction(db, (tx) => updateInTransaction(tx, input));
+  } catch (error) {
+    const mapped = mapCatalogAdminDbError(error);
+    if (mapped !== undefined) {
+      return err(mapped);
+    }
+    throw error;
+  }
+}

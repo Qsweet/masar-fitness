@@ -1,3 +1,18 @@
+export { getServiceCoach, listServiceCoaches } from "./admin-coaches";
+export type { AdminCoach } from "./admin-coaches";
+export {
+  getServiceSlot,
+  listBookableCustomers,
+  listServiceSlots,
+  listSlotBookings,
+} from "./admin-slots";
+export type {
+  AdminBooking,
+  AdminSlot,
+  AdminSlotDetail,
+  BookableCustomer,
+  SlotRange,
+} from "./admin-slots";
 export { cancelServiceBooking, markServiceAttendance } from "./booking-changes";
 export type { CancelBookingInput, CancelledBooking, MarkAttendanceInput } from "./booking-changes";
 export { bookServiceSlot } from "./bookings";
@@ -22,5 +37,7 @@ export { cancelServiceSlot } from "./slot-cancel";
 export type { CancelSlotInput, CancelledSlot } from "./slot-cancel";
 export { replaceSlotCoach } from "./slot-coach";
 export type { ReplaceCoachInput } from "./slot-coach";
+export { createRepeatedSlots } from "./slot-repeat";
+export type { RepeatSlotInput, RepeatedSlots } from "./slot-repeat";
 export { createServiceSlot, listBookableSlots } from "./slots";
 export type { BookableSlot, BookableSlotsQuery, CreateSlotInput } from "./slots";

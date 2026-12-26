@@ -148,7 +148,8 @@ export function validateProductIdentity(
   return issues.empty ? ok(identity) : err(issues.all);
 }
 
-function parsePrice(issues: IssueList, text: string): number {
+/** سعر موجب بالريال شامل الضريبة ← هللات. */
+export function parsePrice(issues: IssueList, text: string): number {
   const parsed = parseSarAmount(text);
   if (!parsed.ok) {
     issues.add("price", parsed.error.reason);

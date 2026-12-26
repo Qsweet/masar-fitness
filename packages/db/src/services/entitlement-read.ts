@@ -8,6 +8,7 @@ import {
   type EntitlementRecord,
   type EntitlementStanding,
   type ServiceCategory,
+  type ServiceOfferTerms,
   type ServicePackage,
 } from "@masar/domain";
 import type { Db } from "../client";
@@ -34,6 +35,31 @@ export function categoryOf(value: string): ServiceCategory {
     throw new DomainError("invariant", "service.category_unknown");
   }
   return value;
+}
+
+interface OfferColumns {
+  readonly category: string;
+  readonly sessions: number | null;
+  readonly daysPerWeek: number | null;
+  readonly validityDays: number;
+  readonly sessionMinutes: number;
+  readonly private: boolean;
+}
+
+/** صف `service_offers` شروطًا كما أدخلها المالك. */
+export function offerTermsOf(row: OfferColumns): ServiceOfferTerms {
+  return {
+    category: categoryOf(row.category),
+    package: packageOf({ sessionsTotal: row.sessions, daysPerWeek: row.daysPerWeek }),
+    validityDays: row.validityDays,
+    sessionMinutes: row.sessionMinutes,
+    private: row.private,
+  };
+}
+
+export async function readOfferTerms(tx: Tx, versionId: string): Promise<ServiceOfferTerms | null> {
+  const row = await tx.serviceOffer.findUnique({ where: { versionId } });
+  return row === null ? null : offerTermsOf(row);
 }
 
 export interface ServiceEntitlementView extends EntitlementStanding {

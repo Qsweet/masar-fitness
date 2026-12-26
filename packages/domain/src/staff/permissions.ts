@@ -19,6 +19,9 @@ import type { StaffRole } from "./roles";
  * `blog.publish` النشر والأرشفة للمالك والمدير؛ `blog.people` إدارة المؤلفين والمراجعين للمالك والمدير؛
  * `blog.publish_unreviewed` نشر دفعة الإطلاق بلا مراجعة للمالك وحده (القرار 153)؛
  * `blog.pipeline` سقف إنفاق خط التوليد ووتيرته للمالك وحده (ميزانيته).
+ * صلاحيات الخدمات (القرار 179): `services.read` الجدول والمدربون والحجوزات، و`services.book` الحجز لعميل
+ * وتسجيل الحضور، للمبيعات أيضًا؛ `services.manage` المدربون والمواعيد وساعات الحصص وإلغاء النادي للمالك
+ * والمدير؛ `services.licence` تأكيد ترخيص التأهيل الرياضي للمالك وحده. الباقات وأسعارها بـ`catalog.*`.
  */
 export const PERMISSIONS = [
   "staff.manage",
@@ -53,6 +56,10 @@ export const PERMISSIONS = [
   "blog.people",
   "blog.publish_unreviewed",
   "blog.pipeline",
+  "services.read",
+  "services.book",
+  "services.manage",
+  "services.licence",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -70,6 +77,8 @@ const SALES_DESK: readonly Permission[] = [
   "customers.read",
   "customers.reveal_phone",
   "customers.unlock_sign_in",
+  "services.read",
+  "services.book",
 ];
 
 /** ما يزيده المدير على المبيعات: الكتابة في الكتالوج والعروض، وتسجيل الدفع اليدوي. */
@@ -79,6 +88,7 @@ const SALES_MANAGEMENT: readonly Permission[] = [
   "catalog.publish",
   "promotions.write",
   "orders.settle",
+  "services.manage",
 ];
 
 /** ما يكتبه المحرر: المسودة ومعاينتها، بلا نشر ولا حقائق النادي. */
@@ -114,6 +124,7 @@ const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
     ...BLOG_MANAGEMENT,
     "blog.publish_unreviewed",
     "blog.pipeline",
+    "services.licence",
   ],
   manager: [
     "audit.read",

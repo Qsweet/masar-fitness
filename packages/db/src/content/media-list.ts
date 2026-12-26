@@ -16,6 +16,7 @@ interface ListedRow extends AssetRow {
   readonly releases: number[];
   readonly showcaseOffers: number;
   readonly blog: number;
+  readonly coaches: number;
 }
 
 /** صور النادي، الأحدث أولًا، بصفحات، واستعمال كلٍّ في الاستعلام نفسه (لا استعلام لكل صورة). */
@@ -39,7 +40,8 @@ export async function listMediaAssets(
         (SELECT count(*)::int FROM showcase_offers so WHERE so.image_asset_id = ma.id)
           AS "showcaseOffers",
         ((SELECT count(*)::int FROM blog_version_media bvm WHERE bvm.asset_id = ma.id)
-          + (SELECT count(*)::int FROM people pp WHERE pp.photo_asset_id = ma.id)) AS blog
+          + (SELECT count(*)::int FROM people pp WHERE pp.photo_asset_id = ma.id)) AS blog,
+        (SELECT count(*)::int FROM service_coaches sc WHERE sc.photo_asset_id = ma.id) AS coaches
       FROM media_assets ma WHERE ma.club_id = ${clubId}::uuid
       ORDER BY ma.created_at DESC, ma.id LIMIT ${page.limit} OFFSET ${page.offset}`,
     db.mediaAsset.count({ where: { clubId } }),
@@ -53,6 +55,7 @@ export async function listMediaAssets(
         releases: row.releases,
         showcaseOffers: row.showcaseOffers,
         blog: row.blog,
+        coaches: row.coaches,
       },
     })),
   };

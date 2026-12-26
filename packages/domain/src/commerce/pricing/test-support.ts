@@ -21,6 +21,7 @@ export function cartLine(
     benefits: [],
     listPrice: money(priceMinor),
     paidMonths: null,
+    paidDays: null,
     bonusMonths: 0,
     sortOrder: 0,
     ...extra,

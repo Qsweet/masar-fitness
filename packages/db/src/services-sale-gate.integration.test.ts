@@ -23,7 +23,7 @@ import {
 } from "./test-support/service-fixtures";
 import { createTestStaff } from "./test-support/staff-fixtures";
 
-/** القرار 174: بوابة بيع الخدمة وتأكيد ترخيص التأهيل. قيم اختبار. */
+/** القرار 178: بوابة بيع الخدمة وتأكيد ترخيص التأهيل. قيم اختبار. */
 const PRICE = 80_000;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;

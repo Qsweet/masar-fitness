@@ -85,7 +85,7 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
     verifyPartnerVoucherAction: ["readPartnerSessionCookie"],
   },
   "server/payments/actions.ts": {
-    payOrder: ["requireCheckout", "isPublicToken", "allowPaymentStart"],
+    payOrder: ["requireCheckout", "isPublicToken", "allowOrderPaymentStart"],
     completeDemoPayment: ["requireCheckout", "requireDemoPayments", "allowPaymentStart"],
   },
   "server/store/actions.ts": { claimStorePerkAction: ["readCustomerSession"] },

@@ -50,6 +50,10 @@
   color: var(--yellow);
 }
 
+.validity {
+  font-weight: var(--weight-strong);
+}
+
 .lineDetail,
 .note {
   grid-column: 1 / -1;

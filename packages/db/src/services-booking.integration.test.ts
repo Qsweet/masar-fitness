@@ -205,7 +205,7 @@ describe("الحجز", () => {
   });
 });
 
-describe("الإلغاء والحضور (القرار 174)", () => {
+describe("الإلغاء والحضور (القرار 178)", () => {
   const cancel = (bookingId: string, reason: "staff" | "club", now = NOW) =>
     cancelServiceBooking(db, { clubId, bookingId, reason, actor: TEST_STAFF_ACTOR, now });
   const validUntil = async (owner: PaidService) =>

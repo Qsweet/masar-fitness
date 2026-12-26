@@ -22,9 +22,11 @@ export interface AutomaticTerms {
 }
 
 function zeroes(discount: PromotionDiscount, price: Money): boolean {
-  return discount.kind === "percentage"
-    ? discount.rate >= BASIS_POINTS_SCALE
-    : discount.amount.amountMinor >= price.amountMinor;
+  if (discount.kind === "percentage") {
+    return discount.rate >= BASIS_POINTS_SCALE;
+  }
+  // السعر النهائي موجب دائمًا: لا يُصفّر منتجًا مهما تغيّر سعر الكتالوج
+  return discount.finalPrice === undefined && discount.amount.amountMinor >= price.amountMinor;
 }
 
 /**

@@ -22,6 +22,7 @@ export interface ListedProduct {
   /** سعر النسخة السارية شامل الضريبة. */
   readonly listPrice: Money;
   readonly paidMonths: number | null;
+  readonly paidDays: number | null;
 }
 
 export interface ListingPrice {
@@ -31,7 +32,7 @@ export interface ListingPrice {
 }
 
 /** سطر سلة بالحقول التي يقرؤها التسعير؛ النصوص والمزايا لا تدخل في أي حساب. */
-function listingLine(product: ListedProduct): CartLine {
+export function listingLine(product: ListedProduct): CartLine {
   const blank = { ar: "", en: "" };
   return {
     productId: product.productId,
@@ -43,6 +44,7 @@ function listingLine(product: ListedProduct): CartLine {
     benefits: [],
     listPrice: product.listPrice,
     paidMonths: product.paidMonths,
+    paidDays: product.paidDays,
     bonusMonths: 0,
     sortOrder: 0,
   };
@@ -50,7 +52,8 @@ function listingLine(product: ListedProduct): CartLine {
 
 /** هل يُسعَّر المنتج وحده بهذا السياق؟ بلا عروض، أو اشتراك بلا مدة: لا. */
 function isPriceable(product: ListedProduct, context: ListingContext | null): boolean {
-  const unpriceable = product.kind === "membership" && product.paidMonths === null;
+  const unpriceable =
+    product.kind === "membership" && product.paidMonths === null && product.paidDays === null;
   return context !== null && context.automatic.length > 0 && !unpriceable;
 }
 

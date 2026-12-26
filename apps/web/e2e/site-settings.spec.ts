@@ -94,15 +94,15 @@ async function editDraft(page: Page): Promise<void> {
   await field(page, "linkLabel.en").fill("See memberships");
   await saveSetting(page);
 
-  // «فريق التدريب» يُخفى، و«الأسئلة الشائعة» تتقدم على «البرامج»
+  // سطر المزايا يُخفى، و«الأسئلة الشائعة» تتقدم على «البرامج»
   await openSetting(page, "home.sections");
-  await field(page, "items.8.visible").uncheck();
-  for (const position of [11, 10, 9]) {
+  await field(page, "items.0.visible").uncheck();
+  for (const position of [10, 9, 8]) {
     await page
       .getByRole("button", { name: `${SETTINGS.form.up}: البند ${String(position)}` })
       .click();
   }
-  await expect(field(page, "items.7.id")).toHaveValue("faq");
+  await expect(field(page, "items.6.id")).toHaveValue("faq");
   await saveSetting(page);
 }
 
@@ -160,13 +160,13 @@ test("إعدادات الموقع: المسودة للمعاينة وحدها، 
     reviews: "1,900",
     reviewsTarget: "1900",
   });
-  await expect(site.getByRole("heading", { name: "مدربون معتمدون معك من أول يوم" })).toHaveCount(0);
+  await expect(site.locator("#highlights")).toHaveCount(0);
   // الترتيب: الأسئلة قبل البرامج
   const order = await site
     .locator("main section[id]")
     .evaluateAll((nodes) => nodes.map((n) => n.id));
   expect(order.indexOf("faq")).toBeLessThan(order.indexOf("services"));
-  expect(order.indexOf("faq")).toBeGreaterThan(order.indexOf("about"));
+  expect(order.indexOf("faq")).toBeGreaterThan(order.indexOf("facilities"));
   await expect(
     site.getByRole("contentinfo").getByRole("link", { name: "الأسئلة الشائعة" }),
   ).toHaveAttribute("href", "/#faq");
@@ -273,9 +273,7 @@ test("إعادة كل إعداد إلى افتراضيه: الموقع كما ك
   await expect(home.page.getByTestId("hours-special")).toHaveCount(0);
   await expect(home.page.getByTestId("rating-badge")).toHaveCount(0);
   await expect(home.page.getByTestId("rating-line")).toHaveCount(0);
-  await expect(
-    home.page.getByRole("heading", { name: "مدربون معتمدون معك من أول يوم" }),
-  ).toBeVisible();
+  await expect(home.page.locator("#highlights")).toBeVisible();
   await home.close();
   expect((await page.request.get("/terms", { maxRedirects: 0 })).status()).toBe(404);
   await page.goto("/admin/content/settings");

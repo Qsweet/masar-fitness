@@ -52,6 +52,7 @@ export function versionsAt(now: Date) {
       priceMinor: true,
       currency: true,
       durationMonths: true,
+      durationDays: true,
       bonusMonths: true,
       serviceOffer: { select: { versionId: true } },
     },
@@ -114,6 +115,7 @@ function toLine(row: ProductRow | undefined, sortOrder?: number): CatalogLine | 
     // التسعير بعد تحقق الجوال برمز وسؤال نظام علاقات العملاء، لا سعرًا ثانيًا هنا.
     listPrice: money(version.priceMinor, version.currency),
     paidMonths: version.durationMonths,
+    paidDays: version.durationDays,
     bonusMonths: version.bonusMonths,
     sortOrder: sortOrder ?? row.sortOrder,
   };

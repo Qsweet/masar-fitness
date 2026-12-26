@@ -23,17 +23,21 @@ export interface CheckoutFormState {
   readonly notice: CheckoutNotice | null;
 }
 
-/** الحالة الأولى عند عرض الصفحة: مفتاح جديد لهذه النية والإجمالي المعروض. */
+/**
+ * الحالة الأولى عند عرض الصفحة: الإجمالي المعروض ومفتاح هذه النية. المفتاح جديد، إلا لمتصفح له طلب
+ * معلّق بهذه النية نفسها (`reusableIntentKey`) فيُعاد مفتاحه ليعود الإرسال إلى طلبه القائم.
+ */
 export function initialCheckoutState(
   total: Money,
   locale: Locale,
   agreement: AgreementTerms | null,
+  idempotencyKey: string = randomUUID(),
 ): CheckoutFormState {
   return {
-    values: { name: "", mobile: "", email: "", agreed: false },
+    values: { name: "", mobile: "", email: "", agreed: false, method: "moyasar" },
     agreement,
     errors: {},
-    idempotencyKey: randomUUID(),
+    idempotencyKey,
     quotedTotalMinor: total.amountMinor,
     total: moneyParts(total, locale),
     notice: null,

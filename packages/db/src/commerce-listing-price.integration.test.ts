@@ -218,6 +218,7 @@ describe("listingPrices للوحة", () => {
       kind: product.kind === "addon" ? ("addon" as const) : ("digital_program" as const),
       listPrice: money(product.priceMinor),
       paidMonths: null,
+      paidDays: null,
     }));
     const prices = await listingPrices(db, clubId, products, TEST_NOW);
     expect(prices.get(addon.productId)).toEqual({ price: money(30_000), discount: null });

@@ -48,6 +48,7 @@ export const sliderAr = {
       memberships: "الاشتراكات",
       blog: "المدونة",
       costPerVisit: "حاسبة تكلفة الزيارة",
+      fitnessAssessment: "التقييم الرياضي الذكي",
       privacy: "سياسة الخصوصية",
       location: "الموقع والاتجاهات",
       personalTraining: "برنامج التدريب الشخصي",

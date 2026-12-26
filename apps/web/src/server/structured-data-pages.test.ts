@@ -157,6 +157,29 @@ describe("membershipsGraph", () => {
     expectValidBreadcrumb(data, ["الرئيسية", "الاشتراكات"]);
   });
 
+  it("تذكرة اليوم Offer بسعرها ومدتها بالأيام، خارج قائمة الباقات، وبلا تذاكر لا يتغير شيء", () => {
+    const pass = {
+      slug: "day-pass",
+      name: { ar: "تذكرة يوم", en: "Day pass" },
+      summary: { ar: "", en: "" },
+      price: money(11_500),
+      paidDays: 1,
+      startRule: "on_payment" as const,
+      benefits: [],
+    };
+    const graph = membershipsGraph(IDENTITY, MEMBERSHIPS, plans, [], [pass]);
+    expect(byType(graph, "Offer")).toMatchObject({
+      "@id": "https://example.com/memberships#pass-day-pass",
+      name: "تذكرة يوم",
+      url: "https://example.com/memberships#passes",
+      price: "115.00",
+      priceCurrency: "SAR",
+      eligibleDuration: { "@type": "QuantitativeValue", value: 1, unitCode: "DAY" },
+    });
+    expect((byType(graph, "CollectionPage").mainEntity as JsonObject).numberOfItems).toBe(2);
+    expect(membershipsGraph(IDENTITY, MEMBERSHIPS, plans, [], [])).toEqual(data);
+  });
+
   it("بلا باقات: قائمة فارغة صريحة لا عناصر مخترعة", () => {
     const list = byType(membershipsGraph(IDENTITY, MEMBERSHIPS, []), "CollectionPage")
       .mainEntity as JsonObject;

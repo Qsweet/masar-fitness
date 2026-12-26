@@ -1,7 +1,12 @@
 "use server";
 
 import { changeDigitalOffer, staffActor } from "@masar/db";
-import { hasPermission, nutritionTargetSpan, type NumericRange } from "@masar/domain";
+import {
+  hasPermission,
+  nutritionTargetSpan,
+  parseDigitalTierPrice,
+  type NumericRange,
+} from "@masar/domain";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -13,6 +18,7 @@ import { requireStaff } from "../guard";
 const ACCESS_MIN_DAYS = 7;
 const ACCESS_MAX_DAYS = 365;
 const CONTENT_JSON_MAX_BYTES = 100_000;
+const PRICE_TEXT_MAX = 20;
 
 /** حقل فارغ يعني «لا تجاوز»، لا صفرًا. */
 function overrideField({ min, max }: NumericRange) {
@@ -31,7 +37,22 @@ const offerUpdateSchema = z.object({
   waterCups: overrideField(OVERRIDE_RANGE.waterCups),
   proteinGrams: overrideField(OVERRIDE_RANGE.proteinGrams),
   contentJson: z.string().min(2).max(CONTENT_JSON_MAX_BYTES),
+  /** فارغ = السعر كما هو (نموذج نسخة سابقة، أو نموذج رُسم قبل النشر). */
+  price: z.string().max(PRICE_TEXT_MAX),
+  shareContent: z.boolean(),
 });
+
+/** السعر بالهللة، أو undefined لحقل فارغ. نص لا يُقرأ سعرًا يعيد إلى الشاشة برسالته. */
+function priceField(text: string): number | undefined {
+  if (text.trim() === "") {
+    return undefined;
+  }
+  const parsed = parseDigitalTierPrice(text);
+  if (!parsed.ok) {
+    redirect(`${ADMIN_ROUTES.onlinePrograms}?error=price_invalid`);
+  }
+  return parsed.value;
+}
 
 function readStr(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -82,6 +103,7 @@ const OFFER_ERROR_CODES: ReadonlyMap<string, string> = new Map([
   ["catalog.stale_edit", "not_current"],
   ["catalog.version_overlap", "not_current"],
   ["catalog.publish_required", "publish_required"],
+  ["catalog.access_days_invalid", "days_invalid"],
 ]);
 
 function offerErrorCode(reason: string | undefined): string {
@@ -100,6 +122,8 @@ export async function updateDigitalOfferContentAction(formData: FormData): Promi
     waterCups: readStr(formData, "waterCups"),
     proteinGrams: readStr(formData, "proteinGrams"),
     contentJson: readStr(formData, "contentJson"),
+    price: readStr(formData, "price"),
+    shareContent: readStr(formData, "shareContent") === "1",
   });
   if (!parsed.success) {
     redirect(`${ADMIN_ROUTES.onlinePrograms}?error=invalid`);
@@ -110,6 +134,8 @@ export async function updateDigitalOfferContentAction(formData: FormData): Promi
     versionId: parsed.data.versionId,
     clubId: staff.clubId,
     accessDays: parsed.data.accessDays,
+    priceMinor: priceField(parsed.data.price),
+    shareContent: parsed.data.shareContent,
     content: parseProgramPayload(parsed.data.contentJson, targetOverride),
     auditData: (previous) => overrideAudit(previous, targetOverride),
     canChangePublished: hasPermission(staff.role, "catalog.publish"),

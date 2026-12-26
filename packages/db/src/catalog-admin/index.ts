@@ -3,6 +3,8 @@ export type { AddonLinksResult, SetAddonLinksInput } from "./addon-links";
 export { CATALOG_AUDIT_ACTIONS } from "./audit";
 export type { CatalogAuditAction } from "./audit";
 export { changeDigitalOffer } from "./change-digital-offer";
+export { createDigitalTier } from "./digital-tier";
+export type { CreatedDigitalTier, CreateDigitalTierInput } from "./digital-tier";
 export type { ChangedDigitalOffer, ChangeDigitalOfferInput } from "./change-digital-offer";
 export { changeProductVersion } from "./change-version";
 export type { ChangedVersion, ChangeVersionInput } from "./change-version";
@@ -28,3 +30,13 @@ export type {
   UpdatedIdentity,
   UpdateIdentityInput,
 } from "./write-product";
+export { applyPriceImport } from "./price-import-apply";
+export type { ApplyPriceImportInput } from "./price-import-apply";
+export { planPriceImport, PRICE_IMPORT_ACTION } from "./price-import";
+export type { PlannedLine, PriceImportPlan } from "./price-import";
+export { PRICES_2027 } from "./price-import-data";
+export type { ClubPriceLine, DigitalPriceLine, PriceImportData } from "./price-import-data";
+export { PROMOTIONS_NOT_ACKNOWLEDGED } from "./price-import-promotions";
+export type { LinePromotion, LinePromotions } from "./price-import-promotions";
+export { runPriceImport } from "./price-import-run";
+export type { PriceImportReport, PriceImportRun } from "./price-import-run";

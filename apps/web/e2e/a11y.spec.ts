@@ -6,6 +6,7 @@ const PAGES = [
   "/memberships",
   "/memberships/one-year",
   "/tools/cost-per-visit",
+  "/tools/fitness-assessment",
   "/blog",
   "/blog/how-much-exercise-per-week-who-guidelines",
   // الجدول المتكدس على الجوال، ومراجع بلغة أخرى بخاصية lang

@@ -12,6 +12,7 @@ import {
 } from "@masar/domain";
 import type { Db } from "../client";
 import { sellableVersion } from "../commerce/load-catalog";
+import type { Tx } from "../commerce/transaction";
 import { productLockToken } from "./locks";
 import { tierOf } from "./read-products";
 
@@ -19,6 +20,7 @@ export interface CatalogVersionRow {
   readonly id: string;
   readonly price: Money;
   readonly durationMonths: number | null;
+  readonly durationDays: number | null;
   readonly bonusMonths: number;
   readonly validFrom: Date;
   /** نهاية غير مشمولة؛ null = مفتوحة. */
@@ -68,7 +70,7 @@ function isCurrent(version: { validFrom: Date; validUntil: Date | null }, now: D
   );
 }
 
-function findProduct(db: Db, clubId: string, productId: string) {
+function findProduct(db: Db | Tx, clubId: string, productId: string) {
   return db.product.findFirst({
     where: { id: productId, clubId },
     include: {
@@ -94,7 +96,11 @@ function findProduct(db: Db, clubId: string, productId: string) {
 
 type ProductRecord = NonNullable<Awaited<ReturnType<typeof findProduct>>>;
 
-async function linkRows(db: Db, clubId: string, row: ProductRecord): Promise<CatalogLinkRow[]> {
+async function linkRows(
+  db: Db | Tx,
+  clubId: string,
+  row: ProductRecord,
+): Promise<CatalogLinkRow[]> {
   if (row.kind === "membership") {
     return row.addonsOffered.map(({ addon }) => ({
       id: addon.id,
@@ -131,6 +137,7 @@ function versionRows(row: ProductRecord, now: Date): CatalogVersionRow[] {
     id: version.id,
     price: money(version.priceMinor, version.currency),
     durationMonths: version.durationMonths,
+    durationDays: version.durationDays,
     bonusMonths: version.bonusMonths,
     validFrom: version.validFrom,
     validUntil: version.validUntil,
@@ -142,7 +149,7 @@ function versionRows(row: ProductRecord, now: Date): CatalogVersionRow[] {
 
 /** منتج من نادي الموظف بمعرّفه، أو undefined (معرّف من نادٍ آخر لا يُرى). */
 export async function getCatalogProduct(
-  db: Db,
+  db: Db | Tx,
   clubId: string,
   productId: string,
   now: Date,

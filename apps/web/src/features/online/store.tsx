@@ -5,7 +5,7 @@ import { online as t } from "@/i18n/dictionaries/online-ar";
 import { sendSignIn } from "@/server/online/auth-actions";
 import { readYallaCms } from "@/server/online/cms";
 import { onlineSalesOpen } from "@/server/online/config";
-import { onlineOffer, onlineOffers } from "@/server/online/offers";
+import { onlineListingPrices, onlineOffer, onlineOffers } from "@/server/online/offers";
 import {
   resolveCheckoutPreset,
   resolveVisitorGender,
@@ -13,7 +13,7 @@ import {
 } from "@/server/online/gender";
 import { Card, moneyLabel } from "./frame";
 import { ProgramLanding } from "./landing";
-import { landingPriceLabels } from "./landing-price";
+import { landingPriceLabels, landingTierPrice } from "./landing-price";
 import { sanitizeProgramName } from "./online-display";
 import { OfferCheckoutForm, PresetRecap } from "./store-checkout";
 import { OnlineCheckoutStepper, STEP_TWO } from "./store-stepper";
@@ -33,10 +33,11 @@ function SoldOutCard() {
 }
 
 export async function Store({ preview, search = {} }: { preview: boolean; search?: SearchRecord }) {
-  const [offers, initialGender, cms] = await Promise.all([
+  const [offers, initialGender, cms, listings] = await Promise.all([
     onlineOffers(),
     resolveVisitorGender(search),
     readYallaCms(),
+    onlineListingPrices(),
   ]);
   const featured = offers.find((offer) => offer.version.product.slug === "be-strong") ?? offers[0];
   if (!featured) return <SoldOutCard />;
@@ -47,10 +48,9 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
   const catalogTiers = [...offers]
     .sort((a, b) => a.version.priceMinor - b.version.priceMinor)
     .map((entry) => {
-      const tierLabels = landingPriceLabels(
-        entry.version.priceMinor,
-        entry.version.currency,
-        entry.accessDays,
+      const tierLabels = landingTierPrice(
+        { ...entry.version, accessDays: entry.accessDays },
+        listings.get(entry.version.product.id),
       );
       return {
         slug: entry.version.product.slug,
@@ -58,6 +58,7 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
         summary: entry.version.product.summaryAr,
         priceLabel: tierLabels.priceLabel,
         perDayLabel: tierLabels.perDayLabel,
+        wasPriceLabel: tierLabels.wasPriceLabel,
         accessDays: entry.accessDays,
         offerHref: `/online/program/${entry.version.product.slug}`,
       };

@@ -9,6 +9,7 @@ const ARTICLE = "/blog/how-much-exercise-per-week-who-guidelines";
 const PAGES = [
   "/memberships/one-year",
   "/tools/cost-per-visit",
+  "/tools/fitness-assessment",
   "/blog",
   ARTICLE,
   "/location",

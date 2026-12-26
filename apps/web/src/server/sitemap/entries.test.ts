@@ -35,6 +35,8 @@ describe("قسم الصفحات", () => {
       `${ORIGIN}/en/tools/cost-per-visit`,
       `${ORIGIN}/trial`,
       `${ORIGIN}/en/trial`,
+      `${ORIGIN}/tools/fitness-assessment`,
+      `${ORIGIN}/en/tools/fitness-assessment`,
       `${ORIGIN}/privacy`,
       `${ORIGIN}/en/privacy`,
     ]);

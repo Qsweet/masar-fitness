@@ -1,0 +1,40 @@
+/* قسم طريقة الدفع داخل نموذج الشراء: صفوف الاختيار من fields.module.css، وهنا الإطار والشعارات. */
+.group {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.group legend {
+  float: inline-start;
+  width: 100%;
+  padding: 0;
+}
+
+.single {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  clear: both;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.group label {
+  clear: both;
+}
+
+.logos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}

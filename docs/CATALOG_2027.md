@@ -2,7 +2,9 @@
 
 **الحالة:** PLANNED. لا شيء هنا منشور. المصدر: رسالة المالك 2026-12-26، وقراراته بعدها:
 
-- أسعار البند 27 أسعار بيع فعلية، والقديمة (699 و999 و1,499) تُلغى. أكد المالك 1,549 لثلاثة أشهر.
+- أسعار البند 27 أسعار بيع فعلية، والقديمة (699 و999 و1,499) تُلغى. باقة 3 أشهر للنادي: **649** (آخر قرار للمالك 2026-12-26، بدل 1,549)، وباقة 12 شهرًا: **3,999** (بدل 4,249).
+- الأسعار المكتوبة هنا **أساسية**. المالك يدخل سعر العرض بنفسه من اللوحة بعد النشر، فيظهر الأساسي مشطوبًا (القرار 167).
+- تُدخل الأسعار بأمر استيراد لمرة واحدة، ثم يصححها المالك من اللوحة. الأمر لا يكتب فوق سعر عدّله المالك.
 - كل شيء يُعدّل من لوحة التحكم.
 - الموقع مصدر الأسعار والعروض، ونادارو يقرأ منه بعد اكتمال كل شيء (آخر دفعة).
 - بيانات المدربين من نادارو؛ الصورة والنبذة والشهادات من لوحة الموقع. لا يخرج راتب أو جوال أو هوية.
@@ -37,9 +39,9 @@
 - اشتراك يوم: 115 ريال.
 - اشتراك أسبوع: 227 ريال.
 - اشتراك شهر: 430 ريال.
-- اشتراك 3 أشهر: 1,549 ريال.
+- اشتراك 3 أشهر: 649 ريال.
 - اشتراك 6 أشهر: 2,249 ريال.
-- اشتراك 12 شهرًا: 4,249 ريال.
+- اشتراك 12 شهرًا: 3,999 ريال.
 
 28. باقات تعليم السباحة
 
@@ -181,9 +183,9 @@ What the owner can enter in the panel today, with no code:
 | Price                                         | Enterable today? | How                                                                                                                                                                                                                           |
 | --------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Club 1 month 430                              | Yes              | New plan in `/admin/sales/plans/new`, duration 1                                                                                                                                                                              |
-| Club 3 months 1,549                           | Yes              | New price version on the existing plan, bonus months set to 0                                                                                                                                                                 |
+| Club 3 months 649                             | Yes              | New price version on the existing plan, bonus months set to 0                                                                                                                                                                 |
 | Club 6 months 2,249                           | Yes              | Same                                                                                                                                                                                                                          |
-| Club 12 months 4,249                          | Yes              | Same                                                                                                                                                                                                                          |
+| Club 12 months 3,999                          | Yes              | Same                                                                                                                                                                                                                          |
 | Club day 115, week 227                        | No               | Duration is whole months > 0 (`site:packages/db/prisma/migrations/20261124184502_catalog_products/migration.sql:75`)                                                                                                          |
 | Yalla Start 199 / 499 / 1,299 / 2,299 / 3,999 | No               | Digital products are read-only in the plans screen (`site:packages/domain/src/catalog/admin/product-draft.ts:8`); `/admin/online/programs` edits only access days (7–365) and content, not price, and cannot create a product |
 | Swimming, rehab, personal training            | No               | No sellable kind exists (`isSellable` false for `assessed_service`, `site:packages/domain/src/catalog/admin/sellable.ts:28`)                                                                                                  |
@@ -198,7 +200,7 @@ A price, duration or bonus change opens a new immutable version (`site:packages/
   - Bonus wording disappears by itself when bonus is 0 (`ar.ts:70,74,147`).
   - Freeze line "{days} per paid month" (`ar.ts:183`).
   - Meta description (`ar.ts:160`) and Tabby/Tamara instalment hints.
-- **Anomaly to raise:** 3 months at 1,549 is 516 per month, dearer than the 1-month plan at 430 (3 × 430 = 1,290). The savings line and best-value logic will show nothing or look wrong for that plan.
+- **Anomaly to raise:** 3 months at 649 is about 216 per month, cheaper per month than 6 months at 2,249 (about 375) and 12 months at 3,999 (about 333). The savings line and best-value logic will therefore favour the 3-month plan over the longer ones.
 - **Structured data:** `Offer.price` on plan pages and the memberships page (`site:apps/web/src/server/structured-data-pages.ts:152`); `priceValidUntil` only when a promotion has an end.
 - **Tests:** the old numbers appear only in demo seeds, unit tests and e2e snapshots, which are test data and do not block:
   - `site:apps/web/e2e/public-text.spec.ts-snapshots/*.json`, `e2e/checkout.spec.ts`, `home-sections.spec.ts`, `plan-picker-support.ts`
@@ -383,7 +385,7 @@ Depends on:
 
 ### 7. Questions only the owner can answer (recommended default)
 
-1. 3 months at 1,549 is dearer per month than the monthly 430. Intended? Default: confirm before entering; otherwise hide the savings line for that plan.
+1. 3 months at 649 is cheaper per month than the 6-month and 12-month plans. Intended? Default: enter as decided on 2026-12-26 and let the owner add offers on the longer plans.
 2. Do the prices in 26–29 include VAT? Default: inclusive, as the site assumes, confirmed by the accountant.
 3. May a live member buy a day or week pass, and does a pass get an e-contract? Default: no to both.
 4. Contract before activation: block access, or activate and chase the signature? Default: activate and chase.

@@ -12,7 +12,7 @@ function slot(category: ServiceCategory, day: number, time: string, minutes = 60
   return { category, startsAt, endsAt: new Date(startsAt.getTime() + minutes * MINUTE_MS) };
 }
 
-describe("ساعات الحصص والمرفق (القرار 174)", () => {
+describe("ساعات الحصص والمرفق (القرار 178)", () => {
   it("السباحة: داخل 13:00-22:00 وداخل ساعات المسبح معًا", () => {
     expect(isWithinVenueHours(slot("swimming", 10, "13:00"), VENUE)).toBe(true);
     expect(isWithinVenueHours(slot("swimming", 10, "21:00"), VENUE)).toBe(true);

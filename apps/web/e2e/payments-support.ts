@@ -1,5 +1,5 @@
 import { createDb, type Db } from "@masar/db";
-import { expect, type APIResponse, type Page } from "@playwright/test";
+import { expect, type APIResponse, type Page, type Route } from "@playwright/test";
 import { FAKE_WEBHOOK_SECRET } from "./payments-env";
 
 /**
@@ -38,31 +38,56 @@ export interface PlacedOrder {
   readonly orderId: string;
 }
 
-/** ينشئ طلبًا معلّقًا لاشتراك الثلاثة أشهر في بيانات المعاينة (699 ر.س) ويقف على صفحة مراجعته. */
-export async function placeOrder(
-  page: Page,
-  db: Db,
-  prefix: "" | "/en" = "",
-): Promise<PlacedOrder> {
-  const labels =
-    prefix === ""
-      ? { name: "الاسم", mobile: "رقم الجوال", email: "البريد الإلكتروني" }
-      : { name: "Name", mobile: "Mobile number", email: "Email address" };
-  await page.goto(`${prefix}/checkout/three-months`);
+export const BUYER_LABELS = {
+  "": { name: "الاسم", mobile: "رقم الجوال", email: "البريد الإلكتروني" },
+  "/en": { name: "Name", mobile: "Mobile number", email: "Email address" },
+} as const;
+export type Prefix = keyof typeof BUYER_LABELS;
+
+/** يملأ الحقول الثلاثة في صفحة الشراء المفتوحة. */
+export async function fillBuyer(page: Page, prefix: Prefix, mobile: string): Promise<void> {
+  const labels = BUYER_LABELS[prefix];
   await page.getByLabel(labels.name, { exact: true }).fill("عميل الدفع");
-  await page.getByLabel(labels.mobile, { exact: true }).fill(randomMobile());
+  await page.getByLabel(labels.mobile, { exact: true }).fill(mobile);
   await page.getByLabel(labels.email, { exact: true }).fill("buyer@example.com");
-  // Enter إرسال ضمني حقيقي للنموذج، ويعمل وJavaScript معطَّل (فحص الثبات قبل النقر لا يعمل بلاه)
-  await page.getByLabel(labels.mobile, { exact: true }).press("Enter");
-  await expect(page).toHaveURL(ORDER_URL);
-  const reference = (await page.getByTestId("order-reference").textContent()) ?? "";
-  const order = await db.order.findUniqueOrThrow({ where: { reference } });
-  return { reference, orderPath: new URL(page.url()).pathname, orderId: order.id };
 }
 
-/** يضغط «ادفع الآن» ويقف على صفحة الدفع التجريبية، ويرجع معرّف جلستها. */
+/** الطلب الذي فُتحت له جلسة مزوّد الاختبار المعروضة الآن: من محاولته في قاعدة الاختبار. */
+export async function orderOfDemoPage(page: Page, db: Db): Promise<PlacedOrder> {
+  await expect(page).toHaveURL(DEMO_URL);
+  const sessionId = (await page.getByTestId("demo-session").getAttribute("data-session")) ?? "";
+  const attempt = await db.paymentAttempt.findFirstOrThrow({
+    where: { providerSessionId: sessionId },
+    include: { order: true },
+  });
+  const prefix = new URL(page.url()).pathname.startsWith("/en/") ? "/en" : "";
+  return {
+    reference: attempt.order.reference,
+    orderPath: `${prefix}/checkout/orders/${attempt.order.publicToken}`,
+    orderId: attempt.order.id,
+  };
+}
+
+/**
+ * صفحة الدفع الواحدة (القرار 176): يملأ بيانات اشتراك الثلاثة أشهر في بيانات المعاينة (699 ر.س) ويرسل
+ * النموذج، فيُنشأ الطلب ويبدأ دفعه في الإجراء نفسه، ويقف على صفحة مزوّد الاختبار.
+ */
+export async function placeOrder(page: Page, db: Db, prefix: Prefix = ""): Promise<PlacedOrder> {
+  await page.goto(`${prefix}/checkout/three-months`);
+  await fillBuyer(page, prefix, randomMobile());
+  // Enter إرسال ضمني حقيقي للنموذج، ويعمل وJavaScript معطَّل (فحص الثبات قبل النقر لا يعمل بلاه)
+  await page.getByLabel(BUYER_LABELS[prefix].mobile, { exact: true }).press("Enter");
+  return orderOfDemoPage(page, db);
+}
+
+/**
+ * يقف على صفحة الدفع التجريبية ويرجع معرّف جلستها. بعد `placeOrder` هو عليها أصلًا؛ ومن صفحة الطلب
+ * (إعادة المحاولة والاستعادة) يضغط «ادفع الآن».
+ */
 export async function openDemoPay(page: Page): Promise<string> {
-  await page.getByTestId("pay-now").click();
+  if (!DEMO_URL.test(page.url())) {
+    await page.getByTestId("pay-now").click();
+  }
   await expect(page).toHaveURL(DEMO_URL);
   return (await page.getByTestId("demo-session").getAttribute("data-session")) ?? "";
 }
@@ -132,4 +157,24 @@ export async function submitWithoutFollowing(page: Page, buttonName: string): Pr
     headers: { origin: new URL(page.url()).origin },
   });
   return response.status();
+}
+
+/** يكرر طلب الإرسال نفسه مرتين على الشبكة (ضغطتان حقيقيتان) ويجمع وجهة التحويل لكل منهما. */
+export async function sendTwice(page: Page, path: string, destinations: string[]) {
+  await page.route(
+    (url) => url.pathname === path,
+    async (route: Route) => {
+      if (route.request().method() !== "POST") {
+        await route.continue();
+        return;
+      }
+      const first = await route.fetch({ maxRedirects: 0 });
+      const second = await route.fetch({ maxRedirects: 0 });
+      for (const response of [first, second]) {
+        const headers = response.headers();
+        destinations.push(headers["x-action-redirect"] ?? headers.location ?? "");
+      }
+      await route.fulfill({ response: second });
+    },
+  );
 }

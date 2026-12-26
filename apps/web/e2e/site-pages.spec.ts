@@ -51,7 +51,7 @@ test.describe("صفحة الموقع والاتجاهات", () => {
 test.describe("صفحات البرامج", () => {
   for (const [path, name] of [
     ["/programs/personal-training", "التدريب الشخصي"],
-    ["/programs/rehab", "تأهيل الإصابات الرياضية"],
+    ["/programs/rehab", "التأهيل الرياضي"],
     ["/programs/adult-swimming", "تعليم السباحة للكبار"],
   ] as const) {
     test(`${path}: وصف وسعر عند التواصل وواتساب، بلا رقم سعر`, async ({ page }) => {
@@ -81,7 +81,7 @@ test.describe("صفحات البرامج", () => {
   test("روابط التذييل إلى صفحات البرامج والموقع", async ({ page }) => {
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
-    await expect(footer.getByRole("link", { name: "تأهيل الإصابات الرياضية" })).toHaveAttribute(
+    await expect(footer.getByRole("link", { name: "التأهيل الرياضي" })).toHaveAttribute(
       "href",
       "/programs/rehab",
     );

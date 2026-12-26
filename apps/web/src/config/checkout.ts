@@ -37,3 +37,17 @@ export const MAX_COUPON_CHECKS_PER_IP = 60;
 
 /** أقصى مفاتيح يحفظها كل محدِّد في الذاكرة، فلا تكبر مع مفاتيح مختلقة. */
 export const MAX_THROTTLE_KEYS = 10_000;
+
+/**
+ * كوكي httpOnly يحمل مفتاح آخر طلب أنشأه هذا المتصفح وبصمة ما طُلب، بلا سعر ولا بيانات شخصية: به يعود
+ * الرجوع أو تحديث صفحة الشراء إلى الطلب المعلّق نفسه بدل طلب ثانٍ (القرار 176).
+ */
+export const CHECKOUT_INTENT_COOKIE = "masar_checkout_intent";
+
+const SECONDS_PER_MINUTE = 60;
+/** عمر كوكي النية بالدقائق. الحكم في إعادة الاستعمال لحالة الطلب ومهلته في القاعدة، لا لهذا الرقم. */
+const CHECKOUT_INTENT_MAX_AGE_MINUTES = 120;
+export const CHECKOUT_INTENT_MAX_AGE_SECONDS = CHECKOUT_INTENT_MAX_AGE_MINUTES * SECONDS_PER_MINUTE;
+
+/** معامل رابط صفحة الشراء بعد «اختر»: يحمل رقم الضغطة ليُسجَّل حدث الإضافة مرة واحدة لها. */
+export const ADDED_PARAM = "added";

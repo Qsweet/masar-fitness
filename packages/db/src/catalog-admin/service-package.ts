@@ -129,7 +129,12 @@ interface Locked {
   readonly version: LockedVersion | undefined;
 }
 
-const SERVICE_TERMS = { durationMonths: null, bonusMonths: 0, benefits: [] } as const;
+const SERVICE_TERMS = {
+  durationMonths: null,
+  durationDays: null,
+  bonusMonths: 0,
+  benefits: [],
+} as const;
 
 async function openVersion(tx: Tx, locked: Locked, input: UpdateServicePackageInput) {
   const { product, version } = locked;
@@ -173,7 +178,7 @@ async function updateInTransaction(
   tx: Tx,
   input: UpdateServicePackageInput,
 ): Promise<Result<{ newVersion: boolean }, DomainError>> {
-  const locked = await lockEditableProduct(tx, input, ["service"]);
+  const locked = await lockEditableProduct(tx, input, (kind) => kind === "service");
   if (!locked.ok) {
     return locked;
   }

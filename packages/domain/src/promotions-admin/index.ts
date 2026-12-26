@@ -7,6 +7,7 @@ export {
   PROMOTION_LIMITS,
   PROMOTION_SCOPE_KINDS,
   PROMOTION_TYPES,
+  finalPriceDiscount,
   validatePromotionDraft,
 } from "./promotion-draft";
 export type {

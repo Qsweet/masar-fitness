@@ -146,6 +146,15 @@ export function DiscountCard({ form, labels }: SectionProps) {
             inputMode="decimal"
           />
         </div>
+        <div data-when="final_price">
+          <TextField
+            {...bind(form, "finalPrice")}
+            {...LATIN}
+            label={labels.finalPrice}
+            hint={labels.finalPriceHint}
+            inputMode="decimal"
+          />
+        </div>
       </FieldRow>
     </SettingsSection>
   );

@@ -12,7 +12,16 @@ export type PromotionAudience = "anyone" | "new_customer" | "existing_customer";
 
 export type PromotionDiscount =
   | { readonly kind: "percentage"; readonly rate: BasisPoints }
-  | { readonly kind: "fixed_amount"; readonly amount: Money };
+  | {
+      readonly kind: "fixed_amount";
+      readonly amount: Money;
+      /**
+       * سعر العرض النهائي كما كتبه المالك لمنتج واحد (القرار 174). وجوده يجعل الخصم = سعر الكتالوج الحالي
+       * ناقص هذا السعر عند كل تسعير، فيبقى السعر النهائي كما كُتب ولو تغيّر سعر الكتالوج، ولا ينطبق العرض
+       * إن نزل سعر الكتالوج إليه أو دونه. `amount` معه هو الخصم المشتق لحظة الحفظ.
+       */
+      readonly finalPrice?: Money;
+    };
 
 export type PromotionScope =
   | { readonly kind: "all_products" }

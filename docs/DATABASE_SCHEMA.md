@@ -489,7 +489,23 @@ Refund:     requested → approved → processing → completed
 - **الفهارس:** `lead_requests_club_created_idx`، `lead_requests_club_trial_code_idx`، `lead_requests_club_mobile_idx`، `lead_requests_created_idx` (لمهمة الحذف بعد سنة).
 - **ترتيب الترحيلات:** هذا الترحيل أقدم ختمًا من `20261231100000_order_purchase_agreement` المطبَّق على الإنتاج قبله؛ `migrate deploy` يطبّق المعلّق الأقدم ختمًا (فُحص، انظر `docs/PROGRESS.md`).
 
-## 27. الخدمات: الحق والمواعيد (القرار 173، ترحيلات `20270105090000` إلى `20270105100000`)
+## 27. مدة الاشتراك بالأيام: تذكرة اليوم والأسبوع (ستة ترحيلات من `20270103110000_product_versions_duration_days` إلى `20270103110500_memberships_paid_days_validate`، القرار 174)
+
+- **`product_versions.duration_days`** (nullable) بجانب `duration_months`: للاشتراك واحدة منهما فقط. القيود: `product_versions_duration_days_positive` (> 0)، `product_versions_duration_single_unit` (لا المدتان معًا)، `product_versions_duration_days_no_bonus` (لا أشهر مجانية مع أيام). فهرس فريد `(id, duration_days)` هدفًا للمفتاح الأجنبي، و`duration_days` من شروط النسخة الثابتة (T5a).
+- **`order_items.duration_days`** لقطة أيام النسخة: `order_items_duration_unit_for_membership` (سطر الاشتراك له مدة واحدة بالضبط، وغيره بلا مدة) بدل `order_items_duration_for_membership`، و`order_items_duration_days_valid`، ومفتاح `order_items(product_version_id, duration_days)` → `product_versions(id, duration_days)` (MATCH SIMPLE). `order_items_kind_sellable` لم يُمس.
+- **`memberships.paid_days`** (`NOT NULL DEFAULT 0`): `memberships_term_unit` (أشهر مدفوعة > 0 بلا أيام، أو أيام > 0 بلا أشهر ولا مجانية) بدل `memberships_paid_months_positive`، و`memberships_period_length` صار `ends_on = starts_on + الأشهر + paid_days + carried_days`. `memberships_guard()` يطابق الأشهر والأيام بلقطة السطر، و`paid_days` لا تتغير بعد الإنشاء.
+- **السلوك:** التذكرة اشتراك `paid_months = 0`. لا تُغلق اشتراكًا ولا تحمل أيامًا: إن كان للعميل اشتراك ساري أو مجمَّد تُكتب `scheduled` وتبدأ بأيامها كاملة بعد انتهائه. باقة الأشهر بعد تذكرة سارية تتبع القرار 143 كما هي.
+- **الأقفال:** ست معاملات متتابعة بـ`lock_timeout = 5s`، كل واحدة تقفل جدولًا حيًّا واحدًا بـ`ACCESS EXCLUSIVE` قصير (`product_versions` ثم `order_items` ثم `memberships`)، فلا تعطل متبادل مع طلب أو تسوية. المفتاح الأجنبي وحده في ترحيله (`SHARE ROW EXCLUSIVE` على `order_items` ثم `product_versions`، ولا يكتب طلب ولا تسوية في الثاني). القيود على `order_items` و`memberships` تُضاف `NOT VALID` ثم تُفحص في ترحيلين بقفل لا يمنع القراءة ولا الكتابة. الصورة القديمة تعمل بعد كل خطوة. انتهاء المهلة يوقف النشر والموقع القديم يخدم، والإعادة بعد `prisma migrate resolve --rolled-back` (`DEPLOYMENT.md`).
+- **التوافق والرجوع:** الصورة القديمة لا تكتب الأعمدة الجديدة فتبقى `NULL`/`0` وتحقق القيود الجديدة، ولا تبيع تذكرة (قاعدة البيع فيها تشترط `duration_months`). الرجوع آمن ما لم تُبع تذكرة؛ بعد بيع تذكرة يقرأ الكود القديم اشتراكها بصفر أشهر، فلا رجوع قبل إخفاء التذاكر ومعالجة المجدول منها.
+
+## 28. سعر العرض النهائي لمنتج واحد (ترحيل `20270103120000_promotion_final_price`، القرار 174)
+
+- **`promotions.final_price_minor`** (nullable): السعر الذي يدفعه العميل كما كتبه المالك، بالهللة. القيد `promotions_final_price_shape`: فارغ، أو موجب مع `discount_kind = 'fixed_amount'` و`scope = 'listed_products'`. منتج واحد في النطاق يفرضه المجال والكاتب لا القاعدة.
+- **`amount_minor` معه** هو الخصم المشتق من سعر النسخة السارية لحظة الحفظ (`promotions_discount_shape` كما هو). التسعير يتجاهله حين يوجد سعر نهائي ويحسب `سعر الكتالوج الحالي − final_price_minor`؛ فرق صفري أو سالب يعني أن العرض لا ينطبق.
+- **الأقفال:** `ACCESS EXCLUSIVE` قصير على `promotions` (جدول صغير، بلا إعادة كتابة)، بـ`lock_timeout = 5s`.
+- **التوافق والرجوع:** الصورة القديمة لا تقرأ العمود وتطبّق `amount_minor` خصمًا ثابتًا: السعر نفسه ما لم يتغير سعر الكتالوج بعد حفظ العرض. الرجوع آمن، ومع عرض بسعر نهائي قائم يعود سلوكه إلى مبلغ ثابت.
+
+## 29. الخدمات: الحق والمواعيد (القرار 173، ترحيلات `20270105090000` إلى `20270105100000`)
 
 أساس خادمي مغلق: بلا واجهة، بلا منتج مزروع، بلا سعر. لا يُنشأ صف في هذه الجداول ما دام `SERVICES_ENABLED` غير `true`.
 
@@ -511,7 +527,7 @@ Refund:     requested → approved → processing → completed
 - `service_coach_hours` (يوم الأسبوع ودقيقتا البداية والنهاية بتوقيت النادي) و`service_coach_exceptions` (يوم بعينه: غياب أو حضور إضافي).
 - `service_slots`: مدرب وفئته (مفتاح مركّب)، `starts_at`/`ends_at`، `capacity`، `booked_count`، `status` (`open`/`cancelled`). `service_slots_booked_within_capacity` و`service_slots_cancelled_empty`. الـtrigger يقفل صف المدرب ويرفض تداخل مواعيده، ويرفض تعديل الوقت والحذف.
 - `service_bookings`: `status` (`booked`/`attended`/`no_show`/`cancelled`) و`cancel_reason`. فريد جزئي `service_bookings_slot_customer_live_key`. trigger `protect_service_booking` يقفل الحق والموعد، ويرفض الحق غير المفعّل والطلب غير المسوّى والموعد غير المفتوح وما بعد الصلاحية وتداخل مواعيد العميل وحدّي اليوم والأسبوع لباقة المدة، ثم يحدّث العدّادين؛ والإلغاء يعيدهما.
-- `service_settings` (PK `club_id`): بلا صف افتراضيًا. أعمدته في تعديلات القرار 174 أدناه (`cancel_window_minutes` حُذف).
+- `service_settings` (PK `club_id`): بلا صف افتراضيًا. أعمدته في تعديلات القرار 178 أدناه (`cancel_window_minutes` حُذف).
 
 **لا نخزّن:** أي بيان صحي، ولا حقل نص حر عن عميل أو حجز. النص الحر الوحيد ملف المدرب المعروض للعميل (القرار 179 أدناه).
 
@@ -519,7 +535,7 @@ Refund:     requested → approved → processing → completed
 
 **التدقيق:** بلا نوع كيان جديد: أحداث الحق على `order`، وأحداث المدرب والموعد والإعداد على `club`.
 
-### تعديلات القرار 174 (ترحيل `20270105090300_services_policies`)
+### تعديلات القرار 178 (ترحيل `20270105090300_services_policies`)
 
 كل ما يمسّه من جداول ترحيل `20270105090100`، وهي فارغة والعلم مغلق: لا مسح ولا قفل على جدول فيه بيانات. مفتاح `clubs` يأخذ `SHARE ROW EXCLUSIVE` لحظةً، ومفتاح `staff_users` في ترحيله وحده `20270105090310_services_licence_staff_fkey`.
 

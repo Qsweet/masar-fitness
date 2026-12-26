@@ -12,6 +12,8 @@ export interface LandingTierOffer {
   readonly summary: string;
   readonly priceLabel: string;
   readonly perDayLabel: string | null;
+  /** سعر الكتالوج مشطوبًا حين يسري عرض حقيقي (القرار 167)، وإلا null. */
+  readonly wasPriceLabel: string | null;
   readonly accessDays: number;
   readonly offerHref: string;
 }
@@ -70,6 +72,7 @@ function buildDbTiers({ catalogTiers, preview, gender, goal, cmsPricing }: Prici
       name: offer.name,
       sub: offer.summary || `وصول كامل لمدة ${String(offer.accessDays)} يوماً`,
       price: offer.priceLabel,
+      was: offer.wasPriceLabel,
       period,
       featured,
       cta,
@@ -104,6 +107,7 @@ export function PricingTiersSection(props: PricingProps) {
               <p>{tier.sub}</p>
             </div>
             <div className={styles.tierPrice}>
+              {tier.was !== null && <s className={styles.tierWas}>{tier.was}</s>}
               <strong>{tier.price}</strong>
               <span>{tier.period}</span>
             </div>

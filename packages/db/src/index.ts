@@ -2,6 +2,7 @@ export {
   findProductSlug,
   listClubMembershipPlans,
   listMembershipPlanDates,
+  listMembershipPasses,
   listMembershipPlans,
 } from "./catalog";
 export type { PlanModified } from "./catalog";

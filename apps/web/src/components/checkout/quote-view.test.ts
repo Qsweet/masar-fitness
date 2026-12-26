@@ -6,6 +6,7 @@ import {
   parseCouponCode,
   type CartLine,
   type CouponCode,
+  type MembershipStartRule,
   type Quote,
 } from "@masar/domain";
 import { describe, expect, it } from "vitest";
@@ -21,6 +22,7 @@ const PLAN: CartLine = {
   benefits: [],
   listPrice: money(280_000),
   paidMonths: 12,
+  paidDays: null,
   bonusMonths: 2,
   sortOrder: 0,
 };
@@ -34,6 +36,7 @@ const ADDON: CartLine = {
   name: { ar: "إضافة تجريبية", en: "Demo add-on" },
   listPrice: money(5_000),
   paidMonths: null,
+  paidDays: null,
   bonusMonths: 0,
 };
 
@@ -45,9 +48,12 @@ function code(input: string): CouponCode {
   return parsed.value;
 }
 
-function quote(): Quote {
+function quote(
+  primary: CartLine = PLAN,
+  membershipStartRule: MembershipStartRule = "on_payment",
+): Quote {
   const result = buildQuote({
-    primary: PLAN,
+    primary,
     addons: [ADDON],
     attachableAddonProductIds: ["addon"],
     policy: {
@@ -55,7 +61,7 @@ function quote(): Quote {
       currency: "SAR",
       timeZone: "Asia/Riyadh",
       orderPaymentWindowMinutes: 30,
-      membershipStartRule: "on_payment",
+      membershipStartRule,
     },
     automatic: [],
     coupon: { kind: "none" },
@@ -68,6 +74,15 @@ function quote(): Quote {
 }
 
 describe("ملخص عرض السعر", () => {
+  it("تذكرة اليوم: آخر يوم لها في الملخص بقاعدة يوم الدفع وحدها، ولا شيء لباقة الأشهر", () => {
+    const pass: CartLine = { ...PLAN, paidMonths: null, paidDays: 1, bonusMonths: 0 };
+    expect(toQuoteView(quote(pass), "ar").passValidity).toBe(
+      "صالحة ليوم الشراء نفسه حتى منتصف الليل",
+    );
+    expect(toQuoteView(quote(pass, "on_first_visit"), "ar").passValidity).toBeUndefined();
+    expect(toQuoteView(quote(), "ar").passValidity).toBeUndefined();
+  });
+
   it("السطور بالمدة وسعر القائمة، والإجمالي وضريبته، ونص قاعدة البدء", () => {
     const view = toQuoteView(quote(), "ar");
     expect(view.lines).toEqual([

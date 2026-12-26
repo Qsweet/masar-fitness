@@ -8,12 +8,9 @@ export const landingEn: LandingDictionary = {
     slogan: "starts here.",
     lead: "A complete training experience that makes a real difference to your fitness, your health and the way you live.",
     action: "Explore memberships",
-    watch: "Watch the video",
+    fromPrice: "Memberships from {price}",
     pause: "Pause the video",
     play: "Play the video",
-    videoTitle: "A look inside a group class at the club",
-    videoNote: "Silent footage from inside the club.",
-    close: "Close",
     scroll: "Discover more",
     offerWith: "With the {term} membership",
   },
@@ -31,29 +28,10 @@ export const landingEn: LandingDictionary = {
   highlights: {
     title: "What sets the club apart",
     items: [
-      { title: "World-class equipment", line: "Life Fitness and Hammer Strength" },
-      { title: "Certified coaches", line: "On the floor with you from day one" },
-      { title: "Complete facilities", line: "Pool, jacuzzi, sauna and steam room" },
-      { title: "Group classes", line: "HIIT, HYROX and Boot Camp" },
-      { title: "A prime spot in Buraidah", line: "Ar Rihab, Western Ring Road" },
-    ],
-  },
-  goals: {
-    eyebrow: "Start from your goal",
-    title: "What is your fitness goal?",
-    lead: "Pick your goal and we'll shape the right path for you.",
-    more: "See the path",
-    items: [
-      { title: "Lose weight", line: "High-intensity group classes, and the pool after training." },
-      {
-        title: "Build muscle",
-        line: "A strength floor with varied machines and free weights.",
-      },
-      { title: "Sports rehab", line: "A gradual return after injury, supervised by a specialist." },
-      {
-        title: "Get fitter",
-        line: "Functional training for strength, endurance, speed and mobility.",
-      },
+      { title: "Indoor pool" },
+      { title: "Sauna and jacuzzi" },
+      { title: "Group classes" },
+      { title: "Life Fitness machines" },
     ],
   },
   stats: {

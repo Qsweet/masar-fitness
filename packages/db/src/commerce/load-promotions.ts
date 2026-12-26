@@ -83,7 +83,10 @@ function toDiscount(row: PromotionRow): PromotionDiscount {
   if (row.amountMinor === null || row.currency === null) {
     throw invalidRow("promotion.amount_missing");
   }
-  return { kind: "fixed_amount", amount: money(row.amountMinor, row.currency) };
+  const amount = money(row.amountMinor, row.currency);
+  return row.finalPriceMinor === null
+    ? { kind: "fixed_amount", amount }
+    : { kind: "fixed_amount", amount, finalPrice: money(row.finalPriceMinor, row.currency) };
 }
 
 function toCode(code: string | null): CouponCode | null {

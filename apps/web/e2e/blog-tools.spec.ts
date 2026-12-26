@@ -92,12 +92,9 @@ test.describe("حاسبة تكلفة الزيارة", () => {
 
   // فحص الوصول الآلي للحاسبة باللغتين في a11y.spec.ts مع بقية الصفحات
 
-  test("روابط الحاسبة في التذييل وصفحة الاشتراكات", async ({ page }) => {
+  test("رابط الحاسبة في التذييل لا في مسار الشراء (القرار 175)", async ({ page }) => {
     await page.goto("/memberships");
-    await expect(page.getByRole("main").getByRole("link", { name: /احسبها/ })).toHaveAttribute(
-      "href",
-      TOOL,
-    );
+    await expect(page.getByRole("main").locator(`a[href="${TOOL}"]`)).toHaveCount(0);
     await expect(
       page.getByRole("contentinfo").getByRole("link", { name: "حاسبة تكلفة الزيارة" }),
     ).toHaveAttribute("href", TOOL);

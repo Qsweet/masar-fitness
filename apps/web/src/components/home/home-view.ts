@@ -1,9 +1,9 @@
 import type { PlanView } from "@/components/plans/plan-view";
-import type { SettingValues } from "@masar/domain";
+import type { MembershipPlan, SettingValues } from "@masar/domain";
 import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
-import { formatNumber } from "@/i18n/format";
+import { formatNumber, moneyParts, type MoneyParts } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 
 /** شارة العرض فوق صورة الواجهة: مكافأة الاشتراك الأوفر شهريًا كما في الكتالوج (محسوبة، لا مكتوبة). */
@@ -21,6 +21,22 @@ export function offerView(
     return undefined;
   }
   return { title: best.bonusText, line: fill(dictionary.hero.offerWith, { term: best.term }) };
+}
+
+/** أقل سعر معروض الآن (المحصَّل مع العرض التلقائي إن سرى)، لسطر «تبدأ العضويات من» في الواجهة. */
+export function lowestPrice(
+  plans: readonly Pick<MembershipPlan, "price">[],
+  locale: Locale,
+): MoneyParts | undefined {
+  const [first, ...rest] = plans.map((plan) => plan.price);
+  if (first === undefined) {
+    return undefined;
+  }
+  const lowest = rest.reduce(
+    (low, next) => (next.amountMinor < low.amountMinor ? next : low),
+    first,
+  );
+  return moneyParts(lowest, locale);
 }
 
 /** تقييم Google بأرقامه ومصدره وتاريخ قراءته، من إعداد `club.rating`. */

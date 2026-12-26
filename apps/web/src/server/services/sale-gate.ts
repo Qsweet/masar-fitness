@@ -6,7 +6,7 @@ import { getPublishedContent } from "../content/site-content";
 import { getDb } from "../db";
 
 /**
- * ما يحكم بيع الخدمة وحجزها من المحتوى **المنشور** (القرار 174): ساعات المرفق (`club.hours`)، وهل الشروط
+ * ما يحكم بيع الخدمة وحجزها من المحتوى **المنشور** (القرار 178): ساعات المرفق (`club.hours`)، وهل الشروط
  * وسياسة الاسترجاع منشورتان. معاينة موظف لمسودة لا تغيّر ما يُفرض.
  */
 export async function publishedFacilityHours(): Promise<HoursSetting> {

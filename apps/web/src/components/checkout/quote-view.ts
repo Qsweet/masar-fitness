@@ -4,6 +4,7 @@ import { defaultDictionary } from "@/i18n/dictionaries";
 import { moneyParts, type MoneyParts } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import {
+  lineValidityText,
   startRuleText,
   toDiscountView,
   toLineView,
@@ -22,6 +23,8 @@ export interface QuoteView {
   readonly discounts: readonly DiscountView[];
   readonly totals: TotalsView;
   readonly startRule: string | undefined;
+  /** آخر يوم صالح للتذكرة إن كانت في السلة وكان معلومًا. */
+  readonly passValidity: string | undefined;
   /** ملاحظات تُذكر قبل الإرسال: الكوبون الذي غلبه عرض أوفر، والأهلية التي تُتحقق عند التأكيد. */
   readonly notes: readonly string[];
 }
@@ -52,12 +55,17 @@ function quoteNotes(quote: Quote, locale: Locale): string[] {
 }
 
 /** ملخص الطلب قبل الجوال: السطور بسعر القائمة، ثم الخصومات بأسمائها، ثم الإجمالي وضريبته. */
-export function toQuoteView(quote: Quote, locale: Locale): QuoteView {
+export function toQuoteView(quote: Quote, locale: Locale, now = new Date()): QuoteView {
+  const [primary] = quote.lines;
   return {
     lines: quote.lines.map((line) => toLineView(line, locale)),
     discounts: quote.discounts.map((discount) => toDiscountView(discount, locale)),
     totals: toTotalsView({ ...quote, vatRateBps: quote.vatRate }, locale),
     startRule: startRuleText(quote.membershipStartRule, locale),
+    passValidity:
+      primary === undefined
+        ? undefined
+        : lineValidityText(primary, quote.membershipStartRule, locale, now),
     notes: quoteNotes(quote, locale),
   };
 }

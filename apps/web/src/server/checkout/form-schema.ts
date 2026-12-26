@@ -2,11 +2,13 @@ import "server-only";
 import { MAX_ADDONS_PER_ORDER, MAX_AMOUNT_MINOR } from "@masar/domain";
 import { z } from "zod";
 import {
+  ADDED_PARAM,
   MAX_COUPON_INPUT_LENGTH,
   MAX_EMAIL_INPUT_LENGTH,
   MAX_MOBILE_INPUT_LENGTH,
   MAX_NAME_INPUT_LENGTH,
 } from "@/config/checkout";
+import { PAY_METHODS, type PayMethod } from "@/config/payments";
 import { LOCALES } from "@/i18n/locales";
 
 /** شكل slug المنتج كما في قيد القاعدة `products_slug_shape`. */
@@ -40,6 +42,8 @@ const checkoutFormSchema = z.object({
   /** نسختا النصين كما رُسمتا مع المربع: للمقارنة بالمنشور عند الإرسال، ولا تُحفظان */
   termsVersion: z.string().max(MAX_LEGAL_VERSION_LENGTH).optional(),
   returnsVersion: z.string().max(MAX_LEGAL_VERSION_LENGTH).optional(),
+  /** طريقة الدفع المختارة في الصفحة؛ غيابها البطاقة. تفعيلها يحكم به الخادم عند بدء الدفع. */
+  method: z.enum(PAY_METHODS).default("moyasar"),
 });
 
 export type CheckoutForm = z.infer<typeof checkoutFormSchema>;
@@ -76,6 +80,7 @@ function rawForm(formData: FormData) {
     agreement: text(formData, "agreement"),
     termsVersion: text(formData, "termsVersion"),
     returnsVersion: text(formData, "returnsVersion"),
+    method: text(formData, "method"),
   };
 }
 
@@ -107,12 +112,15 @@ export interface CheckoutTyped {
   readonly email: string;
   /** علامة مربع الموافقة: تعود مع الخطأ كبقية ما أدخله */
   readonly agreed: boolean;
+  /** طريقة الدفع المختارة: تعود مع الخطأ كذلك. قيمة غريبة تُقرأ البطاقة. */
+  readonly method: PayMethod;
 }
 
 /** بيانات المشتري كما كتبها الزائر، لإعادتها في النموذج مع الخطأ. */
 export function typedValues(formData: FormData): CheckoutTyped {
   return {
     agreed: text(formData, "agreement") === "yes",
+    method: PAY_METHODS.find((known) => known === text(formData, "method")) ?? "moyasar",
     name: (text(formData, "name") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
     mobile: (text(formData, "mobile") ?? "").slice(0, MAX_MOBILE_INPUT_LENGTH),
     email: (text(formData, "email") ?? "").slice(0, MAX_EMAIL_INPUT_LENGTH),
@@ -122,7 +130,12 @@ export function typedValues(formData: FormData): CheckoutTyped {
 export interface CheckoutOptions {
   readonly addonSlugs: readonly string[];
   readonly couponInput: string;
+  /** رقم ضغطة «اختر» التي أوصلت إلى الصفحة (`addToCart`)، أو undefined لمن وصل برابط. للقياس وحده. */
+  readonly addedId: string | undefined;
 }
+
+/** معرّف ضغطة الإضافة في الرابط: UUID بالضبط، فلا يصير مفتاح التخزين نصًا يكتبه الزائر. */
+const ADDED_ID = z.uuid();
 
 type SearchValue = string | string[] | undefined;
 
@@ -146,9 +159,11 @@ export function parseCheckoutOptions(
     return undefined;
   }
   const [coupon = ""] = asList(searchParams.coupon);
+  const added = ADDED_ID.safeParse(asList(searchParams[ADDED_PARAM])[0]);
   // الأطول من الحد يبقى أطول من صيغة الكوبون فيُرفض بخطأ الصيغة، دون حمل نص ضخم
   return {
     addonSlugs: [...new Set(addons)],
     couponInput: coupon.slice(0, MAX_COUPON_INPUT_LENGTH + 1),
+    addedId: added.success ? added.data : undefined,
   };
 }

@@ -20,6 +20,8 @@ export interface MembershipRecord {
   readonly paidOn: PlainDate;
   readonly paidMonths: number;
   readonly bonusMonths: number;
+  /** أيام التذكرة المدفوعة؛ صفر لباقات الأشهر (القرار 174). */
+  readonly paidDays: number;
   readonly startsOn: PlainDate | null;
   readonly endsOn: PlainDate | null;
   /** أغلقه تجديد حل محله (حدّ غير مشمول)، ومعرّف ذلك التجديد. فارغان معًا أو مكتوبان معًا. */
@@ -159,7 +161,7 @@ function scheduledStanding(
   all: readonly MembershipRecord[],
   today: PlainDate,
 ): MembershipStanding {
-  const { startsOn, endsOn, paidMonths, bonusMonths } = record;
+  const { startsOn, endsOn, paidMonths, bonusMonths, paidDays } = record;
   if (startsOn !== null && endsOn !== null) {
     return datedStanding(record, startsOn, endsOn, today);
   }
@@ -169,7 +171,7 @@ function scheduledStanding(
   }
   // المدة الكاملة من يوم التفعيل لمن ماله ثابت. والمعكوس لا يفعّله أحد، فمدة واحدة بتاريخ محدد ثم ينتهي
   const from = record.reversalOpen ? turnStart(record, all, today) : today;
-  const period = membershipPeriod(from, paidMonths, bonusMonths);
+  const period = membershipPeriod(from, paidMonths, bonusMonths, 0, paidDays);
   const status = effectiveMembershipStatus("active", period.endsOn, today);
   return { status, ...period, activationDue: true, hold: record.reversalOpen ? "reversal" : null };
 }

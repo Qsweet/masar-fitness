@@ -15,11 +15,22 @@ export interface SellableFacts {
   readonly status: ProductStatus;
   readonly kind: ProductKind;
   /** النسخة السارية الآن، أو null إن لم توجد. */
-  readonly currentVersion: {
-    readonly durationMonths: number | null;
-    /** للخدمة: هل للنسخة باقة في `service_offers`؟ بلا باقة لا تُباع. */
-    readonly hasServiceOffer?: boolean;
-  } | null;
+  readonly currentVersion:
+    | (VersionDuration & {
+        /** للخدمة: هل للنسخة باقة في `service_offers`؟ بلا باقة لا تُباع. */
+        readonly hasServiceOffer?: boolean;
+      })
+    | null;
+}
+
+/** مدة النسخة: أشهر لباقة، أو أيام لتذكرة يوم أو أسبوع (القرار 174). واحدة منهما للاشتراك. */
+export interface VersionDuration {
+  readonly durationMonths: number | null;
+  readonly durationDays: number | null;
+}
+
+export function hasDuration(version: VersionDuration): boolean {
+  return version.durationMonths !== null || version.durationDays !== null;
 }
 
 /**
@@ -36,5 +47,5 @@ export function isSellable(facts: SellableFacts): boolean {
   if (facts.kind === "service") {
     return facts.currentVersion.hasServiceOffer === true;
   }
-  return facts.kind !== "membership" || facts.currentVersion.durationMonths !== null;
+  return facts.kind !== "membership" || hasDuration(facts.currentVersion);
 }

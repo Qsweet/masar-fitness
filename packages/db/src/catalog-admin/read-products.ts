@@ -13,11 +13,13 @@ import {
 } from "@masar/domain";
 import type { Db } from "../client";
 import { sellableVersion, versionsAt } from "../commerce/load-catalog";
+import type { Tx } from "../commerce/transaction";
 
 export interface CatalogVersionTerms {
   readonly id: string;
   readonly price: Money;
   readonly durationMonths: number | null;
+  readonly durationDays: number | null;
   readonly bonusMonths: number;
 }
 
@@ -46,7 +48,7 @@ export function tierOf(row: {
 
 /** منتجات النادي من نوع واحد، بترتيب العرض. */
 export async function listCatalogProducts(
-  db: Db,
+  db: Db | Tx,
   clubId: string,
   kind: ProductKind,
   now: Date,
@@ -76,6 +78,7 @@ export async function listCatalogProducts(
               id: version.id,
               price: money(version.priceMinor, version.currency),
               durationMonths: version.durationMonths,
+              durationDays: version.durationDays,
               bonusMonths: version.bonusMonths,
             },
       versionCount: row._count.versions,

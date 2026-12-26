@@ -44,6 +44,7 @@ import {
   lockPromotions,
   lockVersionsForShare,
 } from "./locks";
+import { loadMembershipStandings } from "./membership-read";
 import { loadCommercePolicy } from "./policy";
 import { IDEMPOTENCY_RETRY, mapCommerceDbError } from "./sql-errors";
 import { abort, inTransaction, type Tx } from "./transaction";
@@ -69,6 +70,11 @@ export interface CreateOrderInput {
   readonly membershipOnly?: boolean;
   /** مسار الخدمات وحده يمرّره (القرار 173)؛ بدونه طلب الخدمة `cart.product_unavailable`. */
   readonly allowService?: boolean;
+  /**
+   * العميل الذي أثبت جواله بجلسة حسابه. التذكرة تُرفض لصاحب اشتراك حي حين يكون هو صاحب الطلب (القرار
+   * 174)؛ وبلا جلسة لا يُفحص شيء، فالجوال المكتوب وحده لا يكشف هل لصاحبه اشتراك.
+   */
+  readonly verifiedCustomerId?: string;
   readonly maxPendingOrders: number;
   readonly now: Date;
 }
@@ -130,6 +136,8 @@ function replayOrConflict(
     replayed: true,
   });
 }
+
+const LIVE_FOR_PASS: ReadonlySet<string> = new Set(["active", "frozen", "scheduled"]);
 
 interface FactsContext {
   readonly input: CreateOrderInput;
@@ -196,6 +204,27 @@ async function gatherFacts(tx: Tx, context: FactsContext): Promise<OrderFacts> {
   };
 }
 
+/**
+ * تذكرة اليوم أو الأسبوع لا تُباع لصاحب اشتراك حي (ساري أو مجمَّد أو مجدول): تحت قفل صف العميل، ولمن أثبت
+ * جواله فقط. من تخطّى هذا (بلا جلسة، أو سبق دفعه) لا يخسر شيئًا: `decideMembershipStart` تُبقي تذكرته
+ * مجدولة ولا تُغلق اشتراكه.
+ */
+async function refusePassForMember(
+  tx: Tx,
+  input: CreateOrderInput,
+  cart: CatalogCart,
+  customerId: string,
+): Promise<void> {
+  if (cart.primary.paidDays === null || input.verifiedCustomerId !== customerId) {
+    return;
+  }
+  const standings = await loadMembershipStandings(tx, customerId, input.now);
+  const live = standings.some(({ standing }) => LIVE_FOR_PASS.has(standing.status));
+  if (live) {
+    abort(new DomainError("conflict", "pass.live_membership"));
+  }
+}
+
 /** الخطوات 3-4: الكتالوج وسياسة النادي، ثم صف العميل مقفلًا. */
 async function loadCartAndCustomer(tx: Tx, input: CreateOrderInput): Promise<FactsContext> {
   const cart = await loadCartLines(tx, input);
@@ -211,6 +240,7 @@ async function loadCartAndCustomer(tx: Tx, input: CreateOrderInput): Promise<Fac
     abort(blockerError(blockers));
   }
   const customerId = await ensureCustomerLocked(tx, cart.value.clubId, input.buyer.mobile);
+  await refusePassForMember(tx, input, cart.value, customerId);
   return { input, cart: cart.value, policy, customerId };
 }
 

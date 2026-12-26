@@ -3,7 +3,7 @@ import type { AdminDictionary } from "@/i18n/admin";
 import { formatAmount, formatDateTime } from "@/i18n/admin/format";
 import { fillNodes } from "@/i18n/fill";
 import { formatMonths, formatNumber } from "@/i18n/format";
-import { formatRate, includedVat } from "@/server/admin/sales/catalog-view";
+import { durationLabel, formatRate, includedVat } from "@/server/admin/sales/catalog-view";
 import type { AdminOfferView } from "@/server/admin/sales/listing-view";
 import { Cell, DataTable } from "../ui/data-table";
 import { Alert, Badge, Facts, uiStyles } from "../ui/kit";
@@ -65,7 +65,7 @@ export function CurrentTermsCard({ product, text, vatRateBps, offer }: CurrentPr
           ...offerFact(offer, text.offer.priceAfter),
           ...(membership
             ? ([
-                [labels.duration, months(version.durationMonths, text.noDuration)],
+                [labels.duration, durationLabel(version, text)],
                 [labels.bonus, months(version.bonusMonths, labels.noBonus)],
               ] as const)
             : []),
@@ -122,7 +122,9 @@ export function VersionHistoryCard({ product, text, timezone, now }: HistoryProp
                 <Amount value={version.price} />
               </Cell>
               <Cell label={columns.duration} nowrap>
-                {months(version.durationMonths)}
+                {version.durationMonths === null && version.durationDays === null
+                  ? "—"
+                  : durationLabel(version, text)}
               </Cell>
               <Cell label={columns.bonus} nowrap>
                 {months(version.bonusMonths)}

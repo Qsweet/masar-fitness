@@ -6,6 +6,7 @@ import {
   DomainError,
   checkPublishedTexts,
   err,
+  isProductAdminKind,
   ok,
   type ProductDraft,
   type ProductIdentity,
@@ -67,6 +68,7 @@ async function insertProduct(tx: Tx, input: CreateProductInput): Promise<string>
           priceMinor: terms.priceMinor,
           currency: club.currency,
           durationMonths: terms.durationMonths,
+          durationDays: terms.durationDays,
           bonusMonths: terms.bonusMonths,
           validFrom: now,
           benefits: {
@@ -101,6 +103,7 @@ async function createInTransaction(
       versionId,
       priceMinor: draft.terms.priceMinor,
       durationMonths: draft.terms.durationMonths,
+      durationDays: draft.terms.durationDays,
       bonusMonths: draft.terms.bonusMonths,
     },
   });
@@ -108,7 +111,7 @@ async function createInTransaction(
 }
 
 /** هل الاصطدام إعادة إرسال للنموذج نفسه (المعرّف والنادي والمعرّف النصي نفسها)؟ */
-async function isReplay(db: Db, input: CreateProductInput): Promise<boolean> {
+async function isReplay(db: Db | Tx, input: CreateProductInput): Promise<boolean> {
   const existing = await db.product.findUnique({
     where: { id: input.productId },
     select: { clubId: true, slug: true },
@@ -118,7 +121,7 @@ async function isReplay(db: Db, input: CreateProductInput): Promise<boolean> {
 
 /** ينشئ منتجًا `draft` بنسخته الأولى ومزاياها في معاملة واحدة مع سطر تدقيقه. */
 export async function createProduct(
-  db: Db,
+  db: Db | Tx,
   input: CreateProductInput,
 ): Promise<Result<CreatedProduct, DomainError>> {
   try {
@@ -170,22 +173,24 @@ export interface EditableProduct {
   readonly version: LockedVersion | undefined;
 }
 
-const PLAN_KINDS: readonly ProductKind[] = ["membership", "addon"];
-
 /**
  * المنتج ثم نسخته السارية مقفولين (الترتيب الثابت)، بعد فحص النوع ورمز القفل المتفائل. مشترك بين كل
- * كتابات الكتالوج. الأنواع افتراضًا ما تعدّله شاشة الباقات؛ الخدمة تعدّلها شاشاتها وحدها (القرار 179).
+ * كتابات الكتالوج. الأنواع افتراضًا ما تعدّله شاشة الباقات.
  */
 export async function lockEditableProduct(
   tx: Tx,
   input: { productId: string; clubId: string; lockToken: string; now: Date },
-  kinds: readonly ProductKind[] = PLAN_KINDS,
+  /**
+   * النشر والإخفاء يشملان البرنامج الرقمي (القرار 174)؛ هويته وشروطه من شاشته. والخدمة تعدّلها شاشاتها وحدها
+   * (القرار 179).
+   */
+  allowed: (kind: ProductKind) => boolean = isProductAdminKind,
 ): Promise<Result<EditableProduct, DomainError>> {
   const product = await lockProductInClub(tx, input.productId, input.clubId);
   if (product === undefined) {
     return err(new DomainError("not_found", "catalog.product_not_found"));
   }
-  if (!kinds.includes(product.kind)) {
+  if (!allowed(product.kind)) {
     return err(new DomainError("conflict", "catalog.kind_read_only"));
   }
   const version = await lockCurrentVersion(tx, product.id, input.now);

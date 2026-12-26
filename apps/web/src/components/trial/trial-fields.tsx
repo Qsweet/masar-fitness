@@ -21,7 +21,7 @@ export function TrialCopy(isAr: boolean) {
     goals: TRIAL_GOAL_LABELS[isAr ? "ar" : "en"],
     slot: isAr ? "الوقت المفضّل للزيارة" : "Preferred Visit Time",
     slots: TRIAL_SLOT_LABELS[isAr ? "ar" : "en"],
-    cta: isAr ? "احجز تذكرة التجربة المجانية الآن ←" : "Claim Free Day Pass Now →",
+    cta: isAr ? "احجز تذكرة التجربة المجانية الآن ←" : "Book my free trial →",
   };
 }
 

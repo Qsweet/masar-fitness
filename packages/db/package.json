@@ -28,7 +28,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "blog:import": "tsx prisma/import-blog.ts"
+    "blog:import": "tsx prisma/import-blog.ts",
+    "prices:import": "tsx prisma/import-prices.ts"
   },
   "dependencies": {
     "@masar/domain": "workspace:*",

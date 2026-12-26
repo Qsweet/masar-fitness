@@ -12,6 +12,8 @@ export type {
   OrderFacts,
   OrderItemDraft,
 } from "./order-draft";
+export { promotionEffect } from "./promotion-effect";
+export type { PromotionEffect, PromotionEffectInput } from "./promotion-effect";
 export { buildQuote } from "./quote";
 export type { Quote, QuoteFacts } from "./quote";
 export { MAX_PAYMENT_WINDOW_MINUTES, validateSalesSettings } from "./sales-settings";

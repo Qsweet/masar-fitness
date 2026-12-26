@@ -48,6 +48,7 @@ describe("validateProductDraft", () => {
         terms: {
           priceMinor: 69_900,
           durationMonths: 3,
+          durationDays: null,
           bonusMonths: 1,
           benefits: [
             { ar: "صالة الحديد", en: "Strength floor" },
@@ -189,5 +190,65 @@ describe("validateProductTerms", () => {
       "أ",
       "ب",
     ]);
+  });
+});
+
+describe("validateProductTerms: تذكرة يوم أو أسبوع (القرار 174)", () => {
+  const terms = (change: Partial<ProductDraftInput>) =>
+    validateProductTerms("membership", { ...INPUT, bonusMonths: "", ...change });
+
+  it("الوحدة الغائبة أو «أشهر» كما كانت", () => {
+    expect(terms({ durationMonths: "3" })).toMatchObject({
+      ok: true,
+      value: { durationMonths: 3, durationDays: null },
+    });
+    expect(terms({ durationUnit: "months", durationMonths: "3", bonusMonths: "1" })).toMatchObject({
+      ok: true,
+      value: { durationMonths: 3, durationDays: null, bonusMonths: 1 },
+    });
+  });
+
+  it.each([
+    ["days", "1", 1],
+    ["days", "10", 10],
+    ["weeks", "1", 7],
+    ["weeks", "2", 14],
+    ["days", "90", 90],
+  ])("%s × %s ⇒ %d يومًا بلا أشهر", (durationUnit, durationMonths, days) => {
+    expect(terms({ durationUnit, durationMonths })).toMatchObject({
+      ok: true,
+      value: { durationMonths: null, durationDays: days, bonusMonths: 0 },
+    });
+  });
+
+  it.each([
+    ["days", "0"],
+    ["days", "91"],
+    ["weeks", "13"],
+    ["days", "1.5"],
+    ["weeks", ""],
+  ])("مدة خارج الحد: %s × «%s»", (durationUnit, durationMonths) => {
+    expect(reasons(terms({ durationUnit, durationMonths }))).toEqual({
+      durationMonths: "catalog.duration_days_out_of_range",
+    });
+  });
+
+  it("لا أشهر مجانية مع التذكرة، والصفر مقبول", () => {
+    const pass = { durationUnit: "days", durationMonths: "1" };
+    expect(reasons(terms({ ...pass, bonusMonths: "1" }))).toEqual({
+      bonusMonths: "catalog.bonus_not_for_pass",
+    });
+    expect(terms({ ...pass, bonusMonths: "0" }).ok).toBe(true);
+  });
+
+  it("وحدة غير معروفة مرفوضة", () => {
+    expect(reasons(terms({ durationUnit: "years", durationMonths: "1" }))).toEqual({
+      durationUnit: "catalog.duration_unit_invalid",
+    });
+  });
+
+  it("الإضافة بلا مدة أيًّا كانت الوحدة", () => {
+    const addon = validateProductTerms("addon", { ...INPUT, durationUnit: "days" });
+    expect(addon).toMatchObject({ ok: true, value: { durationMonths: null, durationDays: null } });
   });
 });

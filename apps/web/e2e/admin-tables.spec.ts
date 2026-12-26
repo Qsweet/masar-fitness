@@ -1,4 +1,5 @@
 import type { Db } from "@masar/db";
+import { createAddon, insertRawOrder } from "@masar/db/test-support";
 import { expect, test, type Page } from "@playwright/test";
 import { fill } from "../src/i18n/fill";
 import {
@@ -27,6 +28,9 @@ const DESKTOP_FROM = 1280;
 const MID_WIDTHS = [TABLET, TABLET_WIDE, SIDEBAR_FROM, LAPTOP, BELOW_DESKTOP] as const;
 /** من 1280: عمود صفحة التفصيل أضيق من جدول الطلبات حتى نحو 1340، ثم يتسع له. */
 const DETAIL_WIDTHS = [DESKTOP_FROM, 1300, 1320, 1340, 1366, SHOT_DESKTOP] as const;
+const HOUR_MS = 3_600_000;
+const ADDON_PRICE = 15_000;
+const LONG_ITEM = "اشتراك الصالة الكاملة مع التدريب الشخصي والتغذية اثنا عشر شهرًا";
 
 interface TableFit {
   readonly name: string;
@@ -131,7 +135,7 @@ test("أفعال صف السلة المتروكة ظاهرة بلا تمرير �
   await expect(remind).toBeInViewport({ ratio: 1 });
 });
 
-test("جدول طلبات صفحة العميل لا يُمرَّر داخل بطاقته من 1280، ويبقى جدولًا حيث يتسع", async ({
+test("جدول طلبات صفحة العميل من 1280: لا تمرير داخل بطاقته، وكل أعمدته ظاهرة بتسمياتها", async ({
   page,
 }) => {
   test.skip(page.viewportSize()?.width !== SHOT_DESKTOP, "المقاسات يضبطها الاختبار: مشروع واحد");
@@ -139,19 +143,38 @@ test("جدول طلبات صفحة العميل لا يُمرَّر داخل ب�
   const plan = await seedPlan(db, club);
   const owner = await newStaff(db, club, { withTotp: true });
   const paid = await seedPaidOrder(db, plan);
+  const addon = await createAddon(db, club.id, plan.productId, { priceMinor: ADDON_PRICE });
+  await insertRawOrder(db, {
+    clubId: club.id,
+    phone: paid.phone,
+    lines: [{ product: plan, nameAr: LONG_ITEM }, { product: addon }],
+    createdAt: new Date(),
+    expiresAt: new Date(Date.now() + HOUR_MS),
+  });
   await signIn(page, owner);
   const url = `/admin/sales/customers/${paid.customerId}`;
+  const orders = page.getByTestId("orders-table");
+  const columns = SALES.orders.columns;
   for (const width of DETAIL_WIDTHS) {
     const fit = await measure(page, url, width);
     expect(fit.documentOverflow, `تمرير أفقي للصفحة عند ${String(width)}`).toBeLessThanOrEqual(0);
     for (const table of fit.tables) {
       expect(table.overflow, `${table.name} يُمرَّر عند ${String(width)}`).toBeLessThanOrEqual(0);
     }
+    const row = orders.locator("tbody tr").filter({ hasText: LONG_ITEM });
+    await expect(row.getByText(LONG_ITEM), `الباقة عند ${String(width)}`).toBeInViewport();
+    await expect(row.getByText(fill(SALES.orders.moreItems, { count: "1" }))).toBeInViewport();
+    for (const label of [columns.item, columns.payment]) {
+      const cell = orders.locator(`tbody td[data-label="${label}"]`).first();
+      await expect(cell, `${label} عند ${String(width)}`).toBeVisible();
+    }
   }
-  const narrow = await measure(page, url, DESKTOP_FROM);
-  const wide = await measure(page, url, SHOT_DESKTOP);
-  const orders = (fit: PageFit) => fit.tables.find((table) => table.name === "orders-table");
-  expect(orders(narrow)?.rowDisplay).toBe("grid");
-  expect(orders(wide)?.rowDisplay).toBe("table-row");
-  await page.setViewportSize({ width: DESKTOP_FROM, height: SHOT_HEIGHT });
+  const stacked = await measure(page, url, DESKTOP_FROM);
+  const table = (fit: PageFit) => fit.tables.find((item) => item.name === "orders-table");
+  expect(table(stacked)?.rowDisplay).toBe("block");
+  const label = orders.locator(`tbody td[data-label="${columns.item}"]`).first();
+  expect(await label.evaluate((cell) => getComputedStyle(cell, "::before").content)).toContain(
+    columns.item,
+  );
+  expect(table(await measure(page, url, SHOT_DESKTOP))?.rowDisplay).toBe("table-row");
 });

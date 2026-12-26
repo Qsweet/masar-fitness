@@ -24,6 +24,7 @@ vi.doMock("@/server/logger", () => ({
 vi.doMock("@/server/online/offers", () => ({
   onlineOffers: () => Promise.resolve([publicOffer]),
   onlineOffer: () => Promise.resolve(publicOffer),
+  onlineListingPrices: () => Promise.resolve(new Map()),
 }));
 
 const product = { slug: "be-strong", nameAr: "برنامج", summaryAr: "ملخص" };

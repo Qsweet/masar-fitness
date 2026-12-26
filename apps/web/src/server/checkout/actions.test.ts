@@ -43,6 +43,7 @@ vi.mock("./throttle", () => ({
 }));
 
 const legal = { live: false, terms: "terms" };
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("../content/site-content", () => ({
   // المنشور وحده: قراءة المعاينة (`getSiteContent`) غير معرَّفة هنا، فاستعمالها يُسقط الاختبار
   getPublishedContent: () => {
@@ -53,7 +54,11 @@ vi.mock("../content/site-content", () => ({
       intro: { ar: "", en: "" },
       sections: [{ heading: { ar: text, en: text }, body: { ar: text, en: text } }],
     });
-    const settings = { "legal.terms": page(legal.terms), "legal.returns": page("returns") };
+    const settings = {
+      "legal.terms": page(legal.terms),
+      "legal.returns": page("returns"),
+      "legal.contract": { ...page("contract"), published: false },
+    };
     return Promise.resolve({ settings });
   },
 }));
@@ -130,6 +135,7 @@ describe("submitCheckout", () => {
       customerEmail: "buyer@example.com",
       // الشروط غير منشورة ⇒ لا موافقة تُحفظ
       agreement: null,
+      contract: null,
       locale: "en",
       idempotencyKey: KEY,
       quotedTotalMinor: 280_000,
@@ -141,6 +147,7 @@ describe("submitCheckout", () => {
       coupon: " demo10 ",
       totalMinor: 280_000,
       locale: "en",
+      contractVersion: null,
     });
     expect(saveCart).toHaveBeenCalledWith({ slug: null });
   });
@@ -183,7 +190,7 @@ describe("submitCheckout", () => {
     });
     expect(state.values).toEqual({
       ...{ name: " ", mobile: "123", email: "x@" },
-      ...{ agreed: false, method: "moyasar" },
+      ...{ agreed: false, method: "moyasar", signature: "", consented: false },
     });
     expect(state.idempotencyKey).toBe(KEY);
     expect(placeOrder).not.toHaveBeenCalled();

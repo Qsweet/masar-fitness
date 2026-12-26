@@ -141,10 +141,10 @@ export const RETURNS_DEFAULT: SettingValues["legal.returns"] = {
 };
 
 /**
- * شروط يلا ستارت وسياسة استردادها (القرار 177): فارغتان عمدًا. لا نص مقترحًا هنا؛ يلصقه المالك من اللوحة
- * بعد اعتماد المستشار القانوني.
+ * شروط يلا ستارت وسياسة استردادها (القرار 177) وعقدا العلامتين (القرار 183): فارغة عمدًا. لا نص مقترحًا هنا؛
+ * يلصقه المالك من اللوحة بعد اعتماد المستشار القانوني.
  */
-export const YALLA_LEGAL_DEFAULT: SettingValues["legal.yallaTerms"] = {
+export const EMPTY_LEGAL_DEFAULT: SettingValues["legal.yallaTerms"] = {
   published: false,
   reviewed: false,
   updatedOn: "",

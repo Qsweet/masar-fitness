@@ -14,7 +14,7 @@ import {
   SECTIONS_DEFAULT,
   TESTIMONIALS_DEFAULT,
 } from "./home";
-import { RETURNS_DEFAULT, TERMS_DEFAULT, YALLA_LEGAL_DEFAULT } from "./legal";
+import { EMPTY_LEGAL_DEFAULT, RETURNS_DEFAULT, TERMS_DEFAULT } from "./legal";
 import {
   LOCATION_DEFAULT,
   PERSONAL_TRAINING_DEFAULT,
@@ -41,8 +41,10 @@ export const SITE_SETTING_DEFAULTS: SettingValues = {
   "site.announcement": ANNOUNCEMENT_DEFAULT,
   "legal.terms": TERMS_DEFAULT,
   "legal.returns": RETURNS_DEFAULT,
-  "legal.yallaTerms": YALLA_LEGAL_DEFAULT,
-  "legal.yallaReturns": YALLA_LEGAL_DEFAULT,
+  "legal.contract": EMPTY_LEGAL_DEFAULT,
+  "legal.yallaTerms": EMPTY_LEGAL_DEFAULT,
+  "legal.yallaReturns": EMPTY_LEGAL_DEFAULT,
+  "legal.yallaContract": EMPTY_LEGAL_DEFAULT,
   "page.location": LOCATION_DEFAULT,
   "program.personalTraining": PERSONAL_TRAINING_DEFAULT,
   "program.rehab": REHAB_DEFAULT,

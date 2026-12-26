@@ -42,6 +42,10 @@ const checkoutFormSchema = z.object({
   /** نسختا النصين كما رُسمتا مع المربع: للمقارنة بالمنشور عند الإرسال، ولا تُحفظان */
   termsVersion: z.string().max(MAX_LEGAL_VERSION_LENGTH).optional(),
   returnsVersion: z.string().max(MAX_LEGAL_VERSION_LENGTH).optional(),
+  /** توقيع العقد حين يكون منشورًا (القرار 183): يحكم فيه `signContract`. النسخة للمقارنة وحدها. */
+  signature: z.string().max(MAX_NAME_INPUT_LENGTH).optional(),
+  contractConsent: z.literal("yes").optional(),
+  contractVersion: z.string().max(MAX_LEGAL_VERSION_LENGTH).optional(),
   /** طريقة الدفع المختارة في الصفحة؛ غيابها البطاقة. تفعيلها يحكم به الخادم عند بدء الدفع. */
   method: z.enum(PAY_METHODS).default("moyasar"),
 });
@@ -49,7 +53,15 @@ const checkoutFormSchema = z.object({
 export type CheckoutForm = z.infer<typeof checkoutFormSchema>;
 
 /** حقول النموذج التي يظهر الخطأ بجانبها، و`form` لما لا حقل له. */
-export type CheckoutField = "name" | "mobile" | "email" | "coupon" | "agreement" | "form";
+export type CheckoutField =
+  | "name"
+  | "mobile"
+  | "email"
+  | "coupon"
+  | "signature"
+  | "contract"
+  | "agreement"
+  | "form";
 
 export type CheckoutFieldErrors = Partial<Record<CheckoutField, string>>;
 
@@ -59,6 +71,7 @@ const FIELD_REASONS: Readonly<Record<string, readonly [CheckoutField, string]>> 
   mobile: ["mobile", "mobile.not_saudi_mobile"],
   email: ["email", "buyer.email_invalid"],
   coupon: ["coupon", "coupon.invalid_format"],
+  signature: ["signature", "contract.signature_invalid"],
 };
 
 function text(formData: FormData, key: string): string | undefined {
@@ -80,6 +93,9 @@ function rawForm(formData: FormData) {
     agreement: text(formData, "agreement"),
     termsVersion: text(formData, "termsVersion"),
     returnsVersion: text(formData, "returnsVersion"),
+    signature: text(formData, "signature"),
+    contractConsent: text(formData, "contractConsent"),
+    contractVersion: text(formData, "contractVersion"),
     method: text(formData, "method"),
   };
 }
@@ -112,6 +128,9 @@ export interface CheckoutTyped {
   readonly email: string;
   /** علامة مربع الموافقة: تعود مع الخطأ كبقية ما أدخله */
   readonly agreed: boolean;
+  /** التوقيع وموافقة العقد: يعودان مع الخطأ في الصفحة نفسها، ولا يُحفظان في المتصفح. */
+  readonly signature: string;
+  readonly consented: boolean;
   /** طريقة الدفع المختارة: تعود مع الخطأ كذلك. قيمة غريبة تُقرأ البطاقة. */
   readonly method: PayMethod;
 }
@@ -120,6 +139,8 @@ export interface CheckoutTyped {
 export function typedValues(formData: FormData): CheckoutTyped {
   return {
     agreed: text(formData, "agreement") === "yes",
+    signature: (text(formData, "signature") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
+    consented: text(formData, "contractConsent") === "yes",
     method: PAY_METHODS.find((known) => known === text(formData, "method")) ?? "moyasar",
     name: (text(formData, "name") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
     mobile: (text(formData, "mobile") ?? "").slice(0, MAX_MOBILE_INPUT_LENGTH),

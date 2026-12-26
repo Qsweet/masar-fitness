@@ -16,6 +16,7 @@ import {
   type PurchaseAgreement,
   type RequestLocale,
   type Result,
+  type SignedContract,
 } from "@masar/domain";
 import { MAX_PENDING_ORDERS_PER_CUSTOMER } from "@/config/checkout";
 import { readAuthenticatedCustomer, type AuthenticatedCustomer } from "../account/session";
@@ -34,6 +35,8 @@ export interface PlaceOrderInput {
   readonly customerEmail: string;
   /** نسختا الشروط وسياسة الاسترجاع حين كانت الموافقة مطلوبة وقُبلت، وإلا null. */
   readonly agreement: PurchaseAgreement | null;
+  /** العقد الموقّع حين كان منشورًا، وإلا null. */
+  readonly contract: SignedContract | null;
   readonly locale: RequestLocale;
   readonly idempotencyKey: string;
   readonly quotedTotalMinor: number;
@@ -60,6 +63,7 @@ function createInput(input: PlaceOrderInput, as: CreateAs = {}): CreateOrderInpu
     buyer: input.buyer,
     customerEmail: input.customerEmail,
     ...(input.agreement === null ? {} : { agreement: input.agreement }),
+    ...(input.contract === null ? {} : { contract: input.contract }),
     locale: input.locale,
     idempotencyKey: input.idempotencyKey,
     publicToken: newPublicToken(),

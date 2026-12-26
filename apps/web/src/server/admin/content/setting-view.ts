@@ -12,7 +12,13 @@ import {
   type StaffRole,
 } from "@masar/domain";
 import { ABSENT_LOCK_TOKEN } from "@masar/db";
-import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES, YALLA_LEGAL_ROUTES } from "@/config/routes";
+import {
+  CONTRACT_ROUTES,
+  LEGAL_ROUTES,
+  PROGRAM_ROUTES,
+  ROUTES,
+  YALLA_LEGAL_ROUTES,
+} from "@/config/routes";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
 import type { SettingGroupId } from "@/i18n/admin/settings-ar";
 import { textRegistry } from "../../content/registry";
@@ -51,8 +57,10 @@ export const SETTING_GROUPS: Readonly<Record<SettingGroupId, readonly SettingId[
 const PREVIEW_PATHS: Readonly<Partial<Record<SettingId, string>>> = {
   "legal.terms": LEGAL_ROUTES.terms,
   "legal.returns": LEGAL_ROUTES.returns,
+  "legal.contract": CONTRACT_ROUTES.club,
   "legal.yallaTerms": YALLA_LEGAL_ROUTES.terms,
   "legal.yallaReturns": YALLA_LEGAL_ROUTES.returns,
+  "legal.yallaContract": CONTRACT_ROUTES.yalla,
   "page.location": ROUTES.location,
   "program.personalTraining": PROGRAM_ROUTES.personalTraining,
   "program.rehab": PROGRAM_ROUTES.rehab,

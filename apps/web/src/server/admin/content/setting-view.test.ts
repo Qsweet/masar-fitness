@@ -93,7 +93,14 @@ describe("عرض الإعداد في اللوحة", () => {
     expect(new Set(grouped).size).toBe(grouped.length);
     expect(settingPreviewPath("legal.returns")).toBe("/returns");
     expect(settingPreviewPath("legal.yallaTerms")).toBe("/online/terms");
-    expect(SETTING_GROUPS.yalla).toEqual(["legal.yallaTerms", "legal.yallaReturns"]);
+    expect(SETTING_GROUPS.yalla).toEqual([
+      "legal.yallaTerms",
+      "legal.yallaReturns",
+      "legal.yallaContract",
+    ]);
+    expect(SETTING_GROUPS.pages).toContain("legal.contract");
+    expect(settingPreviewPath("legal.contract")).toBe("/contract");
+    expect(settingPreviewPath("legal.yallaContract")).toBe("/online/contract");
     expect(SETTING_GROUPS.pages).not.toContain("legal.yallaTerms");
     expect(settingPreviewPath("program.rehab")).toBe("/programs/rehab");
     expect(settingPreviewPath("home.faq")).toBe("/");

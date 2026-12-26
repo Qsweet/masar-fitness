@@ -14,6 +14,7 @@ import { Agreement } from "./agreement";
 import { reloadWhenRestored } from "./restored-page";
 import { useBuyerDraft, withBuyerDraft } from "./buyer-draft";
 import { BuyerFields } from "./buyer-fields";
+import { ContractFields, type ContractView } from "./contract-fields";
 import { Summary } from "./form-summary";
 import { MethodChoice } from "./method-choice";
 import type { PayView } from "./pay-view";
@@ -38,6 +39,8 @@ export interface DetailsFormProps {
   readonly annualNotice: string | null;
   /** قواعد الخدمة قبل الموافقة والدفع (القرار 181)، يرسمها الخادم؛ غائبة لغير الخدمة. */
   readonly rules?: ReactNode;
+  /** عقد النادي المنشور (القرار 183)، أو null فلا توقيع يُطلب. */
+  readonly contract: ContractView | null;
 }
 
 function HiddenFields({ props, state }: { props: DetailsFormProps; state: CheckoutFormState }) {
@@ -139,6 +142,9 @@ export function DetailsForm(props: DetailsFormProps) {
       <BuyerFields state={state} dictionary={dictionary} />
       {props.pay === null ? null : <MethodChoice view={props.pay} selected={state.values.method} />}
       {props.rules}
+      {props.contract === null ? null : (
+        <ContractFields contract={props.contract} state={state} labels={props.labels} />
+      )}
       {state.agreement === null ? null : (
         <Agreement
           terms={state.agreement}

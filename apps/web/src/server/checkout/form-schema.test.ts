@@ -125,7 +125,7 @@ describe("مخطط نموذج الشراء", () => {
     expect(typedValues(formData({ name: "ب".repeat(250) })).name).toHaveLength(200);
     expect(typedValues(new FormData())).toEqual({
       ...{ name: "", mobile: "", email: "" },
-      ...{ agreed: false, method: "moyasar" },
+      ...{ agreed: false, method: "moyasar", signature: "", consented: false },
     });
   });
 });

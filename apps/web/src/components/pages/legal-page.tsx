@@ -1,5 +1,6 @@
 import { PageJsonLd } from "@/components/page-json-ld";
 import type { SettingValues } from "@masar/domain";
+import { Paragraphs } from "@/components/contract/legal-text";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { LEGAL_ROUTES, type LegalPage as LegalPageId } from "@/config/routes";
@@ -7,7 +8,7 @@ import { localizedText, textLocale } from "@/content/site/club-links";
 import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
-import { directionOf, type Locale } from "@/i18n/locales";
+import type { Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import styles from "./info-pages.module.css";
 
@@ -17,26 +18,6 @@ export const LEGAL_SETTING_IDS = {
 } as const satisfies Record<LegalPageId, keyof SettingValues>;
 
 type LegalSetting = SettingValues["legal.terms"];
-
-/** فقرات نص متعدد الأسطر: كل سطر فقرة، بلغته الفعلية حين سقطت الترجمة إلى العربية. */
-function Paragraphs({
-  text,
-  locale,
-}: {
-  readonly text: LegalSetting["intro"];
-  readonly locale: Locale;
-}) {
-  const lang = textLocale(text, locale);
-  return localizedText(text, locale)
-    .split("\n")
-    .filter((line) => line !== "")
-    .map((line, index) => (
-      // فقرتان بالنص نفسه (سطرا جدول متطابقان) لا تتشاركان مفتاحًا
-      <p key={index} lang={lang} dir={directionOf(lang)}>
-        {line}
-      </p>
-    ));
-}
 
 interface LegalPageProps {
   readonly page: LegalPageId;

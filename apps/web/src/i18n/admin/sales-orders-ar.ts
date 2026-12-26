@@ -66,6 +66,12 @@ export const salesOrdersAr = {
     agreement: "الموافقة على الشروط",
     /** {at}: وقت الموافقة. {terms} و{returns}: أول محارف بصمة كل نص. */
     agreementValue: "{at} · نسخة الشروط {terms} · نسخة الاسترجاع {returns}",
+    contract: "العقد الموقّع",
+    /** {signer}: الاسم الموقَّع به. {at}: وقت التوقيع. */
+    contractValue: "{signer} · {at}",
+    contractOpen: "اعرض نسخة العقد",
+    contractLead: "نص العقد كما وقّعه العميل مع هذا الطلب. لا يتغير بعد تعديل العقد المنشور.",
+    contractBuyer: "اسم المشتري في الطلب: {name}",
     items: "السطور",
     itemColumns: {
       item: "البند",

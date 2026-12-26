@@ -23,6 +23,8 @@ import { stampOrderTracking } from "../tracking/stamp-order";
 import { enterProgram, purchaseCanEnter, readPurchase, setPurchase } from "./auth";
 import { askAgreementAgain, type OnlineCheckoutState } from "./checkout-state";
 import { onlineSalesOpen, onlinePreview } from "./config";
+import { refreshContractText } from "../contract/refresh";
+import { readYallaContract } from "./contract";
 import { currentYallaAgreement, yallaAgreementProblem } from "./legal";
 import { onlineOffer } from "./offers";
 import { resolveQuotedTotal } from "./quoted-total";
@@ -56,6 +58,10 @@ const formSchema = z.object({
   /** نسختا الصفحتين كما عُرضتا: للمقارنة بالمنشور وحدها */
   legalTerms: z.string().max(LEGAL_VERSION_MAX).optional(),
   legalReturns: z.string().max(LEGAL_VERSION_MAX).optional(),
+  /** توقيع العقد حين يكون منشورًا: يحكم فيه `readYallaContract` */
+  signature: z.string().max(MAX_NAME_INPUT_LENGTH).optional(),
+  contractConsent: z.literal("yes").optional(),
+  contractVersion: z.string().max(LEGAL_VERSION_MAX).optional(),
   adult: z.literal("yes"),
 });
 
@@ -78,6 +84,7 @@ function purchaseForm(form: FormData) {
         mobile: form.get("mobile"),
         adult: form.get("adult"),
       };
+  const optional = (name: string) => form.get(name) ?? undefined;
   const parsed = formSchema.safeParse({
     slug: form.get("slug"),
     version: form.get("version"),
@@ -85,9 +92,12 @@ function purchaseForm(form: FormData) {
     amount: form.get("amount"),
     terms: form.get("terms"),
     coupon: typeof form.get("coupon") === "string" ? form.get("coupon") : undefined,
-    agreement: form.get("agreement") ?? undefined,
-    legalTerms: form.get("legalTerms") ?? undefined,
-    legalReturns: form.get("legalReturns") ?? undefined,
+    agreement: optional("agreement"),
+    legalTerms: optional("legalTerms"),
+    legalReturns: optional("legalReturns"),
+    signature: optional("signature"),
+    contractConsent: optional("contractConsent"),
+    contractVersion: optional("contractVersion"),
     ...contact,
   });
   if (!parsed.success) redirect("/online?notice=unavailable");
@@ -104,14 +114,17 @@ async function quoteStillApplies(data: z.infer<typeof formSchema>) {
 }
 
 /**
- * الطلب بموافقته، أو سبب طلبها من جديد بلا كتابة. نموذج أنشأ طلبه من قبل (المفتاح والبيانات نفسها) يعود إلى
- * طلبه القائم وموافقته كما خُتمت، ولو تغيّر النص بعده.
+ * الطلب بموافقته وتوقيعه، أو سبب طلبهما من جديد بلا كتابة. نموذج أنشأ طلبه من قبل (المفتاح والبيانات نفسها)
+ * يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده.
  */
 async function placeAgreedOrder(
   data: z.infer<typeof formSchema>,
-  input: Omit<CreateOrderInput, "agreement">,
+  input: Omit<CreateOrderInput, "agreement" | "contract">,
 ) {
-  const versions = await currentYallaAgreement();
+  const [versions, contract] = await Promise.all([
+    currentYallaAgreement(),
+    readYallaContract(data),
+  ]);
   const { legalTerms, legalReturns } = data;
   const problem = yallaAgreementProblem(
     {
@@ -121,14 +134,18 @@ async function placeAgreedOrder(
     },
     versions,
   );
-  if (problem !== null) {
+  if (problem !== null || Object.keys(contract.errors).length > 0) {
     const order = await findReplayedOrder(getDb(), input);
     return order === null
-      ? { ok: false as const, versions, problem }
+      ? { ok: false as const, versions, problem, contractErrors: contract.errors }
       : { ok: true as const, order };
   }
   const agreement = versions === null ? {} : { agreement: versions };
-  const result = await createOrder(getDb(), { ...input, ...agreement });
+  const result = await createOrder(getDb(), {
+    ...input,
+    ...agreement,
+    ...(contract.signed === null ? {} : { contract: contract.signed }),
+  });
   if (!result.ok) redirect("/online?notice=conflict");
   return { ok: true as const, order: result.value };
 }
@@ -174,7 +191,10 @@ export async function buyOnline(
       accountOrderId: accountId,
     },
   });
-  if (!placed.ok) return askAgreementAgain(form, placed.versions, placed.problem);
+  if (!placed.ok) {
+    refreshContractText(placed.contractErrors.contract);
+    return askAgreementAgain(form, placed);
+  }
   // وسم طلب يلا ستارت ببيانات الإسناد والموافقة لضمان وصوله الكامل إلى CAPI (Meta/Snap/TikTok/OpenAI/GA4)
   await stampOrderTracking(
     placed.order.orderId,

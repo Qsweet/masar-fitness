@@ -14,6 +14,7 @@ import { outcomeStatus, postMessage } from "../messaging/post-message";
 import { issueActivationClaim } from "./claims";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
 import { sendSignInMail } from "./sign-in-mail";
+import { hasSignedContract } from "./signed-contracts";
 
 /** أقصى صفوف لكل دورة: 20 × مهلة 10 ثوانٍ أقل من مهلة الوحدة. */
 const DELIVERY_BATCH = 20;
@@ -34,7 +35,11 @@ function activationSender(): Sender | null {
   }
   return async ({ orderId }) => {
     const issued = await issueActivationClaim(orderId);
-    return issued === null ? null : sendSignInMail(mail, issued.email, issued.token);
+    if (issued === null) {
+      return null;
+    }
+    const contractOrderId = (await hasSignedContract([orderId])) ? orderId : null;
+    return sendSignInMail(mail, issued.email, issued.token, contractOrderId);
   };
 }
 

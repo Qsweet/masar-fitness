@@ -43,6 +43,11 @@ export function orderPath(token: string): string {
   return `/checkout/orders/${token}`;
 }
 
+/** نسخة العقد الموقّع مع الطلب (القرار 183)، برمزه وبحماية صفحته. */
+export function orderContractPath(token: string): string {
+  return `${orderPath(token)}/contract`;
+}
+
 export function orderReturnPath(token: string): string {
   return `${orderPath(token)}/return`;
 }

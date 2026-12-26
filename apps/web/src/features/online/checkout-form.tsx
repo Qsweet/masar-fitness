@@ -4,6 +4,7 @@ import { useActionState, type ReactNode } from "react";
 import type { OnlineCheckoutState } from "@/server/online/checkout-state";
 import { buyOnline } from "@/server/online/purchase-actions";
 import { BuyerConsents } from "./checkout-consents";
+import { ContractSection, type YallaContractView } from "./checkout-contract";
 import type { CheckoutLabels } from "./checkout-labels";
 import { CheckoutSubmitButton } from "./checkout-submit";
 
@@ -28,9 +29,11 @@ function CouponField({ value }: { readonly value: string }) {
 
 function BuyerFields({
   state,
+  contract,
   labels: t,
 }: {
   readonly state: OnlineCheckoutState;
+  readonly contract: YallaContractView | null;
   readonly labels: CheckoutLabels;
 }) {
   const { values } = state;
@@ -76,6 +79,9 @@ function BuyerFields({
         />
       </label>
       <CouponField value={values.coupon} />
+      {contract === null ? null : (
+        <ContractSection contract={contract} state={state} labels={t.contract} />
+      )}
       <BuyerConsents state={state} labels={t} />
     </>
   );
@@ -87,12 +93,15 @@ function BuyerFields({
  */
 export function CheckoutForm({
   initial,
+  contract,
   labels: t,
   preview,
   children,
   footer,
 }: {
   readonly initial: OnlineCheckoutState;
+  /** عقد يلا ستارت المنشور، أو null فلا توقيع يُطلب. */
+  readonly contract: YallaContractView | null;
   /** من الخادم: القاموس لا يدخل حزمة المتصفح. */
   readonly labels: CheckoutLabels;
   readonly preview: boolean;
@@ -106,7 +115,7 @@ export function CheckoutForm({
       {preview ? (
         <input type="hidden" name="agreement" value="yes" />
       ) : (
-        <BuyerFields state={state} labels={t} />
+        <BuyerFields state={state} contract={contract} labels={t} />
       )}
       <CheckoutSubmitButton label={preview ? t.demoBuy : t.buy} />
       {footer}

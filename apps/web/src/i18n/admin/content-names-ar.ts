@@ -25,6 +25,7 @@ export const contentNamespacesAr = {
   footer: "التذييل",
   notFound: "صفحة غير موجودة",
   checkout: "الشراء",
+  contract: "توقيع العقد",
   cart: "السلة",
   about: "من نحن",
   facilities: "المرافق",

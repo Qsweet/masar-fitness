@@ -18,16 +18,18 @@ const { OnlineFrame } = await import("./frame");
 const { LegalDocument } = await import("./legal-document");
 
 const VERSIONS = { termsVersion: "a".repeat(64), returnsVersion: "b".repeat(64) };
-const EMPTY = { name: "", email: "", mobile: "", coupon: "", adult: false };
+const EMPTY = { name: "", email: "", mobile: "", coupon: "", adult: false, signature: "" };
 const state = (over: Partial<OnlineCheckoutState> = {}): OnlineCheckoutState => ({
   values: EMPTY,
   versions: null,
   problem: null,
+  contractErrors: {},
   ...over,
 });
 const checkout = (initial: OnlineCheckoutState) =>
   h(CheckoutForm, {
     initial,
+    contract: null,
     labels: checkoutLabels,
     preview: false,
     footer: null,

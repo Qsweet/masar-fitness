@@ -13,8 +13,9 @@ import { visibleNotice } from "@/features/online/online-display";
 import { PlanCockpit } from "@/features/online/plan-cockpit";
 import { ProgressCockpit } from "@/features/online/progress-cockpit";
 import { Offer, Payment, SignIn, Store } from "@/features/online/store";
+import { SignedContract } from "@/features/online/signed-contract";
 import { Survey } from "@/features/online/survey";
-import { YALLA_LEGAL_ROUTES, type LegalPage } from "@/config/routes";
+import { isYallaPublicText, type YallaPublicText } from "@/config/routes";
 import { isLegalPageLive } from "@/content/site/legal-live";
 import { getSiteContent } from "@/server/content/site-content";
 import { getEnv } from "@/server/env";
@@ -22,11 +23,7 @@ import { currentEnrollment, isProgramOpen } from "@/server/online/auth";
 import { readYallaCms } from "@/server/online/cms";
 import { onlineEnabled, onlinePreview } from "@/server/online/config";
 import { readEngagementSnapshot } from "@/server/online/engagement";
-import {
-  liveYallaLegalPages,
-  YALLA_LEGAL_SETTING_IDS,
-  yallaLegalMetadata,
-} from "@/server/online/legal";
+import { liveYallaLegalPages, yallaLegalMetadata, yallaPublicText } from "@/server/online/legal";
 import { loadMemberPerkSpotlights } from "@/server/online/member-perks";
 import { resolveVisitorGender } from "@/server/online/gender";
 import {
@@ -46,25 +43,25 @@ import "./yalla-pages.css";
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { screen: parts = [] } = await params;
   const screen = parts[0] ?? "store";
-  if (isLegalScreen(screen)) {
+  if (isYallaPublicText(screen)) {
     return (await legalSetting(screen)) === null ? {} : yallaLegalMetadata(screen);
   }
   const cms = screen === "store" || screen === "program" ? await readYallaCms() : undefined;
   return buildOnlineMetadata(screen, getEnv().SITE_URL, cms);
 }
 
-function isLegalScreen(screen: string): screen is LegalPage {
-  return Object.hasOwn(YALLA_LEGAL_ROUTES, screen);
-}
-
 /** إعداد الصفحة القانونية المنشور (أو مسودته للموظف في المعاينة)، أو null: الصفحة 404. */
-async function legalSetting(page: LegalPage) {
-  const setting = (await getSiteContent("ar")).settings[YALLA_LEGAL_SETTING_IDS[page]];
+async function legalSetting(page: YallaPublicText) {
+  const setting = yallaPublicText((await getSiteContent("ar")).settings, page);
   return isLegalPageLive(setting) ? setting : null;
 }
 
-async function legalView(screen: string) {
-  if (!isLegalScreen(screen)) return undefined;
+/** نصوص اللوحة العامة، ونسخ العقد الموقّعة التي تحرس نفسها بكوكي الشراء أو جلسة الحساب. */
+async function textView(screen: string, { order }: Awaited<Params["searchParams"]>) {
+  if (screen === "signed-contract") {
+    return <SignedContract orderId={typeof order === "string" ? order : undefined} />;
+  }
+  if (!isYallaPublicText(screen)) return undefined;
   const setting = await legalSetting(screen);
   return setting === null ? notFound() : <LegalDocument page={screen} setting={setting} />;
 }
@@ -207,7 +204,7 @@ export default async function OnlinePage({ params, searchParams }: Params) {
     : undefined;
   const frameGender = storedGender ?? (await resolveVisitorGender(search));
   const content =
-    (await legalView(screen)) ??
+    (await textView(screen, search)) ??
     publicView(screen, step, preview, search) ??
     (await memberView(screen, preview, search.alternate === "1"));
   const showJsonLd = screen === "store" || screen === "program";

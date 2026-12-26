@@ -11,15 +11,16 @@ import { orderServiceView } from "@/components/services/order-service";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PageEvent } from "@/components/tracking/page-event";
-import { PAY_NOTICE_PARAM, orderPath, parsePayNotice } from "@/config/payments";
+import { PAY_NOTICE_PARAM, orderContractPath, orderPath, parsePayNotice } from "@/config/payments";
 import { parseBookingQuery, type BookingQuery } from "@/config/service-booking";
 import { defaultDictionary } from "@/i18n/dictionaries";
-import { isLocale, type Locale } from "@/i18n/locales";
+import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { annualPerksNotice } from "@/server/checkout/annual-notice";
 import { isCheckoutPreview, requireCheckout } from "@/server/checkout/flag";
 import { checkoutMetadata } from "@/server/checkout/metadata";
 import { getOrderView } from "@/server/checkout/order-view";
 import { walletBalanceForOrder } from "@/server/checkout/wallet-balance";
+import { getOrderContract } from "@/server/contract/signed";
 import { getPaymentPanelState } from "@/server/payments/panel";
 import { getMyServices, getOrderService, serviceAccess } from "@/server/services/my-services";
 import { getSiteContent } from "@/server/content/site-content";
@@ -45,6 +46,16 @@ function pendingWalletBalance(order: OrderView): Promise<number> {
   return order.effectiveStatus === "pending_payment"
     ? walletBalanceForOrder(order.id)
     : Promise.resolve(0);
+}
+
+/** رابط نسخة العقد لطلب وُقّع معه عقد، وإلا null. */
+async function contractLink(orderId: string, token: string, locale: Locale) {
+  return (await getOrderContract(orderId)) === null
+    ? null
+    : {
+        href: localizedPath(locale, orderContractPath(token)),
+        label: defaultDictionary(locale).contract.copy.open,
+      };
 }
 
 interface PaymentSection {
@@ -121,6 +132,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         payment={paymentSection({ order, panel, token, locale, walletBalanceMinor })}
         preview={isCheckoutPreview()}
         annualNotice={annualNotice}
+        contract={await contractLink(order.id, token, locale)}
         service={orderServiceView({ order, service, sessions, locale, token, query, contact })}
       />
       {purchase === null ? null : (

@@ -8,6 +8,7 @@ const SCOPE: IntentScope = {
   coupon: "DEMO10",
   totalMinor: 64_900,
   locale: "ar",
+  contractVersion: null,
 };
 
 describe("كوكي نية الشراء", () => {

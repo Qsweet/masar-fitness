@@ -1,10 +1,11 @@
-import type { DomainError, ServiceOfferTerms } from "@masar/domain";
+import type { ContractDocument, DomainError, ServiceOfferTerms } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { backLink, programPath, type BackLink } from "@/components/checkout/back-link";
 import { CheckoutShell } from "@/components/checkout/checkout-shell";
+import type { ContractView } from "@/components/checkout/contract-fields";
 import { DetailsForm } from "@/components/checkout/details-form";
 import { errorText } from "@/components/checkout/error-text";
 import { FunnelEvents } from "@/components/checkout/funnel-events";
@@ -15,12 +16,16 @@ import { addonChoices, couponMessage, toQuoteView } from "@/components/checkout/
 import { UnavailableNotice } from "@/components/checkout/unavailable-notice";
 import { packageTerms } from "@/components/services/package-view";
 import { ServiceRules } from "@/components/services/service-rules";
+import { ContractText } from "@/components/contract/legal-text";
+import { CONTRACT_ROUTES } from "@/config/routes";
 import { whatsappUrl } from "@/content/site/club-links";
 import { getSiteContent } from "@/server/content/site-content";
 import { type Dictionary, defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { currentAgreement } from "@/server/checkout/agreement";
+import { currentContract } from "@/server/contract/current";
+import { contractText } from "@/server/contract/text";
 import { quoteReplacesAnnual } from "@/server/checkout/annual-notice";
 import { isCheckoutPreview, requireCheckout } from "@/server/checkout/flag";
 import { isSlug, parseCheckoutOptions, type CheckoutOptions } from "@/server/checkout/form-schema";
@@ -115,7 +120,13 @@ function payView(locale: Locale): PayView | null {
  * الحالة الأولى للنموذج: بمفتاح الطلب المعلّق إن كان لهذا المتصفح طلب بهذه النية نفسها (رجوع من صفحة
  * الدفع أو تحديث)، وإلا بمفتاح جديد.
  */
-async function formState({ locale, slug, options, data }: BodyProps & { data: CheckoutQuote }) {
+async function formState({
+  locale,
+  slug,
+  options,
+  data,
+  contract,
+}: BodyProps & { data: CheckoutQuote; contract: ContractDocument | null }) {
   const total = data.quote.total;
   const [agreement, key] = await Promise.all([
     currentAgreement(locale),
@@ -125,6 +136,7 @@ async function formState({ locale, slug, options, data }: BodyProps & { data: Ch
       coupon: data.couponCode,
       totalMinor: total.amountMinor,
       locale,
+      contractVersion: contract?.version ?? null,
     }),
   ]);
   return initialCheckoutState(total, locale, agreement, key ?? undefined);
@@ -161,6 +173,21 @@ function serviceParts(service: ServiceOfferTerms | null, locale: Locale) {
       };
 }
 
+/** العقد المنشور للنموذج: النص والنسخة من القراءة نفسها. */
+function contractView(contract: ContractDocument | null, locale: Locale): ContractView | null {
+  if (contract === null) {
+    return null;
+  }
+  const { titles, form } = defaultDictionary(locale).contract;
+  return {
+    version: contract.version,
+    title: titles.club,
+    href: localizedPath(locale, CONTRACT_ROUTES.club),
+    body: <ContractText text={contractText(contract)} locale={locale} heading="h4" />,
+    labels: form,
+  };
+}
+
 async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
   const { locale, slug, options, data } = props;
   const { quote } = data;
@@ -169,6 +196,7 @@ async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
   const planName = quote.lines[0]?.name[locale] ?? slug;
   const pay = payView(locale);
   const service = serviceParts(data.service, locale);
+  const contract = await currentContract("club");
   const annual = pay !== null && quoteReplacesAnnual(quote);
   return (
     <div className={cx("container", styles.layout)}>
@@ -195,13 +223,14 @@ async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
             key={[data.couponCode, ...options.addonSlugs, quote.total.amountMinor].join("|")}
             locale={locale}
             labels={checkout}
-            initialState={await formState(props)}
+            initialState={await formState({ ...props, contract })}
             slug={slug}
             addonSlugs={options.addonSlugs}
             coupon={data.couponCode}
             whatsappHref={await planWhatsapp(locale, planName)}
             plansHref={service.plansHref}
             rules={service.rules}
+            contract={contractView(contract, locale)}
             pay={pay}
             annualNotice={annual ? checkout.review.annualPerks.possible : null}
           />

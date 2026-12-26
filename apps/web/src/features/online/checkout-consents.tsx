@@ -52,10 +52,12 @@ export function BuyerConsents({
 }) {
   const t = labels.legal;
   const { problem, versions, values } = state;
+  // خطأ العقد أعلى في النموذج، فالتركيز له أولًا
+  const focusHere = problem !== null && Object.keys(state.contractErrors).length === 0;
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (problem !== null) box.current?.focus();
-  }, [state, problem]);
+    if (focusHere) box.current?.focus();
+  }, [state, focusHere]);
   const text = versions === null ? t.agreementProgramOnly : t.agreement;
   return (
     <>

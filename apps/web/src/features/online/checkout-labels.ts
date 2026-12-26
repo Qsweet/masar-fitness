@@ -1,3 +1,4 @@
+import { contractAr } from "@/i18n/dictionaries/contract-ar";
 import { online } from "@/i18n/dictionaries/online-ar";
 import { onlineLegal } from "@/i18n/dictionaries/online-legal-ar";
 
@@ -9,6 +10,7 @@ export const checkoutLabels = {
   age: online.age,
   buy: online.buy,
   demoBuy: online.demoBuy,
+  contract: { title: contractAr.titles.yalla, ...contractAr.form, errors: contractAr.errors },
   legal: {
     terms: onlineLegal.terms.title,
     returns: onlineLegal.returns.title,

@@ -9,6 +9,8 @@ export const FIELD_IDS: Readonly<Record<Exclude<CheckoutField, "form">, string>>
   mobile: "buyer-mobile",
   email: "buyer-email",
   coupon: "coupon",
+  signature: "contract-signature",
+  contract: "contract-consent",
   agreement: "buyer-agreement",
 };
 
@@ -18,6 +20,8 @@ export const FIELD_ORDER: readonly CheckoutField[] = [
   "name",
   "mobile",
   "email",
+  "signature",
+  "contract",
   "agreement",
   "form",
 ];

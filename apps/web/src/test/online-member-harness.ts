@@ -38,7 +38,7 @@ export function testDb(): Db {
 export function mockRuntime(): void {
   vi.doMock("@/server/db", () => ({ getDb: testDb }));
   vi.doMock("@/server/env", () => ({ getEnv: () => ({ SITE_URL: "http://127.0.0.1:3100" }) }));
-  vi.doMock("next/cache", () => ({ revalidatePath: vi.fn() }));
+  vi.doMock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
   vi.doMock("next/headers", () => ({
     headers: () => Promise.resolve(new Headers({ host: "127.0.0.1:3100" })),
     cookies: () =>

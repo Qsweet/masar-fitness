@@ -17,6 +17,7 @@ import { ClearLocalHealthForm } from "./local-health-data";
 import type { Portal } from "./member";
 import { MemberForm } from "./member-form";
 import { longDate, sanitizeProgramName } from "./online-display";
+import { SignedContractLink } from "./signed-contract";
 import { SupportLink } from "./support-link";
 
 const MS_PER_DAY = 86_400_000;
@@ -40,6 +41,7 @@ function VipMembershipCard({
   reference,
   invoiceText,
   renewal,
+  contract,
 }: {
   readonly expiryText: string;
   readonly daysRemaining: number | null;
@@ -47,6 +49,7 @@ function VipMembershipCard({
   readonly reference: string;
   readonly invoiceText: string;
   readonly renewal: ReactNode;
+  readonly contract: ReactNode;
 }) {
   return (
     <Card title="بطاقة العضوية والفاتورة">
@@ -77,6 +80,7 @@ function VipMembershipCard({
           </Link>
         )}
         <PrintReceiptButton label="حفظ الفاتورة PDF" />
+        {contract}
         <SupportLink />
       </div>
     </Card>
@@ -96,6 +100,12 @@ function RenewalAction({ proven, gender }: { proven: boolean; gender: string }) 
       </Link>
     </div>
   );
+}
+
+/** جلسة لم تثبت البريد ترى عقد طلبها وحده (`readOwnContracts`). */
+function AccountContract({ enrollment }: Pick<Portal, "enrollment">) {
+  const { sessionByEmail, accountOrderIds, orderId } = enrollment;
+  return <SignedContractLink orderIds={sessionByEmail ? accountOrderIds : [orderId]} />;
 }
 
 export async function Account({ portal, preview }: { portal: Portal; preview: boolean }) {
@@ -130,6 +140,7 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
           isFrozen={isFrozen}
           reference={enrollment.order.reference}
           invoiceText={invoiceText}
+          contract={<AccountContract enrollment={enrollment} />}
           renewal={
             <RenewalAction
               proven={enrollment.sessionByEmail}

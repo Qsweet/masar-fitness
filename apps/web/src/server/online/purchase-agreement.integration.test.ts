@@ -120,6 +120,7 @@ describe("قبل نشر الصفحتين", () => {
       mobile: fields.mobile,
       coupon: "",
       adult: true,
+      signature: "",
     });
     expect(await orderOf(fields.idem)).toBeNull();
   });

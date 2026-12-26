@@ -14,6 +14,7 @@ import { longDate, sanitizeProgramName } from "./online-display";
 import { OrderPeriodNotice } from "./period-notice";
 import type { InactivePurchaseState, PurchaseState } from "./purchase-state";
 import { InactiveOrder } from "./store-inactive-order";
+import { SignedContractLink } from "./signed-contract";
 import { OnlineCheckoutStepper, STEP_THREE } from "./store-stepper";
 
 function ThankYouLaunchpad({
@@ -137,6 +138,7 @@ export async function Payment({
     return (
       <div className="mo-narrow">
         <InactiveOrder state={state} programName={programName} reference={reference} />
+        <SignedContractLink orderIds={[purchase.orderId]} />
       </div>
     );
   }
@@ -155,6 +157,7 @@ export async function Payment({
       ) : (
         <PayableOrder view={view} preview={preview} status={status} />
       )}
+      <SignedContractLink orderIds={[purchase.orderId]} />
     </div>
   );
 }

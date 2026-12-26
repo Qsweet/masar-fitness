@@ -28,7 +28,26 @@ export type LegalPage = keyof typeof LEGAL_ROUTES;
 /** شروط يلا ستارت وسياسة استردادها على مضيفها (`legal.yallaTerms` و`legal.yallaReturns`، القرار 177). */
 export const YALLA_LEGAL_ROUTES = { terms: "/online/terms", returns: "/online/returns" } as const;
 
-const YALLA_LEGAL_PATHS: readonly string[] = Object.values(YALLA_LEGAL_ROUTES);
+/**
+ * صفحة العقد المنشور لكل علامة (`legal.contract` و`legal.yallaContract`، القرار 183): 404 قبل النشر، ولا تُفهرس
+ * ولا تدخل الخريطة ولا التذييل. يصل إليها من صفحة الدفع.
+ */
+export const CONTRACT_ROUTES = { club: "/contract", yalla: "/online/contract" } as const;
+
+/** نسخ المشترك الموقّعة في يلا ستارت: لصاحب كوكي الشراء أو جلسة الحساب وحدهما. */
+export const YALLA_SIGNED_CONTRACT_PATH = "/online/signed-contract";
+
+const YALLA_LEGAL_PATHS: readonly string[] = [
+  ...Object.values(YALLA_LEGAL_ROUTES),
+  CONTRACT_ROUTES.yalla,
+];
+
+/** شاشات يلا ستارت التي نصها كله من اللوحة: الصفحتان القانونيتان والعقد. */
+export type YallaPublicText = LegalPage | "contract";
+
+export function isYallaPublicText(screen: string): screen is YallaPublicText {
+  return screen === "contract" || Object.hasOwn(YALLA_LEGAL_ROUTES, screen);
+}
 
 /** هل المسار (بلا بادئة لغة) صفحة قانونية ليلا ستارت؟ */
 export function isYallaLegalPath(path: string): boolean {

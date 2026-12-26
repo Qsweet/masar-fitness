@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { PurchaseAgreement } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
+import { ContractText } from "@/components/contract/legal-text";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
+import { currentContract } from "@/server/contract/current";
+import { contractText } from "@/server/contract/text";
 import { initialOnlineCheckout } from "@/server/online/checkout-state";
 import type { OnlinePresetQuery } from "@/server/online/gender";
+import type { YallaContractView } from "./checkout-contract";
 import { CheckoutForm } from "./checkout-form";
 import { checkoutLabels } from "./checkout-labels";
 import { ACTIVITY_LABELS, AGE_LABELS, FEMALE_STAGE_LABELS } from "./online-display";
@@ -31,7 +35,18 @@ export function PresetRecap({ preset }: { readonly preset: OnlinePresetQuery }) 
   );
 }
 
-export function OfferCheckoutForm({
+/** عقد يلا ستارت المنشور للنموذج، أو null: النص والنسخة من القراءة نفسها. */
+async function contractView(): Promise<YallaContractView | null> {
+  const contract = await currentContract("yalla");
+  return contract === null
+    ? null
+    : {
+        version: contract.version,
+        body: <ContractText text={contractText(contract)} locale="ar" heading="h4" />,
+      };
+}
+
+export async function OfferCheckoutForm({
   slug,
   versionId,
   termsVersion,
@@ -55,6 +70,7 @@ export function OfferCheckoutForm({
   return (
     <CheckoutForm
       initial={initialOnlineCheckout(legalVersions, email)}
+      contract={await contractView()}
       labels={checkoutLabels}
       preview={preview}
       footer={

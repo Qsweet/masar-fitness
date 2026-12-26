@@ -84,6 +84,11 @@ export function orderIncidentPath(id: string): string {
   return `${orderPath(id)}/incident`;
 }
 
+/** نسخة العقد الموقّع مع الطلب، لمن يقرأ الطلبات. */
+export function orderContractAdminPath(id: string): string {
+  return `${orderPath(id)}/contract`;
+}
+
 /** تسجيل استرداد كلي تم عند المزوّد، لطلب يلا ستارت. */
 export function orderRefundPath(id: string): string {
   return `${orderPath(id)}/refund`;

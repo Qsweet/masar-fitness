@@ -1,8 +1,14 @@
 import "server-only";
 import { legalTextVersion, type PurchaseAgreement, type SettingValues } from "@masar/domain";
 import type { Metadata } from "next";
-import { YALLA_LEGAL_ROUTES, type LegalPage } from "@/config/routes";
+import {
+  CONTRACT_ROUTES,
+  YALLA_LEGAL_ROUTES,
+  type LegalPage,
+  type YallaPublicText,
+} from "@/config/routes";
 import { isLegalPageLive } from "@/content/site/legal-live";
+import { contractAr } from "@/i18n/dictionaries/contract-ar";
 import { onlineLegal } from "@/i18n/dictionaries/online-legal-ar";
 import { sawCurrentText, type SubmittedAgreement } from "../checkout/agreement";
 import { sha256Hex } from "../content/registry";
@@ -76,15 +82,27 @@ export function yallaSitemapUrls(settings: YallaLegalSettings): SitemapUrl[] {
   return [{ loc: yallaHomeUrl(), alternates: {} }, ...legal];
 }
 
-export function yallaLegalMetadata(page: LegalPage): Metadata {
-  const text = onlineLegal[page];
-  const index = process.env.SITE_INDEXABLE === "true";
-  const url = `${yallaOrigin()}${YALLA_LEGAL_ROUTES[page]}`;
+/** نص الشاشة من إعدادها: الصفحتان القانونيتان، والعقد بإعداده المستقل (القرار 183). */
+export function yallaPublicText(
+  settings: Pick<SettingValues, keyof YallaLegalSettings | "legal.yallaContract">,
+  page: YallaPublicText,
+): SettingValues["legal.yallaTerms"] {
+  return page === "contract"
+    ? settings["legal.yallaContract"]
+    : settings[YALLA_LEGAL_SETTING_IDS[page]];
+}
+
+/** العقد يُقرأ من صفحة الدفع ولا يُفهرس. */
+export function yallaLegalMetadata(page: YallaPublicText): Metadata {
+  const contract = page === "contract";
+  const title = contract ? contractAr.titles.yalla : onlineLegal[page].title;
+  const index = process.env.SITE_INDEXABLE === "true" && !contract;
+  const path = contract ? CONTRACT_ROUTES.yalla : YALLA_LEGAL_ROUTES[page];
   return {
     metadataBase: new URL(yallaOrigin()),
-    title: { absolute: `${text.title} | يلا ستارت` },
-    description: text.metaDescription,
-    alternates: { canonical: url },
+    title: { absolute: `${title} | يلا ستارت` },
+    description: contract ? null : onlineLegal[page].metaDescription,
+    alternates: { canonical: `${yallaOrigin()}${path}` },
     robots: { index, follow: index },
   };
 }

@@ -15,7 +15,7 @@ import { ClubLink } from "./club-link";
 import { MemberHeader, MemberSidebar, OnlineMobileBar } from "./member-nav";
 
 /** صفحات عامة: تظهر بإطار الموقع وتذييله ولو كان القارئ مشتركًا. */
-const PUBLIC_SCREENS = new Set(["store", ...Object.keys(YALLA_LEGAL_ROUTES)]);
+const PUBLIC_SCREENS = new Set(["store", "contract", ...Object.keys(YALLA_LEGAL_ROUTES)]);
 const TUNNEL_SCREENS = new Set(["survey", "activate", "payment"]);
 
 function frameClassName(screen: string, showShell: boolean): string {

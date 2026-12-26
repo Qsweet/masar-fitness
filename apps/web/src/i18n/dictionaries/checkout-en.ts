@@ -1,4 +1,5 @@
 import type { Dictionary } from "./ar";
+import { contractEn } from "./contract-en";
 
 /** نصوص مسار الشراء بالإنجليزية، بشكل القاموس العربي المرجع نفسه. */
 export const checkoutEn: Dictionary["checkout"] = {
@@ -160,6 +161,7 @@ export const checkoutEn: Dictionary["checkout"] = {
     "policy.undecided":
       "Online purchase isn't available for this order right now. Message us on WhatsApp.",
     "checkout.agreement_required": "Agree to the terms and the refund policy to continue.",
+    ...contractEn.errors,
     "form.invalid": "We couldn't read the form. Refresh the page and try again.",
     "form.generic": "We couldn't complete the order. Try again or message us on WhatsApp.",
   },

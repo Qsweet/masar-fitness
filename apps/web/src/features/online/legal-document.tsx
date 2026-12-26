@@ -1,6 +1,7 @@
 import type { SettingValues } from "@masar/domain";
-import type { LegalPage } from "@/config/routes";
+import type { YallaPublicText } from "@/config/routes";
 import { formatDate } from "@/i18n/dates";
+import { contractAr } from "@/i18n/dictionaries/contract-ar";
 import { onlineLegal as t } from "@/i18n/dictionaries/online-legal-ar";
 import { fill } from "@/i18n/fill";
 import { Card } from "./frame";
@@ -18,13 +19,13 @@ export function LegalDocument({
   page,
   setting,
 }: {
-  readonly page: LegalPage;
+  readonly page: YallaPublicText;
   readonly setting: SettingValues["legal.yallaTerms"];
 }) {
   return (
     <article className="mo-legal" data-testid="yalla-legal">
       <header className="mo-heading">
-        <h1>{t[page].title}</h1>
+        <h1>{page === "contract" ? contractAr.titles.yalla : t[page].title}</h1>
         <p>{fill(t.updated, { date: formatDate(setting.updatedOn, "ar") })}</p>
       </header>
       {setting.intro.ar === "" ? null : <Paragraphs text={setting.intro.ar} />}

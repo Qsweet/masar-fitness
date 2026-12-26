@@ -10,6 +10,7 @@ const SCOPE: IntentScope = {
   coupon: "",
   totalMinor: 64_900,
   locale: "ar",
+  contractVersion: null,
 };
 
 const jar = new Map<string, string>();

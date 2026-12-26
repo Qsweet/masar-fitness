@@ -34,7 +34,15 @@ export function initialCheckoutState(
   idempotencyKey: string = randomUUID(),
 ): CheckoutFormState {
   return {
-    values: { name: "", mobile: "", email: "", agreed: false, method: "moyasar" },
+    values: {
+      name: "",
+      mobile: "",
+      email: "",
+      agreed: false,
+      signature: "",
+      consented: false,
+      method: "moyasar",
+    },
     agreement,
     errors: {},
     idempotencyKey,
@@ -44,7 +52,15 @@ export function initialCheckoutState(
   };
 }
 
-const VISIBLE_FIELDS: readonly CheckoutField[] = ["name", "mobile", "email", "coupon", "agreement"];
+const VISIBLE_FIELDS: readonly CheckoutField[] = [
+  "name",
+  "mobile",
+  "email",
+  "coupon",
+  "signature",
+  "contract",
+  "agreement",
+];
 
 /** أخطاء المجال على حقولها؛ ما لا حقل ظاهر له يذهب إلى النموذج. */
 export function domainFieldErrors(errors: readonly DomainError[]): CheckoutFieldErrors {

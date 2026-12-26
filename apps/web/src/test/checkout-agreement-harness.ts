@@ -47,6 +47,7 @@ export function mockCheckoutRuntime(): void {
       CHECKOUT_PREVIEW: false,
     }),
   }));
+  vi.doMock("next/cache", () => ({ refresh: vi.fn() }));
   vi.doMock("next/navigation", () => ({
     notFound: () => {
       throw new Error("NEXT_NOT_FOUND");
@@ -104,6 +105,11 @@ export function draftLegal(terms: LegalSetting, returns: LegalSetting): Promise<
 /** يحفظ الصفحتين وينشرهما إصدارًا. */
 export function publishLegal(terms: LegalSetting, returns: LegalSetting): Promise<void> {
   return publishLegalPages(author(), { "legal.terms": terms, "legal.returns": returns });
+}
+
+/** ينشر عقد النادي (القرار 183)، أو يخفيه بنسخة غير منشورة. */
+export function publishContract(contract: LegalSetting): Promise<void> {
+  return publishLegalPages(author(), { "legal.contract": contract });
 }
 
 /** نموذج شراء بمفتاح وجوال جديدين؛ الحالة الأولى تأتي من المستدعي بعد استيراد كود الخادم. */

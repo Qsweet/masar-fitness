@@ -34,6 +34,8 @@ describe("افتراضيات الإعدادات المنظَّمة", () => {
       showVatNumber: false,
     });
     expect(d["club.paymentMarks"]).toMatchObject({ stcPay: false, tabby: false, tamara: false });
+    expect(d["legal.contract"]).toEqual(d["legal.yallaContract"]);
+    expect(d["legal.contract"]).toMatchObject({ published: false, reviewed: false, sections: [] });
     expect(d["legal.terms"].published || d["legal.returns"].published).toBe(false);
     const sections = d["home.sections"].items.map((item) => item.id);
     expect(sections.indexOf("offers")).toBe(sections.indexOf("plans") - 1);

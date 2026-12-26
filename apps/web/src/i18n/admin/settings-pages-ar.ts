@@ -26,6 +26,16 @@ const YALLA_LEGAL_HINTS = {
   body: LEGAL_HINTS.body,
 } as const;
 
+const CONTRACT_REVIEWED = "فعّلها بعد أن يعتمد المستشار القانوني نص هذا العقد نفسه.";
+const CONTRACT_PUBLISHED =
+  "قبل النشر لا يُطلب من أحد توقيع ولا يظهر العقد. بعده لا يكتمل شراء بلا قراءة العقد وكتابة الاسم الكامل والموافقة. كل تعديل تنشره نسخة جديدة، ومن وقّع قبلها تبقى نسخته بنصها.";
+const CONTRACT_HINTS = {
+  published: CONTRACT_PUBLISHED,
+  reviewed: CONTRACT_REVIEWED,
+  intro: "اختيارية. من يشتري بالإنجليزية يرى النص العربي لكل خانة إنجليزية فارغة.",
+  body: LEGAL_HINTS.body,
+} as const;
+
 const program = (title: string) =>
   ({
     title,
@@ -58,6 +68,13 @@ export const settingPagesAr = {
     hints: LEGAL_HINTS,
     options: NONE,
   },
+  "legal.contract": {
+    title: "عقد النادي (يوقَّع قبل الدفع)",
+    lead: "يظهر في صفحة الدفع لكل ما يبيعه النادي في الموقع: الاشتراكات وتذاكر اليوم والأسبوع والخدمات. فارغ حتى تلصق فيه نص عقد نادارو المعتمد.",
+    fields: LEGAL_FIELDS,
+    hints: CONTRACT_HINTS,
+    options: NONE,
+  },
   "legal.yallaTerms": {
     title: "يلا ستارت: الشروط والأحكام",
     lead: "صفحة ‎/online/terms‎ في موقع يلا ستارت، مستقلة عن شروط النادي. فارغة حتى تلصق فيها النص المعتمد من المستشار القانوني.",
@@ -70,6 +87,13 @@ export const settingPagesAr = {
     lead: "صفحة ‎/online/returns‎ في موقع يلا ستارت، مستقلة عن سياسة النادي. فارغة حتى تلصق فيها النص المعتمد من المستشار القانوني.",
     fields: LEGAL_FIELDS,
     hints: YALLA_LEGAL_HINTS,
+    options: NONE,
+  },
+  "legal.yallaContract": {
+    title: "يلا ستارت: العقد (يوقَّع قبل الدفع)",
+    lead: "يظهر في صفحة دفع يلا ستارت وحدها، مستقل عن عقد النادي. فارغ حتى تلصق فيه النص المعتمد من المستشار القانوني.",
+    fields: LEGAL_FIELDS,
+    hints: { ...CONTRACT_HINTS, intro: YALLA_LEGAL_HINTS.intro },
     options: NONE,
   },
   "page.location": {

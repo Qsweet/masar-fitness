@@ -41,6 +41,9 @@ vi.mock("./throttle", () => ({
 }));
 
 const legal = { live: false, terms: "terms" };
+const contract = { live: false, text: "عقد" };
+const refresh = vi.fn();
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("../services/service-order", () => ({ getServiceTerms: () => Promise.resolve(null) }));
 vi.mock("../content/site-content", () => ({
   // المنشور وحده: قراءة المعاينة (`getSiteContent`) غير معرَّفة هنا، فاستعمالها يُسقط الاختبار
@@ -52,7 +55,11 @@ vi.mock("../content/site-content", () => ({
       intro: { ar: "", en: "" },
       sections: [{ heading: { ar: text, en: text }, body: { ar: text, en: text } }],
     });
-    const settings = { "legal.terms": page(legal.terms), "legal.returns": page("returns") };
+    const settings = {
+      "legal.terms": page(legal.terms),
+      "legal.returns": page("returns"),
+      "legal.contract": { ...page(contract.text), published: contract.live },
+    };
     return Promise.resolve({ settings });
   },
 }));
@@ -60,6 +67,7 @@ vi.mock("../content/site-content", () => ({
 const { submitCheckout } = await import("./actions");
 const { initialCheckoutState } = await import("./form-state");
 const { currentAgreement } = await import("./agreement");
+const { currentContract } = await import("../contract/current");
 
 const KEY = "0b6c1a52-8f0e-4c55-9a43-2f8f8d7c1e11";
 const TOKEN = "a".repeat(43);
@@ -104,6 +112,9 @@ afterEach(() => {
   limits.mobile = true;
   legal.live = false;
   legal.terms = "terms";
+  contract.live = false;
+  contract.text = "عقد";
+  refresh.mockClear();
   placeOrder.mockReset();
   findPlacedOrder.mockClear();
   saveCart.mockClear();
@@ -223,5 +234,86 @@ describe("submitCheckout: موافقة الشراء", () => {
       REDIRECT,
     );
     expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ agreement: null }));
+  });
+});
+
+/** حقول العقد كما يرسمها النموذج الآن، موقّعة وموافقًا عليها. */
+async function signed(): Promise<Record<string, string>> {
+  const document = await currentContract("club");
+  return {
+    signature: " محمد  القحطاني ",
+    contractConsent: "yes",
+    contractVersion: document?.version ?? "",
+  };
+}
+
+describe("submitCheckout: توقيع العقد (القرار 183)", () => {
+  it("العقد غير منشور: لا توقيع يُطلب ولا يُمرَّر، ولو أُرسل توقيع بلا نسخة", async () => {
+    placeOrder.mockResolvedValueOnce(ok({ publicToken: TOKEN }));
+    await expect(
+      submitCheckout(initial(), formData({ signature: "محمد القحطاني" })),
+    ).rejects.toThrow(REDIRECT);
+    expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ contract: null }));
+  });
+
+  it("منشور وبلا توقيع ولا موافقة: خطأ لكل منهما وبلا طلب ولا دفع", async () => {
+    contract.live = true;
+    const { contractVersion = "" } = await signed();
+    const state = await submitCheckout(initial(), formData({ contractVersion }));
+    expect(state.errors).toEqual({
+      signature: "contract.signature_required",
+      contract: "contract.consent_required",
+    });
+    expect(placeOrder).not.toHaveBeenCalled();
+    expect(afterOrderPath).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("منشور والنموذج بلا حقوله (فُتح قبل النشر): يُطلب من جديد وتُرسم الصفحة بالنص", async () => {
+    contract.live = true;
+    const state = await submitCheckout(initial(), formData());
+    expect(state.errors).toEqual({ contract: "contract.text_changed" });
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(placeOrder).not.toHaveBeenCalled();
+  });
+
+  it("تغيّر النص بعد فتح الصفحة، أو أُخفي: توقيعه على غيره فلا طلب، والاسم باقٍ والعلامة مرفوعة", async () => {
+    contract.live = true;
+    const seen = await signed();
+    for (const change of [() => (contract.text = "عقد آخر"), () => (contract.live = false)]) {
+      change();
+      const state = await submitCheckout(initial(), formData(seen));
+      expect(state.errors).toEqual({ contract: "contract.text_changed" });
+      expect(state.values.signature).toBe(seen.signature);
+      expect(state.values.consented).toBe(false);
+    }
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(placeOrder).not.toHaveBeenCalled();
+  });
+
+  it("خطأ آخر لا يضيّع التوقيع ولا الموافقة", async () => {
+    contract.live = true;
+    const state = await submitCheckout(initial(), formData({ email: "x@", ...(await signed()) }));
+    expect(state.errors).toEqual({ email: "buyer.email_invalid" });
+    expect(state.values).toMatchObject({ signature: " محمد  القحطاني ", consented: true });
+  });
+
+  it("موقّع: يُنشأ الطلب بالاسم منظَّفًا وبالنص المنشور لا بما أرسله المتصفح", async () => {
+    contract.live = true;
+    const document = await currentContract("club");
+    placeOrder.mockResolvedValueOnce(ok({ publicToken: TOKEN }));
+    await expect(submitCheckout(initial(), formData(await signed()))).rejects.toThrow(REDIRECT);
+    expect(placeOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ contract: { ...document, signerName: "محمد القحطاني" } }),
+    );
+  });
+
+  it("نموذج أنشأ طلبه ثم تغيّر العقد: يعود إلى طلبه القائم بلا إنشاء", async () => {
+    contract.live = true;
+    const seen = await signed();
+    contract.text = "عقد آخر";
+    findPlacedOrder.mockResolvedValueOnce({ publicToken: TOKEN });
+    await expect(submitCheckout(initial(), formData(seen))).rejects.toThrow(REDIRECT);
+    expect(placeOrder).not.toHaveBeenCalled();
   });
 });

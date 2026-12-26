@@ -22,6 +22,8 @@ interface OrderReviewProps {
   readonly annualNotice?: AnnualNotice | null;
   /** طلب خدمة (القرار 181): جلساتها بعد الدفع مكان بطاقة دخول الاشتراك، وقواعدها قبله. */
   readonly service?: OrderServiceView | null;
+  /** نسخة العقد الموقّع مع الطلب (القرار 183)؛ غائبة لطلب بلا عقد. */
+  readonly contract?: { readonly href: string; readonly label: string } | null;
 }
 
 export interface OrderServiceView {
@@ -29,7 +31,7 @@ export interface OrderServiceView {
   readonly content: ReactNode;
 }
 
-function Buyer({ view, labels }: OrderReviewProps) {
+function Buyer({ view, labels, contract = null }: OrderReviewProps) {
   const { review } = labels;
   return (
     <section aria-labelledby="buyer-title" className={styles.panel}>
@@ -55,6 +57,11 @@ function Buyer({ view, labels }: OrderReviewProps) {
         </div>
       </dl>
       {view.deadline === undefined ? null : <p className={styles.deadline}>{view.deadline}</p>}
+      {contract === null ? null : (
+        <ButtonLink href={contract.href} variant="outline">
+          {contract.label}
+        </ButtonLink>
+      )}
     </section>
   );
 }

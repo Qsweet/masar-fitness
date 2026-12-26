@@ -6,15 +6,20 @@ import {
   ok,
   parseBuyer,
   parseCouponCode,
+  signContract,
   type Buyer,
+  type ContractDocument,
   type CouponCode,
   type DomainError,
   type Result,
+  type SignedContract,
 } from "@masar/domain";
 import { redirect } from "next/navigation";
 import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
+import { currentContract } from "../contract/current";
+import { refreshContractText } from "../contract/refresh";
 import { getServiceTerms } from "../services/service-order";
 import { stampOrderTracking } from "../tracking/stamp-order";
 import { afterOrderPath } from "./after-order";
@@ -38,60 +43,87 @@ interface CheckoutDetails {
   readonly couponCode: CouponCode | null;
 }
 
-interface ReadDetails {
-  /** الاسم والجوال والبريد والكوبون، أو أخطاؤها. */
-  readonly details: Result<CheckoutDetails, readonly DomainError[]>;
-  /** خطأ الموافقة إن لم تُقبل على النص المنشور الآن. */
-  readonly agreementError: DomainError | null;
+/** ما يلزم قبوله قبل الطلب الجديد، من قراءة واحدة للمنشور. null: غير مطلوب. */
+interface Required {
+  readonly terms: AgreementTerms | null;
+  readonly contract: ContractDocument | null;
 }
 
-/** الاسم والجوال والبريد والكوبون والموافقة معًا: كل أخطاء الحقول دفعة واحدة. */
-function readDetails(form: CheckoutForm, terms: AgreementTerms | null): ReadDetails {
+interface ReadDetails {
+  /** الاسم والجوال والبريد والكوبون، أو أخطاؤها ومعها أخطاء القبول. */
+  readonly details: Result<CheckoutDetails, readonly DomainError[]>;
+  readonly contract: SignedContract | null;
+  /** أخطاء الموافقة وتوقيع العقد على النص المنشور الآن. فارغة: قُبل كل ما يلزم. */
+  readonly consentErrors: readonly DomainError[];
+}
+
+/** الموافقة على الشروط وتوقيع العقد معًا، كلٌّ على نصه المنشور الآن. */
+function readConsent(form: CheckoutForm, { terms, contract }: Required) {
+  const { termsVersion, returnsVersion } = form;
+  const agreement = checkAgreement(
+    { accepted: form.agreement === "yes", termsVersion, returnsVersion },
+    terms,
+  );
+  const signed = signContract(contract, {
+    signature: form.signature,
+    consented: form.contractConsent === "yes",
+    version: form.contractVersion,
+  });
+  return {
+    contract: signed.ok ? signed.value : null,
+    consentErrors: [...(signed.ok ? [] : signed.error), ...(agreement.ok ? [] : [agreement.error])],
+  };
+}
+
+/** الاسم والجوال والبريد والكوبون والموافقة والتوقيع معًا: كل أخطاء الحقول دفعة واحدة. */
+function readDetails(form: CheckoutForm, required: Required): ReadDetails {
   const buyer = parseBuyer({ name: form.name, mobile: form.mobile });
   const email = parseCustomerEmail(form.email);
   const coupon = parseCouponCode(form.coupon);
-  const { termsVersion, returnsVersion } = form;
-  const submitted = { accepted: form.agreement === "yes", termsVersion, returnsVersion };
-  const agreement = checkAgreement(submitted, terms);
-  const agreementError = agreement.ok ? null : agreement.error;
+  const consent = readConsent(form, required);
   if (buyer.ok && email.ok && coupon.ok) {
     const value = { buyer: buyer.value, customerEmail: email.value, couponCode: coupon.value };
-    return { details: ok(value), agreementError };
+    return { details: ok(value), ...consent };
   }
-  const single = [email, coupon, agreement].flatMap((result) => (result.ok ? [] : [result.error]));
-  return { details: err([...(buyer.ok ? [] : buyer.error), ...single]), agreementError };
+  const single = [email, coupon].flatMap((result) => (result.ok ? [] : [result.error]));
+  const errors = [...(buyer.ok ? [] : buyer.error), ...single, ...consent.consentErrors];
+  return { details: err(errors), ...consent };
 }
 
 /**
- * الطلب الجديد يلزمه موافقة على النص المنشور الآن. بلا موافقة مطابقة لا يُنشأ شيء، لكن نموذجًا أنشأ
- * طلبه من قبل (المفتاح والبيانات نفسها) يعود إلى طلبه القائم وموافقته كما خُتمت، ولو تغيّر النص بعده.
+ * الطلب الجديد يلزمه قبول النص المنشور الآن. بلا قبول مطابق لا يُنشأ شيء (null)، لكن نموذجًا أنشأ طلبه من
+ * قبل (المفتاح والبيانات نفسها) يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده.
  */
 async function placeOrReplay(
   input: PlaceOrderInput,
-  agreementError: DomainError | null,
-): Promise<Result<CreatedOrder, DomainError>> {
-  if (agreementError === null) {
+  consentErrors: readonly DomainError[],
+): Promise<Result<CreatedOrder, DomainError> | null> {
+  if (consentErrors.length === 0) {
     return placeOrder(input);
   }
   const existing = await findPlacedOrder(input);
-  return existing === null ? err(agreementError) : ok(existing);
+  return existing === null ? null : ok(existing);
 }
 
-/** خطأ الموافقة يمسح علامتها: النص تغيّر أو لم يُقبل، فتُطلب من جديد على ما يُعرض الآن. */
+/**
+ * خطأ الموافقة يمسح علامتها: النص تغيّر أو لم يُقبل، فتُطلب من جديد على ما يُعرض الآن. والعقد مثلها، ونصه
+ * الجديد يُرسم مع هذا الرد.
+ */
 function rejectedDetails(
   state: CheckoutFormState,
   errors: readonly DomainError[],
 ): CheckoutFormState {
   const fields = domainFieldErrors(errors);
   const agreed = state.values.agreed && fields.agreement === undefined;
-  return { ...state, values: { ...state.values, agreed }, errors: fields };
+  const consented = state.values.consented && fields.contract === undefined;
+  refreshContractText(fields.contract);
+  return { ...state, values: { ...state.values, agreed, consented }, errors: fields };
 }
 
-interface ReadyCheckout {
+interface ReadyCheckout extends Omit<ReadDetails, "details"> {
   readonly form: CheckoutForm;
   readonly terms: AgreementTerms | null;
   readonly details: CheckoutDetails;
-  readonly agreementError: DomainError | null;
 }
 
 type Checked =
@@ -109,26 +141,30 @@ async function checkSubmission(prev: CheckoutFormState, formData: FormData): Pro
     return { ok: false, state: { ...state, errors: form.errors } };
   }
   // المربع يصل مع خطئه إلى من فتح الصفحة قبل نشر الشروط
-  const terms = await currentAgreement(form.value.locale);
+  const [terms, document] = await Promise.all([
+    currentAgreement(form.value.locale),
+    currentContract("club"),
+  ]);
   state = { ...state, agreement: terms };
-  const { details, agreementError } = readDetails(form.value, terms);
+  const { details, ...consent } = readDetails(form.value, { terms, contract: document });
   if (!details.ok) {
     return { ok: false, state: rejectedDetails(state, details.error) };
   }
   if (!allowSubmitForMobile(details.value.buyer.mobile)) {
     return { ok: false, state: throttled(state) };
   }
-  const ready = { form: form.value, terms, details: details.value, agreementError };
+  const ready = { form: form.value, terms, details: details.value, ...consent };
   return { ok: true, ready, state };
 }
 
-function orderInput({ form, terms, details }: ReadyCheckout): PlaceOrderInput {
+function orderInput({ form, terms, details, contract }: ReadyCheckout): PlaceOrderInput {
   return {
     slug: form.slug,
     addonSlugs: form.addons,
     ...details,
     // مطلوبة ومقبولة على النص المنشور الآن ⇒ نسختاه؛ غير مطلوبة ⇒ null بلا اختلاق
     agreement: terms?.versions ?? null,
+    contract,
     locale: form.locale,
     idempotencyKey: form.idempotencyKey,
     quotedTotalMinor: form.quotedTotalMinor,
@@ -147,6 +183,7 @@ async function recordPlaced(form: CheckoutForm, order: CreatedOrder): Promise<vo
     coupon: form.coupon,
     totalMinor: form.quotedTotalMinor,
     locale: form.locale,
+    contractVersion: form.contractVersion ?? null,
   });
   // السلة للاشتراك وحده: شراء خدمة لا يمسح اشتراكًا ينتظر فيها
   if ((await getServiceTerms(form.slug)) === null) {
@@ -172,12 +209,13 @@ export async function submitCheckout(
     return checked.state;
   }
   const { ready, state } = checked;
-  const { form, agreementError } = ready;
-  const placed = await placeOrReplay(orderInput(ready), agreementError);
+  const { form, consentErrors } = ready;
+  const placed = await placeOrReplay(orderInput(ready), consentErrors);
+  if (placed === null) {
+    return rejectedDetails(state, consentErrors);
+  }
   if (!placed.ok) {
-    return placed.error === agreementError
-      ? rejectedDetails(state, [agreementError])
-      : stateAfterRejection(state, publicSubmitError(placed.error), form.locale);
+    return stateAfterRejection(state, publicSubmitError(placed.error), form.locale);
   }
   await recordPlaced(form, placed.value);
   redirect(await afterOrderPath({ order: placed.value, locale: form.locale, method: form.method }));

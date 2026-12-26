@@ -1,0 +1,89 @@
+/* النسخة الموقّعة بألوان الصفحة التي تعرضها (النادي أو يلا ستارت أو اللوحة)، وعلى الورق وحدها. */
+.copy {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+  max-width: 46rem;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid;
+  border-radius: 0.75rem;
+}
+
+.facts div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.facts dt {
+  font-size: var(--text-small, 0.875rem);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: var(--weight-strong, bold);
+}
+
+.version {
+  font-family: monospace;
+  font-size: var(--text-small, 0.875rem);
+  font-weight: normal;
+}
+
+.unpaid {
+  margin: 0;
+  font-weight: var(--weight-strong, bold);
+}
+
+.body {
+  display: grid;
+  gap: 1.25rem;
+  line-height: 1.8;
+}
+
+.body h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.125rem;
+  font-weight: var(--weight-strong, bold);
+}
+
+.body p {
+  margin: 0;
+}
+
+.body p + p {
+  margin-top: 0.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* الورقة هي العقد وحده: لا ترويسة ولا تذييل ولا أزرار */
+@media print {
+  :global(body):has(.copy) :not(:has(.copy), .copy, .copy *) {
+    display: none;
+  }
+
+  .copy {
+    max-width: none;
+  }
+
+  .copy,
+  .copy * {
+    color: black;
+  }
+
+  .actions {
+    display: none;
+  }
+}

@@ -11,6 +11,8 @@ export interface IntentScope {
   readonly coupon: string;
   readonly totalMinor: number;
   readonly locale: string;
+  /** نسخة العقد المطلوب توقيعه، أو null. عقد آخر نية جديدة: الطلب القائم موقّع على غيره أو بلا توقيع (القرار 183). */
+  readonly contractVersion: string | null;
 }
 
 export interface StoredIntent {
@@ -32,6 +34,8 @@ export function intentSignature(scope: IntentScope): string {
     scope.coupon,
     String(scope.totalMinor),
     scope.locale,
+    // بلا عقد تبقى البصمة كما كانت، فكوكي صفحة سابقة يعمل
+    ...(scope.contractVersion === null ? [] : [scope.contractVersion]),
   ];
   return createHash("sha256").update(parts.join("|")).digest("hex").slice(0, SIGNATURE_LENGTH);
 }

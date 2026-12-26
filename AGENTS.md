@@ -13,6 +13,7 @@
 ## ترتيب القراءة
 
 1. [docs/START_HERE.md](docs/START_HERE.md): الباب الوحيد. خريطة الوثائق، وأين يقع كل شيء في الكود، والفروع، والتشغيل، والمسرد.
+   ثم [CURRENT_STATE.md](docs/engineering/CURRENT_STATE.md): ما يجري الآن، والخطوة التالية، وكيف تُنشر.
 2. [CLAUDE.md](CLAUDE.md): القواعد التي لا استثناء فيها. اسمه لا يعني أنه لأداة واحدة.
 3. [docs/engineering/WORKING_METHOD.md](docs/engineering/WORKING_METHOD.md): بروتوكول العمل والمراجعة والنشر والتسليم.
 4. [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md): آخر أسطر جدول السجل وآخر الأقسام.

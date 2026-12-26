@@ -49,7 +49,10 @@ async function watchHistory(context: BrowserContext): Promise<string[]> {
       const original = window.history[name].bind(window.history);
       window.history[name] = (state, unused, url) => {
         original(state, unused, url);
-        report(window.location.pathname);
+        // بلا وسم في المستند لا أحد يراقب: Next يكتب عنوان الصفحة نفسها عند تشغيلها
+        if (document.querySelector('script[src*="gtag/js"], script[src*="fbevents"]') !== null) {
+          report(window.location.pathname);
+        }
       };
     }
   });
@@ -66,9 +69,13 @@ test("التأهيل: رابطه من صفحة فيها وسوم تحميل كا
     const requests = await recordThirdParty(context);
     const history = await watchHistory(context);
     const page = await context.newPage();
+    // الوسمان معًا قبل النقر: طلب متأخر من الصفحة الأولى لا يُحسب على صفحة التأهيل
     const openTagged = async () => {
+      requests.length = 0;
       await page.goto("/");
-      await expect.poll(() => requests.some(isTagRequest)).toBe(true);
+      for (const tag of ["gtag/js", "fbevents"]) {
+        await expect.poll(() => requests.some((url) => url.includes(tag))).toBe(true);
+      }
       requests.length = 0;
     };
     await page.goto("/");
@@ -99,6 +106,7 @@ test("التأهيل: رابطه من صفحة فيها وسوم تحميل كا
     await page.locator('main a[href="/programs/adult-swimming"]').first().click();
     await expect(page).toHaveURL(/\/programs\/adult-swimming$/);
     expect(await page.evaluate(() => "__sameDocument" in window)).toBe(true);
+    expect(history).toContain("/programs/adult-swimming");
     await context.close();
   }
 });

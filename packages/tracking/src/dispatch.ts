@@ -83,6 +83,7 @@ async function prepare(deps: DispatchDeps, event: ClaimedEvent, now: Date): Prom
     config: integration.config,
     secret,
     siteUrl: deps.siteUrl,
+    now,
   };
   return { kind: "built", built: buildPurchase(event.provider, input) };
 }

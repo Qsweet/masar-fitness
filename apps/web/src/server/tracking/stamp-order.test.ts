@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adIdentifiersFor, touchFor } from "./stamp-order";
+import { adIdentifiersFor, analyticsIdentifiersFor, touchFor } from "./stamp-order";
 
 describe("اللمسة المختومة مع الطلب", () => {
   const touch = { values: { utm_source: "snap", ScCid: "7b3a" }, at: 1, landing: "/" };
@@ -34,5 +34,42 @@ describe("كوكيات OpenAI مع الطلب (مراجعة القرار 93، L1
     const bad = (value: string) => adIdentifiersFor(true, () => value, new Headers()).oppref;
     expect(bad("a\u0007b")).toBeNull();
     expect(bad("x".repeat(513))).toBeNull();
+  });
+});
+
+describe("معرّفا GA4 مع الطلب (القرار 172)", () => {
+  const cookies: Record<string, string> = {
+    _ga: "GA1.1.1234567890.1700000000",
+    _ga_ABC1234: "GS2.1.s1766700000$o3$g1$t1766700120$j60$l0$h0",
+    _ga_OTHER99: "GS2.1.s1766600000$o1$g0$t1766600000$j60$l0$h0",
+  };
+  const read = (name: string) => cookies[name];
+
+  it("بموافقة التحليلات: العميل من _ga والجلسة من كوكي معرّف القياس المفعّل وحده", () => {
+    expect(analyticsIdentifiersFor(true, read, "G-ABC1234")).toEqual({
+      gaClientId: "1234567890.1700000000",
+      gaSessionId: "1766700000",
+    });
+  });
+
+  it("بلا موافقة التحليلات: لا عميل ولا جلسة ولو وُجد الكوكيان", () => {
+    expect(analyticsIdentifiersFor(false, read, "G-ABC1234")).toEqual({
+      gaClientId: null,
+      gaSessionId: null,
+    });
+  });
+
+  it("بلا معرّف قياس مفعّل، أو بكوكي جلسة غائب أو مشوَّه: العميل وحده بلا جلسة مختلقة", () => {
+    const clientOnly = { gaClientId: "1234567890.1700000000", gaSessionId: null };
+    expect(analyticsIdentifiersFor(true, read, undefined)).toEqual(clientOnly);
+    expect(analyticsIdentifiersFor(true, read, "G-NOCOOKIE")).toEqual(clientOnly);
+    const broken = (name: string) => (name === "_ga_ABC1234" ? "GS2.1.sabc$o3" : cookies[name]);
+    expect(analyticsIdentifiersFor(true, broken, "G-ABC1234")).toEqual(clientOnly);
+  });
+
+  it("الصيغة القديمة GS1 تُقرأ كذلك", () => {
+    const old = (name: string) =>
+      name === "_ga_ABC1234" ? "GS1.1.1766700000.3.1.1766700120.60.0.0" : cookies[name];
+    expect(analyticsIdentifiersFor(true, old, "G-ABC1234").gaSessionId).toBe("1766700000");
   });
 });

@@ -16,6 +16,8 @@ export interface OrderTrackingInput {
   readonly firstTouch: Touch | null;
   readonly lastTouch: Touch | null;
   readonly gaClientId: string | null;
+  /** رقم جلسة GA4 من كوكي ‎_ga_<…>‎ (القرار 172)، بموافقة التحليلات كـ`gaClientId`. */
+  readonly gaSessionId: string | null;
   readonly fbp: string | null;
   readonly fbc: string | null;
   readonly scid: string | null;
@@ -37,12 +39,13 @@ function json(touch: Touch | null): string | null {
 export async function recordOrderTracking(db: Db, input: OrderTrackingInput): Promise<boolean> {
   const inserted = await db.$executeRaw`
     INSERT INTO order_tracking (order_id, club_id, consent_analytics, consent_ads, consent_version,
-      consent_at, first_touch, last_touch, ga_client_id, fbp, fbc, scid, ttp, obref, oppref,
-      client_ip, user_agent, page_url, created_at)
+      consent_at, first_touch, last_touch, ga_client_id, ga_session_id, fbp, fbc, scid, ttp, obref,
+      oppref, client_ip, user_agent, page_url, created_at)
     SELECT id, club_id, ${input.consent.analytics}, ${input.consent.ads}, ${input.consent.version},
       ${input.consent.at}, ${json(input.firstTouch)}::jsonb, ${json(input.lastTouch)}::jsonb,
-      ${input.gaClientId}, ${input.fbp}, ${input.fbc}, ${input.scid}, ${input.ttp},
-      ${input.obref}, ${input.oppref}, ${input.clientIp}, ${input.userAgent}, ${input.pageUrl}, ${input.now}
+      ${input.gaClientId}, ${input.gaSessionId}, ${input.fbp}, ${input.fbc}, ${input.scid},
+      ${input.ttp}, ${input.obref}, ${input.oppref}, ${input.clientIp}, ${input.userAgent},
+      ${input.pageUrl}, ${input.now}
     FROM orders WHERE id = ${input.orderId}::uuid
     ON CONFLICT (order_id) DO NOTHING`;
   return inserted === 1;

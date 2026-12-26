@@ -28,6 +28,8 @@ export interface PurchaseContext {
   readonly lastTouch: Touch | null;
   readonly firstTouch: Touch | null;
   readonly gaClientId: string | null;
+  /** رقم جلسة GA4 المختوم مع الطلب (القرار 172)، أو null. */
+  readonly gaSessionId: string | null;
   readonly fbp: string | null;
   readonly fbc: string | null;
   readonly scid: string | null;
@@ -57,6 +59,7 @@ interface Row {
   readonly first_touch: unknown;
   readonly last_touch: unknown;
   readonly ga_client_id: string | null;
+  readonly ga_session_id: string | null;
   readonly fbp: string | null;
   readonly fbc: string | null;
   readonly scid: string | null;
@@ -104,8 +107,8 @@ export async function loadPurchaseContext(
   const rows = await db.$queryRaw<Row[]>`
     SELECT o.id::text, o.reference, o.customer_id::text, o.customer_phone_e164, o.locale,
       o.total_minor, o.currency, o.paid_at, t.consent_analytics, t.consent_ads, t.first_touch,
-      t.last_touch, t.ga_client_id, t.fbp, t.fbc, t.scid, t.ttp, t.obref, t.oppref, t.client_ip,
-      t.user_agent, t.page_url, t.purged_at
+      t.last_touch, t.ga_client_id, t.ga_session_id, t.fbp, t.fbc, t.scid, t.ttp, t.obref, t.oppref,
+      t.client_ip, t.user_agent, t.page_url, t.purged_at
     FROM orders o LEFT JOIN order_tracking t ON t.order_id = o.id
     WHERE o.id = ${orderId}::uuid`;
   const row = rows[0];
@@ -127,6 +130,7 @@ export async function loadPurchaseContext(
     firstTouch: decodeTouch(row.first_touch),
     lastTouch: decodeTouch(row.last_touch),
     gaClientId: row.ga_client_id,
+    gaSessionId: row.ga_session_id,
     fbp: row.fbp,
     fbc: row.fbc,
     scid: row.scid,

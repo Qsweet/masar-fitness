@@ -18,6 +18,8 @@ export interface PurchaseInput {
   readonly config: IntegrationConfig;
   readonly secret: string;
   readonly siteUrl: string;
+  /** وقت الإرسال: مهلة جلسة GA4 تُحسب منه (القرار 172). */
+  readonly now: Date;
 }
 
 export interface TestInput {

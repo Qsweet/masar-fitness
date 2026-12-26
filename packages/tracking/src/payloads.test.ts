@@ -21,6 +21,7 @@ const purchase: PurchaseContext = {
   firstTouch: { values: { fbclid: "IwAR2F4", ScCid: "7b3a7917" }, at: 1_763_000_000 },
   lastTouch: { values: { ttclid: "E.C.P.abc" }, at: 1_763_100_000 },
   gaClientId: "1234567890.1700000000",
+  gaSessionId: null,
   fbp: "fb.1.1700000000000.987654321",
   fbc: null,
   scid: "a1b2c3d4-e5f6-7788",
@@ -38,6 +39,7 @@ const base: Omit<PurchaseInput, "config"> = {
   eventId: `purchase.${purchase.orderId}`,
   secret: "server-token-1234",
   siteUrl: "https://masar.test",
+  now: purchase.paidAt,
 };
 
 function request(built: Built) {

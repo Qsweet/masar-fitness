@@ -68,6 +68,7 @@ async function trackedOrder(): Promise<string> {
       landing: "/",
     },
     gaClientId: "123.456",
+    gaSessionId: "1700000000",
     fbp: "fb.1.1700000000000.123",
     fbc: "fb.1.1700000000000.IwAR",
     scid: "a1b2c3d4-e5f6",
@@ -104,6 +105,7 @@ describe("تفريغ معرّفات القياس", () => {
     const purged = await row(orderId);
     expect(purged).toMatchObject({
       gaClientId: null,
+      gaSessionId: null,
       fbp: null,
       fbc: null,
       scid: null,

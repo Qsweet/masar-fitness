@@ -72,6 +72,7 @@ function tracking(
     firstTouch: { values: { fbclid: "IwAR2F4" }, at: 1 },
     lastTouch: { values: { ttclid: "E.C.P.abc" }, at: 2 },
     gaClientId: "123.456",
+    gaSessionId: "1700000000",
     fbp: "fb.1.1700000000000.123",
     fbc: null,
     scid: null,

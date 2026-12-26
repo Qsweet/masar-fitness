@@ -69,6 +69,7 @@ async function pendingOrder(): Promise<string> {
     firstTouch: null,
     lastTouch: null,
     gaClientId: null,
+    gaSessionId: null,
     fbp: null,
     fbc: null,
     scid: null,

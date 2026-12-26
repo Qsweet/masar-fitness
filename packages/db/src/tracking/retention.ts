@@ -28,8 +28,8 @@ async function purgeOrderBatch(db: Db, cutoff: Date, limit: number, now: Date): 
       SELECT ot.order_id FROM order_tracking ot JOIN orders o ON o.id = ot.order_id
       WHERE ot.purged_at IS NULL AND ot.created_at < ${cutoff} AND o.created_at < ${cutoff}
       ORDER BY ot.created_at LIMIT ${limit} FOR UPDATE OF ot SKIP LOCKED)
-    UPDATE order_tracking t SET ga_client_id = NULL, fbp = NULL, fbc = NULL, scid = NULL, ttp = NULL,
-      obref = NULL, oppref = NULL, client_ip = NULL, user_agent = NULL, page_url = NULL,
+    UPDATE order_tracking t SET ga_client_id = NULL, ga_session_id = NULL, fbp = NULL, fbc = NULL,
+      scid = NULL, ttp = NULL, obref = NULL, oppref = NULL, client_ip = NULL, user_agent = NULL, page_url = NULL,
       first_touch = tracking_scrub_touch(first_touch), last_touch = tracking_scrub_touch(last_touch),
       purged_at = ${now}
     FROM expired WHERE t.order_id = expired.order_id`;

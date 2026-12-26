@@ -554,3 +554,8 @@ Refund:     requested → approved → processing → completed
 - ترحيل `20270105100000_services_admin`، إضافي: `service_coaches` + `photo_asset_id` (→ `media_assets`، `RESTRICT`)، و`bio_ar` و`bio_en`، و`certificates TEXT[]`. الجدول فارغ والعلم مغلق. الصورة المستعملة لمدرب تُعدّ مستعملة في مكتبة الصور فلا تُحذف.
 - **الحجز التعويضي** (`protect_service_booking` في `20270105090100`، و`isWithinWeeklyLimit` في المجال): باقة أيام الأسبوع تقبل حجزًا فوق حدها الأسبوعي مقابل كل حصة ألغاها النادي (`club` أو `slot_cancelled`) ولم تُعوَّض. الرصيد يُحسب بترتيب الأسابيع ولا ينزل عن صفر، فالحصة الملغاة تُعوَّض مرة واحدة. الصلاحية والمقاعد والموعد الواحد في اليوم كما هي.
 - **الأيام المضافة بعد المدة المشتراة** (`order_paid_at + validity_days`) للتعويض وحده، بالمحفّز والمجال معًا: لباقة الأيام كل حجز فيها يستهلك رصيدًا ولا حد أسبوعيًا جديدًا، ولباقة الجلسات عدد الحجوزات فيها لا يتجاوز عدد الحصص التي ألغاها النادي في المدة المشتراة. الرفض `service_booking_makeup_only` ⇒ `booking.makeup_only`. إلغاء النادي لحجز تعويضي يعيد رصيده ولا يضيف رصيدًا ثانيًا.
+
+### سعر الأعضاء (القرار 181)
+
+- `20270105110000_promotion_audience_member`: `ALTER TYPE promotion_audience ADD VALUE 'active_member'` وحدها. لا تمس صفًا ولا تعيد كتابة جدول.
+- `20270105110100_promotion_member_scope`: القيد `promotions_member_audience_scope` على `promotions` وحده: عرض الأعضاء بلا رمز وعلى منتجات مسمّاة. `ACCESS EXCLUSIVE` لحظةً مع مسح جدول صغير، بـ`lock_timeout = 5s`.

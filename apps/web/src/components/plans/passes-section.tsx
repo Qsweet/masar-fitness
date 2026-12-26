@@ -15,6 +15,21 @@ interface PassesSectionProps {
   readonly dictionary: Dictionary;
 }
 
+/** الاسم، والمدة حين لا يقولها الاسم نفسه، وآخر يوم صالح. */
+function PassHead({ pass }: { readonly pass: PassView }) {
+  return (
+    <>
+      <h3 className={styles.name}>{pass.name}</h3>
+      {pass.durationText === pass.name ? null : <p className={styles.term}>{pass.durationText}</p>}
+      {pass.validityText === undefined ? null : (
+        <p className={styles.validity} data-testid="pass-validity">
+          {pass.validityText}
+        </p>
+      )}
+    </>
+  );
+}
+
 function PassCard({
   pass,
   dictionary,
@@ -26,13 +41,7 @@ function PassCard({
       className={cx(styles.card, pass.offer !== undefined && offerScope)}
       data-pass={pass.slug}
     >
-      <h3 className={styles.name}>{pass.name}</h3>
-      <p className={styles.term}>{pass.durationText}</p>
-      {pass.validityText === undefined ? null : (
-        <p className={styles.validity} data-testid="pass-validity">
-          {pass.validityText}
-        </p>
-      )}
+      <PassHead pass={pass} />
       {pass.offer === undefined ? null : <WasPrice offer={pass.offer} />}
       <p className={styles.price}>
         <NowLabel offer={pass.offer} />
@@ -48,7 +57,10 @@ function PassCard({
           ))}
         </ul>
       )}
-      <PurchaseButton purchase={pass.purchase} className={cx(buttonClass("primary"), styles.buy)}>
+      <PurchaseButton
+        purchase={pass.purchase}
+        className={cx(buttonClass("outline", true), styles.buy)}
+      >
         {viaWhatsapp ? labels.buyWhatsapp : labels.buyOnline}
         <Icon name="arrow" />
       </PurchaseButton>

@@ -41,6 +41,7 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
     sendSignIn: ["onlineEnabled", "allowSignInLink"],
     activate: ["onlineEnabled", "allowSignInClaim", "claimSession"],
     enterAfterPayment: ["onlineEnabled", "readPurchase", "purchaseCanEnter"],
+    openOtherEnrollment: ["onlineEnabled", "switchEnrollment"],
     signOut: ["onlineEnabled", "clearSession"],
   },
   "server/online/engagement-actions.ts": {

@@ -7,8 +7,15 @@ import { z } from "zod";
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { requestIp } from "../checkout/throttle";
 import { logger } from "../logger";
-import { claimSession, clearSession, enterProgram, purchaseCanEnter, readPurchase } from "./auth";
-import { issueClaim } from "./claims";
+import {
+  claimSession,
+  clearSession,
+  enterProgram,
+  purchaseCanEnter,
+  readPurchase,
+  switchEnrollment,
+} from "./auth";
+import { isOutdatedLink, issueClaim } from "./claims";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
 import { sendSignInMail } from "./sign-in-mail";
 import { allowSignInClaim, allowSignInLink } from "./throttle";
@@ -62,7 +69,8 @@ export async function activate(form: FormData): Promise<void> {
   const decision = await allowSignInClaim(await requestIp());
   if (decision !== "allowed") redirect(REFUSED_SIGN_IN[decision]);
   if (typeof token !== "string" || !(await claimSession(token))) {
-    redirect("/online/sign-in?notice=expired");
+    const outdated = typeof token === "string" && (await isOutdatedLink(token));
+    redirect(`/online/sign-in?notice=${outdated ? "link_renewed" : "expired"}`);
   }
   redirect("/online/today");
 }
@@ -87,6 +95,14 @@ export async function enterAfterPayment(): Promise<void> {
   }
   if (!(await purchaseCanEnter())) redirect("/online/sign-in");
   redirect(await enterProgram(purchase.orderId));
+}
+
+/** من حساب فُتح بالبريد إلى اشتراك آخر بالبريد نفسه. */
+export async function openOtherEnrollment(form: FormData): Promise<void> {
+  if (!onlineEnabled()) notFound();
+  const orderId = z.uuid().safeParse(form.get("order"));
+  const opened = orderId.success && (await switchEnrollment(orderId.data));
+  redirect(opened ? "/online/account" : "/online/account?notice=unavailable");
 }
 
 export async function signOut(): Promise<void> {

@@ -347,6 +347,45 @@ docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.en
 
 يطبع رقم الطلب والمدة المطلوبة وتاريخ الطلب والحالة فقط (`active`: لم يستأنف، `resumed`: استأنف بالكود القديم، `dismissed`: لم يستأنف وأغلق البطاقة بعد التحديث). المعاملة للقراءة فقط فلا يكتب شيئًا، ويمكن تكراره. حدوده: الملف يحفظ آخر طلب وحده، وبلا تاريخ استئناف، ومن حذف ملفه لا يظهر. سطر «ملفات لم تُقرأ» يعني أن الحصر ناقص: تحقق من `ONLINE_DATA_KEY`.
 
+### من خرج من يلا ستارت بعد القرار 180 لأن بريده مكتوب خطأ (المالك)
+
+قبل القرار 180 كان رابط البريد ورابط العبور من مضيف النادي يُحفظان بالشكل نفسه. فمن عبر بالرابط القديم وبريده مكتوب خطأ يُقرأ عبوره إثباتًا للبريد: لا تُقبل جلسته ولا كوكي شرائه، والرابط لا يصله، والقاعدة تمنع تعديل البريد. البيانات المحفوظة لا تفرّق بين الاثنين إلا في حالتين: رابط رسالة التفعيل (وقته وقت إرسالها)، والرابط الملغى (صدر بديله في اللحظة نفسها).
+
+**1. العدد (قراءة فقط، بلا بيانات شخصية).** وقت نشر الإصدار `6bc01298` على الإنتاج مكتوب في السطر الأول:
+
+```sql
+\set release '2026-12-26 21:05:00+00'
+WITH old_link AS (
+  SELECT c.order_id,
+    EXISTS (SELECT 1 FROM digital_auth_proofs n WHERE n.order_id = c.order_id AND n.purpose = 'claim'
+      AND n.expires_at = c.consumed_at + interval '15 minutes') AS cancelled,
+    EXISTS (SELECT 1 FROM digital_delivery d WHERE d.order_id = c.order_id AND d.target = 'activation'
+      AND c.expires_at - interval '15 minutes'
+        BETWEEN d.attempted_at AND d.attempted_at + interval '1 minute') AS activation_mail
+  FROM digital_auth_proofs c
+  WHERE c.purpose = 'claim' AND c.consumed_at IS NOT NULL AND c.consumed_at < :'release'
+), per_order AS (
+  SELECT l.order_id, bool_or(l.activation_mail AND NOT l.cancelled) AS by_email,
+    bool_and(l.cancelled) AS only_cancelled
+  FROM old_link l JOIN digital_enrollments e USING (order_id) JOIN orders o ON o.id = e.order_id
+  WHERE e.expires_at > now() AND o.status IN ('paid', 'fulfilled', 'partially_refunded')
+  GROUP BY l.order_id
+)
+SELECT count(*) AS active_with_old_link,
+  count(*) FILTER (WHERE by_email) AS opened_by_email,
+  count(*) FILTER (WHERE only_cancelled) AS only_cancelled,
+  count(*) FILTER (WHERE NOT by_email AND NOT only_cancelled) AS source_unknown
+FROM per_order;
+```
+
+`active_with_old_link` هو الحد الأعلى للمتأثرين، ومعظمهم في العادة دخلوا ببريدهم الصحيح ولا يحتاجون شيئًا. لا يدخل فيه مشترك مجمِّد مضى تاريخ نهايته الأصلي. الأعمدة الأخرى تصف مصدر الرابط ولا تكفي للحكم على حالة فردية.
+
+**2. حين يتواصل أحدهم.** لا تعتمد على رقم الطلب وحده: يطابق الموظف جوال الطلب بالاتصال به، ووقت الدفع ومبلغه من اللوحة، ويسأله عن بريده الصحيح. إن كان البريد المحفوظ له فعلًا فلا خطأ، ويطلب رابطًا جديدًا من صفحة الدخول.
+
+**3. إن كان بريده مكتوبًا خطأ:** يقرر المالك أحد أمرين: استرداد المبلغ، أو طلب بديل ببريده الصحيح.
+
+**لا تحذف صفوف `digital_auth_proofs` ولا تُعد إليه الاشتراك القديم:** ربما فتحه صاحب البريد المكتوب وكتب فيه بياناته الصحية، والقاعدة لا تحفظ ما ينفي ذلك. جوال المشتري ودفعته يثبتان أنه دفع، لا أن البيانات داخل الاشتراك له.
+
 ### النسخ الاحتياطي (المالك، مرة واحدة على الخادم)
 
 نسخة يومية مشفرة للقاعدة والصور إلى Backblaze B2، بالتفصيل والأسباب في `BACKUP.md`. الخطوات مختصرة (كل خطوة بأمرها في `BACKUP.md` §8):

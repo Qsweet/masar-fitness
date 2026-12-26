@@ -175,6 +175,7 @@ const notices = {
   session_open: t.sessionOpen,
   sent: t.linkSent,
   expired: t.linkExpired,
+  link_renewed: t.linkRenewed,
   link_limited: t.linkLimited,
   service_off: t.serviceOff,
   frozen: freezeText.noticeFrozen,

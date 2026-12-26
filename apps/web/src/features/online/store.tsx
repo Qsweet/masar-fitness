@@ -18,6 +18,7 @@ import { ProgramLanding } from "./landing";
 import { landingPriceLabels, landingTierPrice } from "./landing-price";
 import { sanitizeProgramName } from "./online-display";
 import { OfferCheckoutForm, PresetRecap } from "./store-checkout";
+import { PeriodNotice } from "./period-notice";
 import { OnlineCheckoutStepper, STEP_TWO } from "./store-stepper";
 import { OnlineCheckoutEvent } from "./tracking-events";
 import { SupportLink } from "./support-link";
@@ -154,6 +155,7 @@ export async function Offer({
             <strong>{moneyLabel(quote.total.amountMinor, quote.total.currency)}</strong>
             <small>{t.priceTax}</small>
           </div>
+          <PeriodNotice accessDays={accessDays} />
           <details className="mo-terms">
             <summary>{onlineLegal.programTerms}</summary>
             <p>{program.terms}</p>

@@ -9,6 +9,7 @@ import { enterPreview, settlePreview, startOnlinePayment } from "@/server/online
 import { readPurchaseView, type PurchaseView } from "@/server/online/purchase-view";
 import { Card, moneyLabel, Notice } from "./frame";
 import { sanitizeProgramName } from "./online-display";
+import { PeriodNotice } from "./period-notice";
 import type { InactivePurchaseState, PurchaseState } from "./purchase-state";
 import { InactiveOrder } from "./store-inactive-order";
 import { OnlineCheckoutStepper, STEP_THREE } from "./store-stepper";
@@ -76,6 +77,7 @@ function PayableOrder({
       <div className="mo-price">
         <strong>{moneyLabel(purchase.order.totalMinor, purchase.order.currency)}</strong>
       </div>
+      <PeriodNotice accessDays={purchase.offer.accessDays} />
       {/* لا يُقال «نؤكد» إلا وجلسة مفتوحة قد يكون دُفع بها */}
       {status && state === "resume" && (
         <p className="mo-meta">جاري تأكيد عملية الدفع — يستغرق التحقق ثوانٍ معدودة فقط.</p>

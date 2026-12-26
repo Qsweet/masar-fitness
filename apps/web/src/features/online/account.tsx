@@ -3,7 +3,9 @@ import Link from "next/link";
 import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
-import { signOut } from "@/server/online/auth-actions";
+import { periodText } from "@/i18n/dictionaries/online-period-ar";
+import { openOtherEnrollment, signOut } from "@/server/online/auth-actions";
+import { otherEnrollments, type OtherEnrollment } from "@/server/online/email-proof";
 import { readEnrollmentInvoice } from "@/server/online/portal";
 import { eraseProfile, updateReminder } from "@/server/online/portal-actions";
 import { AccountAfterSales } from "./account-after-sales";
@@ -17,7 +19,13 @@ import { sanitizeProgramName } from "./online-display";
 import { SupportLink } from "./support-link";
 
 const MS_PER_DAY = 86_400_000;
-const RENEW_URGENT_DAYS = 14;
+
+function longDate(date: Date): string {
+  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+    dateStyle: "long",
+    timeZone: "Asia/Riyadh",
+  }).format(date);
+}
 
 function computeDaysRemaining(expiresAt: Date | null, now: Date): number | null {
   if (!expiresAt) return null;
@@ -37,16 +45,13 @@ function VipMembershipCard({
   isFrozen,
   reference,
   invoiceText,
-  renewHref,
 }: {
   readonly expiryText: string;
   readonly daysRemaining: number | null;
   readonly isFrozen: boolean;
   readonly reference: string;
   readonly invoiceText: string;
-  readonly renewHref: string;
 }) {
-  const renewSoon = daysRemaining !== null && daysRemaining <= RENEW_URGENT_DAYS;
   return (
     <Card title="بطاقة العضوية والفاتورة">
       <div id="invoice" className={styles.vipPass}>
@@ -67,16 +72,12 @@ function VipMembershipCard({
           </span>
         </div>
         <p className="mo-meta">{invoiceText}</p>
+        <p className="mo-meta">{periodText.whileActive}</p>
       </div>
       <div className={styles.actionRow}>
-        {(renewSoon || !isFrozen) && (
-          <Link className="mo-primary" href={renewSoon ? renewHref : "/online/today"}>
-            {renewSoon ? "تجديد وتمديد اشتراكك بضغطة ←" : "العودة إلى تمرين اليوم ←"}
-          </Link>
-        )}
-        {!renewSoon && (
-          <Link className="mo-secondary" href={renewHref}>
-            تجديد وتمديد المدة
+        {!isFrozen && (
+          <Link className="mo-primary" href="/online/today">
+            العودة إلى تمرين اليوم ←
           </Link>
         )}
         <PrintReceiptButton label="حفظ الفاتورة PDF" />
@@ -88,17 +89,15 @@ function VipMembershipCard({
 
 export async function Account({ portal, preview }: { portal: Portal; preview: boolean }) {
   const { enrollment } = portal;
-  const invoice = await readEnrollmentInvoice(enrollment.orderId);
+  const [invoice, others] = await Promise.all([
+    readEnrollmentInvoice(enrollment.orderId),
+    otherEnrollments(enrollment),
+  ]);
   const now = new Date();
   const isFrozen = digitalFreezeState(enrollment.freeze, now) === "active";
   const expiresAt =
     enrollment.expiresAt && effectiveDigitalExpiry(enrollment.expiresAt, enrollment.freeze, now);
-  const expiryText = expiresAt
-    ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
-        dateStyle: "long",
-        timeZone: "Asia/Riyadh",
-      }).format(expiresAt)
-    : "";
+  const expiryText = expiresAt ? longDate(expiresAt) : "";
   const invoiceText = preview
     ? t.invoiceDemo
     : invoice?.state === "received" && invoice.externalRef
@@ -106,7 +105,6 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
       : t.invoicePending;
 
   const daysRemaining = computeDaysRemaining(expiresAt, now);
-  const renewHref = `/online?gender=${portal.meta.gender ?? "male"}#subscribe`;
 
   return (
     <>
@@ -121,8 +119,8 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
           isFrozen={isFrozen}
           reference={enrollment.order.reference}
           invoiceText={invoiceText}
-          renewHref={renewHref}
         />
+        {others.length > 0 && <OtherEnrollmentsCard others={others} />}
         <AccountAfterSales
           freeze={enrollment.freeze}
           legacyFreeze={portal.meta.freezeRequest}
@@ -136,6 +134,25 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
         <SurveyCard />
       </div>
     </>
+  );
+}
+
+/** شراءان بالبريد نفسه حسابان مستقلان اليوم: رابط البريد يفتح أحدهما، ومن هنا يصل صاحبه إلى الآخر. */
+function OtherEnrollmentsCard({ others }: { readonly others: readonly OtherEnrollment[] }) {
+  return (
+    <Card title={periodText.otherTitle}>
+      <p className="mo-meta">{periodText.otherNote}</p>
+      {others.map(({ orderId, reference, expiresAt }) => (
+        <ClearLocalHealthForm key={orderId} className="mo-form" action={openOtherEnrollment}>
+          <input type="hidden" name="order" value={orderId} />
+          <p>
+            <span dir="ltr">{reference}</span>
+            {expiresAt && ` · ${t.expires} ${longDate(expiresAt)}`}
+          </p>
+          <button className="mo-secondary">{periodText.otherOpen}</button>
+        </ClearLocalHealthForm>
+      ))}
+    </Card>
   );
 }
 

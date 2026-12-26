@@ -9,12 +9,20 @@ import { getDb } from "../db";
 import { getEnv } from "../env";
 import { logger } from "../logger";
 import { assertYallaHost, onYallaHost, yallaOrigin } from "../public-origin";
-import { issueClaimForOrder } from "./claims";
+import { emailLinkDigest, issuePurchaseLink, purchaseLinkDigest } from "./claims";
 import { onlineEnabled } from "./config";
+import {
+  admittedSessionWhere,
+  endPurchaseSessions,
+  lockEnrollmentAccess,
+  openedByEmail,
+  type ProofTx,
+} from "./email-proof";
 import { openPurchase, sealPurchase } from "./purchase-proof";
 import { digestToken, randomToken } from "./vault";
 
 const VALID_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
+const SIGN_IN_PATH = "/online/sign-in";
 const SESSION_DIGEST_SCOPE = "session:v2:";
 const SESSION_HOURS = 720;
 const SECONDS_PER_HOUR = 3600;
@@ -76,16 +84,31 @@ function sessionDigest(token: string): string {
   return digestToken(`${SESSION_DIGEST_SCOPE}${token}`);
 }
 
-function sessionData(orderId: string, digest: string) {
-  return { orderId, digest, purpose: "session", expiresAt: new Date(Date.now() + SESSION_MS) };
+/** `emailProvenAt`: وقت إثبات البريد الذي فتح الجلسة، أو null لجلسة من كوكي الشراء. */
+function sessionData(orderId: string, digest: string, emailProvenAt: Date | null) {
+  const expiresAt = new Date(Date.now() + SESSION_MS);
+  return { orderId, digest, purpose: "session", expiresAt, consumedAt: emailProvenAt };
 }
 
-/** يصدر جلسة مشترك موثّقة لمدة 30 يومًا في كوكي HttpOnly لطلب مدفوع ومفعّل. */
-export async function issueSessionForOrder(orderId: string) {
+async function writeSessionCookie(token: string): Promise<void> {
+  (await cookies()).set(sessionCookieName(), token, cookieOptions(SESSION_SECONDS));
+}
+
+/**
+ * جلسة من كوكي الشراء لمدة 30 يومًا، لطلب مدفوع ومفعّل لم يفتحه صاحب البريد بعد. false: فتحه، فالدخول
+ * بالبريد وحده.
+ */
+export async function issueSessionForOrder(orderId: string): Promise<boolean> {
   await assertYallaHost();
   const token = randomToken();
-  await getDb().digitalAuthProof.create({ data: sessionData(orderId, sessionDigest(token)) });
-  (await cookies()).set(sessionCookieName(), token, cookieOptions(SESSION_SECONDS));
+  const issued = await getDb().$transaction(async (tx) => {
+    await lockEnrollmentAccess(tx, orderId);
+    if (await openedByEmail(tx, orderId)) return false;
+    await tx.digitalAuthProof.create({ data: sessionData(orderId, sessionDigest(token), null) });
+    return true;
+  });
+  if (issued) await writeSessionCookie(token);
+  return issued;
 }
 
 /**
@@ -94,21 +117,34 @@ export async function issueSessionForOrder(orderId: string) {
  */
 export async function enterProgram(orderId: string): Promise<string> {
   if (await onYallaHost()) {
-    await issueSessionForOrder(orderId);
-    return "/online/today";
+    return (await issueSessionForOrder(orderId)) ? "/online/today" : SIGN_IN_PATH;
   }
-  return `${yallaOrigin()}/online/activate#${await issueClaimForOrder(orderId)}`;
+  if (await openedByEmail(getDb(), orderId)) return SIGN_IN_PATH;
+  return `${yallaOrigin()}/online/activate#${await issuePurchaseLink(orderId)}`;
 }
 
+/** يستهلك الرابط مرة واحدة. رابط البريد يبقى مستهلكًا دليلًا، ورابط العبور يُحذف لأنه لا يثبت بريدًا. */
+async function consumeClaim(digest: string, byEmail: boolean, now: Date, tx: ProofTx) {
+  const where = { digest, consumedAt: null, expiresAt: { gt: now } };
+  const { count } = byEmail
+    ? await tx.digitalAuthProof.updateMany({ where, data: { consumedAt: now } })
+    : await tx.digitalAuthProof.deleteMany({ where });
+  return count === 1;
+}
+
+/**
+ * يفتح جلسة برابط لمرة واحدة. رابط البريد يثبت البريد: ينهي جلسات كوكي الشراء على الاشتراك، ولا يفتحه الكوكي
+ * بعده. ورابط العبور لا يعمل بعد هذا الإثبات.
+ */
 export async function claimSession(token: string): Promise<boolean> {
   if (!VALID_TOKEN.test(token) || !(await onYallaHost())) return false;
   const session = randomToken();
   const now = new Date();
-  const digest = digestToken(token);
+  const emailDigest = emailLinkDigest(token);
   const linked = await getDb().$transaction(async (tx) => {
     const claim = await tx.digitalAuthProof.findFirst({
       where: {
-        digest,
+        digest: { in: [emailDigest, purchaseLinkDigest(token)] },
         purpose: "claim",
         consumedAt: null,
         expiresAt: { gt: now },
@@ -116,16 +152,47 @@ export async function claimSession(token: string): Promise<boolean> {
       },
     });
     if (!claim) return false;
-    const changed = await tx.digitalAuthProof.updateMany({
-      where: { digest, consumedAt: null, expiresAt: { gt: now } },
-      data: { consumedAt: now },
-    });
-    if (changed.count !== 1) return false;
-    await tx.digitalAuthProof.create({ data: sessionData(claim.orderId, sessionDigest(session)) });
+    const { orderId, digest } = claim;
+    const byEmail = digest === emailDigest;
+    await lockEnrollmentAccess(tx, orderId);
+    if (!byEmail && (await openedByEmail(tx, orderId))) return false;
+    if (!(await consumeClaim(digest, byEmail, now, tx))) return false;
+    if (byEmail) await endPurchaseSessions(tx, orderId);
+    const data = sessionData(orderId, sessionDigest(session), byEmail ? now : null);
+    await tx.digitalAuthProof.create({ data });
     return true;
   });
-  if (linked) (await cookies()).set(sessionCookieName(), session, cookieOptions(SESSION_SECONDS));
+  if (linked) await writeSessionCookie(session);
   return linked;
+}
+
+/**
+ * ينقل جلسة أثبتت البريد إلى اشتراك آخر ساري بالبريد نفسه. من فتح بريده مرة أثبته لكل ما كُتب به، فهذا إثبات
+ * على الاشتراك الآخر أيضًا، بأثر الرابط نفسه.
+ */
+export async function switchEnrollment(orderId: string): Promise<boolean> {
+  const member = await requireMember();
+  if (!member.sessionByEmail) return false;
+  const session = randomToken();
+  const now = new Date();
+  const switched = await getDb().$transaction(async (tx) => {
+    const target = await tx.digitalEnrollment.findFirst({
+      where: { orderId, email: member.email, ...activeDigitalEnrollmentWhere(now) },
+      select: { orderId: true },
+    });
+    if (!target) return false;
+    await lockEnrollmentAccess(tx, orderId);
+    await endPurchaseSessions(tx, orderId);
+    const proof = { orderId, digest: emailLinkDigest(randomToken()), purpose: "claim" };
+    await tx.digitalAuthProof.create({ data: { ...proof, expiresAt: now, consumedAt: now } });
+    await tx.digitalAuthProof.create({ data: sessionData(orderId, sessionDigest(session), now) });
+    return true;
+  });
+  if (switched) {
+    await clearSession();
+    await writeSessionCookie(session);
+  }
+  return switched;
 }
 
 async function findSessionEnrollment() {
@@ -139,8 +206,10 @@ async function findSessionEnrollment() {
       purpose: "session",
       expiresAt: { gt: now },
       enrollment: activeDigitalEnrollmentWhere(now),
+      ...admittedSessionWhere(),
     },
     select: {
+      consumedAt: true,
       enrollment: {
         include: {
           order: { select: { reference: true, customerName: true, status: true } },
@@ -151,7 +220,7 @@ async function findSessionEnrollment() {
       },
     },
   });
-  return proof?.enrollment ?? null;
+  return proof && { ...proof.enrollment, sessionByEmail: proof.consumedAt !== null };
 }
 
 type SessionEnrollment = NonNullable<Awaited<ReturnType<typeof findSessionEnrollment>>>;
@@ -200,7 +269,7 @@ export function isProgramOpen(enrollment: SessionEnrollment): boolean {
 /** حارس صفحة الحساب وإجراءاتها: جلسة باشتراك سارٍ ولو كان مجمّدًا. */
 export async function requireMember() {
   if (!onlineEnabled()) notFound();
-  return (await currentEnrollment()) ?? redirect("/online/sign-in");
+  return (await currentEnrollment()) ?? redirect(SIGN_IN_PATH);
 }
 
 /**

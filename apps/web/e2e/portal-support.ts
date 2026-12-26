@@ -15,7 +15,7 @@ import {
 } from "@masar/db/test-support";
 import type { NutritionOverride } from "@masar/domain";
 import type { BrowserContext, Page } from "@playwright/test";
-import { ONLINE_SESSION_COOKIES } from "../src/config/brand-hosts";
+import { ONLINE_PURCHASE_COOKIES, ONLINE_SESSION_COOKIES } from "../src/config/brand-hosts";
 import { demoProgram } from "../src/features/online/demo-program";
 import { PORTAL_DATA_KEY } from "./portal-env";
 import { randomIp, randomMobile } from "./payments-support";
@@ -51,6 +51,8 @@ export function riyadhToday(): string {
 
 export interface MemberSeed {
   readonly name?: string;
+  /** بريد مكتوب عند الشراء؛ الافتراضي بريد جديد لكل طلب. */
+  readonly email?: string;
   readonly profile?: Readonly<Record<string, unknown>> | null;
   /** هل أكّد المشترك إجاباته؟ الافتراضي نعم متى وُجد ملف. */
   readonly confirmed?: boolean;
@@ -81,7 +83,7 @@ export async function newOrder(
     ...demoProgram,
     ...(seed.override ? { targetOverride: { ...seed.override } } : {}),
   });
-  const email = `portal-${randomUUID()}@example.test`;
+  const email = seed.email ?? `portal-${randomUUID()}@example.test`;
   const name = seed.name ?? "مشترك تجريبي";
   const order = orderInput(program.slug, PRICE_MINOR, {
     buyer: testBuyer(randomMobile(), name),
@@ -119,7 +121,7 @@ export async function weigh(db: Db, orderId: string, kg: number): Promise<void> 
   await db.digitalMeasure.create({ data: { orderId, recordedOn, sealedValue } });
 }
 
-export async function newMember(db: Db, seed: MemberSeed = {}): Promise<Member> {
+export async function newMember(db: Db, seed: MemberSeed = {}): Promise<Member & OrderToken> {
   const member = await newOrder(db, seed);
   const { orderId } = member;
   await payOrder(db, orderId);
@@ -149,6 +151,12 @@ export async function newSession(db: Db, orderId: string): Promise<string> {
     },
   });
   return token;
+}
+
+/** كوكي الشراء كما يختمها الخادم في متصفح المشتري (`sealPurchase`). */
+export async function openPurchase(page: Page, origin: string, publicToken: string): Promise<void> {
+  const value = seal({ token: publicToken, issuedAt: Date.now() }, "online_purchase");
+  await page.context().addCookies([{ name: ONLINE_PURCHASE_COOKIES.local, value, url: origin }]);
 }
 
 /** عنوان عشوائي، فلا تتراكم حدود المحاولات بين الاختبارات. */

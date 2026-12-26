@@ -65,7 +65,7 @@ export interface CreateOrderInput {
   /** الإجمالي الذي رآه العميل؛ أي فرق ⇒ `cart.price_changed` بلا كتابة. */
   readonly quotedTotalMinor: number;
   readonly digital?: DigitalCheckout;
-  /** موافقة شراء النادي حين كانت مطلوبة؛ غيابها يُحفظ NULL. خارج البصمة: الإعادة ترجع الطلب الأول. */
+  /** الموافقة على الصفحتين القانونيتين (للنادي أو ليلا ستارت) حين كانت مطلوبة؛ غيابها يُحفظ NULL. خارج البصمة: الإعادة ترجع الطلب الأول. */
   readonly agreement?: PurchaseAgreement;
   readonly membershipOnly?: boolean;
   /** مسار الخدمات وحده يمرّره (القرار 173)؛ بدونه طلب الخدمة `cart.product_unavailable`. */

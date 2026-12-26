@@ -45,3 +45,25 @@ describe("طلب بلا مضيف على الموقع العام", () => {
     expect(decide("evil.test", "/online/training.webp")).toEqual({ kind: "not-found" });
   });
 });
+
+/** القرار 177: جلسة الموظف على مضيف النادي وحده، فمسودة صفحتي يلا ستارت تُعاين عليه. */
+describe("معاينة صفحتي يلا ستارت القانونيتين", () => {
+  const onClub = (pathname: string, hasPreviewCookie: boolean) =>
+    decideByHost(PUBLIC_HOSTS, {
+      ...{ host: "club.example", method: "GET", pathname, search: "" },
+      ...{ hasPurchaseCookie: false, hasPreviewCookie },
+    }).kind;
+
+  it("بكوكي المعاينة تُعرضان على مضيف النادي، وبدونها تحويل إلى مضيفها", () => {
+    for (const path of ["/online/terms", "/online/returns", "/ar/online/terms"]) {
+      expect(onClub(path, true)).toBe("pass");
+      expect(onClub(path, false)).toBe("redirect");
+    }
+  });
+
+  it("وما سواهما من يلا ستارت يُحوَّل ولو بالكوكي", () => {
+    for (const path of ["/online", "/online/today", "/online/terms/x"]) {
+      expect(onClub(path, true)).toBe("redirect");
+    }
+  });
+});

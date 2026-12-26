@@ -2,9 +2,11 @@ import { landing } from "@/i18n/dictionaries/online-landing-ar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { online as t } from "@/i18n/dictionaries/online-ar";
+import { onlineLegal } from "@/i18n/dictionaries/online-legal-ar";
 import { sendSignIn } from "@/server/online/auth-actions";
 import { readYallaCms } from "@/server/online/cms";
 import { onlineSalesOpen } from "@/server/online/config";
+import { currentYallaAgreement } from "@/server/online/legal";
 import { onlineListingPrices, onlineOffer, onlineOffers } from "@/server/online/offers";
 import {
   resolveCheckoutPreset,
@@ -126,7 +128,11 @@ export async function Offer({
   preview: boolean;
   search?: SearchRecord;
 }) {
-  const [offer, preset] = await Promise.all([onlineOffer(slug), resolveCheckoutPreset(search)]);
+  const [offer, preset, legalVersions] = await Promise.all([
+    onlineOffer(slug),
+    resolveCheckoutPreset(search),
+    currentYallaAgreement(),
+  ]);
   if (!offer) notFound();
   const { version, quote, termsVersion, accessDays, program } = offer;
   return (
@@ -149,7 +155,7 @@ export async function Offer({
             <small>{t.priceTax}</small>
           </div>
           <details className="mo-terms">
-            <summary>{t.terms}</summary>
+            <summary>{onlineLegal.programTerms}</summary>
             <p>{program.terms}</p>
           </details>
           {onlineSalesOpen() ? (
@@ -157,6 +163,7 @@ export async function Offer({
               slug={slug}
               versionId={offer.versionId}
               termsVersion={termsVersion}
+              legalVersions={legalVersions}
               amountMinor={quote.total.amountMinor}
               preview={preview}
               preset={preset}

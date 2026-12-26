@@ -30,7 +30,7 @@
     justify-items: stretch;
   }
 
-  .buttons > * {
+  .actions .buttons > * {
     flex: 1;
     min-height: 2.75rem;
   }

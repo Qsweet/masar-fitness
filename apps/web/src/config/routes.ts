@@ -25,6 +25,16 @@ export const ROUTES = {
 export const LEGAL_ROUTES = { terms: "/terms", returns: "/returns" } as const;
 export type LegalPage = keyof typeof LEGAL_ROUTES;
 
+/** شروط يلا ستارت وسياسة استردادها على مضيفها (`legal.yallaTerms` و`legal.yallaReturns`، القرار 177). */
+export const YALLA_LEGAL_ROUTES = { terms: "/online/terms", returns: "/online/returns" } as const;
+
+const YALLA_LEGAL_PATHS: readonly string[] = Object.values(YALLA_LEGAL_ROUTES);
+
+/** هل المسار (بلا بادئة لغة) صفحة قانونية ليلا ستارت؟ */
+export function isYallaLegalPath(path: string): boolean {
+  return YALLA_LEGAL_PATHS.includes(path);
+}
+
 /** صفحات البرامج بمعرّف إعدادها. */
 export const PROGRAM_ROUTES = {
   personalTraining: "/programs/personal-training",

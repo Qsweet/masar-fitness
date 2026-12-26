@@ -378,8 +378,8 @@ model Order {
   fulfilledAt           DateTime?   @map("fulfilled_at") @db.Timestamptz(3)
   expiredAt             DateTime?   @map("expired_at") @db.Timestamptz(3)
   cancelledAt           DateTime?   @map("cancelled_at") @db.Timestamptz(3)
-  /// موافقة شراء النادي (القرار 161): وقت الخادم ونسختا النصين المنشورين لحظة الطلب. الثلاثة معًا أو
-  /// فارغة معًا (CHECK orders_purchase_agreement_complete): فارغة حين لم تكن الموافقة مطلوبة، وفي الطلبات السابقة، وفي يلا ستارت (digital_enrollments)
+  /// موافقة الشراء (القرار 161، ويلا ستارت بصفحتيها: القرار 177): وقت الخادم ونسختا النصين المنشورين لحظة الطلب. الثلاثة معًا أو
+  /// فارغة معًا (CHECK orders_purchase_agreement_complete): فارغة حين لم تكن الموافقة مطلوبة، وفي الطلبات السابقة
   termsAcceptedAt       DateTime?   @map("terms_accepted_at") @db.Timestamptz(3)
   /// SHA-256 لنص الشروط والأحكام (`legalTextVersion`)، 64 محرفًا ست عشريًا (CHECK)
   termsVersion          String?     @map("terms_version")

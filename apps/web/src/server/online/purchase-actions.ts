@@ -1,6 +1,12 @@
 "use server";
 
-import { createOrder, markOrderPaid, quoteCart } from "@masar/db";
+import {
+  createOrder,
+  findReplayedOrder,
+  markOrderPaid,
+  quoteCart,
+  type CreateOrderInput,
+} from "@masar/db";
 import {
   isDigitalEnrollmentActive,
   parseBuyer,
@@ -27,12 +33,16 @@ import { journeyOrigin } from "../public-origin";
 import { stampOrderTracking } from "../tracking/stamp-order";
 import { enterProgram, purchaseCanEnter, readPurchase, setPurchase } from "./auth";
 import { seedCheckoutProfile } from "./checkout-profile";
+import { askAgreementAgain, type OnlineCheckoutState } from "./checkout-state";
 import { onlineSalesOpen, onlinePreview } from "./config";
+import { currentYallaAgreement, yallaAgreementProblem } from "./legal";
 import { onlineOffer } from "./offers";
 import { randomToken } from "./vault";
 
 const STATUS_PATH = "/online/status";
 const TERMS_VERSION_MAX = 80;
+/** بصمة SHA-256 ست عشرية. */
+const LEGAL_VERSION_MAX = 64;
 const COUPON_MAX = 32;
 /** الحد الأدنى لفاتورة Moyasar (1 ريال = 100 هللة). */
 const MIN_ONLINE_TOTAL_MINOR = 100;
@@ -53,7 +63,11 @@ const formSchema = z.object({
   name: z.string().max(MAX_NAME_INPUT_LENGTH),
   mobile: z.string().max(MAX_MOBILE_INPUT_LENGTH),
   coupon: z.string().trim().max(COUPON_MAX).optional(),
-  agreement: z.literal("yes"),
+  /** غيابه مقبول هنا، ويحكم فيه `yallaAgreementProblem` فلا تضيع البيانات المكتوبة */
+  agreement: z.literal("yes").optional(),
+  /** نسختا الصفحتين كما عُرضتا: للمقارنة بالمنشور وحدها */
+  legalTerms: z.string().max(LEGAL_VERSION_MAX).optional(),
+  legalReturns: z.string().max(LEGAL_VERSION_MAX).optional(),
   adult: z.literal("yes"),
 });
 
@@ -83,7 +97,9 @@ function purchaseForm(form: FormData) {
     amount: form.get("amount"),
     terms: form.get("terms"),
     coupon: typeof form.get("coupon") === "string" ? form.get("coupon") : undefined,
-    agreement: form.get("agreement"),
+    agreement: form.get("agreement") ?? undefined,
+    legalTerms: form.get("legalTerms") ?? undefined,
+    legalReturns: form.get("legalReturns") ?? undefined,
     ...contact,
   });
   if (!parsed.success) redirect("/online?notice=unavailable");
@@ -97,6 +113,36 @@ async function quoteStillApplies(data: z.infer<typeof formSchema>) {
     offer.termsVersion === data.terms &&
     offer.quote.total.amountMinor === data.amount
   );
+}
+
+/**
+ * الطلب بموافقته، أو سبب طلبها من جديد بلا كتابة. نموذج أنشأ طلبه من قبل (المفتاح والبيانات نفسها) يعود إلى
+ * طلبه القائم وموافقته كما خُتمت، ولو تغيّر النص بعده.
+ */
+async function placeAgreedOrder(
+  data: z.infer<typeof formSchema>,
+  input: Omit<CreateOrderInput, "agreement">,
+) {
+  const versions = await currentYallaAgreement();
+  const { legalTerms, legalReturns } = data;
+  const problem = yallaAgreementProblem(
+    {
+      accepted: data.agreement === "yes",
+      termsVersion: legalTerms,
+      returnsVersion: legalReturns,
+    },
+    versions,
+  );
+  if (problem !== null) {
+    const order = await findReplayedOrder(getDb(), input);
+    return order === null
+      ? { ok: false as const, versions, problem }
+      : { ok: true as const, order };
+  }
+  const agreement = versions === null ? {} : { agreement: versions };
+  const result = await createOrder(getDb(), { ...input, ...agreement });
+  if (!result.ok) redirect("/online?notice=conflict");
+  return { ok: true as const, order: result.value };
 }
 
 async function resolveQuotedTotal(
@@ -114,7 +160,10 @@ async function resolveQuotedTotal(
   return total >= MIN_ONLINE_TOTAL_MINOR ? total : null;
 }
 
-export async function buyOnline(form: FormData): Promise<void> {
+export async function buyOnline(
+  _previous: OnlineCheckoutState,
+  form: FormData,
+): Promise<OnlineCheckoutState> {
   if (!onlineSalesOpen()) notFound();
   if (!allowSubmitFromIp(await requestIp())) redirect("/online?notice=unavailable");
   const data = purchaseForm(form);
@@ -132,7 +181,7 @@ export async function buyOnline(form: FormData): Promise<void> {
     now,
   );
   if (quotedTotalMinor === null) redirect("/online?notice=conflict");
-  const result = await createOrder(getDb(), {
+  const placed = await placeAgreedOrder(data, {
     planSlug: data.slug,
     addonSlugs: [],
     couponCode: parsedCoupon.value,
@@ -145,15 +194,15 @@ export async function buyOnline(form: FormData): Promise<void> {
     now,
     digital: { versionId: data.version, email: data.email.toLowerCase(), termsVersion: data.terms },
   });
-  if (!result.ok) redirect("/online?notice=conflict");
+  if (!placed.ok) return askAgreementAgain(form, placed.versions, placed.problem);
   // وسم طلب يلا ستارت ببيانات الإسناد والموافقة لضمان وصوله الكامل إلى CAPI (Meta/Snap/TikTok/OpenAI/GA4)
   await stampOrderTracking(
-    result.value.orderId,
+    placed.order.orderId,
     `/online/program/${data.slug}`,
     await journeyOrigin(),
   );
-  await seedCheckoutProfile(result.value.orderId, form);
-  await setPurchase(result.value.publicToken);
+  await seedCheckoutProfile(placed.order.orderId, form);
+  await setPurchase(placed.order.publicToken);
   redirect("/online/payment");
 }
 

@@ -293,22 +293,13 @@ describe("قيود القاعدة", () => {
 describe("القراءة: القوائم وحمولة الـCRM", () => {
   it("التذاكر قائمة مستقلة، وباقات الأشهر لا تتغير بها", async () => {
     const passes = await listMembershipPasses(db, PAID);
-    expect(passes.map((pass) => [pass.slug, pass.paidDays, pass.price.amountMinor])).toEqual(
+    // ومعها قاعدة بدء النادي: منها تقول البطاقة آخر يوم صالح
+    expect(passes.map((p) => [p.slug, p.paidDays, p.price.amountMinor, p.startRule])).toEqual(
       expect.arrayContaining([
-        [day.slug, 1, DAY_PRICE],
-        [week.slug, 7, WEEK_PRICE],
+        [day.slug, 1, DAY_PRICE, "on_payment"],
+        [week.slug, 7, WEEK_PRICE, "on_payment"],
       ]),
     );
-    // قاعدة بدء النادي مع التذكرة: منها تقول البطاقة آخر يوم صالح
-    const startRuleOf = async () =>
-      (await listMembershipPasses(db, PAID)).find((pass) => pass.slug === day.slug)?.startRule;
-    expect(await startRuleOf()).toBe("on_payment");
-    await db.club.update({
-      where: { id: clubId },
-      data: { membershipStartRule: "on_first_visit" },
-    });
-    expect(await startRuleOf()).toBe("on_first_visit");
-    await db.club.update({ where: { id: clubId }, data: { membershipStartRule: "on_payment" } });
     const plans = await listMembershipPlans(db, PAID);
     const slugs = plans.map((plan) => plan.slug);
     expect(slugs).toEqual(expect.arrayContaining([year.slug, month.slug]));

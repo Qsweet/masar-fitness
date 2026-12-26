@@ -84,11 +84,22 @@ function cheaperByOneRiyal(plan: MembershipPlan, reference: MembershipPlan): boo
   return difference >= MIN_MONTHLY_DIFFERENCE_MINOR * months * referenceMonths;
 }
 
+/** هل شهر هذا الاشتراك أرخص من شهر كل اشتراك أقصر منه؟ بالضرب التبادلي الصحيح قبل أي تقريب. */
+function cheaperThanEveryShorter(plan: MembershipPlan, plans: readonly MembershipPlan[]): boolean {
+  const months = totalMonths(plan);
+  return plans
+    .filter((other) => totalMonths(other) < months)
+    .every(
+      (other) => plan.price.amountMinor * totalMonths(other) < other.price.amountMinor * months,
+    );
+}
+
 /**
  * مقارنة شهرية حقيقية لا نسبة مخترعة: تكلفة الشهر التقريبية (`approximateMonthlyCost`، التقريب
  * نفسه المعروض في كل مكان) لهذا الاشتراك وللمرجع (`shortestPlan`). تُعرض فقط حين تكون ذات معنى
  * وصادقة: اشتراك أطول من المرجع، **بالمزايا نفسها** (وإلا فالفرق ليس في المدة وحدها)، وشهره أرخص
- * بريال على الأقل قبل التقريب، والعملة واحدة (يفرضها الطرح). وإلا undefined فلا يظهر سطر.
+ * بريال على الأقل قبل التقريب، والعملة واحدة (يفرضها الطرح)، وأرخص شهريًا من **كل** اشتراك أقصر منه: ستة
+ * أشهر شهرها أغلى من ثلاثة لا تدّعي توفيرًا ولو كانت أرخص من الشهر الواحد. وإلا undefined فلا يظهر سطر.
  */
 export function monthlyComparison(
   plan: MembershipPlan,
@@ -110,5 +121,7 @@ export function monthlyComparison(
   if (subtractMoney(referenceMonthly, monthly).amountMinor <= 0) {
     return undefined;
   }
-  return cheaperByOneRiyal(plan, reference) ? { monthly, referenceMonthly, reference } : undefined;
+  return cheaperByOneRiyal(plan, reference) && cheaperThanEveryShorter(plan, plans)
+    ? { monthly, referenceMonthly, reference }
+    : undefined;
 }

@@ -4,15 +4,17 @@ import { BASIS_POINTS_SCALE } from "../commerce/pricing/limits";
 import type { PromotionDiscount, PromotionScope } from "../commerce/pricing/promotion";
 import { basisPoints } from "../commerce/pricing/vat";
 import { IssueList, parseWholeNumber, singleLine, type Validated } from "../field-input";
-import { money, type Currency } from "../money";
-import { err, ok } from "../result";
+import { DomainError } from "../errors";
+import { money, type Currency, type Money } from "../money";
+import { err, ok, type Result } from "../result";
 import { parseSarAmount } from "../sar-amount";
 import { parseZonedDateTime } from "../zoned-time";
 
 export const PROMOTION_TYPES = ["automatic", "coupon"] as const;
 export type PromotionType = (typeof PROMOTION_TYPES)[number];
 
-export const DISCOUNT_KINDS = ["percentage", "fixed_amount"] as const;
+/** `final_price`: المالك يكتب سعر العرض النهائي لمنتج واحد، والخادم يشتق الخصم من سعر الكتالوج. */
+export const DISCOUNT_KINDS = ["percentage", "fixed_amount", "final_price"] as const;
 export const PROMOTION_SCOPE_KINDS = ["all_products", "listed_products"] as const;
 
 /** حدود إدخال تقنية: طول الاسم، وعدد منتجات النطاق، وأكبر حد استخدام يقبله النموذج. */
@@ -35,6 +37,8 @@ export interface PromotionDraftInput {
   readonly percent: string;
   /** المبلغ بالريال. */
   readonly amount: string;
+  /** سعر العرض النهائي بالريال؛ يُقرأ مع `discountKind = final_price` وحده. */
+  readonly finalPrice?: string;
   readonly scope: string;
   readonly productIds: readonly string[];
   /** وقت محلي بمنطقة النادي (`YYYY-MM-DDTHH:mm`). */
@@ -109,11 +113,54 @@ function parseAmount(issues: IssueList, text: string, currency: Currency): Promo
   return { kind: "fixed_amount", amount: money(parsed.ok ? parsed.value : 0, currency) };
 }
 
+/**
+ * السعر النهائي كما كُتب. الخصم المشتق صفر هنا: سعر الكتالوج لا يُعرف إلا في القاعدة، وكاتب العرض
+ * يحسبه تحت قفله بـ`finalPriceDiscount` ويرفض سعرًا لا ينزل عن سعر الكتالوج.
+ */
+function parseFinalPrice(
+  issues: IssueList,
+  input: PromotionDraftInput,
+  currency: Currency,
+): PromotionDiscount {
+  const parsed = parseSarAmount(input.finalPrice ?? "");
+  if (!parsed.ok) {
+    issues.add("finalPrice", parsed.error.reason);
+  } else if (parsed.value <= 0) {
+    issues.add("finalPrice", "promotion.amount_not_positive");
+  }
+  const one = input.scope === "listed_products" && new Set(input.productIds).size === 1;
+  if (!one) {
+    issues.add("scope", "promotion.final_price_one_product");
+  }
+  const finalPrice = money(parsed.ok ? parsed.value : 0, currency);
+  return { kind: "fixed_amount", amount: money(0, currency), finalPrice };
+}
+
+/** الخصم الذي يوصل سعر الكتالوج إلى السعر النهائي. سعر لا ينزل عن سعر الكتالوج ليس عرضًا: يُرفض. */
+export function finalPriceDiscount(
+  finalPrice: Money,
+  listPrice: Money,
+): Result<PromotionDiscount, DomainError> {
+  const sameCurrency = (finalPrice.currency as string) === (listPrice.currency as string);
+  if (!sameCurrency || finalPrice.amountMinor >= listPrice.amountMinor) {
+    return err(
+      new DomainError("validation", "promotion.final_price_not_below_base", {
+        field: "finalPrice",
+      }),
+    );
+  }
+  const amount = money(listPrice.amountMinor - finalPrice.amountMinor, listPrice.currency);
+  return ok({ kind: "fixed_amount", amount, finalPrice });
+}
+
 function parseDiscount(
   issues: IssueList,
   input: PromotionDraftInput,
   currency: Currency,
 ): PromotionDiscount {
+  if (input.discountKind === "final_price") {
+    return parseFinalPrice(issues, input, currency);
+  }
   if (input.discountKind === "fixed_amount") {
     return parseAmount(issues, input.amount, currency);
   }

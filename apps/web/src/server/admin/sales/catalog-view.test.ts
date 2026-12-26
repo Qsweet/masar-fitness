@@ -22,6 +22,7 @@ function version(overrides: Partial<CatalogVersionRow> = {}): CatalogVersionRow 
     id: "v1",
     price: money(69_900),
     durationMonths: 3,
+    durationDays: null,
     bonusMonths: 1,
     validFrom: new Date("2026-01-01T00:00:00Z"),
     validUntil: null,
@@ -129,7 +130,13 @@ describe("الضريبة والنسبة", () => {
 });
 
 describe("مراجعة تغيير الشروط على منتج منشور", () => {
-  const terms = { priceMinor: 79_900, durationMonths: 3, bonusMonths: 1, benefits: BENEFITS };
+  const terms = {
+    priceMinor: 79_900,
+    durationMonths: 3,
+    durationDays: null,
+    bonusMonths: 1,
+    benefits: BENEFITS,
+  };
 
   it("السعر وحده: القديم والجديد، وعدد الطلبات المعلّقة", () => {
     expect(termsReview(product(), terms, text)).toEqual([
@@ -140,7 +147,13 @@ describe("مراجعة تغيير الشروط على منتج منشور", () =
   });
 
   it("المدة والمجاني والمزايا حين تتغير", () => {
-    const next = { priceMinor: 69_900, durationMonths: 6, bonusMonths: 0, benefits: [] };
+    const next = {
+      priceMinor: 69_900,
+      durationMonths: 6,
+      durationDays: null,
+      bonusMonths: 0,
+      benefits: [],
+    };
     expect(termsReview(product(), next, text)).toEqual([
       ["المدة الحالية", "3 أشهر"],
       ["المدة الجديدة", "6 أشهر"],
@@ -156,7 +169,13 @@ describe("مراجعة تغيير الشروط على منتج منشور", () =
       kind: "addon",
       currentVersion: version({ durationMonths: null, bonusMonths: 0 }),
     });
-    const next = { priceMinor: 6_000, durationMonths: null, bonusMonths: 0, benefits: BENEFITS };
+    const next = {
+      priceMinor: 6_000,
+      durationMonths: null,
+      durationDays: null,
+      bonusMonths: 0,
+      benefits: BENEFITS,
+    };
     expect(termsReview(addon, next, text).map(([label]) => label)).toEqual([
       "السعر الحالي",
       "السعر الجديد",

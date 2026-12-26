@@ -1,5 +1,5 @@
 import { getPublishedArticles } from "@/server/blog";
-import { getMembershipPlans } from "@/server/catalog";
+import { getMembershipPasses, getMembershipPlans } from "@/server/catalog";
 import { getPublishedContent } from "@/server/content/site-content";
 import { buildLlmsTxt, buildYallaLlmsTxt } from "@/server/llms";
 import { onlineLinkVisible } from "@/server/online/config";
@@ -24,6 +24,7 @@ export async function GET(): Promise<Response> {
     contact: ar.settings["club.contact"],
     hours: ar.settings["club.hours"],
     plans: await getMembershipPlans(),
+    passes: await getMembershipPasses(),
     rating: ar.settings["club.rating"],
     onlineOpen: onlineLinkVisible(),
   });

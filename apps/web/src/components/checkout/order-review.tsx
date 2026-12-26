@@ -107,6 +107,11 @@ function Lines({ view, labels }: OrderReviewProps) {
             {line.startRule === undefined ? null : (
               <span className={summaryStyles.note}>{line.startRule}</span>
             )}
+            {line.passValidity === undefined ? null : (
+              <span className={summaryStyles.note} data-testid="pass-validity">
+                {line.passValidity}
+              </span>
+            )}
           </>
         )}
       />
@@ -177,6 +182,11 @@ export function OrderReview(props: OrderReviewProps) {
         {props.annualNotice ? (
           <p role="note" className={styles.panel} data-testid="annual-notice">
             {labels.review.annualPerks[props.annualNotice]}
+          </p>
+        ) : null}
+        {props.view.passNotice ? (
+          <p role="note" className={styles.panel} data-testid="pass-notice">
+            {labels.passNotice}
           </p>
         ) : null}
         {props.payment ?? <NextStep {...props} />}

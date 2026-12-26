@@ -57,6 +57,7 @@ export interface OrderItemDraft {
   readonly summary: CartLine["summary"];
   readonly benefits: CartLine["benefits"];
   readonly paidMonths: number | null;
+  readonly paidDays: number | null;
   readonly bonusMonths: number;
   /** القاعدة المختومة على سطر الاشتراك، وnull لغيره. */
   readonly membershipStartRule: MembershipStartRule | null;
@@ -137,6 +138,7 @@ function toItem(line: PricedLine, startRule: MembershipStartRule | null): OrderI
     summary: line.summary,
     benefits: line.benefits,
     paidMonths: line.paidMonths,
+    paidDays: line.paidDays,
     bonusMonths: line.bonusMonths,
     membershipStartRule: line.kind === "membership" ? startRule : null,
     listPrice: line.listPrice,

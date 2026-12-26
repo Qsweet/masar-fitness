@@ -1,5 +1,5 @@
 import type { PlanView } from "@/components/plans/plan-view";
-import type { MembershipPlan, SettingValues } from "@masar/domain";
+import { bestValuePlan, type MembershipPlan, type SettingValues } from "@masar/domain";
 import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
@@ -27,13 +27,29 @@ export function offerView(
 const HOME_MIN_PAID_MONTHS = 3;
 const HOME_MAX_PLANS = 3;
 
-/** عضويات الرئيسية (القرار 175): كلها حتى ثلاث، وبعدها مدد ثلاثة أشهر فأكثر وحدها. */
-export function homePlans(plans: readonly PlanView[]): readonly PlanView[] {
+/**
+ * عضويات الرئيسية (القرار 175): كلها حتى ثلاث، وبعدها مدد ثلاثة أشهر فأكثر وحدها. تُختار قبل حساب النصوص:
+ * المقارنة و«تبدأ العضويات من» لا تشيران إلى اشتراك لا يراه الزائر في الصفحة.
+ */
+export function homePlans<Plan extends Pick<MembershipPlan, "paidMonths">>(
+  plans: readonly Plan[],
+): readonly Plan[] {
   if (plans.length <= HOME_MAX_PLANS) {
     return plans;
   }
   const long = plans.filter((plan) => plan.paidMonths >= HOME_MIN_PAID_MONTHS);
   return long.length === 0 ? plans : long;
+}
+
+/** «الأكثر قيمة» وعد عن كل العضويات: لا يوضع على بطاقة في الرئيسية وفي صفحة العضويات أوفر منها. */
+export function honestBestValue(
+  views: readonly PlanView[],
+  all: readonly MembershipPlan[],
+): readonly PlanView[] {
+  const best = bestValuePlan(all)?.slug;
+  return views.map((view) =>
+    view.isBestValue && view.slug !== best ? { ...view, isBestValue: false } : view,
+  );
 }
 
 /** أقل سعر معروض الآن (المحصَّل مع العرض التلقائي إن سرى)، لسطر «تبدأ العضويات من» في الواجهة. */

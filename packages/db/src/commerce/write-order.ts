@@ -38,6 +38,7 @@ function itemRow(
     summaryEn: item.summary.en,
     benefits: item.benefits.map((benefit) => ({ ar: benefit.ar, en: benefit.en })),
     durationMonths: item.paidMonths,
+    durationDays: item.paidDays,
     bonusMonths: item.bonusMonths,
     membershipStartRule: item.membershipStartRule,
     currency: item.listPrice.currency,

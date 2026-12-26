@@ -1,0 +1,82 @@
+/*
+ * إطار صفحة الدفع: شريط علوي قصير بالشعار ورابط المساعدة، وسطر روابط قانونية في الأسفل. لا شيء غيرهما
+ * حول النموذج (القرار 176).
+ */
+.header {
+  padding-top: env(safe-area-inset-top, 0);
+  border-bottom: 1px solid var(--line);
+  background: var(--header-bg);
+  color: var(--white);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: var(--max);
+  min-height: var(--header-height);
+  margin-inline: auto;
+  padding-inline: var(--gutter) var(--gutter-end);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+/* الشعار أبيض وأصفر لخلفية سوداء: في المظهر النهاري أرضيته سوداء كما في ترويسة الموقع */
+:global([data-theme="light"]) .brand {
+  padding: 0.25rem 0.7rem;
+  background: #09090b;
+}
+
+.help {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--target);
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-sm);
+  color: var(--fg);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.help:hover {
+  color: var(--accent-fg);
+}
+
+.footer {
+  padding: 1.25rem var(--gutter) calc(1.5rem + env(safe-area-inset-bottom, 0));
+  border-top: 1px solid var(--line);
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+}
+
+.legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--muted);
+  text-underline-offset: 0.25em;
+}
+
+.legal a:hover {
+  color: var(--accent-fg);
+}

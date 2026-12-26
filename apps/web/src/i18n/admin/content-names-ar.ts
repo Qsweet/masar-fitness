@@ -10,6 +10,7 @@ export const contentNamespacesAr = {
   currencyName: "اسم العملة لقارئ الشاشة",
   months: "صيغ الأشهر",
   days: "صيغ الأيام",
+  weeks: "صيغ الأسابيع",
   club: "اسم النادي وشعاره",
   meta: "عناوين الصفحات ووصفها",
   nav: "التنقل",

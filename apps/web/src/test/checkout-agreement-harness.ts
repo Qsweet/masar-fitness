@@ -1,15 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
-import {
-  ABSENT_LOCK_TOKEN,
-  createDb,
-  latestRelease,
-  listDraftEntries,
-  publishContent,
-  saveDraftEntries,
-  staffActor,
-  type Db,
-  type DraftRow,
-} from "@masar/db";
+import { randomUUID } from "node:crypto";
+import { createDb, listDraftEntries, type Db } from "@masar/db";
 import {
   createPlan,
   createTestClub,
@@ -18,18 +8,12 @@ import {
   testDatabaseUrl,
   type TestProduct,
 } from "@masar/db/test-support";
-import {
-  buildSnapshot,
-  draftSettings,
-  EMPTY_SLIDER,
-  money,
-  ok,
-  SETTING_LOCALE,
-  settingKey,
-  type LegalSetting,
-} from "@masar/domain";
-import { expect, vi } from "vitest";
+import { draftSettings, EMPTY_SLIDER, money, type LegalSetting } from "@masar/domain";
+import { vi } from "vitest";
 import type { CheckoutFormState } from "@/server/checkout/form-state";
+import { draftLegalPages, publishLegalPages } from "./legal-publisher";
+
+export { legalPage, sha256Hex } from "./legal-publisher";
 
 /**
  * شراء النادي بقاعدة حقيقية ومحتوى منشور حقيقي لاختبارات موافقة الشراء (القرار 161): إجراء الشراء نفسه
@@ -110,60 +94,16 @@ export async function closeCheckout(): Promise<void> {
   await testDb().$disconnect();
 }
 
-export const sha256Hex = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
-const digestOf = (value: unknown) => sha256Hex(JSON.stringify(value));
-const author = () => ({ clubId, staffId, actor: staffActor(staffId), now: new Date() });
-
-export function legalPage(body: string): LegalSetting {
-  return {
-    published: true,
-    reviewed: true,
-    updatedOn: "2026-09-01",
-    intro: { ar: "", en: "" },
-    sections: [{ heading: { ar: "قسم", en: "Section" }, body: { ar: body, en: body } }],
-  };
-}
+const author = () => ({ db: testDb(), clubId, staffId });
 
 /** يحفظ الصفحتين في المسودة كما تفعل اللوحة، بلا نشر. */
-export async function draftLegal(terms: LegalSetting, returns: LegalSetting): Promise<void> {
-  const rows = await listDraftEntries(testDb(), clubId);
-  const token = (key: string) =>
-    rows.find((row) => row.key === key)?.lockToken ?? ABSENT_LOCK_TOKEN;
-  for (const [id, value] of [
-    ["legal.terms", terms],
-    ["legal.returns", returns],
-  ] as const) {
-    const key = settingKey(id);
-    const saved = await saveDraftEntries(testDb(), {
-      ...author(),
-      target: id,
-      changes: [{ key, locale: SETTING_LOCALE, value, lockToken: token(key) }],
-    });
-    expect(saved.ok).toBe(true);
-  }
+export function draftLegal(terms: LegalSetting, returns: LegalSetting): Promise<void> {
+  return draftLegalPages(author(), { "legal.terms": terms, "legal.returns": returns });
 }
 
 /** يحفظ الصفحتين وينشرهما إصدارًا. */
-export async function publishLegal(terms: LegalSetting, returns: LegalSetting): Promise<void> {
-  await draftLegal(terms, returns);
-  const snapshotOf = (entries: readonly DraftRow[]) =>
-    buildSnapshot(new Map(), EMPTY_SLIDER, draftSettings(entries).settings);
-  const snapshot = snapshotOf(await listDraftEntries(testDb(), clubId));
-  const published = await publishContent(testDb(), {
-    ...author(),
-    expectedDigest: digestOf(snapshot),
-    expectedLatestId: (await latestRelease(testDb(), clubId))?.id ?? null,
-    build: (current) => {
-      const built = snapshotOf(current);
-      return ok({
-        snapshot: built,
-        digest: digestOf(built),
-        changedCount: 1,
-        slider: EMPTY_SLIDER,
-      });
-    },
-  });
-  expect(published.ok).toBe(true);
+export function publishLegal(terms: LegalSetting, returns: LegalSetting): Promise<void> {
+  return publishLegalPages(author(), { "legal.terms": terms, "legal.returns": returns });
 }
 
 /** نموذج شراء بمفتاح وجوال جديدين؛ الحالة الأولى تأتي من المستدعي بعد استيراد كود الخادم. */

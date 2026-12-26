@@ -3,7 +3,10 @@ import type { Locale } from "@/i18n/locales";
 import type { TrackPayload } from "./types";
 
 /** حمولة اشتراك واحد (عرضه وإضافته): السعر من القاعدة بالهللة ثم ريال. */
-export function planPayload(plan: MembershipPlan, locale: Locale): Omit<TrackPayload, "eventId"> {
+export function planPayload(
+  plan: Pick<MembershipPlan, "slug" | "name" | "price">,
+  locale: Locale,
+): Omit<TrackPayload, "eventId"> {
   const priceMinor = plan.price.amountMinor;
   const price = majorNumber(priceMinor);
   return {

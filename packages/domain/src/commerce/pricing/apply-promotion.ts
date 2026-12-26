@@ -1,4 +1,5 @@
 import { DomainError } from "../../errors";
+import type { Money } from "../../money";
 import { BASIS_POINTS_SCALE } from "./limits";
 import {
   checkPromotion,
@@ -52,14 +53,24 @@ function fixedAmountMinor(rule: PromotionRule, currency: string): number {
   return amount.amountMinor;
 }
 
-/** المئوي بالنصف يُرفع على الأساس، والثابت مقصوص عند الأساس. */
-function discountOn(base: number, rule: PromotionRule, currency: string): number {
-  switch (rule.discount.kind) {
-    case "percentage":
-      return mulDivHalfUp(base, rule.discount.rate, BASIS_POINTS_SCALE);
-    case "fixed_amount":
-      return Math.min(fixedAmountMinor(rule, currency), base);
+/** خصم السعر النهائي: ما يزيد به الأساس على السعر المكتوب؛ صفر إن لم يزد (العرض لا ينطبق). */
+function finalPriceCut(base: number, finalPrice: Money, currency: string): number {
+  const priceCurrency: string = finalPrice.currency;
+  if (priceCurrency !== currency || finalPrice.amountMinor <= 0) {
+    throw new DomainError("invariant", "promotion.invalid_final_price");
   }
+  return Math.max(base - finalPrice.amountMinor, 0);
+}
+
+/** المئوي بالنصف يُرفع على الأساس، والثابت مقصوص عند الأساس، والسعر النهائي فرق الأساس عنه. */
+function discountOn(base: number, rule: PromotionRule, currency: string): number {
+  const { discount } = rule;
+  if (discount.kind === "percentage") {
+    return mulDivHalfUp(base, discount.rate, BASIS_POINTS_SCALE);
+  }
+  return discount.finalPrice === undefined
+    ? Math.min(fixedAmountMinor(rule, currency), base)
+    : finalPriceCut(base, discount.finalPrice, currency);
 }
 
 /**

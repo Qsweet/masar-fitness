@@ -13,7 +13,7 @@ vi.mock("@/server/store/eligibility", () => ({
   loadMemberEligibilityFlags: flags,
 }));
 
-const { annualPerksNotice } = await import("./annual-notice");
+const { annualPerksNotice, quoteReplacesAnnual } = await import("./annual-notice");
 
 const LINE = { paidMonths: 1, membershipStartRule: "on_payment" };
 
@@ -59,5 +59,20 @@ describe("annualPerksNotice", () => {
     ["طلب مدفوع", LINE, "fulfilled"],
   ])("%s: لا تنبيه", async (_label, line, status) => {
     expect(await annualPerksNotice(order(line, status))).toBeNull();
+  });
+});
+
+describe("quoteReplacesAnnual: التنبيه في صفحة الدفع قبل إنشاء الطلب", () => {
+  const quote = (paidMonths: number | null, membershipStartRule: string | null) =>
+    ({ lines: [{ paidMonths }, { paidMonths: null }], membershipStartRule }) as never;
+
+  it("باقة أقصر من سنة تبدأ يوم الدفع: يُنبَّه", () => {
+    expect(quoteReplacesAnnual(quote(3, "on_payment"))).toBe(true);
+  });
+
+  it("باقة سنوية، أو تبدأ من أول زيارة، أو بلا اشتراك: لا تنبيه", () => {
+    expect(quoteReplacesAnnual(quote(12, "on_payment"))).toBe(false);
+    expect(quoteReplacesAnnual(quote(3, "on_first_visit"))).toBe(false);
+    expect(quoteReplacesAnnual(quote(null, null))).toBe(false);
   });
 });

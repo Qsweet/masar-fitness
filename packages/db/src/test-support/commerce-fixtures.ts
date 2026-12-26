@@ -28,6 +28,8 @@ export interface TestClubPolicy {
 export interface ProductInput {
   priceMinor: number;
   durationMonths?: number | null;
+  /** أيام تذكرة اليوم أو الأسبوع بدل الأشهر. */
+  durationDays?: number | null;
   bonusMonths?: number;
   benefits?: string[];
 }
@@ -78,6 +80,7 @@ async function createProduct(
         create: {
           priceMinor: input.priceMinor,
           durationMonths,
+          durationDays: input.durationDays ?? null,
           bonusMonths,
           validFrom: TEST_VALID_FROM,
           benefits: {
@@ -110,6 +113,15 @@ export function createPlan(
   input: ProductInput & { durationMonths: number },
 ): Promise<TestProduct> {
   return createProduct(db, clubId, "membership", input);
+}
+
+/** تذكرة دخول بالأيام (يوم، أسبوع): اشتراك بلا أشهر. */
+export function createPass(
+  db: Db,
+  clubId: string,
+  input: { priceMinor: number; durationDays: number },
+): Promise<TestProduct> {
+  return createProduct(db, clubId, "membership", { ...input, durationMonths: null });
 }
 
 /** إضافة مربوطة بالباقة في product_addons. */

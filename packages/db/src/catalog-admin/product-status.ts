@@ -7,6 +7,7 @@ import {
   DomainError,
   decideProductStatus,
   err,
+  hasProductStatusActions,
   isSellable,
   ok,
   publishBlockers,
@@ -18,7 +19,7 @@ import type { Db } from "../client";
 import type { StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
 import { writeCatalogAudit, type CatalogAuditAction } from "./audit";
-import { lockClubCatalogStatus, touchProduct } from "./locks";
+import { lockClubCatalogStatus, touchProduct, type LockedVersion } from "./locks";
 import { countOtherSellableMemberships } from "./read-products";
 import { mapCatalogAdminDbError } from "./sql-errors";
 import { lockEditableProduct, type EditableProduct } from "./write-product";
@@ -47,6 +48,10 @@ const AUDIT_ACTION: Readonly<Record<ProductStatusAction, CatalogAuditAction>> = 
   archive: "product_archived",
 };
 
+function versionDuration(version: LockedVersion) {
+  return { durationMonths: version.duration_months, durationDays: version.duration_days };
+}
+
 async function checkPublishable(
   tx: Tx,
   { product, version }: EditableProduct,
@@ -56,10 +61,15 @@ async function checkPublishable(
     kind: product.kind,
     name: { ar: product.name_ar, en: product.name_en },
     summary: { ar: product.summary_ar, en: product.summary_en },
-    currentVersion: version === undefined ? null : { durationMonths: version.duration_months },
+    currentVersion: version === undefined ? null : versionDuration(version),
     linkedPlans,
   });
-  const [first] = blockers;
+  // برنامج رقمي بلا عرض لنسخته السارية لا يظهر للمشتري ولا يُشترى: نشره لا يعني شيئًا
+  const offerless =
+    product.kind === "digital_program" &&
+    version !== undefined &&
+    (await tx.digitalOffer.count({ where: { versionId: version.id } })) === 0;
+  const first = offerless ? "no_current_version" : blockers[0];
   return first === undefined
     ? ok(true)
     : err(new DomainError("conflict", `catalog.publish_blocked.${first}`));
@@ -74,7 +84,7 @@ async function isLastSellable(
   const sellableNow = isSellable({
     status: product.status,
     kind: product.kind,
-    currentVersion: version === undefined ? null : { durationMonths: version.duration_months },
+    currentVersion: version === undefined ? null : versionDuration(version),
   });
   if (product.kind !== "membership" || !sellableNow) {
     return false;
@@ -87,7 +97,7 @@ async function setInTransaction(
   input: SetProductStatusInput,
 ): Promise<Result<ProductStatusResult, DomainError>> {
   await lockClubCatalogStatus(tx, input.clubId);
-  const locked = await lockEditableProduct(tx, input);
+  const locked = await lockEditableProduct(tx, input, hasProductStatusActions);
   if (!locked.ok) {
     return locked;
   }

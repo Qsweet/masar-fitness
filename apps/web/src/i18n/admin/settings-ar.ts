@@ -10,7 +10,7 @@ export interface SettingText {
   readonly options: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
-export type SettingGroupId = "club" | "home" | "pages";
+export type SettingGroupId = "club" | "home" | "pages" | "yalla";
 
 /** نصوص «إعدادات الموقع» (ADMIN_A3_CONTENT §5، §9). تُركَّب في `adminAr.settings`. */
 export const settingsAr = {
@@ -19,12 +19,20 @@ export const settingsAr = {
   lead: "بيانات النادي وأقسام الرئيسية والصفحات. كل تعديل يُحفظ في المسودة، ولا يغيّر الموقع حتى يُنشر.",
   caption: "إعدادات الموقع",
   columns: { name: "الإعداد", status: "الحالة", review: "يحتاج مراجعة" },
+  /** أسماء الرموز المرفوضة: الاسم مكتوب لأن شكل الرمز ينعكس في النص العربي. */
+  markupNames: {
+    "<": "علامة أصغر من ‎<‎",
+    ">": "علامة أكبر من ‎>‎",
+    "{": "القوس المعقوف الفاتح ‎{‎",
+    "}": "القوس المعقوف الغالق ‎}‎",
+  },
   /** {name}: اسم الإعداد. */
   open: "افتح {name}",
   groups: {
     club: "بيانات النادي",
     home: "الرئيسية وشريط الإعلان",
     pages: "الصفحات",
+    yalla: "يلا ستارت: الشروط وسياسة الاسترداد",
   } satisfies Record<SettingGroupId, string>,
   statuses: {
     default: "الافتراضي",
@@ -65,7 +73,8 @@ export const settingsErrorsAr = {
   "settings.required": "هذا الحقل مطلوب.",
   "settings.shape": "قيمة غير صالحة. حدّث الصفحة وحاول من جديد.",
   "settings.choice": "اختر قيمة من القائمة.",
-  "settings.markup": "احذف الرموز < > { }: النص عادي بلا وسوم.",
+  /** {name}: اسم الرمز ومقتطف حوله. */
+  "settings.markup": "احذف {name}: النص عادي بلا وسوم.",
   "settings.no_price": "لا تكتب سعرًا أو عملة هنا: الأسعار من الباقات والعروض وحدها.",
   "settings.list_too_long": "عدد البنود أكثر من {name}.",
   "settings.list_empty": "أضف قسمًا واحدًا على الأقل.",
@@ -96,6 +105,8 @@ export const settingsErrorsAr = {
   "settings.pending_visible": "هذا البند «بانتظار تأكيد المالك». ارفع التعليق أولًا ثم أظهره.",
   "settings.consent_required": "سجّل موافقة صاحب الرأي قبل إظهاره.",
   "settings.legal_review_required": "لا تُنشر الصفحة قبل تسجيل مراجعة المختص القانوني.",
+  "settings.legal_too_large":
+    "النص كله أطول مما يُحفظ في صفحة واحدة. اختصر الأقسام أو احذف المكرر.",
   "settings.unknown": "الإعداد غير معروف.",
   "settings.facts_only": "هذا الإعداد يعدّله المالك والمدير وحدهما.",
   "content.setting_invalid": "إعداد في المسودة لا يصح بقواعد اليوم ({name}). افتحه وصحّحه ثم انشر.",

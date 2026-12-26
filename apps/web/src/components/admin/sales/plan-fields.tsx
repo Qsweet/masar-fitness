@@ -1,5 +1,6 @@
 "use client";
 
+import { DURATION_UNITS } from "@masar/domain";
 import { useState } from "react";
 import { useEnhanced } from "@/components/ui/use-enhanced";
 import type { AdminDictionary } from "@/i18n/admin";
@@ -11,7 +12,7 @@ import {
   benefitRowCount,
 } from "@/server/admin/sales/plan-form";
 import { formStyles, type FieldForm } from "../ui/field-form";
-import { FieldGroup, FieldRow, TextField } from "../ui/fields";
+import { FieldGroup, FieldRow, SelectField, TextField } from "../ui/fields";
 import { buttonClass } from "../ui/kit";
 
 export type PlanFormLabels = AdminDictionary["sales"]["plans"]["form"];
@@ -131,6 +132,18 @@ export function TermsFields({ form, labels, kind }: FieldsProps) {
       />
       {kind === "membership" ? (
         <>
+          <SelectField
+            id="plan-durationUnit"
+            name="durationUnit"
+            label={labels.durationUnit}
+            hint={labels.durationUnitHint}
+            error={form.errorOf("durationUnit")}
+            defaultValue={form.value("durationUnit") || "months"}
+            options={DURATION_UNITS.map((unit) => ({
+              value: unit,
+              label: labels.durationUnits[unit],
+            }))}
+          />
           <TextField
             id="plan-durationMonths"
             name="durationMonths"

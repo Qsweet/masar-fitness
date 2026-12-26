@@ -8,7 +8,7 @@ import { JsonLd } from "@/components/json-ld";
 import { faqEntries } from "@/components/home/faq";
 import { Hero } from "@/components/home/hero/hero";
 import { homeSections } from "@/components/home/home-sections";
-import { lowestPrice, ratingView } from "@/components/home/home-view";
+import { homePlans, honestBestValue, lowestPrice, ratingView } from "@/components/home/home-view";
 import { clubToday, hoursView } from "@/components/home/hours-view";
 import { HomeSlider } from "@/components/home/slider/home-slider";
 import { PageShell } from "@/components/page-shell";
@@ -77,12 +77,10 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   ]);
   const now = new Date();
   const contact = settings["club.contact"];
-  const plans = toPlanViews(
+  const shown = homePlans(rawPlans);
+  const plans = honestBestValue(
+    toPlanViews(shown, locale, isCheckoutEnabled(), contact, bnplAvailability(process.env)),
     rawPlans,
-    locale,
-    isCheckoutEnabled(),
-    contact,
-    bnplAvailability(process.env),
   );
   const order = visibleSections(settings["home.sections"]);
   const faq = order.includes("faq") ? faqEntries(settings["home.faq"], locale) : [];
@@ -91,6 +89,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     dictionary,
     settings,
     plans,
+    morePlans: shown.length < rawPlans.length ? "shorter" : "all",
     faq,
     rating: ratingView(settings["club.rating"], dictionary, locale),
     hours: hoursView(settings["club.hours"], dictionary, locale, clubToday(now)),
@@ -102,7 +101,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       locale={locale}
       path={PATH}
       hasPlans={plans.length > 0}
-      hero={<Hero {...heroProps(settings, dictionary, rawPlans, locale)} />}
+      hero={<Hero {...heroProps(settings, dictionary, shown, locale)} />}
     >
       <ScrollProgressBar />
       <HomeSlider slider={slider} locale={locale} dictionary={dictionary} now={now} />

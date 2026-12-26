@@ -5,7 +5,7 @@ import {
 } from "@masar/db";
 import {
   decideProductStatus,
-  isProductAdminKind,
+  hasProductStatusActions,
   isProductStatusAction,
   publishBlockers,
   type ProductStatusAction,
@@ -111,7 +111,11 @@ async function loadView(clubId: string, id: string, to: unknown): Promise<Status
   const db = getDb();
   const now = new Date();
   const product = isUuid(id) ? await getCatalogProduct(db, clubId, id, now) : undefined;
-  if (product === undefined || !isProductStatusAction(to) || !isProductAdminKind(product.kind)) {
+  if (
+    product === undefined ||
+    !isProductStatusAction(to) ||
+    !hasProductStatusActions(product.kind)
+  ) {
     return undefined;
   }
   const decision = decideProductStatus(product.status, to);

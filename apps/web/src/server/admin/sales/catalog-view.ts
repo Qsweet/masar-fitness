@@ -13,7 +13,7 @@ import { CONTACT_DEFAULT } from "@/config/site-settings/club";
 import { toPlanViews, type PlanView } from "@/components/plans/plan-view";
 import type { AdminDictionary } from "@/i18n/admin";
 import { formatAmount } from "@/i18n/admin/format";
-import { formatMonths } from "@/i18n/format";
+import { formatMonths, formatPassDays } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { FieldFormState } from "../field-form";
 import { percentInput } from "./promotion-form";
@@ -92,7 +92,16 @@ export function bestValueSlug(published: readonly MembershipPlan[]): string | un
 
 type PlansText = AdminDictionary["sales"]["plans"];
 
-function durationLabel(months: number | null, text: PlansText): string {
+/** مدة النسخة كما تُقرأ في اللوحة: أشهر الباقة، أو أيام التذكرة وأسابيعها، أو «بلا مدة». */
+export function durationLabel(
+  duration: { readonly durationMonths: number | null; readonly durationDays: number | null } | null,
+  text: PlansText,
+): string {
+  const days = duration?.durationDays ?? null;
+  if (days !== null) {
+    return formatPassDays(days, "ar");
+  }
+  const months = duration?.durationMonths ?? null;
   return months === null ? text.noDuration : formatMonths(months, "ar");
 }
 
@@ -125,8 +134,8 @@ function durationLines(
   return [
     ...changedPair(
       [labels.durationBefore, labels.durationAfter],
-      durationLabel(current?.durationMonths ?? null, text),
-      durationLabel(terms.durationMonths, text),
+      durationLabel(current, text),
+      durationLabel(terms, text),
     ),
     ...changedPair(
       [labels.bonusBefore, labels.bonusAfter],

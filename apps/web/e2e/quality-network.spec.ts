@@ -62,6 +62,8 @@ test("فيديو الواجهة برابط مجزّأ وتخزين دائم، و
   request,
 }) => {
   await page.goto("/");
+  // الفيديو يُركَّب بعد الترطيب عمدًا (لا يؤخر الصورة): القراءة قبل ذلك سباق لا خلل
+  await expect(page.locator("#top video")).toBeAttached();
   const sources = await page
     .locator("#top video source")
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src") ?? ""));

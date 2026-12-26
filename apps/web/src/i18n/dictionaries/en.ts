@@ -17,6 +17,7 @@ export const en: Dictionary = {
   currencyName: { SAR: "Saudi riyals" },
   months: { one: "month", two: "months", few: "months", many: "months" },
   days: { one: "1 day", two: "2 days", few: "days", many: "days" },
+  weeks: { one: "1 week", two: "2 weeks", few: "weeks", many: "weeks" },
   club: {
     name: "Masters Way Sports Club",
     shortName: "Masters Way",
@@ -107,8 +108,13 @@ export const en: Dictionary = {
   memberships: {
     title: "Memberships",
     intro: "Every membership covers all club facilities. Only duration and price differ.",
+    passesTitle: "Day and week passes",
+    passesNotice: "A pass is for people without a club membership, and it can't be frozen.",
   },
   plan: {
+    passValidDay: "Valid on the day of purchase only, until midnight",
+    passValidDays:
+      "Valid from the day of purchase. If you buy it today, its last day is {date}, until midnight",
     metaTitle: "{name} membership",
     metaDescription:
       "{name} membership at {club} in Buraidah: {duration} for {price} in total. What it covers, plus the freeze terms.",

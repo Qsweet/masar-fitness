@@ -61,7 +61,7 @@ export function PromotionForm(props: PromotionFormProps) {
         {termsEditable ? (
           <DiscountCard {...section} />
         ) : (
-          <Kept form={form} names={["discountKind", "percent", "amount"]} />
+          <Kept form={form} names={["discountKind", "percent", "amount", "finalPrice"]} />
         )}
         <ScopeCard {...section} scopeEditable={termsEditable} />
         <WindowCard {...section} startEditable={termsEditable} />

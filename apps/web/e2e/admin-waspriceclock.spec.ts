@@ -115,7 +115,9 @@ test("السلة وصفحة الاشتراكات مفتوحتان عند نها�
   const offer = await endingOffer();
   await page.goto(`${CHECKOUT_ORIGIN}/memberships/${offer.slug}`);
   await page.getByRole("button", { name: ar.plan.buyOnline }).first().click();
-  await expect(page).toHaveURL(/\/cart\?note=added$/);
+  // «اشترِ» يفتح صفحة الشراء مباشرة (القرار 176)؛ السلة تبقى محفوظة وتُفتح برابطها
+  await expect(page).toHaveURL(/\/checkout\/[a-z0-9-]+\?added=[0-9a-f-]{36}$/);
+  await page.goto(`${CHECKOUT_ORIGIN}/cart`);
   const cartWas = page.getByTestId("was-price");
   await expect(cartWas.locator("del")).toContainText(offer.list);
   await expect(page.locator("[data-offer-timer]")).toHaveCount(0);

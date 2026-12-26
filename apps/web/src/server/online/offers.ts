@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { quoteCart } from "@masar/db";
+import { listingPrices, quoteCart } from "@masar/db";
+import { money, type ListingPrice } from "@masar/domain";
 import { programSchema } from "@/features/online/model";
 import { getDb } from "../db";
 import { DEMO_SLUG, onlinePreview } from "./config";
@@ -28,7 +29,9 @@ const cachedOnlineOffers = cache(async () => {
         select: {
           priceMinor: true,
           currency: true,
-          product: { select: { slug: true, nameAr: true, summaryAr: true } },
+          product: {
+            select: { id: true, clubId: true, slug: true, nameAr: true, summaryAr: true },
+          },
         },
       },
     },
@@ -59,13 +62,35 @@ export async function onlineOffers(now?: Date) {
         select: {
           priceMinor: true,
           currency: true,
-          product: { select: { slug: true, nameAr: true, summaryAr: true } },
+          product: {
+            select: { id: true, clubId: true, slug: true, nameAr: true, summaryAr: true },
+          },
         },
       },
     },
     orderBy: { approvedAt: "desc" },
   });
 }
+
+/**
+ * السعر المعروض لكل برنامج بمعرّف منتجه، بقاعدة النادي نفسها (القرار 167): ما يُحصَّل الآن، ومعه سعر
+ * الكتالوج مشطوبًا حين يسري عليه عرض تلقائي حقيقي لزائر مجهول. بلا عرض: السعر وحده.
+ */
+export const onlineListingPrices = cache(async (): Promise<ReadonlyMap<string, ListingPrice>> => {
+  const offers = await onlineOffers();
+  const clubId = offers[0]?.version.product.clubId;
+  if (clubId === undefined) {
+    return new Map();
+  }
+  const products = offers.map((offer) => ({
+    productId: offer.version.product.id,
+    kind: "digital_program" as const,
+    listPrice: money(offer.version.priceMinor, offer.version.currency),
+    paidMonths: null,
+    paidDays: null,
+  }));
+  return listingPrices(getDb(), clubId, products, new Date());
+});
 
 export async function onlineOffer(slug: string) {
   const visible = (await onlineOffers()).find((offer) => offer.version.product.slug === slug);

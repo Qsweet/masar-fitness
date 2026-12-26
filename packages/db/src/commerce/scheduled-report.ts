@@ -32,6 +32,8 @@ export interface ScheduledMembershipRow {
   readonly hold: MembershipHold | null;
   readonly paidOn: PlainDate;
   readonly months: number;
+  /** أيام التذكرة؛ صفر لباقات الأشهر. */
+  readonly days: number;
   /** أحدث نهاية لاشتراك آخر للعميل: منها بدأ الانتظار إن كانت بعد الدفع. */
   readonly previousEndsOn: PlainDate | null;
   /** أيام التأخر حتى اليوم للمستحق؛ وصفر لغيره. */
@@ -99,6 +101,7 @@ export async function reportScheduledMemberships(
           hold: standing.hold,
           paidOn,
           months: record.paidMonths + record.bonusMonths,
+          days: record.paidDays,
           previousEndsOn,
           daysLate: state === "due" ? lateDays(paidOn, previousEndsOn, today) : 0,
         },

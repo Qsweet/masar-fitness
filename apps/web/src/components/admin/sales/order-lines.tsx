@@ -1,7 +1,7 @@
 import type { OrderItemView, OrderView } from "@masar/db";
 import type { AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
-import { formatMonths } from "@/i18n/format";
+import { formatMonths, formatPassDays } from "@/i18n/format";
 import { Cell, DataTable } from "../ui/data-table";
 import { Card, Ltr } from "../ui/kit";
 import { Amount } from "./order-parts";
@@ -17,12 +17,14 @@ interface LinesProps {
 /** مدة السطر المختومة: الأشهر المدفوعة والمجانية وقاعدة البدء؛ ما ليس اشتراكًا بلا مدة. */
 function Terms({ item, sales }: { readonly item: OrderItemView; readonly sales: Sales }) {
   const text = sales.orders.detail;
-  if (item.paidMonths === null) {
+  if (item.paidMonths === null && item.paidDays === null) {
     return <span className={styles.sub}>{text.noTerms}</span>;
   }
   return (
     <>
-      {formatMonths(item.paidMonths, "ar")}
+      {item.paidDays === null
+        ? formatMonths(item.paidMonths ?? 0, "ar")
+        : formatPassDays(item.paidDays, "ar")}
       {item.bonusMonths === 0 ? null : (
         <> {fill(text.bonus, { bonus: formatMonths(item.bonusMonths, "ar") })}</>
       )}

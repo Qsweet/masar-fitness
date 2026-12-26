@@ -19,6 +19,10 @@ export const catalogErrorsAr = {
   "catalog.sort_order_invalid": "رقم صحيح من 0 إلى 9999.",
   "catalog.price_not_positive": "السعر يجب أن يكون أكبر من صفر.",
   "catalog.duration_out_of_range": "المدة عدد صحيح من 1 إلى 36 شهرًا.",
+  "catalog.duration_days_out_of_range":
+    "مدة التذكرة عدد صحيح: من يوم إلى 90 يومًا، أو من أسبوع إلى 12 أسبوعًا.",
+  "catalog.duration_unit_invalid": "اختر وحدة المدة: أشهر أو أسابيع أو أيام.",
+  "catalog.bonus_not_for_pass": "لا أشهر مجانية مع تذكرة اليوم أو الأسبوع. اترك الحقل فارغًا.",
   "catalog.bonus_out_of_range": "الأشهر المجانية عدد صحيح من 0 إلى 12.",
   "catalog.benefit_both_languages": "اكتب الميزة باللغتين، أو أفرغ الصف.",
   "catalog.benefit_too_long": "الميزة أطول من 120 حرفًا.",
@@ -46,6 +50,11 @@ export const catalogErrorsAr = {
   "promotion.amount_not_positive": "المبلغ يجب أن يكون أكبر من صفر.",
   "promotion.scope_invalid": "اختر النطاق من القائمة.",
   "promotion.products_required": "اختر منتجًا واحدًا على الأقل.",
+  "promotion.final_price_one_product":
+    "عرض السعر النهائي لمنتج واحد: اختر «منتجات محدَّدة» وحدِّد منتجًا واحدًا فقط.",
+  "promotion.final_price_not_below_base":
+    "سعر العرض يجب أن يكون أقل من سعر المنتج في الكتالوج. راجع السعر الأساسي أولًا.",
+  "promotion.final_price_no_base": "لا سعر سارٍ لهذا المنتج في الكتالوج الآن، فلا يُحسب منه عرض.",
   "promotion.products_invalid": "أحد المنتجات المختارة لم يعد متاحًا. حدّث الصفحة واختر من جديد.",
   "promotion.starts_at_invalid": "اكتب تاريخ البداية ووقتها.",
   "promotion.ends_at_invalid": "تاريخ النهاية ووقتها غير صحيحين.",
@@ -99,6 +108,7 @@ export const catalogAuditActionsAr = {
   product_published: "نُشر منتج",
   product_unpublished: "أُخفي منتج",
   product_archived: "أُرشف منتج",
+  product_price_imported: "استُورد سعر منتج من دفعة الأسعار",
   promotion_created: "أُنشئ عرض",
   promotion_updated: "عُدّل عرض",
   promotion_activated: "فُعّل عرض",

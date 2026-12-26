@@ -11,7 +11,7 @@ import { CtaBand } from "./cta-band";
 import { Facilities } from "./facilities";
 import { Faq, type FaqEntry } from "./faq";
 import { Highlights } from "./highlights";
-import { homePlans, offerView, type RatingView } from "./home-view";
+import { offerView, type RatingView } from "./home-view";
 import { Hours } from "./hours";
 import type { HoursView } from "./hours-view";
 import { Reviews } from "./reviews";
@@ -24,7 +24,10 @@ export interface HomeContext {
   readonly locale: Locale;
   readonly dictionary: Dictionary;
   readonly settings: SettingValues;
+  /** عضويات الرئيسية وحدها (`homePlans`). */
   readonly plans: readonly PlanView[];
+  /** في صفحة العضويات مدد أقصر لا تظهر هنا، أو لا. */
+  readonly morePlans: "all" | "shorter";
   readonly rating: RatingView | null;
   readonly hours: HoursView;
   readonly faq: readonly FaqEntry[];
@@ -32,14 +35,14 @@ export interface HomeContext {
   readonly offers: readonly ShowcaseOfferView[];
 }
 
-function Plans({ locale, dictionary, settings, plans }: HomeContext) {
+function Plans({ locale, dictionary, settings, plans, morePlans }: HomeContext) {
   return (
     <PlansSection
-      plans={homePlans(plans)}
+      plans={plans}
       locale={locale}
       dictionary={dictionary}
       contact={settings["club.contact"]}
-      more={homePlans(plans).length < plans.length ? "shorter" : "all"}
+      more={morePlans}
     />
   );
 }

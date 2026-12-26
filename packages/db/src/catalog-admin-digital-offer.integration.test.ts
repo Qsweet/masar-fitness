@@ -136,7 +136,11 @@ describe("تغيير مدة الوصول", () => {
 
   it("المدة نفسها: المحتوى يُحفظ في مكانه بلا نسخة", async () => {
     const changed = unwrap(await change({ accessDays: TEST_DIGITAL_ACCESS_DAYS }));
-    expect(changed).toEqual({ written: "content", versionId: approved.program.versionId });
+    expect(changed).toEqual({
+      written: "content",
+      versionId: approved.program.versionId,
+      sharedWith: 0,
+    });
     expect(
       await db.productVersion.count({ where: { productId: approved.program.productId } }),
     ).toBe(1);
@@ -167,7 +171,7 @@ describe("تغيير مدة الوصول", () => {
   });
 
   it("محرران متزامنان: نسخة واحدة تُفتح والثاني يُرفض", async () => {
-    const results = await Promise.all([change(), change({ accessDays: 60, now: later(2) })]);
+    const results = await Promise.all([change(), change({ accessDays: 180, now: later(2) })]);
     expect(results.filter(({ ok }) => ok)).toHaveLength(1);
     expect(results.find(({ ok }) => !ok)).toMatchObject({
       error: { reason: "catalog.stale_edit" },
@@ -185,7 +189,7 @@ describe("تغيير مدة الوصول", () => {
       error: { reason: "catalog.product_not_found" },
     });
     unwrap(await change());
-    expect(await change({ accessDays: 60, now: later(5) })).toMatchObject({
+    expect(await change({ accessDays: 180, now: later(5) })).toMatchObject({
       error: { reason: "catalog.stale_edit" },
     });
     // محتوى النسخة السابقة يبقى قابلًا للتحرير لمن اشترى بها

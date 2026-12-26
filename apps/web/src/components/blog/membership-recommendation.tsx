@@ -1,6 +1,7 @@
 import { getSiteContent } from "@/server/content/site-content";
 import { toPlanViews } from "@/components/plans/plan-view";
 import { ButtonLink } from "@/components/ui/button-link";
+import { NowLabel, WasPrice } from "@/components/plans/was-price";
 import { Price } from "@/components/ui/price";
 import { ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -49,7 +50,9 @@ export async function MembershipRecommendation({ locale, dictionary, planSlug }:
     <aside className={styles.box} aria-label={blog.recommendationLabel}>
       <p className={styles.label}>{blog.recommendationLabel}</p>
       <p className={styles.title}>{title}</p>
+      {plan.offer === undefined ? null : <WasPrice offer={plan.offer} />}
       <p>
+        <NowLabel offer={plan.offer} />
         <Price parts={plan.price} className={styles.price} unitClassName={styles.unit} />
       </p>
       <p className={styles.detail}>{plan.durationText}</p>

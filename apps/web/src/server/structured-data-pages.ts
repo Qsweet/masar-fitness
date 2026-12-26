@@ -1,5 +1,7 @@
 import { majorAmount, type MembershipPlan, type Money } from "@masar/domain";
+import { validUntil } from "@/components/offers/offer-view";
 import { articlePath, planPath } from "@/config/routes";
+import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
 import type { Crumb } from "@/content/blog/crumbs";
 import type { BlogPerson } from "@/content/blog/types";
 import type { JsonObject } from "./json-ld";
@@ -176,12 +178,15 @@ export function blogIndexGraph(
  * والبائع النادي. الباقة هنا معروضة للبيع الآن (الصفحة 404 لغيرها)، فالتوفر InStock.
  */
 function offerNode(identity: SiteIdentity, plan: MembershipPlan, url: string): JsonObject {
+  // السعر المحصَّل الآن (القرار 166)، و`priceValidUntil` آخر يوم يسري فيه حين لعرضه التلقائي نهاية
+  const until = validUntil(plan.discount?.endsAt ?? null, CLUB_TIME_ZONE);
   return {
     "@type": "Offer",
     "@id": `${url}#offer`,
     url,
     price: majorAmount(plan.price.amountMinor),
     priceCurrency: plan.price.currency,
+    ...(until === null ? {} : { priceValidUntil: until }),
     availability: IN_STOCK,
     seller: { "@id": ids(identity.origin).organization },
   };

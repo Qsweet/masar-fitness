@@ -1,5 +1,12 @@
-import { isSellable, money, type MembershipPlan } from "@masar/domain";
+import {
+  isSellable,
+  listingPrice,
+  money,
+  type ListingContext,
+  type MembershipPlan,
+} from "@masar/domain";
 import type { Db } from "./client";
+import { loadListingContext } from "./commerce/listing";
 import type { Prisma } from "./generated/prisma/client";
 
 /** شكل الاستعلام: المنتج مع نسخته السارية الأحدث ومزاياها. */
@@ -27,7 +34,7 @@ function findMembershipRows(db: Db, now: Date, clubId?: string) {
 }
 
 /** منتج لا يُباع الآن (`isSellable`: بلا نسخة سارية، أو اشتراك بلا مدة) ليس معروضًا: لا يظهر. */
-function toPlan(row: ProductRow): MembershipPlan | undefined {
+function toPlan(row: ProductRow, context: ListingContext | null): MembershipPlan | undefined {
   const version = row.versions[0] ?? null;
   const sellable = isSellable({ status: row.status, kind: row.kind, currentVersion: version });
   if (version === null || !sellable) {
@@ -37,22 +44,46 @@ function toPlan(row: ProductRow): MembershipPlan | undefined {
   if (durationMonths === null) {
     return undefined;
   }
+  const listed = listingPrice(
+    {
+      productId: row.id,
+      kind: "membership",
+      listPrice: money(version.priceMinor, version.currency),
+      paidMonths: durationMonths,
+    },
+    context,
+  );
   return {
     slug: row.slug,
     name: { ar: row.nameAr, en: row.nameEn },
     tier: row.tierAr === null || row.tierEn === null ? null : { ar: row.tierAr, en: row.tierEn },
     summary: { ar: row.summaryAr, en: row.summaryEn },
-    price: money(version.priceMinor, version.currency),
+    price: listed.price,
+    ...(listed.discount === null ? {} : { discount: listed.discount }),
     paidMonths: durationMonths,
     bonusMonths: version.bonusMonths,
     benefits: version.benefits.map((benefit) => ({ ar: benefit.labelAr, en: benefit.labelEn })),
   };
 }
 
+/**
+ * الباقات بسعرها المحصَّل الآن (القرار 166): سياق العروض التلقائية يُحمَّل مرة واحدة لكل نادٍ في القائمة
+ * (الموقع العام نادٍ واحد)، ثم يُسعَّر كل صف بدالة المجال بلا استعلام آخر.
+ */
+async function toPlans(db: Db, rows: readonly ProductRow[], now: Date): Promise<MembershipPlan[]> {
+  const contexts = new Map<string, ListingContext | null>();
+  for (const clubId of new Set(rows.map((row) => row.clubId))) {
+    const productIds = rows.filter((row) => row.clubId === clubId).map((row) => row.id);
+    contexts.set(clubId, await loadListingContext(db, clubId, productIds, now));
+  }
+  return rows
+    .map((row) => toPlan(row, contexts.get(row.clubId) ?? null))
+    .filter((plan) => plan !== undefined);
+}
+
 /** الباقات المعروضة للبيع الآن، بترتيب العرض. */
 export async function listMembershipPlans(db: Db, now: Date): Promise<MembershipPlan[]> {
-  const rows = await findMembershipRows(db, now);
-  return rows.map(toPlan).filter((plan) => plan !== undefined);
+  return toPlans(db, await findMembershipRows(db, now), now);
 }
 
 /** المعرّف النصي لمنتج بمعرّفه (أيًّا كانت حالته: الباقة المؤرشفة لها رابط صار 404)، أو null. */
@@ -76,7 +107,7 @@ export async function listMembershipPlanDates(db: Db, now: Date): Promise<PlanMo
   const rows = await findMembershipRows(db, now);
   return rows.flatMap((row) => {
     const version = row.versions[0];
-    if (version === undefined || toPlan(row) === undefined) {
+    if (version === undefined || toPlan(row, null) === undefined) {
       return [];
     }
     const latest = Math.max(
@@ -97,6 +128,5 @@ export async function listClubMembershipPlans(
   clubId: string,
   now: Date,
 ): Promise<MembershipPlan[]> {
-  const rows = await findMembershipRows(db, now, clubId);
-  return rows.map(toPlan).filter((plan) => plan !== undefined);
+  return toPlans(db, await findMembershipRows(db, now, clubId), now);
 }

@@ -4,6 +4,7 @@ import { ApplePayLogo, BnplLogos, MadaLogo } from "@/components/checkout/payment
 import { QuoteSummary } from "@/components/checkout/quote-summary";
 import type { QuoteView } from "@/components/checkout/quote-view";
 import type { PlanView } from "@/components/plans/plan-view";
+import { NowLabel, WasPrice } from "@/components/plans/was-price";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
@@ -77,7 +78,9 @@ function CartLine({ plan, locale, dictionary }: Omit<CartContentsProps, "quote" 
           </div>
         </div>
         <div className={styles.priceCol}>
+          {plan.offer === undefined ? null : <WasPrice offer={plan.offer} />}
           <p className={styles.linePrice}>
+            <NowLabel offer={plan.offer} />
             <Price parts={plan.price} />
           </p>
           {plan.monthlyText === undefined ? null : (

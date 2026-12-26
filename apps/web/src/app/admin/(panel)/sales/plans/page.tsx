@@ -1,4 +1,12 @@
-import { countCatalogProducts, listCatalogProducts, listClubMembershipPlans } from "@masar/db";
+import {
+  countCatalogProducts,
+  getSalesSettings,
+  listCatalogProducts,
+  listClubMembershipPlans,
+  listingPrices,
+  type CatalogProductRow,
+  type Db,
+} from "@masar/db";
 import { hasPermission, isProductAdminKind, PRODUCT_KINDS, type ProductKind } from "@masar/domain";
 import type { Metadata } from "next";
 import { PlansTable } from "@/components/admin/sales/plans-table";
@@ -9,6 +17,11 @@ import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { formatNumber } from "@/i18n/format";
 import { requireStaff } from "@/server/admin/guard";
 import { bestValueSlug } from "@/server/admin/sales/catalog-view";
+import {
+  adminOfferView,
+  listedProducts,
+  type AdminOfferView,
+} from "@/server/admin/sales/listing-view";
 import { getDb } from "@/server/db";
 
 export function generateMetadata(): Metadata {
@@ -53,6 +66,29 @@ function KindTabs({ kinds, current, counts, text }: KindTabsProps) {
   );
 }
 
+/** السعر بعد العرض التلقائي لما يُباع الآن من الصفوف: قراءة واحدة للعروض السارية ثم حساب بلا قاعدة. */
+async function rowOffers(
+  db: Db,
+  clubId: string,
+  rows: readonly CatalogProductRow[],
+  now: Date,
+): Promise<Map<string, AdminOfferView>> {
+  const products = listedProducts(rows.filter((row) => row.sellable));
+  const [prices, club] = await Promise.all([
+    listingPrices(db, clubId, products, now),
+    getSalesSettings(db, clubId),
+  ]);
+  const text = getAdminDictionary().sales.plans.offer;
+  const offers = new Map<string, AdminOfferView>();
+  for (const [id, listing] of prices) {
+    const view = adminOfferView(listing, text, club.timezone, now);
+    if (view !== undefined) {
+      offers.set(id, view);
+    }
+  }
+  return offers;
+}
+
 export default async function PlansPage(props: PageProps<"/admin/sales/plans">) {
   const { staff } = await requireStaff("catalog.read");
   const query = await props.searchParams;
@@ -92,6 +128,7 @@ export default async function PlansPage(props: PageProps<"/admin/sales/plans">) 
             rows={rows}
             sales={sales}
             bestSlug={bestValueSlug(published)}
+            offers={await rowOffers(db, staff.clubId, rows, now)}
             caption={text.tabs[kind]}
           />
         )}

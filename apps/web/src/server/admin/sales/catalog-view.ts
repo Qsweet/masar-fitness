@@ -4,6 +4,7 @@ import {
   bestValuePlan,
   money,
   vatIncludedIn,
+  type ListingPrice,
   type MembershipPlan,
   type Money,
   type ProductTerms,
@@ -32,7 +33,10 @@ export function includedVat(price: Money, vatRateBps: number): Money {
 }
 
 /** المنتج كما يُعرض للبيع لو كان منشورًا الآن: مدخل البطاقة العامة. undefined بلا نسخة سارية ومدة. */
-export function planOf(product: CatalogProductDetail): MembershipPlan | undefined {
+export function planOf(
+  product: CatalogProductDetail,
+  listing?: ListingPrice,
+): MembershipPlan | undefined {
   const version = product.currentVersion;
   const paidMonths = version?.durationMonths ?? null;
   if (product.kind !== "membership" || version === null || paidMonths === null) {
@@ -43,7 +47,9 @@ export function planOf(product: CatalogProductDetail): MembershipPlan | undefine
     name: product.name,
     tier: product.tier,
     summary: product.summary,
-    price: version.price,
+    // السعر المحصَّل الآن وخصمه المعروض من عرض السعر نفسه (القرار 166)؛ بلا عرض: سعر النسخة
+    price: listing?.price ?? version.price,
+    ...(listing === undefined || listing.discount === null ? {} : { discount: listing.discount }),
     paidMonths,
     bonusMonths: version.bonusMonths,
     benefits: version.benefits,

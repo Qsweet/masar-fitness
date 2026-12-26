@@ -6,6 +6,7 @@ import { MonthStrip } from "./month-strip";
 import { PurchaseButton } from "./purchase-button";
 import type { PlanView } from "./plan-view";
 import { RollingPrice } from "./rolling-price";
+import { NowLabel, WasPrice } from "./was-price";
 import styles from "./plan-card.module.css";
 
 export interface PlanCardProps {
@@ -45,7 +46,9 @@ function PlanFacts({ plan, active, previousAmount }: VariantProps) {
         <span className={styles.tier}>{plan.tier ?? plan.name}</span>
         {plan.tier === undefined ? null : <span className={styles.name}>{plan.name}</span>}
       </p>
+      {plan.offer === undefined ? null : <WasPrice offer={plan.offer} />}
       <p className={styles.price}>
+        <NowLabel offer={plan.offer} />
         <RollingPrice
           parts={plan.price}
           from={previousAmount}
@@ -68,6 +71,9 @@ function PlanFacts({ plan, active, previousAmount }: VariantProps) {
         />
       )}
       {plan.savingsText === undefined ? null : <p className={styles.savings}>{plan.savingsText}</p>}
+      {plan.offer?.timer === undefined ? null : (
+        <p className={styles.duration}>{plan.offer.timer.endsText}</p>
+      )}
     </div>
   );
 }

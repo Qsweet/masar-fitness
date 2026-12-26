@@ -1,5 +1,5 @@
 import type { CatalogProductDetail } from "@masar/db";
-import type { MembershipPlan } from "@masar/domain";
+import type { ListingPrice, MembershipPlan } from "@masar/domain";
 import { CLUB_FACTS } from "@/config/club-facts";
 import type { AdminDictionary } from "@/i18n/admin";
 import { defaultDictionary } from "@/i18n/dictionaries";
@@ -14,15 +14,17 @@ interface PreviewProps {
   /** الباقات المعروضة في الموقع الآن: عليها تُحسب شارة «الأكثر قيمة». */
   readonly published: readonly MembershipPlan[];
   readonly text: AdminDictionary["sales"]["plans"];
+  /** السعر المعروض الآن بعرض السعر نفسه (القرار 166): المعاينة تشطب كما يشطب الموقع. */
+  readonly listing: ListingPrice | undefined;
 }
 
 /**
  * معاينة بطاقة الاشتراك باللغتين: نموذج العرض العام نفسه (`toPlanViews`) والمكوّن العام نفسه، ومعها ما
  * هو محسوب ولا يُعدَّل من هنا: شارة «الأكثر قيمة» وسطر التجميد.
  */
-export function PlanPreviewCard({ product, published, text }: PreviewProps) {
+export function PlanPreviewCard({ product, published, text, listing }: PreviewProps) {
   const labels = text.detail;
-  const plan = planOf(product);
+  const plan = planOf(product, listing);
   if (plan === undefined) {
     return (
       <Card title={labels.previewTitle}>

@@ -13,8 +13,10 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
+import { OfferTimer } from "./offer-timer";
 import type { PlanView } from "./plan-view";
 import { PurchaseButton } from "./purchase-button";
+import { BasePrice, derivedClass, NowLabel, offerScope, WasPrice } from "./was-price";
 import styles from "./plan-detail.module.css";
 
 interface PlanDetailProps {
@@ -31,14 +33,24 @@ interface PlanDetailProps {
 function Offer({ plan, dictionary }: Pick<PlanDetailProps, "plan" | "dictionary">) {
   const { plan: labels } = dictionary;
   const viaWhatsapp = plan.purchase.kind === "whatsapp";
+  const { offer } = plan;
+  const derived = derivedClass(offer);
   return (
-    <div className={styles.offer}>
+    <div className={cx(styles.offer, offer !== undefined && offerScope)}>
       <p className={styles.label}>{labels.priceLabel}</p>
-      <p className={styles.price}>
+      {offer === undefined ? null : <WasPrice offer={offer} />}
+      <p className={cx(styles.price, derived)}>
+        <NowLabel offer={offer} />
         <Price parts={plan.price} className="accent-text" unitClassName={styles.unit} />
       </p>
+      {offer === undefined ? null : (
+        <BasePrice offer={offer} className={styles.price} unitClassName={styles.unit} />
+      )}
+      {offer?.timer === undefined ? null : <OfferTimer view={offer.timer} />}
       <p className={styles.duration}>{plan.durationText}</p>
-      {plan.monthlyText === undefined ? null : <p className={styles.monthly}>{plan.monthlyText}</p>}
+      {plan.monthlyText === undefined ? null : (
+        <p className={cx(styles.monthly, derived)}>{plan.monthlyText}</p>
+      )}
       <PurchaseButton purchase={plan.purchase} className={buttonClass("primary", true)}>
         {viaWhatsapp ? labels.buyWhatsapp : labels.buyOnline}
         <Icon name="arrow" />

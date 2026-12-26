@@ -2,9 +2,15 @@ import {
   getCatalogProduct,
   getSalesSettings,
   listClubMembershipPlans,
+  listingPrices,
   type CatalogProductDetail,
 } from "@masar/db";
-import { hasPermission, isProductAdminKind, type StaffRole } from "@masar/domain";
+import {
+  hasPermission,
+  isProductAdminKind,
+  type ListingPrice,
+  type StaffRole,
+} from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductStatusBadge } from "@/components/admin/sales/catalog-parts";
@@ -22,6 +28,7 @@ import { ADMIN_ROUTES, planPath, planStatusPath } from "@/config/admin";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
+import { adminOfferView, listedProducts } from "@/server/admin/sales/listing-view";
 import { identityValues, termsValues } from "@/server/admin/sales/plan-form";
 import { getDb } from "@/server/db";
 
@@ -96,9 +103,12 @@ interface PricingProps extends View {
   readonly timezone: string;
   readonly vatRateBps: number;
   readonly now: Date;
+  /** السعر المعروض الآن بعرض السعر نفسه (القرار 166)؛ غائب لما لا يُسعَّر وحده. */
+  readonly listing: ListingPrice | undefined;
 }
 
-function PricingTab({ product, dictionary, role, timezone, vatRateBps, now }: PricingProps) {
+function PricingTab(props: PricingProps) {
+  const { product, dictionary, role, timezone, vatRateBps, now } = props;
   const { sales, errors } = dictionary;
   const text = sales.plans;
   const editable =
@@ -108,7 +118,12 @@ function PricingTab({ product, dictionary, role, timezone, vatRateBps, now }: Pr
   const blocked = product.status === "active" && !hasPermission(role, "catalog.publish");
   return (
     <SettingsStack>
-      <CurrentTermsCard product={product} text={text} vatRateBps={vatRateBps} />
+      <CurrentTermsCard
+        product={product}
+        text={text}
+        vatRateBps={vatRateBps}
+        offer={adminOfferView(props.listing, text.offer, timezone, now)}
+      />
       {editable === undefined ? null : (
         <SettingsSection title={text.detail.termsFormTitle} description={text.detail.termsFormLead}>
           {blocked ? (
@@ -145,6 +160,9 @@ export default async function PlanPage(props: PageProps<"/admin/sales/plans/[id]
     notFound();
   }
   const club = await getSalesSettings(db, staff.clubId);
+  const listing = (await listingPrices(db, staff.clubId, listedProducts([product]), now)).get(
+    product.id,
+  );
   const dictionary = getAdminDictionary();
   const { sales } = dictionary;
   const text = sales.plans.detail;
@@ -173,11 +191,18 @@ export default async function PlanPage(props: PageProps<"/admin/sales/plans/[id]
       />
       {tab === "details" ? <DetailsTab {...view} timezone={club.timezone} /> : null}
       {tab === "pricing" ? (
-        <PricingTab {...view} timezone={club.timezone} vatRateBps={club.vatRateBps} now={now} />
+        <PricingTab
+          {...view}
+          timezone={club.timezone}
+          vatRateBps={club.vatRateBps}
+          now={now}
+          listing={listing}
+        />
       ) : null}
       {tab === "preview" ? (
         <PlanPreviewCard
           product={product}
+          listing={listing}
           published={await listClubMembershipPlans(db, staff.clubId, now)}
           text={sales.plans}
         />

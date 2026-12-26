@@ -4,9 +4,11 @@ import { formatAmount, formatDateTime } from "@/i18n/admin/format";
 import { fillNodes } from "@/i18n/fill";
 import { formatMonths, formatNumber } from "@/i18n/format";
 import { formatRate, includedVat } from "@/server/admin/sales/catalog-view";
+import type { AdminOfferView } from "@/server/admin/sales/listing-view";
 import { Cell, DataTable } from "../ui/data-table";
 import { Alert, Badge, Facts, uiStyles } from "../ui/kit";
 import { SettingsSection } from "../ui/section";
+import { OfferAmount } from "./offer-amount";
 import { Amount } from "./order-parts";
 import styles from "./sales.module.css";
 
@@ -17,10 +19,19 @@ interface CurrentProps {
   readonly text: PlansText;
   /** نسبة ضريبة النادي بنقاط الأساس: السعر شامل لها، وما منه ضريبة يُحسب في المجال. */
   readonly vatRateBps: number;
+  /** السعر بعد العرض التلقائي الساري (القرار 166)، أو غائب بلا عرض. */
+  readonly offer: AdminOfferView | undefined;
+}
+
+/** سطر «السعر بعد العرض التلقائي»: القائمة مشطوبة ثم المحصَّل، واسم العرض ونهايته. */
+function offerFact(offer: AdminOfferView | undefined, label: string) {
+  return offer === undefined
+    ? []
+    : ([[label, <OfferAmount key="offer" value={offer.price} offer={offer} />]] as const);
 }
 
 /** السعر الساري الآن وما منه ضريبة، والمدة والأشهر المجانية، والمزايا. */
-export function CurrentTermsCard({ product, text, vatRateBps }: CurrentProps) {
+export function CurrentTermsCard({ product, text, vatRateBps, offer }: CurrentProps) {
   const labels = text.detail;
   const version = product.currentVersion;
   if (version === null) {
@@ -51,6 +62,7 @@ export function CurrentTermsCard({ product, text, vatRateBps }: CurrentProps) {
               <span className={styles.sub}>{vat}</span>
             </span>,
           ],
+          ...offerFact(offer, text.offer.priceAfter),
           ...(membership
             ? ([
                 [labels.duration, months(version.durationMonths, text.noDuration)],

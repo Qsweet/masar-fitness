@@ -11,7 +11,9 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { formatList, formatMonths, moneyParts } from "@/i18n/format";
 import { localizedPath, type Locale } from "@/i18n/locales";
+import { offerEndsText, planOfferView } from "./plan-offer";
 import { durationText } from "./plan-view";
+import { NowLabel, WasPrice } from "./was-price";
 import styles from "./comparison-table.module.css";
 
 interface ComparisonTableProps {
@@ -47,13 +49,39 @@ function IncludedMark({
   );
 }
 
+/**
+ * خانة الإجمالي: مع عرض تلقائي (القرار 166) سعر القائمة مشطوبًا ثم المحصَّل. بلا عدّاد هنا (الخانة
+ * ضيقة)؛ نهاية العرض في سطر واحد تحت المقارنة.
+ */
+function PriceCell({ plan, locale }: { readonly plan: MembershipPlan; readonly locale: Locale }) {
+  // لحظة الرسم لا تدخل هنا: الخانة بلا عدّاد
+  const offer = planOfferView(plan, locale, new Date(0));
+  return (
+    <>
+      {offer === undefined ? null : <WasPrice offer={offer} className={styles.was} />}
+      <NowLabel offer={offer} />
+      <Price parts={moneyParts(plan.price, locale)} className={styles.price} />
+    </>
+  );
+}
+
+/** «اسم العرض: ينتهي في … بتوقيت الرياض» مرة لكل عرض له نهاية بين الباقات المعروضة. */
+function offerNotes(plans: readonly MembershipPlan[], locale: Locale): string[] {
+  const notes = plans.flatMap(({ discount }) =>
+    discount === undefined || discount.endsAt === null
+      ? []
+      : [`${discount.promotionName[locale]}: ${offerEndsText(discount.endsAt, locale)}`],
+  );
+  return [...new Set(notes)];
+}
+
 /** صفا السعر: الإجمالي وما يعادله شهريًا، في الجدول وفي صفوف الجوال. */
 function priceRows({ locale, dictionary }: Omit<ComparisonTableProps, "plans">): Row[] {
   const labels = dictionary.memberships;
   return [
     {
       label: labels.rowPrice,
-      cell: (plan) => <Price parts={moneyParts(plan.price, locale)} className={styles.price} />,
+      cell: (plan) => <PriceCell plan={plan} locale={locale} />,
     },
     {
       label: labels.rowMonthly,
@@ -198,6 +226,11 @@ export function ComparisonTable(props: ComparisonTableProps) {
     <div className={styles.comparison}>
       <PlanRows {...props} />
       <PlanTable {...props} />
+      {offerNotes(plans, locale).map((note) => (
+        <p key={note} className={styles.offerNote} data-testid="compare-offer-note">
+          {note}
+        </p>
+      ))}
       {shared === undefined ? null : (
         <p className={styles.allIncluded}>
           {fill(dictionary.memberships.allIncluded, {

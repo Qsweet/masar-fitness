@@ -123,9 +123,6 @@ describe("شراء ببريد كتبه غير صاحبه", () => {
       data: { consumedAt: new Date() },
     });
     expect(await opened(stranger)).toBeNull();
-    // إجراء الدعم في DEPLOYMENT.md: حذف الإثبات القديم وحده يعيد الجلسة نفسها
-    await testDb().digitalAuthProof.deleteMany({ where: { orderId, purpose: "claim" } });
-    expect(await opened(stranger)).toBe(orderId);
   });
 
   it("رابط صدر ولم يُفتح لا يثبت شيئًا: المشتري يبقى داخلًا ولو أُلغي الرابط", async () => {

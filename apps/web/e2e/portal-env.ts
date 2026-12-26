@@ -24,7 +24,7 @@ export function mailboxFile(port: number): string {
 }
 
 /** `NODE_OPTIONS` تحمّل ناقل البريد الوهمي داخل الخادم قبل كوده، فلا تخرج رسالة ولا أي طلب آخر إلى الشبكة. */
-function mailSink(port: number) {
+export function mailSink(port: number) {
   return {
     ONLINE_DATA_KEYS: "",
     ONLINE_DATA_KEY: PORTAL_DATA_KEY,

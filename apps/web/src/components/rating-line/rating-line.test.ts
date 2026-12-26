@@ -10,9 +10,12 @@ import { RatingLine } from "./rating-line";
 const D = SITE_SETTING_DEFAULTS;
 const ar = defaultDictionary("ar");
 
+/** ما يدخله المالك في اللوحة؛ الافتراضي في الكود مطفأ وفارغ. */
+const OWNER = { ...D["club.rating"], showLine: true, value: "4.5", count: "1903" };
+
 function view(rating: Partial<(typeof D)["club.rating"]>) {
   return ratingLine(
-    { "club.rating": { ...D["club.rating"], ...rating }, "club.contact": D["club.contact"] },
+    { "club.rating": { ...OWNER, ...rating }, "club.contact": D["club.contact"] },
     ar,
   );
 }
@@ -29,7 +32,7 @@ function intro(rating: Partial<(typeof D)["club.rating"]>): string {
 
 /** القرار 165: السطر يُرسم كاملًا أو لا يُرسم منه شيء، فلا غلاف فارغ ولا نجمة بلا نص. */
 describe("مكوّن سطر تقييم Google", () => {
-  it("بالافتراضي: فقرة واحدة فيها رابط ملف النادي بالنص الذي أقرّه المالك", () => {
+  it("بما يدخله المالك: فقرة واحدة فيها رابط ملف النادي بالنص الذي أقرّه", () => {
     const html = renderToStaticMarkup(createElement(RatingLine, { line: view({}) }));
     expect(html.match(/data-testid="rating-line"/g)).toHaveLength(1);
     expect(html).toContain("<span>4.5 في جوجل · عدد التقييمات 1,903</span>");
@@ -40,6 +43,7 @@ describe("مكوّن سطر تقييم Google", () => {
 
   it("لا يرسم شيئًا والمفتاح مطفأ أو الرقمان فارغان أو غير صالحين", () => {
     const hidden = [
+      D["club.rating"],
       { showLine: false },
       { value: "", count: "" },
       { value: "" },

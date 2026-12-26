@@ -197,6 +197,21 @@ describe("حقائق النادي", () => {
       "https://www.google.com/",
       "https://www.google.com/mapsevil",
       "https://www.google.com/maps/../url?q=https://evil.example",
+      // مقاطع النقطتين مرمَّزةً: المتصفح يطبّعها فيخرج المسار من ‎/maps‎ إلى التحويل المفتوح
+      "https://www.google.com/maps/%2e%2e/url?q=https://evil.example",
+      "https://www.google.com/maps/%2E%2E/url?q=https://evil.example",
+      "https://www.google.com/maps/.%2e/url?q=https://evil.example",
+      "https://www.google.com/maps/%2e./url?q=https://evil.example",
+      "https://www.google.com/maps/x/%2e%2e/%2e%2e/url?q=https://evil.example",
+      "https://www.google.com/maps/..",
+      "https://www.google.com/maps/%2e%2e",
+      "https://www.google.com/maps\\..\\url?q=https://evil.example",
+      "https://www.google.com/maps/\t../url?q=https://evil.example",
+      "https://www.google.com:8443/maps",
+      "https://user@www.google.com/maps",
+      "https://www.google.com@evil.example/maps",
+      "https://WWW.google.com/maps",
+      "https://maps.app.goo.gl@evil.example/x",
     ];
     for (const url of bad) {
       expect(reasons(checkContact({ ...contact, mapUrl: url })), url).toEqual([
@@ -210,6 +225,8 @@ describe("حقائق النادي", () => {
       "https://maps.app.goo.gl/YBbFEXF2StKmbn137",
       "https://www.google.com/maps/dir/?api=1&destination=26.4,43.9",
       "https://www.google.com/maps?q=26.4,43.9",
+      "https://www.google.com/maps",
+      "https://www.google.com/maps/place/Masters+Way/@26.4,43.9,17z",
     ];
     for (const url of good) {
       expect(checkContact({ ...contact, mapUrl: url, directionsUrl: url }), url).toEqual([]);

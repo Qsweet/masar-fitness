@@ -18,14 +18,37 @@ export const MAP_HOSTS = ["maps.app.goo.gl", "www.google.com"] as const;
  * على google.com المسار خرائط وحدها: ‎/url?q=‎ وأمثاله تحويل مفتوح إلى أي موقع. الرابط المختصر
  * maps.app.goo.gl مضيف خرائط كله.
  */
-const GOOGLE_MAPS_PATH = /^https:\/\/www\.google\.com\/maps(?:[/?]|$)/;
+const GOOGLE_MAPS = "https://www.google.com/maps";
 const SHORT_MAPS_LINK = "https://maps.app.goo.gl/";
+const ORIGIN_PARTS = 3;
+/** شرطة مائلة عكسية أو مسافة أو محرف تحكم: المتصفح يطبّعها أو يحذفها، فلا يكون الرابط ما يبدو. */
+const UNSAFE_URL_CHARS = /[\\\s\p{Cc}]/u;
+/** نقطة أو شرطة مرمَّزة في المسار: المتصفح يعدّ ‎%2e%2e‎ مقطع رجوع كالنقطتين الصريحتين. */
+const ENCODED_PATH_CHARS = /%2e|%2f|%5c/iu;
 
+/** مسار الرابط كما يطبّعه المتصفح، أو null إن كان فيه مقطع نقطة أو رجوع صريح أو مرمَّز. */
+function safePath(url: string): string | null {
+  const path = `/${(url.split(/[?#]/u)[0] ?? "").split("/").slice(ORIGIN_PARTS).join("/")}`;
+  const dotted = path.split("/").some((segment) => segment === "." || segment === "..");
+  return dotted || ENCODED_PATH_CHARS.test(path) ? null : path;
+}
+
+/**
+ * رابط خرائط Google: المضيف بحروفه بلا منفذ ولا بيانات دخول، والمسار بعد تطبيعه يبدأ بـ‎/maps‎. مقاطع
+ * الرجوع الصريحة والمرمَّزة (‎/maps/../url‎ و‎/maps/%2e%2e/url‎) مرفوضة لأنها تخرج إلى تحويل مفتوح.
+ */
 export function isMapsUrl(url: string): boolean {
-  if (url.includes("/../") || url.includes("/./")) {
+  if (UNSAFE_URL_CHARS.test(url)) {
     return false;
   }
-  return url.startsWith(SHORT_MAPS_LINK) || GOOGLE_MAPS_PATH.test(url);
+  const path = safePath(url);
+  if (path === null) {
+    return false;
+  }
+  if (url.startsWith(SHORT_MAPS_LINK)) {
+    return true;
+  }
+  return url.startsWith(GOOGLE_MAPS) && (path === "/maps" || path.startsWith("/maps/"));
 }
 
 export const CONTACT_SHAPE = {
@@ -149,14 +172,14 @@ export function checkRating(value: RatingSetting): SettingIssue[] {
 }
 
 /**
- * تقييم حُفظ قبل سطر الثقة لا مفتاح للسطر فيه: يُقرأ والسطر مفعَّل (قرار المالك)، فلا يُسقط ما أدخله المالك
- * كله لغياب حقل. السطر لا يُرسم إلا بقيمة وعدد صالحين على أي حال.
+ * تقييم حُفظ قبل سطر الثقة لا مفتاح للسطر فيه: يُقرأ بأرقامه (فتبقى في المحرر وللشارة) والسطر **مطفأ**.
+ * لا شيء جديد يظهر على الموقع بنشر الكود وحده: السطر يظهر حين يفعّله المالك في اللوحة وينشر.
  */
 export function adoptRating(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw) || "showLine" in raw) {
     return raw;
   }
-  return { ...raw, showLine: true };
+  return { ...raw, showLine: false };
 }
 
 /** القائمة المغلقة لطرق الدفع المعروضة؛ الترتيب ترتيب العرض. */

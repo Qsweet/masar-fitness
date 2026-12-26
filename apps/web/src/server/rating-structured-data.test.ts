@@ -16,7 +16,13 @@ const D = SITE_SETTING_DEFAULTS;
 /** التقييم ظاهر بكل مفاتيحه: السطر والشارة معًا. */
 const SHOWN = {
   ...D,
-  "club.rating": { ...D["club.rating"], showLine: true, show: true },
+  "club.rating": {
+    showLine: true,
+    show: true,
+    value: "4.5",
+    count: "1903",
+    asOf: "2026-12-25",
+  },
 };
 
 /**

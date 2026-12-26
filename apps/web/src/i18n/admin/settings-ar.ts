@@ -86,7 +86,7 @@ export const settingsErrorsAr = {
   "settings.coordinate_range": "الإحداثي خارج حدود المملكة.",
   "settings.show_needs_value": "أدخل الرقم أولًا ثم فعّل عرضه.",
   "settings.vat_length": "الرقم الضريبي 15 رقمًا.",
-  "settings.count_min": "عدد المراجعات واحد على الأقل.",
+  "settings.count_min": "عدد التقييمات واحد على الأقل.",
   "settings.range_order": "تاريخ النهاية قبل تاريخ البداية.",
   "settings.period_too_long": "الفترة أطول من 100 يوم. قسّمها فترتين.",
   "settings.period_overlap": "هذه الفترة تتداخل مع فترة قبلها.",

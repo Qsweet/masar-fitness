@@ -102,25 +102,16 @@ test("التواصل: العنوان المؤكد افتراضيًا، والح�
   );
 });
 
-const RETRY_MS = 2000;
-
-/** نقرة الحفظ قبل اكتمال الترطيب قد لا ترسل النموذج: تُعاد حتى تظهر رسالة الرفض. */
-async function expectRejected(page: Page, message: string, name: string): Promise<void> {
-  await expect(async () => {
-    await page.getByRole("button", { name: SETTINGS.form.save }).click();
-    await expect(page.getByText(message), name).toBeVisible({ timeout: RETRY_MS });
-  }).toPass();
-}
-
-test("تقييم Google: السطر مفعَّل برقمَي المالك، والرقم غير الصالح يُرفض، والإطفاء يُحفظ فارغًا", async ({
+test("تقييم Google: مطفأ وفارغ افتراضيًا، والرقم غير الصالح يُرفض، والسطر لا يُفعَّل بلا رقمين", async ({
   page,
 }) => {
   await manager(page);
   await openSetting(page, "club.rating");
-  await expect(field(page, "showLine")).toBeChecked();
-  await expect(field(page, "value")).toHaveValue("4.5");
-  await expect(field(page, "count")).toHaveValue("1903");
+  // لا رقم في الكود: المالك يدخل الرقمين ويفعّل السطر بنفسه
+  await expect(field(page, "showLine")).not.toBeChecked();
   await expect(field(page, "show")).not.toBeChecked();
+  await expect(field(page, "value")).toHaveValue("");
+  await expect(field(page, "count")).toHaveValue("");
   const save = page.getByRole("button", { name: SETTINGS.form.save });
 
   // كل قيمة مرفوضة في تحميل جديد للنموذج: رسالة الرفض السابقة لا تُحسب للقيمة التالية
@@ -136,24 +127,22 @@ test("تقييم Google: السطر مفعَّل برقمَي المالك، و�
   for (const [name, value, reason] of rejected) {
     await openSetting(page, "club.rating");
     await field(page, name).fill(value);
-    await expectRejected(page, ERRORS[reason], `${name} ${value}`);
+    await save.click();
+    await expect(page.getByText(ERRORS[reason]), `${name} ${value}`).toBeVisible();
     await expect(field(page, name)).toHaveValue(value);
   }
   // السطر مفعَّل بلا رقمين: مرفوض
-  await field(page, "value").fill("");
-  await field(page, "count").fill("");
+  await openSetting(page, "club.rating");
+  await field(page, "showLine").check();
   await save.click();
   await expect(page.getByText(ERRORS["settings.required"])).toHaveCount(2);
-  // مطفأً يُحفظ فارغًا، ومفعَّلًا يُحفظ برقمين صالحين
-  await field(page, "showLine").uncheck();
-  await saveSetting(page);
-  await openSetting(page, "club.rating");
-  await expect(field(page, "showLine")).not.toBeChecked();
-  await expect(field(page, "value")).toHaveValue("");
-  await field(page, "showLine").check();
+  // برقمين صالحين يُحفظ، ويبقى بعد إعادة التحميل، ويظهر في فرق النشر
   await field(page, "value").fill("4.6");
   await field(page, "count").fill("1900");
   await saveSetting(page);
+  await openSetting(page, "club.rating");
+  await expect(field(page, "showLine")).toBeChecked();
+  await expect(field(page, "value")).toHaveValue("4.6");
   await expect(field(page, "count")).toHaveValue("1900");
   await page.goto("/admin/content/publish");
   await expect(page.getByTestId("settings-diff")).toContainText(

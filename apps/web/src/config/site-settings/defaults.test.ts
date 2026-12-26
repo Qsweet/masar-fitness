@@ -54,13 +54,13 @@ describe("افتراضيات الإعدادات المنظَّمة", () => {
     }
   });
 
-  it("تقييم Google الذي أقرّه المالك (القرار 165): السطر مفعَّل بـ4.5 من 1,903، والشارة مطفأة", () => {
+  it("تقييم Google بلا افتراضي ظاهر (القرار 165): السطر والشارة مطفآن ولا رقم في الكود", () => {
     expect(SITE_SETTING_DEFAULTS["club.rating"]).toEqual({
-      showLine: true,
-      value: "4.5",
-      count: "1903",
+      showLine: false,
+      value: "",
+      count: "",
       show: false,
-      asOf: "2026-12-25",
+      asOf: "",
     });
   });
 

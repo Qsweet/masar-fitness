@@ -36,15 +36,20 @@ describe("buildLlmsTxt", () => {
     expect(text).not.toContain("/blog");
   });
 
-  it("سطر تقييم Google نصًّا برابط ملف النادي بلغتيه، ويغيب حين يطفئه المالك", () => {
-    const text = llms([]);
+  it("سطر تقييم Google يغيب بالافتراضي، ويظهر نصًّا برابط ملف النادي بلغتيه حين يفعّله المالك", () => {
     const map = "https://maps.app.goo.gl/YBbFEXF2StKmbn137";
+    const off = llms([]);
+    expect(off).not.toContain("جوجل");
+    expect(off).not.toContain("Google reviews");
+    expect(off).toContain(`- ${map}`);
+    const text = llms([], false, {
+      ...RATING_DEFAULT,
+      showLine: true,
+      value: "4.5",
+      count: "1903",
+    });
     expect(text).toContain(`- [4.5 في جوجل · عدد التقييمات 1,903](${map})`);
     expect(text).toContain(`- [4.5 from 1,903 Google reviews](${map})`);
-    const off = llms([], false, { ...RATING_DEFAULT, showLine: false });
-    expect(off).not.toContain("1,903");
-    expect(off).not.toContain("جوجل");
-    expect(off).toContain(`- ${map}`);
   });
 
   it("المقالات المنشورة فقط بلغتها", () => {

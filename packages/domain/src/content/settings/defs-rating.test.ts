@@ -51,17 +51,39 @@ describe("تقييم Google", () => {
     }
   });
 
-  it("تقييم حُفظ قبل سطر الثقة يُقرأ بما أدخله المالك والسطر مفعَّل، لا يُسقط", () => {
-    const stored = { show: true, value: "4.6", count: "1900", asOf: "2026-11-28" };
+  it("تقييم حُفظ قبل سطر الثقة يُقرأ بأرقامه والسطر مطفأ: نشر الكود لا يُظهر شيئًا بلا فعل المالك", () => {
+    const stored = { show: false, value: "4.6", count: "1850", asOf: "2026-11-28" };
     expect(SETTINGS["club.rating"].read(stored)).toEqual({
-      showLine: true,
+      showLine: false,
       value: "4.6",
-      count: "1900",
-      show: true,
+      count: "1850",
+      show: false,
       asOf: "2026-11-28",
     });
-    expect(SETTINGS["club.rating"].read({ ...stored, showLine: false })?.showLine).toBe(false);
+    // الشارة القديمة مفعَّلة: تبقى كما كانت، والسطر الجديد لا يتبعها
+    expect(SETTINGS["club.rating"].read({ ...stored, show: true })).toMatchObject({
+      show: true,
+      showLine: false,
+    });
+    expect(SETTINGS["club.rating"].read({ ...stored, showLine: true })?.showLine).toBe(true);
     expect(SETTINGS["club.rating"].read("4.5")).toBeNull();
     expect(SETTINGS["club.rating"].read(null)).toBeNull();
+  });
+
+  it("إعداد محفوظ غير صالح لا يُقرأ، فيعود الافتراضي لا قيمة منه", () => {
+    const stored = { showLine: true, show: false, value: "4.5", count: "1903", asOf: "" };
+    expect(SETTINGS["club.rating"].read(stored)).not.toBeNull();
+    const invalid: readonly unknown[] = [
+      { ...stored, value: "5.1" },
+      { ...stored, value: "4" },
+      { ...stored, count: "-5" },
+      { ...stored, count: "12345678" },
+      { ...stored, value: 4.5 },
+      { ...stored, count: 1903 },
+      { ...stored, showLine: "yes" },
+    ];
+    for (const raw of invalid) {
+      expect(SETTINGS["club.rating"].read(raw), JSON.stringify(raw)).toBeNull();
+    }
   });
 });

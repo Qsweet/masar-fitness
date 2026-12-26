@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { SETTINGS } from "@masar/domain";
+import { NO_SETTINGS, parseSettings, SETTINGS } from "@masar/domain";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
 import { defaultDictionary } from "@/i18n/dictionaries";
+import { siteSettings } from "@/server/content/settings";
 import { ratingCountForm, ratingLine } from "./rating-line";
 
 const D = SITE_SETTING_DEFAULTS;
@@ -11,16 +12,56 @@ const MAP = "https://maps.app.goo.gl/YBbFEXF2StKmbn137";
 
 type Rating = (typeof D)["club.rating"];
 
+/** ما يدخله المالك في اللوحة: السطر مفعَّل برقمين صالحين. الافتراضي في الكود مطفأ وفارغ. */
+const OWNER: Rating = { ...D["club.rating"], showLine: true, value: "4.5", count: "1903" };
+
 function line(rating: Partial<Rating>, locale: "ar" | "en" = "ar", mapUrl = MAP) {
   const settings = {
-    "club.rating": { ...D["club.rating"], ...rating },
+    "club.rating": { ...OWNER, ...rating },
     "club.contact": { ...D["club.contact"], mapUrl },
   };
   return ratingLine(settings, locale === "ar" ? ar : en);
 }
 
 describe("سطر تقييم Google (القرار 165)", () => {
-  it("الافتراضي بالصيغتين اللتين أقرّهما المالك، رابطًا إلى ملف النادي على Google", () => {
+  it("الافتراضي في الكود لا يرسم شيئًا: لا سطر ولا رقم بلا إعداد يدخله المالك وينشره", () => {
+    for (const dictionary of [ar, en]) {
+      expect(ratingLine(D, dictionary)).toBeNull();
+      expect(ratingLine(siteSettings(NO_SETTINGS), dictionary)).toBeNull();
+    }
+  });
+
+  it("إعداد منشور غير صالح يعود إلى الافتراضي المطفأ، لا إلى رقم مكتوب في الكود", () => {
+    const valid = { showLine: true, show: false, value: "4.5", count: "1903", asOf: "" };
+    const published = (raw: unknown) =>
+      ratingLine(siteSettings(parseSettings({ "club.rating": raw }).settings), ar);
+    expect(published(valid)?.text).toBe("4.5 في جوجل · عدد التقييمات 1,903");
+    const invalid: readonly unknown[] = [
+      { ...valid, value: "5.1" },
+      { ...valid, value: "4" },
+      { ...valid, count: "-5" },
+      { ...valid, count: "12345678" },
+      { ...valid, value: 4.5 },
+      { ...valid, count: 1903 },
+      "4.5",
+      null,
+    ];
+    for (const raw of invalid) {
+      expect(published(raw), JSON.stringify(raw)).toBeNull();
+    }
+  });
+
+  it("إعداد حُفظ قبل حقل السطر لا يُظهره، ولو كانت أرقامه صالحة وشارته مفعَّلة", () => {
+    const old = { show: false, value: "4.6", count: "1850", asOf: "2026-11-28" };
+    for (const raw of [old, { ...old, show: true }]) {
+      const settings = siteSettings(parseSettings({ "club.rating": raw }).settings);
+      expect(settings["club.rating"].value).toBe("4.6");
+      expect(ratingLine(settings, ar)).toBeNull();
+      expect(ratingLine(settings, en)).toBeNull();
+    }
+  });
+
+  it("بما يدخله المالك: الصيغتان اللتان أقرّهما، رابطًا إلى ملف النادي على Google", () => {
     expect(line({})).toEqual({
       text: "4.5 في جوجل · عدد التقييمات 1,903",
       href: MAP,
@@ -99,18 +140,15 @@ describe("سطر تقييم Google (القرار 165)", () => {
     expect(line({ value: "5.0" })).not.toBeNull();
   });
 
-  it("إعداد محفوظ فارغًا قبل هذا الحقل (كما قد يكون على الإنتاج) يُقرأ ولا يُرسم له سطر", () => {
-    const stored = SETTINGS["club.rating"].read({ show: false, value: "", count: "", asOf: "" });
-    expect(stored).not.toBeNull();
-    expect(line(stored ?? {})).toBeNull();
-    const withFlag = SETTINGS["club.rating"].read({
-      showLine: true,
-      show: false,
-      value: "",
-      count: "",
-      asOf: "",
-    });
-    expect(line(withFlag ?? {})).toBeNull();
+  it("إعداد محفوظ فارغًا (كما قد يكون على الإنتاج) يُقرأ ولا يُرسم له سطر", () => {
+    for (const raw of [
+      { show: false, value: "", count: "", asOf: "" },
+      { showLine: true, show: false, value: "", count: "", asOf: "" },
+    ]) {
+      const stored = SETTINGS["club.rating"].read(raw);
+      expect(stored).not.toBeNull();
+      expect(line(stored ?? {})).toBeNull();
+    }
     expect(line({ value: "4.5", count: "" })).toBeNull();
     expect(line({ value: "", count: "1903" })).toBeNull();
   });
@@ -119,6 +157,9 @@ describe("سطر تقييم Google (القرار 165)", () => {
     expect(line({}, "ar", "")).toBeNull();
     expect(line({}, "ar", "https://example.com/maps")).toBeNull();
     expect(line({}, "ar", "https://www.google.com/url?q=https://example.com")).toBeNull();
+    expect(
+      line({}, "ar", "https://www.google.com/maps/%2e%2e/url?q=https://example.com"),
+    ).toBeNull();
     expect(line({}, "ar", "https://www.google.com/maps/place/x")?.href).toBe(
       "https://www.google.com/maps/place/x",
     );

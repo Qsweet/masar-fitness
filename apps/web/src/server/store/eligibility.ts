@@ -23,9 +23,10 @@ export async function loadMemberEligibilityFlags(
       select: { orderId: true },
     }),
   ]);
-  // بيانات قديمة قد تحمل ساريين متراكبين: أفضلهما يحكم، لا أسبقهما
+  // بيانات قديمة قد تحمل ساريين متراكبين: أفضلهما يحكم، لا أسبقهما. وتذكرة اليوم أو الأسبوع ليست عضوية
+  // (القرار 174): من لا أشهر مدفوعة له لا يأخذ مزايا الأعضاء عند الشركاء
   const months = memberships
-    .filter(({ standing }) => standing.status === "active")
+    .filter(({ record, standing }) => standing.status === "active" && record.paidMonths > 0)
     .map(({ record }) => record.paidMonths);
   return {
     hasActiveClub: months.length > 0,

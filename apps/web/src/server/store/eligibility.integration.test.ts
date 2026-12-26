@@ -1,6 +1,8 @@
 import { createDb, createOrder, markOrderPaid, type Db } from "@masar/db";
 import {
   createDigitalProgram,
+  createPass,
+  createPlan,
   createTestClub,
   createTestStaff,
   orderInput,
@@ -111,6 +113,47 @@ describe("loadMemberEligibilityFlags: اشتراك يلا ستارت", () => {
   it("طلب لم يُدفع (لم يُمنح، expiresAt فارغ) غير مؤهل", async () => {
     const flags = await loadMemberEligibilityFlags(db, unpaid.customerId, TEST_NOW);
     expect(flags.hasActiveAzm).toBe(false);
+  });
+});
+
+describe("loadMemberEligibilityFlags: عضوية النادي", () => {
+  async function buyClub(product: TestProduct, priceMinor: number, now: Date) {
+    phoneIndex += 1;
+    const buyer = testBuyer(testPhone(phoneIndex));
+    const input = orderInput(product.slug, priceMinor, { buyer, now });
+    const { orderId } = unwrap(await createOrder(db, input));
+    const payment = {
+      provider: TEST_PROVIDER,
+      providerPaymentId: `tp_${orderId}`,
+      amountMinor: priceMinor,
+      currency: "SAR",
+    };
+    unwrap(await markOrderPaid(db, { orderId, payment, actor: "provider", now }));
+    return db.order.findUniqueOrThrow({ where: { id: orderId } });
+  }
+
+  it("تذكرة يوم أو أسبوع سارية ليست عضوية لمزايا الشركاء، وباقة الأشهر عضوية (القرار 174)", async () => {
+    const club = await createTestClub(db);
+    const passes = [
+      await createPass(db, club, { priceMinor: 11_500, durationDays: 1 }),
+      await createPass(db, club, { priceMinor: 22_700, durationDays: 7 }),
+    ];
+    for (const pass of passes) {
+      const order = await buyClub(pass, pass === passes[0] ? 11_500 : 22_700, TEST_NOW);
+      const membership = await db.membership.findFirstOrThrow({ where: { orderId: order.id } });
+      expect(membership.status).toBe("active");
+      expect(await loadMemberEligibilityFlags(db, order.customerId, TEST_NOW)).toEqual({
+        hasActiveClub: false,
+        hasActiveAzm: false,
+        hasAnnualClub: false,
+      });
+    }
+    const plan = await createPlan(db, club, { priceMinor: 43_000, durationMonths: 1 });
+    const member = await buyClub(plan, 43_000, TEST_NOW);
+    expect(await loadMemberEligibilityFlags(db, member.customerId, TEST_NOW)).toMatchObject({
+      hasActiveClub: true,
+      hasAnnualClub: false,
+    });
   });
 });
 

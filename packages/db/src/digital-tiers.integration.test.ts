@@ -230,7 +230,7 @@ describe("تغيير السعر والأيام", () => {
       await change(base.program.versionId, { priceMinor: 1_000, accessDays: 90 }),
     );
     expect(both.written).toBe("version");
-    expect(await db.productVersion.count()).toBe(2);
+    expect(await db.productVersion.count({ where: { product: { clubId } } })).toBe(2);
     const audit = await db.auditLog.findFirstOrThrow({
       where: { action: "product_version_created" },
     });
@@ -239,7 +239,7 @@ describe("تغيير السعر والأيام", () => {
       await change(both.versionId, { priceMinor: 1_000, accessDays: 90, now: later(6) }),
     );
     expect(same.written).toBe("content");
-    expect(await db.productVersion.count()).toBe(2);
+    expect(await db.productVersion.count({ where: { product: { clubId } } })).toBe(2);
   });
 
   it("نسخة لم تعد السارية، أو منشور بلا صلاحية النشر: يُرفض ولا يُكتب شيء", async () => {
@@ -254,6 +254,6 @@ describe("تغيير السعر والأيام", () => {
         now: later(6),
       }),
     ).toMatchObject({ ok: false, error: { reason: "catalog.publish_required" } });
-    expect(await db.productVersion.count()).toBe(2);
+    expect(await db.productVersion.count({ where: { product: { clubId } } })).toBe(2);
   });
 });

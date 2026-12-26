@@ -5,7 +5,6 @@ import {
   getCatalogProduct,
   changeProductVersion,
   markOrderPaid,
-  PRICES_2027,
   runPriceImport,
   staffActor,
   type Db,
@@ -21,6 +20,7 @@ import {
   IMPORT_FREE_TEXT,
   resetCommerceTables,
   seedPriceImportWorld,
+  TEST_PRICES,
   setOfferDays,
   TEST_NOW,
   testDatabaseUrl,
@@ -66,7 +66,7 @@ function run(overrides: Partial<PriceImportRun> = {}, client: Db = db) {
     apply: true,
     clubSlug,
     staffEmail,
-    data: PRICES_2027,
+    data: TEST_PRICES,
     now: later(10),
     ...overrides,
   });
@@ -77,9 +77,9 @@ const actions = (report: { plan: { lines: readonly { id: string; action: string 
 
 async function snapshot() {
   const [products, versions, audits] = await Promise.all([
-    db.product.count(),
-    db.productVersion.count(),
-    db.auditLog.count(),
+    db.product.count({ where: { clubId } }),
+    db.productVersion.count({ where: { product: { clubId } } }),
+    db.auditLog.count({ where: { clubId } }),
   ]);
   return { products, versions, audits };
 }
@@ -125,7 +125,7 @@ describe("الخطة", () => {
     expect(text).toContain(`${year.slug} (active): السعر 4249.00 ← 3999.00`);
     expect(text).toContain("الأشهر المجانية 2 ← 0");
     expect(text).toContain("«شهران مجانًا»");
-    expect(text).toContain("«يوم واحد» (day-pass) بسعر 115.00");
+    expect(text).toContain("«يوم واحد» (pi-day-pass) بسعر 115.00");
   });
 
   it("النادي الملتبس والموظف الملتبس: رفض بلا كتابة", async () => {
@@ -172,15 +172,17 @@ describe("التطبيق", () => {
     expect(old).toMatchObject({ priceMinor: 424_900, bonusMonths: 2, validUntil: later(10) });
 
     const created = await db.product.findMany({
-      where: { slug: { in: ["day-pass", "week-pass", "one-month", "yalla-start-week"] } },
+      where: {
+        slug: { in: ["pi-day-pass", "pi-week-pass", "pi-one-month", "pi-yalla-start-week"] },
+      },
       include: { versions: { include: { digitalOffer: true } } },
       orderBy: { slug: "asc" },
     });
     expect(created.map((product) => [product.slug, product.status, product.kind])).toEqual([
-      ["day-pass", "draft", "membership"],
-      ["one-month", "draft", "membership"],
-      ["week-pass", "draft", "membership"],
-      ["yalla-start-week", "draft", "digital_program"],
+      ["pi-day-pass", "draft", "membership"],
+      ["pi-one-month", "draft", "membership"],
+      ["pi-week-pass", "draft", "membership"],
+      ["pi-yalla-start-week", "draft", "digital_program"],
     ]);
     const [day, month, week, tier] = created.map((product) => product.versions[0]);
     expect(day).toMatchObject({ priceMinor: 11_500, durationDays: 1, durationMonths: null });
@@ -255,7 +257,7 @@ describe("التطبيق", () => {
       data: {
         clubId,
         kind: "addon",
-        slug: "day-pass",
+        slug: "pi-day-pass",
         nameAr: "آخر",
         nameEn: "Other",
         summaryAr: "",
@@ -298,10 +300,10 @@ describe("التطبيق", () => {
   });
 
   it("سطر فاسد في الدفعة: تتراجع المعاملة كلها", async () => {
-    const digital = PRICES_2027.digital.map((line, index) =>
-      index === PRICES_2027.digital.length - 1 ? { ...line, priceMinor: 0 } : line,
+    const digital = TEST_PRICES.digital.map((line, index) =>
+      index === TEST_PRICES.digital.length - 1 ? { ...line, priceMinor: 0 } : line,
     );
-    const broken: PriceImportData = { ...PRICES_2027, digital };
+    const broken: PriceImportData = { ...TEST_PRICES, digital };
     const before = await snapshot();
     expect(await run({ data: broken })).toMatchObject({
       ok: false,
@@ -322,6 +324,6 @@ describe("التطبيق", () => {
       Object.keys(EXPECTED).length,
     );
     expect((await current(quarter.productId)).versions).toBe(2);
-    expect(await db.product.count({ where: { slug: "day-pass" } })).toBe(1);
+    expect(await db.product.count({ where: { slug: "pi-day-pass" } })).toBe(1);
   });
 });

@@ -301,6 +301,8 @@ model Promotion {
   discountKind              DiscountKind      @map("discount_kind")
   percentBps                Int?              @map("percent_bps")
   amountMinor               Int?              @map("amount_minor")
+  /// سعر العرض النهائي لمنتج واحد (القرار 174): الخصم الفعلي = سعر الكتالوج الحالي ناقصه. amount_minor معه المشتق لحظة الحفظ.
+  finalPriceMinor           Int?              @map("final_price_minor")
   currency                  String?           @db.Char(3)
   /// بلا افتراضي: الجمهور والنطاق يُختاران صراحةً
   audience                  PromotionAudience

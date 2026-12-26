@@ -1,7 +1,23 @@
+import { PRICES_2027, type PriceImportData } from "../catalog-admin/price-import-data";
 import type { Db } from "../client";
 import { createPlan, createTestClub, type TestProduct } from "./commerce-fixtures";
 import { createApprovedDigitalProgram, type ApprovedDigitalProgram } from "./digital-fixtures";
 import { createTestStaff } from "./staff-fixtures";
+
+/**
+ * بيانات الاستيراد الحقيقية بمعرّفات تخص الاختبار: معرّف المنتج فريد في القاعدة كلها، وقاعدة الاختبار قد تحمل
+ * كتالوج نادٍ تجريبي من ملفات أخرى (`six-months` مثلًا) لا يفرّغه `resetCommerceTables`.
+ */
+export const IMPORT_SLUG_PREFIX = "pi-";
+const prefixed = <T extends { readonly slug: string }>(line: T): T => ({
+  ...line,
+  slug: `${IMPORT_SLUG_PREFIX}${line.slug}`,
+});
+export const TEST_PRICES: PriceImportData = {
+  ...PRICES_2027,
+  club: PRICES_2027.club.map(prefixed),
+  digital: PRICES_2027.digital.map(prefixed),
+};
 
 /** كتالوج قبل استيراد الأسعار: 3 و6 و12 شهرًا (السنوية بشهرين مجانيين ونص يذكرهما) وبرنامج شهر. */
 export const IMPORT_FREE_TEXT = "شهران مجانًا";

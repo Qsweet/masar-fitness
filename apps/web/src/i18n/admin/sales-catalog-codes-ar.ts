@@ -50,6 +50,11 @@ export const catalogErrorsAr = {
   "promotion.amount_not_positive": "المبلغ يجب أن يكون أكبر من صفر.",
   "promotion.scope_invalid": "اختر النطاق من القائمة.",
   "promotion.products_required": "اختر منتجًا واحدًا على الأقل.",
+  "promotion.final_price_one_product":
+    "عرض السعر النهائي لمنتج واحد: اختر «منتجات محدَّدة» وحدِّد منتجًا واحدًا فقط.",
+  "promotion.final_price_not_below_base":
+    "سعر العرض يجب أن يكون أقل من سعر المنتج في الكتالوج. راجع السعر الأساسي أولًا.",
+  "promotion.final_price_no_base": "لا سعر سارٍ لهذا المنتج في الكتالوج الآن، فلا يُحسب منه عرض.",
   "promotion.products_invalid": "أحد المنتجات المختارة لم يعد متاحًا. حدّث الصفحة واختر من جديد.",
   "promotion.starts_at_invalid": "اكتب تاريخ البداية ووقتها.",
   "promotion.ends_at_invalid": "تاريخ النهاية ووقتها غير صحيحين.",

@@ -109,6 +109,10 @@ export const LEDGER_TABLES = ["wallet_accounts", "wallet_ledger_entries", "walle
 const SHRINKS_BY_ITSELF = new Set([
   "rate_limit_counters",
   "partner_sessions",
+  "digital_trial_links",
+  "digital_trial_sessions",
+  "digital_trial_activity",
+  "digital_trial_sets",
   "staff_recovery_codes",
   "product_benefits",
   "product_addons",

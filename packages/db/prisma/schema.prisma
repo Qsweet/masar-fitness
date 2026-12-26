@@ -1470,6 +1470,7 @@ model DigitalOffer {
   version     ProductVersion      @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   approvedBy  StaffUser           @relation(fields: [approvedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   enrollments DigitalEnrollment[]
+  trials      DigitalTrial[]
 
   @@map("digital_offers")
 }
@@ -1673,6 +1674,109 @@ model DigitalSupportCase {
   @@index([orderId, createdAt])
   @@index([status, createdAt(sort: Desc)], map: "digital_support_cases_status_created_idx")
   @@map("digital_support_cases")
+}
+
+/// التجربة المجانية (القرار 184): صف واحد لكل بريد مثبت، بلا طلب ولا اشتراك. البريد والمدة لا يتغيران بعد البدء.
+model DigitalTrial {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  email             String    @unique
+  versionId         String    @map("version_id") @db.Uuid
+  days              Int       @db.SmallInt
+  startedAt         DateTime  @map("started_at") @db.Timestamptz(3)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  /// مختوم بغرض `profile:<id>` كملف المشترك
+  profile           String?   @map("sealed_profile")
+  profileRevision   Int       @default(0) @map("profile_revision")
+  surveyCompletedAt DateTime? @map("survey_completed_at") @db.Timestamptz(3)
+  /// موافقة اختيارية على ذكر الباقات والعروض في رسالة قرب النهاية
+  offersConsentedAt DateTime? @map("offers_consented_at") @db.Timestamptz(3)
+  /// أول تمرين أُنهي: يُعد به التفاعل في اللوحة بعد نقل التمارين إلى الاشتراك
+  firstCompletedAt  DateTime? @map("first_completed_at") @db.Timestamptz(3)
+  erasedAt          DateTime? @map("erased_at") @db.Timestamptz(3)
+  /// نُقلت بياناتها إلى اشتراك مدفوع بالبريد نفسه
+  mergedAt          DateTime? @map("merged_at") @db.Timestamptz(3)
+
+  offer    DigitalOffer           @relation(fields: [versionId], references: [versionId], onDelete: Restrict, onUpdate: Restrict)
+  sessions DigitalTrialSession[]
+  activity DigitalTrialActivity[]
+  sets     DigitalTrialSet[]
+  mails    DigitalTrialMail[]
+
+  @@index([expiresAt])
+  @@map("digital_trials")
+}
+
+/// رابط لمرة واحدة إلى البريد. لا تجربة قبل فتحه، ولا يُحفظ من رمزه إلا بصمته.
+model DigitalTrialLink {
+  digest        String    @id @db.Char(64)
+  email         String
+  offersConsent Boolean   @map("offers_consent")
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("digital_trial_links")
+}
+
+model DigitalTrialSession {
+  digest    String   @id @db.Char(64)
+  trialId   String   @map("trial_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  trial DigitalTrial @relation(fields: [trialId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([trialId])
+  @@map("digital_trial_sessions")
+}
+
+model DigitalTrialActivity {
+  trialId     String    @map("trial_id") @db.Uuid
+  activityKey String    @map("activity_key")
+  startedAt   DateTime  @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+
+  trial DigitalTrial @relation(fields: [trialId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([trialId, activityKey])
+  @@map("digital_trial_activity")
+}
+
+model DigitalTrialSet {
+  trialId      String   @map("trial_id") @db.Uuid
+  activityKey  String   @map("activity_key")
+  blockIndex   Int      @map("block_index") @db.SmallInt
+  setNumber    Int      @map("set_number") @db.SmallInt
+  reps         Int      @db.SmallInt
+  weightTenths Int      @map("weight_tenths")
+  rpe          Int      @db.SmallInt
+  completedAt  DateTime @map("completed_at") @db.Timestamptz(3)
+
+  trial DigitalTrial @relation(fields: [trialId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([trialId, activityKey, blockIndex, setNumber])
+  @@map("digital_trial_sets")
+}
+
+/// رسالتا التجربة: الترحيب وقرب النهاية. `due_at` موعدها الأصلي، ولا تغيّره إعادة المحاولة.
+model DigitalTrialMail {
+  trialId       String    @map("trial_id") @db.Uuid
+  kind          String
+  state         String    @default("pending")
+  attempts      Int       @default(0)
+  dueAt         DateTime  @map("due_at") @db.Timestamptz(3)
+  nextAttemptAt DateTime  @map("next_attempt_at") @db.Timestamptz(3)
+  claimToken    String?   @map("claim_token") @db.Uuid
+  attemptedAt   DateTime? @map("attempted_at") @db.Timestamptz(3)
+  sentAt        DateTime? @map("sent_at") @db.Timestamptz(3)
+  lastStatus    Int?      @map("last_status")
+  lastReason    String?   @map("last_reason")
+  updatedAt     DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  trial DigitalTrial @relation(fields: [trialId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([trialId, kind])
+  @@index([state, nextAttemptAt])
+  @@map("digital_trial_mails")
 }
 
 /// تحدي OTP لتسجيل دخول العميل إلى ملفه الموحّد (/account) — الرمز يُخزَّن كبصمة SHA-256 فقط.

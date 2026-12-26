@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { digitalFreezeMs } from "@masar/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { demoProgram } from "@/features/online/demo-program";
-import { MAN } from "@/test/health-screening-fixtures";
+import { MAN, WOMAN } from "@/test/health-screening-fixtures";
 import {
   closeProgram,
   form,
@@ -27,7 +27,7 @@ const { activate, openOtherEnrollment } = await import("./auth-actions");
 const { issueActivationClaim, issueClaim } = await import("./claims");
 const { otherEnrollments } = await import("./email-proof");
 const { readMeasurements, readPortal } = await import("./portal");
-const { eraseProfile } = await import("./portal-actions");
+const { applyAnswers, eraseProfile } = await import("./portal-actions");
 const { digestToken, protect, revealText, sealText, supportCasePurpose } = await import("./vault");
 
 const ACCESS_MS = digitalFreezeMs(42);
@@ -131,7 +131,7 @@ describe("شراء بلا جلسة ببريد مشترك", () => {
     expect(await press(token)).toBe(PERIOD_ADDED);
     const portal = await readPortal();
     expect(portal.enrollment.orderId).toBe(orderId);
-    expect([portal.clearance, portal.answers.safety]).toEqual(["incomplete", MAN.safety]);
+    expect([portal.clearance, portal.answers.safety]).toEqual(["incomplete", undefined]);
     expect(await readMeasurements(orderId)).toEqual([]);
     expect((await row(orderId)).supportCases).toEqual([]);
     expect(await testDb().digitalActivity.count({ where: { orderId: added } })).toBe(0);
@@ -171,7 +171,7 @@ describe("شراء بلا جلسة ببريد مشترك", () => {
     expect(await target(openOtherEnrollment(form({ order: older })))).toBe(PERIOD_ADDED);
     const portal = await readPortal();
     expect(portal.enrollment.orderId).toBe(own);
-    expect([portal.clearance, portal.answers.safety]).toEqual(["incomplete", MAN.safety]);
+    expect([portal.clearance, portal.answers.safety]).toEqual(["incomplete", undefined]);
     expect([portal.activity, await readMeasurements(own)]).toEqual([[], []]);
     const joined = await row(own);
     const begun = ends[1].grantedAt?.getTime() ?? 0;
@@ -193,6 +193,25 @@ describe("شراء بلا جلسة ببريد مشترك", () => {
     const seen = await readPurchase();
     expect(seen?.renews).toBeNull();
     expect(seen?.access.expiresAt).toEqual((await row(typed)).expiresAt);
+  });
+
+  it.each([
+    ["حمل كُتب في نموذج الشراء", { gender: "female", femaleStage: "pregnant" }, false],
+    ["إصابة كُتبت في استبيانه", { ...WOMAN, safety: "نعم" }, true],
+  ])("%s: اعتماد الإجابات القديمة وحده لا يفتح التمرين بعد الجمع", async (_name, typed, done) => {
+    const { orderId, email } = await provenAccount(WOMAN);
+    expect((await readPortal()).clearance).toBe("cleared");
+    const { orderId: added } = await pendingMember(email);
+    await payMember(added);
+    await store(added, typed, done);
+    expect(await press((await issueActivationClaim(added))?.token)).toBe(PERIOD_ADDED);
+    const { answers, meta } = await readPortal();
+    expect([answers.safety, answers.pregnancy]).toEqual([undefined, undefined]);
+    // حال الشراء المضاف لا تُعرض، وبقية إجابات الحساب باقية
+    expect([meta.femaleStage, answers.goal]).toEqual(["standard", WOMAN.goal]);
+    const revision = String((await row(orderId)).profileRevision);
+    expect(await target(applyAnswers(form({ revision })))).toBe("/online/survey");
+    expect((await readPortal()).clearance).toBe("incomplete");
   });
 
   it("شراء هيأه النموذج وحده لا يعيد الاستبيان ولا يغيّر الملف", async () => {

@@ -218,4 +218,22 @@ describe("بعد انتهاء الاشتراك", () => {
       expect(await openLink(token, true)).toBeNull();
     },
   );
+
+  it("شراء ساري وصل بعد عرض صفحة الجمع: لا يُجمع بالموافقة ولا تُحذف تمارينه", async () => {
+    const email = "late-stranger@example.test";
+    const first = await buy(email, 914, 0);
+    await signInByEmail(email, 1);
+    const second = await buy(email, 914, RENEWED_ON);
+    vi.useFakeTimers({ toFake: ["Date"], now: at(80) });
+    jar.clear();
+    const token = (await issueClaim(email)) ?? "";
+    expect(await openLink(token)).toBe("join");
+    const stranger = await buy(email, 915, 80);
+    await db.digitalActivity.create({ data: { orderId: stranger, activityKey: "typed" } });
+    expect(await openLink(token, true)).toBe(1);
+    expect((await currentEnrollment())?.accountOrderIds.toSorted()).toEqual(
+      [first, second].toSorted(),
+    );
+    expect(await db.digitalActivity.count({ where: { orderId: stranger } })).toBe(1);
+  });
 });

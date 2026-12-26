@@ -65,9 +65,14 @@ export interface LapsedAccount {
   readonly orderIds: readonly string[];
 }
 
+function hasLapsed(row: Parameters<typeof digitalAccountFacts>[0], now: Date): boolean {
+  const end = digitalAccountEnd(digitalAccountFacts(row).periods, now);
+  return end !== null && end <= now;
+}
+
 /**
  * مشتريات على البريد انتهت كل منها وحدها، وجمعها ما زال ساريًا. يصل صاحب البريد رابط، ولا يُجمع شيء حتى يوافق في
- * صفحته: قد يكون بعضها لغيره. الحساب هو المثبت، وإلا فأحدثها.
+ * صفحته: قد يكون بعضها لغيره. شراء ساري لا يُجمع هنا ولو وصل بعد عرض الصفحة: نصها عن المنتهي وحده. الحساب هو المثبت، وإلا فأحدثها.
  */
 export async function lapsedAccount(
   tx: LinkReader,
@@ -81,7 +86,7 @@ export async function lapsedAccount(
   });
   const accountId = (await provenAccount(tx, email)) ?? waiting[0]?.orderId;
   if (accountId === undefined) return null;
-  const added = waiting.filter(({ orderId }) => orderId !== accountId);
+  const added = waiting.filter((row) => row.orderId !== accountId && hasLapsed(row, now));
   const account = await tx.digitalEnrollment.findUniqueOrThrow({
     where: { orderId: accountId },
     select: DIGITAL_ACCOUNT_SELECT,

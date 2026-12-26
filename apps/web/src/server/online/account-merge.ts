@@ -141,9 +141,25 @@ function mayBlockTraining({ orderId, profile, surveyCompletedAt }: AccountData):
 }
 
 /**
+ * ملف الحساب بلا إجابتي السلامة والحمل السليمتين، فيُسأل عنهما من جديد: مسح وقت الإكمال وحده يفتح البوابة
+ * باعتماد الإجابات القديمة. لا شيء هنا من ملف الشراء المضاف. ملف غائب أو لا يُقرأ يبقى كما هو.
+ */
+function askedAgain({ orderId, profile }: AccountData): { readonly profile?: string } {
+  const stored = profile === null ? null : openProfile(orderId, profile);
+  if (!isRecord(stored)) return {};
+  const { answers, meta } = readMemberProfile(orderId, profile);
+  const health = stricterHealth(
+    { answers, femaleStage: meta.femaleStage },
+    { answers: {}, femaleStage: undefined },
+  );
+  return { profile: protect({ ...stored, ...health }, `profile:${orderId}`) };
+}
+
+/**
  * شراء لم يُفتح من البريد قط: ما فيه كتبه حامل كوكيه، وقد يكون غير صاحب البريد. لا يُنقل منه شيء ولا يُعرض: ملفه
  * وقياساته وتذاكره تبقى على صفه الذي لا تقرؤه شاشة مشترك، ويشملها حذف الملف. وجلسات تمرينه وجولاته تُحذف، لأن
- * الحساب يعرض برنامج هذا الطلب. ويُعاد استبيان السلامة إن سبق الشراءُ الحساب أو كان فيه ما يمس السلامة.
+ * الحساب يعرض برنامج هذا الطلب. ويُعاد استبيان السلامة إن سبق الشراءُ الحساب أو كان فيه ما يمس السلامة،
+ * بسؤالي السلامة والحمل من جديد.
  */
 async function joinUnproven(tx: ProofTx, account: AccountData, added: AccountData): Promise<void> {
   const where = { orderId: added.orderId };
@@ -153,7 +169,7 @@ async function joinUnproven(tx: ProofTx, account: AccountData, added: AccountDat
   if (!older && !mayBlockTraining(added)) return;
   await tx.digitalEnrollment.update({
     where: { orderId: account.orderId },
-    data: { surveyCompletedAt: null, profileRevision: { increment: 1 } },
+    data: { ...askedAgain(account), surveyCompletedAt: null, profileRevision: { increment: 1 } },
   });
 }
 

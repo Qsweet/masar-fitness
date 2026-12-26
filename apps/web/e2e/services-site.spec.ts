@@ -227,7 +227,8 @@ for (const { lastDay, ...viewport } of SIZES) {
         .getByRole("button", { name: /^ادفع / })
         .first()
         .click();
-      await expect(page.getByText(/سعر الأعضاء لجوال حسابك/).first()).toBeVisible();
+      // نص الخطأ لا سطر الملخص الذي يبدأ بالكلمات نفسها: التعبئة قبل رد الإرسال الأول تُمحى بعده
+      await expect(page.getByText(/سعر الأعضاء لجوال حسابك\. اكتب/).first()).toBeVisible();
       await shot(page, `services-member-phone-${size}`);
       await pay(page, "", member.mobile);
 

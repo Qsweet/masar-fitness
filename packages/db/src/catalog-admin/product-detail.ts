@@ -11,6 +11,7 @@ import {
   type ProductStatus,
 } from "@masar/domain";
 import type { Db } from "../client";
+import { sellableVersion } from "../commerce/load-catalog";
 import { productLockToken } from "./locks";
 import { tierOf } from "./read-products";
 
@@ -75,6 +76,7 @@ function findProduct(db: Db, clubId: string, productId: string) {
         orderBy: [{ validFrom: "desc" }, { id: "desc" }],
         include: {
           benefits: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+          serviceOffer: { select: { versionId: true } },
           _count: { select: { orderItemsByPrice: true } },
         },
       },
@@ -166,7 +168,11 @@ export async function getCatalogProduct(
     createdAt: row.createdAt,
     versions,
     currentVersion,
-    sellable: isSellable({ status: row.status, kind: row.kind, currentVersion }),
+    sellable: isSellable({
+      status: row.status,
+      kind: row.kind,
+      currentVersion: sellableVersion(row.versions.find((version) => isCurrent(version, now))),
+    }),
     soldItems: row._count.orderItems,
     links: await linkRows(db, clubId, row),
     pendingOrders,

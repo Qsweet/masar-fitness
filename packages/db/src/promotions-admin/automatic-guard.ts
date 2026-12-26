@@ -15,7 +15,7 @@ import {
   type SellablePrice,
 } from "@masar/domain";
 import type { Db } from "../client";
-import { versionsAt } from "../commerce/load-catalog";
+import { sellableVersion, versionsAt } from "../commerce/load-catalog";
 import type { Tx } from "../commerce/transaction";
 
 export const AUTOMATIC_ZEROES_SALE = "promotion.automatic_zeroes_sale";
@@ -39,7 +39,11 @@ async function sellablePrices(
   });
   return rows.flatMap((row) => {
     const version = row.versions[0] ?? null;
-    const sellable = isSellable({ status: row.status, kind: row.kind, currentVersion: version });
+    const sellable = isSellable({
+      status: row.status,
+      kind: row.kind,
+      currentVersion: sellableVersion(version),
+    });
     return version === null || !sellable
       ? []
       : [

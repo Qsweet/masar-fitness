@@ -58,6 +58,15 @@ export function versionsAt(now: Date) {
   } satisfies Prisma.Product$versionsArgs;
 }
 
+/** النسخة كما تسألها `isSellable`: الخدمة بلا باقة لا تُباع، فلا يُنسى هذا السؤال في أي قارئ. */
+export function sellableVersion<T extends { readonly serviceOffer: unknown }>(
+  version: T | null | undefined,
+): (T & { readonly hasServiceOffer: boolean }) | null {
+  return version === null || version === undefined
+    ? null
+    : { ...version, hasServiceOffer: version.serviceOffer !== null };
+}
+
 type ProductRow = Awaited<ReturnType<typeof findProducts>>[number];
 
 function findProducts(client: Tx, slugs: readonly string[], now: Date) {
@@ -89,7 +98,7 @@ function toLine(row: ProductRow | undefined, sortOrder?: number): CatalogLine | 
   if (row === undefined || version === undefined || row.kind === "assessed_service") {
     return undefined;
   }
-  const currentVersion = { ...version, hasServiceOffer: version.serviceOffer !== null };
+  const currentVersion = sellableVersion(version);
   if (!isSellable({ status: row.status, kind: row.kind, currentVersion })) {
     return undefined;
   }

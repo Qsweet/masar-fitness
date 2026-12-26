@@ -12,7 +12,7 @@ import {
   type ProductStatus,
 } from "@masar/domain";
 import type { Db } from "../client";
-import { versionsAt } from "../commerce/load-catalog";
+import { sellableVersion, versionsAt } from "../commerce/load-catalog";
 
 export interface CatalogVersionTerms {
   readonly id: string;
@@ -80,7 +80,11 @@ export async function listCatalogProducts(
             },
       versionCount: row._count.versions,
       soldItems: row._count.orderItems,
-      sellable: isSellable({ status: row.status, kind: row.kind, currentVersion: version }),
+      sellable: isSellable({
+        status: row.status,
+        kind: row.kind,
+        currentVersion: sellableVersion(version),
+      }),
     };
   });
 }
@@ -110,7 +114,11 @@ export async function countSellableMemberships(
     select: { status: true, kind: true, versions: versionsAt(now) },
   });
   return rows.filter((row) =>
-    isSellable({ status: row.status, kind: row.kind, currentVersion: row.versions[0] ?? null }),
+    isSellable({
+      status: row.status,
+      kind: row.kind,
+      currentVersion: sellableVersion(row.versions[0]),
+    }),
   ).length;
 }
 
@@ -129,6 +137,10 @@ export async function countOtherSellableMemberships(
     select: { status: true, kind: true, versions: versionsAt(now) },
   });
   return rows.filter((row) =>
-    isSellable({ status: row.status, kind: row.kind, currentVersion: row.versions[0] ?? null }),
+    isSellable({
+      status: row.status,
+      kind: row.kind,
+      currentVersion: sellableVersion(row.versions[0]),
+    }),
   ).length;
 }

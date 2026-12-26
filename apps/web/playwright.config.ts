@@ -8,6 +8,7 @@ import {
   ONLINE_PORT_OFFSET,
 } from "./e2e/online-env";
 import { FAKE_PAYMENTS_ENV } from "./e2e/payments-env";
+import { ANNOUNCEMENT_SPEC, lastProjects, RATING_SITE_SPEC } from "./e2e/last-projects";
 import { PORTAL, PORTAL_SPEC, portalProjects, portalServer } from "./e2e/portal-env";
 
 /** منفذ خادم الاختبار؛ يُغيَّر بـPLAYWRIGHT_PORT لتشغيل نسختين معًا على الجهاز نفسه دون تصادم. */
@@ -98,8 +99,6 @@ const BLOG_SITE_SPEC = /[\\/]blog-site\.spec\.ts$/;
 /** الترويسة بالسلة، وبها مع يلا ستارت: الملفان نفساهما اللذان يعملان على الخادم الأساس بلا الاثنتين. */
 const HEADER_SPEC = /[\\/]header(-row)?\.spec\.ts$/;
 const HEADER_URLS = { "header-cart": CHECKOUT_URL, "header-online": ONLINE_URL };
-/** إعلان منشور على نادي الموقع العام فوق واجهة الرئيسية: مشروع أخير بعد المدونة، يعيد الإعداد في آخره. */
-const ANNOUNCEMENT_SPEC = /[\\/]announcement\.spec\.ts$/;
 /** اللوحة مغلقة صراحةً: مفتاح من بيئة الصدفة لا يفتحها على الخوادم التي تثبت أنها مغلقة. */
 const ADMIN_OFF = { ADMIN_SECRET_KEY: "" };
 /** الدفع مغلق صراحةً: متغير من بيئة الصدفة لا يضبط مزوّدًا ولا مفتاح تقسيط على الخادمين الأولين. */
@@ -119,6 +118,7 @@ const OWN_PROJECT_SPECS = [
   SHOWCASE_SPEC,
   BLOG_SITE_SPEC,
   ANNOUNCEMENT_SPEC,
+  RATING_SITE_SPEC,
   PUBLIC_TEXT_SPEC,
   PLAN_PICKER_SPEC,
   PLAN_PICKER_CHECKOUT_SPEC,
@@ -322,12 +322,7 @@ export default defineConfig({
       dependencies: ["showcase"],
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
     },
-    {
-      name: "announcement",
-      testMatch: ANNOUNCEMENT_SPEC,
-      dependencies: ["blog-site"],
-      use: { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL: ADMIN_URL },
-    },
+    ...lastProjects(ADMIN_URL),
     // بوابة المشترك على خادمها وحده، بالمقاسين (e2e/portal-env.ts)
     ...portalProjects(PORT, FIRST),
   ],

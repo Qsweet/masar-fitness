@@ -65,6 +65,7 @@ describe("تسميات حقول الإعدادات في قاموس اللوحة"
       "settings.consent_required",
       "settings.legal_review_required",
       "settings.period_overlap",
+      "settings.count_min",
       "content.setting_invalid",
       ...["phone", "mobile", "email", "digits", "int", "year", "decimal", "rating"].map(
         (format) => `settings.format_${format}`,

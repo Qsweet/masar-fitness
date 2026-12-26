@@ -8,7 +8,7 @@ import { starsFillRatio, statViews } from "./stats-view";
 const D = SITE_SETTING_DEFAULTS;
 const ar = defaultDictionary("ar");
 const en = defaultDictionary("en");
-const RATING = { show: true, value: "4.5", count: "1841", asOf: "2026-11-28" };
+const RATING = { showLine: false, show: true, value: "4.5", count: "1841", asOf: "2026-11-28" };
 const FACTS = { ...D["club.facts"], foundedYear: "2018", machinesOver: "60" };
 
 describe("statViews والإعدادات مُدخلة", () => {

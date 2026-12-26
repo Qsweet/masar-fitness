@@ -128,6 +128,39 @@
   border: 0;
 }
 
+/*
+ * سطر تقييم Google (القرار 165): نص صغير أبيض ونجمة ذهبية فوق سطح داكن في المظهرين (`data-surface`) في
+ * واجهة الرئيسية ورأس صفحة الاشتراكات. هنا لا في وحدة CSS: وحدة مشتركة بين الصفحتين تدمج حزمتيهما فتحمّل
+ * الرئيسية أنماط صفحة الاشتراكات. مساحة اللمس بارتفاع `--target`، والهامش السالب يردّ ما زاد عن السطر.
+ */
+.rating-line {
+  margin-block: calc((var(--target) - 1.5rem) / -2);
+  font-size: var(--text-small);
+  line-height: 1.5rem;
+}
+
+.rating-line a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  color: var(--white);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.rating-line a:hover {
+  color: var(--yellow);
+}
+
+.rating-line svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: var(--yellow);
+}
+
 .skip-link {
   position: absolute;
   inset-inline-start: 1rem;

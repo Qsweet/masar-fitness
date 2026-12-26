@@ -65,6 +65,11 @@ export const homeEn: HomeDictionary = {
     ratingLabel: "Google rating",
     ratingCount: "from {count} reviews",
     ratingSource: "According to the club's Google listing on {date}.",
+    line: {
+      one: "{value} from {count} Google review",
+      other: "{value} from {count} Google reviews",
+      newTab: "(opens in a new tab)",
+    },
     sources: { google: "Google review", member: "Club member" },
   },
   services: {

@@ -1,6 +1,7 @@
 import { PROGRAM_IDS, type SettingValues } from "@masar/domain";
 import { articlePath, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
 import { addressLine } from "@/content/site/club-links";
+import { ratingLine } from "@/content/site/rating-line";
 import type { Article } from "@/content/blog/types";
 import { articlesInLocale, isPublished } from "@/content/blog/visibility";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -19,6 +20,8 @@ interface LlmsInput {
   readonly dictionaries: Readonly<Record<Locale, Dictionary>>;
   /** إعداد التواصل المنشور: العنوان والهاتف والخريطة. */
   readonly contact: SettingValues["club.contact"];
+  /** إعداد تقييم Google المنشور: سطره نصًّا برابط ملف النادي حين يفعّله المالك (القرار 165). */
+  readonly rating: SettingValues["club.rating"];
   /** منصة يلا ستارت مفتوحة؛ مغلقةً لا يُعلن رابطها (‎/online‎ تردّ 404). */
   readonly onlineOpen: boolean;
 }
@@ -46,10 +49,12 @@ function localeSection(input: LlmsInput, locale: Locale, depth: string) {
   const published = input.articles;
   const url = (path: string) => `${origin}${localizedPath(locale, path)}`;
   const articles = articlesInLocale(published, locale);
+  const rating = ratingLine({ "club.rating": input.rating, "club.contact": contact }, dictionary);
   return [
     `- ${addressLine(contact, locale)}`,
     `- ${contact.phone}`,
     `- ${contact.mapUrl}`,
+    ...(rating === null ? [] : [link(rating.text, rating.href)]),
     "",
     `${depth} ${dictionary.footer.pages}`,
     "",

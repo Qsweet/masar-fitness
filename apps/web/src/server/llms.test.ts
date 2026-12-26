@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { article, draft, translation } from "@/test/blog-fixtures";
 import { buildLlmsTxt } from "./llms";
-import { CONTACT_DEFAULT } from "@/config/site-settings/club";
+import { CONTACT_DEFAULT, RATING_DEFAULT } from "@/config/site-settings/club";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import type { Article } from "@/content/blog/types";
 
-const llms = (articles: readonly Article[], onlineOpen = false) =>
+const llms = (articles: readonly Article[], onlineOpen = false, rating = RATING_DEFAULT) =>
   buildLlmsTxt({
     origin: ORIGIN,
     yallaUrl: `${ORIGIN}/online`,
     articles,
     dictionaries: { ar: defaultDictionary("ar"), en: defaultDictionary("en") },
     contact: CONTACT_DEFAULT,
+    rating,
     onlineOpen,
   });
 
@@ -33,6 +34,22 @@ describe("buildLlmsTxt", () => {
     expect(text).toContain(`- [العضويات](${ORIGIN}/memberships)`);
     expect(text).toContain(`(${ORIGIN}/en/tools/cost-per-visit)`);
     expect(text).not.toContain("/blog");
+  });
+
+  it("سطر تقييم Google يغيب بالافتراضي، ويظهر نصًّا برابط ملف النادي بلغتيه حين يفعّله المالك", () => {
+    const map = "https://maps.app.goo.gl/YBbFEXF2StKmbn137";
+    const off = llms([]);
+    expect(off).not.toContain("جوجل");
+    expect(off).not.toContain("Google reviews");
+    expect(off).toContain(`- ${map}`);
+    const text = llms([], false, {
+      ...RATING_DEFAULT,
+      showLine: true,
+      value: "4.5",
+      count: "1903",
+    });
+    expect(text).toContain(`- [4.5 في جوجل · عدد التقييمات 1,903](${map})`);
+    expect(text).toContain(`- [4.5 from 1,903 Google reviews](${map})`);
   });
 
   it("المقالات المنشورة فقط بلغتها", () => {

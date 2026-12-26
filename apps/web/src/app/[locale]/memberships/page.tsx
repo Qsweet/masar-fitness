@@ -10,11 +10,13 @@ import { toPlanViews } from "@/components/plans/plan-view";
 import { Payment } from "@/components/plans/extras";
 import { OffersShowcase } from "@/components/offers/offers-showcase";
 import { PlansSection } from "@/components/plans/plans-section";
+import { RatingLine } from "@/components/rating-line/rating-line";
 import { ButtonLink } from "@/components/ui/button-link";
 import { SectionHead } from "@/components/ui/section-head";
 import { PHOTOS } from "@/config/photos";
 import { ROUTES } from "@/config/routes";
 import { membershipsCrumbs } from "@/content/crumbs";
+import { ratingLine } from "@/content/site/rating-line";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
@@ -80,7 +82,9 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         title={dictionary.memberships.title}
         lead={dictionary.memberships.intro}
         photo={PHOTOS.benchRow}
-      />
+      >
+        <RatingLine line={ratingLine(settings, dictionary)} className={styles.rating} />
+      </PageIntro>
       <OffersShowcase offers={offers} dictionary={dictionary} />
       <PlansSection
         plans={toPlanViews(plans, locale, checkoutEnabled, contact, bnpl)}

@@ -70,7 +70,7 @@ describe("الأوقات السارية", () => {
 });
 
 describe("التقييم والأرقام", () => {
-  const rating = { show: true, value: "4.5", count: "1841", asOf: "2026-11-28" };
+  const rating = { showLine: false, show: true, value: "4.5", count: "1841", asOf: "2026-11-28" };
 
   it("الافتراضي بلا تقييم، والشريط دون رقمين لا يُرسم", () => {
     expect(ratingView(D["club.rating"], ar, "ar")).toBeNull();

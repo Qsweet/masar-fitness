@@ -70,7 +70,9 @@ for (const prefix of ["", "/en"]) {
       await page.waitForLoadState("networkidle");
       const header = page.locator("#top");
       await expectReadable(page, header.locator("h1"));
-      await expectReadable(page, header.locator("h1 ~ p").last(), HIGHLIGHTS_SHARE);
+      // السطر التعريفي لا سطر تقييم Google بعده (رابط بلونه، يقيسه rating-line.spec.ts)
+      const lead = header.locator("h1 ~ p:not([data-testid='rating-line'])").last();
+      await expectReadable(page, lead, HIGHLIGHTS_SHARE);
       const back = header.locator("a:has(~ h1)");
       if ((await back.count()) > 0) {
         await expectReadable(page, back);

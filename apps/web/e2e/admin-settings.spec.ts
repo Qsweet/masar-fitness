@@ -102,6 +102,54 @@ test("التواصل: العنوان المؤكد افتراضيًا، والح�
   );
 });
 
+test("تقييم Google: مطفأ وفارغ افتراضيًا، والرقم غير الصالح يُرفض، والسطر لا يُفعَّل بلا رقمين", async ({
+  page,
+}) => {
+  await manager(page);
+  await openSetting(page, "club.rating");
+  // لا رقم في الكود: المالك يدخل الرقمين ويفعّل السطر بنفسه
+  await expect(field(page, "showLine")).not.toBeChecked();
+  await expect(field(page, "show")).not.toBeChecked();
+  await expect(field(page, "value")).toHaveValue("");
+  await expect(field(page, "count")).toHaveValue("");
+  const save = page.getByRole("button", { name: SETTINGS.form.save });
+
+  // كل قيمة مرفوضة في تحميل جديد للنموذج: رسالة الرفض السابقة لا تُحسب للقيمة التالية
+  const rejected: readonly (readonly ["value" | "count", string, keyof typeof ERRORS])[] = [
+    ["value", "5.1", "settings.format_rating"],
+    ["value", "0.9", "settings.format_rating"],
+    ["value", "4", "settings.format_rating"],
+    ["count", "1,903", "settings.format_int"],
+    ["count", "-5", "settings.format_int"],
+    ["count", "1.5", "settings.format_int"],
+    ["count", "0", "settings.count_min"],
+  ];
+  for (const [name, value, reason] of rejected) {
+    await openSetting(page, "club.rating");
+    await field(page, name).fill(value);
+    await save.click();
+    await expect(page.getByText(ERRORS[reason]), `${name} ${value}`).toBeVisible();
+    await expect(field(page, name)).toHaveValue(value);
+  }
+  // السطر مفعَّل بلا رقمين: مرفوض
+  await openSetting(page, "club.rating");
+  await field(page, "showLine").check();
+  await save.click();
+  await expect(page.getByText(ERRORS["settings.required"])).toHaveCount(2);
+  // برقمين صالحين يُحفظ، ويبقى بعد إعادة التحميل، ويظهر في فرق النشر
+  await field(page, "value").fill("4.6");
+  await field(page, "count").fill("1900");
+  await saveSetting(page);
+  await openSetting(page, "club.rating");
+  await expect(field(page, "showLine")).toBeChecked();
+  await expect(field(page, "value")).toHaveValue("4.6");
+  await expect(field(page, "count")).toHaveValue("1900");
+  await page.goto("/admin/content/publish");
+  await expect(page.getByTestId("settings-diff")).toContainText(
+    SETTINGS.items["club.rating"].title,
+  );
+});
+
 test("الأسئلة: بند معلَّق لا يُظهَر، وإضافة سؤال وترتيبه وحذفه", async ({ page }) => {
   await manager(page);
   await openSetting(page, "home.faq");
@@ -213,6 +261,7 @@ test("إعداد غير معروف 404، وصفحات الإعدادات بلا 
       ["index", "/admin/content/settings"],
       ["contact", "/admin/content/settings/club.contact"],
       ["hours", "/admin/content/settings/club.hours"],
+      ["rating", "/admin/content/settings/club.rating"],
       ["faq", "/admin/content/settings/home.faq"],
       ["sections", "/admin/content/settings/home.sections"],
       ["announcement", "/admin/content/settings/site.announcement"],

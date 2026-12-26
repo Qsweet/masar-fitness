@@ -39,10 +39,16 @@ export const FACTS_DEFAULT: SettingValues["club.facts"] = {
   showVatNumber: false,
 };
 
+/**
+ * تقييم Google بلا افتراضي ظاهر (القرار 165): السطر والشارة مطفآن والرقمان فارغان. لا رقم مكتوب في
+ * الكود يُعرض محتوى حيًّا: السطر يظهر حين يدخل المالك الرقمين في اللوحة ويفعّله وينشر، وإعداد محفوظ غير
+ * صالح يعود إلى هذا الافتراضي فلا يُرسم شيء.
+ */
 export const RATING_DEFAULT: SettingValues["club.rating"] = {
-  show: false,
+  showLine: false,
   value: "",
   count: "",
+  show: false,
   asOf: "",
 };
 

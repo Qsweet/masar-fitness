@@ -54,6 +54,16 @@ describe("افتراضيات الإعدادات المنظَّمة", () => {
     }
   });
 
+  it("تقييم Google بلا افتراضي ظاهر (القرار 165): السطر والشارة مطفآن ولا رقم في الكود", () => {
+    expect(SITE_SETTING_DEFAULTS["club.rating"]).toEqual({
+      showLine: false,
+      value: "",
+      count: "",
+      show: false,
+      asOf: "",
+    });
+  });
+
   it("العنوان المؤكد من ملف Google: الدائري الغربي", () => {
     const contact = SITE_SETTING_DEFAULTS["club.contact"];
     expect(contact.street.ar).toContain("الطريق الدائري الغربي");

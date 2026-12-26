@@ -37,11 +37,12 @@ const GA4_WITH_ADS = [
 
 const HOSTS: Readonly<Record<TrackingProvider, CspExtension>> = {
   gtm: { connect: [GTM, GOOGLE], img: [GTM], frame: [GTM] },
-  // الصيغة «مع مزايا الإعلانات» من جدول Google: الموقع مربوط بـGoogle Ads، فيتصل بـdoubleclick أيضًا (القرار 169)
+  // الصيغة «مع مزايا الإعلانات» من جدول Google: الموقع مربوط بـGoogle Ads، فيتصل بـdoubleclick
+  // أيضًا (القرار 169). إطار GTM في الجدول نفسه لم يُرصد محجوبًا، فلا نفتحه
   ga4: {
     connect: [...GA4_WITH_ADS, "https://pagead2.googlesyndication.com"],
     img: GA4_WITH_ADS,
-    frame: [GTM],
+    frame: [],
   },
   google_ads: {
     connect: [

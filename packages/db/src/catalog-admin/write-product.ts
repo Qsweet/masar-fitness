@@ -66,6 +66,7 @@ async function insertProduct(tx: Tx, input: CreateProductInput): Promise<string>
           priceMinor: terms.priceMinor,
           currency: club.currency,
           durationMonths: terms.durationMonths,
+          durationDays: terms.durationDays,
           bonusMonths: terms.bonusMonths,
           validFrom: now,
           benefits: {
@@ -100,6 +101,7 @@ async function createInTransaction(
       versionId,
       priceMinor: draft.terms.priceMinor,
       durationMonths: draft.terms.durationMonths,
+      durationDays: draft.terms.durationDays,
       bonusMonths: draft.terms.bonusMonths,
     },
   });

@@ -30,6 +30,7 @@ const ORDER: OrderView = {
       summary: { ar: "", en: "" },
       benefits: [{ ar: "المسبح", en: "Swimming pool" }],
       paidMonths: 12,
+      paidDays: null,
       bonusMonths: 2,
       membershipStartRule: "on_payment",
       listPrice: money(280_000),

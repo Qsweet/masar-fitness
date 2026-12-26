@@ -18,6 +18,7 @@ export interface CatalogVersionRow {
   readonly id: string;
   readonly price: Money;
   readonly durationMonths: number | null;
+  readonly durationDays: number | null;
   readonly bonusMonths: number;
   readonly validFrom: Date;
   /** نهاية غير مشمولة؛ null = مفتوحة. */
@@ -129,6 +130,7 @@ function versionRows(row: ProductRecord, now: Date): CatalogVersionRow[] {
     id: version.id,
     price: money(version.priceMinor, version.currency),
     durationMonths: version.durationMonths,
+    durationDays: version.durationDays,
     bonusMonths: version.bonusMonths,
     validFrom: version.validFrom,
     validUntil: version.validUntil,

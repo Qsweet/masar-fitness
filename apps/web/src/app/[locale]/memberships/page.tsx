@@ -1,5 +1,5 @@
 import { bnplAvailability } from "@masar/payments";
-import type { MembershipPlan } from "@masar/domain";
+import type { MembershipPass, MembershipPlan } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
@@ -9,6 +9,8 @@ import { ComparisonTable } from "@/components/plans/comparison-table";
 import { toPlanViews } from "@/components/plans/plan-view";
 import { Payment } from "@/components/plans/extras";
 import { OffersShowcase } from "@/components/offers/offers-showcase";
+import { toPassViews } from "@/components/plans/pass-view";
+import { PassesSection } from "@/components/plans/passes-section";
 import { PlansSection } from "@/components/plans/plans-section";
 import { RatingLine } from "@/components/rating-line/rating-line";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -20,7 +22,7 @@ import { ratingLine } from "@/content/site/rating-line";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
-import { getMembershipPlans } from "@/server/catalog";
+import { getMembershipPasses, getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { pageMetadata } from "@/server/metadata";
 import { siteIdentity } from "@/server/site-identity";
@@ -54,6 +56,7 @@ function structuredData(
   dictionary: Dictionary,
   plans: readonly MembershipPlan[],
   offers: readonly ShowcaseOfferData[],
+  passes: readonly MembershipPass[],
 ) {
   const page = {
     path: PATH,
@@ -61,7 +64,39 @@ function structuredData(
     description: dictionary.meta.membershipsDescription,
     crumbs: membershipsCrumbs(dictionary),
   };
-  return membershipsGraph(siteIdentity(locale, dictionary.club.name), page, plans, offers);
+  return membershipsGraph(siteIdentity(locale, dictionary.club.name), page, plans, offers, passes);
+}
+
+/** جدول المقارنة ورابط حاسبة تكلفة الزيارة؛ لا مقارنة لباقة واحدة. */
+function Compare({
+  plans,
+  locale,
+  dictionary,
+}: {
+  readonly plans: readonly MembershipPlan[];
+  readonly locale: Locale;
+  readonly dictionary: Dictionary;
+}) {
+  if (plans.length <= 1) {
+    return null;
+  }
+  return (
+    <section id="compare" aria-labelledby="compare-title" className={cx("section", "section-alt")}>
+      <div className="container">
+        <SectionHead
+          id="compare-title"
+          eyebrow={dictionary.memberships.compareEyebrow}
+          title={dictionary.memberships.compareTitle}
+        />
+        <ComparisonTable plans={plans} locale={locale} dictionary={dictionary} />
+        <p className={styles.toolLink}>
+          <ButtonLink href={localizedPath(locale, ROUTES.costPerVisit)} variant="outline">
+            {dictionary.tools.costPerVisit.membershipsLink}
+          </ButtonLink>
+        </p>
+      </div>
+    </section>
+  );
 }
 
 export default async function MembershipsPage({ params }: PageProps<"/[locale]/memberships">) {
@@ -72,6 +107,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
   const { dictionary, settings } = await getSiteContent(locale);
   const contact = settings["club.contact"];
   const plans = await getMembershipPlans();
+  const passes = await getMembershipPasses();
   const checkoutEnabled = isCheckoutEnabled();
   const bnpl = bnplAvailability(process.env);
   const offers = await getShowcaseViews(locale, dictionary, contact);
@@ -94,30 +130,14 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         showEyebrow={false}
         backdrop={false}
       />
-      {plans.length > 1 ? (
-        <section
-          id="compare"
-          aria-labelledby="compare-title"
-          className={cx("section", "section-alt")}
-        >
-          <div className="container">
-            <SectionHead
-              id="compare-title"
-              eyebrow={dictionary.memberships.compareEyebrow}
-              title={dictionary.memberships.compareTitle}
-            />
-            <ComparisonTable plans={plans} locale={locale} dictionary={dictionary} />
-            <p className={styles.toolLink}>
-              <ButtonLink href={localizedPath(locale, ROUTES.costPerVisit)} variant="outline">
-                {dictionary.tools.costPerVisit.membershipsLink}
-              </ButtonLink>
-            </p>
-          </div>
-        </section>
-      ) : null}
+      <PassesSection
+        passes={toPassViews(passes, { locale, checkoutEnabled, contact })}
+        dictionary={dictionary}
+      />
+      <Compare plans={plans} locale={locale} dictionary={dictionary} />
       {checkoutEnabled ? <Payment dictionary={dictionary} bnpl={bnpl} /> : null}
       <JsonLd
-        data={structuredData(locale, dictionary, plans, await getShowcaseOfferData(locale))}
+        data={structuredData(locale, dictionary, plans, await getShowcaseOfferData(locale), passes)}
       />
     </PageShell>
   );

@@ -39,6 +39,21 @@ export interface MembershipPlan {
   readonly benefits: readonly LocalizedText[];
 }
 
+/**
+ * تذكرة دخول بالأيام (يوم أو أسبوع، القرار 174) كما تُعرض للبيع الآن. نوع مستقل عن `MembershipPlan`:
+ * لا شهر لها، فلا تدخل في أي حساب شهري أو مقارنة أو «الأوفر».
+ */
+export interface MembershipPass {
+  readonly slug: string;
+  readonly name: LocalizedText;
+  readonly summary: LocalizedText;
+  /** السعر شامل الضريبة كما يُحصَّل الآن. */
+  readonly price: Money;
+  readonly discount?: PriceDiscount;
+  readonly paidDays: number;
+  readonly benefits: readonly LocalizedText[];
+}
+
 /** المدة التي يحصل عليها المشترك فعلًا: المدفوعة مع المجانية. */
 export function totalMonths(plan: Pick<MembershipPlan, "paidMonths" | "bonusMonths">): number {
   return plan.paidMonths + plan.bonusMonths;

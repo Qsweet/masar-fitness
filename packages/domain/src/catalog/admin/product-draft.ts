@@ -3,6 +3,7 @@ import { IssueList, parseWholeNumber, singleLine, type Validated } from "../../f
 import { err, ok } from "../../result";
 import { parseSarAmount } from "../../sar-amount";
 import type { LocalizedText } from "../membership-plan";
+import { isDurationUnit, weeksToDays, type DurationUnit } from "./product-duration";
 
 /** ما يُنشأ ويُعدَّل من اللوحة: الاشتراك والإضافة. البرنامج الرقمي والخدمة بتقييم قراءة فقط. */
 export const PRODUCT_ADMIN_KINDS = ["membership", "addon"] as const;
@@ -23,6 +24,8 @@ export const PRODUCT_LIMITS = {
   tierMax: 60,
   slugMax: 80,
   durationMax: 36,
+  /** أقصى مدة لتذكرة بالأيام؛ ما زاد عليها باقة أشهر. */
+  durationDaysMax: 90,
   bonusMax: 12,
   benefitsMax: 12,
   benefitMax: 120,
@@ -59,6 +62,9 @@ export interface BenefitInput {
 
 export interface ProductTermsInput {
   readonly price: string;
+  /** غائبة = أشهر، كما كان قبل التذاكر. */
+  readonly durationUnit?: string;
+  /** عدد المدة بوحدتها: أشهر أو أسابيع أو أيام. */
   readonly durationMonths: string;
   readonly bonusMonths: string;
   readonly benefits: readonly BenefitInput[];
@@ -69,6 +75,8 @@ export interface ProductTerms {
   readonly priceMinor: number;
   /** null للإضافة: لا مدة لها. */
   readonly durationMonths: number | null;
+  /** أيام التذكرة؛ للاشتراك واحدة فقط من المدتين. */
+  readonly durationDays: number | null;
   readonly bonusMonths: number;
   /** بترتيب العرض. */
   readonly benefits: readonly LocalizedText[];
@@ -211,26 +219,65 @@ function parseBenefits(issues: IssueList, rows: readonly BenefitInput[]): Locali
     .map((benefit) => benefit.label);
 }
 
+type Duration = Pick<ProductTerms, "durationMonths" | "durationDays" | "bonusMonths">;
+
+function parseBonus(issues: IssueList, text: string): number {
+  return parseMonths(issues, "bonusMonths", text === "" ? "0" : text, {
+    min: 0,
+    max: PRODUCT_LIMITS.bonusMax,
+  });
+}
+
+/** تذكرة بالأيام أو الأسابيع: العدد في حقل المدة نفسه، ولا أشهر مجانية معها. */
+function parsePassDuration(
+  issues: IssueList,
+  unit: Exclude<DurationUnit, "months">,
+  input: ProductTermsInput,
+): Duration {
+  const count = parseWholeNumber(input.durationMonths) ?? 0;
+  const days = unit === "weeks" ? weeksToDays(count) : count;
+  if (days < 1 || days > PRODUCT_LIMITS.durationDaysMax) {
+    issues.add("durationMonths", "catalog.duration_days_out_of_range");
+  }
+  const bonus = singleLine(input.bonusMonths);
+  if (bonus !== "" && parseWholeNumber(bonus) !== 0) {
+    issues.add("bonusMonths", "catalog.bonus_not_for_pass");
+  }
+  return { durationMonths: null, durationDays: Math.max(days, 1), bonusMonths: 0 };
+}
+
+function parseDuration(
+  issues: IssueList,
+  kind: ProductAdminKind,
+  input: ProductTermsInput,
+): Duration {
+  if (kind !== "membership") {
+    return { durationMonths: null, durationDays: null, bonusMonths: 0 };
+  }
+  const unit = input.durationUnit ?? "months";
+  if (!isDurationUnit(unit)) {
+    issues.add("durationUnit", "catalog.duration_unit_invalid");
+    return { durationMonths: 1, durationDays: null, bonusMonths: 0 };
+  }
+  if (unit !== "months") {
+    return parsePassDuration(issues, unit, input);
+  }
+  const range = { min: 1, max: PRODUCT_LIMITS.durationMax };
+  return {
+    durationMonths: parseMonths(issues, "durationMonths", input.durationMonths, range),
+    durationDays: null,
+    bonusMonths: parseBonus(issues, input.bonusMonths),
+  };
+}
+
 function readTerms(
   issues: IssueList,
   kind: ProductAdminKind,
   input: ProductTermsInput,
 ): ProductTerms {
-  const membership = kind === "membership";
   return {
     priceMinor: parsePrice(issues, input.price),
-    durationMonths: membership
-      ? parseMonths(issues, "durationMonths", input.durationMonths, {
-          min: 1,
-          max: PRODUCT_LIMITS.durationMax,
-        })
-      : null,
-    bonusMonths: membership
-      ? parseMonths(issues, "bonusMonths", input.bonusMonths === "" ? "0" : input.bonusMonths, {
-          min: 0,
-          max: PRODUCT_LIMITS.bonusMax,
-        })
-      : 0,
+    ...parseDuration(issues, kind, input),
     benefits: parseBenefits(issues, input.benefits),
   };
 }

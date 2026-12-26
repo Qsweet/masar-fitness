@@ -13,6 +13,7 @@ import { planVersionChange } from "./version-change";
 const TERMS: ProductTerms = {
   priceMinor: 69_900,
   durationMonths: 3,
+  durationDays: null,
   bonusMonths: 1,
   benefits: [
     { ar: "المسبح", en: "Pool" },
@@ -31,9 +32,9 @@ describe("planVersionChange", () => {
 
   it.each([
     ["السعر", { priceMinor: 70_000 }],
-    ["المدة", { durationMonths: 4 }],
+    ["المدة", { durationMonths: 4, durationDays: null }],
     ["الأشهر المجانية", { bonusMonths: 0 }],
-    ["المدة إلى لا مدة", { durationMonths: null }],
+    ["المدة إلى لا مدة", { durationMonths: null, durationDays: null }],
   ])("تغيّر %s ⇒ نسخة جديدة دائمًا", (_name, change) => {
     expect(planVersionChange(TERMS, { ...TERMS, ...change })).toBe("new_version");
   });
@@ -85,7 +86,7 @@ describe("publishBlockers", () => {
     kind: "membership",
     name: { ar: "3 أشهر", en: "3 months" },
     summary: { ar: "وصف", en: "Summary" },
-    currentVersion: { durationMonths: 3 },
+    currentVersion: { durationMonths: 3, durationDays: null },
     linkedPlans: 0,
   };
 
@@ -101,7 +102,8 @@ describe("publishBlockers", () => {
 
   it("اشتراك بلا مدة", () => {
     expect(
-      publishBlockers({ ...FACTS, currentVersion: { durationMonths: null } }).blockers,
+      publishBlockers({ ...FACTS, currentVersion: { durationMonths: null, durationDays: null } })
+        .blockers,
     ).toEqual(["membership_without_duration"]);
   });
 
@@ -114,7 +116,7 @@ describe("publishBlockers", () => {
     const addon: PublishFacts = {
       ...FACTS,
       kind: "addon",
-      currentVersion: { durationMonths: null },
+      currentVersion: { durationMonths: null, durationDays: null },
     };
     expect(publishBlockers(addon)).toEqual({ blockers: [], warnings: ["addon_unlinked"] });
     expect(publishBlockers({ ...addon, linkedPlans: 1 })).toEqual({ blockers: [], warnings: [] });

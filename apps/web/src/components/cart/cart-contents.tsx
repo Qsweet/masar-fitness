@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ApplePayLogo, BnplLogos, MadaLogo } from "@/components/checkout/payment-logos";
 import { QuoteSummary } from "@/components/checkout/quote-summary";
 import type { QuoteView } from "@/components/checkout/quote-view";
+import type { PassView } from "@/components/plans/pass-view";
 import type { PlanView } from "@/components/plans/plan-view";
 import { OfferExpiry } from "@/components/plans/offer-expiry";
 import {
@@ -25,8 +26,26 @@ import styles from "./cart.module.css";
 
 const MAX_CART_BENEFITS = 4;
 
+/** ما ترسمه بطاقة السلة: باقة أشهر، أو تذكرة يوم أو أسبوع بلا تجميد ولا سطر شهري (القرار 174). */
+type CartPlan =
+  | Pick<
+      PlanView,
+      | "slug"
+      | "name"
+      | "tier"
+      | "href"
+      | "durationText"
+      | "price"
+      | "offer"
+      | "monthlyText"
+      | "freezeText"
+      | "savingsText"
+      | "benefits"
+    >
+  | PassView;
+
 interface CartContentsProps {
-  readonly plan: PlanView;
+  readonly plan: CartPlan;
   readonly quote: QuoteView;
   readonly locale: Locale;
   /** خطوة البيانات للاشتراك الذي في السلة */
@@ -38,7 +57,7 @@ interface CartContentsProps {
   readonly bnpl: BnplAvailability;
 }
 
-function PlanBenefits({ plan }: { readonly plan: PlanView }) {
+function PlanBenefits({ plan }: { readonly plan: CartPlan }) {
   const items = plan.benefits.slice(0, MAX_CART_BENEFITS);
   if (items.length === 0 && plan.savingsText === undefined) return null;
   return (
@@ -76,7 +95,9 @@ function CartLine({ plan, locale, dictionary }: Omit<CartContentsProps, "quote" 
           <div className={styles.lineTitles}>
             <div className={styles.tagRow}>
               {plan.tier === undefined ? null : <span className={styles.tier}>{plan.tier}</span>}
-              <span className={styles.metaPill}>{plan.freezeText}</span>
+              {plan.freezeText === undefined ? null : (
+                <span className={styles.metaPill}>{plan.freezeText}</span>
+              )}
             </div>
             <h2 id="cart-line-name" className={styles.lineName}>
               <Link href={plan.href}>{plan.name}</Link>

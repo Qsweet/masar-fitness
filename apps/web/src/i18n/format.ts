@@ -1,4 +1,5 @@
-import type { Money } from "@masar/domain";
+import { passDurationUnit, type Money } from "@masar/domain";
+import { countText } from "./count";
 import { defaultDictionary } from "./dictionaries";
 import type { Locale } from "./locales";
 
@@ -79,6 +80,14 @@ export function monthsParts(months: number, locale: Locale): MonthsParts {
     return { count: locale === "ar" ? undefined : String(months), unit: words.two };
   }
   return { count: String(months), unit: months <= ARABIC_FEW_MAX ? words.few : words.many };
+}
+
+/** مدة تذكرة بالأيام كما تُقرأ: «يوم واحد»، «أسبوع واحد»، «10 أيام». الأسبوع لما يقبل القسمة على سبعة. */
+export function formatPassDays(days: number, locale: Locale): string {
+  const { unit, count } = passDurationUnit(days);
+  return unit === "weeks"
+    ? countText(count, defaultDictionary(locale).weeks)
+    : countText(count, defaultDictionary(locale).days);
 }
 
 /** قائمة في جملة بعطف اللغة الصحيح: «أ وب وج» بالعربية، و“a, b, and c” بالإنجليزية. */

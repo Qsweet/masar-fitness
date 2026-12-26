@@ -1,4 +1,4 @@
-import { majorNumber, type DomainError, type Quote } from "@masar/domain";
+import { majorNumber, type DomainError, type Quote, type Result } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,6 +13,8 @@ import { QuoteSummary } from "@/components/checkout/quote-summary";
 import { addonChoices, couponMessage, toQuoteView } from "@/components/checkout/quote-view";
 import { UnavailableNotice } from "@/components/checkout/unavailable-notice";
 import { PageIntro } from "@/components/page-intro";
+import { PASSES_ANCHOR } from "@/components/plans/pass-view";
+import { ROUTES } from "@/config/routes";
 import { PageShell } from "@/components/page-shell";
 import { PageEvent } from "@/components/tracking/page-event";
 import type { TrackPayload } from "@/components/tracking/types";
@@ -70,12 +72,39 @@ function QuoteProblem({
   );
 }
 
+interface BackLink {
+  readonly href: string;
+  readonly label: string;
+  /** تذكرة يوم أو أسبوع: بلا صفحة مستقلة، فرجوعها إلى قسم التذاكر في صفحة الاشتراكات. */
+  readonly pass: boolean;
+}
+
+function backLink(
+  result: Result<CheckoutQuote, DomainError>,
+  locale: Locale,
+  slug: string,
+): BackLink {
+  const { checkout } = defaultDictionary(locale);
+  const line = result.ok ? result.value.quote.lines[0] : undefined;
+  const pass = (line?.paidDays ?? null) !== null;
+  return pass
+    ? {
+        href: `${localizedPath(locale, ROUTES.memberships)}#${PASSES_ANCHOR}`,
+        label: checkout.backToPasses,
+        pass,
+      }
+    : { href: localizedPath(locale, `/memberships/${slug}`), label: checkout.backToPlan, pass };
+}
+
 /** سياسة لم يحسمها المالك: الشراء الإلكتروني غير متاح، وواتساب يعمل. */
 async function Unavailable({
   locale,
-  slug,
   planName,
-}: Omit<BodyProps, "options"> & { planName: string }) {
+  back,
+}: Pick<BodyProps, "locale"> & {
+  planName: string;
+  back: BackLink;
+}) {
   const { checkout } = defaultDictionary(locale);
   return (
     <div className="container section">
@@ -87,10 +116,7 @@ async function Unavailable({
           label: checkout.unavailable.action,
           external: true,
         }}
-        secondary={{
-          href: localizedPath(locale, `/memberships/${slug}`),
-          label: checkout.backToPlan,
-        }}
+        secondary={back}
       />
     </div>
   );
@@ -164,6 +190,15 @@ function quotePayload(quote: Quote, locale: Locale): Omit<TrackPayload, "eventId
   };
 }
 
+/** قبل شراء التذكرة، للجميع: لا تبدأ ما دام لصاحبها اشتراك حي (لا يكشف شيئًا عن أي جوال). */
+function PassNotice({ show, text }: { readonly show: boolean; readonly text: string }) {
+  return show ? (
+    <p role="note" data-testid="pass-notice">
+      {text}
+    </p>
+  ) : null;
+}
+
 export default async function CheckoutPage({ params, searchParams }: Props) {
   requireCheckout();
   const { locale, slug } = await params;
@@ -176,16 +211,15 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
     notFound();
   }
   const { checkout, steps } = defaultDictionary(locale);
-  const back = (
-    <Link href={localizedPath(locale, `/memberships/${slug}`)}>{checkout.backToPlan}</Link>
-  );
+  const link = backLink(result, locale, slug);
+  const back = <Link href={link.href}>{link.label}</Link>;
   const body = !result.ok ? (
     <QuoteProblem locale={locale} slug={slug} error={result.error} />
   ) : result.value.quote.blockers.length > 0 ? (
     <Unavailable
       locale={locale}
-      slug={slug}
       planName={result.value.quote.lines[0]?.name[locale] ?? slug}
+      back={link}
     />
   ) : (
     <>
@@ -197,6 +231,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
     <PageShell locale={locale} path={`/checkout/${slug}`} mobileAction={null}>
       <PageIntro title={checkout.intro.title} lead={introLead(checkout.intro)} before={back}>
         <CheckoutSteps current="details" labels={steps} />
+        <PassNotice show={link.pass} text={checkout.passNotice} />
       </PageIntro>
       {body}
     </PageShell>

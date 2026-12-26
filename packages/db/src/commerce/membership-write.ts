@@ -30,16 +30,30 @@ export interface PaidOrderRef {
 async function findMembershipItem(tx: Tx, orderId: string) {
   const item = await tx.orderItem.findFirst({
     where: { orderId, kind: "membership" },
-    select: { id: true, durationMonths: true, bonusMonths: true, membershipStartRule: true },
+    select: {
+      id: true,
+      durationMonths: true,
+      durationDays: true,
+      bonusMonths: true,
+      membershipStartRule: true,
+    },
   });
   if (item === null) {
     return undefined;
   }
-  // CHECK السطر يضمن المدة والقاعدة لسطر الاشتراك؛ غيابهما عطل بيانات
-  if (item.durationMonths === null || item.membershipStartRule === null) {
+  const { durationMonths, durationDays, membershipStartRule: startRule } = item;
+  // CHECK السطر يضمن مدة واحدة (أشهر أو أيام) والقاعدة لسطر الاشتراك؛ غيابها عطل بيانات
+  if ((durationMonths === null) === (durationDays === null) || startRule === null) {
     throw new DomainError("invariant", "order_item.membership_terms_missing");
   }
-  return { ...item, paidMonths: item.durationMonths, startRule: item.membershipStartRule };
+  const { id, bonusMonths } = item;
+  return {
+    id,
+    bonusMonths,
+    paidMonths: durationMonths ?? 0,
+    paidDays: durationDays ?? 0,
+    startRule,
+  };
 }
 
 interface PaymentDay {
@@ -69,6 +83,7 @@ async function decide(
     paidOn,
     paidMonths: item.paidMonths,
     bonusMonths: item.bonusMonths,
+    paidDays: item.paidDays,
     previous: toMembershipRecords(previous, timeZone),
     reversalOpen: reversal !== null,
   });
@@ -163,10 +178,10 @@ export async function createMembershipForOrder(
   const id = randomUUID();
   await tx.$executeRaw`
     INSERT INTO memberships (id, club_id, customer_id, order_id, order_item_id, order_paid_at,
-      paid_months, bonus_months, start_rule, status, starts_on, ends_on, carried_days, created_at,
-      updated_at)
+      paid_months, bonus_months, paid_days, start_rule, status, starts_on, ends_on, carried_days,
+      created_at, updated_at)
     VALUES (${id}::uuid, ${order.club_id}::uuid, ${order.customer_id}::uuid, ${order.id}::uuid,
-      ${item.id}::uuid, ${now}, ${item.paidMonths}, ${item.bonusMonths},
+      ${item.id}::uuid, ${now}, ${item.paidMonths}, ${item.bonusMonths}, ${item.paidDays},
       ${item.startRule}::membership_start_rule, ${decision.status}::membership_status,
       ${startsOn}::date, ${endsOn}::date, ${carriedDays}, ${now}, ${now})`;
   // بعد الإدراج لأن السابق يشير إلى التجديد بمفتاح أجنبي

@@ -18,6 +18,7 @@ export interface CatalogVersionTerms {
   readonly id: string;
   readonly price: Money;
   readonly durationMonths: number | null;
+  readonly durationDays: number | null;
   readonly bonusMonths: number;
 }
 
@@ -76,6 +77,7 @@ export async function listCatalogProducts(
               id: version.id,
               price: money(version.priceMinor, version.currency),
               durationMonths: version.durationMonths,
+              durationDays: version.durationDays,
               bonusMonths: version.bonusMonths,
             },
       versionCount: row._count.versions,

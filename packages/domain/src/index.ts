@@ -4,7 +4,12 @@ export {
   sharedBenefits,
   totalMonths,
 } from "./catalog/membership-plan";
-export type { LocalizedText, MembershipPlan, PriceDiscount } from "./catalog/membership-plan";
+export type {
+  LocalizedText,
+  MembershipPass,
+  MembershipPlan,
+  PriceDiscount,
+} from "./catalog/membership-plan";
 export { approximateDailyCost } from "./catalog/daily-cost";
 export {
   MAX_STRIP_MONTHS,

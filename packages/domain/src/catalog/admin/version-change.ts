@@ -26,6 +26,7 @@ export function planVersionChange(current: ProductTerms | null, next: ProductTer
   const sameTerms =
     current.priceMinor === next.priceMinor &&
     current.durationMonths === next.durationMonths &&
+    current.durationDays === next.durationDays &&
     current.bonusMonths === next.bonusMonths;
   if (!sameTerms) {
     return "new_version";

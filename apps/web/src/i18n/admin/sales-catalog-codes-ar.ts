@@ -19,6 +19,10 @@ export const catalogErrorsAr = {
   "catalog.sort_order_invalid": "رقم صحيح من 0 إلى 9999.",
   "catalog.price_not_positive": "السعر يجب أن يكون أكبر من صفر.",
   "catalog.duration_out_of_range": "المدة عدد صحيح من 1 إلى 36 شهرًا.",
+  "catalog.duration_days_out_of_range":
+    "مدة التذكرة عدد صحيح: من يوم إلى 90 يومًا، أو من أسبوع إلى 12 أسبوعًا.",
+  "catalog.duration_unit_invalid": "اختر وحدة المدة: أشهر أو أسابيع أو أيام.",
+  "catalog.bonus_not_for_pass": "لا أشهر مجانية مع تذكرة اليوم أو الأسبوع. اترك الحقل فارغًا.",
   "catalog.bonus_out_of_range": "الأشهر المجانية عدد صحيح من 0 إلى 12.",
   "catalog.benefit_both_languages": "اكتب الميزة باللغتين، أو أفرغ الصف.",
   "catalog.benefit_too_long": "الميزة أطول من 120 حرفًا.",

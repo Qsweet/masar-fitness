@@ -42,7 +42,14 @@ export function versionsAt(now: Date) {
     // قيد القاعدة يمنع تداخل النسخ، فالسارية واحدة على الأكثر؛ الترتيب يبقى حتميًا احتياطًا
     orderBy: [{ validFrom: "desc" }, { id: "desc" }],
     take: 1,
-    select: { id: true, priceMinor: true, currency: true, durationMonths: true, bonusMonths: true },
+    select: {
+      id: true,
+      priceMinor: true,
+      currency: true,
+      durationMonths: true,
+      durationDays: true,
+      bonusMonths: true,
+    },
   } satisfies Prisma.Product$versionsArgs;
 }
 
@@ -90,6 +97,7 @@ function toLine(row: ProductRow | undefined, sortOrder?: number): CatalogLine | 
     summary: { ar: row.summaryAr, en: row.summaryEn },
     listPrice: money(version.priceMinor, version.currency),
     paidMonths: version.durationMonths,
+    paidDays: version.durationDays,
     bonusMonths: version.bonusMonths,
     sortOrder: sortOrder ?? row.sortOrder,
   };

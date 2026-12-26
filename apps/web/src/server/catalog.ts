@@ -1,6 +1,6 @@
 import "server-only";
-import { listMembershipPlans } from "@masar/db";
-import type { MembershipPlan } from "@masar/domain";
+import { listMembershipPasses, listMembershipPlans } from "@masar/db";
+import type { MembershipPass, MembershipPlan } from "@masar/domain";
 import { cache } from "react";
 import { getDb } from "./db";
 import { logger } from "./logger";
@@ -32,4 +32,21 @@ export const getMembershipPlans = cache(loadMembershipPlans);
 /** الباقة بمعرّفها النصي من القائمة المحمَّلة: نص الزائر لا يصل إلى القاعدة أبدًا. */
 export async function getMembershipPlan(slug: string): Promise<MembershipPlan | undefined> {
   return (await getMembershipPlans()).find((plan) => plan.slug === slug);
+}
+
+async function loadMembershipPasses(): Promise<MembershipPass[]> {
+  try {
+    return await listMembershipPasses(getDb(), new Date());
+  } catch (error) {
+    logger.error("catalog.read_failed", { error });
+    throw new CatalogUnavailableError();
+  }
+}
+
+/** تذاكر اليوم والأسبوع المعروضة للبيع لحظة الطلب (القرار 174)، بالتخزين نفسه لكل طلب. */
+export const getMembershipPasses = cache(loadMembershipPasses);
+
+/** التذكرة بمعرّفها النصي من القائمة المحمَّلة. */
+export async function getMembershipPass(slug: string): Promise<MembershipPass | undefined> {
+  return (await getMembershipPasses()).find((pass) => pass.slug === slug);
 }

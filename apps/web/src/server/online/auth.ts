@@ -9,7 +9,7 @@ import { getDb } from "../db";
 import { getEnv } from "../env";
 import { logger } from "../logger";
 import { assertYallaHost, onYallaHost, yallaOrigin } from "../public-origin";
-import { issuePurchaseLink, purchaseLinkDigest } from "./claims";
+import { emailLinkDigest, issuePurchaseLink, purchaseLinkDigest } from "./claims";
 import { onlineEnabled } from "./config";
 import {
   admittedSessionWhere,
@@ -140,7 +140,7 @@ export async function claimSession(token: string): Promise<boolean> {
   if (!VALID_TOKEN.test(token) || !(await onYallaHost())) return false;
   const session = randomToken();
   const now = new Date();
-  const emailDigest = digestToken(token);
+  const emailDigest = emailLinkDigest(token);
   const linked = await getDb().$transaction(async (tx) => {
     const claim = await tx.digitalAuthProof.findFirst({
       where: {
@@ -183,7 +183,7 @@ export async function switchEnrollment(orderId: string): Promise<boolean> {
     if (!target) return false;
     await lockEnrollmentAccess(tx, orderId);
     await endPurchaseSessions(tx, orderId);
-    const proof = { orderId, digest: digestToken(randomToken()), purpose: "claim" };
+    const proof = { orderId, digest: emailLinkDigest(randomToken()), purpose: "claim" };
     await tx.digitalAuthProof.create({ data: { ...proof, expiresAt: now, consumedAt: now } });
     await tx.digitalAuthProof.create({ data: sessionData(orderId, sessionDigest(session), now) });
     return true;

@@ -347,6 +347,59 @@ docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.en
 
 يطبع رقم الطلب والمدة المطلوبة وتاريخ الطلب والحالة فقط (`active`: لم يستأنف، `resumed`: استأنف بالكود القديم، `dismissed`: لم يستأنف وأغلق البطاقة بعد التحديث). المعاملة للقراءة فقط فلا يكتب شيئًا، ويمكن تكراره. حدوده: الملف يحفظ آخر طلب وحده، وبلا تاريخ استئناف، ومن حذف ملفه لا يظهر. سطر «ملفات لم تُقرأ» يعني أن الحصر ناقص: تحقق من `ONLINE_DATA_KEY`.
 
+### من خرج من يلا ستارت بعد القرار 180 لأن بريده مكتوب خطأ (المالك)
+
+قبل القرار 180 كان رابط البريد ورابط العبور من مضيف النادي يُحفظان بالشكل نفسه. فمن عبر بالرابط القديم وبريده مكتوب خطأ يُقرأ عبوره إثباتًا للبريد: لا تُقبل جلسته ولا كوكي شرائه، والرابط لا يصله، والقاعدة تمنع تعديل البريد. البيانات المحفوظة لا تفرّق بين الاثنين إلا في حالتين: رابط رسالة التفعيل (وقته وقت إرسالها)، والرابط الملغى (صدر بديله في اللحظة نفسها).
+
+**1. العدد (قراءة فقط، بلا بيانات شخصية).** ضع وقت نشر الإصدار بدل القيمة:
+
+```sql
+\set release '2026-12-27 00:00:00+00'
+WITH old_link AS (
+  SELECT c.order_id,
+    EXISTS (SELECT 1 FROM digital_auth_proofs n WHERE n.order_id = c.order_id AND n.purpose = 'claim'
+      AND n.expires_at = c.consumed_at + interval '15 minutes') AS cancelled,
+    EXISTS (SELECT 1 FROM digital_delivery d WHERE d.order_id = c.order_id AND d.target = 'activation'
+      AND c.expires_at - interval '15 minutes'
+        BETWEEN d.attempted_at AND d.attempted_at + interval '1 minute') AS activation_mail
+  FROM digital_auth_proofs c
+  WHERE c.purpose = 'claim' AND c.consumed_at IS NOT NULL AND c.consumed_at < :'release'
+), per_order AS (
+  SELECT l.order_id, bool_or(l.activation_mail AND NOT l.cancelled) AS by_email,
+    bool_and(l.cancelled) AS only_cancelled
+  FROM old_link l JOIN digital_enrollments e USING (order_id) JOIN orders o ON o.id = e.order_id
+  WHERE e.expires_at > now() AND o.status IN ('paid', 'fulfilled', 'partially_refunded')
+  GROUP BY l.order_id
+)
+SELECT count(*) AS active_with_old_link,
+  count(*) FILTER (WHERE by_email) AS opened_by_email,
+  count(*) FILTER (WHERE only_cancelled) AS only_cancelled,
+  count(*) FILTER (WHERE NOT by_email AND NOT only_cancelled) AS source_unknown
+FROM per_order;
+```
+
+`source_unknown` هو الحد الأعلى للمتأثرين: فيه من دخل برابط طلبه من صفحة الدخول، وهذا بريده صحيح ولا يحتاج شيئًا.
+
+**2. حين يتواصل أحدهم.** لا تعتمد على رقم الطلب وحده: يطابق الموظف جوال الطلب بالاتصال به، ووقت الدفع ومبلغه من اللوحة، ويسأله عن بريده الصحيح. إن كان البريد المحفوظ له فعلًا فلا خطأ، ويطلب رابطًا جديدًا من صفحة الدخول.
+
+**3. الإعادة (كتابة، بعد التحقق وبموافقة المالك).** تحذف الإثبات القديم لطلب واحد ولا تمس غيره:
+
+```sql
+\set release '2026-12-27 00:00:00+00'
+\set reference 'MSR-0000000'
+BEGIN;
+DELETE FROM digital_auth_proofs c USING orders o
+WHERE o.id = c.order_id AND o.reference = :'reference' AND c.purpose = 'claim'
+  AND c.consumed_at IS NOT NULL AND c.consumed_at < :'release'
+  AND NOT EXISTS (SELECT 1 FROM digital_auth_proofs n WHERE n.order_id = c.order_id
+    AND n.purpose = 'claim' AND n.consumed_at >= :'release');
+COMMIT;
+```
+
+بعدها يفتح `/online/today` من المتصفح نفسه الذي دخل منه، فجلسته تعود ما لم تمضِ 30 يومًا أو يسجّل الخروج. `DELETE 0` يعني أن أحدًا فتح البريد بعد النشر، فلا تُعد الجلسة: القرار للمالك.
+
+**حدوده:** إن فتح صاحب البريد المكتوب خطأ رابطًا لاحقًا يخرج المشتري من جديد. ومن فقد جلسته وكوكيه لا طريق آلي له: للمالك أن يسترد له، أو يعوّضه بطلب ببريده الصحيح.
+
 ### النسخ الاحتياطي (المالك، مرة واحدة على الخادم)
 
 نسخة يومية مشفرة للقاعدة والصور إلى Backblaze B2، بالتفصيل والأسباب في `BACKUP.md`. الخطوات مختصرة (كل خطوة بأمرها في `BACKUP.md` §8):

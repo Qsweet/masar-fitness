@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { expect, type Browser, type Page } from "@playwright/test";
 import { online as t } from "../src/i18n/dictionaries/online-ar";
@@ -8,6 +9,8 @@ import { main, test } from "./portal-checks";
 import { freshIp, newMember, openPurchase, signedInMember } from "./portal-support";
 
 /** كوكي الشراء يثبت الدفع لا البريد، وصفحة الحساب لا تعد بتمديد لا يحدث (القرار 180، الدفعة 1). */
+const TOKEN_BYTES = 32;
+const LINK_MS = 900_000;
 const SIGN_IN = /\/online\/sign-in$/;
 
 function linksFor(origin: string, email: string): string[] {
@@ -86,4 +89,27 @@ test("شراءان بالبريد نفسه: الرابط يفتح الأول، �
   await expect(page.locator("#invoice").getByText(first.reference)).toBeVisible();
   await page.getByRole("button", { name: periodText.otherOpen }).click();
   await expect(page.locator("#invoice").getByText(second.reference)).toBeVisible();
+});
+
+test("رابط صدر قبل تحديث الروابط: الصفحة تقول ذلك وتعرض طلب غيره، ولا جلسة", async ({
+  page,
+  db,
+  origin,
+}) => {
+  const { orderId, email } = await newMember(db, { profile: MAN });
+  await freshIp(page.context());
+  const token = randomBytes(TOKEN_BYTES).toString("base64url");
+  await db.digitalAuthProof.create({
+    data: {
+      digest: createHash("sha256").update(token).digest("hex"),
+      orderId,
+      purpose: "claim",
+      expiresAt: new Date(Date.now() + LINK_MS),
+    },
+  });
+  await page.goto(`${origin}/online/activate#${token}`);
+  await page.getByRole("button", { name: t.enter }).click();
+  await expect(page).toHaveURL(/\/online\/sign-in\?notice=link_renewed$/);
+  await expect(page.getByRole("alert").filter({ hasText: t.linkRenewed })).toBeVisible();
+  await signInByEmail(page, origin, email);
 });

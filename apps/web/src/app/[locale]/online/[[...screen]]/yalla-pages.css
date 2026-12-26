@@ -302,3 +302,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.mo[data-page] .mo-legal {
+  display: grid;
+  gap: 1rem;
+  max-width: 46rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.mo[data-page] .mo-tick a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

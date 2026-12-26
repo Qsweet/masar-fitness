@@ -12,7 +12,7 @@ import {
   type StaffRole,
 } from "@masar/domain";
 import { ABSENT_LOCK_TOKEN } from "@masar/db";
-import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
+import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES, YALLA_LEGAL_ROUTES } from "@/config/routes";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
 import type { SettingGroupId } from "@/i18n/admin/settings-ar";
 import { textRegistry } from "../../content/registry";
@@ -37,16 +37,22 @@ export interface SettingView {
   readonly canEdit: boolean;
 }
 
+/** إعدادات صفحات يلا ستارت: مجموعة مستقلة في اللوحة فلا تختلط بصفحتي النادي. */
+const isYalla = (id: SettingId) => id.startsWith("legal.yalla");
+
 export const SETTING_GROUPS: Readonly<Record<SettingGroupId, readonly SettingId[]>> = {
   club: SETTING_IDS.filter((id) => id.startsWith("club.")),
   home: SETTING_IDS.filter((id) => id.startsWith("home.") || id.startsWith("site.")),
-  pages: SETTING_IDS.filter((id) => /^(?:legal|page|program)\./.test(id)),
+  pages: SETTING_IDS.filter((id) => /^(?:legal|page|program)\./.test(id) && !isYalla(id)),
+  yalla: SETTING_IDS.filter(isYalla),
 };
 
 /** الصفحة العامة التي يظهر فيها الإعداد: وجهة «عاين المسودة» من نموذجه. */
 const PREVIEW_PATHS: Readonly<Partial<Record<SettingId, string>>> = {
   "legal.terms": LEGAL_ROUTES.terms,
   "legal.returns": LEGAL_ROUTES.returns,
+  "legal.yallaTerms": YALLA_LEGAL_ROUTES.terms,
+  "legal.yallaReturns": YALLA_LEGAL_ROUTES.returns,
   "page.location": ROUTES.location,
   "program.personalTraining": PROGRAM_ROUTES.personalTraining,
   "program.rehab": PROGRAM_ROUTES.rehab,

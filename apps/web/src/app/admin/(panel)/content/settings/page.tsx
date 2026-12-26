@@ -11,10 +11,10 @@ export function generateMetadata(): Metadata {
   return { title: getAdminDictionary().settings.title };
 }
 
-const GROUP_ORDER = ["club", "home", "pages"] as const;
+const GROUP_ORDER = ["club", "home", "pages", "yalla"] as const;
 
 /**
- * إعدادات الموقع المنظَّمة (ADMIN_A3_CONTENT §5، §9): بيانات النادي، والرئيسية وشريط الإعلان، والصفحات.
+ * إعدادات الموقع المنظَّمة (ADMIN_A3_CONTENT §5، §9): بيانات النادي، والرئيسية وشريط الإعلان، والصفحات، ويلا ستارت.
  * لكل إعداد حالته في المسودة وما فيه «بانتظار تأكيد المالك». التعديل في المسودة، والنشر من صفحة النشر.
  */
 export default async function ContentSettingsPage() {

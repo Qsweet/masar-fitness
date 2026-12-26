@@ -1,6 +1,6 @@
 import { LOCALES } from "../i18n/locales";
 import { isPublicSite, requestBrand, type BrandHosts, type RequestBrand } from "./brand-hosts";
-import { ONLINE_PATH } from "./routes";
+import { isYallaLegalPath, ONLINE_PATH } from "./routes";
 
 /**
  * أي مسار يُخدَّم على أي مضيف (القرار 144). مضيف يلا ستارت يخدّم يلا ستارت وحدها: كل ما عداها (اللوحة
@@ -21,6 +21,8 @@ export interface HostRequest {
   readonly search: string;
   /** كوكي شراء يلا ستارت حاضرة على هذا المضيف */
   readonly hasPurchaseCookie: boolean;
+  /** كوكي معاينة المحتوى حاضرة (صحتها تُفحص في الصفحة) */
+  readonly hasPreviewCookie?: boolean;
 }
 
 const LOCALE_PREFIX = new RegExp(`^/(?:${LOCALES.join("|")})(?=/|$)`, "u");
@@ -88,16 +90,20 @@ function onAlias(hosts: BrandHosts, request: HostRequest): HostDecision {
 /**
  * ‎/online‎ على مضيف النادي: إلى مضيف يلا ستارت، تحويلًا مؤقتًا لأنه يتوقف على الكوكي. من بدأ شراءه هنا قبل
  * الفصل (كوكي الشراء على هذا المضيف) يكمل الدفع وصفحة حالته عليه، ثم ينتقل برابط لمرة واحدة. الإرسال (POST)
- * يمر: صفحة فُتحت قبل التحويل تكمل على مضيفها.
+ * يمر: صفحة فُتحت قبل التحويل تكمل على مضيفها. وصفحتا يلا ستارت القانونيتان تُعرضان هنا لمن يحمل كوكي
+ * المعاينة: جلسة الموظف على مضيف النادي وحده، فلا تُعاين المسودة على غيره (القرار 177).
  */
 function onClub(hosts: BrandHosts, request: HostRequest): HostDecision {
   const finishesPurchase =
     request.hasPurchaseCookie && PURCHASE_PATHS.has(withoutLocale(request.pathname));
+  const previewsLegal =
+    request.hasPreviewCookie === true && isYallaLegalPath(withoutLocale(request.pathname));
   const moves =
     hosts.yallaHost !== null &&
     isOnlinePath(request.pathname) &&
     !ONLINE_IMAGE.test(request.pathname) &&
     !finishesPurchase &&
+    !previewsLegal &&
     SAFE_METHODS.has(request.method);
   return moves ? redirect(hosts.yallaOrigin, request, false) : { kind: "pass" };
 }

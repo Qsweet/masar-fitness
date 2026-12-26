@@ -77,7 +77,10 @@ export interface SubmittedAgreement {
 }
 
 /** هل وافق المشتري على النص المنشور الآن بعينه؟ نشر بين العرض والإرسال يجعل موافقته على نص آخر. */
-export function sawCurrentText(submitted: SubmittedAgreement, terms: AgreementTerms): boolean {
+export function sawCurrentText(
+  submitted: SubmittedAgreement,
+  terms: Pick<AgreementTerms, "versions">,
+): boolean {
   return (
     submitted.termsVersion === terms.versions.termsVersion &&
     submitted.returnsVersion === terms.versions.returnsVersion

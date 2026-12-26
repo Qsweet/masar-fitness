@@ -28,6 +28,7 @@ export const jar = new Map<string, string>();
 let connection: Db | undefined;
 let offer: ApprovedDigitalProgram | undefined;
 let phone = FIRST_PHONE;
+let clubId = "";
 
 export function testDb(): Db {
   if (!connection) throw new Error("openProgram first");
@@ -64,7 +65,7 @@ export async function openProgram(): Promise<void> {
   vi.stubEnv("ONLINE_DATA_KEY", "ab".repeat(KEY_BYTES));
   connection = createDb(testDatabaseUrl());
   await resetCommerceTables(connection);
-  const clubId = await createTestClub(connection, { membershipStartRule: null });
+  clubId = await createTestClub(connection, { membershipStartRule: null });
   offer = await createApprovedDigitalProgram(connection, clubId, PRICE, demoProgram);
 }
 
@@ -72,6 +73,12 @@ export async function closeProgram(): Promise<void> {
   vi.unstubAllEnvs();
   await resetCommerceTables(testDb());
   await testDb().$disconnect();
+}
+
+/** النادي والبرنامج المعروض كما يحتاجهما اختبار يشتري من نموذج الشراء نفسه. */
+export function openedProgram() {
+  if (!offer) throw new Error("openProgram first");
+  return { clubId, slug: offer.program.slug, checkout: offer.checkout, priceMinor: PRICE };
 }
 
 /** طلب يلا ستارت غير مدفوع: رقمه ورمزه (قيمة كوكي الشراء) وبريده. */

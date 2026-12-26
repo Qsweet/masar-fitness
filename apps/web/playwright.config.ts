@@ -6,10 +6,16 @@ import {
   INDEXABLE_PORT_OFFSET,
   ONLINE_ENV,
   ONLINE_PORT_OFFSET,
+  PAYMENTS_PORT_OFFSET,
 } from "./e2e/online-env";
-import { FAKE_PAYMENTS_ENV } from "./e2e/payments-env";
-import { ANNOUNCEMENT_SPEC, lastProjects, RATING_SITE_SPEC } from "./e2e/last-projects";
-import { PORTAL, PORTAL_SPEC, portalProjects, portalServer } from "./e2e/portal-env";
+import { LAST_SPECS, lastProjects } from "./e2e/last-projects";
+import {
+  onlineSalesEnv,
+  PORTAL,
+  PORTAL_SPEC,
+  portalProjects,
+  portalServer,
+} from "./e2e/portal-env";
 
 /** منفذ خادم الاختبار؛ يُغيَّر بـPLAYWRIGHT_PORT لتشغيل نسختين معًا على الجهاز نفسه دون تصادم. */
 const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
@@ -20,8 +26,8 @@ const BASE_URL = `http://127.0.0.1:${String(PORT)}`;
 /** خادم ثانٍ من البناء نفسه والعلم CHECKOUT_ENABLED مفتوح؛ الخادم الأول يثبت أنه مغلق افتراضيًا. */
 const CHECKOUT_PORT = PORT + 1;
 const CHECKOUT_URL = `http://127.0.0.1:${String(CHECKOUT_PORT)}`;
-/** خادم ثالث للدفع وحده: الشراء مفتوح ومزوّد الاختبار (محاكاة في الذاكرة، بلا شبكة ولا مال). */
-const PAYMENTS_PORT = PORT + 2;
+/** خادم ثالث للدفع وحده: الشراء مفتوح ومزوّد الاختبار (محاكاة في الذاكرة، بلا شبكة ولا مال)، ومعه بيع يلا ستارت. */
+const PAYMENTS_PORT = PORT + PAYMENTS_PORT_OFFSET;
 const PAYMENTS_URL = `http://127.0.0.1:${String(PAYMENTS_PORT)}`;
 /** خادم رابع للوحة التحكم وحدها: مفتاح اختبار يفتحها؛ الخوادم الأخرى تثبت أنها مغلقة بلا مفتاح. */
 const ADMIN_PORT = PORT + ADMIN_PORT_OFFSET;
@@ -117,8 +123,7 @@ const OWN_PROJECT_SPECS = [
   SITE_SETTINGS_SPEC,
   SHOWCASE_SPEC,
   BLOG_SITE_SPEC,
-  ANNOUNCEMENT_SPEC,
-  RATING_SITE_SPEC,
+  ...LAST_SPECS,
   PUBLIC_TEXT_SPEC,
   PLAN_PICKER_SPEC,
   PLAN_PICKER_CHECKOUT_SPEC,
@@ -334,11 +339,7 @@ export default defineConfig({
       ...PAYMENTS_OFF,
       ...ADMIN_OFF,
     }),
-    server(PAYMENTS_PORT, PAYMENTS_URL, {
-      CHECKOUT_ENABLED: "true",
-      ...FAKE_PAYMENTS_ENV,
-      ...ADMIN_OFF,
-    }),
+    server(PAYMENTS_PORT, PAYMENTS_URL, { ...onlineSalesEnv(PAYMENTS_PORT), ...ADMIN_OFF }),
     // الرفع مفتوح على خادم اللوحة وحده، بمجلد مؤقت لكل منفذ، وبلا نسخ احتياطي معلن (يظهر التنبيه)
     server(ADMIN_PORT, ADMIN_URL, {
       CHECKOUT_ENABLED: "false",

@@ -42,6 +42,8 @@ export interface LocalizedSpec {
   readonly multiline: boolean;
   /** نص قانوني يذكر العملة؛ ما سواه لا سعر فيه (الأسعار من الكتالوج). */
   readonly money: boolean;
+  /** نص يُلصق من Word: يُحوَّل عند الحفظ ما يُحوَّل بأمان بدل رفضه (`paste.ts`). */
+  readonly pasted: boolean;
 }
 
 export interface BoolSpec {
@@ -106,7 +108,11 @@ export function url(hosts: readonly string[], required = false): TextSpec {
 export function localized(
   max: number,
   need: LocalizedNeed,
-  options: { readonly multiline?: boolean; readonly money?: boolean } = {},
+  options: {
+    readonly multiline?: boolean;
+    readonly money?: boolean;
+    readonly pasted?: boolean;
+  } = {},
 ): LocalizedSpec {
   return {
     kind: "localized",
@@ -114,6 +120,7 @@ export function localized(
     need,
     multiline: options.multiline ?? false,
     money: options.money ?? false,
+    pasted: options.pasted ?? false,
   };
 }
 

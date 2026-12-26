@@ -15,7 +15,7 @@ export function legalTextVersion(page: LegalSetting, sha256Hex: (text: string) =
   );
 }
 
-/** ما وافق عليه مشتري النادي لحظة الطلب: نسخة الشروط ونسخة سياسة الاسترجاع المنشورتين. */
+/** ما وافق عليه المشتري لحظة الطلب، من صفحتي النادي أو صفحتي يلا ستارت بحسب البائع: نسخة الشروط ونسخة سياسة الاسترجاع المنشورتين. */
 export interface PurchaseAgreement {
   readonly termsVersion: string;
   readonly returnsVersion: string;

@@ -39,19 +39,23 @@ function refused(reason: string): SettingOutcome {
   return { ok: false, failure: { error: reason, fields: {} } };
 }
 
-function lintDetail(detail: string): string {
-  const [rule = "", excerpt = ""] = detail.split("|");
-  const rules = getAdminDictionary().content.lintRules;
-  return `${lookup(rules, rule, rule)} («${excerpt}»)`;
+/** «الاسم («مقتطف»)» لما تفصيله `رمز|مقتطف`: قاعدة تدقيق أو رمز مرفوض. */
+function namedDetail({ reason, detail = "" }: SettingIssue): string {
+  const { content, settings } = getAdminDictionary();
+  const names = { "content.copy_lint": content.lintRules, "settings.markup": settings.markupNames };
+  if (reason !== "content.copy_lint" && reason !== "settings.markup") {
+    return detail;
+  }
+  const [name = "", excerpt = ""] = detail.split("|");
+  return `${lookup(names[reason], name, name)} («${excerpt}»)`;
 }
 
-function fieldFailure(issues: readonly SettingIssue[]): FormFailure {
+export function fieldFailure(issues: readonly SettingIssue[]): FormFailure {
   const details = issues.flatMap((issue): [string, string][] => {
     if (issue.detail === undefined) {
       return [];
     }
-    const detail = issue.reason === "content.copy_lint" ? lintDetail(issue.detail) : issue.detail;
-    return [[issue.field, detail]];
+    return [[issue.field, namedDetail(issue)]];
   });
   return {
     error: null,

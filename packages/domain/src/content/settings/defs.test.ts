@@ -283,6 +283,7 @@ describe("السجل", () => {
   it("الحقائق والقانون بصلاحية الحقائق، والباقي بالكتابة", () => {
     expect(SETTINGS["club.contact"].permission).toBe("content.facts");
     expect(SETTINGS["legal.terms"].permission).toBe("content.facts");
+    expect(SETTINGS["legal.yallaReturns"].permission).toBe("content.facts");
     expect(SETTINGS["home.faq"].permission).toBe("content.write");
   });
 

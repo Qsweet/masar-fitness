@@ -93,7 +93,7 @@ async function createInTransaction(
   return ok({ productId, replayed: false });
 }
 
-async function isReplay(db: Db, input: CreateDigitalTierInput): Promise<boolean> {
+async function isReplay(db: Db | Tx, input: CreateDigitalTierInput): Promise<boolean> {
   const existing = await db.product.findUnique({
     where: { id: input.productId },
     select: { clubId: true, slug: true, kind: true },
@@ -106,7 +106,7 @@ async function isReplay(db: Db, input: CreateDigitalTierInput): Promise<boolean>
 }
 
 export async function createDigitalTier(
-  db: Db,
+  db: Db | Tx,
   input: CreateDigitalTierInput,
 ): Promise<Result<CreatedDigitalTier, DomainError>> {
   try {

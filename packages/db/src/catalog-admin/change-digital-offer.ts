@@ -195,7 +195,7 @@ async function changeInTransaction(
 }
 
 export async function changeDigitalOffer(
-  db: Db,
+  db: Db | Tx,
   input: ChangeDigitalOfferInput,
 ): Promise<Result<ChangedDigitalOffer, DomainError>> {
   try {

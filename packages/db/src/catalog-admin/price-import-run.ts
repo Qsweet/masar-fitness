@@ -1,0 +1,131 @@
+/**
+ * تشغيل استيراد الأسعار من سطر الأوامر: يحدد النادي والموظف بلا تخمين، ويرجع الخطة سطورًا تُطبع. بلا
+ * `apply` لا يكتب شيئًا. النادي: المسمّى، أو الوحيد؛ أكثر من نادٍ بلا تسمية رفض. الموظف: المسمّى ببريده، أو
+ * المالك النشط الوحيد؛ وإلا رفض.
+ */
+import { DomainError, err, ok, type Result } from "@masar/domain";
+import type { Db } from "../client";
+import { applyPriceImport } from "./price-import-apply";
+import { planPriceImport, type PlannedLine, type PriceImportPlan } from "./price-import";
+import type { PriceImportData } from "./price-import-data";
+
+export interface PriceImportRun {
+  readonly apply: boolean;
+  readonly clubSlug?: string | undefined;
+  readonly staffEmail?: string | undefined;
+  readonly data: PriceImportData;
+  readonly now: Date;
+}
+
+export interface PriceImportReport {
+  readonly applied: boolean;
+  readonly clubSlug: string;
+  readonly plan: PriceImportPlan;
+  /** الخطة كما تُقرأ، سطرًا سطرًا. */
+  readonly text: readonly string[];
+}
+
+function refuse(reason: string): Result<never, DomainError> {
+  return err(new DomainError("conflict", reason));
+}
+
+async function resolveClub(db: Db, slug: string | undefined) {
+  const clubs = await db.club.findMany({ select: { id: true, slug: true } });
+  const found = slug === undefined ? clubs : clubs.filter((club) => club.slug === slug);
+  const [club] = found;
+  return found.length === 1 && club !== undefined
+    ? ok(club)
+    : refuse("price_import.club_ambiguous");
+}
+
+async function resolveStaff(db: Db, clubId: string, email: string | undefined) {
+  const staff = await db.staffUser.findMany({
+    where: {
+      clubId,
+      status: "active",
+      ...(email === undefined ? { role: "owner" } : { email: email.toLowerCase() }),
+    },
+    select: { id: true },
+  });
+  const [only] = staff;
+  return staff.length === 1 && only !== undefined
+    ? ok(only.id)
+    : refuse("price_import.staff_ambiguous");
+}
+
+const MINOR_PER_SAR = 100;
+const sar = (minor: number): string => (minor / MINOR_PER_SAR).toFixed(2);
+
+function existingPlanText(planned: Extract<PlannedLine, { action: "reprice_plan" | "keep_plan" }>) {
+  const { product, line } = planned;
+  const version = product.currentVersion;
+  const from = sar(version?.price.amountMinor ?? 0);
+  const bonus = version?.bonusMonths ?? 0;
+  const change =
+    planned.action === "keep_plan"
+      ? "السعر مطابق، يُختم فقط"
+      : `السعر ${from} ← ${sar(line.priceMinor)}${bonus > 0 ? `، والأشهر المجانية ${String(bonus)} ← 0` : ""}`;
+  return [
+    `${product.slug} (${product.status}): ${change}`,
+    ...planned.notes.map((note) => `    تنبيه: نص يذكر أشهرًا مجانية ولم يُغيَّر: «${note}»`),
+  ];
+}
+
+function describe(planned: PlannedLine): string[] {
+  switch (planned.action) {
+    case "done":
+      return ["استُورد من قبل: لا تغيير"];
+    case "blocked":
+      return [`موقوف: ${planned.reason}`];
+    case "create_plan":
+    case "create_tier":
+      return [
+        `منتج جديد مسودة «${planned.line.name.ar}» (${planned.line.slug}) بسعر ${sar(planned.line.priceMinor)}`,
+      ];
+    case "reprice_plan":
+    case "keep_plan":
+      return existingPlanText(planned);
+    case "reprice_tier":
+      return [
+        `${planned.offer.slug}: السعر ${sar(planned.offer.priceMinor)} ← ${sar(planned.line.priceMinor)}`,
+      ];
+    case "keep_tier":
+      return [`${planned.offer.slug}: السعر مطابق، يُختم فقط`];
+  }
+}
+
+function planText(plan: PriceImportPlan): string[] {
+  const lines = plan.lines.flatMap((planned) => {
+    const [first = "", ...rest] = describe(planned);
+    return [`${planned.id} — ${first}`, ...rest];
+  });
+  return [...lines, ...plan.notes.map((note) => `ملاحظة: ${note}`)];
+}
+
+export async function runPriceImport(
+  db: Db,
+  run: PriceImportRun,
+): Promise<Result<PriceImportReport, DomainError>> {
+  const club = await resolveClub(db, run.clubSlug);
+  if (!club.ok) {
+    return club;
+  }
+  const context = { clubId: club.value.id, data: run.data, now: run.now };
+  if (!run.apply) {
+    const plan = await planPriceImport({ ...context, db });
+    return ok({ applied: false, clubSlug: club.value.slug, plan, text: planText(plan) });
+  }
+  const staff = await resolveStaff(db, club.value.id, run.staffEmail);
+  if (!staff.ok) {
+    return staff;
+  }
+  const applied = await applyPriceImport(db, { ...context, staffId: staff.value });
+  return applied.ok
+    ? ok({
+        applied: true,
+        clubSlug: club.value.slug,
+        plan: applied.value,
+        text: planText(applied.value),
+      })
+    : applied;
+}

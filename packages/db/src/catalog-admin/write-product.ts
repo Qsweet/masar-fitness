@@ -110,7 +110,7 @@ async function createInTransaction(
 }
 
 /** هل الاصطدام إعادة إرسال للنموذج نفسه (المعرّف والنادي والمعرّف النصي نفسها)؟ */
-async function isReplay(db: Db, input: CreateProductInput): Promise<boolean> {
+async function isReplay(db: Db | Tx, input: CreateProductInput): Promise<boolean> {
   const existing = await db.product.findUnique({
     where: { id: input.productId },
     select: { clubId: true, slug: true },
@@ -120,7 +120,7 @@ async function isReplay(db: Db, input: CreateProductInput): Promise<boolean> {
 
 /** ينشئ منتجًا `draft` بنسخته الأولى ومزاياها في معاملة واحدة مع سطر تدقيقه. */
 export async function createProduct(
-  db: Db,
+  db: Db | Tx,
   input: CreateProductInput,
 ): Promise<Result<CreatedProduct, DomainError>> {
   try {

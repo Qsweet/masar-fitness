@@ -4,6 +4,7 @@ export * from "./commerce-fixtures";
 export * from "./commerce-orders";
 export * from "./digital-fixtures";
 export * from "./digital-tier-fixtures";
+export * from "./price-import-fixtures";
 export * from "./payments-fixtures";
 export { assertTestDatabase, resetCommerceTables, truncateSalesState } from "./reset-database";
 export * from "./staff-fixtures";

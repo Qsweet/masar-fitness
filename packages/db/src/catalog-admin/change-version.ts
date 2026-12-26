@@ -222,7 +222,7 @@ async function changeInTransaction(
  * قديم ⇒ `catalog.stale_edit`.
  */
 export async function changeProductVersion(
-  db: Db,
+  db: Db | Tx,
   input: ChangeVersionInput,
 ): Promise<Result<ChangedVersion, DomainError>> {
   try {

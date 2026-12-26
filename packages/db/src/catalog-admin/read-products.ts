@@ -12,6 +12,7 @@ import {
   type ProductStatus,
 } from "@masar/domain";
 import type { Db } from "../client";
+import type { Tx } from "../commerce/transaction";
 import { versionsAt } from "../commerce/load-catalog";
 
 export interface CatalogVersionTerms {
@@ -47,7 +48,7 @@ export function tierOf(row: {
 
 /** منتجات النادي من نوع واحد، بترتيب العرض. */
 export async function listCatalogProducts(
-  db: Db,
+  db: Db | Tx,
   clubId: string,
   kind: ProductKind,
   now: Date,

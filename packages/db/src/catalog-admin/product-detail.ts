@@ -11,6 +11,7 @@ import {
   type ProductStatus,
 } from "@masar/domain";
 import type { Db } from "../client";
+import type { Tx } from "../commerce/transaction";
 import { productLockToken } from "./locks";
 import { tierOf } from "./read-products";
 
@@ -68,7 +69,7 @@ function isCurrent(version: { validFrom: Date; validUntil: Date | null }, now: D
   );
 }
 
-function findProduct(db: Db, clubId: string, productId: string) {
+function findProduct(db: Db | Tx, clubId: string, productId: string) {
   return db.product.findFirst({
     where: { id: productId, clubId },
     include: {
@@ -93,7 +94,11 @@ function findProduct(db: Db, clubId: string, productId: string) {
 
 type ProductRecord = NonNullable<Awaited<ReturnType<typeof findProduct>>>;
 
-async function linkRows(db: Db, clubId: string, row: ProductRecord): Promise<CatalogLinkRow[]> {
+async function linkRows(
+  db: Db | Tx,
+  clubId: string,
+  row: ProductRecord,
+): Promise<CatalogLinkRow[]> {
   if (row.kind === "membership") {
     return row.addonsOffered.map(({ addon }) => ({
       id: addon.id,
@@ -142,7 +147,7 @@ function versionRows(row: ProductRecord, now: Date): CatalogVersionRow[] {
 
 /** منتج من نادي الموظف بمعرّفه، أو undefined (معرّف من نادٍ آخر لا يُرى). */
 export async function getCatalogProduct(
-  db: Db,
+  db: Db | Tx,
   clubId: string,
   productId: string,
   now: Date,

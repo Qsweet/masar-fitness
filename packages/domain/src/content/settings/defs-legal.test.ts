@@ -58,6 +58,8 @@ describe("لصق النص القانوني من Word", () => {
     "legal.returns",
     "legal.yallaTerms",
     "legal.yallaReturns",
+    "legal.contract",
+    "legal.yallaContract",
   ] as const;
 
   it.each(LEGAL_IDS)("%s: يحوّل الأرقام والمسافات والأسطر، والمحفوظ هو المعروض", (id) => {

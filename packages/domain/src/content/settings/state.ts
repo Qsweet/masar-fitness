@@ -175,7 +175,13 @@ function homeSettings(
   };
 }
 
-type LegalIds = "legal.terms" | "legal.returns" | "legal.yallaTerms" | "legal.yallaReturns";
+type LegalIds =
+  | "legal.terms"
+  | "legal.returns"
+  | "legal.contract"
+  | "legal.yallaTerms"
+  | "legal.yallaReturns"
+  | "legal.yallaContract";
 
 function legalSettings(
   settings: SettingOverrides,
@@ -185,8 +191,10 @@ function legalSettings(
   return {
     "legal.terms": page("legal.terms"),
     "legal.returns": page("legal.returns"),
+    "legal.contract": page("legal.contract"),
     "legal.yallaTerms": page("legal.yallaTerms"),
     "legal.yallaReturns": page("legal.yallaReturns"),
+    "legal.yallaContract": page("legal.yallaContract"),
   };
 }
 

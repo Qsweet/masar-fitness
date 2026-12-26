@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LegalSetting } from "./defs/pages";
-import { legalTextVersion } from "./legal-version";
+import { legalTextContent, legalTextVersion, readLegalText } from "./legal-version";
 
 /** تجزئة شفافة: النسخة هي الصيغة المعيارية نفسها، فالاختبار يرى ما يدخلها. */
 const plain = (text: string): string => text;
@@ -56,4 +56,19 @@ describe("legalTextVersion", () => {
     };
     expect(legalTextVersion(moved, plain)).not.toBe(BASE);
   });
+});
+
+describe("النص المحفوظ مع العقد الموقّع", () => {
+  it("يُقرأ كما كان بلغتيه وترتيبه، وبصمته بصمة النسخة", () => {
+    const { updatedOn, intro, sections } = PAGE;
+    expect(legalTextContent(PAGE)).toBe(BASE);
+    expect(readLegalText(legalTextContent(PAGE))).toEqual({ updatedOn, intro, sections });
+  });
+
+  it.each(["", "{}", "null", "[]", '["2026-09-01",["أ"],[]]', '["2026-09-01",["أ","a"],[["ع"]]]'])(
+    "صيغة أخرى لا تُقرأ: %s",
+    (content) => {
+      expect(readLegalText(content)).toBeNull();
+    },
+  );
 });

@@ -13,7 +13,7 @@ import { randomMobile } from "./payments-support";
 
 /** خطوات شاشات الخدمات كما يفعلها المالك، وما لا يُصنع من اللوحة: الشراء، وموعد مضى وقته. */
 const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
+const DAY_MS = 86_400_000;
 const WAIT_DAYS = 3;
 const { packages, coaches } = TEXT.services;
 const { schedule } = TEXT.serviceDesk;

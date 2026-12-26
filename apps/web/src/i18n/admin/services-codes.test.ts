@@ -37,7 +37,10 @@ describe("رموز الخدمات ونصوصها", () => {
   });
 
   it("كل حدث تدقيق له نص", () => {
-    const actions = codes(DB, /"(service_[a-z_]+_(?:saved|set|added|created|cancelled|replaced|confirmed|withdrawn|marked|activated|closed|extended))"/g);
+    const actions = codes(
+      DB,
+      /"(service_[a-z_]+_(?:saved|set|added|created|cancelled|replaced|confirmed|withdrawn|marked|activated|closed|extended))"/g,
+    );
     expect(actions.length).toBeGreaterThan(12);
     expect(actions.filter((action) => !Object.hasOwn(audit.salesActions, action))).toEqual([]);
   });

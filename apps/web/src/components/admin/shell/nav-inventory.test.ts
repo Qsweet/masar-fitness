@@ -81,7 +81,9 @@ const STATIC_PAGES: readonly PanelPage[] = pageFiles(PANEL)
 
 const dictionary = getAdminDictionary();
 const linksOf = (role: (typeof STAFF_ROLES)[number]): string[] =>
-  navGroupsFor(role, dictionary, { services: true }).flatMap((group) => group.items.map((item) => item.href));
+  navGroupsFor(role, dictionary, { services: true }).flatMap((group) =>
+    group.items.map((item) => item.href),
+  );
 const routes = STATIC_PAGES.map((page) => page.route);
 
 describe("جرد صفحات اللوحة مقابل التنقل", () => {

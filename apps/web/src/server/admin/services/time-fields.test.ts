@@ -43,9 +43,7 @@ describe("ساعات الأسبوع من النموذج", () => {
       [hourField("to", 0, 0)]: "11:00",
     });
     expect(invalid).toEqual([]);
-    expect(windows).toEqual(
-      Array.from({ length: 7 }, (_, weekday) => ({ weekday, ...COACH_DAY })),
-    );
+    expect(windows).toEqual(Array.from({ length: 7 }, (_, weekday) => ({ weekday, ...COACH_DAY })));
   });
 
   it("فترتان في يوم، ونصف الوقت يُسمّى حقله، والفارغ لا يُضاف", () => {

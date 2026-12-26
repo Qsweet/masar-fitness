@@ -4,15 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CoachForm } from "@/components/admin/services/coach-form";
 import { HoursForm } from "@/components/admin/services/hours-form";
-import {
-  Alert,
-  Badge,
-  Card,
-  Facts,
-  Notice,
-  noticeText,
-  PageHeader,
-} from "@/components/admin/ui/kit";
+import { Badge, Card, Facts, Notice, noticeText, PageHeader } from "@/components/admin/ui/kit";
 import { SERVICE_ROUTES } from "@/config/admin-services";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { isUuid } from "@/server/admin/form";
@@ -65,7 +57,6 @@ async function CoachForms({ coach, dictionary, clubId }: ViewProps & { readonly 
   const updatedAt = coach.updatedAt.toISOString();
   return (
     <>
-      <Alert tone="info">{services.coaches.consent}</Alert>
       <CoachForm
         key={updatedAt}
         target={{ id: coach.id, updatedAt }}

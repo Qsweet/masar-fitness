@@ -11,7 +11,7 @@ import {
 import { getDb } from "../../db";
 import { failureOf, type FormFailure, type FormValues } from "../field-form";
 import type { StaffContext } from "../session";
-import { COACH_ACTIVE, COACH_LIMITS } from "./coach-form";
+import { COACH_ACTIVE, type COACH_LIMITS } from "./coach-form";
 import { parseWeeklyHours } from "./time-fields";
 
 /** كتابات المدربين باسم الموظف وداخل ناديه (القرار 179). */

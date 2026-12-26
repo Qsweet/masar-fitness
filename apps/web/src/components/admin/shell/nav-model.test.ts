@@ -129,7 +129,9 @@ describe("مجموعات التنقل بحسب الدور", () => {
       ["الحساب", ["حسابي"]],
     ]);
     for (const role of STAFF_ROLES) {
-      expect(navGroupsFor(role, dictionary, CLOSED).every((group) => group.items.length > 0)).toBe(true);
+      expect(navGroupsFor(role, dictionary, CLOSED).every((group) => group.items.length > 0)).toBe(
+        true,
+      );
     }
   });
 });

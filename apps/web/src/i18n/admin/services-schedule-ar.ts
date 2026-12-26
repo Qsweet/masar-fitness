@@ -84,7 +84,7 @@ export const servicesScheduleAr = {
     reason: "سبب الإلغاء",
     chooseReason: "اختر السبب",
     submit: "ألغِ الموعد نهائيًا",
-    back: "لا تُلغِ",
+    back: "ارجع إلى الموعد",
     unavailable: "هذا الموعد أُلغي أو بدأ من قبل.",
   },
   reasons: {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CoachForm } from "@/components/admin/services/coach-form";
-import { Alert, PageHeader } from "@/components/admin/ui/kit";
+import { PageHeader } from "@/components/admin/ui/kit";
 import { SERVICE_ROUTES } from "@/config/admin-services";
 import { getAdminDictionary } from "@/i18n/admin";
 import { requireStaff } from "@/server/admin/guard";
@@ -24,7 +24,6 @@ export default async function NewServiceCoachPage() {
         title={text.newTitle}
         description={text.newLead}
       />
-      <Alert tone="info">{text.consent}</Alert>
       <CoachForm
         target={null}
         values={{ active: COACH_ACTIVE }}

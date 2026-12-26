@@ -17,13 +17,20 @@ interface OrdersTableProps {
   readonly page?: boolean;
 }
 
+/** «و2 غيره» تحت اسم أول بند حين في الطلب أكثر من بند. */
+function MoreItems({ count, text }: { count: number; text: string }) {
+  return count > 0 ? (
+    <span className={styles.sub}>{fill(text, { count: String(count) })}</span>
+  ) : null;
+}
+
 /**
  * جدول الطلبات المشترك بين القائمة وصفحة العميل. على الهاتف كل صف سطران: المرجع والاسم والحالة، ثم
  * الإجمالي والوقت؛ والجوال والباقة وطريقة الدفع في التفصيل.
  */
-export function OrdersTable({ rows, sales, now, timezone, caption, page }: OrdersTableProps) {
+export function OrdersTable(props: OrdersTableProps) {
+  const { rows, sales, now, timezone, caption, page: full = false } = props;
   const { moreItems, open } = sales.orders;
-  const full = page === true;
   const { customer, phone, ...rest } = sales.orders.columns;
   const columns = full ? sales.orders.columns : rest;
   return (
@@ -34,6 +41,7 @@ export function OrdersTable({ rows, sales, now, timezone, caption, page }: Order
       compact
       wide={full}
       sticky={full}
+      column={!full}
     >
       {rows.map((row) => (
         <tr key={row.id}>
@@ -54,11 +62,7 @@ export function OrdersTable({ rows, sales, now, timezone, caption, page }: Order
           ) : null}
           <Cell label={columns.item}>
             {row.itemName.ar}
-            {row.itemCount > 1 ? (
-              <span className={styles.sub}>
-                {fill(moreItems, { count: String(row.itemCount - 1) })}
-              </span>
-            ) : null}
+            <MoreItems count={row.itemCount - 1} text={moreItems} />
           </Cell>
           <Cell label={columns.status} slot="badge">
             <OrderStatusBadge status={row.status} statuses={sales.statuses} />

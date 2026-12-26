@@ -41,6 +41,11 @@ interface DataTableProps {
   readonly compact?: boolean;
   /** جدول أعمدته كثيرة لا يسعه إلا عرض الصفحة عند 1280: يصير صفوفًا في كل حاوية أضيق من ذلك. */
   readonly wide?: boolean;
+  /**
+   * جدول داخل العمود الرئيسي لصفحة تفصيل (بجانبه عمود ثابت): يصير صفوفًا متى ضاقت حاويته عنه حتى
+   * على الشاشة الواسعة، بدل أن يُمرَّر أفقيًا داخل بطاقته.
+   */
+  readonly column?: boolean;
   /** جدول الصفحة كلها: رأسه يلتصق تحت الشريط العلوي على الشاشة الواسعة. */
   readonly sticky?: boolean;
   readonly children: ReactNode;
@@ -58,11 +63,17 @@ export function DataTable({
   compact,
   wide,
   sticky,
+  column,
   children,
 }: DataTableProps) {
   return (
     <div
-      className={cx(styles.wrap, sticky === true && styles.sticky, wide === true && styles.wide)}
+      className={cx(
+        styles.wrap,
+        sticky === true && styles.sticky,
+        wide === true && styles.wide,
+        column === true && styles.column,
+      )}
     >
       <table className={cx(styles.table, compact === true && styles.compact)} data-testid={testId}>
         <caption>{caption}</caption>

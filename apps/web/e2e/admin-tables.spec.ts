@@ -25,6 +25,8 @@ const LAPTOP = 1180;
 const BELOW_DESKTOP = 1279;
 const DESKTOP_FROM = 1280;
 const MID_WIDTHS = [TABLET, TABLET_WIDE, SIDEBAR_FROM, LAPTOP, BELOW_DESKTOP] as const;
+/** من 1280: عمود صفحة التفصيل أضيق من جدول الطلبات حتى نحو 1340، ثم يتسع له. */
+const DETAIL_WIDTHS = [DESKTOP_FROM, 1300, 1320, 1340, 1366, SHOT_DESKTOP] as const;
 
 interface TableFit {
   readonly name: string;
@@ -127,4 +129,29 @@ test("أفعال صف السلة المتروكة ظاهرة بلا تمرير �
   expect(desktop.tables.map((table) => table.rowDisplay)).toEqual(["table-row"]);
   expect(desktop.tables.map((table) => table.overflow)).toEqual([0]);
   await expect(remind).toBeInViewport({ ratio: 1 });
+});
+
+test("جدول طلبات صفحة العميل لا يُمرَّر داخل بطاقته من 1280، ويبقى جدولًا حيث يتسع", async ({
+  page,
+}) => {
+  test.skip(page.viewportSize()?.width !== SHOT_DESKTOP, "المقاسات يضبطها الاختبار: مشروع واحد");
+  const club = await newClub(db);
+  const plan = await seedPlan(db, club);
+  const owner = await newStaff(db, club, { withTotp: true });
+  const paid = await seedPaidOrder(db, plan);
+  await signIn(page, owner);
+  const url = `/admin/sales/customers/${paid.customerId}`;
+  for (const width of DETAIL_WIDTHS) {
+    const fit = await measure(page, url, width);
+    expect(fit.documentOverflow, `تمرير أفقي للصفحة عند ${String(width)}`).toBeLessThanOrEqual(0);
+    for (const table of fit.tables) {
+      expect(table.overflow, `${table.name} يُمرَّر عند ${String(width)}`).toBeLessThanOrEqual(0);
+    }
+  }
+  const narrow = await measure(page, url, DESKTOP_FROM);
+  const wide = await measure(page, url, SHOT_DESKTOP);
+  const orders = (fit: PageFit) => fit.tables.find((table) => table.name === "orders-table");
+  expect(orders(narrow)?.rowDisplay).toBe("grid");
+  expect(orders(wide)?.rowDisplay).toBe("table-row");
+  await page.setViewportSize({ width: DESKTOP_FROM, height: SHOT_HEIGHT });
 });

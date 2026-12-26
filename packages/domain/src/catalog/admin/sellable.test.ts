@@ -40,6 +40,17 @@ describe("isSellable", () => {
     ).toBe(false);
   });
 
+  it("الخدمة تُباع بباقة فقط (القرار 173)", () => {
+    const facts = { status: "active", kind: "service" } as const;
+    expect(isSellable({ ...facts, currentVersion: version })).toBe(false);
+    expect(isSellable({ ...facts, currentVersion: { ...version, hasServiceOffer: false } })).toBe(
+      false,
+    );
+    expect(isSellable({ ...facts, currentVersion: { ...version, hasServiceOffer: true } })).toBe(
+      true,
+    );
+  });
+
   it("الجدول كاملًا: يُباع فقط الفعّال بنسخة ونوع يُشترى", () => {
     const sellable = PRODUCT_STATUSES.flatMap((status) =>
       PRODUCT_KINDS.filter((kind) => isSellable({ status, kind, currentVersion: version })).map(

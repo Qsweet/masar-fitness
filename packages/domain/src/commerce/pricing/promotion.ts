@@ -64,6 +64,19 @@ export function isInScope(scope: PromotionScope, productId: string): boolean {
   return scope.kind === "all_products" || scope.productIds.includes(productId);
 }
 
+/**
+ * نطاق العرض على سطر بنوعه (القرار 173): «كل المنتجات» كُتبت للاشتراكات وما معها، فلا تشمل الخدمة.
+ * الخدمة لا يخصمها إلا عرض يسمّيها في قائمته.
+ */
+export function coversLine(
+  scope: PromotionScope,
+  line: { readonly productId: string; readonly kind: string },
+): boolean {
+  return scope.kind === "all_products"
+    ? line.kind !== "service"
+    : scope.productIds.includes(line.productId);
+}
+
 function checkTiming(rule: PromotionRule, now: Date): Check {
   if (rule.status !== "active") {
     return reject("promotion.inactive");
@@ -114,7 +127,7 @@ function checkUsage(candidate: PromotionCandidate): Check {
  */
 export function checkPromotion(
   candidate: PromotionCandidate,
-  productIds: readonly string[],
+  lines: readonly { readonly productId: string; readonly kind: string }[],
   ctx: PromotionContext,
 ): Check {
   const { rule } = candidate;
@@ -122,7 +135,7 @@ export function checkPromotion(
   if (!timing.ok) {
     return timing;
   }
-  if (!productIds.some((productId) => isInScope(rule.scope, productId))) {
+  if (!lines.some((line) => coversLine(rule.scope, line))) {
     return reject("promotion.not_applicable");
   }
   const audience = checkAudience(rule, ctx.standing);

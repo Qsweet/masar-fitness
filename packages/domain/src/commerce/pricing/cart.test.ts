@@ -24,6 +24,15 @@ function cart(addons: readonly CartLine[], attachable = addons.map((a) => a.prod
 }
 
 describe("validateCart", () => {
+  it("الخدمة سطر أساسي وحده: لا تُرفق بها إضافة ولا تُشترى إضافةً", () => {
+    const swim = cartLine("service", "swim", 69900);
+    const alone = { primary: swim, addons: [], attachableAddonProductIds: [] };
+    expect(validateCart(alone)).toEqual({ ok: true, value: [swim] });
+    const extra = addon("towel");
+    const withAddon = { primary: swim, addons: [extra], attachableAddonProductIds: ["towel"] };
+    expect(reasonOf(withAddon)).toBe("cart.addon_requires_membership");
+  });
+
   it("باقة وحدها صالحة", () => {
     expect(validateCart(cart([]))).toEqual({ ok: true, value: [PLAN] });
   });

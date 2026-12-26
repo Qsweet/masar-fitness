@@ -10,6 +10,7 @@
  */
 import { Prisma } from "../generated/prisma/client";
 import type { Db } from "../client";
+import { closePendingEntitlements } from "../services/entitlement-write";
 import { ensureTransaction, type Tx } from "./transaction";
 
 /** حجم الدفعة الواحدة: يُقفل ويُكتب هذا العدد على الأكثر في جملة واحدة. */
@@ -75,7 +76,12 @@ async function expireLockedOrders(tx: Tx, ids: readonly string[], now: Date): Pr
 export function expireDueOrders(client: Db | Tx, options: ExpireOptions): Promise<number> {
   return ensureTransaction(client, async (tx) => {
     const ids = await lockDueOrders(tx, options);
-    return ids.length === 0 ? 0 : expireLockedOrders(tx, ids, options.now);
+    if (ids.length === 0) {
+      return 0;
+    }
+    const expired = await expireLockedOrders(tx, ids, options.now);
+    await closePendingEntitlements(tx, ids, "order_expired", options.now);
+    return expired;
   });
 }
 

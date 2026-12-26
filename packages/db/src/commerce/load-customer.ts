@@ -2,10 +2,13 @@
 import { plainDate, type PlainDate } from "@masar/domain";
 import type { Tx } from "./transaction";
 
-/** «عميل قائم» = له طلب مدفوع على المنصة. يُحسب هنا وحده ويُمرَّر إلى التسعير. */
+/**
+ * «عميل قائم» = له طلب مدفوع على المنصة فيه غير الخدمة. شراء خدمة وحدها (القرار 173) لا يُفقد صاحبه عرض
+ * العميل الجديد على الاشتراك. يُحسب هنا وحده ويُمرَّر إلى التسعير.
+ */
 export async function loadStanding(client: Tx, customerId: string): Promise<"new" | "existing"> {
   const paid = await client.order.findFirst({
-    where: { customerId, paidAt: { not: null } },
+    where: { customerId, paidAt: { not: null }, items: { some: { kind: { not: "service" } } } },
     select: { id: true },
   });
   return paid === null ? "new" : "existing";

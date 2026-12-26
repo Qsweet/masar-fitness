@@ -57,6 +57,7 @@ export const salesStatusesAr = {
     addon: "إضافة",
     digital_program: "برنامج رقمي",
     assessed_service: "خدمة بتقييم",
+    service: "خدمة",
   },
   product: { draft: "مسودة", active: "منشور", archived: "مؤرشف" },
   promotion: { draft: "مسودة", active: "فعّال", paused: "متوقف مؤقتًا", archived: "منتهٍ" },

@@ -11,3 +11,4 @@ export * from "./media-fixtures";
 export * from "./showcase-fixtures";
 export * from "./blog-fixtures";
 export * from "./planner-stats";
+export * from "./service-fixtures";

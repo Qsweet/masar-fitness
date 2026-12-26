@@ -22,6 +22,7 @@ export interface AbandonedRow {
   readonly customerName: string;
   /** آخر أربعة أرقام فقط؛ الرقم الكامل لا يخرج إلا بإجراء الكشف المدقَّق. */
   readonly maskedPhone: string;
+  /** null لطلب بلا سطر، ولخدمة خاصة (القرار 173): المتابعة لا تسمّي ما يدل على حالة صحية. */
   readonly itemName: string | null;
   readonly total: Money;
   /** الحالة كما تُعرض: المعلّق الذي بلغ مهلته منتهٍ. */
@@ -66,7 +67,10 @@ export async function listAbandonedOrders(
     },
     orderBy: { createdAt: "desc" },
     take: MAX_ROWS,
-    include: { items: { select: { nameAr: true }, take: 1 } },
+    include: {
+      items: { select: { nameAr: true }, take: 1 },
+      serviceEntitlements: { select: { private: true } },
+    },
   });
   const followed = await followedUpIds(
     clubId,
@@ -77,7 +81,9 @@ export async function listAbandonedOrders(
     reference: order.reference,
     customerName: order.customerName,
     maskedPhone: maskSaudiMobile(order.customerPhoneE164, VISIBLE_PHONE_DIGITS),
-    itemName: order.items[0]?.nameAr ?? null,
+    itemName: order.serviceEntitlements.some((entitlement) => entitlement.private)
+      ? null
+      : (order.items[0]?.nameAr ?? null),
     total: money(order.totalMinor, order.currency),
     status: effectiveOrderStatus(order.status, order.expiresAt, now),
     createdAt: order.createdAt,

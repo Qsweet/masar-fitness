@@ -21,6 +21,7 @@ import {
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
+import { attachServiceEntitlement } from "../services/entitlement-write";
 import { attachDigitalEnrollment, type DigitalCheckout } from "./digital";
 import { EXPIRE_BATCH_SIZE, expireAllDueOrders } from "./expire-orders";
 import {
@@ -66,6 +67,8 @@ export interface CreateOrderInput {
   /** موافقة شراء النادي حين كانت مطلوبة؛ غيابها يُحفظ NULL. خارج البصمة: الإعادة ترجع الطلب الأول. */
   readonly agreement?: PurchaseAgreement;
   readonly membershipOnly?: boolean;
+  /** مسار الخدمات وحده يمرّره (القرار 173)؛ بدونه طلب الخدمة `cart.product_unavailable`. */
+  readonly allowService?: boolean;
   readonly maxPendingOrders: number;
   readonly now: Date;
 }
@@ -246,6 +249,13 @@ async function createInTransaction(
     input.digital,
     input.now,
   );
+  await attachServiceEntitlement(tx, {
+    orderId: written.orderId,
+    clubId: context.cart.clubId,
+    customerId: context.customerId,
+    item: draft.value.items[0],
+    now: input.now,
+  });
   return ok({ ...written, publicToken: input.publicToken, replayed: false });
 }
 

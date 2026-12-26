@@ -13,6 +13,7 @@ import {
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
+import { closePendingEntitlements } from "../services/entitlement-write";
 import { hasLiveAttempt, lockOrderInClub, type LockedAdminOrder } from "./locks";
 import { mapOrdersAdminDbError } from "./sql-errors";
 
@@ -50,6 +51,7 @@ async function writeCancellation(tx: Tx, order: LockedAdminOrder, input: CancelO
     data: { reference: order.reference, reason: input.reasonCode },
     at: input.now,
   });
+  await closePendingEntitlements(tx, [order.id], "order_cancelled", input.now);
 }
 
 async function cancelInTransaction(

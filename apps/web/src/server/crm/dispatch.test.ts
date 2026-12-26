@@ -17,10 +17,13 @@ const row = (attempts: number, createdAt = NOW): CrmQueueRow => ({
 describe("إعداد الربط مع نظام علاقات العملاء", () => {
   it("بلا القيمتين مطفأ، وبإحداهما أو بقيمة ضعيفة يُرفض باسم المتغير وحده", () => {
     expect(crmTarget({})).toBeNull();
-    expect(crmTarget({ CRM_WEBHOOK_URL: URL_OK, CRM_WEBHOOK_SECRET: SECRET })).toEqual({
-      url: URL_OK,
-      secret: SECRET,
-    });
+    const base = { CRM_WEBHOOK_URL: URL_OK, CRM_WEBHOOK_SECRET: SECRET };
+    expect(crmTarget(base)).toEqual({ url: URL_OK, secret: SECRET, includeServices: false });
+    // أحداث الخدمات مغلقة إلا بـ yes حرفيًا (القرار 173)
+    for (const value of ["", "true", "YES", "1"]) {
+      expect(crmTarget({ ...base, CRM_SERVICE_EVENTS: value })?.includeServices).toBe(false);
+    }
+    expect(crmTarget({ ...base, CRM_SERVICE_EVENTS: "yes" })?.includeServices).toBe(true);
     const masked = `${"a".repeat(36)}••••`;
     for (const secret of ["", "short", masked]) {
       expect(() => crmTarget({ CRM_WEBHOOK_URL: URL_OK, CRM_WEBHOOK_SECRET: secret })).toThrow(

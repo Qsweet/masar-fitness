@@ -192,6 +192,25 @@ describe("priceCart — أمثلة التصميم", () => {
   });
 });
 
+describe("priceCart — الخدمة والعروض (القرار 173)", () => {
+  const SWIM = cartLine("service", "swim", 69900);
+
+  it("عرض تلقائي وكوبون على «كل المنتجات» لا يخصمان خدمة", () => {
+    const automatic = [candidate(percent("a", 2000))];
+    const coupon = candidate(percent("c", 5000, { code: SAVE }));
+    const cart = price([SWIM], { automatic, coupon });
+    expect(minor(cart).discount).toBe(0);
+    expect(minor(cart).total).toBe(69900);
+    expect(cart.couponOutcome.kind).toBe("rejected");
+  });
+
+  it("عرض يسمّي الخدمة في قائمته يخصمها", () => {
+    const scope = { kind: "listed_products", productIds: ["swim"] } as const;
+    const cart = price([SWIM], { automatic: [candidate(percent("a", 1000, { scope }))] });
+    expect(minor(cart).discount).toBe(6990);
+  });
+});
+
 describe("priceCart — حدود الخصم", () => {
   it("الخصم المقيَّد لا يمسّ سطرًا خارج نطاقه", () => {
     const coupon = candidate(fixed("c", 200000, { code: SAVE, scope: PLAN_ONLY }));

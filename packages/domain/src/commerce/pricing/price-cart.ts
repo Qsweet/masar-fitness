@@ -101,6 +101,7 @@ function stack(
 ): DiscountPlan {
   const afterAutomatic = slots.map((slot, index) => ({
     productId: slot.productId,
+    kind: slot.kind,
     remaining: slot.remaining - (automatic.alone.shares[index] ?? 0),
   }));
   const second = applyPromotion(coupon.candidate.rule, afterAutomatic, currency);
@@ -259,6 +260,7 @@ export function priceCart(input: PriceCartInput): Result<PricedCart, DomainError
   }
   const slots = input.lines.map((line) => ({
     productId: line.productId,
+    kind: line.kind,
     remaining: line.listPrice.amountMinor,
   }));
   const ctx: PromotionContext = { now: input.now, standing: input.standing };

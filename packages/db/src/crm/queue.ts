@@ -35,11 +35,27 @@ const MS_PER_DAY = 86_400_000;
 const ORDER_LOOKBACK_DAYS = 30;
 const LEAD_LOOKBACK_DAYS = 7;
 
+export interface CrmEnqueueOptions {
+  /**
+   * طلبات الخدمات (القرار 173) لا تُرسل حتى يُفتح هذا: النظام الآخر اليوم يضع طلبًا بلا اشتراك في المراجعة،
+   * ومراجعته تقبل أي باقة فتكتبه اشتراكًا. يُفتح بعد أن يعرف النظام الآخر حالة «خدمة».
+   */
+  readonly includeServices?: boolean;
+}
+
+const WITHOUT_DIGITAL = ["digital_program"];
+const WITHOUT_DIGITAL_AND_SERVICE = ["digital_program", "service"];
+
 /**
  * يُدرج ما لم يُدرج، وطابعه بترتيب الوقوع: طلبات الزوار، والطلبات المدفوعة التي فيها غير البرنامج الرقمي (يلا ستارت ليس عضوية نادٍ)،
  * والطلبات التي عكس المزوّد دفعتها. يرجع عدد الجديد.
  */
-export async function enqueueCrmEvents(db: Db, now: Date): Promise<number> {
+export async function enqueueCrmEvents(
+  db: Db,
+  now: Date,
+  options: CrmEnqueueOptions = {},
+): Promise<number> {
+  const hidden = options.includeServices === true ? WITHOUT_DIGITAL : WITHOUT_DIGITAL_AND_SERVICE;
   const since = new Date(now.getTime() - ORDER_LOOKBACK_DAYS * MS_PER_DAY);
   const leadsSince = new Date(now.getTime() - LEAD_LOOKBACK_DAYS * MS_PER_DAY);
   return db.$executeRaw`
@@ -52,12 +68,12 @@ export async function enqueueCrmEvents(db: Db, now: Date): Promise<number> {
       UNION ALL
       SELECT o.club_id, 'order.paid', o.id, o.paid_at FROM orders o
       WHERE o.paid_at >= ${since} AND EXISTS (
-        SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind <> 'digital_program')
+        SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind::text <> ALL(${hidden}))
       UNION ALL
       SELECT o.club_id, 'order.reversed', o.id, min(p.opened_at) FROM payment_incidents p
       JOIN orders o ON o.id = p.order_id
       WHERE p.kind = 'provider_reversed' AND p.opened_at >= ${since} AND o.paid_at IS NOT NULL
-        AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind <> 'digital_program')
+        AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind::text <> ALL(${hidden}))
       GROUP BY o.id
     ) e
     ON CONFLICT (event, entity_id) DO NOTHING`;

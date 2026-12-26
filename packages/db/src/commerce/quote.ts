@@ -20,6 +20,8 @@ export interface QuoteRequest {
   readonly planSlug: string;
   readonly addonSlugs: readonly string[];
   readonly couponCode: CouponCode | null;
+  /** مسار الخدمات وحده (القرار 173)؛ بدونه الخدمة غير متاحة. */
+  readonly allowService?: boolean;
 }
 
 export async function quoteCart(

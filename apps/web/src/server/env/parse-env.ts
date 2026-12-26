@@ -57,6 +57,14 @@ const rawSchema = z.object({
    * والفهرسة مغلقة ولا مزوّد دفع مضبوط، فلا يُدفع طلب معاينة أبدًا.
    */
   CHECKOUT_PREVIEW: optionalText,
+  /**
+   * بيع الخدمات وحجز مواعيدها (القرار 173): مغلق إلا بالقيمة "true" حرفيًا، ولا يُفتح والشراء مغلق.
+   * مغلقًا: منتج الخدمة غير متاح في أي مسار، ولا حجز.
+   */
+  SERVICES_ENABLED: z
+    .string()
+    .optional()
+    .transform((value) => value === "true"),
   /** يضبطه النشر (رقم الإصدار أو معرّف الإيداع). */
   APP_VERSION: z.string().min(1).default("dev"),
   /** الدفع الإلكتروني (كلها اختيارية؛ بلا PAYMENTS_MODE لا مزوّد ولا زر دفع). تُفحص في @masar/payments. */
@@ -121,6 +129,7 @@ const CORE_KEYS = [
   "SITE_URL",
   "SITE_INDEXABLE",
   "CHECKOUT_ENABLED",
+  "SERVICES_ENABLED",
   "APP_VERSION",
 ] as const;
 
@@ -267,6 +276,10 @@ const envSchema = rawSchema
         "in production, checkout requires live Moyasar payments (PAYMENTS_MODE=live) or an explicit non-indexed sandbox preview",
     },
   )
+  .refine((env) => !env.SERVICES_ENABLED || env.CHECKOUT_ENABLED, {
+    path: ["SERVICES_ENABLED"],
+    error: "services are sold through checkout: CHECKOUT_ENABLED must be true",
+  })
   .refine((env) => env.MEDIA_DIR === null || env.MEDIA_DIR.startsWith("/"), {
     path: ["MEDIA_DIR"],
     error: "must be an absolute path",

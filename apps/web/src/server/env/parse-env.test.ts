@@ -32,6 +32,7 @@ describe("parseEnv", () => {
       SITE_URL: "https://example.com",
       SITE_INDEXABLE: false,
       CHECKOUT_ENABLED: false,
+      SERVICES_ENABLED: false,
       APP_VERSION: "dev",
       YALLA_START_DOMAIN: null,
       PAYMENTS: { mode: "off" },
@@ -61,6 +62,17 @@ describe("parseEnv", () => {
       expect(parseEnv({ ...valid, CHECKOUT_ENABLED: value }).CHECKOUT_ENABLED).toBe(false);
     }
     expect(parseEnv({ ...valid, CHECKOUT_ENABLED: "true" }).CHECKOUT_ENABLED).toBe(true);
+  });
+
+  it("الخدمات مغلقة إلا بالقيمة true حرفيًا، ولا تُفتح والشراء مغلق (القرار 173)", () => {
+    const open = { ...valid, CHECKOUT_ENABLED: "true" };
+    for (const value of [undefined, "", "false", "1", "TRUE", "yes"]) {
+      expect(parseEnv({ ...open, SERVICES_ENABLED: value }).SERVICES_ENABLED).toBe(false);
+    }
+    expect(parseEnv({ ...open, SERVICES_ENABLED: "true" }).SERVICES_ENABLED).toBe(true);
+    expect(problemsOf({ ...valid, SERVICES_ENABLED: "true" })).toEqual([
+      "SERVICES_ENABLED: services are sold through checkout: CHECKOUT_ENABLED must be true",
+    ]);
   });
 
   it("يرفض فتح الشراء في الإنتاج على رابط عام", () => {

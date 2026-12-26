@@ -1,4 +1,5 @@
 import { grantDigitalEnrollment } from "./digital";
+import { activateServiceEntitlement } from "../services/entitlement-write";
 /**
  * تسجيل دفعة متحقق منها على طلب: نقطة تسليم المرحلة 4. لا استدعاء خارجي داخل المعاملة.
  * مستدعيها في مسار الدفع `applyProviderSnapshot` (payments/apply-snapshot.ts)، بعد قراءة الدفعة من
@@ -230,6 +231,8 @@ export async function settleInTransaction(
     await enqueueOrderReceipt(tx, { orderId: order.id, clubId: order.club_id, now: input.now });
   }
   const membershipId = await createMembershipForOrder(tx, order, input.now);
+  // حق الخدمة يُفعَّل هنا وحده، مرة واحدة: الإعادة خرجت أعلاه، والتحديث مشروط بـ`pending` (القرار 173)
+  await activateServiceEntitlement(tx, order, input.now);
   const status = await fulfilOrder(tx, order, input);
   return ok({
     orderId: order.id,

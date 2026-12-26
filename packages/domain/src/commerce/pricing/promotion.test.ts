@@ -25,13 +25,17 @@ function reasonOf(
     now?: Date;
     standing?: CustomerStanding;
     productIds?: readonly string[];
+    kind?: string;
     usage?: readonly [number, number];
   } = {},
 ): string | null {
   const [total, byCustomer] = options.usage ?? [0, 0];
   const result = checkPromotion(
     candidate(target, total, byCustomer),
-    options.productIds ?? ["plan-a"],
+    (options.productIds ?? ["plan-a"]).map((productId) => ({
+      productId,
+      kind: options.kind ?? "membership",
+    })),
     { now: options.now ?? INSIDE, standing: options.standing ?? "new" },
   );
   if (result.ok) {
@@ -72,6 +76,14 @@ describe("checkPromotion — النطاق", () => {
     const listed = rule({ scope: { kind: "listed_products", productIds: ["plan-b"] } });
     expect(reasonOf(listed)).toBe("promotion.not_applicable");
     expect(reasonOf(listed, { productIds: ["plan-a", "plan-b"] })).toBeNull();
+  });
+
+  it("«كل المنتجات» لا تشمل الخدمة؛ يخصمها عرض يسمّيها فقط", () => {
+    const everything = rule({ scope: { kind: "all_products" } });
+    expect(reasonOf(everything, { kind: "service" })).toBe("promotion.not_applicable");
+    expect(reasonOf(everything, { kind: "membership" })).toBeNull();
+    const named = rule({ scope: { kind: "listed_products", productIds: ["plan-a"] } });
+    expect(reasonOf(named, { kind: "service" })).toBeNull();
   });
 
   it("نطاق قائمة فارغة لا ينطبق على شيء", () => {

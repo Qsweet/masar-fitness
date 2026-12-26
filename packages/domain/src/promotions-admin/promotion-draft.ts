@@ -60,9 +60,15 @@ export interface PromotionDraft {
   readonly maxRedemptions: number | null;
   readonly maxRedemptionsPerCustomer: number | null;
   readonly stackable: boolean;
-  /** الجمهور المقيَّد محجوب بقرار مالك (تعريف «العميل الجديد»): `anyone` وحده يُنشأ من اللوحة. */
-  readonly audience: "anyone";
+  readonly audience: DraftAudience;
 }
+
+/**
+ * ما يُنشأ من اللوحة: للجميع، أو سعر الأعضاء على خدمة (القرار 181). جمهور العميل الجديد والقائم محجوب
+ * بقرار مالك (تعريف «العميل الجديد»).
+ */
+export const DRAFT_AUDIENCES = ["anyone", "active_member"] as const;
+export type DraftAudience = (typeof DRAFT_AUDIENCES)[number];
 
 export interface PromotionDraftContext {
   readonly currency: Currency;
@@ -225,18 +231,31 @@ function parseLimit(issues: IssueList, field: string, text: string): number | nu
   return value;
 }
 
+/** سعر الأعضاء تلقائي وعلى منتجات مسمّاة: كوبون به يكشف لحامله هل صاحب الجوال عضو. */
+function parseAudience(issues: IssueList, input: PromotionDraftInput): DraftAudience {
+  const audience = DRAFT_AUDIENCES.find((value) => value === input.audience);
+  if (audience === undefined) {
+    issues.add("audience", "promotion.audience_restricted");
+    return "anyone";
+  }
+  if (
+    audience === "active_member" &&
+    (input.type !== "automatic" || input.scope !== "listed_products")
+  ) {
+    issues.add("audience", "promotion.members_scope");
+  }
+  return audience;
+}
+
 /**
  * عرض أو كوبون كما يُحفظ. الرمز يمر بـ`parseCouponCode` نفسها التي تقرأ ما يكتبه العميل، والنسبة
- * والمبلغ بلا كسر عشري، والنافذة بتوقيت النادي، والجمهور `anyone` وحده.
+ * والمبلغ بلا كسر عشري، والنافذة بتوقيت النادي.
  */
 export function validatePromotionDraft(
   input: PromotionDraftInput,
   context: PromotionDraftContext,
 ): Validated<PromotionDraft> {
   const issues = new IssueList();
-  if (input.audience !== "anyone") {
-    issues.add("audience", "promotion.audience_restricted");
-  }
   const draft: PromotionDraft = {
     code: parseCode(issues, input),
     name: {
@@ -249,7 +268,7 @@ export function validatePromotionDraft(
     maxRedemptions: parseLimit(issues, "maxRedemptions", input.maxRedemptions),
     maxRedemptionsPerCustomer: parseLimit(issues, "maxPerCustomer", input.maxPerCustomer),
     stackable: input.stackable,
-    audience: "anyone",
+    audience: parseAudience(issues, input),
   };
   return issues.empty ? ok(draft) : err(issues.all);
 }

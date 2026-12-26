@@ -10,6 +10,7 @@ import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
 import { copiedPromotionValues, emptyPromotionValues } from "@/server/admin/sales/promotion-form";
 import { getDb } from "@/server/db";
+import { isServicesEnabled } from "@/server/services/flag";
 
 export function generateMetadata(): Metadata {
   return { title: getAdminDictionary().sales.promotions.new.title };
@@ -55,6 +56,7 @@ export default async function NewPromotionPage(props: PageProps<"/admin/sales/pr
         timezone={club.timezone}
         labels={text.form}
         types={text.types}
+        memberAudience={isServicesEnabled()}
         submit={text.new.submit}
         cancel={{ href: ADMIN_ROUTES.promotions, label: text.new.cancel }}
         errors={errors}

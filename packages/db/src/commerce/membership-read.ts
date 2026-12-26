@@ -97,6 +97,22 @@ export async function loadMembershipStandings(
       );
 }
 
+/**
+ * هل للعميل اشتراك ساري اليوم (القرار 181)؟ التذكرة اليومية والأسبوعية لا تكفي، ولا المجدول ولا المجمَّد
+ * ولا المسترد ولا ما عُكس دفعه: الحالة من `membershipStanding` نفسها.
+ */
+export async function hasActiveMembership(
+  client: Db | Tx,
+  customerId: string,
+  now: Date,
+): Promise<boolean> {
+  const entries = await loadMembershipStandings(client, customerId, now);
+  return entries.some(
+    ({ record, standing }) =>
+      standing.status === "active" && record.paidMonths > 0 && !record.reversalOpen,
+  );
+}
+
 /** عدد اشتراكات النادي السارية التي بقي لها `days` يومًا أو أقل (رادار التجديد في اللوحة). */
 export async function countExpiringMemberships(
   db: Db,

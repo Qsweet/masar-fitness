@@ -20,6 +20,7 @@ import {
   type Result,
 } from "@masar/domain";
 import { getDb } from "../../db";
+import { isServicesEnabled } from "../../services/flag";
 import { failureOf, formFailure, type FormFailure, type FormValues } from "../field-form";
 import type { StaffContext } from "../session";
 import { promotionInput } from "./promotion-form";
@@ -39,6 +40,9 @@ async function draftOf(context: StaffContext, values: FormValues): Saved<Promoti
   const currency = CURRENCIES.find((supported) => supported === club.currency);
   if (currency === undefined) {
     return err(formFailure(INVALID));
+  }
+  if (values.audience === "active_member" && !isServicesEnabled()) {
+    return err({ error: null, fields: { audience: "promotion.audience_restricted" } });
   }
   const draft = validatePromotionDraft(promotionInput(values), {
     currency,

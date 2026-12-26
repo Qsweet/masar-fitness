@@ -22,6 +22,7 @@ import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
 import { promotionFormValues } from "@/server/admin/sales/promotion-form";
 import { getDb } from "@/server/db";
+import { isServicesEnabled } from "@/server/services/flag";
 
 export function generateMetadata(): Metadata {
   return { title: getAdminDictionary().sales.breadcrumbs.promotion };
@@ -59,6 +60,12 @@ function policyOf(row: PromotionAdminRow) {
     hasRedemptions: row.usage.total > 0,
     audience: row.rule.audience,
   });
+}
+
+type ProductOption = Awaited<ReturnType<typeof listPromotionProductOptions>>[number];
+
+function productChoice(option: ProductOption, kinds: Readonly<Record<string, string>>) {
+  return { id: option.id, label: `${option.name.ar} (${kinds[option.kind] ?? option.kind})` };
 }
 
 /** لماذا لا يُعدَّل، أو ما الذي جُمِّد؛ undefined حين يُعدَّل كله. */
@@ -123,13 +130,11 @@ export default async function PromotionPage(props: PageProps<"/admin/sales/promo
           creating={false}
           termsEditable={policy.terms}
           values={promotionFormValues(row, club.timezone)}
-          products={options.map((option) => ({
-            id: option.id,
-            label: `${option.name.ar} (${sales.statuses.itemKind[option.kind]})`,
-          }))}
+          products={options.map((option) => productChoice(option, sales.statuses.itemKind))}
           timezone={club.timezone}
           labels={text.form}
           types={text.types}
+          memberAudience={isServicesEnabled()}
           submit={text.form.save}
           errors={errors}
         />

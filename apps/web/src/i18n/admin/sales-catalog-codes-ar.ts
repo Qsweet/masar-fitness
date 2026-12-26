@@ -60,6 +60,7 @@ export const catalogErrorsAr = {
   "promotion.ends_at_invalid": "تاريخ النهاية ووقتها غير صحيحين.",
   "promotion.window_not_ordered": "النهاية يجب أن تكون بعد البداية.",
   "promotion.limit_invalid": "عدد صحيح من 1 إلى 1,000,000، أو اتركه فارغًا.",
+  "promotion.members_scope": "سعر الأعضاء عرض تلقائي على منتجات محدَّدة من الخدمات، بلا رمز.",
   "promotion.audience_restricted": "العروض بجمهور مقيَّد غير متاحة من اللوحة.",
   "promotion.automatic_zeroes_sale":
     "هذا الخصم التلقائي يجعل «{name}» مجانيًا، فلا يُباع شيء في نطاقه. اخفض الخصم أو ضيّق النطاق.",

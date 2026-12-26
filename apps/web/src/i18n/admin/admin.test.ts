@@ -82,6 +82,7 @@ const CATALOG_TRACK_REASONS = [
   "promotion.window_not_ordered",
   "promotion.limit_invalid",
   "promotion.audience_restricted",
+  "promotion.members_scope",
   "promotion.automatic_zeroes_sale",
   "promotion.automatic_zeroes_sale_now",
   "promotion.terms_frozen",

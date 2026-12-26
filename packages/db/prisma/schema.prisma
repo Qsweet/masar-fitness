@@ -209,6 +209,8 @@ enum PromotionAudience {
   anyone
   new_customer
   existing_customer
+  /// عضو أثبت جواله وله اشتراك ساري (القرار 181)
+  active_member
 
   @@map("promotion_audience")
 }

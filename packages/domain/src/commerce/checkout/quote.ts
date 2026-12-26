@@ -6,7 +6,10 @@ import { checkoutBlockers, type UndecidedPolicy } from "./commerce-policy";
 import { couponFieldError, unknownCouponError, type OrderFacts } from "./order-draft";
 
 /** حقائق عرض السعر: قبل معرفة المشتري، فلا اسم ولا جوال ولا مكانة ولا طلبات معلّقة. */
-export type QuoteFacts = Omit<OrderFacts, "buyer" | "customer" | "maxPendingOrders" | "locale">;
+export type QuoteFacts = Omit<OrderFacts, "buyer" | "customer" | "maxPendingOrders" | "locale"> & {
+  /** صاحب الجلسة الموثقة عضو باشتراك ساري: يرى سعر الأعضاء الذي سيُعاد فحصه عند الطلب (القرار 181). */
+  readonly activeMember?: boolean;
+};
 
 export type Quote = PricedCart & {
   /** السياسات غير المحسومة: تُعرض فتقرر الصفحة «غير متاح»، ولا تُرجَع خطأً هنا. */
@@ -43,6 +46,7 @@ export function buildQuote(facts: QuoteFacts): Result<Quote, DomainError> {
     vatRate: facts.policy.vatRate,
     now: facts.now,
     standing: "unknown",
+    activeMember: facts.activeMember ?? false,
   });
   if (!priced.ok) {
     return priced;

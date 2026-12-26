@@ -44,7 +44,7 @@ import {
   lockPromotions,
   lockVersionsForShare,
 } from "./locks";
-import { loadMembershipStandings } from "./membership-read";
+import { hasActiveMembership, loadMembershipStandings } from "./membership-read";
 import { loadCommercePolicy } from "./policy";
 import { IDEMPOTENCY_RETRY, mapCommerceDbError } from "./sql-errors";
 import { abort, inTransaction, type Tx } from "./transaction";
@@ -196,6 +196,10 @@ async function gatherFacts(tx: Tx, context: FactsContext): Promise<OrderFacts> {
     customer: {
       standing: await loadStanding(tx, customerId),
       pendingOrders: await countPendingOrders(tx, customerId, input.now),
+      // تحت قفل العميل، ولصاحب الجلسة وحده: الجوال المكتوب لا يثبت عضوية (القرار 181)
+      activeMember:
+        input.verifiedCustomerId === customerId &&
+        (await hasActiveMembership(tx, customerId, input.now)),
     },
     maxPendingOrders: input.maxPendingOrders,
     buyer: input.buyer,

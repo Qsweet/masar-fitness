@@ -160,7 +160,8 @@ export function copiedPromotionValues(
   return {
     ...promotionFormValues(row, timeZone),
     code: "",
-    audience: "anyone",
+    // سعر الأعضاء يبقى للأعضاء: نسخته «للجميع» تعلنه لغيرهم (القرار 181)
+    audience: row.rule.audience === "active_member" ? row.rule.audience : "anyone",
     startsAt: formatZonedDateTime(now, timeZone),
     endsAt: "",
   };

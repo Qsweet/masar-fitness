@@ -27,6 +27,7 @@ function reasonOf(
     productIds?: readonly string[];
     kind?: string;
     usage?: readonly [number, number];
+    activeMember?: boolean;
   } = {},
 ): string | null {
   const [total, byCustomer] = options.usage ?? [0, 0];
@@ -36,7 +37,11 @@ function reasonOf(
       productId,
       kind: options.kind ?? "membership",
     })),
-    { now: options.now ?? INSIDE, standing: options.standing ?? "new" },
+    {
+      now: options.now ?? INSIDE,
+      standing: options.standing ?? "new",
+      activeMember: options.activeMember ?? false,
+    },
   );
   if (result.ok) {
     return null;
@@ -149,5 +154,20 @@ describe("checkPromotion — الحدود", () => {
   it("العرض الثابت يمر بالفحوص نفسها", () => {
     const fixed = rule({ discount: { kind: "fixed_amount", amount: money(5000) } });
     expect(reasonOf(fixed)).toBeNull();
+  });
+});
+
+describe("checkPromotion — سعر الأعضاء (القرار 181)", () => {
+  const members = rule({
+    audience: "active_member",
+    scope: { kind: "listed_products", productIds: ["swim"] },
+  });
+  const swim = { productIds: ["swim"], kind: "service" };
+
+  it("لا يُمنح إلا لعضو مثبت، والمكانة المجهولة أو «قائم» لا تكفي", () => {
+    expect(reasonOf(members, { ...swim, activeMember: true, standing: "unknown" })).toBeNull();
+    for (const standing of ["unknown", "existing", "new"] as const) {
+      expect(reasonOf(members, { ...swim, standing })).toBe("promotion.members_only");
+    }
   });
 });

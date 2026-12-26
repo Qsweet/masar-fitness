@@ -44,6 +44,7 @@ export function promotionEffect(input: PromotionEffectInput): PromotionEffect {
     vatRate: policy.vatRate,
     now: effectiveAt(candidate, input.now),
     standing: standingFor(candidate),
+    activeMember: candidate.rule.audience === "active_member",
   });
   if (!priced.ok) {
     return { charged: null, applied: false, reason: priced.error.reason };

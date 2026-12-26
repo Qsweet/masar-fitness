@@ -22,6 +22,7 @@ export type { MarkOrderPaidInput, PaidOrder, SettledOrderStatus } from "./mark-o
 export {
   MEMBERSHIP_RECORD_SELECT,
   countExpiringMemberships,
+  hasActiveMembership,
   loadMembershipStandings,
   toMembershipRecord,
   toMembershipRecords,

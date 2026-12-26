@@ -8,7 +8,8 @@ import type { BasisPoints } from "./vat";
 /** `paused`: أوقفه الموظف مؤقتًا (يُفعَّل من جديد)، غير المسودة التي لم تُفعَّل قط. */
 export const PROMOTION_STATUSES = ["draft", "active", "paused", "archived"] as const;
 export type PromotionStatus = (typeof PROMOTION_STATUSES)[number];
-export type PromotionAudience = "anyone" | "new_customer" | "existing_customer";
+/** `active_member`: من ثبت جواله بجلسة حسابه وله اشتراك ساري في الموقع (القرار 181). */
+export type PromotionAudience = "anyone" | "new_customer" | "existing_customer" | "active_member";
 
 export type PromotionDiscount =
   | { readonly kind: "percentage"; readonly rate: BasisPoints }
@@ -58,6 +59,8 @@ export type CustomerStanding = "new" | "existing" | "unknown";
 export interface PromotionContext {
   readonly now: Date;
   readonly standing: CustomerStanding;
+  /** أثبت جواله بجلسة وله اشتراك ساري. غيابه لا: عرض الأعضاء لا يُمنح بالشك (القرار 181). */
+  readonly activeMember?: boolean;
 }
 
 type Check = Result<true, DomainError>;
@@ -99,12 +102,21 @@ function checkTiming(rule: PromotionRule, now: Date): Check {
   return PASS;
 }
 
-const AUDIENCE_STANDING: Record<Exclude<PromotionAudience, "anyone">, CustomerStanding> = {
+const AUDIENCE_STANDING: Record<
+  Exclude<PromotionAudience, "anyone" | "active_member">,
+  CustomerStanding
+> = {
   new_customer: "new",
   existing_customer: "existing",
 };
 
-function checkAudience(rule: PromotionRule, standing: CustomerStanding): Check {
+export const MEMBERS_ONLY_REASON = "promotion.members_only";
+
+function checkAudience(rule: PromotionRule, ctx: PromotionContext): Check {
+  const { standing } = ctx;
+  if (rule.audience === "active_member") {
+    return ctx.activeMember === true ? PASS : reject(MEMBERS_ONLY_REASON);
+  }
   const restricted = rule.audience !== "anyone" || rule.maxRedemptionsPerCustomer !== null;
   if (standing === "unknown" && restricted) {
     return reject("promotion.audience_unverified");
@@ -147,6 +159,6 @@ export function checkPromotion(
   if (!lines.some((line) => coversLine(rule.scope, line))) {
     return reject("promotion.not_applicable");
   }
-  const audience = checkAudience(rule, ctx.standing);
+  const audience = checkAudience(rule, ctx);
   return audience.ok ? checkUsage(candidate) : audience;
 }

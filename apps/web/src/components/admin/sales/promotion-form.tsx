@@ -31,6 +31,8 @@ export interface PromotionFormProps {
   readonly timezone: string;
   readonly labels: PromotionFormLabels;
   readonly types: Readonly<Record<string, string>>;
+  /** بيع الخدمات مفتوح (القرار 181). */
+  readonly memberAudience: boolean;
   readonly submit: string;
   readonly cancel?: { readonly href: string; readonly label: string };
   readonly errors: Readonly<Record<string, string>>;
@@ -43,7 +45,8 @@ export interface PromotionFormProps {
 export function PromotionForm(props: PromotionFormProps) {
   const { creating, termsEditable, labels, products, timezone, types } = props;
   const form = useFieldForm(props.action, props.values, props.errors);
-  const section = { form, labels, products, timezone, types };
+  const { memberAudience } = props;
+  const section = { form, labels, products, timezone, types, memberAudience };
   return (
     <form
       action={form.formAction}
@@ -52,7 +55,6 @@ export function PromotionForm(props: PromotionFormProps) {
     >
       <FormTop form={form} />
       <input type="hidden" name="promotionId" value={props.promotionId} />
-      <input type="hidden" name="audience" value="anyone" />
       {props.lockToken === undefined ? null : (
         <input type="hidden" name="lockToken" value={props.lockToken} />
       )}

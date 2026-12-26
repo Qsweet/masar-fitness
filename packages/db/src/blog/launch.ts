@@ -30,6 +30,10 @@ export const LAUNCH_SLUGS = [
   "hyrox-beginner-guide-saudi",
   "weight-loss-plateau-reasons",
   "return-to-gym-after-injury",
+  // دفعة بريدة (2026-12-26): النوادي والمسابح والإصابات
+  "walking-track-or-gym-buraidah",
+  "buraidah-pools-hourly-rental-or-club",
+  "physiotherapy-or-sports-rehab-buraidah",
 ] as const;
 
 export function launchArticles(): readonly ImportArticle[] {

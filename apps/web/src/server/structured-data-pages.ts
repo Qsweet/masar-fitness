@@ -178,7 +178,7 @@ export function blogIndexGraph(
  * والبائع النادي. الباقة هنا معروضة للبيع الآن (الصفحة 404 لغيرها)، فالتوفر InStock.
  */
 function offerNode(identity: SiteIdentity, plan: MembershipPlan, url: string): JsonObject {
-  // السعر المحصَّل الآن (القرار 166)، و`priceValidUntil` آخر يوم يسري فيه حين لعرضه التلقائي نهاية
+  // السعر المحصَّل الآن (القرار 167)، و`priceValidUntil` آخر يوم يسري فيه حين لعرضه التلقائي نهاية
   const until = validUntil(plan.discount?.endsAt ?? null, CLUB_TIME_ZONE);
   return {
     "@type": "Offer",

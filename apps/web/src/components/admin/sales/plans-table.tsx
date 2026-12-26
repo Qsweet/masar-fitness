@@ -16,7 +16,7 @@ interface PlansTableProps {
   /** معرّف الباقة التي تحمل شارة «الأكثر قيمة» في الموقع الآن (محسوبة). */
   readonly bestSlug: string | undefined;
   readonly caption: string;
-  /** السعر بعد العرض التلقائي الساري لكل منتج يُباع الآن وله عرض (القرار 166)، بمعرّف المنتج. */
+  /** السعر بعد العرض التلقائي الساري لكل منتج يُباع الآن وله عرض (القرار 167)، بمعرّف المنتج. */
   readonly offers: ReadonlyMap<string, AdminOfferView>;
 }
 

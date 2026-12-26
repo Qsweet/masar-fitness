@@ -14,7 +14,7 @@ interface PreviewProps {
   /** الباقات المعروضة في الموقع الآن: عليها تُحسب شارة «الأكثر قيمة». */
   readonly published: readonly MembershipPlan[];
   readonly text: AdminDictionary["sales"]["plans"];
-  /** السعر المعروض الآن بعرض السعر نفسه (القرار 166): المعاينة تشطب كما يشطب الموقع. */
+  /** السعر المعروض الآن بعرض السعر نفسه (القرار 167): المعاينة تشطب كما يشطب الموقع. */
   readonly listing: ListingPrice | undefined;
 }
 

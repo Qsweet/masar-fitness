@@ -1,0 +1,43 @@
+/*
+ * جدول طلبات صفحة العميل على الشاشة الواسعة: داخل عمود بجانبه عمود ثابت، فعرضه المتاح أضيق من
+ * الصفحة. أعراض أعمدته ثابتة لا تتبع النص، فلا يتجاوز بطاقته ولا ينسحق عمود الباقة مهما كان المحتوى:
+ * ما زاد عن عرض عموده ينكسر داخله (التاريخ المطلق سطران: اليوم ثم الساعة).
+ *
+ * الحساب (rem): المرجع 9.5 + الحالة 8 + طريقة الدفع 8 + الإجمالي 7 + أُنشئ 9 = 41.5، والباقة تأخذ
+ * الباقي ولا تقل عن 10 ⇒ أدنى عرض للجدول 51.5 (عمود الصفحة يبلغه عند شاشة نحو 1526، وأقصاه
+ * 54.4). دون ذلك يصير بطاقة بتسميات تُبقي كل الأعمدة. شرط الحاوية في عدّة الجدول 44em من خط
+ * الحاوية، فخطها هنا 51.5/44 ليصير الشرط 51.5rem.
+ */
+@media (width >= 80rem) {
+  .layout {
+    container: admin-table / inline-size;
+    font-size: calc(1rem * 51.5 / 44);
+  }
+
+  .layout > table {
+    table-layout: fixed;
+  }
+
+  .layout > table :is(th, td) {
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .layout th:nth-child(1) {
+    width: 9.5rem;
+  }
+
+  .layout th:nth-child(3),
+  .layout th:nth-child(4) {
+    width: 8rem;
+  }
+
+  .layout th:nth-child(5) {
+    width: 7rem;
+  }
+
+  .layout th:nth-child(6) {
+    width: 9rem;
+  }
+}

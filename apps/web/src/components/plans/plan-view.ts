@@ -47,7 +47,7 @@ export interface PlanView {
   /** «14 شهرًا، منها شهران مجانًا» أو «3 أشهر» */
   readonly durationText: string;
   readonly price: MoneyParts;
-  /** السعر المشطوب وعدّاد نهايته حين يسري عرض تلقائي (القرار 166)؛ `price` عندها هو المحصَّل. */
+  /** السعر المشطوب وعدّاد نهايته حين يسري عرض تلقائي (القرار 167)؛ `price` عندها هو المحصَّل. */
   readonly offer: PlanOfferView | undefined;
   /** «نحو 200 ر.س شهريًا» في مربع المدة وفي الملخص؛ غائب لاشتراك الشهر الواحد (تكرار للسعر نفسه) */
   readonly monthlyText: string | undefined;

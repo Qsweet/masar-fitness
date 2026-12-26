@@ -4,7 +4,7 @@ import { testPlan } from "@/test/plan-fixtures";
 import type { JsonObject } from "./json-ld";
 import { planGraph, type PageInput } from "./structured-data-pages";
 
-/** القرار 166: `Offer.price` هو السعر المحصَّل، و`priceValidUntil` آخر يوم يسري فيه العرض التلقائي. */
+/** القرار 167: `Offer.price` هو السعر المحصَّل، و`priceValidUntil` آخر يوم يسري فيه العرض التلقائي. */
 const IDENTITY = {
   origin: "https://example.com",
   locale: "ar" as const,

@@ -67,7 +67,7 @@ function toPlan(row: ProductRow, context: ListingContext | null): MembershipPlan
 }
 
 /**
- * الباقات بسعرها المحصَّل الآن (القرار 166): سياق العروض التلقائية يُحمَّل مرة واحدة لكل نادٍ في القائمة
+ * الباقات بسعرها المحصَّل الآن (القرار 167): سياق العروض التلقائية يُحمَّل مرة واحدة لكل نادٍ في القائمة
  * (الموقع العام نادٍ واحد)، ثم يُسعَّر كل صف بدالة المجال بلا استعلام آخر.
  */
 async function toPlans(db: Db, rows: readonly ProductRow[], now: Date): Promise<MembershipPlan[]> {

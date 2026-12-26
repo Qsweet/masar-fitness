@@ -22,7 +22,7 @@ import { orderInput, testDatabaseUrl, unwrap } from "./test-support/commerce-ord
 import { resetCommerceTables } from "./test-support/reset-database";
 
 /**
- * القرار 166: السعر المعروض في القوائم («بعد الخصم») يساوي إجمالي عرض السعر الحقيقي `quoteCart` للباقة
+ * القرار 167: السعر المعروض في القوائم («بعد الخصم») يساوي إجمالي عرض السعر الحقيقي `quoteCart` للباقة
  * نفسها بلا إضافات ولا كوبون، في كل حالة. أسعار اختبار لا أسعار النادي.
  */
 const PRICE = 90_000;

@@ -1,0 +1,380 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "physiotherapy-or-sports-rehab-buraidah",
+    "topic": "recovery",
+    "updatedOn": "2026-12-26",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "علاج طبيعي أم تأهيل رياضي في بريدة؟ إلى أين تذهب بعد الإصابة",
+          "metaTitle": "علاج طبيعي أم تأهيل رياضي في بريدة؟ بأيهما تبدأ",
+          "description": "الفرق بين العلاج الطبيعي والتأهيل الرياضي، ومن أين تبدأ في بريدة بعد التواء الكاحل أو الرباط الصليبي أو الشد العضلي، وكيف تتحقق من تسجيل المختص.",
+          "summary": "ابدأ بالطبيب أو أخصائي العلاج الطبيعي ما دام هناك ألم أو تورم أو تشخيص غير معروف. وانتقل إلى التأهيل الرياضي في النادي بعد موافقته. العلاج الطبيعي يعالج الإصابة نفسها، والتأهيل يعيد لك القوة بعدها.",
+          "keyTakeaways": [
+            "لا يبدأ التأهيل الرياضي قبل تشخيص وموافقة طبية.",
+            "تستطيع التحقق من تسجيل أي ممارس صحي عبر خدمة هيئة التخصصات الصحية.",
+            "بعد عملية الرباط الصليبي انخفض معدل إصابة الركبة من جديد 51% مع كل شهر تأخرت فيه العودة، حتى الشهر التاسع.",
+            "اختفاء الألم لا يعني أن العضلة استعادت قوتها."
+          ],
+          "sections": [
+            {
+              "id": "difference",
+              "heading": "ما الفرق بين العلاج الطبيعي والتأهيل الرياضي؟",
+              "blocks": [
+                {
+                  "type": "note",
+                  "title": "معلومات عامة",
+                  "text": "هذا المقال للتثقيف. لا يشخّص إصابتك، ولا يغني عن طبيب أو أخصائي علاج طبيعي مرخّص يفحصك."
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "العلاج الطبيعي خدمة صحية يقدمها ممارس مرخص: يفحص، ويخفف الألم، ويعيد حركة المفصل ووظيفته. والتأهيل الرياضي في النادي تمرين متدرج يأتي بعده، ويأخذك من «أمشي بلا ألم» إلى «أرفع وأركض مثل قبل»."
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["المقارنة", "العلاج الطبيعي", "التأهيل الرياضي في النادي"],
+                  "rows": [
+                    ["من يقدمه", "أخصائي علاج طبيعي مرخص", "مدرب ضمن برنامج رياضي"],
+                    ["متى", "من الأيام الأولى بعد التشخيص", "بعد موافقة الطبيب أو الأخصائي"],
+                    [
+                      "الهدف",
+                      "تخفيف الألم والتورم واستعادة الحركة والوظيفة",
+                      "زيادة القوة والتحمل والعودة إلى التمرين"
+                    ],
+                    ["هل يشخّص؟", "يقيّم حالتك ضمن اختصاصه", "لا"],
+                    ["المكان", "مستشفى أو مركز أو عيادة", "النادي"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "من يقفز إلى الحديد والكاحل ما زال متورمًا قد يطيل إصابته. اسأل أخصائيك قبل آخر جلسة: ماذا بقي عليّ قبل أن أعود إلى التمرين؟"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "where-to-start",
+              "heading": "من أين أبدأ بعد الإصابة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ابحث عن حالتك في الجدول، وأمامها أول باب تطرقه:"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["حالتك", "وجهتك الأولى"],
+                  "rows": [
+                    [
+                      "تشوه ظاهر، أو خدر، أو جلد مزرق أو بارد، أو سمعت صوت كسر لحظة الإصابة",
+                      "الطوارئ"
+                    ],
+                    [
+                      "لا تستطيع الوقوف عليها أو تمشي خطوات قليلة فقط، أو ألم شديد",
+                      "طبيب في اليوم نفسه"
+                    ],
+                    ["تورم واضح، أو ركبة تخونك وأنت تمشي", "طبيب عظام أو طب رياضي"],
+                    [
+                      "التواء أو شد خفيف وتمشي عليه",
+                      "عناية منزلية يومين أو ثلاثة، ثم أخصائي إن لم يتحسن"
+                    ],
+                    ["أنهيت العلاج وتمشي بلا ألم، وتخاف من الحديد", "تأهيل رياضي بموافقة طبية"],
+                    ["ألم يعود كلما زدت الوزن", "أخصائي علاج طبيعي، ثم مراجعة أدائك مع مدرب"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "علامات الخطر والعناية المنزلية في الجدول من إرشادات هيئة الخدمات الصحية البريطانية (NHS) للالتواء والشد. [1] وإن ترددت بين صفين فخذ بالأشد."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "في الأيام الأولى تنصح الهيئة نفسها بالحماية والراحة والثلج والضغط والرفع، وبتجنب الحرارة والتدليك في اليومين الأولين. [1] يعني لا ساونا ولا جاكوزي حار على كاحل التوى البارحة."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "check-license",
+              "heading": "كيف أتأكد من تسجيل المختص؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "قبل أن تحجز في أي مركز علاج طبيعي في بريدة، تحقق من تسجيل الشخص الذي سيعالجك بالاسم. لدى الهيئة السعودية للتخصصات الصحية خدمة إلكترونية تتيح التحقق من صلاحية التسجيل المهني للممارس الصحي. [2] ثم اسأل المركز هذه الأسئلة:"
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "من سيتابع حالتي، وهل هو الشخص نفسه في كل جلسة؟",
+                    "كم من وقت الجلسة تمرين، وكم منه أجهزة؟",
+                    "كيف سنعرف أنني تحسنت: زاوية حركة، قوة، اختبار؟",
+                    "متى أنتقل إلى التمرين في النادي، ومن يكتب لي ما هو مسموح؟"
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "السؤال الثاني أهم مما يبدو. في دليل إكلينيكي محدث لالتواء الكاحل، فُضلت البرامج المبنية على تمارين بإشراف مختص على الوسائل التي تُطبق عليك وأنت مستلقٍ. [3]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ankle",
+              "heading": "مثال: التواء الكاحل في مباراة الاستراحة",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "تلتوي القدم في كرة مشتركة أو على أرض غير مستوية، ويكمل صاحبها المباراة. إن استطعت المشي ولم يكن هناك ألم حاد عند العظم فالمسار المعتاد قريب من هذا:"
+                    }
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "الأيام الأولى: حماية وثلج ورفع، وحركة لطيفة بقدر ما يسمح الألم.",
+                    "اليوم الرابع أو الخامس: أفضل وقت لفحص الأربطة، فالفحص حينها أدق من الفحص في أول ساعة. [3]",
+                    "الأسابيع التالية: توازن على ساق واحدة، ورفع سمانة، ومشي طبيعي بلا عرج، مع الأخصائي.",
+                    "بعد موافقته: قرفصاء وطعن وقفز خفيف، ثم جري في خط مستقيم.",
+                    "آخر شيء: تغيير الاتجاه والمباراة، ومعهما دعامة للكاحل في البداية."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "خطوة الدعامة ليست مبالغة في الحذر. وجدت مراجعة شاملة جمعت 46 ورقة علمية أن الأدلة قوية على أن دعامة الكاحل تقلل تكرار الالتواء، ومتوسطة لتمارين التوازن والتحكم. [4]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "acl",
+              "heading": "كم مدة تأهيل الرباط الصليبي قبل العودة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يحددها جراحك مع أخصائي العلاج الطبيعي بحسب عمليتك ونتائج اختباراتك، ولا يحددها النادي. وللفكرة العامة: في دراسة نرويجية أمريكية تابعت 106 مصابين سنتين بعد العملية، انخفض معدل الإصابة الجديدة في الركبة 51% مع كل شهر تأخرت فيه العودة حتى الشهر التاسع، ولم يظهر انخفاض إضافي بعده. [5]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وفي الدراسة نفسها أصيب من جديد 38% ممن لم يجتازوا معايير العودة (القوة والقفز واستبيانات الوظيفة)، مقابل 6% ممن اجتازوها. [5] العينة صغيرة ولم يصل هذا الفرق إلى الدلالة الإحصائية المعتادة، لكن من تقاربت قوة عضلة الفخذ الأمامية في ساقيه قبل العودة كانت إصاباته أقل بوضوح. [5] اسأل جراحك أو أخصائيك عن نتيجتك بالأرقام، ولا تكتفِ بعبارة «ركبتك ممتازة»."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "after-pain",
+              "heading": "اختفى الألم، فلماذا أكمل؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "خذ العضلة الخلفية مثالًا: من شدّها مرة أقرب من غيره إلى أن يشدّها ثانية. في مراجعة شملت أكثر من 71 ألف رياضي، بلغ خطر شد العضلة الخلفية 2.7 أضعاف عند من أصيب بها من قبل، و4.8 أضعاف عند من كانت إصابته حديثة. [6]"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "والذي بيدك هو تقوية العضلة. جمع تحليل 25 تجربة على برامج تمرين للوقاية من الإصابات، وفي التجارب التي اختبرت تمارين القوة انخفضت الإصابات إلى أقل من الثلث، ولم يظهر للإطالة أثر واقٍ. [7] هذه تجارب وقاية عامة، ولم تقتصر على العائدين من إصابة. المراحل العملية ومقياس الألم المسموح شرحناها في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "العودة إلى التمرين بعد الإصابة",
+                      "href": "/blog/return-to-gym-after-injury"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "our-program",
+              "heading": "أين يقع برنامج مسار الأبطال من هذا كله؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "بعد العلاج الطبيعي، ولا يغني عنه. "
+                    },
+                    {
+                      "type": "link",
+                      "text": "تأهيل الإصابات الرياضية",
+                      "href": "/programs/rehab"
+                    },
+                    {
+                      "type": "text",
+                      "text": " عندنا جلسات للعودة التدريجية إلى التمرين تبدأ بتقييم أولي للقدرة الحركية، وتتطلب موافقة طبية. لا نشخّص إصابة ولا نقدم علاجًا طبيعيًا، ولا نعدك بتاريخ شفاء. إن جئتنا وحالتك تحتاج طبيبًا فسنقول لك ذلك."
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "أحضر آخر تقرير طبي أو تعليمات أخصائيك.",
+                    "اكتب التمارين التي تؤلمك، ومتى يبدأ الألم.",
+                    "حدد ما تريد العودة إليه: الحديد، أم الكرة، أم حمل أغراض البيت بلا خوف."
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "rehab"
+                },
+                {
+                  "type": "faq",
+                  "question": "هل أتمرن وأنا في فترة العلاج الطبيعي؟",
+                  "answer": "غالبًا نعم للأجزاء السليمة، بعد أن تسأل أخصائيك وتأخذ منه الممنوع والمسموح."
+                },
+                {
+                  "type": "note",
+                  "title": "متى تتوقف وتراجع الطبيب؟",
+                  "text": "ألم ليلي يوقظك، أو تورم يعود بعد كل حصة، أو مفصل يعلق أو يخونك: توقف وراجع طبيبك. وراجعه في اليوم نفسه إن تورمت السمانة وآلمتك، أو صار المفصل ساخنًا متورمًا ومعه حرارة في الجسم. واتصل بالإسعاف 997 فورًا إن صاحب ألمَ السمانة ضيقُ نفس أو ألم في الصدر. وألم الظهر مع ضعف في الرجلين أو خدر بين الفخذين أو صعوبة في التحكم في البول أو البراز مكانه الطوارئ."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://www.nhs.uk/conditions/sprains-and-strains/",
+        "title": "Sprains and strains",
+        "publisher": {
+          "ar": "NHS (هيئة الخدمات الصحية البريطانية)",
+          "en": "NHS"
+        },
+        "year": 2024,
+        "lang": "en",
+        "accessedOn": "2026-12-26",
+        "excerpt": "try to avoid heat (such as hot baths and heat packs), alcohol and massages for the first couple of days"
+      },
+      {
+        "url": "https://scfhs.org.sa/ar/E-Services/regvaliddescription",
+        "title": "التحقق من صلاحية تسجيل الممارس الصحي",
+        "publisher": {
+          "ar": "الهيئة السعودية للتخصصات الصحية",
+          "en": "Saudi Commission for Health Specialties"
+        },
+        "year": 2026,
+        "lang": "ar",
+        "accessedOn": "2026-12-26",
+        "excerpt": "تتيح هذه الخدمة التحقق من صلاحية التسجيل المهني للممارس الصحي"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29514819/",
+        "title": "Diagnosis, treatment and prevention of ankle sprains: update of an evidence-based clinical guideline — Vuurberg G et al. Br J Sports Med 52:956, doi:10.1136/bjsports-2017-098106",
+        "publisher": {
+          "ar": "Br J Sports Med — PubMed",
+          "en": "Br J Sports Med — PubMed"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-26",
+        "excerpt": "supervised exercise-based programmes preferred over passive modalities as it stimulates the recovery of functional joint stability"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28053200/",
+        "title": "Treatment and prevention of acute and recurrent ankle sprain: an overview of systematic reviews with meta-analysis — Doherty C et al. Br J Sports Med 51:113-125, doi:10.1136/bjsports-2016-096178",
+        "publisher": {
+          "ar": "Br J Sports Med — PubMed",
+          "en": "Br J Sports Med — PubMed"
+        },
+        "year": 2017,
+        "lang": "en",
+        "accessedOn": "2026-12-26",
+        "excerpt": "There was strong evidence for bracing and moderate evidence for neuromuscular training in preventing recurrence of an ankle sprain."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/27162233/",
+        "title": "Simple decision rules can reduce reinjury risk by 84% after ACL reconstruction: the Delaware-Oslo ACL cohort study — Grindem H et al. Br J Sports Med 50:804-8, doi:10.1136/bjsports-2016-096031",
+        "publisher": {
+          "ar": "Br J Sports Med — PubMed",
+          "en": "Br J Sports Med — PubMed"
+        },
+        "year": 2016,
+        "lang": "en",
+        "accessedOn": "2026-12-26",
+        "excerpt": "The reinjury rate was significantly reduced by 51% for each month RTS was delayed until 9 months after surgery, after which no further risk reduction was observed."
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32299793/",
+        "title": "Recalibrating the risk of hamstring strain injury (HSI): A 2020 systematic review and meta-analysis of risk factors for index and recurrent hamstring strain injury in sport — Green B et al. Br J Sports Med 54:1081-1088, doi:10.1136/bjsports-2019-100983",
+        "publisher": {
+          "ar": "Br J Sports Med — PubMed",
+          "en": "Br J Sports Med — PubMed"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-26",
+        "excerpt": "any history of HSI (risk ratio (RR)=2.7, p<0.001), a recent HSI (RR=4.8, p<0.001)"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24100287/",
+        "title": "The effectiveness of exercise interventions to prevent sports injuries: a systematic review and meta-analysis of randomised controlled trials — Lauersen JB et al. Br J Sports Med 48:871-7, doi:10.1136/bjsports-2013-092538",
+        "publisher": {
+          "ar": "Br J Sports Med — PubMed",
+          "en": "Br J Sports Med — PubMed"
+        },
+        "year": 2014,
+        "lang": "en",
+        "accessedOn": "2026-12-26",
+        "excerpt": "Strength training reduced sports injuries to less than 1/3 and overuse injuries could be almost halved."
+      }
+    ]
+  }
+}

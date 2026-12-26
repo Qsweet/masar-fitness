@@ -47,7 +47,7 @@ export function planOf(
     name: product.name,
     tier: product.tier,
     summary: product.summary,
-    // السعر المحصَّل الآن وخصمه المعروض من عرض السعر نفسه (القرار 166)؛ بلا عرض: سعر النسخة
+    // السعر المحصَّل الآن وخصمه المعروض من عرض السعر نفسه (القرار 167)؛ بلا عرض: سعر النسخة
     price: listing?.price ?? version.price,
     ...(listing === undefined || listing.discount === null ? {} : { discount: listing.discount }),
     paidMonths,

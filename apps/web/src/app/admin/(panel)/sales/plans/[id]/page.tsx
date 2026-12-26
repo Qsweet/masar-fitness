@@ -103,7 +103,7 @@ interface PricingProps extends View {
   readonly timezone: string;
   readonly vatRateBps: number;
   readonly now: Date;
-  /** السعر المعروض الآن بعرض السعر نفسه (القرار 166)؛ غائب لما لا يُسعَّر وحده. */
+  /** السعر المعروض الآن بعرض السعر نفسه (القرار 167)؛ غائب لما لا يُسعَّر وحده. */
   readonly listing: ListingPrice | undefined;
 }
 

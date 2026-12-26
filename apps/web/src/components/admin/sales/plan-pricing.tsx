@@ -19,7 +19,7 @@ interface CurrentProps {
   readonly text: PlansText;
   /** نسبة ضريبة النادي بنقاط الأساس: السعر شامل لها، وما منه ضريبة يُحسب في المجال. */
   readonly vatRateBps: number;
-  /** السعر بعد العرض التلقائي الساري (القرار 166)، أو غائب بلا عرض. */
+  /** السعر بعد العرض التلقائي الساري (القرار 167)، أو غائب بلا عرض. */
   readonly offer: AdminOfferView | undefined;
 }
 

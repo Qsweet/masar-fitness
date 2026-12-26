@@ -155,8 +155,18 @@ async function openVersion(tx: Tx, locked: Locked, input: UpdateServicePackageIn
   });
 }
 
-function sameTerms(a: ServiceOfferTerms | null, b: ServiceOfferTerms): boolean {
-  return a !== null && JSON.stringify(termsAudit(0, a)) === JSON.stringify(termsAudit(0, b));
+/** هل السعر والشروط هي السارية نفسها؟ */
+function isUnchanged(
+  version: LockedVersion | undefined,
+  current: ServiceOfferTerms | null,
+  draft: ServicePackageDraft,
+): boolean {
+  return (
+    version !== undefined &&
+    current !== null &&
+    JSON.stringify(termsAudit(version.price_minor, current)) ===
+      JSON.stringify(termsAudit(draft.priceMinor, draft.terms))
+  );
 }
 
 async function updateInTransaction(
@@ -168,12 +178,11 @@ async function updateInTransaction(
     return locked;
   }
   const { product, version } = locked.value;
-  const { priceMinor, terms } = input.draft;
   const current = version === undefined ? null : await readOfferTerms(tx, version.id);
-  if (current !== null && current.category !== terms.category) {
+  if (current !== null && current.category !== input.draft.terms.category) {
     return err(new DomainError("conflict", "service_offer.category_fixed"));
   }
-  const changed = version?.price_minor !== priceMinor || !sameTerms(current, terms);
+  const changed = !isUnchanged(version, current, input.draft);
   if (product.status === "active" && !input.canChangePublished) {
     return err(new DomainError("forbidden", "catalog.publish_required"));
   }

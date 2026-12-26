@@ -176,13 +176,17 @@ describe("المدرب وساعاته ومواعيده", () => {
       SELECT column_name FROM information_schema.columns WHERE table_name = 'service_coaches'`;
     expect(columns.map((row) => row.column_name).sort()).toEqual([
       "active",
+      "bio_ar",
+      "bio_en",
       "category",
+      "certificates",
       "club_id",
       "created_at",
       "crm_user_id",
       "id",
       "name_ar",
       "name_en",
+      "photo_asset_id",
       "updated_at",
     ]);
   });

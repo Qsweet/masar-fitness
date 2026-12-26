@@ -8,11 +8,13 @@ import {
   createDb,
   createRepeatedSlots,
   createServicePackage,
+  getCatalogProduct,
   getServiceCoach,
   getServicePackage,
   getServiceSlot,
   isUnused,
   listBookableCustomers,
+  listCatalogProducts,
   listServicePackages,
   listServiceSlots,
   saveServiceCoach,
@@ -149,6 +151,11 @@ describe("الباقات", () => {
     const edit = { ...base, lockToken: published.lockToken, draft: { ...DRAFT, priceMinor: 1 } };
     expect(failure(await updateServicePackage(db, edit)).reason).toBe("catalog.publish_required");
     expect(await listServicePackages(db, otherClubId, LATER)).toEqual([]);
+    // الكتالوج العام يعدّها قابلة للبيع ببقائها على باقتها (`hasServiceOffer`)
+    expect(await listCatalogProducts(db, clubId, "service", LATER)).toContainEqual(
+      expect.objectContaining({ id: productId, sellable: true }),
+    );
+    expect((await getCatalogProduct(db, clubId, productId, LATER))?.sellable).toBe(true);
   });
 });
 
@@ -182,8 +189,7 @@ describe("ملف المدرب", () => {
     expect(saved.crmUserId).toBe(7);
     expect(isUnused(await assetUsage(db, asset.id))).toBe(false);
     expect(failure(await saveServiceCoach(db, input)).reason).toBe("coach.stale_edit");
-    const { coachId: _id, expectedUpdatedAt: _at, ...fresh } = input;
-    const foreign = await saveServiceCoach(db, { ...fresh, clubId: otherClubId });
+    const foreign = await saveServiceCoach(db, { ...input, clubId: otherClubId });
     expect(failure(foreign).reason).toBe("coach.photo_unknown");
     expect(await getServiceCoach(db, otherClubId, coachId)).toBeNull();
   });

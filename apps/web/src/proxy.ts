@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isSensitiveUserPath } from "@/config/sensitive-paths";
 import {
   ADMIN_OPEN_HEADER,
   ADMIN_OPEN_VALUE,
@@ -68,8 +69,6 @@ function isMalformedPath(pathname: string): boolean {
   }
 }
 
-const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
-
 /** المضيفان من البيئة مباشرة: الوسيط لا يحمّل إعداد الخادم، والإقلاع تحقق من القيمتين. */
 function hostDecision(request: NextRequest): HostDecision {
   const hosts = brandHosts(process.env.SITE_URL, process.env.YALLA_START_DOMAIN);
@@ -102,27 +101,6 @@ function crossBrandResponse(decision: HostDecision): NextResponse | null {
     response.headers.set(PREVIEW_NO_STORE_HEADER.name, PREVIEW_NO_STORE_HEADER.value);
   }
   return response;
-}
-
-/**
- * المسارات الحساسة للعميل (روابط الطلبات بالتوكن السري، صفحات الدفع والتفعيل، وحسابات الأعضاء/يلا ستارت):
- * يُحجب عنها تحميل سكربتات التتبع الخارجية وتُفرض عليها `Cache-Control: private, no-store` و `noindex`
- * لمنع تسرب التوكنات أو البيانات الصحية ولتعزيز امتثال PCI DSS v4.0.1 SAQ A.
- */
-function isSensitiveUserPath(pathname: string): boolean {
-  const path = pathname.replace(LOCALE_PREFIX, "") || "/";
-  if (
-    path === "/account" ||
-    path.startsWith("/account/") ||
-    path.startsWith("/checkout/orders/") ||
-    path.startsWith("/checkout/demo-pay/")
-  ) {
-    return true;
-  }
-  if (path.startsWith("/online/")) {
-    return !path.startsWith("/online/program/");
-  }
-  return false;
 }
 
 /**

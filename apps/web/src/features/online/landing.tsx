@@ -131,9 +131,9 @@ function HeroSection({
         </h1>
         <p className={styles.heroSub}>{hero.subtitle}</p>
         <div className={styles.heroActions}>
-          <Link href={offerHref} className={styles.limeBtn}>
+          <a href={offerHref} className={styles.limeBtn}>
             {isF ? hero.primaryCtaFemale : hero.primaryCtaMale}
-          </Link>
+          </a>
           <a href="#goals" className={styles.outlineBtn}>
             {hero.secondaryCta}
           </a>

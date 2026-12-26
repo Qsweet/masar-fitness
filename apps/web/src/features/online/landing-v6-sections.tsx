@@ -2,7 +2,6 @@
 
 import type { OnlineGoalId } from "@masar/domain";
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
@@ -238,9 +237,9 @@ export function SuggestedWorkoutsSection({
                 <span>{w.duration}</span>
                 <span>{w.level}</span>
               </div>
-              <Link href={offerHref} className={styles.softLimeBtn}>
+              <a href={offerHref} className={styles.softLimeBtn}>
                 اختر خطتك ←
-              </Link>
+              </a>
             </div>
           </article>
         ))}

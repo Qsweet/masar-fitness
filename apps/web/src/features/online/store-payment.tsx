@@ -7,7 +7,6 @@ import { online as t } from "@/i18n/dictionaries/online-ar";
 import { enterAfterPayment } from "@/server/online/auth-actions";
 import { enterPreview, settlePreview, startOnlinePayment } from "@/server/online/purchase-actions";
 import { readPurchaseView, type PurchaseView } from "@/server/online/purchase-view";
-import { OnlinePurchaseEvent } from "./tracking-events";
 import { Card, moneyLabel, Notice } from "./frame";
 import { sanitizeProgramName } from "./online-display";
 import type { InactivePurchaseState, PurchaseState } from "./purchase-state";
@@ -127,15 +126,12 @@ export async function Payment({
       <Notice value={payNotice(state, notice)} />
       <OnlineCheckoutStepper activeStep={STEP_THREE} />
       {state === "ready" ? (
-        <>
-          <ThankYouLaunchpad
-            programName={programName}
-            reference={reference}
-            totalLabel={moneyLabel(purchase.order.totalMinor, purchase.order.currency)}
-            preview={preview}
-          />
-          {preview ? null : <OnlinePurchaseEvent token={purchase.order.publicToken} />}
-        </>
+        <ThankYouLaunchpad
+          programName={programName}
+          reference={reference}
+          totalLabel={moneyLabel(purchase.order.totalMinor, purchase.order.currency)}
+          preview={preview}
+        />
       ) : (
         <PayableOrder view={view} preview={preview} status={status} />
       )}

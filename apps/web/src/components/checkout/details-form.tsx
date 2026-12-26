@@ -18,7 +18,7 @@ import { submitCheckout } from "@/server/checkout/actions";
 import type { CheckoutField } from "@/server/checkout/form-schema";
 import type { CheckoutFormState } from "@/server/checkout/form-state";
 import { Agreement } from "./agreement";
-import { rememberBuyerField, withBuyerDraft } from "./buyer-draft";
+import { useBuyerDraft, withBuyerDraft } from "./buyer-draft";
 import { errorText } from "./error-text";
 import { errorId, FIELD_IDS, FIELD_ORDER } from "./field-ids";
 import styles from "./fields.module.css";
@@ -260,19 +260,11 @@ export function DetailsForm(props: DetailsFormProps) {
     submitCheckout,
     withBuyerDraft(props.initialState),
   );
+  const draftProps = useBuyerDraft();
   const dictionary = { checkout: props.labels };
   const { form } = dictionary.checkout;
   return (
-    <form
-      action={formAction}
-      className={styles.panel}
-      noValidate
-      onInput={({ target }) => {
-        if (target instanceof HTMLInputElement) {
-          rememberBuyerField(target.name, target.value);
-        }
-      }}
-    >
+    <form {...draftProps} action={formAction} className={styles.panel} noValidate>
       <div className={styles.stepHead}>
         <span className={styles.stepNum} aria-hidden="true">
           2

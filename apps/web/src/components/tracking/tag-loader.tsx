@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { CONSENT_CHANGED, readConsent } from "./consent-cookie";
 import { loadSinks } from "./load-sinks";
-import { isPrivatePath, withoutPersonalParams } from "./private-pages";
+import { isPrivatePage, withoutPreferences } from "./private-pages";
 import { addSink, hasSinks, newEventId, track } from "./track";
 import type { ClientProvider } from "./types";
 import { expireVendorCookies } from "./vendor-cookies";
@@ -28,8 +28,8 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
   useEffect(() => {
     const load = () => {
       const consent = consentRef.current;
-      if (consent !== null && !hasSinks() && !isPrivatePath(window.location.pathname)) {
-        hidePersonalParams();
+      if (consent !== null && !hasSinks() && !isPrivatePage(window.location.href)) {
+        hidePreferences();
         loadSinks(providers, consent, nonce).forEach(addSink);
       }
     };
@@ -59,10 +59,14 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
   }, [providers, nonce]);
 
   useEffect(() => {
-    if (isPrivatePath(pathname)) {
+    if (isPrivatePage(window.location.href)) {
+      // وسم محمَّل من صفحة سابقة لا يبقى في صفحة خاصة: تُحمَّل من جديد بلا وسوم
+      if (hasSinks()) {
+        window.location.reload();
+      }
       return;
     }
-    hidePersonalParams();
+    hidePreferences();
     track("page_view", { eventId: newEventId() });
   }, [pathname]);
 
@@ -70,8 +74,8 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
 }
 
 /** العنوان الظاهر هو ما تقرؤه الوسوم: الصفحة رُسمت بقيمه فلا تحتاجها بعد ذلك. */
-function hidePersonalParams(): void {
-  const clean = withoutPersonalParams(window.location.href);
+function hidePreferences(): void {
+  const clean = withoutPreferences(window.location.href);
   if (clean !== null) {
     window.history.replaceState(window.history.state, "", clean);
   }

@@ -1,7 +1,6 @@
 "use client";
 
 import type { OnlineGender } from "@masar/domain";
-import Link from "next/link";
 import styles from "./landing-proof.module.css";
 
 interface MemberStory {
@@ -141,9 +140,9 @@ function CompareCard({
         <span>
           ✓ دفعة واحدة بلا تجديد تلقائي · ✓ دخول فوري بضغطة · ✓ خصومات متجر الشركاء مفتوحة لك
         </span>
-        <Link href={offerHref} className={styles.cta}>
+        <a href={offerHref} className={styles.cta}>
           {isF ? "ابدئي خطتكِ الآن ←" : "ابدأ خطتك الآن ←"}
-        </Link>
+        </a>
       </div>
     </div>
   );

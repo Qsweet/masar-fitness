@@ -83,7 +83,7 @@ function DetailPanel({
       {tab === "bookings" ? (
         <>
           <OrdersList orders={member.orders} />
-          <PrintReceiptButton label="طباعة / حفظ الفاتورة PDF" />
+          <PrintReceiptButton label="طباعة / حفظ الفاتورة PDF" className={buttonClass("outline")} />
         </>
       ) : null}
       {tab === "settings" ? (

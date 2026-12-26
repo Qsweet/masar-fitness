@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MemberQrPass } from "@/components/account/member-qr-pass";
 import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
-import { ButtonLink } from "@/components/ui/button-link";
+import { buttonClass, ButtonLink } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
@@ -140,7 +140,8 @@ function PaidCelebrationBanner({
         </p>
         <div>
           <PrintReceiptButton
-            label={isArabic ? "طباعة / حفظ الفاتورة الضريبية PDF" : "Print / Save VAT Invoice PDF"}
+            label={isArabic ? "طباعة / حفظ الفاتورة PDF" : "Print / Save Receipt PDF"}
+            className={buttonClass("outline")}
           />
         </div>
       </div>

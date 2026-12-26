@@ -2,7 +2,6 @@ import type { OnlineGender } from "@masar/domain";
 import { buildOfferHref } from "./landing-options";
 import type { LandingGoalId } from "./landing-v6-sections";
 import Image from "next/image";
-import Link from "next/link";
 import { cx } from "@/lib/cx";
 import type { YallaCmsConfig } from "@/server/online/cms";
 import styles from "./landing-v6.module.css";
@@ -115,12 +114,12 @@ export function PricingTiersSection(props: PricingProps) {
                 ))}
               </ul>
             )}
-            <Link
+            <a
               href={tier.href}
               className={cx(styles.tierBtn, tier.featured && styles.tierBtnFeatured)}
             >
               {tier.cta}
-            </Link>
+            </a>
           </article>
         ))}
       </div>
@@ -157,9 +156,9 @@ export function BottomDarkCtaBanner({
       <div className={styles.bottomCopy}>
         <h2 id="bottom-cta-title">{isF ? bottomCta.titleFemale : bottomCta.titleMale}</h2>
         <p>{bottomCta.subtitle}</p>
-        <Link href={offerHref} className={styles.limeBtn}>
+        <a href={offerHref} className={styles.limeBtn}>
           {isF ? bottomCta.ctaFemale : bottomCta.ctaMale}
-        </Link>
+        </a>
       </div>
       <div className={styles.bottomVisual}>
         <Image

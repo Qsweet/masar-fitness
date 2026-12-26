@@ -1,7 +1,6 @@
 "use client";
 
 import type { OnlineGender } from "@masar/domain";
-import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import styles from "./landing-vision-showcase.module.css";
 
@@ -97,9 +96,9 @@ function VisionTrustStrip({
           <span>يعمل بكاميرا الجوال أو اللابتوب بدون ساعة ذكية</span>
         </span>
       </div>
-      <Link className="mo-primary" href={offerHref}>
+      <a className="mo-primary" href={offerHref}>
         {isF ? "ابدئي تقييم جسمكِ الأول الآن ←" : "ابدأ تقييم جسمك الأول الآن ←"}
-      </Link>
+      </a>
     </div>
   );
 }

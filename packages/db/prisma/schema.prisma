@@ -55,6 +55,7 @@ model Club {
   orderTracking        OrderTracking[]
   trackingOutbox       TrackingOutbox[]
   orderReceipts        OrderReceipt[]
+  crmOutbox            CrmOutbox[]
   showcaseOffers       ShowcaseOffer[]
   people               Person[]
   blogArticles         BlogArticle[]
@@ -1086,6 +1087,29 @@ model TrackingOutbox {
 
 /// إيصال الدفع (القرار 148): صف لكل طلب يصير مدفوعًا، يُدرج في معاملة التسوية نفسها أيًّا كان طريقها.
 /// `sending` ووقت المحاولة يُكتبان قبل الاتصال بالبوابة، و`review` ما لم يصل أو قد يكون وصل: يراه الموظف.
+/// طابور أحداث نظام علاقات العملاء (القرار 168): معرّف الكيان وحده، بلا بيانات شخصية
+model CrmOutbox {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clubId        String    @map("club_id") @db.Uuid
+  /// lead.created أو order.paid أو order.reversed (CHECK crm_outbox_event_known)
+  event         String
+  entityId      String    @map("entity_id") @db.Uuid
+  state         String    @default("pending")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @map("next_attempt_at") @db.Timestamptz(3)
+  sentAt        DateTime? @map("sent_at") @db.Timestamptz(3)
+  lastStatus    Int?      @map("last_status")
+  lastReason    String?   @map("last_reason")
+  createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([event, entityId])
+  @@index([state, nextAttemptAt])
+  @@map("crm_outbox")
+}
+
 model OrderReceipt {
   orderId       String    @id @map("order_id") @db.Uuid
   clubId        String    @map("club_id") @db.Uuid

@@ -58,6 +58,9 @@ services:
       # بوابة الرسائل: بدونها لا يصل رمز الدخول (OTP) ولا إيصال الطلب إلى العميل.
       MESSAGING_WEBHOOK_URL: ${MESSAGING_WEBHOOK_URL:-}
       MESSAGING_WEBHOOK_TOKEN: ${MESSAGING_WEBHOOK_TOKEN:-}
+      # الربط مع نظام علاقات العملاء (القرار 168): بلا القيمتين لا يُدرج حدث ولا يُرسل شيء
+      CRM_WEBHOOK_URL: ${CRM_WEBHOOK_URL:-}
+      CRM_WEBHOOK_SECRET: ${CRM_WEBHOOK_SECRET:-}
       # منظومة يلا ستارت الرقمية (/online): التفعيل والبيع والبريد ومفتاح التشفير (64 hex) ووضع المعاينة
       ONLINE_ENABLED: ${ONLINE_ENABLED:-}
       ONLINE_SALES_ENABLED: ${ONLINE_SALES_ENABLED:-}

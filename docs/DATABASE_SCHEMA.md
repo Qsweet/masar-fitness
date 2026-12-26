@@ -459,6 +459,7 @@ Refund:     requested → approved → processing → completed
 ## 23. طابور رسائل العميل (القرار 148، ترحيل `20261226110000_customer_message_queue`)
 
 - `order_receipts`: `order_id` (PK، FK)، `club_id`، `state` (`pending`/`sending`/`sent`/`review`/`skipped`)، `attempts`، `next_attempt_at`، `claim_token`، `attempted_at` (يُكتب قبل الإرسال)، `sent_at`، `last_status`، `last_reason`، `created_at`، `updated_at`. يُدرج في معاملة التسوية. لا نص رسالة ولا جوال.
+- `crm_outbox` (القرار 168): `id` (PK، معرّف الحدث)، `club_id`، `event` (`lead.created`/`order.paid`/`order.reversed`)، `entity_id` (بلا مفتاح أجنبي عمدًا)، `state` (`pending`/`sent`/`review`/`skipped`)، `attempts`، `next_attempt_at`، `sent_at`، `last_status`، `last_reason`، والطابعان. فريد (`event`, `entity_id`). لا بيانات شخصية فيه.
 - `digital_delivery`: أعمدة `attempts` و`next_attempt_at` و`claim_token` و`attempted_at` و`last_status` و`last_reason`، وحالة `skipped`.
 - الترحيل يغيّر صفوفًا قائمة في `digital_delivery`: `activation` المعلّقة لاشتراك أقدم من 24 ساعة تصير `skipped` بسبب `predates_queue`.
 

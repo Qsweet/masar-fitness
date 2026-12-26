@@ -1,0 +1,99 @@
+/**
+ * طابور أحداث نظام علاقات العملاء (القرار 168). الأحداث تُشتق من الجداول نفسها في كل دورة، فلا يُضاف شيء
+ * إلى معاملة الدفع ولا إلى حفظ طلب الزائر: تعطل الربط لا يعطل بيعًا. المستقبِل يميّز المكرر بمعرّف الحدث، لذلك
+ * الإعادة بعد نتيجة غامضة آمنة ولا يلزم حجز.
+ */
+import type { Db } from "../client";
+
+export type CrmEvent = "lead.created" | "order.paid" | "order.reversed";
+
+export interface CrmQueueRow {
+  readonly id: string;
+  readonly event: CrmEvent;
+  readonly entityId: string;
+  /** المحاولات السابقة. */
+  readonly attempts: number;
+  readonly createdAt: Date;
+}
+
+export type CrmDelivery =
+  | { readonly kind: "sent"; readonly status: number }
+  | {
+      readonly kind: "retry";
+      readonly status: number | null;
+      readonly reason: string;
+      readonly at: Date;
+    }
+  | {
+      readonly kind: "review" | "skipped";
+      readonly status: number | null;
+      readonly reason: string;
+    };
+
+const MS_PER_DAY = 86_400_000;
+/** ما سبق تشغيل الربط بأكثر من هذا لا يُرسل: سجل قديم لا عميل ينتظر اتصالًا. */
+export const CRM_LOOKBACK_DAYS = 30;
+
+/**
+ * يُدرج ما لم يُدرج: طلبات الزوار، والطلبات المدفوعة التي فيها غير البرنامج الرقمي (يلا ستارت ليس عضوية نادٍ)،
+ * والطلبات التي عكس المزوّد دفعتها. يرجع عدد الجديد.
+ */
+export async function enqueueCrmEvents(db: Db, now: Date): Promise<number> {
+  const since = new Date(now.getTime() - CRM_LOOKBACK_DAYS * MS_PER_DAY);
+  return db.$executeRaw`
+    INSERT INTO crm_outbox (club_id, event, entity_id, next_attempt_at, created_at, updated_at)
+    SELECT e.club_id, e.event, e.entity_id, ${now}, ${now}, ${now} FROM (
+      SELECT l.club_id, 'lead.created' AS event, l.id AS entity_id FROM lead_requests l
+      WHERE l.created_at >= ${since}
+      UNION ALL
+      SELECT o.club_id, 'order.paid', o.id FROM orders o
+      WHERE o.paid_at >= ${since} AND EXISTS (
+        SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind <> 'digital_program')
+      UNION ALL
+      SELECT DISTINCT o.club_id, 'order.reversed', o.id FROM payment_incidents p
+      JOIN orders o ON o.id = p.order_id
+      WHERE p.kind = 'provider_reversed' AND p.opened_at >= ${since} AND o.paid_at IS NOT NULL
+        AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind <> 'digital_program')
+    ) e
+    ON CONFLICT (event, entity_id) DO NOTHING`;
+}
+
+/** الأقدم أولًا، فيصل الدفع قبل عكسه. */
+export async function dueCrmEvents(db: Db, now: Date, limit: number): Promise<CrmQueueRow[]> {
+  const rows = await db.crmOutbox.findMany({
+    where: { state: "pending", nextAttemptAt: { lte: now } },
+    orderBy: [{ createdAt: "asc" }, { event: "asc" }, { id: "asc" }],
+    take: limit,
+    select: { id: true, event: true, entityId: true, attempts: true, createdAt: true },
+  });
+  return rows.map((row) => ({ ...row, event: row.event as CrmEvent }));
+}
+
+export async function recordCrmDelivery(
+  db: Db,
+  row: CrmQueueRow,
+  result: CrmDelivery,
+  now: Date,
+): Promise<void> {
+  await db.crmOutbox.updateMany({
+    where: { id: row.id, state: "pending" },
+    data: {
+      state: result.kind === "retry" ? "pending" : result.kind,
+      attempts: { increment: 1 },
+      nextAttemptAt: result.kind === "retry" ? result.at : now,
+      sentAt: result.kind === "sent" ? now : null,
+      lastStatus: result.status,
+      lastReason: result.kind === "sent" ? null : result.reason,
+      updatedAt: now,
+    },
+  });
+}
+
+/** أمر يدوي بعد إصلاح السبب: ما ذهب إلى المراجعة يعود إلى الإرسال بعدد محاولات جديد. */
+export async function requeueCrmReview(db: Db, now: Date): Promise<number> {
+  const { count } = await db.crmOutbox.updateMany({
+    where: { state: "review" },
+    data: { state: "pending", attempts: 0, nextAttemptAt: now, createdAt: now, updatedAt: now },
+  });
+  return count;
+}

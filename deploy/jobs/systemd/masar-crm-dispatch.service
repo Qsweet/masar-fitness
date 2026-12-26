@@ -1,0 +1,11 @@
+[Unit]
+Description=Masar CRM event dispatch (crm_outbox)
+Documentation=file:///opt/masar/docs/OPERATIONS_JOBS.md
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app pnpm --filter @masar/web crm:dispatch
+# أسوأ دورة: 30 حدثًا × مهلة 15 ثانية، والباقي هامش لإقلاع العملية
+TimeoutStartSec=10min

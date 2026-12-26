@@ -11,6 +11,7 @@ export * from "./catalog-admin";
 export * from "./commerce";
 export * from "./content";
 export * from "./messaging";
+export * from "./crm";
 export * from "./orders-admin";
 export * from "./payments";
 export * from "./promotions-admin";

@@ -214,11 +214,13 @@ export function Card({
 
 const MINOR_UNITS_PER_RIYAL = 100;
 
+/** أرقام 0-9 كبقية الموقع، وبلا كسور للمبلغ الصحيح («499» لا «499.00»). */
 export function moneyLabel(minor: number, currency: string) {
-  return new Intl.NumberFormat("ar-SA", {
+  return new Intl.NumberFormat("ar-SA-u-nu-latn", {
     style: "currency",
     currency,
     maximumFractionDigits: 2,
+    trailingZeroDisplay: "stripIfInteger",
   })
     .formatToParts(minor / MINOR_UNITS_PER_RIYAL)
     .map((part) => (part.type === "currency" ? RIYAL_SIGN : part.value))

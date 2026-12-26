@@ -9,7 +9,6 @@ export const cartEn: Dictionary["cart"] = {
   },
   link: { empty: "Cart, empty", one: "Cart, 1 item" },
   notes: {
-    added: "The membership was added to your cart.",
     removed: "The membership was removed from your cart.",
     busy: "Too many attempts in a short time. Wait a moment and try again.",
     unavailable: "This membership is not available to buy right now.",

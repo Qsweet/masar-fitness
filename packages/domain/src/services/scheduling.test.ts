@@ -172,6 +172,7 @@ describe("decideBooking", () => {
       category: "swimming",
       package: { kind: "sessions", sessions: 6 },
       validUntil: serviceValidUntil(PAID_AT, 14),
+      paidUntil: serviceValidUntil(PAID_AT, 14),
       sessionsBooked: 0,
       paymentUnderReview: false,
     },

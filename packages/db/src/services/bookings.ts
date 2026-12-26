@@ -10,6 +10,7 @@ import {
   isEntitlementStatus,
   isWithinVenueHours,
   ok,
+  serviceValidUntil,
   type BookingFacts,
   type HoursSetting,
   type Result,
@@ -112,6 +113,10 @@ async function gatherFacts(
       category: categoryOf(entitlement.category),
       package: packageOf(entitlement),
       validUntil: entitlement.validUntil,
+      paidUntil:
+        entitlement.orderPaidAt === null
+          ? null
+          : serviceValidUntil(entitlement.orderPaidAt, entitlement.validityDays),
       sessionsBooked: entitlement.sessionsBooked,
       paymentUnderReview: await isPaymentUnderReview(tx, entitlement.orderId),
     },

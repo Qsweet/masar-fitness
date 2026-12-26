@@ -320,6 +320,8 @@ CREATE FUNCTION protect_service_booking() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   e service_entitlements%ROWTYPE;
   s service_slots%ROWTYPE;
+  -- نهاية المدة المشتراة قبل أي تمديد: ما بعدها أيام أضافها إلغاء النادي، للحجز التعويضي وحده
+  paid_until timestamptz;
 BEGIN
   IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'service_booking_history_immutable'; END IF;
   IF TG_OP = 'UPDATE' THEN
@@ -373,6 +375,14 @@ BEGIN
     WHERE b.customer_id = NEW.customer_id AND b.status <> 'cancelled'
       AND t.starts_at < s.ends_at AND t.ends_at > s.starts_at
   ) THEN RAISE EXCEPTION 'service_booking_customer_overlap'; END IF;
+  paid_until := e.order_paid_at + e.validity_days * interval '24 hours';
+  -- باقة الجلسات: الحجوزات في الأيام المضافة لا تتجاوز ما ألغاه النادي في المدة المشتراة
+  IF e.sessions_total IS NOT NULL AND s.starts_at >= paid_until AND (
+    SELECT count(*) FILTER (WHERE b.status <> 'cancelled' AND t.starts_at >= paid_until) + 1
+        > count(*) FILTER (WHERE b.cancel_reason IN ('club', 'slot_cancelled') AND t.starts_at < paid_until)
+    FROM service_bookings b JOIN service_slots t ON t.id = b.slot_id
+    WHERE b.entitlement_id = NEW.entitlement_id
+  ) THEN RAISE EXCEPTION 'service_booking_makeup_only'; END IF;
   IF e.days_per_week IS NOT NULL THEN
     -- باقة المدة: موعد واحد في اليوم، وأيام الأسبوع لا تتجاوز عدد الباقة (الأسبوع يبدأ الأحد بتوقيت الرياض)
     IF EXISTS (
@@ -381,24 +391,29 @@ BEGIN
         AND service_riyadh_day(t.starts_at) = service_riyadh_day(s.starts_at)
     ) THEN RAISE EXCEPTION 'service_booking_daily_limit'; END IF;
     -- ما ألغاه النادي ولم يُحجز بدله في أسبوعه رصيد لحجز واحد فوق حد أسبوع لاحق. الأسبوع الزائد يستهلك
-    -- الرصيد، والمجموع المتراكم لا ينزل تحت الصفر (الصيغة نفسها في isWithinWeeklyLimit).
+    -- الرصيد، وكل حجز بعد المدة المشتراة يستهلك رصيدًا (وإلغاؤه يعيده بخروجه، فلا يُعدّ رصيدًا ثانيًا).
+    -- المجموع المتراكم لا ينزل تحت الصفر (الصيغة نفسها في isWithinWeeklyLimit).
     IF EXISTS (
       SELECT 1 FROM (
         SELECT sum(CASE WHEN w.live > e.days_per_week THEN e.days_per_week - w.live
-            ELSE least(w.cancelled, e.days_per_week - w.live) END) OVER (ORDER BY w.week) AS balance
+            ELSE least(w.cancelled, e.days_per_week - w.live) END - w.makeups) OVER (ORDER BY w.week) AS balance
         FROM (
-          SELECT x.week, count(*) FILTER (WHERE x.live) AS live,
-            count(*) FILTER (WHERE NOT x.live) AS cancelled
+          SELECT x.week, count(*) FILTER (WHERE x.live AND x.starts_at < paid_until) AS live,
+            count(*) FILTER (WHERE x.live AND x.starts_at >= paid_until) AS makeups,
+            count(*) FILTER (WHERE NOT x.live AND x.starts_at < paid_until) AS cancelled
           FROM (
-            SELECT service_riyadh_week(t.starts_at) AS week, b.status <> 'cancelled' AS live
+            SELECT service_riyadh_week(t.starts_at) AS week, t.starts_at, b.status <> 'cancelled' AS live
             FROM service_bookings b JOIN service_slots t ON t.id = b.slot_id
             WHERE b.entitlement_id = NEW.entitlement_id
               AND (b.status <> 'cancelled' OR b.cancel_reason IN ('club', 'slot_cancelled'))
-            UNION ALL SELECT service_riyadh_week(s.starts_at), true
+            UNION ALL SELECT service_riyadh_week(s.starts_at), s.starts_at, true
           ) x GROUP BY x.week
         ) w
       ) totals WHERE totals.balance < 0
-    ) THEN RAISE EXCEPTION 'service_booking_weekly_limit'; END IF;
+    ) THEN
+      IF s.starts_at >= paid_until THEN RAISE EXCEPTION 'service_booking_makeup_only'; END IF;
+      RAISE EXCEPTION 'service_booking_weekly_limit';
+    END IF;
   END IF;
   RETURN NEW;
 END $$;

@@ -194,6 +194,50 @@ describe("الحجز التعويضي لباقة الأيام", () => {
   });
 });
 
+describe("الأيام المضافة بإلغاء النادي للتعويض وحده", () => {
+  /** المدة المشتراة 28 يومًا: تنتهي الأحد اليوم 28، 09:00. حصة اليوم 26 الملغاة تمدّها إلى اليوم 33. */
+  it("باقة الأيام: بديل واحد في الأسبوع المضاف، والمحفّز يرفض الثاني أيضًا", async () => {
+    await bookDays([22]);
+    const slotId = await slotOn(26);
+    unwrap(await book(slotId));
+    unwrap(await cancelServiceSlot(db, { clubId, slotId, ...staff }));
+    await bookDays([29]);
+    const second = await slotOn(30);
+    expect(failure(await book(second)).reason).toBe("booking.makeup_only");
+    await expect(rawBook(second)).rejects.toThrow(/service_booking_makeup_only/);
+    // البديل شغل مكان الملغاة: أسبوعها الأخير لا يُملأ فوقه
+    const lastWeek = await slotOn(27);
+    expect(failure(await book(lastWeek)).reason).toBe("booking.weekly_limit");
+    await expect(rawBook(lastWeek)).rejects.toThrow(/service_booking_weekly_limit/);
+  });
+
+  it("إلغاء النادي للبديل يعيده مرة واحدة", async () => {
+    const [last = ""] = await bookDays([26]);
+    unwrap(await cancel(last, "club"));
+    const [makeup = ""] = await bookDays([29]);
+    unwrap(await cancel(makeup, "club"));
+    await bookDays([31]);
+    const again = await slotOn(32);
+    expect(failure(await book(again)).reason).toBe("booking.makeup_only");
+    await expect(rawBook(again)).rejects.toThrow(/service_booking_makeup_only/);
+  });
+
+  it("باقة الجلسات: بعدد الملغى ولو بقيت جلسات", async () => {
+    const pack = await createServiceProduct(db, clubId, 65_000, {
+      ...TWO_DAYS,
+      package: { kind: "sessions", sessions: 10 },
+    });
+    owner = await buyService(db, pack, testPhone(3), NOW);
+    const [last = ""] = await bookDays([26]);
+    unwrap(await cancel(last, "club"));
+    await bookDays([29]);
+    const second = await slotOn(30);
+    expect(failure(await book(second)).reason).toBe("booking.makeup_only");
+    await expect(rawBook(second)).rejects.toThrow(/service_booking_makeup_only/);
+    await bookDays([27]);
+  });
+});
+
 describe("تبديل المدرب يسابق الإلغاء", () => {
   it("موعد أُلغي في اللحظة نفسها: `slot.not_open` لا عطل", async () => {
     for (let round = 0; round < ROUNDS; round += 1) {

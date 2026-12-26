@@ -31,6 +31,8 @@ export interface BookingFacts {
     readonly category: ServiceCategory;
     readonly package: ServicePackage;
     readonly validUntil: Date | null;
+    /** نهاية المدة المشتراة قبل أي تمديد؛ ما بعدها أيام أضافها إلغاء النادي، للتعويض وحده. */
+    readonly paidUntil: Date | null;
     readonly sessionsBooked: number;
     /** على طلبه حادثة دفع معكوسة لم تُغلق: لا حجز جديد حتى تُحسم. */
     readonly paymentUnderReview: boolean;
@@ -45,7 +47,7 @@ export interface BookingFacts {
     /** داخل نافذة حصص الفئة وساعات المرفق المنشورة اليوم (قد تتغير بعد إنشاء الموعد). */
     readonly withinVenueHours: boolean;
   };
-  /** أوقات بدء حجوزات الحق غير الملغاة (لباقة المدة: حدّ اليوم والأسبوع). */
+  /** أوقات بدء حجوزات الحق غير الملغاة. */
   readonly entitlementBookingStarts: readonly Date[];
   /** أوقات بدء حصص الحق التي ألغاها النادي (`club` و`slot_cancelled`): لكل منها حجز تعويضي واحد. */
   readonly clubCancelledStarts: readonly Date[];
@@ -100,21 +102,40 @@ function checkSlot(facts: BookingFacts, now: Date): Result<true, DomainError> {
   return clash ? refuse("booking.customer_overlap") : ok(true);
 }
 
+/** المواعيد على جانبي نهاية المدة المشتراة، ومنها الموعد المطلوب. */
+function splitByPaidEnd(facts: BookingFacts) {
+  const end = facts.entitlement.paidUntil?.getTime() ?? Number.POSITIVE_INFINITY;
+  const isPaid = (start: Date) => start.getTime() < end;
+  const live = [...facts.entitlementBookingStarts, facts.slot.startsAt];
+  return {
+    live: live.filter(isPaid),
+    /** في الأيام المضافة: كل حجز منها تعويض. */
+    makeups: live.filter((start) => !isPaid(start)),
+    /** إلغاء حجز تعويضي يعيد رصيده بخروجه من `makeups`، فلا يُعدّ رصيدًا ثانيًا. */
+    cancelled: facts.clubCancelledStarts.filter(isPaid),
+  };
+}
+
+type SplitStarts = ReturnType<typeof splitByPaidEnd>;
+
 /**
  * باقة الأيام مع التعويض (قاعدة المالك: ما تعذّر على النادي يُعوَّض بموعد آخر). لكل أسبوع: ما فوق حد الباقة
- * زيادة، وما ألغاه النادي ولم يُحجز بدله في أسبوعه رصيد. الحجز مسموح ما دامت الزيادات حتى كل أسبوع لا
- * تتجاوز الأرصدة حتى الأسبوع نفسه، فلا يُستعمل التعويض مرتين ولا قبل أسبوع الإلغاء. المحفّز بالصيغة نفسها.
+ * زيادة، وما ألغاه النادي ولم يُحجز بدله في أسبوعه رصيد، وكل حجز بعد المدة المشتراة يستهلك رصيدًا (لا حد
+ * أسبوعيًا جديدًا في الأيام المضافة). الحجز مسموح ما دام المستهلك حتى كل أسبوع لا يتجاوز الأرصدة حتى
+ * الأسبوع نفسه، فلا يُستعمل التعويض مرتين ولا قبل أسبوع الإلغاء. المحفّز بالصيغة نفسها.
  */
-function isWithinWeeklyLimit(facts: BookingFacts, daysPerWeek: number, timeZone: string): boolean {
+function isWithinWeeklyLimit(starts: SplitStarts, daysPerWeek: number, timeZone: string): boolean {
   const weekOf = (start: Date) => clubWeekStart(start, timeZone);
-  const live = [...facts.entitlementBookingStarts, facts.slot.startsAt].map(weekOf);
-  const cancelled = facts.clubCancelledStarts.map(weekOf);
+  const live = starts.live.map(weekOf);
+  const makeups = starts.makeups.map(weekOf);
+  const cancelled = starts.cancelled.map(weekOf);
   const count = (weeks: readonly string[], week: string) =>
     weeks.filter((other) => other === week).length;
   let balance = 0;
-  for (const week of [...new Set([...live, ...cancelled])].sort()) {
+  for (const week of [...new Set([...live, ...makeups, ...cancelled])].sort()) {
     const spare = daysPerWeek - count(live, week);
     balance += spare < 0 ? spare : Math.min(count(cancelled, week), spare);
+    balance -= count(makeups, week);
     if (balance < 0) {
       return false;
     }
@@ -124,18 +145,24 @@ function isWithinWeeklyLimit(facts: BookingFacts, daysPerWeek: number, timeZone:
 
 function checkAllowance(facts: BookingFacts, timeZone: string): Result<true, DomainError> {
   const { entitlement, slot, entitlementBookingStarts } = facts;
+  const starts = splitByPaidEnd(facts);
+  const isExtraDay = starts.makeups.includes(slot.startsAt);
   if (entitlement.package.kind === "sessions") {
-    return entitlement.sessionsBooked >= entitlement.package.sessions
-      ? refuse("booking.no_sessions_left")
+    if (entitlement.sessionsBooked >= entitlement.package.sessions) {
+      return refuse("booking.no_sessions_left");
+    }
+    return isExtraDay && starts.makeups.length > starts.cancelled.length
+      ? refuse("booking.makeup_only")
       : ok(true);
   }
   const day = clubMoment(slot.startsAt, timeZone).date;
   if (entitlementBookingStarts.some((start) => clubMoment(start, timeZone).date === day)) {
     return refuse("booking.daily_limit");
   }
-  return isWithinWeeklyLimit(facts, entitlement.package.daysPerWeek, timeZone)
-    ? ok(true)
-    : refuse("booking.weekly_limit");
+  if (isWithinWeeklyLimit(starts, entitlement.package.daysPerWeek, timeZone)) {
+    return ok(true);
+  }
+  return refuse(isExtraDay ? "booking.makeup_only" : "booking.weekly_limit");
 }
 
 /** هل يُحجز هذا الموعد على هذا الحق الآن؟ أول سبب رفض يُرجَع. */

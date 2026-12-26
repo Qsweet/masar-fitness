@@ -17,6 +17,7 @@ const SERVICE_GUARD_REASONS: ReadonlyMap<string, string> = new Map([
   ["service_booking_customer_overlap", "booking.customer_overlap"],
   ["service_booking_daily_limit", "booking.daily_limit"],
   ["service_booking_weekly_limit", "booking.weekly_limit"],
+  ["service_booking_makeup_only", "booking.makeup_only"],
   ["service_slot_coach_overlap", "slot.coach_overlap"],
   ["service_slot_coach_inactive", "slot.coach_inactive"],
   ["service_coaches_club_crm_user_key", "coach.crm_user_taken"],

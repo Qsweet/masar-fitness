@@ -59,6 +59,8 @@ export const servicesErrorsAr = {
   "booking.no_sessions_left": "لم تبق جلسات في باقة العميل.",
   "booking.daily_limit": "للعميل موعد آخر في اليوم نفسه من هذه الباقة.",
   "booking.weekly_limit": "بلغ العميل عدد أيام باقته في هذا الأسبوع.",
+  "booking.makeup_only":
+    "انتهت مدة الباقة الأصلية. الأيام المضافة لتعويض ما ألغاه النادي وحده، ولا تعويض باقيًا لهذا العميل.",
   "booking.not_cancellable": "سُجّل حضور هذا الحجز أو غيابه، فلا يُلغى.",
   "booking.cancelled": "الحجز ملغى.",
   "booking.not_started": "الموعد لم يبدأ. سجّل الحضور بعد بدايته.",

@@ -118,15 +118,12 @@ describe("رقم جلسة GA4 مع الطلب", () => {
     }
   });
 
-  it("التفريغ يصفّره، والـtrigger يرفض تفريغًا يبقيه أو تعديله وحده", async () => {
+  it("التفريغ يصفّره، والـtrigger يرفض تعديله وحده", async () => {
     const orderId = await trackedOrder(SESSION);
     await expect(db.$executeRaw`
       UPDATE order_tracking SET ga_session_id = NULL WHERE order_id = ${orderId}::uuid`).rejects.toThrow(
       "order_tracking_immutable",
     );
-    await expect(db.$executeRaw`
-      UPDATE order_tracking SET ga_client_id = NULL, purged_at = now()
-      WHERE order_id = ${orderId}::uuid`).rejects.toThrow("order_tracking_immutable");
     expect(
       await purgeExpiredTracking(db, { now: AFTER_RETENTION, batchSize: 5, maxBatches: 1 }),
     ).toMatchObject({ orders: 1 });
@@ -135,6 +132,21 @@ describe("رقم جلسة GA4 مع الطلب", () => {
       gaSessionId: null,
       consentAnalytics: true,
       purgedAt: AFTER_RETENTION,
+    });
+  });
+
+  it("تفريغ الصورة القديمة (بلا ذكر العمود) ينجح ويصفّره، ويبقى رفض ما يُبقي معرّفًا آخر", async () => {
+    const orderId = await trackedOrder(SESSION);
+    await expect(db.$executeRaw`
+      UPDATE order_tracking SET purged_at = now() WHERE order_id = ${orderId}::uuid`).rejects.toThrow(
+      "order_tracking_immutable",
+    );
+    await db.$executeRaw`
+      UPDATE order_tracking SET ga_client_id = NULL, purged_at = now()
+      WHERE order_id = ${orderId}::uuid`;
+    expect(await db.orderTracking.findUniqueOrThrow({ where: { orderId } })).toMatchObject({
+      gaClientId: null,
+      gaSessionId: null,
     });
   });
 });

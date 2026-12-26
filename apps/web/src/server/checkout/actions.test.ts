@@ -165,7 +165,7 @@ describe("submitCheckout", () => {
     expect(state).toMatchObject({
       errors: {},
       quotedTotalMinor: 252_000,
-      total: { amount: "2,520", unit: "SAR" },
+      total: { amount: "2,520", unit: "⃁", unitName: "Saudi riyals" },
       notice: "price_changed",
     });
     expect(state.idempotencyKey).not.toBe(KEY);

@@ -1,3 +1,4 @@
+import { joinMoney, RIYAL_SIGN } from "@/i18n/format";
 import "server-only";
 import {
   MEMBERSHIP_RECORD_SELECT,
@@ -108,7 +109,7 @@ function formatSarMinor(amountMinor: number, locale: Locale): string {
   const formatted = new Intl.NumberFormat(locale === "ar" ? "ar-SA" : "en-SA", {
     maximumFractionDigits: 2,
   }).format(major);
-  return `${formatted} ${locale === "ar" ? "ر.س" : "SAR"}`;
+  return joinMoney({ amount: formatted, unit: RIYAL_SIGN }, locale);
 }
 
 interface RawWalletAccount {

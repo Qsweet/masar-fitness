@@ -39,5 +39,21 @@ export const alexandriaArabic = localFont({
   ],
 });
 
-/** أصناف متغيري الخط لوسم html (الموقع العام واللوحة). */
-export const fontVariables = `${alexandriaLatin.variable} ${alexandriaArabic.variable}`;
+/*
+ * رمز الريال السعودي (U+20C1، يونيكود 17) وحده في ملف نصف كيلوبايت: خطوط الأجهزة لا تحمله بعد. من
+ * `@emran-alhaddad/saudi-riyal-font` (OFL، النص في assets/fonts)، مكبَّر ليساوي ارتفاع أرقام Alexandria.
+ */
+export const riyalSign = localFont({
+  src: "../assets/fonts/riyal-sign.woff2",
+  weight: "100 900",
+  variable: "--font-riyal",
+  display: "swap",
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "unicode-range", value: "U+20C1" },
+    { prop: "size-adjust", value: "114%" },
+  ],
+});
+
+/** أصناف متغيرات الخط لوسم html (الموقع العام واللوحة). */
+export const fontVariables = `${alexandriaLatin.variable} ${alexandriaArabic.variable} ${riyalSign.variable}`;

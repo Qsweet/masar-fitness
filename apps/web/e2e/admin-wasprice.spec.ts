@@ -56,7 +56,7 @@ async function confirmStatus(page: Page, path: string, action: "activate" | "end
 
 async function expectTotal(page: Page, slug: string, amount: string): Promise<void> {
   await page.goto(`${CHECKOUT_ORIGIN}/checkout/${slug}`);
-  await expect(page.getByTestId("order-total")).toContainText(`${amount} ر.س`);
+  await expect(page.getByTestId("order-total")).toContainText(`${amount} ⃁`);
 }
 
 test("عرض تلقائي من اللوحة: السعر مشطوب في اللوحة والموقع، والشراء بالمعروض، وبإنهائه يزول", async ({
@@ -121,7 +121,7 @@ test("عرض تلقائي من اللوحة: السعر مشطوب في اللو
   // الشراء: السلة والإجمالي بالمعروض نفسه
   await page.getByRole("button", { name: ar.plan.buyOnline }).first().click();
   await expect(page).toHaveURL(/\/cart\?note=added$/);
-  await expect(page.getByTestId("order-total")).toContainText(`${AFTER} ر.س`);
+  await expect(page.getByTestId("order-total")).toContainText(`${AFTER} ⃁`);
   await expect(page.getByTestId("was-price").locator("del")).toContainText(LIST);
   await expectTotal(page, plan.slug, AFTER);
 

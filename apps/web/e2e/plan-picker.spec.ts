@@ -38,7 +38,7 @@ test.describe("شبكة الاشتراكات", () => {
     for (const plan of PLANS) {
       const tile = card(page, plan.slug);
       await expect(tile).toBeVisible();
-      await expect(tile).toContainText(`${plan.price} ر.س`);
+      await expect(tile).toContainText(`${plan.price} ⃁`);
       await expect(tile.getByRole("img", { name: plan.duration })).toBeVisible();
       // لا مزوّد تقسيط مفعَّل على هذا الخادم: لا يوعد الزائر بدفعات (السطر يُحسب على الخادم، plan-view.test.ts)
       await expect(tile).not.toContainText("دفعات");

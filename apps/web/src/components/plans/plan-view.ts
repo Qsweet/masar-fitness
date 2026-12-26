@@ -16,7 +16,7 @@ import { CLUB_FACTS } from "@/config/club-facts";
 import { countText } from "@/i18n/count";
 import { defaultDictionary, type Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
-import { formatMonths, moneyParts, type MoneyParts } from "@/i18n/format";
+import { formatMonths, moneyParts, moneyText, type MoneyParts } from "@/i18n/format";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { planOfferView, type PlanOfferView } from "./plan-offer";
 
@@ -49,12 +49,12 @@ export interface PlanView {
   readonly price: MoneyParts;
   /** السعر المشطوب وعدّاد نهايته حين يسري عرض تلقائي (القرار 167)؛ `price` عندها هو المحصَّل. */
   readonly offer: PlanOfferView | undefined;
-  /** «نحو 200 ر.س شهريًا» في مربع المدة وفي الملخص؛ غائب لاشتراك الشهر الواحد (تكرار للسعر نفسه) */
+  /** «نحو 200 ⃁ شهريًا» في مربع المدة وفي الملخص؛ غائب لاشتراك الشهر الواحد (تكرار للسعر نفسه) */
   readonly monthlyText: string | undefined;
-  /** «نحو 3.52 ر.س يوميًا»: الإجمالي على أيام المدة كاملة، محسوب في @masar/domain بتقريب واحد */
+  /** «نحو 3.52 ⃁ يوميًا»: الإجمالي على أيام المدة كاملة، محسوب في @masar/domain بتقريب واحد */
   readonly dailyText: string;
   /**
-   * «أو 4 دفعات × 174.75 ر.س عبر تابي»: السعر بالهللة على أربع، محسوب هنا على الخادم. غائب حين الشراء
+   * «أو 4 دفعات × 174.75 ⃁ عبر تابي»: السعر بالهللة على أربع، محسوب هنا على الخادم. غائب حين الشراء
    * الإلكتروني مغلق أو لا مزوّد تقسيط مفعَّل، فلا يوعد الزائر بوسيلة لن يجدها.
    */
   readonly installmentText: string | undefined;
@@ -63,7 +63,7 @@ export interface PlanView {
   /** شريط الأشهر: المدفوعة ثم المجانية (`monthStrip`)؛ غائب لشهر واحد أو مدة أطول من أن تُرسم */
   readonly strip: MonthStrip | undefined;
   /**
-   * «ما يعادل نحو 107 ر.س شهريًا بدل 175 ر.س في انطلاقة الأبطال»: مقارنة بالأقصر مدة من
+   * «ما يعادل نحو 107 ⃁ شهريًا بدل 175 ⃁ في انطلاقة الأبطال»: مقارنة بالأقصر مدة من
    * `monthlyComparison` بالتقريب المعروض نفسه، ولا نسبة. غائب للمرجع نفسه وحين لا فرق حقيقي.
    */
   readonly savingsText: string | undefined;
@@ -148,10 +148,9 @@ export function purchaseHref(
   return { kind: "whatsapp", href: planWhatsappUrl(plan, context) };
 }
 
-/** «107 ر.س» بمسافة لا تنكسر: المبلغ ووحدته على سطر واحد داخل الجملة. */
+/** «107 ⃁» بمسافة لا تنكسر: المبلغ ووحدته على سطر واحد داخل الجملة. */
 function unbreakable(value: Money, locale: Locale): string {
-  const { amount, unit } = moneyParts(value, locale);
-  return `${amount}\u00a0${unit}`;
+  return moneyText(value, locale);
 }
 
 /** سطر المقارنة الشهرية بالأقصر مدة، أو غائب. */

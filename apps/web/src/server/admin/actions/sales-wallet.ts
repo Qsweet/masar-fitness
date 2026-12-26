@@ -1,5 +1,6 @@
 "use server";
 
+import { RIYAL_SIGN } from "@/i18n/format";
 import { revalidatePath } from "next/cache";
 import { creditWalletLedger, inTransaction, type Tx } from "@masar/db";
 import { ADMIN_ROUTES, customerPath } from "@/config/admin";
@@ -132,7 +133,7 @@ export async function creditCustomerWalletAction(
   }
   const parsed = parseCreditForm(formData);
   if (parsed === null) {
-    return { ok: false, message: "أدخل مبلغًا صحيحًا بين 1 و 10,000 ر.س." };
+    return { ok: false, message: `أدخل مبلغًا صحيحًا بين 1 و 10,000\u00a0${RIYAL_SIGN}.` };
   }
   const customer = await getDb().customer.findFirst({
     where: { id: parsed.customerId, clubId: staff.clubId },
@@ -152,6 +153,6 @@ export async function creditCustomerWalletAction(
   }
   return {
     ok: true,
-    message: `تمت إضافة ${String(parsed.amountSar)} ر.س إلى محفظة العميل وتسجيل العملية في سجل التدقيق.`,
+    message: `تمت إضافة ${String(parsed.amountSar)}\u00a0${RIYAL_SIGN} إلى محفظة العميل وتسجيل العملية في سجل التدقيق.`,
   };
 }

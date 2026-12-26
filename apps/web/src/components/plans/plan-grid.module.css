@@ -212,10 +212,9 @@
 }
 
 .unit {
-  color: var(--muted);
-  font-size: 0.42em;
+  font-size: 0.68em;
   font-weight: var(--weight-strong);
-  margin-inline-start: 0.25rem;
+  margin-inline-start: 0;
 }
 
 .daily {

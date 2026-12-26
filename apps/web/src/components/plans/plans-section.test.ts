@@ -111,7 +111,7 @@ describe("شبكة البطاقات كما تصل بلا JavaScript (القرا�
     const [three, twelve] = pair(html);
     expect(html.match(/الأكثر قيمة/g)).toHaveLength(1);
     expect(twelve).toContain("الأكثر قيمة");
-    expect(twelve).toContain("ما يعادل نحو 107\u00a0ر.س شهريًا بدل 175\u00a0ر.س في three");
+    expect(twelve).toContain("ما يعادل نحو 107\u00a0⃁ شهريًا بدل 175\u00a0⃁ في three");
     expect(three).not.toContain("ما يعادل");
   });
 
@@ -154,8 +154,8 @@ describe("شبكة البطاقات كما تصل بلا JavaScript (القرا�
       }),
     );
     const [three, twelve] = pair(html);
-    expect(three).toContain("أو 4 دفعات × 174.75 ر.س عبر تابي");
-    expect(twelve).toContain("أو 4 دفعات × 374.75 ر.س عبر تابي");
+    expect(three).toContain("أو 4 دفعات × 174.75 ⃁ عبر تابي");
+    expect(twelve).toContain("أو 4 دفعات × 374.75 ⃁ عبر تابي");
   });
 
   it("«يشمل جميع مرافق النادي» حين تتطابق مزايا الاشتراكات وحدها", () => {

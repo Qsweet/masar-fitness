@@ -6,7 +6,7 @@ import { Card, Facts } from "@/components/admin/ui/kit";
 import buttonStyles from "@/components/admin/ui/buttons.module.css";
 import formStyles from "@/components/admin/ui/forms.module.css";
 import { cx } from "@/lib/cx";
-import { formatNumber } from "@/i18n/format";
+import { formatNumber, joinMoney, RIYAL_SIGN } from "@/i18n/format";
 import {
   creditCustomerWalletAction,
   type WalletAdminActionFeedback,
@@ -17,7 +17,10 @@ const HALALA_PER_SAR = 100;
 const RECENT_ENTRIES_LIMIT = 5;
 
 function sarLabel(minor: number): string {
-  return `${formatNumber(Math.round(minor / HALALA_PER_SAR))} ر.س`;
+  return joinMoney(
+    { amount: formatNumber(Math.round(minor / HALALA_PER_SAR)), unit: RIYAL_SIGN },
+    "ar",
+  );
 }
 
 /** حالة نموذج إضافة الرصيد وإرساله، مع معرّف إرسال يمنع الإضافة المكررة. */
@@ -56,7 +59,7 @@ function WalletCreditForm({ customerId }: { readonly customerId: string }) {
     <form className={formStyles.inlineForm} onSubmit={onSubmit}>
       <input type="hidden" name="customerId" value={customerId} />
       <label className={formStyles.field}>
-        <span className={formStyles.label}>مبلغ الإضافة (ر.س)</span>
+        <span className={formStyles.label}>مبلغ الإضافة ({RIYAL_SIGN})</span>
         <input
           name="amountSar"
           type="number"
@@ -115,7 +118,7 @@ export function CustomerWalletCard({
   const entries = wallet?.entries.slice(0, RECENT_ENTRIES_LIMIT) ?? [];
 
   return (
-    <Card title="محفظة العميل الإلكترونية (SAR)">
+    <Card title="محفظة العميل الإلكترونية">
       <div className={salesStyles.stack}>
         <Facts
           items={[

@@ -1,5 +1,6 @@
 "use client";
 
+import { joinMoney, RIYAL_SIGN } from "@/i18n/format";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { WALLET_TOPUP_PRESETS_MINOR } from "@masar/domain";
@@ -11,7 +12,7 @@ const HALALA_PER_SAR = 100;
 
 function formatPreset(minor: number, isArabic: boolean): string {
   const sar = minor / HALALA_PER_SAR;
-  return isArabic ? `${String(sar)} ر.س` : `${String(sar)} SAR`;
+  return joinMoney({ amount: String(sar), unit: RIYAL_SIGN }, isArabic ? "ar" : "en");
 }
 
 function kindLabel(kind: string, isArabic: boolean): string {

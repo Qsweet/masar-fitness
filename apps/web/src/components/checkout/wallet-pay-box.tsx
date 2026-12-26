@@ -1,5 +1,6 @@
 "use client";
 
+import { joinMoney, RIYAL_SIGN } from "@/i18n/format";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button-link";
@@ -11,7 +12,7 @@ const HALALA_PER_SAR = 100;
 
 function formatSar(minor: number, isArabic: boolean): string {
   const sar = (minor / HALALA_PER_SAR).toFixed(2).replace(/\.00$/, "");
-  return isArabic ? `${sar} ر.س` : `${sar} SAR`;
+  return joinMoney({ amount: sar, unit: RIYAL_SIGN }, isArabic ? "ar" : "en");
 }
 
 interface WalletPayBoxProps {

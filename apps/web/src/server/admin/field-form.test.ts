@@ -49,9 +49,9 @@ describe("حالة نماذج الحقول", () => {
       fields: { price: "amount.invalid_format" },
     });
     expect(rejected.stamp).toBeGreaterThan(initialFieldForm(values).stamp);
-    const review = reviewForm(values, [["السعر الجديد", "1,000 ر.س"]]);
+    const review = reviewForm(values, [["السعر الجديد", "\u200f1,000\u00a0⃁"]]);
     expect(review).toMatchObject({ step: "confirm", values, error: null, fields: {} });
-    expect(review.review).toEqual([["السعر الجديد", "1,000 ر.س"]]);
+    expect(review.review).toEqual([["السعر الجديد", "\u200f1,000\u00a0⃁"]]);
   });
 
   it("الحقل الأطول من حده يُعامل فارغًا لا مقصوصًا، والحقل الغائب فارغ، وغير المسمّى يُهمل", () => {

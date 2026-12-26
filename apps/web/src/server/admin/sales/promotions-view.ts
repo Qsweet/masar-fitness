@@ -37,7 +37,7 @@ export function countByState(
   ) as Record<PromotionDisplayState, number>;
 }
 
-/** «10%» أو «50 ر.س». */
+/** «10%» أو «50 ⃁». */
 export function discountText(discount: PromotionDiscount): string {
   return discount.kind === "percentage" ? formatRate(discount.rate) : formatAmount(discount.amount);
 }

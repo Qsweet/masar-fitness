@@ -5,7 +5,7 @@ import { allSitemapsXml } from "./quality-support";
 /**
  * المدونة على نسخة المعاينة (SITE_INDEXABLE غير مضبوط): المسودات المستوردة ظاهرة بشريطها وnoindex،
  * ولا تظهر أبدًا في خريطة الموقع ولا الخلاصة ولا llms.txt. السعر من بذرة المعاينة: «12 شهرًا + شهرين
- * مجانًا» 1,499 ر.س هي الأوفر شهريًا.
+ * مجانًا» 1,499 ⃁ هي الأوفر شهريًا.
  */
 const BILINGUAL_SLUGS = [
   "choose-gym-membership-duration-buraidah",

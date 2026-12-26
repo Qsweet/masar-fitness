@@ -236,43 +236,43 @@ test("النشر وتغيير السعر والإخفاء تظهر فورًا ف
 
   // طلب بالسعر الأول عبر السلة وعرض السعر
   await page.goto(shop(planPage));
-  await expect(page.locator("#top")).toContainText("2,400 ر.س");
+  await expect(page.locator("#top")).toContainText("2,400 ⃁");
   await page.locator("#top").getByRole("button", { name: "اشترِ الآن" }).click();
-  await expect(page.getByTestId("order-total")).toContainText("2,400 ر.س");
+  await expect(page.getByTestId("order-total")).toContainText("2,400 ⃁");
   await page.goto(shop(`/checkout/${plan.slug}`));
-  await expect(page.getByTestId("confirm-total")).toContainText("2,400 ر.س");
+  await expect(page.getByTestId("confirm-total")).toContainText("2,400 ⃁");
   await page.getByLabel("الاسم", { exact: true }).fill("عميل قبل التغيير");
   await page.getByLabel("رقم الجوال", { exact: true }).fill(`05${String(Date.now()).slice(-8)}`);
   await page.getByLabel("البريد الإلكتروني", { exact: true }).fill("buyer@example.com");
   await page.getByLabel("رقم الجوال", { exact: true }).press("Enter");
   await expect(page).toHaveURL(ORDER_URL);
   const orderUrl = page.url();
-  await expect(page.getByTestId("order-total")).toContainText("2,400 ر.س");
+  await expect(page.getByTestId("order-total")).toContainText("2,400 ⃁");
 
   // تغيير السعر على منتج منشور: مراجعة تعيد عرض القديم والجديد، ثم تأكيد
   await page.goto(planUrl(plan, "pricing"));
   await field(page, form.price).fill("2,650");
   await page.getByRole("button", { name: form.saveTerms }).click();
   const review = page.getByTestId("form-review");
-  await expect(review).toContainText("2,400 ر.س");
-  await expect(review).toContainText("2,650 ر.س");
+  await expect(review).toContainText("2,400 ⃁");
+  await expect(review).toContainText("2,650 ⃁");
   await expect(review).toContainText(PLANS.termsConfirm.pending);
   expect(await db.productVersion.count({ where: { productId: plan.id } })).toBe(1);
   await page.getByRole("button", { name: PLANS.termsConfirm.confirm }).click();
   await expectNotice(page, NOTICES.product_version_created);
 
   await page.goto(planPage);
-  await expect(page.locator("#top")).toContainText("2,650 ر.س");
+  await expect(page.locator("#top")).toContainText("2,650 ⃁");
   // إنشاء الطلب أفرغ السلة: تُضاف الباقة من جديد فتُسعَّر بالنسخة السارية
   await page.goto(shop(planPage));
-  await expect(page.locator("#top")).toContainText("2,650 ر.س");
+  await expect(page.locator("#top")).toContainText("2,650 ⃁");
   await page.locator("#top").getByRole("button", { name: "اشترِ الآن" }).click();
-  await expect(page.getByTestId("order-total")).toContainText("2,650 ر.س");
+  await expect(page.getByTestId("order-total")).toContainText("2,650 ⃁");
   await page.goto(shop(`/checkout/${plan.slug}`));
-  await expect(page.getByTestId("confirm-total")).toContainText("2,650 ر.س");
+  await expect(page.getByTestId("confirm-total")).toContainText("2,650 ⃁");
   // الطلب الذي أُنشئ قبل التغيير بلقطته المختومة، في صفحة العميل وفي القاعدة
   await page.goto(orderUrl);
-  await expect(page.getByTestId("order-total")).toContainText("2,400 ر.س");
+  await expect(page.getByTestId("order-total")).toContainText("2,400 ⃁");
   const item = await db.orderItem.findFirstOrThrow({ where: { productId: plan.id } });
   expect(item.listPriceMinor).toBe(240_000);
 
@@ -289,7 +289,7 @@ test("النشر وتغيير السعر والإخفاء تظهر فورًا ف
   await expect(page.getByRole("heading", { name: "سلتك فارغة" })).toBeVisible();
   expect(await statusOf(page, shop(`/checkout/${plan.slug}`))).toBe(404);
   await page.goto(orderUrl);
-  await expect(page.getByTestId("order-total")).toContainText("2,400 ر.س");
+  await expect(page.getByTestId("order-total")).toContainText("2,400 ⃁");
   expect(
     (await db.order.findFirstOrThrow({ where: { items: { some: { productId: plan.id } } } }))
       .status,

@@ -192,7 +192,7 @@ describe("settleOrderAction", () => {
       values: VALUES,
       token: "sealed-token",
       summary: {
-        amount: "1,499 ر.س",
+        amount: "\u200f1,499\u00a0⃁",
         method: "حوالة بنكية",
         externalReference: "TRF-88412",
         receivedOn: "15 يونيو 2026",

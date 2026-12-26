@@ -1,3 +1,4 @@
+import { CurrencyUnit, Price as PriceText } from "@/components/ui/price";
 import { PurchaseButton } from "@/components/plans/purchase-button";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
@@ -29,15 +30,15 @@ function Price({
 }) {
   return (
     <div className={styles.price} data-testid="offer-price">
-      <p className={styles.amount}>
+      <p className={styles.amount} dir="rtl">
         <span className={styles.number}>{price.total.amount}</span>
-        <span className={styles.currency}>{price.total.unit}</span>
+        <CurrencyUnit parts={price.total} className={styles.currency} />
       </p>
       {price.was === undefined ? null : (
         <p className={styles.was}>
           {labels.was}{" "}
           <del>
-            {price.was.amount} {price.was.unit}
+            <PriceText parts={price.was} />
           </del>
         </p>
       )}

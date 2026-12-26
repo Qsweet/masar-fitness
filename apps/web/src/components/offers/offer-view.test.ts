@@ -61,14 +61,17 @@ describe("عرض الواجهة للرسم", () => {
   it("السعر من عرض السعر: الإجمالي، والأصلي مشطوبًا حين يخفضه عرض التسعير المربوط، ولا «للشخص»", () => {
     const [view] = toShowcaseViews([entry()], context());
     expect(view?.price).toEqual({
-      total: { amount: "3,999", unit: "ر.س" },
-      was: { amount: "5,000", unit: "ر.س" },
+      total: { amount: "3,999", unit: "⃁", unitName: "ريال سعودي" },
+      was: { amount: "5,000", unit: "⃁", unitName: "ريال سعودي" },
     });
   });
 
   it("غير المربوط بعرض تسعير: الإجمالي وحده بلا سعر مشطوب (خصم آخر نهايته ليست نهاية البطاقة)", () => {
     const [view] = toShowcaseViews([entry({ promotionId: null })], context());
-    expect(view?.price).toEqual({ total: { amount: "3,999", unit: "ر.س" }, was: undefined });
+    expect(view?.price).toEqual({
+      total: { amount: "3,999", unit: "⃁", unitName: "ريال سعودي" },
+      was: undefined,
+    });
   });
 
   it("بلا خفض لا سعر مشطوب، وبلا «اعرض السعر» لا كتلة سعر", () => {

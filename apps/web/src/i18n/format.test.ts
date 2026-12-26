@@ -4,8 +4,16 @@ import { formatList, formatMonths, moneyParts, monthsParts } from "./format";
 
 describe("moneyParts", () => {
   it("ريالات كاملة بلا كسور وبفاصلة الآلاف", () => {
-    expect(moneyParts(money(280000), "ar")).toEqual({ amount: "2,800", unit: "ر.س" });
-    expect(moneyParts(money(280000), "en")).toEqual({ amount: "2,800", unit: "SAR" });
+    expect(moneyParts(money(280000), "ar")).toEqual({
+      amount: "2,800",
+      unit: "⃁",
+      unitName: "ريال سعودي",
+    });
+    expect(moneyParts(money(280000), "en")).toEqual({
+      amount: "2,800",
+      unit: "⃁",
+      unitName: "Saudi riyals",
+    });
     expect(moneyParts(money(35000), "ar").amount).toBe("350");
   });
 

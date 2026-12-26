@@ -14,6 +14,7 @@ import { systemEn } from "../system-copy";
 
 export const en: Dictionary = {
   currency: { SAR: "SAR" },
+  currencyName: { SAR: "Saudi riyals" },
   months: { one: "month", two: "months", few: "months", many: "months" },
   days: { one: "1 day", two: "2 days", few: "days", many: "days" },
   club: {
@@ -58,7 +59,7 @@ export const en: Dictionary = {
     bonus: "+ {bonus} free",
     oneMonth: "1 month",
     durationBonus: "{total}, including {bonus} free",
-    monthly: "About {amount} {unit} a month",
+    monthly: "About {unit} {amount} a month",
     freeze: "Freeze up to {days}",
     savings: "Works out at about {monthly} a month instead of {reference} on {plan}",
     startsOnPayment: "Starts on the day of payment",
@@ -73,8 +74,8 @@ export const en: Dictionary = {
     offerHours: { one: "1 hour", two: "2 hours", few: "hours", many: "hours" },
     offerMinutes: { one: "1 minute", two: "2 minutes", few: "minutes", many: "minutes" },
     includesAll: "Includes all club facilities",
-    installmentsExact: "Or {count} payments of {amount} {unit} with {providers}",
-    installmentsAbout: "Or {count} payments of about {amount} {unit} each with {providers}",
+    installmentsExact: "Or {count} payments of {unit} {amount} with {providers}",
+    installmentsAbout: "Or {count} payments of about {unit} {amount} each with {providers}",
     installmentsTabby: "Tabby",
     installmentsTamara: "Tamara",
     installmentsEither: "Tabby or Tamara",

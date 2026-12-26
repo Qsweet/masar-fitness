@@ -10,9 +10,40 @@ const DUAL = 2;
 /** الأرقام لاتينية في اللغتين (العرف السائد في المتاجر السعودية) — القرار 15. */
 const NUMBER_LOCALE = "en-US";
 
+/** رمز الريال السعودي الرسمي (U+20C1)، يرسمه خط الموقع (`--font-riyal`). خارج صفحاتنا نص القاموس. */
+export const RIYAL_SIGN = "\u20C1";
+
 export interface MoneyParts {
   readonly amount: string;
+  /** رمز العملة كما يُرسم. */
   readonly unit: string;
+  /** اسم العملة لقارئ الشاشة: كثير منها لا ينطق الرمز الجديد. */
+  readonly unitName: string;
+}
+
+/**
+ * المبلغ ورمزه نصًا واحدًا بمسافة لا تنكسر، والرمز يسار الرقم دائمًا (دليل البنك المركزي السعودي): بعده
+ * في ترتيب النص العربي، وقبله في الإنجليزي.
+ */
+export function joinMoney(
+  { amount, unit }: Pick<MoneyParts, "amount" | "unit">,
+  locale: Locale,
+): string {
+  return locale === "ar" ? `${amount}\u00a0${unit}` : `${unit}\u00a0${amount}`;
+}
+
+/** `moneyParts` نصًا واحدًا لجملة داخل صفحاتنا. */
+export function moneyText(value: Money, locale: Locale): string {
+  return joinMoney(moneyParts(value, locale), locale);
+}
+
+/**
+ * المبلغ بنص العملة («ر.س» وSAR) لما يُقرأ خارج صفحاتنا (نتائج البحث وبطاقات المشاركة): خطوط الأجهزة
+ * لا تحمل الرمز بعد، فيظهر مربعًا فارغًا.
+ */
+export function plainMoneyText(value: Money, locale: Locale): string {
+  const unit = defaultDictionary(locale).currency[value.currency];
+  return `${moneyParts(value, locale).amount}\u00a0${unit}`;
 }
 
 /** المبلغ ووحدته منفصلين لتنسيق كل منهما. الهللات تظهر فقط إن وُجدت. */
@@ -22,7 +53,11 @@ export function moneyParts(value: Money, locale: Locale): MoneyParts {
     minimumFractionDigits: hasHalalas ? HALALA_DIGITS : 0,
     maximumFractionDigits: HALALA_DIGITS,
   }).format(value.amountMinor / MINOR_PER_MAJOR);
-  return { amount, unit: defaultDictionary(locale).currency[value.currency] };
+  return {
+    amount,
+    unit: RIYAL_SIGN,
+    unitName: defaultDictionary(locale).currencyName[value.currency],
+  };
 }
 
 export interface MonthsParts {

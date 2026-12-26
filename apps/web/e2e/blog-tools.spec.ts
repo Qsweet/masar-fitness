@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { allSitemapsXml } from "./quality-support";
 
-/** الأرقام من بذرة المعاينة: «3 أشهر + شهر مجانًا» 699 ر.س، و«12 شهرًا + شهران مجانًا» 1,499 ر.س. */
+/** الأرقام من بذرة المعاينة: «3 أشهر + شهر مجانًا» 699 ⃁، و«12 شهرًا + شهران مجانًا» 1,499 ⃁. */
 const ANNUAL = "12 شهرًا + شهران";
 const QUARTER = "3 أشهر + شهر";
 const TOOL = "/tools/cost-per-visit";
@@ -21,12 +21,12 @@ test.describe("حاسبة تكلفة الزيارة", () => {
     await expect(result(page).getByRole("listitem")).toHaveCount(3);
     const annual = result(page).getByRole("listitem").filter({ hasText: ANNUAL });
     // ريالات صحيحة بلا هللات: 1,499 ÷ 182 زيارة = 8.24 ⇒ 8
-    await expect(annual.locator("dd").first()).toHaveText("8 ر.س");
+    await expect(annual.locator("dd").first()).toHaveText("8 ⃁");
     await expect(annual).toContainText("1,499");
     await expect(annual).toContainText("الأكثر قيمة");
     await expect(
       result(page).getByRole("listitem").filter({ hasText: QUARTER }).locator("dd").first(),
-    ).toHaveText("13 ر.س");
+    ).toHaveText("13 ⃁");
     await expect(page.getByRole("radio", { name: "3" })).toBeChecked();
     await expect(result(page)).toContainText("الرقم تقريبي");
   });
@@ -54,7 +54,7 @@ test.describe("حاسبة تكلفة الزيارة", () => {
     await expect(page).toHaveURL(/\/tools\/cost-per-visit\?visits=7$/);
     await expect(
       result(page).getByRole("listitem").filter({ hasText: ANNUAL }).locator("dd").first(),
-    ).toHaveText("4 ر.س");
+    ).toHaveText("4 ⃁");
     await context.close();
   });
 
@@ -70,7 +70,7 @@ test.describe("حاسبة تكلفة الزيارة", () => {
     );
     await expect(
       result(page).getByRole("listitem").filter({ hasText: ANNUAL }).locator("dd").first(),
-    ).toHaveText("4 ر.س");
+    ).toHaveText("4 ⃁");
     // بلا إعادة تحميل: التركيز يبقى على الرقم المختار
     await expect(page.getByRole("radio", { name: "7" })).toBeFocused();
   });

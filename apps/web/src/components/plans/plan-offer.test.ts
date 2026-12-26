@@ -91,7 +91,7 @@ describe("planOfferView", () => {
   it("السعر المشطوب ونصوصه، والعدّاد من النهاية الحقيقية ولحظة الرسم", () => {
     const view = planOfferView({ discount: DISCOUNT }, "ar", NOW);
     expect(view).toMatchObject({
-      listPrice: { amount: "2,800", unit: "ر.س" },
+      listPrice: { amount: "2,800", unit: "⃁", unitName: "ريال سعودي" },
       promotionName: "عرض الشتاء",
       labels: { was: "بدل", before: "السعر قبل الخصم", now: "السعر الآن" },
     });
@@ -140,11 +140,11 @@ describe("toPlanViews مع عرض تلقائي", () => {
   const [, view] = toPlanViews([monthly, annual], "ar", true, CONTACT_DEFAULT, providers, NOW);
 
   it("كل رقم مشتق من السعر المحصَّل لا من المشطوب", () => {
-    expect(view?.price).toEqual({ amount: "2,240", unit: "ر.س" });
-    expect(view?.offer?.listPrice).toEqual({ amount: "2,800", unit: "ر.س" });
-    expect(view?.monthlyText).toBe("نحو 160 ر.س شهريًا");
-    expect(view?.savingsText).toBe("ما يعادل نحو 160\u00a0ر.س شهريًا بدل 350\u00a0ر.س في شهري");
-    expect(view?.installmentText).toBe("أو 4 دفعات × 560 ر.س عبر تابي");
+    expect(view?.price).toEqual({ amount: "2,240", unit: "⃁", unitName: "ريال سعودي" });
+    expect(view?.offer?.listPrice).toEqual({ amount: "2,800", unit: "⃁", unitName: "ريال سعودي" });
+    expect(view?.monthlyText).toBe("نحو 160 ⃁ شهريًا");
+    expect(view?.savingsText).toBe("ما يعادل نحو 160\u00a0⃁ شهريًا بدل 350\u00a0⃁ في شهري");
+    expect(view?.installmentText).toBe("أو 4 دفعات × 560 ⃁ عبر تابي");
     expect(view?.dailyText).toContain("5.2");
   });
 

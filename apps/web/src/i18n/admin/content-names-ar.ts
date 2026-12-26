@@ -7,6 +7,7 @@ import type { Dictionary } from "../dictionaries";
  */
 export const contentNamespacesAr = {
   currency: "العملة",
+  currencyName: "اسم العملة لقارئ الشاشة",
   months: "صيغ الأشهر",
   days: "صيغ الأيام",
   club: "اسم النادي وشعاره",

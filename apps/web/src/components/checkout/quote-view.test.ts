@@ -75,17 +75,17 @@ describe("ملخص عرض السعر", () => {
         key: "one-year",
         name: "السنوية",
         detail: "14 شهرًا، منها شهران مجانًا",
-        price: { amount: "2,800", unit: "ر.س" },
+        price: { amount: "2,800", unit: "⃁", unitName: "ريال سعودي" },
       },
       {
         key: "demo-addon",
         name: "إضافة تجريبية",
         detail: undefined,
-        price: { amount: "50", unit: "ر.س" },
+        price: { amount: "50", unit: "⃁", unitName: "ريال سعودي" },
       },
     ]);
     expect(view.totals).toMatchObject({
-      total: { amount: "2,850", unit: "ر.س" },
+      total: { amount: "2,850", unit: "⃁", unitName: "ريال سعودي" },
       discount: undefined,
       vatLabel: "منه ضريبة القيمة المضافة 15%",
     });
@@ -118,10 +118,10 @@ describe("ملخص عرض السعر", () => {
         key: "1",
         name: "Demo coupon",
         code: "Coupon DEMO10",
-        amount: { amount: "280", unit: "SAR" },
+        amount: { amount: "280", unit: "⃁", unitName: "Saudi riyals" },
       },
     ]);
-    expect(view.totals.discount).toEqual({ amount: "280", unit: "SAR" });
+    expect(view.totals.discount).toEqual({ amount: "280", unit: "⃁", unitName: "Saudi riyals" });
     expect(view.notes).toHaveLength(2);
   });
 
@@ -147,7 +147,7 @@ describe("ملخص عرض السعر", () => {
       {
         slug: "demo-addon",
         name: "Demo add-on",
-        price: { amount: "50", unit: "SAR" },
+        price: { amount: "50", unit: "⃁", unitName: "Saudi riyals" },
         checked: true,
       },
     ]);

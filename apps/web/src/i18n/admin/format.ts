@@ -1,5 +1,5 @@
 import type { Money, PlainDate } from "@masar/domain";
-import { moneyParts } from "../format";
+import { moneyText } from "../format";
 import type { AdminLocale } from "./index";
 
 /** تقويم ميلادي وأرقام لاتينية كما في الموقع العام (القرار 15). */
@@ -33,10 +33,10 @@ export function formatPlainDay(date: PlainDate, locale: AdminLocale = "ar"): str
   }).format(instant);
 }
 
-/** مبلغ بوحدته في جملة: «1,499 ر.س». للعرض داخل جدول استعمل `moneyParts` مع ‎<bdi>‎. */
+/** مبلغ بوحدته في جملة: «1,499 ⃁». للعرض داخل جدول استعمل `moneyParts` مع ‎<bdi>‎. */
 export function formatAmount(value: Money, locale: AdminLocale = "ar"): string {
-  const { amount, unit } = moneyParts(value, locale);
-  return `${amount} ${unit}`;
+  // علامة RTL أولًا: داخل ‎<bdi>‎ لا حرف يحدد الاتجاه، فينتقل الرمز إلى يمين الرقم
+  return `\u200f${moneyText(value, locale)}`;
 }
 
 const RELATIVE_LOCALES: Readonly<Record<AdminLocale, string>> = { ar: "ar-u-nu-latn" };

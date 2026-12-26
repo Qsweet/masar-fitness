@@ -72,7 +72,7 @@ test("إنشاء كوبون ← تفعيل ← يُقبل في الموقع ← 
   // مسودة: الموقع يرفض الرمز
   await page.goto(checkout(code));
   await expect(page.locator("#coupon-message")).toHaveText(COUPON_REJECTED);
-  await expect(page.getByTestId("order-total")).toContainText("2,400 ر.س");
+  await expect(page.getByTestId("order-total")).toContainText("2,400 ⃁");
 
   // التفعيل: صفحة التأكيد تعيد عرض الخصم والحد قبل الزر
   await page.goto(`${path}/status?to=activate`);
@@ -83,16 +83,16 @@ test("إنشاء كوبون ← تفعيل ← يُقبل في الموقع ← 
   await page.getByRole("button", { name: PROMOTIONS.status.submit.activate }).click();
   await expectNotice(page, NOTICES.promotion_activated);
   await page.goto(checkout(code));
-  await expect(page.getByTestId("order-total")).toContainText("2,100 ر.س");
+  await expect(page.getByTestId("order-total")).toContainText("2,100 ⃁");
 
   await confirmStatus(page, path, "pause");
   await page.goto(checkout(code));
   await expect(page.locator("#coupon-message")).toHaveText(COUPON_REJECTED);
-  await expect(page.getByTestId("order-total")).toContainText("2,400 ر.س");
+  await expect(page.getByTestId("order-total")).toContainText("2,400 ⃁");
 
   await confirmStatus(page, path, "activate");
   await page.goto(checkout(code));
-  await expect(page.getByTestId("order-total")).toContainText("2,100 ر.س");
+  await expect(page.getByTestId("order-total")).toContainText("2,100 ⃁");
 
   // رمز مستعمل، ولو بعد إنهاء عرضه، لا يُعاد
   await confirmStatus(page, path, "end");
@@ -152,7 +152,7 @@ test("القائمة والعدّادات من الطلبات، والتجميد
   await page.goto(promotionUrl(used));
   const usage = page.getByTestId("promotion-usage");
   await expect(usage).toContainText("2 من 3");
-  await expect(usage).toContainText("240 ر.س");
+  await expect(usage).toContainText("240 ⃁");
   await expect(page.getByText(PROMOTIONS.detail.frozen)).toBeVisible();
   // الشروط المجمَّدة لا تُرسم حقولًا، والباقي يُعدَّل
   await expect(field(page, form.percent)).toHaveCount(0);
@@ -253,7 +253,7 @@ test("إعدادات البيع: المالك يحسم القيمتين بعد �
   await expect(field(page, SETTINGS.window.label)).toHaveValue("1440");
 
   await page.goto(checkoutUrl);
-  await expect(page.getByTestId("confirm-total")).toContainText("2,400 ر.س");
+  await expect(page.getByTestId("confirm-total")).toContainText("2,400 ⃁");
   await page.getByLabel("الاسم", { exact: true }).fill("عميل بعد الحسم");
   await page.getByLabel("رقم الجوال", { exact: true }).fill(`05${String(Date.now()).slice(-8)}`);
   await page.getByLabel("البريد الإلكتروني", { exact: true }).fill("buyer@example.com");

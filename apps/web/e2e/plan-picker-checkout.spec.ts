@@ -45,7 +45,7 @@ for (const javaScriptEnabled of [true, false]) {
         select: plan.slug,
         buy: plan.slug,
       });
-      await expect(page.getByTestId("order-total"), plan.slug).toContainText(`${plan.price} ر.س`);
+      await expect(page.getByTestId("order-total"), plan.slug).toContainText(`${plan.price} ⃁`);
       await expect(page.locator("main"), plan.slug).toContainText(plan.nameAr);
       await context.close();
     }
@@ -54,7 +54,7 @@ for (const javaScriptEnabled of [true, false]) {
   test(`زر بطاقة غير المختارة يضيف اشتراكها هي لا المختار (${mode})`, async ({ browser }) => {
     const other = PLANS[1];
     const { page, context } = await buyFromCard(browser, javaScriptEnabled, { buy: other.slug });
-    await expect(page.getByTestId("order-total")).toContainText(`${other.price} ر.س`);
+    await expect(page.getByTestId("order-total")).toContainText(`${other.price} ⃁`);
     await expect(page.locator("main")).toContainText(other.nameAr);
     await expect(page.locator("main")).not.toContainText(DEFAULT_PLAN.nameAr);
     await context.close();

@@ -1,5 +1,6 @@
 "use server";
 
+import { RIYAL_SIGN } from "@/i18n/format";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import {
@@ -196,8 +197,8 @@ export async function verifyPartnerVoucherAction(
       mode: "preview",
       offerTitle: isArabic ? "استفادة مؤكدة (معاينة تفاعلية)" : "Verified Redemption (Preview)",
       message: isArabic
-        ? `تم تأكيد القسيمة ${rawCode} في وضع المعاينة وإضافة ${String(rounded)} ر.س.`
-        : `Preview voucher ${rawCode} verified and ${String(rounded)} SAR added.`,
+        ? `تم تأكيد القسيمة ${rawCode} في وضع المعاينة وإضافة ${String(rounded)}\u00a0${RIYAL_SIGN}.`
+        : `Preview voucher ${rawCode} verified and ${RIYAL_SIGN}\u00a0${String(rounded)} added.`,
     };
   }
   const result = await redeemPartnerVoucher(getDb(), session.id, rawCode, rounded * HALALA_PER_SAR);
@@ -218,7 +219,7 @@ export async function verifyPartnerVoucherAction(
     mode: "live",
     offerTitle: result.value.offerTitleAr,
     message: isArabic
-      ? `تم تأكيد قسيمة «${result.value.offerTitleAr}» في قاعدة البيانات وتسجيل ${String(rounded)} ر.س.`
-      : `Voucher redeemed in DB and ${String(rounded)} SAR recorded to your GMV.`,
+      ? `تم تأكيد قسيمة «${result.value.offerTitleAr}» في قاعدة البيانات وتسجيل ${String(rounded)}\u00a0${RIYAL_SIGN}.`
+      : `Voucher redeemed in DB and ${RIYAL_SIGN}\u00a0${String(rounded)} recorded to your GMV.`,
   };
 }

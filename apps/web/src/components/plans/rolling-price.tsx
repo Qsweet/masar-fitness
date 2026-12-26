@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { MoneyParts } from "@/i18n/format";
+import { CurrencyUnit } from "@/components/ui/price";
 import { cx } from "@/lib/cx";
 import styles from "./rolling-price.module.css";
 
@@ -75,7 +76,7 @@ export function RollingPrice({ parts, from, active, className, unitClassName }: 
     }
   }, [active, from, parts.amount]);
   return (
-    <span className={cx(styles.price, className)}>
+    <span dir="rtl" className={cx(styles.price, className)}>
       <bdi className={styles.amount}>
         <span ref={ref} className={styles.cells} aria-hidden="true">
           {cellsOf(parts.amount, from).map((cell, index) =>
@@ -93,7 +94,7 @@ export function RollingPrice({ parts, from, active, className, unitClassName }: 
         </span>
         <span className="sr-only">{parts.amount}</span>
       </bdi>{" "}
-      <span className={unitClassName}>{parts.unit}</span>
+      <CurrencyUnit parts={parts} className={unitClassName} />
     </span>
   );
 }

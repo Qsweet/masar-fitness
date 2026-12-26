@@ -8,11 +8,29 @@ interface PriceProps {
   readonly unitClassName?: string | undefined;
 }
 
-/** المبلغ ووحدته لا ينفصلان على سطرين، والرقم معزول الاتجاه حتى لا ينقلب داخل نص عربي. */
+/** رمز العملة، واسمها لقارئ الشاشة. */
+export function CurrencyUnit({
+  parts,
+  className,
+}: {
+  readonly parts: MoneyParts;
+  readonly className?: string | undefined;
+}) {
+  return (
+    <span role="img" aria-label={parts.unitName} className={className}>
+      {parts.unit}
+    </span>
+  );
+}
+
+/**
+ * المبلغ ووحدته لا ينفصلان على سطرين، والرقم معزول الاتجاه حتى لا ينقلب داخل نص عربي. الغلاف `rtl` في
+ * اللغتين: الرمز يسار الرقم دائمًا (دليل البنك المركزي السعودي)، وترتيب القراءة «699 ريال».
+ */
 export function Price({ parts, className, unitClassName }: PriceProps) {
   return (
-    <span className={cx(styles.price, className)}>
-      <bdi>{parts.amount}</bdi> <span className={unitClassName}>{parts.unit}</span>
+    <span dir="rtl" className={cx(styles.price, className)}>
+      <bdi>{parts.amount}</bdi> <CurrencyUnit parts={parts} className={unitClassName} />
     </span>
   );
 }

@@ -23,7 +23,7 @@ interface StatProps {
   readonly label: string;
   /** الرقم منسَّقًا (`formatNumber`)، أو `—` حين لا قيمة. */
   readonly value: string;
-  /** وحدة بوزن أخف بعد الرقم («ر.س»، «‎/100‎»). */
+  /** وحدة بوزن أخف بعد الرقم («⃁»، «‎/100‎»). */
   readonly unit?: string | undefined;
   /** سطر سياق تحت الرقم: لا رقم بلا مقارنة أو مصدر (ADMIN_REDESIGN §2). */
   readonly hint?: ReactNode;

@@ -86,7 +86,7 @@ test("المدير يسجّل دفعًا يدويًا بخطوتين: مبلغ �
   await fillStepOne(page, "1,499.00", "TRF-88412");
   await expect(page.getByText(text.stepTwo)).toBeVisible();
   const restate = page.getByTestId("settle-restate");
-  for (const part of [`${PLAN_PRICE_TEXT} ر.س`, order.reference, "TRF-88412", "عبدالله الشمري"]) {
+  for (const part of [`${PLAN_PRICE_TEXT} ⃁`, order.reference, "TRF-88412", "عبدالله الشمري"]) {
     await expect(restate).toContainText(part);
   }
   await expect(restate).toContainText("يفعّل الاشتراك فورًا");

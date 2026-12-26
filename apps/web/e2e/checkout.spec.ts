@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page, type Route } from "@playwright/t
 
 /**
  * مسار الشراء على الخادم الثاني (3101، العلم مفتوح) ببذرة المعاينة: الاشتراكات الثلاثة بأسعار النادي المؤقتة،
- * إضافة demo-addon بـ50 ر.س، وكوبون DEMO10 بخصم 10% (packages/db/prisma/seed-demo.ts).
+ * إضافة demo-addon بـ50 ⃁، وكوبون DEMO10 بخصم 10% (packages/db/prisma/seed-demo.ts).
  */
 const LABELS = {
   ar: { name: "الاسم", mobile: "رقم الجوال", submit: "أكّد الطلب", buy: "اشترِ الآن" },
@@ -116,21 +116,21 @@ test.describe("الشراء والعلم مفتوح", () => {
     const mobile = randomMobile();
     await page.goto("/memberships/one-year");
     const planSummary = page.locator("#top");
-    await expect(planSummary).toContainText("1,499 ر.س");
+    await expect(planSummary).toContainText("1,499 ⃁");
     await planSummary.getByRole("button", { name: LABELS.ar.buy }).click();
 
     // السلة: ملاحظة «أُضيف» وشارة العدد والإجمالي من القاعدة ومساعدة واتساب
     await expect(page).toHaveURL(/\/cart\?note=added$/);
     await expect(page.getByRole("status").first()).toHaveText("أُضيف الاشتراك إلى سلتك.");
     await expect(page.getByRole("link", { name: "السلة، عنصر واحد" })).toBeVisible();
-    await expect(page.getByTestId("order-total")).toContainText("1,499 ر.س");
+    await expect(page.getByTestId("order-total")).toContainText("1,499 ⃁");
     await expect(page.locator("[aria-current=step]")).toContainText("السلة");
     await expect(page.getByRole("link", { name: /راسلنا على واتساب/ }).first()).toBeVisible();
     await page.getByRole("link", { name: "أكمل الطلب" }).first().click();
 
     await expect(page).toHaveURL(/\/checkout\/one-year$/);
-    await expect(page.getByTestId("order-total")).toContainText("1,499 ر.س");
-    await expect(page.getByTestId("confirm-total")).toContainText("1,499 ر.س");
+    await expect(page.getByTestId("order-total")).toContainText("1,499 ⃁");
+    await expect(page.getByTestId("confirm-total")).toContainText("1,499 ⃁");
     await expect(page.getByText("منه ضريبة القيمة المضافة 15%")).toBeVisible();
     await expect(page.getByText("يبدأ الاشتراك من يوم الدفع.")).toBeVisible();
     await fillBuyer(page, "ar", mobile);
@@ -140,7 +140,7 @@ test.describe("الشراء والعلم مفتوح", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("طلبك محجوز");
     const reference = (await page.getByTestId("order-reference").textContent()) ?? "";
     expect(reference).toMatch(/^MSR-\d{7}$/);
-    await expect(page.getByTestId("order-total")).toContainText("1,499 ر.س");
+    await expect(page.getByTestId("order-total")).toContainText("1,499 ⃁");
     await expect(page.getByText(`+966•••••••${mobile.slice(-2)}`)).toBeVisible();
     await expect(page.getByText(mobile.slice(1))).toHaveCount(0);
     await expect(page.getByText("الدفع الإلكتروني غير متاح بعد", { exact: false })).toBeVisible();
@@ -188,8 +188,8 @@ test.describe("الشراء والعلم مفتوح", () => {
 
     await expect(page).toHaveURL(/addon=demo-addon/);
     // (1,499 + 50) − 10% = 1,394.10
-    await expect(page.getByTestId("order-total")).toContainText("1,394.10 SAR");
-    await expect(page.getByTestId("confirm-total")).toContainText("1,394.10 SAR");
+    await expect(page.getByTestId("order-total")).toContainText("1,394.10 ⃁");
+    await expect(page.getByTestId("confirm-total")).toContainText("1,394.10 ⃁");
     await expect(page.getByText("Coupon DEMO10")).toBeVisible();
     await expect(page.locator("#buyer-name")).toHaveValue("Test Buyer");
     await expect(page.locator("#buyer-mobile")).toHaveValue(mobile);
@@ -198,7 +198,7 @@ test.describe("الشراء والعلم مفتوح", () => {
 
     await expect(page).toHaveURL(/^[^?]*\/en\/checkout\/orders\//);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your order is reserved");
-    await expect(page.getByTestId("order-total")).toContainText("1,394.10 SAR");
+    await expect(page.getByTestId("order-total")).toContainText("1,394.10 ⃁");
     await expect(page.getByText("Demo add-on")).toBeVisible();
     await expect(page.getByText("Coupon DEMO10")).toBeVisible();
     await expectNoPaymentButton(page);
@@ -231,7 +231,7 @@ test.describe("الشراء والعلم مفتوح", () => {
     await expect(page.locator("#coupon-message")).toHaveText(
       "لا يمكن استخدام هذا الكوبون لهذا الطلب. تأكد من كتابته أو أزله.",
     );
-    await expect(page.getByTestId("order-total")).toContainText("699 ر.س");
+    await expect(page.getByTestId("order-total")).toContainText("699 ⃁");
     await expect(submit(page, "ar")).toHaveCount(0);
 
     await page.goto("/checkout/three-months?coupon=%21%21");
@@ -276,7 +276,7 @@ test.describe("الشراء وJavaScript معطَّل", () => {
     await page.getByLabel("كوبون الخصم").press("Enter");
     await expect(page).toHaveURL(/coupon=DEMO10/);
     // 999 − 10% = 899.10
-    await expect(page.getByTestId("order-total")).toContainText("899.10 ر.س");
+    await expect(page.getByTestId("order-total")).toContainText("899.10 ⃁");
 
     await fillBuyer(page, "ar", "0000", "فهد");
     await page.getByLabel(LABELS.ar.mobile, { exact: true }).press("Enter");
@@ -289,7 +289,7 @@ test.describe("الشراء وJavaScript معطَّل", () => {
     await page.getByLabel(LABELS.ar.mobile, { exact: true }).press("Enter");
     await expect(page).toHaveURL(ORDER_URL);
     expectSingleOrder(page, destinations);
-    await expect(page.getByTestId("order-total")).toContainText("899.10 ر.س");
+    await expect(page.getByTestId("order-total")).toContainText("899.10 ⃁");
     await expectNoPaymentButton(page);
   });
 });

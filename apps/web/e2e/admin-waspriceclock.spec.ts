@@ -56,7 +56,7 @@ async function endingOffer(): Promise<Offer> {
 
 async function expectTotal(page: Page, slug: string, amount: string): Promise<void> {
   await page.goto(`${CHECKOUT_ORIGIN}/checkout/${slug}`);
-  await expect(page.getByTestId("order-total")).toContainText(`${amount} ر.س`);
+  await expect(page.getByTestId("order-total")).toContainText(`${amount} ⃁`);
 }
 
 test("ساعة الجهاز متأخرة 45 ثانية: السعر المشطوب يزول عند نهاية الخادم لا بعدها", async ({
@@ -132,7 +132,7 @@ test("السلة وجدول المقارنة مفتوحان عند نهاية ا
   await expect(struck).toHaveCount(0, { timeout: LATE_MS });
   expect(Date.now()).toBeLessThan(offer.endsAt.getTime() + LATE_MS + LATE_MS);
   // بعد وصول بيانات الخادم: إجمالي السلة بسعر القائمة، والمقارنة تعرضه بلا شطب
-  await expect(page.getByTestId("order-total")).toContainText(`${offer.list} ر.س`, {
+  await expect(page.getByTestId("order-total")).toContainText(`${offer.list} ⃁`, {
     timeout: ENDS_IN_MS,
   });
   await expect(cartWas).toHaveCount(0);

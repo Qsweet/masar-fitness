@@ -65,7 +65,7 @@ test.describe("صفحات البرامج", () => {
       expect(new URL(href ?? "").pathname).toBe("/966553240111");
       expect(new URL(href ?? "").searchParams.get("text")).toContain(name);
       // لا سعر ولا عدد حصص من الموقع القديم قبل تأكيد المالك، ولا نقاط معلّقة
-      await expect(page.locator("main")).not.toContainText(/ر\.س|ريال|\b(?:990|720|690)\b/);
+      await expect(page.locator("main")).not.toContainText(/⃁|ريال|\b(?:990|720|690)\b/);
       await expect(page.getByTestId("program-points")).toHaveCount(0);
       await expectNoOverflow(page, path);
     });

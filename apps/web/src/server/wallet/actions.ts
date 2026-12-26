@@ -1,5 +1,6 @@
 "use server";
 
+import { RIYAL_SIGN } from "@/i18n/format";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { creditWalletLedger, getOrCreateWalletAccount } from "@masar/db";
@@ -121,8 +122,8 @@ async function settlePreviewTopup(
     ok: true,
     redirectUrl: null,
     message: isArabic
-      ? `تم شحن ${sar} ر.س في محفظتك بنجاح.`
-      : `${sar} SAR has been credited to your wallet.`,
+      ? `تم شحن ${sar}\u00a0${RIYAL_SIGN} في محفظتك بنجاح.`
+      : `${RIYAL_SIGN}\u00a0${sar} has been credited to your wallet.`,
   };
 }
 

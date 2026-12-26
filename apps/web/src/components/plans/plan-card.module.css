@@ -97,8 +97,7 @@
 
 .unit {
   padding-bottom: 0.1em;
-  color: var(--muted);
-  font-size: 0.28em;
+  font-size: 0.5em;
   font-style: normal;
   font-weight: var(--weight-strong);
   letter-spacing: 0;

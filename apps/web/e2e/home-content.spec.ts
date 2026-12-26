@@ -44,7 +44,7 @@ test.describe("البرامج", () => {
     const rehab = cards.filter({ hasText: "تأهيل" });
     await expect(rehab).toContainText("ليس علاجًا طبيعيًا");
     // لا سعر ولا عدد حصص في القسم كله: الأسعار تدخل من الكتالوج بعد تأكيد المالك
-    await expect(services).not.toContainText(/ر\.س|\d{3}/);
+    await expect(services).not.toContainText(/⃁|\d{3}/);
     await expect(services).not.toContainText("الباقات والأسعار");
     await expect(services).not.toContainText("BE STRONG 45");
     await expect(services).not.toContainText("قيد الإعداد");

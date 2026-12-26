@@ -34,8 +34,8 @@ describe("toPlanViews", () => {
     expect(view?.freezeText).toBe("تجميد حتى 60 يومًا");
     expect(view?.bonusText).toBe("+ شهران مجانًا");
     expect(view?.durationText).toBe("14 شهرًا، منها شهران مجانًا");
-    expect(view?.price).toEqual({ amount: "2,800", unit: "ر.س" });
-    expect(view?.monthlyText).toBe("نحو 200 ر.س شهريًا");
+    expect(view?.price).toEqual({ amount: "2,800", unit: "⃁", unitName: "ريال سعودي" });
+    expect(view?.monthlyText).toBe("نحو 200 ⃁ شهريًا");
     expect(view?.href).toBe("/memberships/annual");
     expect(view?.isBestValue).toBe(true);
   });
@@ -55,7 +55,7 @@ describe("toPlanViews", () => {
     expect(one?.term).toBe("1 month");
     expect(twelve?.freezeText).toBe("Freeze up to 60 days");
     expect(twelve?.durationText).toBe("14 months, including 2 months free");
-    expect(twelve?.monthlyText).toBe("About 200 SAR a month");
+    expect(twelve?.monthlyText).toBe("About ⃁\u00a0200 a month");
   });
 
   it("المزايا المشتركة تُحسب من الاشتراكات المعروضة: متطابقة ⇒ اختصار، مختلفة أو اشتراك وحيد ⇒ القائمة", () => {
@@ -82,15 +82,15 @@ describe("toPlanViews", () => {
       locale: "ar" | "en" = "ar",
     ) => toPlanViews([target], locale, checkout, CONTACT_DEFAULT, providers)[0]?.installmentText;
     // 699 ÷ 4 = 174.75 تمامًا: أربع دفعات مجموعها السعر، لا 175 × 4 = 700
-    expect(text(divisible, true, both)).toBe("أو 4 دفعات × 174.75 ر.س عبر تابي أو تمارا");
+    expect(text(divisible, true, both)).toBe("أو 4 دفعات × 174.75 ⃁ عبر تابي أو تمارا");
     expect(text(divisible, true, { tabby: false, tamara: true })).toBe(
-      "أو 4 دفعات × 174.75 ر.س عبر تمارا",
+      "أو 4 دفعات × 174.75 ⃁ عبر تمارا",
     );
     expect(text(divisible, true, both, "en")).toBe(
-      "Or 4 payments of 174.75 SAR with Tabby or Tamara",
+      "Or 4 payments of ⃁\u00a0174.75 with Tabby or Tamara",
     );
     // لا يقبل القسمة: أعلى هللة، ويُكتب «نحو»
-    expect(text(uneven, true, both)).toBe("أو 4 دفعات، كل دفعة نحو 174.98 ر.س عبر تابي أو تمارا");
+    expect(text(uneven, true, both)).toBe("أو 4 دفعات، كل دفعة نحو 174.98 ⃁ عبر تابي أو تمارا");
     expect(text(divisible, false, both)).toBeUndefined();
     expect(text(divisible, true)).toBeUndefined();
     expect(text(divisible, true, { tabby: false, tamara: false })).toBeUndefined();
@@ -176,18 +176,18 @@ describe("شريط الأشهر والمقارنة الشهرية", () => {
   it("المقارنة بالأقصر مدة باسم فئته وبالتقريب المعروض نفسه، ولا سطر للمرجع نفسه", () => {
     const [short, long] = toPlanViews([quarter, year], "ar", false, CONTACT_DEFAULT);
     expect(long?.savingsText).toBe(
-      "ما يعادل نحو 107\u00a0ر.س شهريًا بدل 175\u00a0ر.س في انطلاقة الأبطال",
+      "ما يعادل نحو 107\u00a0⃁ شهريًا بدل 175\u00a0⃁ في انطلاقة الأبطال",
     );
     expect(short?.savingsText).toBeUndefined();
     const [, en] = toPlanViews([quarter, year], "en", false, CONTACT_DEFAULT);
     expect(en?.savingsText).toBe(
-      "Works out at about 107\u00a0SAR a month instead of 175\u00a0SAR on Champions' Start",
+      "Works out at about ⃁\u00a0107 a month instead of ⃁\u00a0175 on Champions' Start",
     );
   });
 
   it("بلا اسم فئة يُسمّى المرجع باسمه، واشتراك وحيد بلا مقارنة", () => {
     const [, view] = toPlanViews([monthly, annual], "ar", false, CONTACT_DEFAULT);
-    expect(view?.savingsText).toBe("ما يعادل نحو 200\u00a0ر.س شهريًا بدل 350\u00a0ر.س في شهري");
+    expect(view?.savingsText).toBe("ما يعادل نحو 200\u00a0⃁ شهريًا بدل 350\u00a0⃁ في شهري");
     expect(toPlanViews([year], "ar", false, CONTACT_DEFAULT)[0]?.savingsText).toBeUndefined();
   });
 

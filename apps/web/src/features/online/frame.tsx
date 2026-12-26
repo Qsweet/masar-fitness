@@ -1,3 +1,4 @@
+import { RIYAL_SIGN } from "@/i18n/format";
 import type { OnlineGender } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
@@ -208,5 +209,8 @@ export function moneyLabel(minor: number, currency: string) {
     style: "currency",
     currency,
     maximumFractionDigits: 2,
-  }).format(minor / MINOR_UNITS_PER_RIYAL);
+  })
+    .formatToParts(minor / MINOR_UNITS_PER_RIYAL)
+    .map((part) => (part.type === "currency" ? RIYAL_SIGN : part.value))
+    .join("");
 }

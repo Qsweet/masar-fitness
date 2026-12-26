@@ -159,7 +159,7 @@ test.describe("بطاقات الأسعار", () => {
       const card = cards(page).nth(index);
       await expect(card).toBeVisible();
       await expect(card.getByRole("img", { name: duration })).toBeVisible();
-      await expect(card).toContainText(`${price} ر.س`);
+      await expect(card).toContainText(`${price} ⃁`);
       await expect(card).toContainText(freeze);
       await expect(card).toContainText("يبدأ من يوم الدفع");
     }

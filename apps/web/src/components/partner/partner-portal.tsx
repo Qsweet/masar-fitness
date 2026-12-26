@@ -1,5 +1,6 @@
 "use client";
 
+import { joinMoney, RIYAL_SIGN } from "@/i18n/format";
 import { useState, useTransition, type SyntheticEvent } from "react";
 import {
   verifyPartnerVoucherAction,
@@ -53,12 +54,12 @@ function KpiRow({
   readonly isArabic: boolean;
 }) {
   const avg = visits > 0 ? Math.round(gmvSar / visits) : 0;
-  const currency = isArabic ? "ر.س" : "SAR";
+  const sar = (amount: string) => joinMoney({ amount, unit: RIYAL_SIGN }, isArabic ? "ar" : "en");
   return (
     <dl className={styles.kpiGrid}>
       <div className={styles.kpiCard}>
         <dt>{isArabic ? "إجمالي مبيعات أعضاء مسار (GMV)" : "Total Member GMV"}</dt>
-        <dd>{`${gmvSar.toLocaleString("en-US")} ${currency}`}</dd>
+        <dd>{sar(gmvSar.toLocaleString("en-US"))}</dd>
       </div>
       <div className={styles.kpiCard}>
         <dt>{isArabic ? "الزيارات والاستفادات المؤكدة" : "Verified Redemptions"}</dt>
@@ -66,7 +67,7 @@ function KpiRow({
       </div>
       <div className={styles.kpiCard}>
         <dt>{isArabic ? "متوسط قيمة الفاتورة" : "Average Order Value"}</dt>
-        <dd>{`${String(avg)} ${currency}`}</dd>
+        <dd>{sar(String(avg))}</dd>
       </div>
       <div className={styles.kpiCard}>
         <dt>{isArabic ? "العروض النشطة المعتمدة" : "Active Approved Offers"}</dt>
@@ -106,7 +107,7 @@ function CashierFields({
         />
       </label>
       <label className={styles.field}>
-        <span>{isArabic ? "قيمة الفاتورة (ر.س)" : "Bill Amount (SAR)"}</span>
+        <span>{isArabic ? `قيمة الفاتورة (${RIYAL_SIGN})` : `Bill Amount (${RIYAL_SIGN})`}</span>
         <input
           type="number"
           dir="ltr"
@@ -224,7 +225,7 @@ function RedemptionsList({
               </span>
             </div>
             <span className={styles.logAmount} dir="ltr">
-              {`${String(item.billSar)} ${isArabic ? "ر.س" : "SAR"}`}
+              {joinMoney({ amount: String(item.billSar), unit: RIYAL_SIGN }, "en")}
             </span>
           </li>
         ))}

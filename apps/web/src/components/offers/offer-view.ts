@@ -38,7 +38,7 @@ export interface OfferCountdownView {
 export interface OfferPriceView {
   readonly total: MoneyParts;
   /**
-   * سعر القائمة مشطوبًا حين يخفضه عرض التسعير المربوط وحده («بدل ~~1,000 ر.س~~»). العرض غير المربوط
+   * سعر القائمة مشطوبًا حين يخفضه عرض التسعير المربوط وحده («بدل ~~1,000 ⃁~~»). العرض غير المربوط
    * لا يُشطب له سعر: خصم آخر في السلة نهايته ليست نهاية هذه البطاقة (المراجعة M2).
    */
   readonly was: MoneyParts | undefined;

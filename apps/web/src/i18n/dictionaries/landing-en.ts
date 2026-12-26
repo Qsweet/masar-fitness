@@ -66,7 +66,7 @@ export const landingEn: LandingDictionary = {
     sourceMark: "Google",
     stars: "{value} out of {outOf} stars",
   },
-  daily: "About {amount} {unit} a day",
+  daily: "About {unit} {amount} a day",
   dailyNote: "The daily cost is approximate: the total over every day of the full term.",
   steps: {
     label: "Checkout steps",

@@ -29,6 +29,7 @@ interface LockedSlot {
   readonly id: string;
   readonly status: string;
   readonly starts_at: Date;
+  /** عدّاد الصف المقفول: يشمل حجزًا اعتُمد أثناء انتظار القفل، خلاف عدٍّ فرعي في الجملة نفسها. */
   readonly booked: number;
 }
 
@@ -40,9 +41,7 @@ async function lockSlotAfterEntitlements(tx: Tx, input: CancelSlotInput) {
       WHERE b.slot_id = ${input.slotId}::uuid AND b.status = 'booked')
     ORDER BY e.id FOR UPDATE OF e`;
   const rows = await tx.$queryRaw<LockedSlot[]>`
-    SELECT id::text AS id, status, starts_at,
-      (SELECT count(*)::int FROM service_bookings b
-        WHERE b.slot_id = service_slots.id AND b.status = 'booked') AS booked
+    SELECT id::text AS id, status, starts_at, booked_count AS booked
     FROM service_slots
     WHERE id = ${input.slotId}::uuid AND club_id = ${input.clubId}::uuid FOR UPDATE`;
   return rows[0];

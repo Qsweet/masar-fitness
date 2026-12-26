@@ -15,6 +15,7 @@ import {
   refusalReasons,
   testDatabaseUrl,
   testPhone,
+  unwrap,
 } from "./test-support/commerce-orders";
 import { resetCommerceTables, truncateSalesState } from "./test-support/reset-database";
 import {
@@ -34,6 +35,7 @@ const PAID_AT = new Date("2027-01-10T06:00:00Z");
 const NOW = new Date("2027-01-10T07:00:00Z");
 const RACERS = 8;
 const ROUNDS = 5;
+const LOCK_WAIT_MS = 300;
 const STAFF = { kind: "staff", actor: TEST_STAFF_ACTOR } as const;
 const ONE_SESSION: ServiceOfferTerms = {
   category: "swimming",
@@ -185,5 +187,31 @@ describe("سباقات الحجز", () => {
     const entitlements = await db.serviceEntitlement.findMany();
     expect(entitlements.every((entitlement) => entitlement.sessionsBooked === 0)).toBe(true);
     expect(entitlements.filter((entitlement) => entitlement.status === "closed")).toHaveLength(1);
+  });
+
+  it("حجز يُعتمد والإلغاء ينتظر قفل الموعد: العدد المعروض صار قديمًا فلا يُلغى شيء", async () => {
+    const [first, second] = await buyers(2);
+    if (first === undefined || second === undefined) throw new Error("لا مشترٍ");
+    const slotId = await slot(coaches[0] ?? "", 24, 2);
+    unwrap(await book(db, first, slotId));
+    let cancelling: ReturnType<typeof cancelServiceSlot> | undefined;
+    await db.$transaction(async (tx) => {
+      const { entitlementId, customerId } = second;
+      const times = { createdAt: NOW, updatedAt: NOW };
+      await tx.serviceBooking.create({
+        data: { clubId, entitlementId, slotId, customerId, category: "swimming", ...times },
+      });
+      cancelling = cancelServiceSlot(clients[1] ?? db, {
+        clubId,
+        slotId,
+        expectedBookings: 1,
+        actor: TEST_STAFF_ACTOR,
+        now: NOW,
+      });
+      await new Promise((resolve) => setTimeout(resolve, LOCK_WAIT_MS));
+    });
+    const result = await cancelling;
+    expect(result === undefined ? [] : refusalReasons([result])).toEqual(["slot.bookings_changed"]);
+    expect(await liveBookings({ slotId })).toBe(2);
   });
 });

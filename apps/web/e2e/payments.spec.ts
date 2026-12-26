@@ -33,12 +33,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("دفع ناجح: مدفوع بعد العودة، واشتراك واحد ولو تكررت العودة", async ({ page }) => {
+  // زر «ادفع» في صفحة الشراء أنشأ الطلب وفتح صفحة المزوّد مباشرة (القرار 176)
   const order = await placeOrder(page, db);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("طلبك محجوز");
-  await expect(page.getByText("وضع تجريبي: الدفع هنا محاكاة")).toBeVisible();
-  await expect(page.getByText("الدفع الإلكتروني غير متاح بعد", { exact: false })).toHaveCount(0);
-
-  await openDemoPay(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("صفحة دفع تجريبية");
   await expect(page.getByText(order.reference)).toBeVisible();
   await expect(page.getByTestId("demo-amount")).toContainText("699 ⃁");
@@ -183,11 +179,16 @@ test("دفع يبقى معلّقًا: «أكمل الدفع» وتحديث ال�
   });
 });
 
-test("ضغطتان على «ادفع الآن»: محاولة واحدة وجلسة واحدة", async ({ page }) => {
+test("ضغطتان على «أكمل الدفع» في صفحة الطلب: محاولة واحدة وجلسة واحدة", async ({ page }) => {
   const order = await placeOrder(page, db);
+  const first = new URL(page.url()).pathname;
+  await page.goto(order.orderPath);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("طلبك محجوز");
+  await expect(page.getByText("وضع تجريبي: الدفع هنا محاكاة")).toBeVisible();
+  await expect(page.getByText("الدفع الإلكتروني غير متاح بعد", { exact: false })).toHaveCount(0);
   await page.getByTestId("pay-now").dblclick();
   await expect(page).toHaveURL(DEMO_URL);
-  const first = new URL(page.url()).pathname;
+  expect(new URL(page.url()).pathname).toBe(first);
   await page.goto(order.orderPath);
   await page.getByTestId("pay-now").click();
   await expect(page).toHaveURL(DEMO_URL);
@@ -199,8 +200,10 @@ test("ضغطتان على «ادفع الآن»: محاولة واحدة وجل�
 
 test("بالإنجليزية: صفحة الدفع التجريبية والعودة بلغة العميل", async ({ page }) => {
   const order = await placeOrder(page, db, "/en");
+  await expect(page).toHaveURL(/\/en\/checkout\/demo-pay\/fake_s_/);
+  await page.goto(order.orderPath);
   await expect(page.getByText("Demo mode: payment here is a simulation")).toBeVisible();
-  await page.getByRole("button", { name: "Pay now" }).click();
+  await page.getByRole("button", { name: "Continue payment" }).click();
   await expect(page).toHaveURL(/\/en\/checkout\/demo-pay\/fake_s_/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Demo payment page");
   await expect(page.getByTestId("demo-amount")).toContainText("699 ⃁");
@@ -218,8 +221,6 @@ test.describe("الدفع وJavaScript معطَّل", () => {
 
   test("الإشعار: السر المزوّر مرفوض، والصحيح يفعّل مرة واحدة مهما تكرر", async ({ page }) => {
     const order = await placeOrder(page, db);
-    await page.getByTestId("pay-now").press("Enter");
-    await expect(page).toHaveURL(DEMO_URL);
     const sessionId = (await page.getByTestId("demo-session").getAttribute("data-session")) ?? "";
     // العميل دفع عند المزوّد ولم يعد إلى الموقع: يُرسل نموذج النتيجة ولا يُتبع تحويله إلى صفحة
     // العودة، فيبقى الإشعار الطريق الوحيد إلى التحقق
@@ -268,6 +269,8 @@ test.describe("الدفع وJavaScript معطَّل", () => {
 
   test("زر الدفع ونتائج المحاكاة نماذج HTML عادية", async ({ page }) => {
     const order = await placeOrder(page, db);
+    // زر صفحة الطلب (إعادة المحاولة) نموذج عادي كذلك: يعود إلى الجلسة نفسها
+    await page.goto(order.orderPath);
     await page.getByTestId("pay-now").press("Enter");
     await expect(page).toHaveURL(DEMO_URL);
     await page.getByRole("button", { name: "دفع ناجح" }).press("Enter");

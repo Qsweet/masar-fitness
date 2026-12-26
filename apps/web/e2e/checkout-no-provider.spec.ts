@@ -108,7 +108,9 @@ test("بلا مفاتيح تقسيط: شريط وسائل الدفع في سلة
     .locator('#plans article[data-plan="three-months"]')
     .getByRole("button", { name: "اختر" })
     .click();
-  await expect(page).toHaveURL(/\/cart\?note=added$/);
+  // «اختر» يفتح صفحة الشراء مباشرة (القرار 176)، والاشتراك محفوظ في السلة
+  await expect(page).toHaveURL(/\/checkout\/three-months\?added=[0-9a-f-]{36}$/);
+  await page.goto("/cart");
   // الشريط مرسوم فعلًا بشعار مدى: السلة الفارغة لا ترسمه، فلا يُثبت غيابُ الشعارين شيئًا فيها
   const strip = page.locator("section", { has: page.locator('img[src*="mada"]') }).last();
   await expect(strip).toHaveAccessibleName("اختر طريقة الدفع");

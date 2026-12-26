@@ -8,6 +8,7 @@ export const salesPlansAr = {
     addon: "الإضافات",
     digital_program: "البرامج الرقمية",
     assessed_service: "الخدمات بتقييم",
+    service: "الخدمات",
   },
   add: { membership: "أضف اشتراكًا", addon: "أضف إضافة" },
   columns: {

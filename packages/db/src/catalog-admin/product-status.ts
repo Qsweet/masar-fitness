@@ -31,6 +31,8 @@ export interface SetProductStatusInput {
   readonly action: ProductStatusAction;
   /** تأكيد صريح أن بعد هذا الإجراء لا باقة تُباع. */
   readonly confirmLast: boolean;
+  /** `service` من شاشات الخدمات وحدها (القرار 179)؛ غيابه = باقة أو إضافة. */
+  readonly kind?: "service";
   readonly actor: StaffAuditActor;
   readonly now: Date;
 }
@@ -97,7 +99,9 @@ async function setInTransaction(
   input: SetProductStatusInput,
 ): Promise<Result<ProductStatusResult, DomainError>> {
   await lockClubCatalogStatus(tx, input.clubId);
-  const locked = await lockEditableProduct(tx, input, hasProductStatusActions);
+  const allowed =
+    input.kind === undefined ? hasProductStatusActions : (kind: string) => kind === input.kind;
+  const locked = await lockEditableProduct(tx, input, allowed);
   if (!locked.ok) {
     return locked;
   }

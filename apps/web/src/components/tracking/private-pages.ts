@@ -1,4 +1,4 @@
-import { isSensitiveUserPath } from "@/config/sensitive-paths";
+import { isHealthPage, isSensitiveUserPath } from "@/config/sensitive-paths";
 
 /**
  * ما لا تراه منصات الإعلان (القرار 169): وسومها تقرأ عنوان الصفحة كاملًا. لا تُحمَّل في الصفحات الحساسة
@@ -8,10 +8,13 @@ import { isSensitiveUserPath } from "@/config/sensitive-paths";
 const HEALTH_PARAMS = ["weight", "age", "activity", "stage"] as const;
 const PREFERENCE_PARAMS = ["goal", "gender", "days"] as const;
 
-export function isPrivatePage(href: string): boolean {
+/** `servicesOpen`: باقات البرامج تُباع من الموقع، فصفحة التأهيل خاصة (القرار 181). */
+export function isPrivatePage(href: string, servicesOpen = false): boolean {
   const url = new URL(href);
   return (
-    isSensitiveUserPath(url.pathname) || HEALTH_PARAMS.some((name) => url.searchParams.has(name))
+    (servicesOpen && isHealthPage(url.pathname)) ||
+    isSensitiveUserPath(url.pathname) ||
+    HEALTH_PARAMS.some((name) => url.searchParams.has(name))
   );
 }
 

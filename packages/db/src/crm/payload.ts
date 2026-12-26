@@ -34,16 +34,24 @@ async function leadPayload(db: Db, id: string) {
   };
 }
 
+/** ما يُرسل بدل اسم الخدمة الخاصة ومعرّفها (القرار 173): لا يخرج اسم يدل على حالة صحية. */
+export const PRIVATE_SERVICE_ITEM = { slug: "private-service", name: "خدمة خاصة" } as const;
+
 async function orderPayload(db: Db, id: string) {
   const order = await db.order.findUnique({
     where: { id },
-    include: { items: { orderBy: { position: "asc" } }, memberships: true },
+    include: {
+      items: { orderBy: { position: "asc" } },
+      memberships: true,
+      serviceEntitlements: { select: { private: true } },
+    },
   });
   const paidAt = order?.paidAt ?? null;
   if (order === null || paidAt === null) {
     return null;
   }
   const membership = order.memberships[0];
+  const isPrivate = order.serviceEntitlements.some((entitlement) => entitlement.private);
   return {
     orderId: order.id,
     reference: order.reference,
@@ -55,8 +63,8 @@ async function orderPayload(db: Db, id: string) {
     provider: order.paidProvider,
     paidAt: paidAt.toISOString(),
     items: order.items.map((item) => ({
-      slug: item.productSlug,
-      name: item.nameAr,
+      slug: isPrivate ? PRIVATE_SERVICE_ITEM.slug : item.productSlug,
+      name: isPrivate ? PRIVATE_SERVICE_ITEM.name : item.nameAr,
       kind: item.kind,
       totalMinor: item.totalMinor,
     })),

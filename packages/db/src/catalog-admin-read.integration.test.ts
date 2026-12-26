@@ -132,6 +132,7 @@ describe("listCatalogProducts", () => {
       addon: 1,
       assessed_service: 1,
       digital_program: 0,
+      service: 0,
     });
   });
 

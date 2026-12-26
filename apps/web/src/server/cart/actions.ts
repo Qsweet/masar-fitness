@@ -10,6 +10,7 @@ import { getMembershipPass, getMembershipPlan } from "../catalog";
 import { requireCheckout } from "../checkout/flag";
 import { isSlug } from "../checkout/form-schema";
 import { allowCartAction, requestIp } from "../checkout/throttle";
+import { getServiceTerms } from "../services/service-order";
 import { EMPTY_CART } from "./codec";
 import { saveCart } from "./cookie";
 import type { CartNote } from "./notes";
@@ -55,9 +56,13 @@ export async function addToCart(formData: FormData): Promise<void> {
   const { slug, locale } = await parseCartForm(formData);
   const sellable = (await getMembershipPlan(slug)) ?? (await getMembershipPass(slug));
   if (sellable === undefined) {
-    backToCart(locale, "unavailable");
+    // الخدمة تُشترى مباشرة ولا تدخل السلة، فلا تزيح اشتراكًا فيها؛ وسبب التعذّر يُعرض في صفحة الشراء
+    if ((await getServiceTerms(slug)) === null) {
+      backToCart(locale, "unavailable");
+    }
+  } else {
+    await saveCart({ slug });
   }
-  await saveCart({ slug });
   redirect(`${localizedPath(locale, `/checkout/${slug}`)}?${ADDED_PARAM}=${randomUUID()}`);
 }
 

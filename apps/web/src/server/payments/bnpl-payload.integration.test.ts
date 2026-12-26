@@ -1,6 +1,7 @@
 import { createDb, createOrder, type Db } from "@masar/db";
 import {
   createPlan,
+  createServiceProduct,
   createTestClub,
   orderInput,
   resetCommerceTables,
@@ -31,12 +32,14 @@ vi.mock("../messaging/order-receipt", () => ({ dispatchOrderReceiptIfNeeded: vi.
 const { startBnplPayment } = await import("./bnpl-start");
 
 let plan: TestProduct;
+let clubId: string;
 let bodies: unknown[];
 let phoneIndex = 0;
 
 beforeAll(async () => {
   await resetCommerceTables(db);
-  plan = await createPlan(db, await createTestClub(db), { priceMinor: PRICE, durationMonths: 1 });
+  clubId = await createTestClub(db);
+  plan = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths: 1 });
 });
 
 beforeEach(() => {
@@ -114,6 +117,41 @@ describe("حمولة التقسيط من الطلب", () => {
     expect(order.customerEmail).toBeNull();
     expect(JSON.stringify(bodies)).not.toContain('"email"');
   });
+
+  it.each(["tabby", "tamara"] as const)(
+    "خدمة خاصة عبر %s: العنوان مرجع الطلب لا اسمها، والعامة باسمها (القرار 173)",
+    async (provider) => {
+      const terms = {
+        package: { kind: "sessions", sessions: 8 },
+        validityDays: 45,
+        sessionMinutes: 45,
+      } as const;
+      const rehab = { ...terms, category: "rehab", private: true } as const;
+      const swim = { ...terms, category: "swimming", private: false } as const;
+      for (const offer of [rehab, swim]) {
+        const service = await createServiceProduct(db, clubId, PRICE, offer);
+        phoneIndex += 1;
+        const buyer = testBuyer(testPhone(phoneIndex));
+        const input = orderInput(service.slug, PRICE, {
+          buyer,
+          now: new Date(),
+          allowService: true,
+        });
+        const { orderId } = unwrap(await createOrder(db, input));
+        bodies = [];
+        const started = await startBnplPayment({
+          ...{ orderId, provider, locale: "ar", isMobile: true },
+          returnUrl: "https://site.example/return",
+          cancelUrl: "https://site.example/order",
+        });
+        expect(started.ok).toBe(true);
+        const { reference } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+        const sent = JSON.stringify(bodies);
+        expect(sent).toContain(reference);
+        expect(sent.includes("خدمة اختبار")).toBe(!offer.private);
+      }
+    },
+  );
 
   it("البريد لا يدخل السجل", async () => {
     await begin("tabby", EMAIL);

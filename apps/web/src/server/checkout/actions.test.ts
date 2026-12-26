@@ -21,6 +21,10 @@ const findPlacedOrder = vi.fn<() => Promise<{ publicToken: string } | null>>(() 
   Promise.resolve(null),
 );
 vi.mock("./place-order", () => ({ placeOrder, findPlacedOrder }));
+const service = { terms: null as object | null };
+vi.mock("../services/service-order", () => ({
+  getServiceTerms: () => Promise.resolve(service.terms),
+}));
 const saveCart = vi.fn(() => Promise.resolve());
 vi.mock("../cart/cookie", () => ({ saveCart }));
 const saveIntent = vi.fn(() => Promise.resolve());
@@ -139,6 +143,15 @@ describe("submitCheckout", () => {
       locale: "en",
     });
     expect(saveCart).toHaveBeenCalledWith({ slug: null });
+  });
+
+  it("شراء خدمة لا يمسح اشتراكًا ينتظر في السلة", async () => {
+    service.terms = {};
+    placeOrder.mockResolvedValueOnce(ok({ orderId: "order-1", publicToken: TOKEN }));
+    await expect(submitCheckout(initial(), formData())).rejects.toThrow(REDIRECT);
+    expect(saveIntent).toHaveBeenCalled();
+    expect(saveCart).not.toHaveBeenCalled();
+    service.terms = null;
   });
 
   it("بلا طريقة في النموذج ⇒ البطاقة، وطريقة غريبة ⇒ خطأ عام بلا طلب", async () => {

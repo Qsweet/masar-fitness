@@ -151,10 +151,12 @@ export interface AssetUsage {
   readonly showcaseOffers: number;
   /** نسخ المقالات التي تستعمله (غلافًا أو كتلة صورة)، وصور الأشخاص (القرار 123). */
   readonly blog: number;
+  /** صور مدربي الخدمات (القرار 179). */
+  readonly coaches: number;
 }
 
 export async function assetUsage(db: Db | Tx, assetId: string): Promise<AssetUsage> {
-  const [slides, releases, showcaseOffers, versions, people] = await Promise.all([
+  const [slides, releases, showcaseOffers, versions, people, coaches] = await Promise.all([
     db.contentSlide.findMany({
       where: { OR: [{ desktopAssetId: assetId }, { mobileAssetId: assetId }] },
       select: { position: true },
@@ -168,12 +170,14 @@ export async function assetUsage(db: Db | Tx, assetId: string): Promise<AssetUsa
     db.showcaseOffer.count({ where: { imageAssetId: assetId } }),
     db.blogVersionMedia.count({ where: { assetId } }),
     db.person.count({ where: { photoAssetId: assetId } }),
+    db.serviceCoach.count({ where: { photoAssetId: assetId } }),
   ]);
   return {
     draftSlides: slides.map((slide) => slide.position),
     releases: releases.map((row) => row.release.seq),
     showcaseOffers,
     blog: versions + people,
+    coaches,
   };
 }
 
@@ -182,7 +186,8 @@ export function isUnused(usage: AssetUsage): boolean {
     usage.draftSlides.length === 0 &&
     usage.releases.length === 0 &&
     usage.showcaseOffers === 0 &&
-    usage.blog === 0
+    usage.blog === 0 &&
+    usage.coaches === 0
   );
 }
 

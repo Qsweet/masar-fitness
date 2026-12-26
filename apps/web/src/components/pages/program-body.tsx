@@ -3,6 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { PROGRAM_LOOK } from "@/components/home/services";
 import { FaqList } from "@/components/home/faq";
+import { CoachCards } from "@/components/services/coach-cards";
+import { toPackageCards } from "@/components/services/package-view";
+import { ServicePackages } from "@/components/services/service-packages";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { PHOTOS } from "@/config/photos";
@@ -12,6 +15,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { softPlaceholder } from "@/lib/soft-placeholder";
+import type { ProgramOffer } from "@/server/services/offerings";
 import type { ProgramPageView } from "./program-view";
 import styles from "./info-pages.module.css";
 
@@ -20,6 +24,8 @@ interface ProgramBodyProps {
   readonly guides: ReturnType<typeof programGuides>;
   readonly locale: Locale;
   readonly dictionary: Dictionary;
+  /** باقات البرنامج حين تُباع من الموقع (القرار 181)؛ null ⇒ الصفحة كما كانت بزر واتساب. */
+  readonly offer: ProgramOffer | null;
 }
 
 function Includes({ view, dictionary }: ProgramBodyProps) {
@@ -58,9 +64,10 @@ function Booking({ view, dictionary }: ProgramBodyProps) {
   );
 }
 
-/** كيف تبدأ: ثلاث خطوات مرقمة عبر واتساب حتى تُباع الباقات في الموقع. */
-function Steps({ dictionary }: Pick<ProgramBodyProps, "dictionary">) {
-  const { stepsTitle, steps } = dictionary.programs;
+/** كيف تبدأ: ثلاث خطوات مرقمة، عبر واتساب حتى تُباع الباقات في الموقع. */
+function Steps({ dictionary, offer }: Pick<ProgramBodyProps, "dictionary" | "offer">) {
+  const { stepsTitle } = dictionary.programs;
+  const steps = offer === null ? dictionary.programs.steps : dictionary.serviceSales.offer.steps;
   return (
     <section aria-labelledby="program-steps" className={styles.block}>
       <h2 id="program-steps">{stepsTitle}</h2>
@@ -82,6 +89,21 @@ function Questions({ view, dictionary }: ProgramBodyProps) {
       <h2 id="program-faq">{dictionary.programs.faqTitle}</h2>
       <FaqList entries={view.questions} />
     </section>
+  );
+}
+
+/** الباقات المعروضة للبيع ثم مدربوها. */
+function Offer({ offer, locale, dictionary }: ProgramBodyProps & { readonly offer: ProgramOffer }) {
+  const text = dictionary.serviceSales.offer;
+  return (
+    <>
+      <ServicePackages
+        cards={toPackageCards(offer.offerings, offer.viewer, locale)}
+        text={text}
+        locale={locale}
+      />
+      <CoachCards coaches={offer.coaches} text={text} locale={locale} />
+    </>
   );
 }
 
@@ -129,10 +151,11 @@ function Guides({ guides, locale, dictionary }: ProgramBodyProps) {
 
 /**
  * جسم صفحة البرنامج (القرار 175): التنبيه، الصورة والسعر والحجز، ماذا يشمل حين يؤكده المالك، كيف تبدأ،
- * الأسئلة، مقال واحد، ثم الفعل نفسه. المدربون والباقات والمواعيد تُرسم هنا حين تصير لها بيانات حقيقية.
+ * الأسئلة، مقال واحد، ثم الفعل نفسه. والباقات ومدربوها
+ * تحل محل بطاقة السعر عند التواصل حين تُباع من الموقع (القرار 181).
  */
 export function ProgramBody(props: ProgramBodyProps) {
-  const { view, dictionary } = props;
+  const { view, dictionary, offer } = props;
   const look = PROGRAM_LOOK[view.id];
   return (
     <div className={cx("container", styles.body)}>
@@ -151,10 +174,11 @@ export function ProgramBody(props: ProgramBodyProps) {
             sizes="(min-width: 64rem) 40vw, 100vw"
           />
         </div>
-        <Booking {...props} />
+        {offer === null ? <Booking {...props} /> : null}
         <Includes {...props} />
       </div>
-      <Steps dictionary={dictionary} />
+      {offer === null ? null : <Offer {...props} offer={offer} />}
+      <Steps dictionary={dictionary} offer={offer} />
       <Questions {...props} />
       <Guides {...props} />
       <Closing {...props} />

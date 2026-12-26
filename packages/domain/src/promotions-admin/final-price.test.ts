@@ -109,8 +109,8 @@ describe("finalPriceDiscount", () => {
 
 describe("التسعير بسعر نهائي", () => {
   const slots = (remaining: number) => [
-    { productId: PLAN, remaining },
-    { productId: OTHER, remaining: 30_000 },
+    { productId: PLAN, kind: "membership", remaining },
+    { productId: OTHER, kind: "addon", remaining: 30_000 },
   ];
 
   it("الخصم فرق الأساس الحالي عن السعر النهائي، على سطر المنتج وحده، لا المبلغ المحفوظ", () => {

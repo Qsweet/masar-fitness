@@ -29,6 +29,8 @@ export interface SectionProps {
   readonly products: readonly PromotionProductChoice[];
   readonly timezone: string;
   readonly types: Readonly<Record<string, string>>;
+  /** بيع الخدمات مفتوح: يُعرض اختيار سعر الأعضاء (القرار 181). */
+  readonly memberAudience: boolean;
 }
 
 const NAME_MAX = 80;
@@ -186,6 +188,34 @@ function ProductChoices({ form, labels, products }: SectionProps) {
   );
 }
 
+/** الجمهور: للجميع، أو سعر الأعضاء على خدمة حين يُباع ما يقبله. بعد أول استخدام يعود كما هو. */
+function AudienceField({
+  form,
+  labels,
+  memberAudience,
+  editable,
+}: SectionProps & { readonly editable: boolean }) {
+  if (memberAudience && editable) {
+    return (
+      <SelectField
+        {...bind(form, "audience")}
+        label={labels.audience}
+        hint={labels.audienceMembersHint}
+        options={options(labels.audiences)}
+      />
+    );
+  }
+  const members = form.value("audience") === "active_member";
+  const name = members ? labels.audiences.active_member : labels.audiences.anyone;
+  return (
+    <>
+      <Kept form={form} names={["audience"]} />
+      <Facts items={[[labels.audience, name]]} />
+      <p className={formStyles.note}>{labels.audienceHint}</p>
+    </>
+  );
+}
+
 export function ScopeCard(props: SectionProps & { readonly scopeEditable: boolean }) {
   const { form, labels, scopeEditable } = props;
   return (
@@ -204,8 +234,7 @@ export function ScopeCard(props: SectionProps & { readonly scopeEditable: boolea
       {scopeEditable || form.value("scope") === "listed_products" ? (
         <ProductChoices {...props} />
       ) : null}
-      <Facts items={[[labels.audience, labels.audienceAnyone]]} />
-      <p className={formStyles.note}>{labels.audienceHint}</p>
+      <AudienceField {...props} editable={scopeEditable} />
     </SettingsSection>
   );
 }

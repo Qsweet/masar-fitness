@@ -9,6 +9,7 @@ import { offersEn } from "./offers-en";
 import { paymentEn } from "./payment-en";
 import { privacyEn } from "./privacy-en";
 import { signInLimitsEn } from "./sign-in-en";
+import { servicesEn } from "./services-en";
 import { siteEn } from "./site-en";
 import { systemEn } from "../system-copy";
 
@@ -225,6 +226,7 @@ export const en: Dictionary = {
   },
   onlinePayment: paymentEn,
   consent: consentEn,
+  serviceSales: servicesEn,
   privacy: privacyEn,
   signInLimits: signInLimitsEn,
 };

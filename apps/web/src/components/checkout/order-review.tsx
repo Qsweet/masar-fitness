@@ -20,6 +20,13 @@ interface OrderReviewProps {
   readonly preview?: boolean;
   /** مشتري باقة أقصر من سنة: مزايا السنوي تتوقف يوم الدفع. */
   readonly annualNotice?: AnnualNotice | null;
+  /** طلب خدمة (القرار 181): جلساتها بعد الدفع مكان بطاقة دخول الاشتراك، وقواعدها قبله. */
+  readonly service?: OrderServiceView | null;
+}
+
+export interface OrderServiceView {
+  readonly paidText: string;
+  readonly content: ReactNode;
 }
 
 function Buyer({ view, labels }: OrderReviewProps) {
@@ -123,9 +130,12 @@ function Lines({ view, labels }: OrderReviewProps) {
 function PaidCelebrationBanner({
   customerName,
   isArabic,
+  paidText,
 }: {
   readonly customerName: string;
   readonly isArabic: boolean;
+  /** نص الخدمة بدل ذكر بطاقة الدخول التي لا تخصها. */
+  readonly paidText: string | undefined;
 }) {
   return (
     <section className={styles.celebration} role="status" aria-live="polite">
@@ -139,9 +149,10 @@ function PaidCelebrationBanner({
             : `Welcome, ${customerName} — your order is confirmed!`}
         </strong>
         <p>
-          {isArabic
-            ? "بطاقة الدخول بالـ QR جاهزة أدناه للاستخدام الفوري، وحُفظت نسخة الفاتورة في سجلك."
-            : "Your QR entry pass is ready below for immediate use, and your receipt is saved."}
+          {paidText ??
+            (isArabic
+              ? "بطاقة الدخول بالـ QR جاهزة أدناه للاستخدام الفوري، وحُفظت نسخة الفاتورة في سجلك."
+              : "Your QR entry pass is ready below for immediate use, and your receipt is saved.")}
         </p>
         <div>
           <PrintReceiptButton
@@ -156,13 +167,17 @@ function PaidCelebrationBanner({
 
 /** مراجعة الطلب من لقطته: احتفالية التأكيد للمدفوع، ثم رقم الطلب وبطاقة QR، ثم البيانات والخطوة التالية. */
 export function OrderReview(props: OrderReviewProps) {
-  const { view, labels } = props;
+  const { view, labels, service = null } = props;
   const isArabic = /[\u0600-\u06FF]/u.test(labels.review.reference);
   return (
     <div className={cx("container", styles.review)}>
       <div className={styles.main}>
         {view.state === "paid" ? (
-          <PaidCelebrationBanner customerName={view.customerName} isArabic={isArabic} />
+          <PaidCelebrationBanner
+            customerName={view.customerName}
+            isArabic={isArabic}
+            paidText={service?.paidText}
+          />
         ) : null}
         <p className={styles.reference}>
           <span className={styles.referenceLabel}>{labels.review.reference}</span>
@@ -170,7 +185,8 @@ export function OrderReview(props: OrderReviewProps) {
             {view.reference}
           </span>
         </p>
-        {view.state === "paid" ? (
+        {service?.content}
+        {view.state === "paid" && service === null ? (
           <MemberQrPass
             code={`MASAR:${view.reference}`}
             memberName={view.customerName}

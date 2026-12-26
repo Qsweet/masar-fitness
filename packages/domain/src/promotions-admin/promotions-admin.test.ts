@@ -311,3 +311,26 @@ describe("decidePromotionStatus", () => {
     expect(endsAtWhenEnded({ startsAt: NOW, endsAt: null }, NOW)).toBeNull();
   });
 });
+
+describe("سعر الأعضاء (القرار 181)", () => {
+  const members = {
+    audience: "active_member",
+    type: "automatic",
+    scope: "listed_products",
+    productIds: [PRODUCT_A],
+  };
+
+  it("تلقائي على منتجات محدَّدة، ويُعدَّل من اللوحة", () => {
+    expect(draft(members)).toMatchObject({ ok: true, value: { audience: "active_member" } });
+    const facts = { status: "active", hasRedemptions: false, audience: "active_member" } as const;
+    expect(promotionEditPolicy(facts)).toMatchObject({ editable: true, terms: true });
+  });
+
+  it("لا بكوبون ولا لكل المنتجات", () => {
+    for (const change of [{ type: "coupon" }, { scope: "all_products" }]) {
+      expect(reasons(draft({ ...members, ...change }))).toMatchObject({
+        audience: "promotion.members_scope",
+      });
+    }
+  });
+});

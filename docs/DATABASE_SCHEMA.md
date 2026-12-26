@@ -505,7 +505,62 @@ Refund:     requested → approved → processing → completed
 - **الأقفال:** `ACCESS EXCLUSIVE` قصير على `promotions` (جدول صغير، بلا إعادة كتابة)، بـ`lock_timeout = 5s`.
 - **التوافق والرجوع:** الصورة القديمة لا تقرأ العمود وتطبّق `amount_minor` خصمًا ثابتًا: السعر نفسه ما لم يتغير سعر الكتالوج بعد حفظ العرض. الرجوع آمن، ومع عرض بسعر نهائي قائم يعود سلوكه إلى مبلغ ثابت.
 
-## 29. حساب يلا ستارت بمدد مدفوعة متتابعة (ترحيلا `20270106090000_orders_refunded_at` و`20270106090100_digital_renewals`، القرار 180)
+## 29. الخدمات: الحق والمواعيد (القرار 173، ترحيلات `20270105090000` إلى `20270105100000`)
+
+أساس خادمي مغلق: بلا واجهة، بلا منتج مزروع، بلا سعر. لا يُنشأ صف في هذه الجداول ما دام `SERVICES_ENABLED` غير `true`.
+
+**الترحيلات وأقفالها (`lock_timeout = 10s`):** لا ترحيل منها يمسك جدولين حيين معًا، فلا يتعانق مع طلب أو تسوية جارية.
+
+1. `20270105090000_product_kind_service`: `ALTER TYPE product_kind ADD VALUE 'service'` وحدها. لا تعيد كتابة جدول.
+2. `20270105090050_services_order_item_kind`: `order_items` وحده، `ACCESS EXCLUSIVE` لحظةً لإضافة `order_items_kind_sellable_with_service` (`NOT VALID`، بلا مسح) وحذف `order_items_kind_sellable`.
+3. `20270105090100_services_foundation`: الجداول الجديدة ومحفّزاتها. الجدول الحي الوحيد `clubs` (`SHARE ROW EXCLUSIVE` لحظةً).
+4. `20270105090110_services_orders_fkeys` و`20270105090120_services_order_items_fkey` و`20270105090130_services_versions_fkey`: المفاتيح الأجنبية إلى `orders` ثم `order_items` ثم `product_versions`، ترحيل لكل جدول حي (`SHARE ROW EXCLUSIVE` لحظةً، والجداول المُحيلة فارغة فلا مسح).
+5. `20270105090200_services_validate_order_item_kind`: `VALIDATE CONSTRAINT` بـ`SHARE UPDATE EXCLUSIVE`: يمسح `order_items` ولا يحجب قراءة ولا كتابة.
+
+**الصورة القديمة على المخطط الجديد:** تعمل ما دام لا صف `products.kind = 'service'` (عميل Prisma القديم لا يفك القيمة الجديدة). التراجع إلى الصورة القديمة آمن بالشرط نفسه، والترحيلات تبقى.
+
+**الجداول:**
+
+- `service_offers` (PK `version_id` → `product_versions`): `category` (`swimming`/`personal_training`/`rehab`)، و`sessions` **أو** `days_per_week` (`service_offers_package_shape`)، و`validity_days`، و`session_minutes`، و`private`. التأهيل خاص دائمًا (`service_offers_rehab_private`). إدراج فقط، ولنسخة منتج نوعه `service` (trigger `protect_service_offer`).
+- `service_entitlements`: حق واحد لكل طلب ولكل سطر (فريدان). لقطة الباقة تُنسخ عند إنشاء الطلب ويطابقها الـtrigger. `status`: `pending` ← `active` ← `closed`. `order_paid_at` بمفتاح أجنبي مركّب على `orders(id, paid_at)`، فلا تفعيل بلا دفع مسجَّل. `valid_until = order_paid_at + validity_days` يفرضه الـtrigger ولا يتغير بعدها. `sessions_booked` عدّاد الحجوزات الحية يصونه trigger الحجز، وقيده `service_entitlements_sessions_within_total`. `closed_reason`: `order_expired`/`order_cancelled`/`refunded`/`payment_reversed`/`staff_closed`. لا حذف، ولا عودة من `closed`. `item_kind` مقيَّد بـ`service` ومفتاحه المركّب على `order_items(id, order_id, kind)`؛ ومفتاح `memberships` المماثل مقيَّد بـ`membership`، فلا يحمل سطر خدمة اشتراكًا.
+- `service_coaches`: `name_ar`، `name_en`، `category`، `active`، و`crm_user_id` اختياري فريد في النادي. لا راتب ولا جوال ولا هوية.
+- `service_coach_hours` (يوم الأسبوع ودقيقتا البداية والنهاية بتوقيت النادي) و`service_coach_exceptions` (يوم بعينه: غياب أو حضور إضافي).
+- `service_slots`: مدرب وفئته (مفتاح مركّب)، `starts_at`/`ends_at`، `capacity`، `booked_count`، `status` (`open`/`cancelled`). `service_slots_booked_within_capacity` و`service_slots_cancelled_empty`. الـtrigger يقفل صف المدرب ويرفض تداخل مواعيده، ويرفض تعديل الوقت والحذف.
+- `service_bookings`: `status` (`booked`/`attended`/`no_show`/`cancelled`) و`cancel_reason`. فريد جزئي `service_bookings_slot_customer_live_key`. trigger `protect_service_booking` يقفل الحق والموعد، ويرفض الحق غير المفعّل والطلب غير المسوّى والموعد غير المفتوح وما بعد الصلاحية وتداخل مواعيد العميل وحدّي اليوم والأسبوع لباقة المدة، ثم يحدّث العدّادين؛ والإلغاء يعيدهما.
+- `service_settings` (PK `club_id`): بلا صف افتراضيًا. أعمدته في تعديلات القرار 178 أدناه (`cancel_window_minutes` حُذف).
+
+**لا نخزّن:** أي بيان صحي، ولا حقل نص حر عن عميل أو حجز. النص الحر الوحيد ملف المدرب المعروض للعميل (القرار 179 أدناه).
+
+**ترتيب الأقفال:** الحجز: العميل ← الحق ← الموعد. إغلاق الحق: الطلب ← الحق ← المواعيد بترتيب المعرّف. إلغاء الموعد: الحقوق بترتيب المعرّف ← الموعد. التسوية كما هي: الطلب ← العميل.
+
+**التدقيق:** بلا نوع كيان جديد: أحداث الحق على `order`، وأحداث المدرب والموعد والإعداد على `club`.
+
+### تعديلات القرار 178 (ترحيل `20270105090300_services_policies`)
+
+كل ما يمسّه من جداول ترحيل `20270105090100`، وهي فارغة والعلم مغلق: لا مسح ولا قفل على جدول فيه بيانات. مفتاح `clubs` يأخذ `SHARE ROW EXCLUSIVE` لحظةً، ومفتاح `staff_users` في ترحيله وحده `20270105090310_services_licence_staff_fkey`.
+
+- `service_slots_capacity_ceiling` يحل محل `service_slots_capacity_range`: الطاقة 1 إلى 35، بلا قيمة افتراضية.
+- `service_coach_hours_window_span` و`service_coach_exceptions_window_span`: النافذة تبدأ داخل يومها وتنتهي حتى 24 ساعة بعد بدايتها بدقائق يوم البداية، فنافذة 08:00–01:00 هي 480 إلى 1500.
+- `service_lesson_windows` (PK `club_id` و`category`): نافذة حصص الفئة اليومية. بلا صف تسري نافذة المالك في المجال (`OWNER_LESSON_WINDOWS`: السباحة 13:00–22:00، وغيرها 08:00–01:00).
+- `service_bookings_cancel_reason_listed`: `staff`/`club`/`slot_cancelled`/`entitlement_closed`. زال سبب `customer`.
+- `service_settings`: حُذف `cancel_window_minutes`، وأضيف `rehab_licence_confirmed_by` (→ `staff_users`) و`rehab_licence_confirmed_at`، معًا أو فارغان معًا (`service_settings_rehab_licence_complete`).
+- `protect_service_entitlement`: `valid_until` للحق المفعّل يتقدم ولا يتأخر، ولا يتغير عند الإغلاق.
+- `protect_service_slot`: `coach_id` لموعد مفتوح يتغير إلى مدرب مفعّل بلا موعد متداخل، تحت قفل صفه. الوقت والفئة لا يتغيران.
+
+ساعات المرفق ليست في هذه الجداول: تُقرأ من إعداد المحتوى المنشور `club.hours` ويمرّرها الويب إلى دوال الحجز.
+
+### شاشات اللوحة (القرار 179)
+
+- ترحيل `20270105100000_services_admin`، إضافي: `service_coaches` + `photo_asset_id` (→ `media_assets`، `RESTRICT`)، و`bio_ar` و`bio_en`، و`certificates TEXT[]`. الجدول فارغ والعلم مغلق. الصورة المستعملة لمدرب تُعدّ مستعملة في مكتبة الصور فلا تُحذف.
+- **الحجز التعويضي** (`protect_service_booking` في `20270105090100`، و`isWithinWeeklyLimit` في المجال): باقة أيام الأسبوع تقبل حجزًا فوق حدها الأسبوعي مقابل كل حصة ألغاها النادي (`club` أو `slot_cancelled`) ولم تُعوَّض. الرصيد يُحسب بترتيب الأسابيع ولا ينزل عن صفر، فالحصة الملغاة تُعوَّض مرة واحدة. الصلاحية والمقاعد والموعد الواحد في اليوم كما هي.
+- **الأيام المضافة بعد المدة المشتراة** (`order_paid_at + validity_days`) للتعويض وحده، بالمحفّز والمجال معًا: لباقة الأيام كل حجز فيها يستهلك رصيدًا ولا حد أسبوعيًا جديدًا، ولباقة الجلسات عدد الحجوزات فيها لا يتجاوز عدد الحصص التي ألغاها النادي في المدة المشتراة. الرفض `service_booking_makeup_only` ⇒ `booking.makeup_only`. إلغاء النادي لحجز تعويضي يعيد رصيده ولا يضيف رصيدًا ثانيًا.
+
+### سعر الأعضاء (القرار 181)
+
+- `20270105110000_promotion_audience_member`: `ALTER TYPE promotion_audience ADD VALUE 'active_member'` وحدها. لا تمس صفًا ولا تعيد كتابة جدول.
+- `20270105110100_promotion_member_scope`: القيد `promotions_member_audience_scope` على `promotions` وحده: عرض الأعضاء بلا رمز وعلى منتجات مسمّاة. `ACCESS EXCLUSIVE` لحظةً مع مسح جدول صغير، بـ`lock_timeout = 5s`.
+
+## 30. حساب يلا ستارت بمدد مدفوعة متتابعة (ترحيلا `20270106090000_orders_refunded_at` و`20270106090100_digital_renewals`، القرار 180)
 
 - **`orders.refunded_at`** (nullable): وقت الاسترداد الكلي. يُكتب مرة واحدة مع الانتقال إلى `refunded` (`order_refund_time_immutable`)، ولا تُقبل الحالة بلا وقت (`order_refund_time_required`). فارغ لما صار `refunded` قبله.
 - **`digital_renewals`**: صف لكل شراء يلا ستارت من هذا الإصدار. `order_id` (المفتاح)، و`account_order_id` (الحساب: الاشتراك المثبت، والأول غالبًا)، و`linked_at` (فارغ = ينتظر الربط)، و`extended_ms` (ما زادته المدة على نهاية الحساب). اشتراك بلا صف سبق الإصدار.

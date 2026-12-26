@@ -20,6 +20,13 @@ export function QuoteSummary({ view, labels }: QuoteSummaryProps) {
         {labels.title}
       </h2>
       <LineList lines={view.lines} />
+      {view.terms === undefined || view.terms.length === 0 ? null : (
+        <ul className={styles.notes} data-testid="package-terms">
+          {view.terms.map((term) => (
+            <li key={term}>{term}</li>
+          ))}
+        </ul>
+      )}
       {view.passValidity === undefined ? null : (
         <p className={styles.validity} data-testid="pass-validity">
           {view.passValidity}

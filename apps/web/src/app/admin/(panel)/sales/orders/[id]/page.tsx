@@ -13,6 +13,7 @@ import {
   OrderRefunds,
 } from "@/components/admin/sales/order-payments";
 import { OrderFacts, OrderTotals } from "@/components/admin/sales/order-summary";
+import { OrderServiceCard } from "@/components/admin/services/order-service";
 import { OrderTimeline } from "@/components/admin/sales/order-timeline";
 import { RevealPhone } from "@/components/admin/sales/reveal-phone";
 import {
@@ -170,6 +171,7 @@ export default async function OrderPage(props: PageProps<"/admin/sales/orders/[i
           <>
             <OrderItems order={order} sales={sales} />
             <OrderMoney detail={detail} dictionary={dictionary} names={names} />
+            <OrderServiceCard orderId={order.id} role={staff.role} dictionary={dictionary} />
             <OrderDiscounts order={order} sales={sales} />
             <OrderMessages detail={detail} text={sales.messages} />
             <OrderRecords detail={detail} dictionary={dictionary} names={names} role={staff.role} />

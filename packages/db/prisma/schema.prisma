@@ -64,6 +64,10 @@ model Club {
   articleReviews       ArticleReview[]
   generationRuns       ContentGenerationRun[]
   generationSettings   ContentGenerationSettings?
+  serviceEntitlements   ServiceEntitlement[]
+  serviceCoaches        ServiceCoach[]
+  serviceSettings       ServiceSettings?
+  serviceLessonWindows  ServiceLessonWindow[]
 
   @@map("clubs")
 }
@@ -76,6 +80,8 @@ enum ProductKind {
   assessed_service
   /// إضافة تُباع مع باقة مرتبطة بها في product_addons (المرحلة 3)
   addon
+  /// خدمة تُباع مباشرة بباقة جلسات أو مدة (سباحة، تدريب شخصي، تأهيل)، القرار 173
+  service
 
   @@map("product_kind")
 }
@@ -143,6 +149,7 @@ model ProductVersion {
   product      Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
   benefits     ProductBenefit[]
   digitalOffer DigitalOffer?
+  serviceOffer ServiceOffer?
 
   orderItemsByPrice    OrderItem[] @relation("OrderItemVersionPrice")
   orderItemsByDuration OrderItem[] @relation("OrderItemVersionDuration")
@@ -202,6 +209,8 @@ enum PromotionAudience {
   anyone
   new_customer
   existing_customer
+  /// عضو أثبت جواله وله اشتراك ساري (القرار 181)
+  active_member
 
   @@map("promotion_audience")
 }
@@ -395,6 +404,8 @@ model Order {
   browserPurchase   TrackingBrowserPurchase?
   digitalEnrollment DigitalEnrollment?
   receipt           OrderReceipt?
+  serviceEntitlements    ServiceEntitlement[]     @relation("ServiceEntitlementOrder")
+  serviceEntitlementPaid ServiceEntitlement[]     @relation("ServiceEntitlementPaidOrder")
 
   /// دفعة المزوّد تسوّي طلبًا واحدًا فقط
   @@unique([paidProvider, paidProviderPaymentId])
@@ -451,6 +462,7 @@ model OrderItem {
   /// واحد على الأكثر فعليًا: UNIQUE(memberships.order_item_id)
   memberships       Membership[]
   digitalEnrollment DigitalEnrollment?
+  serviceEntitlements ServiceEntitlement[]
 
   @@unique([orderId, position])
   @@unique([orderId, productVersionId])
@@ -752,6 +764,7 @@ enum StaffStatus {
 /// موظف لوحة التحكم (ADMIN_DESIGN §4.2). لا يُحذف: سجل التدقيق يشير إليه. المحفّز S1 يبقي مالكًا
 /// نشطًا واحدًا على الأقل لكل نادٍ.
 model StaffUser {
+  serviceLicenceConfirmations ServiceSettings[]
   id                 String      @id @default(uuid(7)) @db.Uuid
   clubId             String      @map("club_id") @db.Uuid
   /// صغير الحروف دائمًا (قيد)، ففرادته بلا حساسية حروف.
@@ -934,6 +947,7 @@ model MediaAsset {
   releases      ContentReleaseMedia[]
   showcases     ShowcaseOffer[]
   people        Person[]
+  coaches       ServiceCoach[]
   blogCovers    BlogArticleVersion[]
   blogMedia     BlogVersionMedia[]
 
@@ -1891,4 +1905,203 @@ model PartnerRedemption {
   @@index([offerId, status, claimedAt(sort: Desc)], map: "partner_redemptions_offer_status_idx")
   @@index([customerId, claimedAt(sort: Desc)])
   @@map("partner_redemptions")
+}
+
+// ───────────── الخدمات: الباقات والحقوق والمواعيد (القرار 173) ─────────────
+// CHECK والمحفّزات في ترحيل 20270105090100_services_foundation. لا بيانات صحية ولا حقل نص حر.
+
+/// باقة الخدمة لنسخة تسعير: جلسات معدودة (`sessions`) أو مدة بأيام في الأسبوع (`daysPerWeek`)، واحدة منهما.
+/// للإدراج فقط (محفّز): تغيير أي شيء = نسخة تسعير جديدة. الفئة: swimming | personal_training | rehab.
+model ServiceOffer {
+  versionId      String   @id @map("version_id") @db.Uuid
+  category       String
+  sessions       Int?     @db.SmallInt
+  daysPerWeek    Int?     @map("days_per_week") @db.SmallInt
+  validityDays   Int      @map("validity_days") @db.SmallInt
+  sessionMinutes Int      @map("session_minutes") @db.SmallInt
+  /// خاص: اسمه لا يخرج إلى منصة إعلان ولا مزوّد تقسيط ولا نظام آخر. التأهيل خاص دائمًا (CHECK)
+  private        Boolean
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  version      ProductVersion       @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  entitlements ServiceEntitlement[]
+
+  @@map("service_offers")
+}
+
+/// حق الشراء: يُنشأ مع الطلب `pending`، ويُفعَّل مرة واحدة عند الدفع المتحقق منه، ويُغلق نهائيًا.
+/// `sessionsBooked` عدّاد الحجوزات غير الملغاة يحرّكه محفّز الحجز وحده، و CHECK يمنع تجاوز `sessionsTotal`.
+model ServiceEntitlement {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  clubId         String      @map("club_id") @db.Uuid
+  customerId     String      @map("customer_id") @db.Uuid
+  orderId        String      @unique @map("order_id") @db.Uuid
+  orderItemId    String      @unique @map("order_item_id") @db.Uuid
+  itemKind       ProductKind @default(service) @map("item_kind")
+  versionId      String      @map("version_id") @db.Uuid
+  category       String
+  sessionsTotal  Int?        @map("sessions_total") @db.SmallInt
+  daysPerWeek    Int?        @map("days_per_week") @db.SmallInt
+  validityDays   Int         @map("validity_days") @db.SmallInt
+  sessionMinutes Int         @map("session_minutes") @db.SmallInt
+  private        Boolean
+  /// pending | active | closed
+  status         String      @default("pending")
+  orderPaidAt    DateTime?   @map("order_paid_at") @db.Timestamptz(3)
+  /// حدّ غير مشمول: وقت الدفع + أيام الباقة × 24 ساعة (محفّز)
+  validUntil     DateTime?   @map("valid_until") @db.Timestamptz(3)
+  sessionsBooked Int         @default(0) @map("sessions_booked") @db.SmallInt
+  closedAt       DateTime?   @map("closed_at") @db.Timestamptz(3)
+  /// order_expired | order_cancelled | refunded | payment_reversed | staff_closed
+  closedReason   String?     @map("closed_reason")
+  createdAt      DateTime    @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @map("updated_at") @db.Timestamptz(3)
+
+  club      Club             @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order     Order            @relation("ServiceEntitlementOrder", fields: [orderId, customerId], references: [id, customerId], onDelete: Restrict, onUpdate: Restrict, map: "service_entitlements_order_customer_fkey")
+  orderItem OrderItem        @relation(fields: [orderItemId, orderId, itemKind], references: [id, orderId, kind], onDelete: Restrict, onUpdate: Restrict, map: "service_entitlements_order_item_fkey")
+  paidOrder Order?           @relation("ServiceEntitlementPaidOrder", fields: [orderId, orderPaidAt], references: [id, paidAt], onDelete: Restrict, onUpdate: Restrict, map: "service_entitlements_paid_order_fkey")
+  offer     ServiceOffer     @relation(fields: [versionId], references: [versionId], onDelete: Restrict, onUpdate: Restrict)
+  bookings  ServiceBooking[]
+
+  @@unique([id, customerId])
+  @@index([customerId, status], map: "service_entitlements_customer_status_idx")
+  @@index([clubId, status, validUntil], map: "service_entitlements_club_status_idx")
+  @@map("service_entitlements")
+}
+
+/// الملف العام للمدرب: الاسم والفئة والتفعيل فقط. لا راتب ولا جوال ولا هوية.
+model ServiceCoach {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  clubId    String   @map("club_id") @db.Uuid
+  /// معرّف المستخدم في نظام علاقات العملاء حين يُربط
+  crmUserId Int?     @map("crm_user_id")
+  nameAr    String   @map("name_ar")
+  nameEn    String   @map("name_en")
+  category  String
+  active    Boolean  @default(false)
+  /// ملفه العام (القرار 179): صورة من مكتبة الصور ونبذة وشهادات، بموافقته
+  photoAssetId String?  @map("photo_asset_id") @db.Uuid
+  bioAr        String   @default("") @map("bio_ar")
+  bioEn        String   @default("") @map("bio_en")
+  certificates String[] @default([])
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  club       Club                    @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  photo      MediaAsset?             @relation(fields: [photoAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  hours      ServiceCoachHours[]
+  exceptions ServiceCoachException[]
+  slots      ServiceSlot[]
+
+  @@unique([clubId, crmUserId], map: "service_coaches_club_crm_user_key")
+  @@unique([id, clubId, category], map: "service_coaches_id_club_category_key")
+  @@index([clubId, category, active], map: "service_coaches_club_category_idx")
+  @@index([photoAssetId])
+  @@map("service_coaches")
+}
+
+/// ساعات المدرب الأسبوعية بتوقيت النادي: اليوم 0 = الأحد، والدقائق من منتصف الليل.
+model ServiceCoachHours {
+  id          String @id @default(uuid(7)) @db.Uuid
+  coachId     String @map("coach_id") @db.Uuid
+  weekday     Int    @db.SmallInt
+  startMinute Int    @map("start_minute") @db.SmallInt
+  endMinute   Int    @map("end_minute") @db.SmallInt
+
+  coach ServiceCoach @relation(fields: [coachId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([coachId, weekday, startMinute], map: "service_coach_hours_coach_day_start_key")
+  @@map("service_coach_hours")
+}
+
+/// استثناء يوم بعينه: unavailable (اليوم كله بلا نافذة، أو نافذة) أو available (نافذة إضافية).
+model ServiceCoachException {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  coachId     String   @map("coach_id") @db.Uuid
+  onDate      DateTime @map("on_date") @db.Date
+  kind        String
+  startMinute Int?     @map("start_minute") @db.SmallInt
+  endMinute   Int?     @map("end_minute") @db.SmallInt
+
+  coach ServiceCoach @relation(fields: [coachId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("service_coach_exceptions")
+}
+
+/// موعد: مدرب ووقت وطاقة. `bookedCount` يحرّكه محفّز الحجز وحده، و CHECK يمنع تجاوز الطاقة.
+model ServiceSlot {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  clubId      String    @map("club_id") @db.Uuid
+  coachId     String    @map("coach_id") @db.Uuid
+  category    String
+  startsAt    DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime  @map("ends_at") @db.Timestamptz(3)
+  capacity    Int       @db.SmallInt
+  bookedCount Int       @default(0) @map("booked_count") @db.SmallInt
+  /// open | cancelled
+  status      String    @default("open")
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  coach    ServiceCoach     @relation(fields: [coachId, clubId, category], references: [id, clubId, category], onDelete: Restrict, onUpdate: Restrict, map: "service_slots_coach_fkey")
+  bookings ServiceBooking[]
+
+  @@unique([id, clubId, category], map: "service_slots_id_club_category_key")
+  @@index([clubId, category, startsAt], map: "service_slots_club_category_starts_idx")
+  @@index([coachId, startsAt], map: "service_slots_coach_starts_idx")
+  @@map("service_slots")
+}
+
+/// حجز موعد على حق: booked | attended | no_show | cancelled. الملغى نهائي ويعيد الجلسة والمقعد (محفّز).
+model ServiceBooking {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  clubId        String    @map("club_id") @db.Uuid
+  entitlementId String    @map("entitlement_id") @db.Uuid
+  slotId        String    @map("slot_id") @db.Uuid
+  customerId    String    @map("customer_id") @db.Uuid
+  category      String
+  status        String    @default("booked")
+  cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  /// customer | staff | slot_cancelled | entitlement_closed
+  cancelReason  String?   @map("cancel_reason")
+  createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  entitlement ServiceEntitlement @relation(fields: [entitlementId, customerId], references: [id, customerId], onDelete: Restrict, onUpdate: Restrict, map: "service_bookings_entitlement_fkey")
+  slot        ServiceSlot        @relation(fields: [slotId, clubId, category], references: [id, clubId, category], onDelete: Restrict, onUpdate: Restrict, map: "service_bookings_slot_fkey")
+
+  @@index([entitlementId, status], map: "service_bookings_entitlement_idx")
+  @@index([customerId, status], map: "service_bookings_customer_idx")
+  @@index([slotId, status], map: "service_bookings_slot_idx")
+  @@map("service_bookings")
+}
+
+/// إعدادات الخدمات للنادي. `cancelWindowMinutes` فارغ أو بلا صف = لم يحسمها المالك، فلا إلغاء ذاتي للعميل.
+model ServiceSettings {
+  clubId              String   @id @map("club_id") @db.Uuid
+  /// تأكيد المالك لترخيص التأهيل الرياضي: من ومتى. غائب = لا يُباع تأهيل.
+  rehabLicenceConfirmedBy String?   @map("rehab_licence_confirmed_by") @db.Uuid
+  rehabLicenceConfirmedAt DateTime? @map("rehab_licence_confirmed_at") @db.Timestamptz(3)
+  updatedAt           DateTime @map("updated_at") @db.Timestamptz(3)
+
+  club                  Club       @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rehabLicenceConfirmer StaffUser? @relation(fields: [rehabLicenceConfirmedBy], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "service_settings_rehab_licence_by_fkey")
+
+  @@map("service_settings")
+}
+
+/// نافذة حصص الفئة اليومية بدقائق ساعة النادي (القرار 178). بلا صف تسري نافذة المالك في المجال.
+model ServiceLessonWindow {
+  clubId      String   @map("club_id") @db.Uuid
+  category    String
+  startMinute Int      @map("start_minute") @db.SmallInt
+  endMinute   Int      @map("end_minute") @db.SmallInt
+  updatedAt   DateTime @map("updated_at") @db.Timestamptz(3)
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([clubId, category])
+  @@map("service_lesson_windows")
 }

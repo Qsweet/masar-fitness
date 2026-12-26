@@ -99,7 +99,10 @@ function isTracked(row: Row | undefined): row is TrackedRow {
   return row.paid_at !== null && row.consent_analytics !== null && row.consent_ads !== null;
 }
 
-/** null لطلب غير موجود أو غير مدفوع أو بلا سطر قياس (لا موافقة مختومة ⇒ لا إرسال). */
+/**
+ * null لطلب غير موجود أو غير مدفوع أو بلا سطر قياس (لا موافقة مختومة ⇒ لا إرسال)، ولطلب خدمة خاصة
+ * (القرار 173): لا حمولة له للخادم ولا للمتصفح مهما وُجد في الطابور.
+ */
 export async function loadPurchaseContext(
   db: Db,
   orderId: string,
@@ -110,7 +113,8 @@ export async function loadPurchaseContext(
       t.last_touch, t.ga_client_id, t.ga_session_id, t.fbp, t.fbc, t.scid, t.ttp, t.obref, t.oppref,
       t.client_ip, t.user_agent, t.page_url, t.purged_at
     FROM orders o LEFT JOIN order_tracking t ON t.order_id = o.id
-    WHERE o.id = ${orderId}::uuid`;
+    WHERE o.id = ${orderId}::uuid AND NOT EXISTS (
+      SELECT 1 FROM service_entitlements se WHERE se.order_id = o.id AND se.private)`;
   const row = rows[0];
   if (!isTracked(row)) {
     return null;

@@ -71,6 +71,8 @@ export interface PriceCartInput {
   readonly vatRate: BasisPoints;
   readonly now: Date;
   readonly standing: CustomerStanding;
+  /** عضو مثبت بجلسته واشتراكه ساري (القرار 181). */
+  readonly activeMember?: boolean;
 }
 
 interface AppliedPromotion {
@@ -101,6 +103,7 @@ function stack(
 ): DiscountPlan {
   const afterAutomatic = slots.map((slot, index) => ({
     productId: slot.productId,
+    kind: slot.kind,
     remaining: slot.remaining - (automatic.alone.shares[index] ?? 0),
   }));
   const second = applyPromotion(coupon.candidate.rule, afterAutomatic, currency);
@@ -259,9 +262,14 @@ export function priceCart(input: PriceCartInput): Result<PricedCart, DomainError
   }
   const slots = input.lines.map((line) => ({
     productId: line.productId,
+    kind: line.kind,
     remaining: line.listPrice.amountMinor,
   }));
-  const ctx: PromotionContext = { now: input.now, standing: input.standing };
+  const ctx: PromotionContext = {
+    now: input.now,
+    standing: input.standing,
+    activeMember: input.activeMember ?? false,
+  };
   const automatic = selectAutomatic(input.automatic, slots, ctx, currency);
   const coupon = evaluateCoupon(input.coupon, slots, ctx, currency);
   const plan = planDiscounts(automatic.best, coupon, slots, currency);

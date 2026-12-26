@@ -21,6 +21,7 @@ import {
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
+import { attachServiceEntitlement } from "../services/entitlement-write";
 import { attachDigitalEnrollment, type DigitalCheckout } from "./digital";
 import { EXPIRE_BATCH_SIZE, expireAllDueOrders } from "./expire-orders";
 import {
@@ -43,7 +44,7 @@ import {
   lockPromotions,
   lockVersionsForShare,
 } from "./locks";
-import { loadMembershipStandings } from "./membership-read";
+import { hasActiveMembership, loadMembershipStandings } from "./membership-read";
 import { loadCommercePolicy } from "./policy";
 import { IDEMPOTENCY_RETRY, mapCommerceDbError } from "./sql-errors";
 import { abort, inTransaction, type Tx } from "./transaction";
@@ -67,6 +68,8 @@ export interface CreateOrderInput {
   /** الموافقة على الصفحتين القانونيتين (للنادي أو ليلا ستارت) حين كانت مطلوبة؛ غيابها يُحفظ NULL. خارج البصمة: الإعادة ترجع الطلب الأول. */
   readonly agreement?: PurchaseAgreement;
   readonly membershipOnly?: boolean;
+  /** مسار الخدمات وحده يمرّره (القرار 173)؛ بدونه طلب الخدمة `cart.product_unavailable`. */
+  readonly allowService?: boolean;
   /**
    * العميل الذي أثبت جواله بجلسة حسابه. التذكرة تُرفض لصاحب اشتراك حي حين يكون هو صاحب الطلب (القرار
    * 174)؛ وبلا جلسة لا يُفحص شيء، فالجوال المكتوب وحده لا يكشف هل لصاحبه اشتراك.
@@ -193,6 +196,10 @@ async function gatherFacts(tx: Tx, context: FactsContext): Promise<OrderFacts> {
     customer: {
       standing: await loadStanding(tx, customerId),
       pendingOrders: await countPendingOrders(tx, customerId, input.now),
+      // تحت قفل العميل، ولصاحب الجلسة وحده: الجوال المكتوب لا يثبت عضوية (القرار 181)
+      activeMember:
+        input.verifiedCustomerId === customerId &&
+        (await hasActiveMembership(tx, customerId, input.now)),
     },
     maxPendingOrders: input.maxPendingOrders,
     buyer: input.buyer,
@@ -276,6 +283,13 @@ async function createInTransaction(
     input.digital,
     input.now,
   );
+  await attachServiceEntitlement(tx, {
+    orderId: written.orderId,
+    clubId: context.cart.clubId,
+    customerId: context.customerId,
+    item: draft.value.items[0],
+    now: input.now,
+  });
   return ok({ ...written, publicToken: input.publicToken, replayed: false });
 }
 

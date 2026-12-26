@@ -2,6 +2,7 @@ import { hasPermission, type Permission, type StaffRole } from "@masar/domain";
 import { ADMIN_ROUTES } from "@/config/admin";
 import type { AdminDictionary } from "@/i18n/admin";
 import type { AdminIconName } from "../admin-icon";
+import { SERVICE_SECTIONS, type ServiceNavKey } from "./nav-services";
 
 /**
  * أقسام اللوحة في مجموعاتها. المبني فقط: كل قسم بصلاحيته، وما لا يملكه الموظف لا يظهر له (والصفحة
@@ -49,7 +50,8 @@ export type NavKey =
   | "staff"
   | "audit"
   | "integrations"
-  | "account";
+  | "account"
+  | ServiceNavKey;
 type GroupKey = keyof AdminDictionary["nav"]["groups"];
 
 interface Section {
@@ -110,6 +112,7 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
       },
     ],
   },
+  { id: "services", sections: SERVICE_SECTIONS },
   {
     id: "online",
     sections: [
@@ -223,14 +226,25 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
 /** مجموعة «الحساب»: في الدرج على الهاتف، وفي قائمة الحساب على الشاشة الواسعة (§4.1). */
 export const PERSONAL_GROUP: GroupKey = "personal";
 
-export function navGroupsFor(role: StaffRole, dictionary: AdminDictionary): NavGroup[] {
-  return GROUPS.map((group) => ({
-    id: group.id,
-    label: dictionary.nav.groups[group.id],
-    items: group.sections
-      .filter((section) => hasPermission(role, section.permission))
-      .map(({ key, href, icon }) => ({ key, href, icon, label: dictionary.nav[key] })),
-  })).filter((group) => group.items.length > 0);
+/** أقسام مغلقة بعلم في هذا النشر: غيابها يخفي مجموعتها كلها. */
+export interface NavFlags {
+  readonly services: boolean;
+}
+
+export function navGroupsFor(
+  role: StaffRole,
+  dictionary: AdminDictionary,
+  flags: NavFlags,
+): NavGroup[] {
+  return GROUPS.filter((group) => group.id !== "services" || flags.services)
+    .map((group) => ({
+      id: group.id,
+      label: dictionary.nav.groups[group.id],
+      items: group.sections
+        .filter((section) => hasPermission(role, section.permission))
+        .map(({ key, href, icon }) => ({ key, href, icon, label: dictionary.nav[key] })),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 /**

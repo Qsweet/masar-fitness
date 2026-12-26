@@ -15,6 +15,7 @@ import { redirect } from "next/navigation";
 import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
+import { getServiceTerms } from "../services/service-order";
 import { stampOrderTracking } from "../tracking/stamp-order";
 import { afterOrderPath } from "./after-order";
 import { checkAgreement, currentAgreement, type AgreementTerms } from "./agreement";
@@ -147,7 +148,10 @@ async function recordPlaced(form: CheckoutForm, order: CreatedOrder): Promise<vo
     totalMinor: form.quotedTotalMinor,
     locale: form.locale,
   });
-  await saveCart(EMPTY_CART);
+  // السلة للاشتراك وحده: شراء خدمة لا يمسح اشتراكًا ينتظر فيها
+  if ((await getServiceTerms(form.slug)) === null) {
+    await saveCart(EMPTY_CART);
+  }
 }
 
 /**

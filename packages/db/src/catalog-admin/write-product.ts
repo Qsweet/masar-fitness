@@ -10,6 +10,7 @@ import {
   ok,
   type ProductDraft,
   type ProductIdentity,
+  type ProductKind,
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
@@ -174,13 +175,16 @@ export interface EditableProduct {
 
 /**
  * المنتج ثم نسخته السارية مقفولين (الترتيب الثابت)، بعد فحص النوع ورمز القفل المتفائل. مشترك بين كل
- * كتابات الكتالوج.
+ * كتابات الكتالوج. الأنواع افتراضًا ما تعدّله شاشة الباقات.
  */
 export async function lockEditableProduct(
   tx: Tx,
   input: { productId: string; clubId: string; lockToken: string; now: Date },
-  /** النشر والإخفاء يشملان البرنامج الرقمي (القرار 174)؛ هويته وشروطه من شاشته. */
-  allowed: (kind: LockedProduct["kind"]) => boolean = isProductAdminKind,
+  /**
+   * النشر والإخفاء يشملان البرنامج الرقمي (القرار 174)؛ هويته وشروطه من شاشته. والخدمة تعدّلها شاشاتها وحدها
+   * (القرار 179).
+   */
+  allowed: (kind: ProductKind) => boolean = isProductAdminKind,
 ): Promise<Result<EditableProduct, DomainError>> {
   const product = await lockProductInClub(tx, input.productId, input.clubId);
   if (product === undefined) {
@@ -204,7 +208,15 @@ async function updateInTransaction(
   if (!locked.ok) {
     return locked;
   }
-  const { product } = locked.value;
+  return applyIdentity(tx, locked.value.product, input);
+}
+
+/** يكتب الهوية لمنتج مقفل مع سطر تدقيقه؛ بلا تغيير لا كتابة. */
+export async function applyIdentity(
+  tx: Tx,
+  product: LockedProduct,
+  input: Pick<UpdateIdentityInput, "identity" | "actor" | "now">,
+): Promise<Result<UpdatedIdentity, DomainError>> {
   const { identity } = input;
   // الحالة تحت قفل الصف: نشر متزامن لا يسبق الفحص
   const texts = checkPublishedTexts(product.status, identity);

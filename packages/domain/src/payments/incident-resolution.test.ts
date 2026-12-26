@@ -19,6 +19,7 @@ const FACTS: IncidentResolutionFacts = {
   orderStatus: "fulfilled",
   membership: { stored: "expired", current: "expired" },
   digitalAccessOpen: false,
+  serviceEntitlementOpen: false,
 };
 
 function decide(overrides: Partial<IncidentResolutionFacts>, outcome: IncidentOutcome): string {
@@ -52,6 +53,13 @@ describe("decideIncidentResolution", () => {
   it("وصول يلا ستارت مفتوح: «رجع المال» مرفوضة، والأخريان مقبولتان", () => {
     const facts = { membership: null, digitalAccessOpen: true };
     expect(decide(facts, "money_returned")).toBe("incident.digital_access_open");
+    expect(decide(facts, "payment_confirmed")).toBe("resolve");
+    expect(decide(facts, "paid_another_way")).toBe("resolve");
+  });
+
+  it("حق خدمة سارٍ: «رجع المال» مرفوضة حتى يُغلق الحق، والأخريان مقبولتان", () => {
+    const facts = { membership: null, serviceEntitlementOpen: true };
+    expect(decide(facts, "money_returned")).toBe("incident.service_entitlement_open");
     expect(decide(facts, "payment_confirmed")).toBe("resolve");
     expect(decide(facts, "paid_another_way")).toBe("resolve");
   });

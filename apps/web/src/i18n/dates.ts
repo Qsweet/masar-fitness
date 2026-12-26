@@ -30,3 +30,23 @@ export function formatDateTime(instant: Date, timeZone: string, locale: Locale):
     minute: "2-digit",
   }).format(instant);
 }
+
+/** «الأحد 10 يناير» بمنطقة زمنية معلومة: يوم موعد قريب، بلا سنة. */
+export function formatWeekday(instant: Date, timeZone: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(DATE_LOCALES[locale], {
+    timeZone,
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(instant);
+}
+
+/** «1:30 م» / «1:30 pm» بمنطقة زمنية معلومة. */
+export function formatTime(instant: Date, timeZone: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(DATE_LOCALES[locale], {
+    timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(instant);
+}

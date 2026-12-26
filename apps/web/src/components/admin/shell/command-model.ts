@@ -2,7 +2,7 @@ import { hasPermission, type Permission, type StaffRole } from "@masar/domain";
 import { ADMIN_ROUTES, contentPreviewHref, PREVIEW_DRAFT } from "@/config/admin";
 import type { AdminDictionary } from "@/i18n/admin";
 import type { AdminIconName } from "../admin-icon";
-import { navGroupsFor, type NavKey } from "./nav-model";
+import { navGroupsFor, type NavFlags, type NavKey } from "./nav-model";
 
 /**
  * مدخلات لوحة الأوامر وصفحة البحث (ADMIN_REDESIGN §4.3، R1: الصفحات والإجراءات). تُحسب على الخادم من
@@ -99,9 +99,13 @@ export function actionEntriesFor(
     }));
 }
 
-export function commandEntriesFor(role: StaffRole, dictionary: AdminDictionary): CommandEntry[] {
+export function commandEntriesFor(
+  role: StaffRole,
+  dictionary: AdminDictionary,
+  flags: NavFlags,
+): CommandEntry[] {
   const keywords: Readonly<Record<NavKey, string>> = dictionary.shell.keywords;
-  const pages = navGroupsFor(role, dictionary).flatMap((group) =>
+  const pages = navGroupsFor(role, dictionary, flags).flatMap((group) =>
     group.items.map(
       (item): CommandEntry => ({
         id: `page:${item.key}`,

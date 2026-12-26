@@ -3,7 +3,7 @@ import type { Money } from "../../money";
 import { BASIS_POINTS_SCALE } from "./limits";
 import {
   checkPromotion,
-  isInScope,
+  coversLine,
   type PromotionCandidate,
   type PromotionContext,
   type PromotionRule,
@@ -13,6 +13,8 @@ import { allocateByLargestRemainder, mulDivHalfUp } from "./rounding";
 /** سطر كما يراه العرض: منتجه والمتبقي من سعره بعد ما سبقه من خصم (يبدأ بسعر القائمة). */
 export interface PricingSlot {
   readonly productId: string;
+  /** نوع السطر: الخدمة خارج نطاق «كل المنتجات». */
+  readonly kind: string;
   readonly remaining: number;
 }
 
@@ -82,7 +84,7 @@ export function applyPromotion(
   slots: readonly PricingSlot[],
   currency: string,
 ): PromotionApplication | null {
-  const weights = slots.map((slot) => (isInScope(rule.scope, slot.productId) ? slot.remaining : 0));
+  const weights = slots.map((slot) => (coversLine(rule.scope, slot) ? slot.remaining : 0));
   const base = weights.reduce((sum, weight) => sum + weight, 0);
   if (base === 0) {
     return null;
@@ -110,11 +112,7 @@ function evaluate(
   ctx: PromotionContext,
   currency: string,
 ): EvaluatedPromotion | DomainError {
-  const check = checkPromotion(
-    candidate,
-    slots.map((slot) => slot.productId),
-    ctx,
-  );
+  const check = checkPromotion(candidate, slots, ctx);
   if (!check.ok) {
     return check.error;
   }

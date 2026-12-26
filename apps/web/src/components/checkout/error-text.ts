@@ -30,6 +30,8 @@ export const CHECKOUT_ERROR_REASONS = [
   "cart.zero_total",
   "cart.amount_out_of_range",
   "pass.live_membership",
+  "service.not_ready",
+  "service.member_phone",
   "order.too_many_pending",
   "checkout.throttled",
   "checkout.agreement_required",

@@ -5,6 +5,9 @@ const quoteCart = vi.fn();
 const listPlanAddons = vi.fn(() => Promise.resolve([]));
 vi.mock("@masar/db", () => ({ quoteCart, listPlanAddons }));
 vi.mock("../db", () => ({ getDb: () => ({}) }));
+vi.mock("../services/service-order", () => ({
+  serviceGate: () => Promise.resolve({ kind: "none" }),
+}));
 const throttle = { allowed: true };
 const allowCouponCheck = vi.fn(() => throttle.allowed);
 vi.mock("./throttle", () => ({

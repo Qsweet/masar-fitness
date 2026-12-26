@@ -9,6 +9,7 @@ import {
   type Db,
   type DraftRow,
 } from "@masar/db";
+import { unwrap } from "@masar/db/test-support";
 import {
   buildSnapshot,
   draftSettings,
@@ -19,7 +20,6 @@ import {
   type LegalSetting,
   type SettingId,
 } from "@masar/domain";
-import { expect } from "vitest";
 
 /** حفظ صفحة قانونية في المسودة ونشرها إصدارًا كما تفعل اللوحة، بقاعدة حقيقية. */
 export interface LegalAuthor {
@@ -60,7 +60,7 @@ export async function draftLegalPages(author: LegalAuthor, pages: LegalPages): P
       target: id,
       changes: [{ key, locale: SETTING_LOCALE, value, lockToken }],
     });
-    expect(saved.ok).toBe(true);
+    unwrap(saved);
   }
 }
 
@@ -84,5 +84,5 @@ export async function publishLegalPages(author: LegalAuthor, pages: LegalPages):
       });
     },
   });
-  expect(published.ok).toBe(true);
+  unwrap(published);
 }

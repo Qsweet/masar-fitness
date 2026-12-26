@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isSensitiveUserPath } from "@/config/sensitive-paths";
+import { isHealthPage, isSensitiveUserPath } from "@/config/sensitive-paths";
 import {
   ADMIN_OPEN_HEADER,
   ADMIN_OPEN_VALUE,
@@ -104,12 +104,24 @@ function crossBrandResponse(decision: HostDecision): NextResponse | null {
   return response;
 }
 
+/** صفحة التأهيل وباقاته تُباع من الموقع (القرار 181). الوسيط يقرأ البيئة مباشرة كسائر أعلامه. */
+function isClosedHealthPage(pathname: string): boolean {
+  return process.env.SERVICES_ENABLED === "true" && isHealthPage(pathname);
+}
+
+/** لا مسار ولا معاملات في مرجع الصفحة التالية لها: وسومها تقرأ `document.referrer`. */
+function hideHealthReferrer(pathname: string, response: NextResponse): void {
+  if (isClosedHealthPage(pathname)) {
+    response.headers.set("Referrer-Policy", "strict-origin");
+  }
+}
+
 /**
  * منصات القياس المفعّلة لصفحات الموقع العامة وحدها (اللوحة والمسارات الحساسة بلا وسوم): مضيفاتها
  * في CSP، وأسماؤها في ترويسة طلب داخلية تقرؤها الصفحة فلا ترسم وسمًا لم تفتحه السياسة (ADMIN_A5_TRACKING §6).
  */
 async function trackingFor(pathname: string): Promise<{ csp: CspExtension; names: string }> {
-  if (isAdminPath(pathname) || isSensitiveUserPath(pathname)) {
+  if (isAdminPath(pathname) || isSensitiveUserPath(pathname) || isClosedHealthPage(pathname)) {
     return { csp: EMPTY_CSP_EXTENSION, names: "" };
   }
   const providers = enabledProviders(await siteTracking());
@@ -225,6 +237,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
   const response = forward(request, requestHeaders, yallaHome);
   response.headers.set(CSP_HEADER, csp);
+  hideHealthReferrer(request.nextUrl.pathname, response);
   applySecurityHeaders(request, response, openAdmin, tracking.names !== "");
   return response;
 }

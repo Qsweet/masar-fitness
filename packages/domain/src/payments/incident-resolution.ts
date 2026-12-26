@@ -42,15 +42,20 @@ export interface IncidentResolutionFacts {
   } | null;
   /** وصول يلا ستارت على هذا الطلب مفتوح الآن (`isDigitalEnrollmentActive`). */
   readonly digitalAccessOpen: boolean;
+  /** حق خدمة سارٍ على هذا الطلب لم يبلغ نهايته (`isEntitlementOpen`)، القرار 173. */
+  readonly serviceEntitlementOpen: boolean;
 }
 
 /**
  * لماذا لا تُقبل «رجع المال» الآن؟ ما دام على الطلب حق قائم فإغلاقها يمحو العلامة الوحيدة عليه، ولا
  * مسار يسحبه (OD-017): المجدول يأخذ مدة كاملة، والساري والمجمَّد تنتقل أيامهما الباقية إلى التجديد مجانًا،
- * ووصول يلا ستارت يبقى حتى نهايته.
+ * ووصول يلا ستارت يبقى حتى نهايته، وحق الخدمة يبقى يُحجز عليه حتى يُغلق.
  */
 function openRightReason(facts: IncidentResolutionFacts): string | null {
   const { membership, orderStatus, digitalAccessOpen } = facts;
+  if (facts.serviceEntitlementOpen) {
+    return "incident.service_entitlement_open";
+  }
   if (membership?.stored === "scheduled" && orderStatus !== "refunded") {
     return "incident.would_start_membership";
   }

@@ -26,6 +26,7 @@ import {
 import { lockCustomer } from "../commerce/locks";
 import { loadMembershipStandings } from "../commerce/membership-read";
 import { inTransaction, type Tx } from "../commerce/transaction";
+import { hasOpenServiceEntitlement } from "../services/entitlement-read";
 import { lockOrderInClub, type LockedAdminOrder } from "./locks";
 
 export const INCIDENT_RESOLVED_ACTION = "payment_incident_resolved";
@@ -55,7 +56,10 @@ interface IncidentRow {
 interface OrderRights {
   /** صاحب اشتراك النادي على الطلب، مقفول؛ null لطلب بلا اشتراك. */
   readonly customerId: string | null;
-  readonly facts: Pick<IncidentResolutionFacts, "membership" | "digitalAccessOpen">;
+  readonly facts: Pick<
+    IncidentResolutionFacts,
+    "membership" | "digitalAccessOpen" | "serviceEntitlementOpen"
+  >;
 }
 
 /** مدة هذا الطلب من وصول يلا ستارت. مدة طلب آخر في الحساب نفسه ليست حقًا على هذه الدفعة. */
@@ -76,8 +80,10 @@ async function loadRights(tx: Tx, order: LockedAdminOrder, now: Date): Promise<O
     select: { id: true, customerId: true },
   });
   const digitalAccessOpen = await hasOpenDigitalPeriod(tx, order, now);
+  const serviceEntitlementOpen = await hasOpenServiceEntitlement(tx, order.id, now);
+  const open = { digitalAccessOpen, serviceEntitlementOpen };
   if (membership === null) {
-    return { customerId: null, facts: { membership: null, digitalAccessOpen } };
+    return { customerId: null, facts: { membership: null, ...open } };
   }
   const { id: membershipId, customerId } = membership;
   await lockCustomer(tx, customerId);
@@ -87,7 +93,7 @@ async function loadRights(tx: Tx, order: LockedAdminOrder, now: Date): Promise<O
     throw new DomainError("invariant", "incident.membership_not_read");
   }
   const status = { stored: own.record.status, current: own.standing.status };
-  return { customerId, facts: { membership: status, digitalAccessOpen } };
+  return { customerId, facts: { membership: status, ...open } };
 }
 
 async function writeResolution(

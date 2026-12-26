@@ -28,7 +28,14 @@ const HTTP_TOO_LARGE = 413;
 export interface CrmTarget {
   readonly url: string;
   readonly secret: string;
+  /**
+   * `CRM_SERVICE_EVENTS=yes` (القرار 173): يرسل طلبات الخدمات. مغلق افتراضيًا حتى يعرف النظام الآخر حالة
+   * «خدمة»، وإلا وضعها في المراجعة حيث تُكتب اشتراكًا.
+   */
+  readonly includeServices?: boolean;
 }
+
+const EXPLICIT_YES = "yes";
 
 /** null: الربط مطفأ. إعداد ناقص أو ضعيف يُرمى باسم المتغير وحده. */
 export function crmTarget(env: Readonly<Record<string, string | undefined>>): CrmTarget | null {
@@ -45,7 +52,7 @@ export function crmTarget(env: Readonly<Record<string, string | undefined>>): Cr
   if (secret.length < MIN_SECRET_LENGTH || !/^[\x21-\x7e]+$/u.test(secret)) {
     throw new Error("CRM_WEBHOOK_SECRET must be at least 32 plain characters.");
   }
-  return { url, secret };
+  return { url, secret, includeServices: env.CRM_SERVICE_EVENTS?.trim() === EXPLICIT_YES };
 }
 
 export function signCrmBody(secret: string, timestamp: string, body: string): string {
@@ -106,7 +113,9 @@ export async function runCrmDispatch(input: {
   readonly clock?: () => Date;
 }): Promise<CrmDispatchSummary> {
   const { db, target, fetchImpl = fetch, clock = () => new Date() } = input;
-  const queued = await enqueueCrmEvents(db, clock());
+  const queued = await enqueueCrmEvents(db, clock(), {
+    includeServices: target.includeServices === true,
+  });
   const counts = { sent: 0, retry: 0, review: 0, skipped: 0 };
   for (const row of await dueCrmEvents(db, clock(), BATCH)) {
     const data = await readCrmPayload(db, row);

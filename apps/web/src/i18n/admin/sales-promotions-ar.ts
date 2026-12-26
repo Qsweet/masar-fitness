@@ -73,7 +73,9 @@ export const salesPromotionsAr = {
     productsHint: "اختر منتجًا واحدًا على الأقل. المنتجات المؤرشفة لا تظهر.",
     noProducts: "لا منتجات في الكتالوج بعد.",
     audience: "الجمهور",
-    audienceAnyone: "كل العملاء",
+    audiences: { anyone: "كل العملاء", active_member: "سعر الأعضاء على خدمة" },
+    audienceMembersHint:
+      "سعر الأعضاء يظهر لمن سجّل دخوله واشتراكه ساري في الموقع، ويُفحص مرة أخرى عند الطلب. يلزمه عرض تلقائي على خدمة محدَّدة. لا يكفيه اشتراك يومي أو أسبوعي.",
     audienceHint:
       "العروض المقيَّدة بعميل جديد أو قائم غير متاحة: تعريف «العميل الجديد» لم يُحسم بعد.",
     windowTitle: "النافذة والحدود",
@@ -103,6 +105,7 @@ export const salesPromotionsAr = {
       anyone: "كل العملاء",
       new_customer: "العملاء الجدد",
       existing_customer: "العملاء القائمون",
+      active_member: "الأعضاء باشتراك ساري",
     },
     window: "النافذة",
     maxRedemptions: "الحد الكلي",

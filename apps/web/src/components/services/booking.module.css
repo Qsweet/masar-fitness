@@ -1,0 +1,182 @@
+/* جلسات العميل وحجزها (القرار 181): بطاقة لكل خدمة، وأهداف لمس كاملة، وعمود واحد على الهاتف. */
+.services {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  scroll-margin-top: 6rem;
+}
+
+.services h2,
+.services h3,
+.services h4,
+.services h5 {
+  margin: 0;
+  font-weight: var(--weight-strong);
+}
+
+.services h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: var(--weight-heading);
+}
+
+.services h3 {
+  font-size: 1.1875rem;
+}
+
+.services h4,
+.services h5 {
+  font-size: 1rem;
+}
+
+.services p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.service {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: clamp(1.1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.facts {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.facts dt,
+.muted {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: var(--weight-strong);
+}
+
+.state,
+.problem,
+.done,
+.confirm {
+  padding: 1rem;
+  border-inline-start: 4px solid var(--yellow);
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+  line-height: 1.7;
+}
+
+.done,
+.problem {
+  font-weight: var(--weight-strong);
+}
+
+.confirm {
+  display: grid;
+  gap: 0.9rem;
+  scroll-margin-block: 7rem;
+}
+
+.actions {
+  display: grid;
+}
+
+.bookings {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bookings li {
+  display: grid;
+  gap: 0.1rem;
+  padding-block: 0.6rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.bookings small,
+.slotText small {
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.picker {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  padding-inline: 0.9rem;
+  border: 1px solid var(--line-hover);
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dayCurrent {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font-weight: var(--weight-strong);
+}
+
+.slots {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.slot > a {
+  flex: none;
+}
+
+.slotText {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.past summary {
+  min-block-size: var(--target);
+  align-content: center;
+  cursor: pointer;
+  font-weight: var(--weight-strong);
+}

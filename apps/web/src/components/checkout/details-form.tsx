@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, type ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
@@ -36,6 +36,8 @@ export interface DetailsFormProps {
   readonly pay: PayView | null;
   /** تنبيه مزايا الاشتراك السنوي قبل الدفع (القرار 143)، أو null حين لا ينطبق. */
   readonly annualNotice: string | null;
+  /** قواعد الخدمة قبل الموافقة والدفع (القرار 181)، يرسمها الخادم؛ غائبة لغير الخدمة. */
+  readonly rules?: ReactNode;
 }
 
 function HiddenFields({ props, state }: { props: DetailsFormProps; state: CheckoutFormState }) {
@@ -136,6 +138,7 @@ export function DetailsForm(props: DetailsFormProps) {
       <HiddenFields props={props} state={state} />
       <BuyerFields state={state} dictionary={dictionary} />
       {props.pay === null ? null : <MethodChoice view={props.pay} selected={state.values.method} />}
+      {props.rules}
       {state.agreement === null ? null : (
         <Agreement
           terms={state.agreement}

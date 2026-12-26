@@ -12,12 +12,22 @@ const RATING_SITE_SPEC = /[\\/]rating-site\.spec\.ts$/;
  * اختبار للبيع ثم يؤرشفه. يحرر من خادم اللوحة ويشتري من خادم الدفع.
  */
 const ONLINE_PURCHASE_SPEC = /[\\/]online-purchase\.spec\.ts$/;
+/**
+ * شراء الخدمات وحجزها (القرار 181): بعد شراء يلا ستارت، ينشر الشروط وسياسة الاسترجاع على نادي الموقع ثم
+ * يخفيهما، وباقاته تُؤرشف. على خادم الدفع وحده، وفيه علم الخدمات مفتوح؛ الاختبار يضبط مقاسيه بنفسه.
+ */
+const SERVICES_SITE_SPEC = /[\\/]services-site\.spec\.ts$/;
 /** ملفات هذه المشاريع: خارج المشروعين العامّين. */
-export const LAST_SPECS = [ANNOUNCEMENT_SPEC, RATING_SITE_SPEC, ONLINE_PURCHASE_SPEC];
+export const LAST_SPECS = [
+  ANNOUNCEMENT_SPEC,
+  RATING_SITE_SPEC,
+  ONLINE_PURCHASE_SPEC,
+  SERVICES_SITE_SPEC,
+];
 const DESKTOP = { width: 1440, height: 900 };
 
 /** آخر المشاريع في السلسلة، على خادم اللوحة: كلٌّ ينشر على نادي الموقع العام ثم يعيده كما كان. */
-export function lastProjects(baseURL: string) {
+export function lastProjects(baseURL: string, paymentsURL: string) {
   const use = { ...devices["Desktop Chrome"], viewport: DESKTOP, baseURL };
   return [
     { name: "announcement", testMatch: ANNOUNCEMENT_SPEC, dependencies: ["blog-site"], use },
@@ -27,6 +37,12 @@ export function lastProjects(baseURL: string) {
       testMatch: ONLINE_PURCHASE_SPEC,
       dependencies: ["rating-site"],
       use,
+    },
+    {
+      name: "services-site",
+      testMatch: SERVICES_SITE_SPEC,
+      dependencies: ["online-purchase"],
+      use: { ...use, baseURL: paymentsURL },
     },
   ];
 }

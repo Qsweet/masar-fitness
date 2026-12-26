@@ -41,6 +41,7 @@ vi.mock("./throttle", () => ({
 }));
 
 const legal = { live: false, terms: "terms" };
+vi.mock("../services/service-order", () => ({ getServiceTerms: () => Promise.resolve(null) }));
 vi.mock("../content/site-content", () => ({
   // المنشور وحده: قراءة المعاينة (`getSiteContent`) غير معرَّفة هنا، فاستعمالها يُسقط الاختبار
   getPublishedContent: () => {

@@ -4,6 +4,7 @@ export const PRODUCT_KINDS = [
   "digital_program",
   "assessed_service",
   "addon",
+  "service",
 ] as const;
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
 
@@ -14,7 +15,12 @@ export interface SellableFacts {
   readonly status: ProductStatus;
   readonly kind: ProductKind;
   /** النسخة السارية الآن، أو null إن لم توجد. */
-  readonly currentVersion: VersionDuration | null;
+  readonly currentVersion:
+    | (VersionDuration & {
+        /** للخدمة: هل للنسخة باقة في `service_offers`؟ بلا باقة لا تُباع. */
+        readonly hasServiceOffer?: boolean;
+      })
+    | null;
 }
 
 /** مدة النسخة: أشهر لباقة، أو أيام لتذكرة يوم أو أسبوع (القرار 174). واحدة منهما للاشتراك. */
@@ -29,7 +35,7 @@ export function hasDuration(version: VersionDuration): boolean {
 
 /**
  * هل يُباع المنتج الآن؟ فعّال، وله نسخة سارية، ونوعه يُشترى مباشرة (الخدمة بتقييم تبدأ بحجز لا بدفع)،
- * والاشتراك له مدة. القاعدة الواحدة التي تطبقها السلة (`loadCartLines`) وقائمة الموقع ولوحة التحكم.
+ * والاشتراك له مدة، والخدمة لها باقة (القرار 173). القاعدة الواحدة التي تطبقها السلة (`loadCartLines`) وقائمة الموقع ولوحة التحكم.
  */
 export function isSellable(facts: SellableFacts): boolean {
   if (facts.status !== "active" || facts.currentVersion === null) {
@@ -37,6 +43,9 @@ export function isSellable(facts: SellableFacts): boolean {
   }
   if (facts.kind === "assessed_service") {
     return false;
+  }
+  if (facts.kind === "service") {
+    return facts.currentVersion.hasServiceOffer === true;
   }
   return facts.kind !== "membership" || hasDuration(facts.currentVersion);
 }

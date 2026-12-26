@@ -8,6 +8,7 @@ import {
   MAX_THROTTLE_KEYS,
 } from "@/config/checkout";
 import { MAX_CART_ACTIONS_PER_IP } from "@/config/cart";
+import { MAX_SERVICE_BOOKINGS_PER_IP } from "@/config/service-booking";
 import { clientIp } from "../http/client-ip";
 import { createRateLimiter, type RateLimiter } from "../rate-limit/fixed-window";
 
@@ -16,6 +17,7 @@ interface CheckoutLimiters {
   readonly submitByMobile: RateLimiter;
   readonly couponByIp: RateLimiter;
   readonly cartByIp: RateLimiter;
+  readonly bookingByIp: RateLimiter;
 }
 
 function rule(limit: number) {
@@ -33,6 +35,7 @@ function limiters(): CheckoutLimiters {
     submitByMobile: createRateLimiter(rule(MAX_CHECKOUT_SUBMITS_PER_MOBILE), MAX_THROTTLE_KEYS),
     couponByIp: createRateLimiter(rule(MAX_COUPON_CHECKS_PER_IP), MAX_THROTTLE_KEYS),
     cartByIp: createRateLimiter(rule(MAX_CART_ACTIONS_PER_IP), MAX_THROTTLE_KEYS),
+    bookingByIp: createRateLimiter(rule(MAX_SERVICE_BOOKINGS_PER_IP), MAX_THROTTLE_KEYS),
   };
   return globalForThrottle.masarCheckoutLimiters;
 }
@@ -60,4 +63,9 @@ export function allowCouponCheck(ip: string): boolean {
 /** إجراء سلة (إضافة أو حذف) من هذا العنوان. */
 export function allowCartAction(ip: string): boolean {
   return limiters().cartByIp.consume(ip, Date.now());
+}
+
+/** محاولة حجز موعد خدمة من هذا العنوان. */
+export function allowServiceBooking(ip: string): boolean {
+  return limiters().bookingByIp.consume(ip, Date.now());
 }

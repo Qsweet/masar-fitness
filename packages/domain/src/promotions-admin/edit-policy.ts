@@ -44,7 +44,7 @@ export function promotionEditPolicy(facts: {
   if (facts.status === "archived") {
     return { editable: false, lock: "archived", terms: false };
   }
-  if (facts.audience !== "anyone") {
+  if (facts.audience !== "anyone" && facts.audience !== "active_member") {
     return { editable: false, lock: "restricted_audience", terms: false };
   }
   return { editable: true, lock: null, terms: !facts.hasRedemptions };

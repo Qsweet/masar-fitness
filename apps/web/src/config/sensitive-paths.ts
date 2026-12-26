@@ -1,6 +1,18 @@
-import { isYallaLegalPath } from "./routes";
+import { isYallaLegalPath, PROGRAM_ROUTES } from "./routes";
 
 const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
+
+/** شراء باقات التأهيل: عنوانها يحمل اسم الباقة، وكل باقاته تبدأ بهذا (`packageSlug` في اللوحة). */
+const REHAB_CHECKOUT = "/checkout/rehab-";
+
+/**
+ * صفحة التأهيل وشراء باقاته حين تُباع باقاته من الموقع (القرار 181): بلا وسوم إعلان ولا عنوانها في مرجع الصفحة
+ * التالية، لأن زيارتها وحدها تدل على حالة صحية. صفحة البرنامج تبقى مفهرسة وتُخزَّن كأي صفحة عامة.
+ */
+export function isHealthPage(pathname: string): boolean {
+  const path = pathname.replace(LOCALE_PREFIX, "").replace(/\/$/, "");
+  return path === PROGRAM_ROUTES.rehab || path.startsWith(REHAB_CHECKOUT);
+}
 
 /**
  * المسارات الحساسة للعميل (روابط الطلبات بالتوكن السري، صفحات الدفع والتفعيل، وحسابات الأعضاء/يلا ستارت):
@@ -12,6 +24,7 @@ export function isSensitiveUserPath(pathname: string): boolean {
   if (
     path === "/account" ||
     path.startsWith("/account/") ||
+    path.startsWith(REHAB_CHECKOUT) ||
     path.startsWith("/checkout/orders/") ||
     path.startsWith("/checkout/demo-pay/")
   ) {

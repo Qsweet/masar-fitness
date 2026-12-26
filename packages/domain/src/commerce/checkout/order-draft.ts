@@ -39,6 +39,7 @@ export interface OrderFacts {
   readonly customer: {
     readonly standing: Exclude<CustomerStanding, "unknown">;
     readonly pendingOrders: number;
+    readonly activeMember?: boolean;
   };
   readonly maxPendingOrders: number;
   readonly buyer: Buyer;
@@ -160,6 +161,7 @@ function priceForOrder(
     vatRate: facts.policy.vatRate,
     now: facts.now,
     standing: facts.customer.standing,
+    activeMember: facts.customer.activeMember ?? false,
   });
   if (!priced.ok) {
     return priced;

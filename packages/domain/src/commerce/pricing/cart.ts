@@ -4,7 +4,8 @@ import type { Money } from "../../money";
 import { err, ok, type Result } from "../../result";
 import { MAX_ADDONS_PER_ORDER } from "./limits";
 
-export type PurchasableKind = "membership" | "digital_program" | "addon";
+/** الخدمة (القرار 173) سطر أساسي وحده: بلا إضافات، ولا تنشئ اشتراكًا. */
+export type PurchasableKind = "membership" | "digital_program" | "addon" | "service";
 
 /** سطر سلة من النسخة السارية للمنتج: سعرها ومدتها ومزاياها كما ستُختم في الطلب. */
 export interface CartLine {

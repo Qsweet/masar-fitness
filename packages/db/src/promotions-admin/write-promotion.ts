@@ -61,6 +61,7 @@ export function promotionAuditData(draft: PromotionDraft): Record<string, AuditV
     amountMinor: columns.amountMinor,
     finalPriceMinor: columns.finalPriceMinor,
     scope: columns.scope,
+    audience: columns.audience,
     maxRedemptions: columns.maxRedemptions,
     maxPerCustomer: columns.maxRedemptionsPerCustomer,
   };
@@ -73,13 +74,16 @@ function productIdsOf(draft: PromotionDraft): readonly string[] {
 /**
  * منتجات النطاق من النادي نفسه ومن نوع يُباع، و`added` منها (ما يُضاف الآن) غير مؤرشف: النموذج لا
  * يعرض المؤرشف، فمنتج مؤرشف جديد طلب مصنوع. منتج في النطاق أُرشف بعد إضافته يبقى ولا يمنع الحفظ.
+ * سعر الأعضاء (القرار 181) للخدمات وحدها.
  */
 async function productsAreSelectable(
   tx: Tx,
   clubId: string,
+  audience: PromotionDraft["audience"],
   scope: { readonly ids: readonly string[]; readonly added: readonly string[] },
 ) {
-  const where = { clubId, kind: { not: "assessed_service" } } as const;
+  const kind = audience === "active_member" ? ("service" as const) : undefined;
+  const where = { clubId, kind: kind ?? ({ not: "assessed_service" } as const) };
   const [found, addable] = await Promise.all([
     tx.product.count({ where: { ...where, id: { in: [...scope.ids] } } }),
     tx.product.count({
@@ -109,7 +113,12 @@ async function createInTransaction(
 ): Promise<Result<CreatedPromotion, DomainError>> {
   const { draft, clubId, promotionId } = input;
   const productIds = productIdsOf(draft);
-  if (!(await productsAreSelectable(tx, clubId, { ids: productIds, added: productIds }))) {
+  if (
+    !(await productsAreSelectable(tx, clubId, draft.audience, {
+      ids: productIds,
+      added: productIds,
+    }))
+  ) {
     return err(new DomainError("validation", "promotion.products_invalid", { field: "scope" }));
   }
   const guarded = await checkAutomaticTerms(tx, { clubId, terms: draft, now: input.now }, true);
@@ -254,7 +263,9 @@ async function updateInTransaction(
   const productIds = productIdsOf(draft);
   const existing = rule.scope.kind === "listed_products" ? rule.scope.productIds : [];
   const added = productIds.filter((id) => !existing.includes(id));
-  if (!(await productsAreSelectable(tx, input.clubId, { ids: productIds, added }))) {
+  if (
+    !(await productsAreSelectable(tx, input.clubId, draft.audience, { ids: productIds, added }))
+  ) {
     return err(new DomainError("validation", "promotion.products_invalid", { field: "scope" }));
   }
   const terms = { clubId: input.clubId, terms: draft, now: input.now };

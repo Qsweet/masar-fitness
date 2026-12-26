@@ -29,11 +29,17 @@ function failed(provider: BnplProvider, reason: string): StartBnplResult {
 async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null> {
   const order = await getDb().order.findUnique({
     where: { id: input.orderId },
-    include: { items: { take: 1 }, customer: true, digitalEnrollment: true },
+    include: {
+      items: { take: 1 },
+      customer: true,
+      digitalEnrollment: true,
+      serviceEntitlements: { select: { private: true } },
+    },
   });
   if (order?.status !== "pending_payment" || order.currency !== "SAR") {
     return null;
   }
+  const isPrivate = order.serviceEntitlements.some((entitlement) => entitlement.private);
   return {
     locale: input.locale,
     buyerName: order.customerName,
@@ -43,7 +49,8 @@ async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null
     registeredSince: order.customer.createdAt,
     vatMinor: order.vatMinor,
     isMobile: input.isMobile,
-    itemTitle: order.items[0]?.nameAr ?? order.reference,
+    // خدمة خاصة (القرار 173): مرجع الطلب بدل الاسم، فلا يصل مزوّد التقسيط اسم يدل على حالة صحية
+    itemTitle: isPrivate ? order.reference : (order.items[0]?.nameAr ?? order.reference),
     webhookUrl: `${getEnv().SITE_URL}/api/payments/webhooks/${input.provider}`,
   };
 }

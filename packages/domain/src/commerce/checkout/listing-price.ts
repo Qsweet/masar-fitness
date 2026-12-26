@@ -14,6 +14,8 @@ export interface ListingContext {
   /** العروض التلقائية المرشّحة باستخدامها النشط، كما تُحمَّل لعرض السعر. */
   readonly automatic: readonly PromotionCandidate[];
   readonly now: Date;
+  /** سعر من ثبتت عضويته (القرار 181). القوائم العامة لا تمرّره. */
+  readonly activeMember?: boolean;
 }
 
 export interface ListedProduct {
@@ -74,6 +76,7 @@ export function listingPrice(product: ListedProduct, context: ListingContext | n
     automatic: context.automatic,
     coupon: { kind: "none" },
     now: context.now,
+    activeMember: context.activeMember ?? false,
   });
   const applied = quote.ok ? quote.value.discounts[0] : undefined;
   if (!quote.ok || applied === undefined) {

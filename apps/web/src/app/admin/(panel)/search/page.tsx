@@ -13,6 +13,7 @@ import { buttonClass, Card, EmptyState, PageHeader } from "@/components/admin/ui
 import { ADMIN_ROUTES } from "@/config/admin";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { requireStaff } from "@/server/admin/guard";
+import { isServicesEnabled } from "@/server/services/flag";
 
 export function generateMetadata(): Metadata {
   return { title: getAdminDictionary().shell.searchPage.title };
@@ -83,7 +84,10 @@ export default async function AdminSearchPage(props: PageProps<"/admin/search">)
   const query = typeof raw === "string" && raw.length <= QUERY_MAX_LENGTH ? raw : "";
   const dictionary = getAdminDictionary();
   const { shell } = dictionary;
-  const results = filterCommands(commandEntriesFor(staff.role, dictionary), query);
+  const results = filterCommands(
+    commandEntriesFor(staff.role, dictionary, { services: isServicesEnabled() }),
+    query,
+  );
   return (
     <>
       <PageHeader title={shell.searchPage.title} description={shell.searchPage.lead} />

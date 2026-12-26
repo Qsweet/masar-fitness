@@ -10,6 +10,7 @@ import { isLocale } from "@/i18n/locales";
 import { getProgramGuides } from "@/server/blog";
 import { getSiteContent } from "@/server/content/site-content";
 import { pageMetadata } from "@/server/metadata";
+import { getProgramOffer } from "@/server/services/offerings";
 import { siteIdentity } from "@/server/site-identity";
 import { serviceNode } from "@/server/structured-data-pages";
 
@@ -33,8 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * صفحة برنامج (تدريب شخصي، تأهيل، سباحة للكبار؛ docs/research/OLD_SITE_GAP.md §أ بند 8): الوصف والتنبيه
- * ونقاط «ماذا يشمل» من إعداد البرنامج في اللوحة. لا سعر ولا شراء هنا بعد: أسعار البرامج لم يؤكدها المالك
- * ولم تدخل الكتالوج، فالسعر عند التواصل عبر واتساب (القرار 99).
+ * ونقاط «ماذا يشمل» من إعداد البرنامج في اللوحة. الباقات ومدربوها حين تُباع من الموقع (القرار 181)،
+ * وإلا فالسعر عند التواصل عبر واتساب (القرار 99).
  */
 export default async function ProgramPage({ params }: Props) {
   const { locale, program } = await params;
@@ -44,6 +45,7 @@ export default async function ProgramPage({ params }: Props) {
   }
   const { dictionary, settings } = await getSiteContent(locale);
   const view = programPageView(id, { dictionary, settings, locale });
+  const offer = await getProgramOffer(id);
   return (
     <PageShell
       locale={locale}
@@ -59,6 +61,7 @@ export default async function ProgramPage({ params }: Props) {
         guides={await getProgramGuides(id, locale)}
         locale={locale}
         dictionary={dictionary}
+        offer={offer}
       />
       <PageJsonLd
         locale={locale}

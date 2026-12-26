@@ -200,6 +200,7 @@ describe("startBnplPayment", () => {
     findOrder.mockResolvedValue({
       ...full,
       digitalEnrollment: null,
+      serviceEntitlements: [],
       customer: { createdAt: new Date() },
     });
     expect(await startBnplPayment(input)).toEqual({ ok: false });

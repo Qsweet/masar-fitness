@@ -23,6 +23,8 @@ export interface AuditRowView {
 }
 
 const STAFF_ACTOR_PREFIX = "staff:";
+/** أحداث الخدمات تُسجَّل على النادي أو الطلب وحالاتها حالات موعد أو حجز (القرار 179). */
+const SERVICE_ACTION_PREFIX = "service_";
 const SHORT_ID_LENGTH = 8;
 
 type Names = ReadonlyMap<string, string>;
@@ -49,7 +51,14 @@ function subjectText(row: AuditRow, names: Names, text: AdminDictionary["audit"]
  * الحالة قبل وبعد بنص كيانها: أدوار الموظفين وحالاتهم، وحالات الطلب والاشتراك ومحاولة الدفع (الرمز
  * نفسه «expired» له نص لكل كيان). ما لا ترجمة له يُعرض برمزه.
  */
-function stateText(state: string, entityType: string, dictionary: AdminDictionary): string {
+function stateText(
+  state: string,
+  { entityType, action }: AuditRow,
+  dictionary: AdminDictionary,
+): string {
+  if (action.startsWith(SERVICE_ACTION_PREFIX)) {
+    return lookup(dictionary.audit.serviceStates, state, state);
+  }
   const { order, membership, attempt, product, promotion } = dictionary.sales.statuses;
   const maps: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     order,
@@ -67,11 +76,11 @@ function transition(row: AuditRow, dictionary: AdminDictionary): string[] {
   if (row.toState === null) {
     return [];
   }
-  const to = stateText(row.toState, row.entityType, dictionary);
+  const to = stateText(row.toState, row, dictionary);
   if (row.fromState === null) {
     return [to];
   }
-  return [`${stateText(row.fromState, row.entityType, dictionary)} ← ${to}`];
+  return [`${stateText(row.fromState, row, dictionary)} ← ${to}`];
 }
 
 /** مفاتيح قيمها تواريخ تقويمية (‎YYYY-MM-DD‎): تُعرض بصيغة اللوحة، فالشرطات تنقلب في RTL. */
@@ -101,6 +110,7 @@ function codeMaps(
     platform: text.platforms,
     incidentKind: statuses.incident,
     incidentOutcome: orders.incident.outcomes,
+    category: dictionary.services.categories,
   };
 }
 

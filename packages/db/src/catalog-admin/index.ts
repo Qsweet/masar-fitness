@@ -19,6 +19,10 @@ export {
   listCatalogProducts,
 } from "./read-products";
 export type { CatalogProductRow, CatalogVersionTerms } from "./read-products";
+export { getServicePackage, listServicePackages } from "./read-service-packages";
+export type { ServicePackageRow } from "./read-service-packages";
+export { createServicePackage, updateServicePackage } from "./service-package";
+export type { CreateServicePackageInput, UpdateServicePackageInput } from "./service-package";
 export { createProduct, updateProductIdentity } from "./write-product";
 export type {
   CreatedProduct,

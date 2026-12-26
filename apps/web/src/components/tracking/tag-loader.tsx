@@ -14,6 +14,7 @@ import { withdrawOpenaiConsent } from "./vendors/openai";
 interface TagLoaderProps {
   readonly providers: readonly ClientProvider[];
   readonly nonce: string | undefined;
+  readonly servicesOpen: boolean;
 }
 
 /**
@@ -21,14 +22,14 @@ interface TagLoaderProps {
  * وقع في الصفحة الحالية؛ أي تغيير بعد التحميل (سحبًا أو توسعة) يحدّث Consent Mode ثم يعيد تحميل الصفحة،
  * فلا يبقى وسم محمَّل لفئة سُحبت ولا وسم بنصف إعداد. `page_view` مع كل تنقل.
  */
-export function TagLoader({ providers, nonce }: TagLoaderProps) {
+export function TagLoader({ providers, nonce, servicesOpen }: TagLoaderProps) {
   const pathname = usePathname();
   const consentRef = useRef(readConsentSafe());
 
   useEffect(() => {
     const load = () => {
       const consent = consentRef.current;
-      if (consent !== null && !hasSinks() && !isPrivatePage(window.location.href)) {
+      if (consent !== null && !hasSinks() && !isPrivatePage(window.location.href, servicesOpen)) {
         hidePreferences();
         loadSinks(providers, consent, nonce).forEach(addSink);
       }
@@ -56,10 +57,10 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
     return () => {
       window.removeEventListener(CONSENT_CHANGED, onChange);
     };
-  }, [providers, nonce]);
+  }, [providers, nonce, servicesOpen]);
 
   useEffect(() => {
-    if (isPrivatePage(window.location.href)) {
+    if (isPrivatePage(window.location.href, servicesOpen)) {
       // وسم محمَّل من صفحة سابقة لا يبقى في صفحة خاصة: تُحمَّل من جديد بلا وسوم
       if (hasSinks()) {
         window.location.reload();
@@ -68,7 +69,7 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
     }
     hidePreferences();
     track("page_view", { eventId: newEventId() });
-  }, [pathname]);
+  }, [pathname, servicesOpen]);
 
   return null;
 }

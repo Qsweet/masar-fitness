@@ -66,13 +66,14 @@ function twclidOf(context: PurchaseContext): string | undefined {
  * نسخة المتصفح من الشراء (ADMIN_A5_TRACKING §2.2): فقط لطلب حالته في القاعدة مدفوع، بمعرّف الخادم
  * نفسه (`purchase.<order_id>`). الجوال مجزّأً (E.164) ومعرّف نقر X لا يُكتبان في الصفحة إلا بشروط
  * `browserShare` وفي أول عرض للطلب وحده (القرار 89-1): الرابط يُعاد إرساله، والتجزئة تُعكس بتجربة
- * الأرقام. null لطلب غير مدفوع.
+ * الأرقام. null لطلب غير مدفوع، ولطلب خدمة خاصة (التأهيل): لا اسمها
+ * ولا رقم طلبها يصل متصفحًا فيه وسم (القرار 181).
  */
 export async function purchasePayload(
   order: OrderView,
-  locale: "ar" | "en",
+  { locale, privateOrder }: { readonly locale: "ar" | "en"; readonly privateOrder: boolean },
 ): Promise<TrackPayload | null> {
-  if (!SETTLED.has(order.status)) {
+  if (privateOrder || !SETTLED.has(order.status)) {
     return null;
   }
   const lines = order.items.map((item) => ({

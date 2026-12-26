@@ -13,6 +13,12 @@ const BY_ORDER = "order_id IN (SELECT id FROM orders WHERE created_at <= $1)";
 /** جدول طلبات الزوار (تجربة مجانية وتواصل) من فرع موازٍ: قد لا يكون في هذا المخطط بعد. */
 export const LEAD_REQUESTS = "lead_requests";
 
+/**
+ * حقوق الخدمات (القرار 173): الأداة لا تحذف طلب خدمة ولا حجوزاته. وجود صف واحد يرفض التنظيف كله، والجدول
+ * قد لا يكون في هذا المخطط بعد.
+ */
+const SERVICE_ENTITLEMENTS = "service_entitlements";
+
 /** العميل يُحذف إن لم يبقَ ما يشير إليه غير ما يُحذف معه. */
 export const PURGED_CUSTOMERS = `SELECT c.id FROM customers c WHERE c.created_at <= $1
     AND NOT EXISTS (SELECT 1 FROM wallet_accounts w WHERE w.customer_id = c.id)
@@ -70,6 +76,7 @@ const KNOWN_KEPT_REFERRERS = new Set([
   "wallet_topups",
   "partner_redemptions",
   "partner_code_pool",
+  SERVICE_ENTITLEMENTS,
 ]);
 
 /**
@@ -169,6 +176,10 @@ export async function assertKnownSchema(client) {
     .map((fk) => `${fk.child} -> ${fk.parent}`);
   if (unknown.length > 0) {
     refuse(`the schema is newer than this tool; unknown referencing tables: ${unknown.join(", ")}`);
+  }
+  const hasServices = await tableExists(client, SERVICE_ENTITLEMENTS);
+  if (hasServices && (await countRows(client, SERVICE_ENTITLEMENTS)) > 0) {
+    refuse("service entitlements exist; this tool does not delete service orders");
   }
 }
 

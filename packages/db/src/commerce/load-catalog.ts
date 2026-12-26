@@ -30,6 +30,11 @@ export interface CartRequest {
   readonly planSlug: string;
   readonly addonSlugs: readonly string[];
   readonly now: Date;
+  /**
+   * الخدمة (القرار 173) لا تُسعَّر ولا تُطلب إلا لمن يمرّر هذا صراحةً، وهو مسار الخدمات خلف علمه.
+   * كل مسار آخر (شراء النادي، يلا ستارت، عروض الواجهة) يراها غير متاحة.
+   */
+  readonly allowService?: boolean;
 }
 
 /** النسخة السارية لحظة `now`؛ مشتركة بين السلة وقائمة الإضافات. */
@@ -49,8 +54,18 @@ export function versionsAt(now: Date) {
       durationMonths: true,
       durationDays: true,
       bonusMonths: true,
+      serviceOffer: { select: { versionId: true } },
     },
   } satisfies Prisma.Product$versionsArgs;
+}
+
+/** النسخة كما تسألها `isSellable`: الخدمة بلا باقة لا تُباع، فلا يُنسى هذا السؤال في أي قارئ. */
+export function sellableVersion<T extends { readonly serviceOffer: unknown }>(
+  version: T | null | undefined,
+): (T & { readonly hasServiceOffer: boolean }) | null {
+  return version === null || version === undefined
+    ? null
+    : { ...version, hasServiceOffer: version.serviceOffer !== null };
 }
 
 type ProductRow = Awaited<ReturnType<typeof findProducts>>[number];
@@ -84,7 +99,8 @@ function toLine(row: ProductRow | undefined, sortOrder?: number): CatalogLine | 
   if (row === undefined || version === undefined || row.kind === "assessed_service") {
     return undefined;
   }
-  if (!isSellable({ status: row.status, kind: row.kind, currentVersion: version })) {
+  const currentVersion = sellableVersion(version);
+  if (!isSellable({ status: row.status, kind: row.kind, currentVersion })) {
     return undefined;
   }
   const kind: PurchasableKind = row.kind;
@@ -95,6 +111,8 @@ function toLine(row: ProductRow | undefined, sortOrder?: number): CatalogLine | 
     slug: row.slug,
     name: { ar: row.nameAr, en: row.nameEn },
     summary: { ar: row.summaryAr, en: row.summaryEn },
+    // السعر المعلن الواحد. سعر الأعضاء عرض تلقائي بجمهور `active_member` في محرك التسعير (القرار 181)،
+    // لا سعرًا ثانيًا هنا.
     listPrice: money(version.priceMinor, version.currency),
     paidMonths: version.durationMonths,
     paidDays: version.durationDays,
@@ -143,6 +161,9 @@ export async function loadCartLines(
   const primaryRow = rows.find((row) => row.slug === request.planSlug);
   const primary = toLine(primaryRow);
   if (primaryRow === undefined || primary === undefined) {
+    return err(unavailable());
+  }
+  if (primary.kind === "service" && request.allowService !== true) {
     return err(unavailable());
   }
   const links = await loadAddonLinks(client, primary.productId);

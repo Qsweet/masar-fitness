@@ -53,6 +53,25 @@ describe("صف سجل التدقيق", () => {
     expect(view.details).toEqual(["العنوان: 10.1.2.3", "السبب: لا حساب بهذا البريد"]);
   });
 
+  it("حدث خدمة: حالاته حالات حجز أو موعد ولو سُجّل على طلب أو نادٍ، والخدمة باسمها", () => {
+    const marked = row({
+      entityType: "order",
+      action: "service_booking_marked",
+      fromState: "booked",
+      toState: "no_show",
+    });
+    expect(auditRowView(marked, names, dictionary)).toMatchObject({
+      action: "سُجّل حضور موعد خدمة",
+      details: ["محجوز ← لم يحضر"],
+    });
+    const window = row({
+      entityType: "club",
+      action: "service_lesson_window_set",
+      data: { category: "rehab" },
+    });
+    expect(auditRowView(window, names, dictionary).details).toEqual(["الخدمة: التأهيل الرياضي"]);
+  });
+
   it("حدث بيع: نوع الكيان ومعرّف مختصر، والحدث وحالاته بنصوصها", () => {
     const view = auditRowView(
       row({

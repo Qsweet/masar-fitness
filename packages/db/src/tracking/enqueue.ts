@@ -1,7 +1,8 @@
 /**
  * إدراج تحويل الشراء في الطابور داخل معاملة التسوية (ADMIN_A5_TRACKING §4.1). جملة SQL واحدة بلا
  * اتصال خارجي: سطر لكل منصة خادمية مفعّلة لها مفتاح، ووافق صاحب الطلب على فئتها. القيد الفريد على
- * الحدث الحي يجعل الإعادة بلا أثر.
+ * الحدث الحي يجعل الإعادة بلا أثر. طلب الخدمة الخاصة (التأهيل، القرار 173) لا يُدرج له شيء: اسم المنتج مع
+ * هوية المشتري المجزّأة يدل على حالة صحية.
  */
 import { purchaseEventId } from "@masar/domain";
 import type { Tx } from "../commerce/transaction";
@@ -31,5 +32,7 @@ export async function enqueuePurchaseConversions(
     WHERE ti.club_id = ${input.clubId}::uuid AND ti.enabled AND ti.secret_enc IS NOT NULL
       AND ti.provider IN ('ga4', 'meta', 'snap', 'tiktok', 'openai')
       AND CASE WHEN ti.provider = 'ga4' THEN ot.consent_analytics ELSE ot.consent_ads END
+      AND NOT EXISTS (SELECT 1 FROM service_entitlements se
+        WHERE se.order_id = ${input.orderId}::uuid AND se.private)
     ON CONFLICT (club_id, provider, event_name, event_id) WHERE kind = 'live' DO NOTHING`;
 }

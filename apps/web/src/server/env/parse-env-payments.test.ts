@@ -77,6 +77,7 @@ describe("parseEnv: الدفع اختياري ومغلق افتراضيًا", ()
       "PAYMENTS",
       "PAYMENTS_ALLOW_FAKE",
       "PAYMENTS_PUBLIC_SANDBOX",
+      "SERVICES_ENABLED",
       "SITE_INDEXABLE",
       "SITE_URL",
       "SITE_VERIFICATION",

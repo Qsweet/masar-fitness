@@ -81,6 +81,7 @@ describe("عرض الإعداد في اللوحة", () => {
     expect(canEditSetting("editor", "home.faq")).toBe(true);
     expect(canEditSetting("editor", "club.contact")).toBe(false);
     expect(canEditSetting("editor", "legal.terms")).toBe(false);
+    expect(canEditSetting("editor", "legal.yallaTerms")).toBe(false);
     expect(canEditSetting("manager", "club.contact")).toBe(true);
     expect(canEditSetting("sales", "home.faq")).toBe(false);
     expect(settingView(state([]), "club.hours", "editor").canEdit).toBe(false);
@@ -91,6 +92,9 @@ describe("عرض الإعداد في اللوحة", () => {
     expect(grouped).toHaveLength(Object.keys(SITE_SETTING_DEFAULTS).length);
     expect(new Set(grouped).size).toBe(grouped.length);
     expect(settingPreviewPath("legal.returns")).toBe("/returns");
+    expect(settingPreviewPath("legal.yallaTerms")).toBe("/online/terms");
+    expect(SETTING_GROUPS.yalla).toEqual(["legal.yallaTerms", "legal.yallaReturns"]);
+    expect(SETTING_GROUPS.pages).not.toContain("legal.yallaTerms");
     expect(settingPreviewPath("program.rehab")).toBe("/programs/rehab");
     expect(settingPreviewPath("home.faq")).toBe("/");
   });

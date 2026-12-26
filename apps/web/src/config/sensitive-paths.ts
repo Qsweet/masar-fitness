@@ -1,3 +1,5 @@
+import { isYallaLegalPath } from "./routes";
+
 const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
 
 /**
@@ -16,7 +18,7 @@ export function isSensitiveUserPath(pathname: string): boolean {
     return true;
   }
   if (path.startsWith("/online/")) {
-    return !path.startsWith("/online/program/");
+    return !path.startsWith("/online/program/") && !isYallaLegalPath(path);
   }
   return false;
 }

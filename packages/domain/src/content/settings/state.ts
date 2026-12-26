@@ -175,27 +175,28 @@ function homeSettings(
   };
 }
 
-type PageIds =
-  | "legal.terms"
-  | "legal.returns"
-  | "page.location"
-  | "program.personalTraining"
-  | "program.rehab"
-  | "program.swimming";
+type LegalIds = "legal.terms" | "legal.returns" | "legal.yallaTerms" | "legal.yallaReturns";
+
+function legalSettings(
+  settings: SettingOverrides,
+  defaults: SettingValues,
+): Pick<SettingValues, LegalIds> {
+  const page = (id: LegalIds) => either(SETTINGS[id].read(settings.get(id)), defaults[id]);
+  return {
+    "legal.terms": page("legal.terms"),
+    "legal.returns": page("legal.returns"),
+    "legal.yallaTerms": page("legal.yallaTerms"),
+    "legal.yallaReturns": page("legal.yallaReturns"),
+  };
+}
+
+type PageIds = "page.location" | "program.personalTraining" | "program.rehab" | "program.swimming";
 
 function pageSettings(
   settings: SettingOverrides,
   defaults: SettingValues,
 ): Pick<SettingValues, PageIds> {
   return {
-    "legal.terms": either(
-      SETTINGS["legal.terms"].read(settings.get("legal.terms")),
-      defaults["legal.terms"],
-    ),
-    "legal.returns": either(
-      SETTINGS["legal.returns"].read(settings.get("legal.returns")),
-      defaults["legal.returns"],
-    ),
     "page.location": either(
       SETTINGS["page.location"].read(settings.get("page.location")),
       defaults["page.location"],
@@ -226,6 +227,7 @@ export function resolveSettings(
   return {
     ...clubSettings(settings, defaults),
     ...homeSettings(settings, defaults),
+    ...legalSettings(settings, defaults),
     ...pageSettings(settings, defaults),
   };
 }

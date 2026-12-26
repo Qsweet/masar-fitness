@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { devices } from "@playwright/test";
 import { ADMIN_ENV } from "./admin-env";
 import { ONLINE_ENV } from "./online-env";
+import { FAKE_PAYMENTS_ENV } from "./payments-env";
 
 /**
  * بيئة خادم بوابة المشترك (يلا ستارت بعد الدخول). لها مضيفها المستقل كما في النشر (القرار 144): النادي على
@@ -23,6 +24,17 @@ export function mailboxFile(port: number): string {
 }
 
 /** `NODE_OPTIONS` تحمّل ناقل البريد الوهمي داخل الخادم قبل كوده، فلا تخرج رسالة ولا أي طلب آخر إلى الشبكة. */
+function mailSink(port: number) {
+  return {
+    ONLINE_DATA_KEYS: "",
+    ONLINE_DATA_KEY: PORTAL_DATA_KEY,
+    ONLINE_MAIL_URL: MAIL_URL,
+    ONLINE_MAIL_TOKEN: "e2e-mail-token-not-a-secret",
+    PORTAL_MAILBOX: mailboxFile(port),
+    NODE_OPTIONS: `--import ${new URL("./portal-mail-sink.mjs", import.meta.url).href}`,
+  };
+}
+
 function portalEnv(port: number) {
   return {
     ...ONLINE_ENV,
@@ -31,13 +43,22 @@ function portalEnv(port: number) {
     PAYMENTS_MODE: "off",
     ONLINE_PREVIEW: "",
     ONLINE_SALES_ENABLED: "",
-    ONLINE_DATA_KEYS: "",
-    ONLINE_DATA_KEY: PORTAL_DATA_KEY,
-    ONLINE_MAIL_URL: MAIL_URL,
-    ONLINE_MAIL_TOKEN: "e2e-mail-token-not-a-secret",
+    ...mailSink(port),
     YALLA_START_DOMAIN: PORTAL_HOST,
-    PORTAL_MAILBOX: mailboxFile(port),
-    NODE_OPTIONS: `--import ${new URL("./portal-mail-sink.mjs", import.meta.url).href}`,
+  };
+}
+
+/**
+ * خادم الدفع: الشراء مفتوح ومعه بيع يلا ستارت (`online-purchase.spec.ts`): مزوّد الاختبار نفسه، والبريد في صندوق وهمي،
+ * وأي طلب خارج الجهاز مرفوض.
+ */
+export function onlineSalesEnv(port: number) {
+  return {
+    ...ONLINE_ENV,
+    ...FAKE_PAYMENTS_ENV,
+    ONLINE_PREVIEW: "",
+    ONLINE_SALES_ENABLED: "yes",
+    ...mailSink(port),
   };
 }
 

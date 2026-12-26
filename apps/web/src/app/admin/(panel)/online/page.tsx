@@ -23,6 +23,7 @@ const SECTIONS: readonly { key: SectionKey; href: string; needs: Permission }[] 
   { key: "enrollments", href: ADMIN_ROUTES.onlineEnrollments, needs: "customers.read" },
   { key: "programs", href: ADMIN_ROUTES.onlinePrograms, needs: "catalog.read" },
   { key: "content", href: ADMIN_ROUTES.onlineContent, needs: "content.publish" },
+  { key: "legal", href: ADMIN_ROUTES.contentSettings, needs: "content.read" },
 ];
 
 export function generateMetadata(): Metadata {

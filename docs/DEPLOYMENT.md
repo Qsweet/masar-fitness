@@ -183,6 +183,8 @@ sudo bash /opt/masar/deploy/tracking/install.sh
 
 **تمرين على Docker حقيقي** (على مضيف منفصل عن الإنتاج، لأن المنفذين 80 و443 مشتركان): نسخة من المستودع بأصل محلي و`deploy/.env` تجريبي، ثم `MASAR_PROJECT=masar_rehearsal MASAR_DIR=<المجلد> BRANCH=<فرع التجربة> deploy/update.sh --force --first-install-without-backup`. اسم المشروع يفصل الحاويات والوحدات ووسوم الصور. ثم إيداع يحمل ترحيلًا، وإيداع بترحيل فاشل، وإيداع يُفشل `/api/health`. لم يُجرَ بعد.
 
+- **ترحيلات القرار 174 (`20270103110000` إلى `20270103120000`):** سبع معاملات بمهلة قفل 5 ثوانٍ، جدول حي واحد لكل قفل قوي. جُرّبت مهلة منتهية على الخطوة 2 (قفل ممسوك على `order_items` 14 ثانية): الأمر يخرج بخطأ، والجدول بلا تغيير، و`db-check.mjs boot` للصورة القديمة يخرج 0. السكربت يسجّل `failed` ولا يعيد وحده: يلزم ما يلي ثم `--force`، والخطوات التي نجحت لا تُعاد. سجل Prisma يطبع `current transaction is aborted` لا سبب المهلة نفسه.
+
 **استعادة يدوية بعد ترحيل فاشل** (المالك، طرفية الخادم). العلامة: `deploy-status.sh` يعرض `state=failed` و`step=migrate`، والسجل يسمّي الترحيل. الموقع القديم ما زال يعمل. لا تُعد تشغيله ولا المضيف قبل إتمام هذه الخطوات:
 
 ```bash
@@ -436,3 +438,21 @@ cd deploy && docker compose -f compose.yml -f test.override.yml --env-file .env 
 2. تحويل DNS.
 3. `SITE_INDEXABLE=true` والتحقق من غياب ترويسة `noindex`.
 4. خطوات قسم «محركات البحث» أعلاه (التحقق، إرسال الخريطة، Bing، IndexNow)، ثم مراقبة أخطاء الزحف.
+
+## استيراد أسعار 2027 (القرار 174، مرة واحدة بأمر المالك)
+
+بعد نشر الصورة التي تحمل الأمر، من طرفية الخادم داخل حاوية الموقع العاملة. الحاوية تحمل `DATABASE_URL`، و`tsx` والمصدر في الصورة. `exec -T` بلا طرفية.
+
+```bash
+C="docker compose --project-name masar -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env"
+# 1. الخطة: قراءة فقط
+$C exec -T app pnpm --filter @masar/db prices:import
+# 2. التطبيق، ببريد مالك نشط في اللوحة
+$C exec -T app pnpm --filter @masar/db prices:import --apply --staff-email <بريد_المالك>
+# 3. فقط إن رُفضت الخطوة 2 بـprice_import.promotions_not_acknowledged وراجع المالك كل سعر محصَّل في الخطة
+$C exec -T app pnpm --filter @masar/db prices:import --apply --acknowledge-promotions --staff-email <بريد_المالك>
+```
+
+- خذ نسخة احتياطية قبل الخطوة 2 (`docs/BACKUP.md`). أكثر من نادٍ: أضف `--club <slug>`.
+- المنتجات الجديدة (يوم، أسبوع، شهر، ومدد يلا ستارت) مسودات لا تُباع حتى ينشرها المالك. القائم المنشور يتغير سعره فورًا.
+- التراجع عن سعر: من صفحة المنتج في اللوحة (نسخة جديدة). الإعادة لا تكتب سطرًا مختومًا.

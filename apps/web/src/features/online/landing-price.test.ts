@@ -18,6 +18,12 @@ describe("سعر البرنامج في صفحة العرض", () => {
   });
 });
 
+it("المبلغ بأرقام 0-9، والصحيح بلا كسور", () => {
+  expect(moneyLabel(154_900, "SAR")).toMatch(/1,549\s/u);
+  expect(moneyLabel(1_188, "SAR")).toMatch(/11\.88\s/u);
+  expect(moneyLabel(154_900, "SAR")).not.toMatch(/[٠-٩]|\.00/u);
+});
+
 describe("سعر المدة مع عرض (القرار 167)", () => {
   const catalog = { priceMinor: 154_900, currency: "SAR", accessDays: 90 };
   const promotionName = { ar: "عرض", en: "Offer" };

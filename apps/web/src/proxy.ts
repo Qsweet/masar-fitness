@@ -80,6 +80,7 @@ function hostDecision(request: NextRequest): HostDecision {
     hasPurchaseCookie: Object.values(ONLINE_PURCHASE_COOKIES).some((name) =>
       request.cookies.has(name),
     ),
+    hasPreviewCookie: PREVIEW_COOKIE_NAMES.some((name) => request.cookies.has(name)),
   });
 }
 

@@ -1,5 +1,5 @@
 -- القرار 174: سياسات المالك 2027 على أساس الخدمات. كل الجداول هنا من ترحيل 20270105090100 وما زالت
--- فارغة (العلم مغلق)، فلا مسح ولا قفل على جدول قائم فيه بيانات.
+-- فارغة (العلم مغلق)، فلا مسح. الجدول الحي الوحيد الذي يُقفل لحظيًا clubs؛ ومفتاح staff_users في الترحيل التالي.
 SET LOCAL lock_timeout = '10s';
 
 -- سقف النظام للحصة 35 مشاركًا. الطاقة يحددها المشغّل لكل موعد، ولا قيمة افتراضية.
@@ -46,8 +46,6 @@ ALTER TABLE "service_settings" DROP COLUMN "cancel_window_minutes";
 ALTER TABLE "service_settings"
   ADD COLUMN "rehab_licence_confirmed_by" UUID,
   ADD COLUMN "rehab_licence_confirmed_at" TIMESTAMPTZ(3),
-  ADD CONSTRAINT "service_settings_rehab_licence_by_fkey" FOREIGN KEY ("rehab_licence_confirmed_by")
-    REFERENCES "staff_users"("id") ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT "service_settings_rehab_licence_complete" CHECK (
     ("rehab_licence_confirmed_by" IS NULL) = ("rehab_licence_confirmed_at" IS NULL));
 

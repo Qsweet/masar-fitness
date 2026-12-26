@@ -1,22 +1,12 @@
 -- القرار 173: أساس الخدمات (تعليم السباحة، التدريب الشخصي، التأهيل): باقة الخدمة، حق الشراء، المدربون
 -- وساعاتهم، المواعيد بطاقتها، والحجوزات. لا بيانات صحية ولا حقل نص حر (غير اسم المدرب المعروض).
 --
--- الأقفال على الجداول الحية:
---   * order_items: إضافة قيد NOT VALID وحذف القديم = ACCESS EXCLUSIVE لحظي بلا مسح. التحقق في الترحيل
---     التالي بقفل لا يحجب الكتابة. المهلة 10 ثوانٍ: إن لم يؤخذ القفل فشل الترحيل ولم يتغير شيء.
---   * clubs و customers و orders و order_items و product_versions: مفاتيح أجنبية من جداول جديدة فارغة =
---     SHARE ROW EXCLUSIVE لحظي على الجدول المرجعي، بلا مسح.
---   * لا محفّز ولا عمود جديد على أي جدول قائم.
--- النسخة القديمة من التطبيق تعمل كما هي: القيد الجديد يقبل كل ما كان يقبله القديم، والجداول الجديدة لا
+-- الأقفال: الجدول الحي الوحيد هنا clubs (SHARE ROW EXCLUSIVE لحظي، بلا مسح، من مفاتيح جداول جديدة فارغة).
+-- المفاتيح إلى orders و order_items و product_versions في ترحيلات منفصلة بعده: ترحيل يمسك جدولين حيين قد
+-- يتعانق مع طلب أو تسوية جارية تمسكهما بترتيب آخر. المهلة 10 ثوانٍ: إن لم يؤخذ القفل فشل الترحيل كله.
+-- النسخة القديمة من التطبيق تعمل كما هي: الجداول الجديدة لا
 -- يعرفها أحد غير النسخة الجديدة. التراجع إلى النسخة القديمة آمن ما دام لا منتج من نوع service.
 SET LOCAL lock_timeout = '10s';
-
--- ───────────── سطر الطلب: الخدمة نوع يُباع ─────────────
--- اسم جديد مستقل، لا تعديل لقيود المدة (فرع آخر يعمل عليها).
-ALTER TABLE "order_items"
-  ADD CONSTRAINT "order_items_kind_sellable_with_service"
-  CHECK ("kind"::text IN ('membership', 'digital_program', 'addon', 'service')) NOT VALID;
-ALTER TABLE "order_items" DROP CONSTRAINT "order_items_kind_sellable";
 
 -- ───────────── باقة الخدمة (لكل نسخة تسعير) ─────────────
 CREATE TABLE "service_offers" (
@@ -29,8 +19,6 @@ CREATE TABLE "service_offers" (
   "private" BOOLEAN NOT NULL,
   "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "service_offers_pkey" PRIMARY KEY ("version_id"),
-  CONSTRAINT "service_offers_version_id_fkey" FOREIGN KEY ("version_id")
-    REFERENCES "product_versions"("id") ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT "service_offers_category_known"
     CHECK ("category" IN ('swimming', 'personal_training', 'rehab')),
   -- باقة جلسات معدودة، أو باقة مدة بأيام في الأسبوع: واحدة منهما بالضبط
@@ -85,15 +73,6 @@ CREATE TABLE "service_entitlements" (
   CONSTRAINT "service_entitlements_id_customer_id_key" UNIQUE ("id", "customer_id"),
   CONSTRAINT "service_entitlements_club_id_fkey" FOREIGN KEY ("club_id")
     REFERENCES "clubs"("id") ON DELETE RESTRICT ON UPDATE RESTRICT,
-  -- عميل الحق هو عميل الطلب
-  CONSTRAINT "service_entitlements_order_customer_fkey" FOREIGN KEY ("order_id", "customer_id")
-    REFERENCES "orders"("id", "customer_id") ON DELETE RESTRICT ON UPDATE RESTRICT,
-  -- سطر خدمة من الطلب نفسه (و memberships_item_kind_membership يمنع العكس: لا اشتراك لسطر خدمة)
-  CONSTRAINT "service_entitlements_order_item_fkey" FOREIGN KEY ("order_item_id", "order_id", "item_kind")
-    REFERENCES "order_items"("id", "order_id", "kind") ON DELETE RESTRICT ON UPDATE RESTRICT,
-  -- لا تفعيل إلا لطلب مدفوع، وبوقت دفعه (MATCH SIMPLE: لا يُفحص والوقت فارغ)
-  CONSTRAINT "service_entitlements_paid_order_fkey" FOREIGN KEY ("order_id", "order_paid_at")
-    REFERENCES "orders"("id", "paid_at") ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT "service_entitlements_version_id_fkey" FOREIGN KEY ("version_id")
     REFERENCES "service_offers"("version_id") ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT "service_entitlements_item_kind_service" CHECK ("item_kind"::text = 'service'),

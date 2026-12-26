@@ -493,11 +493,13 @@ Refund:     requested → approved → processing → completed
 
 أساس خادمي مغلق: بلا واجهة، بلا منتج مزروع، بلا سعر. لا يُنشأ صف في هذه الجداول ما دام `SERVICES_ENABLED` غير `true`.
 
-**الترحيلات الثلاثة وأقفالها:**
+**الترحيلات وأقفالها (`lock_timeout = 10s`):** لا ترحيل منها يمسك جدولين حيين معًا، فلا يتعانق مع طلب أو تسوية جارية.
 
-1. `20270105090000_product_kind_service`: `ALTER TYPE product_kind ADD VALUE 'service'` وحدها في ترحيلها. لا تعيد كتابة جدول.
-2. `20270105090100_services_foundation`: `lock_timeout = 10s`. على الجداول القائمة: `order_items` يأخذ `ACCESS EXCLUSIVE` لحظةً لإضافة `order_items_kind_sellable_with_service` (`NOT VALID`، بلا مسح) وحذف `order_items_kind_sellable`؛ والمفاتيح الأجنبية الجديدة تأخذ `SHARE ROW EXCLUSIVE` لحظةً على `clubs` و`orders` و`order_items` و`product_versions` (الجداول الجديدة فارغة فلا مسح). لا عمود ولا trigger جديد على جدول قائم.
-3. `20270105090200_services_validate_order_item_kind`: `VALIDATE CONSTRAINT` بـ`SHARE UPDATE EXCLUSIVE`: يمسح `order_items` ولا يحجب قراءة ولا كتابة.
+1. `20270105090000_product_kind_service`: `ALTER TYPE product_kind ADD VALUE 'service'` وحدها. لا تعيد كتابة جدول.
+2. `20270105090050_services_order_item_kind`: `order_items` وحده، `ACCESS EXCLUSIVE` لحظةً لإضافة `order_items_kind_sellable_with_service` (`NOT VALID`، بلا مسح) وحذف `order_items_kind_sellable`.
+3. `20270105090100_services_foundation`: الجداول الجديدة ومحفّزاتها. الجدول الحي الوحيد `clubs` (`SHARE ROW EXCLUSIVE` لحظةً).
+4. `20270105090110_services_orders_fkeys` و`20270105090120_services_order_items_fkey` و`20270105090130_services_versions_fkey`: المفاتيح الأجنبية إلى `orders` ثم `order_items` ثم `product_versions`، ترحيل لكل جدول حي (`SHARE ROW EXCLUSIVE` لحظةً، والجداول المُحيلة فارغة فلا مسح).
+5. `20270105090200_services_validate_order_item_kind`: `VALIDATE CONSTRAINT` بـ`SHARE UPDATE EXCLUSIVE`: يمسح `order_items` ولا يحجب قراءة ولا كتابة.
 
 **الصورة القديمة على المخطط الجديد:** تعمل ما دام لا صف `products.kind = 'service'` (عميل Prisma القديم لا يفك القيمة الجديدة). التراجع إلى الصورة القديمة آمن بالشرط نفسه، والترحيلات تبقى.
 
@@ -519,7 +521,7 @@ Refund:     requested → approved → processing → completed
 
 ### تعديلات القرار 174 (ترحيل `20270105090300_services_policies`)
 
-كل ما يمسّه من جداول ترحيل `20270105090100`، وهي فارغة والعلم مغلق: لا مسح ولا قفل على جدول فيه بيانات. المفتاح الأجنبي الجديد يأخذ `SHARE ROW EXCLUSIVE` لحظةً على `staff_users`.
+كل ما يمسّه من جداول ترحيل `20270105090100`، وهي فارغة والعلم مغلق: لا مسح ولا قفل على جدول فيه بيانات. مفتاح `clubs` يأخذ `SHARE ROW EXCLUSIVE` لحظةً، ومفتاح `staff_users` في ترحيله وحده `20270105090310_services_licence_staff_fkey`.
 
 - `service_slots_capacity_ceiling` يحل محل `service_slots_capacity_range`: الطاقة 1 إلى 35، بلا قيمة افتراضية.
 - `service_coach_hours_window_span` و`service_coach_exceptions_window_span`: النافذة تبدأ داخل يومها وتنتهي حتى 24 ساعة بعد بدايتها بدقائق يوم البداية، فنافذة 08:00–01:00 هي 480 إلى 1500.

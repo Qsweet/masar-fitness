@@ -227,7 +227,8 @@ for (const { lastDay, ...viewport } of SIZES) {
         .getByRole("button", { name: /^ادفع / })
         .first()
         .click();
-      await expect(page.getByText(/سعر الأعضاء لجوال حسابك/).first()).toBeVisible();
+      // نص الرفض وحده: «سعر الأعضاء لجوال حسابك» في الملخص قبل الإرسال أيضًا
+      await expect(page.getByText(/اكتب جوال الحساب نفسه/).first()).toBeVisible();
       await shot(page, `services-member-phone-${size}`);
       await pay(page, "", member.mobile);
 

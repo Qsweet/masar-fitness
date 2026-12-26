@@ -93,9 +93,23 @@ const licence = ({ clubId, staffId }: LegalAuthor, confirmed: boolean) => ({
   now: new Date(),
 });
 
+/**
+ * اختبارات اللوحة تعمل قبله على القاعدة نفسها وتترك في نادٍ من صنعها باقة معروضة ومدربًا بمواعيد مفتوحة،
+ * والموقع لا يفرز خدماته بالنادي (قاعدة الإنتاج لنادٍ واحد)، فتظهر باقتها هنا. تُؤرشف الباقات ويُوقف
+ * المدربون في كل النوادي؛ هذا آخر مشروع في السلسلة فلا اختبار يحتاجهم بعده.
+ */
+async function retireEarlierServices(db: Db): Promise<void> {
+  await db.serviceCoach.updateMany({ where: { active: true }, data: { active: false } });
+  await db.product.updateMany({
+    where: { kind: "service", status: { not: "archived" } },
+    data: { status: "archived" },
+  });
+}
+
 /** باقة لكل فئة ومدربها، بلا مواعيد بعد، وسعر أعضاء للسباحة، والشروط وسياسة الاسترجاع منشورتان. */
 export async function openServicesClub(db: Db): Promise<ServicesClub> {
   const clubId = (await oldestClubId(db)) ?? "";
+  await retireEarlierServices(db);
   const author = { db, clubId, staffId: (await createTestStaff(db, clubId, { role: "owner" })).id };
   const [swim, training, rehab] = [
     await createPackage(db, clubId, terms("swimming")),

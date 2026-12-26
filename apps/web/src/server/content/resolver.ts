@@ -39,7 +39,7 @@ export interface PublishedTexts extends PublishedContent {
   /** نادي الموقع (مجلد صوره)، أو null قبل أي قراءة سليمة. */
   readonly clubId: string | null;
   readonly releaseId: string | null;
-  /** `defaults`: تعذّرت القراءة ولا قراءة سليمة قبلها. */
+  /** `defaults`: تعذّرت القراءة ولا قراءة سليمة قبلها، فلا يُعرف ما نُشر. قاعدة بلا نادٍ أو إصدار `published`. */
   readonly mode: "published" | "defaults";
 }
 
@@ -125,7 +125,7 @@ export function createPublishedReader(
     try {
       clubId ??= await source.siteClubId();
       if (clubId === null) {
-        return DEFAULTS;
+        return { ...DEFAULTS, mode: "published" };
       }
       const releaseId = await source.latestReleaseId(clubId);
       const content = releaseId === null ? NOTHING : await contentFor(clubId, releaseId);

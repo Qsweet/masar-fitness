@@ -39,6 +39,14 @@ describe("قراءة الإصدار المنشور", () => {
     expect(db.releaseSnapshot).not.toHaveBeenCalled();
   });
 
+  it("قاعدة بلا نادٍ: قراءة سليمة بلا منشور، لا عطل", async () => {
+    const logger = log();
+    const db = source({ siteClubId: vi.fn(() => Promise.resolve(null)) });
+    const result = await createPublishedReader(db, textRegistry, logger)();
+    expect(result).toMatchObject({ clubId: null, releaseId: null, mode: "published" });
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
   it("القاعدة معطلة قبل أي قراءة ⇒ الافتراضي بلا رمي، وبسطر سجل", async () => {
     const logger = log();
     const db = source({ siteClubId: vi.fn(() => Promise.reject(new Error("down"))) });

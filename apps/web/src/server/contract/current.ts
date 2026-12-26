@@ -6,6 +6,7 @@ import {
   type SettingValues,
 } from "@masar/domain";
 import { isLegalPageLive } from "@/content/site/legal-live";
+import { guardCheckout } from "../checkout/failure";
 import { sha256Hex } from "../content/registry";
 import { getPublishedContent } from "../content/site-content";
 import { onlinePreview } from "../online/config";
@@ -34,10 +35,18 @@ export function contractDocument(
   return { brand, content, version: sha256Hex(content) };
 }
 
-/** من **المنشور** دائمًا، عند العرض وعند الإرسال. المشتري التجريبي ليلا ستارت ليس مشتريًا فلا يوقّع. */
+/**
+ * من **المنشور** دائمًا، عند العرض وعند الإرسال. تعذّر قراءته يوقف الشراء برسالة «حاول مرة أخرى» كأي عطل
+ * قاعدة: «غير منشور» تخمينًا يبيع بلا توقيع. آخر قراءة سليمة تكفي. المشتري التجريبي ليلا ستارت ليس مشتريًا فلا يوقّع. */
 export async function currentContract(brand: ContractBrand): Promise<ContractDocument | null> {
   if (brand === "yalla" && onlinePreview()) {
     return null;
   }
-  return contractDocument((await getPublishedContent("ar")).settings, brand);
+  return guardCheckout("contract.current_read_failed", async () => {
+    const { settings, mode } = await getPublishedContent("ar");
+    if (mode === "defaults") {
+      throw new Error("content_unavailable");
+    }
+    return contractDocument(settings, brand);
+  });
 }

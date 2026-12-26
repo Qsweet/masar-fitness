@@ -211,6 +211,11 @@ test("صفحة أعادها المتصفح من ذاكرة الرجوع: زر ا
   await page.goto("/checkout/three-months");
   await fillBuyer(page, "", mobile);
   // الخادم ينشئ الطلب والرد لا يصل إلى الصفحة: الزر معطَّل كما تُجمَّد الصفحة لحظة التحويل
+  // قطع الطلب قبل وصول رده يُضيع كوكي الطلب القائم، فينتظر الاختبار الرد قبل فك الاعتراض
+  let answered = (): void => undefined;
+  const answer = new Promise<void>((resolve) => {
+    answered = resolve;
+  });
   await page.route(
     (url) => url.pathname === "/checkout/three-months",
     async (route) => {
@@ -219,10 +224,12 @@ test("صفحة أعادها المتصفح من ذاكرة الرجوع: زر ا
         return;
       }
       await route.fetch({ maxRedirects: 0 });
+      answered();
     },
   );
   await page.getByRole("button", { name: PAY.ar }).click();
-  await expect.poll(() => ordersOf(mobile)).toBe(1);
+  await answer;
+  expect(await ordersOf(mobile)).toBe(1);
   await expect(page.getByRole("button", { name: "جارٍ فتح صفحة الدفع…" })).toBeDisabled();
   await page.unrouteAll({ behavior: "ignoreErrors" });
 

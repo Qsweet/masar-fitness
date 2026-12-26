@@ -27,6 +27,11 @@ vi.mock("next/headers", () => ({
 const findUnique = vi.fn();
 vi.mock("../db", () => ({ getDb: () => ({ order: { findUnique } }) }));
 const site = { url: "https://club.example" };
+const summary = vi.fn();
+vi.mock("@masar/db", () => ({ getOrderPaymentSummary: summary }));
+const MIN_PAYMENT_MINUTES = 10;
+const runtime: { value: { deps: { minPaymentMinutes: number } } | null } = { value: null };
+vi.mock("../payments/runtime", () => ({ getPayments: () => runtime.value }));
 vi.mock("../env", () => ({ getEnv: () => ({ SITE_URL: site.url }) }));
 vi.mock("../logger", () => ({ logger: { error: vi.fn() } }));
 
@@ -37,6 +42,8 @@ afterEach(() => {
   jar.clear();
   set.mockClear();
   findUnique.mockReset();
+  summary.mockReset();
+  runtime.value = null;
   site.url = "https://club.example";
 });
 
@@ -48,11 +55,46 @@ describe("نية الشراء في المتصفح", () => {
 
   it("طلب معلّق في مهلته بالنية نفسها ⇒ مفتاحه يُعاد", async () => {
     jar.set(COOKIE, encodeIntent(KEY, SCOPE));
-    findUnique.mockResolvedValueOnce({ status: "pending_payment", expiresAt: LATER });
+    findUnique.mockResolvedValueOnce({ id: "o1", status: "pending_payment", expiresAt: LATER });
     expect(await reusableIntentKey(SCOPE, NOW)).toBe(KEY);
     expect(findUnique).toHaveBeenCalledWith({
       where: { idempotencyKey: KEY },
-      select: { status: true, expiresAt: true },
+      select: { id: true, status: true, expiresAt: true },
+    });
+    expect(summary).not.toHaveBeenCalled();
+  });
+
+  describe("بمزوّد دفع: المفتاح يُعاد ما دام الدفع يستطيع أن يبدأ", () => {
+    const pending = (expiresAt: Date) => ({ id: "o1", status: "pending_payment", expiresAt });
+    const minutesLeft = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+    const noLive = { liveAttempt: null, lastAttemptFailed: false, hasOpenIncident: false };
+
+    it("وقت كافٍ لمحاولة جديدة بلا جلسة حيّة ⇒ المفتاح نفسه", async () => {
+      runtime.value = { deps: { minPaymentMinutes: MIN_PAYMENT_MINUTES } };
+      jar.set(COOKIE, encodeIntent(KEY, SCOPE));
+      findUnique.mockResolvedValueOnce(pending(LATER));
+      summary.mockResolvedValueOnce(noLive);
+      expect(await reusableIntentKey(SCOPE, NOW)).toBe(KEY);
+    });
+
+    it("آخر المهلة بلا جلسة حيّة: الدفع سيُرفض ⇒ مفتاح جديد لا عودة إلى طلب لا يُدفع", async () => {
+      runtime.value = { deps: { minPaymentMinutes: MIN_PAYMENT_MINUTES } };
+      jar.set(COOKIE, encodeIntent(KEY, SCOPE));
+      findUnique.mockResolvedValueOnce(pending(minutesLeft(MIN_PAYMENT_MINUTES)));
+      summary.mockResolvedValueOnce(noLive);
+      expect(await reusableIntentKey(SCOPE, NOW)).toBeNull();
+      expect(summary).toHaveBeenCalledWith(expect.anything(), "o1");
+    });
+
+    it("آخر المهلة وجلسة حيّة عند المزوّد ⇒ المفتاح نفسه فتُستكمل هي", async () => {
+      runtime.value = { deps: { minPaymentMinutes: MIN_PAYMENT_MINUTES } };
+      jar.set(COOKIE, encodeIntent(KEY, SCOPE));
+      findUnique.mockResolvedValueOnce(pending(minutesLeft(MIN_PAYMENT_MINUTES)));
+      summary.mockResolvedValueOnce({
+        ...noLive,
+        liveAttempt: { provider: "fake", status: "pending", deadlineAt: minutesLeft(5) },
+      });
+      expect(await reusableIntentKey(SCOPE, NOW)).toBe(KEY);
     });
   });
 
@@ -65,11 +107,11 @@ describe("نية الشراء في المتصفح", () => {
 
   it("الطلب مدفوع أو مغلق أو فاتت مهلته أو غير موجود ⇒ مفتاح جديد، فلا حلقة إلى طلب منتهٍ", async () => {
     const orders = [
-      { status: "fulfilled", expiresAt: LATER },
-      { status: "paid", expiresAt: LATER },
-      { status: "expired", expiresAt: LATER },
-      { status: "cancelled", expiresAt: LATER },
-      { status: "pending_payment", expiresAt: NOW },
+      { id: "o1", status: "fulfilled", expiresAt: LATER },
+      { id: "o1", status: "paid", expiresAt: LATER },
+      { id: "o1", status: "expired", expiresAt: LATER },
+      { id: "o1", status: "cancelled", expiresAt: LATER },
+      { id: "o1", status: "pending_payment", expiresAt: NOW },
       null,
     ];
     for (const order of orders) {

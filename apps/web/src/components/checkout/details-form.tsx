@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
@@ -11,6 +11,7 @@ import { cx } from "@/lib/cx";
 import { submitCheckout } from "@/server/checkout/actions";
 import type { CheckoutFormState } from "@/server/checkout/form-state";
 import { Agreement } from "./agreement";
+import { reloadWhenRestored } from "./restored-page";
 import { useBuyerDraft, withBuyerDraft } from "./buyer-draft";
 import { BuyerFields } from "./buyer-fields";
 import { Summary } from "./form-summary";
@@ -109,6 +110,13 @@ export function DetailsForm(props: DetailsFormProps) {
     withBuyerDraft(props.initialState),
   );
   const draftProps = useBuyerDraft();
+  useEffect(
+    () =>
+      reloadWhenRestored(window, () => {
+        window.location.reload();
+      }),
+    [],
+  );
   const dictionary = { checkout: props.labels };
   const { form } = dictionary.checkout;
   const actions = { props, state, pending };

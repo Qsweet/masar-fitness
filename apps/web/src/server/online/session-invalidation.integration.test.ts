@@ -31,7 +31,7 @@ vi.doMock("./throttle", () => ({
 
 const { claimSession, clearSession, currentEnrollment, issueSessionForOrder } =
   await import("./auth");
-const { issueClaim } = await import("./claims");
+const { emailLinkDigest, issueClaim } = await import("./claims");
 const { activate, sendSignIn } = await import("./auth-actions");
 const { digestToken, randomToken } = await import("./vault");
 
@@ -110,7 +110,7 @@ describe("ترحيل إبطال جلسات يلا ستارت", () => {
 
   it("رابط دخول معلّق لا يُمس ويعمل بعده", async () => {
     const token = (await issueClaim(await email())) ?? "";
-    const where = { digest: digestToken(token) };
+    const where = { digest: emailLinkDigest(token) };
     const before = await testDb().digitalAuthProof.findUniqueOrThrow({ where });
     await migrate();
     expect(await testDb().digitalAuthProof.findUniqueOrThrow({ where })).toEqual(before);

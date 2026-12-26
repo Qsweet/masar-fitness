@@ -23,10 +23,13 @@ export function admittedSessionWhere() {
   };
 }
 
-/** يسلسل إثبات البريد وإصدار جلسة الكوكي على الاشتراك نفسه، فلا تُكتب جلسة كوكي بعد حذفها. */
+/**
+ * يسلسل إثبات البريد وإصدار جلسة الكوكي على الاشتراك نفسه، فلا تُكتب جلسة كوكي بعد حذفها. `NO KEY` لازم: إصدار
+ * رابط يقفل صف الرابط ثم يطلب الاشتراك بالمفتاح الأجنبي، و`FOR UPDATE` يحجبه فيتشابكان.
+ */
 export async function lockEnrollmentAccess(tx: ProofTx, orderId: string): Promise<void> {
   await tx.$queryRaw`
-    SELECT order_id::text AS id FROM digital_enrollments WHERE order_id = ${orderId}::uuid FOR UPDATE`;
+    SELECT order_id::text AS id FROM digital_enrollments WHERE order_id = ${orderId}::uuid FOR NO KEY UPDATE`;
 }
 
 /** هل فتح صاحب البريد هذا الاشتراك برابط وصله؟ بعدها لا يفتحه كوكي الشراء. */

@@ -17,19 +17,25 @@ import {
  */
 mockRuntime();
 vi.doMock("../checkout/throttle", () => ({ requestIp: () => Promise.resolve("203.0.113.1") }));
+vi.doMock("./throttle", () => ({
+  allowSignInClaim: () => Promise.resolve("allowed"),
+  allowSignInLink: () => Promise.resolve("allowed"),
+}));
 
 const { claimSession, currentEnrollment, issueSessionForOrder, setPurchase } =
   await import("./auth");
-const { enterAfterPayment, openOtherEnrollment } = await import("./auth-actions");
+const { activate, enterAfterPayment, openOtherEnrollment } = await import("./auth-actions");
 const { issueActivationClaim, issueClaim, issuePurchaseLink } = await import("./claims");
 const { otherEnrollments } = await import("./email-proof");
 const { readAccountPortal, readMeasurements, readPortal } = await import("./portal");
 const { updatePersonalProfile } = await import("./portal-actions");
-const { protect } = await import("./vault");
+const { digestToken, protect, randomToken } = await import("./vault");
 
 const SESSION_COOKIE = "masar_online_session";
 const SIGN_IN = "/online/sign-in";
 const RACES = 12;
+const LINK_RACES = 40;
+const LINK_MS = 900_000;
 
 type Browser = Map<string, string>;
 const newBrowser = (): Browser => new Map<string, string>();
@@ -117,6 +123,9 @@ describe("شراء ببريد كتبه غير صاحبه", () => {
       data: { consumedAt: new Date() },
     });
     expect(await opened(stranger)).toBeNull();
+    // إجراء الدعم في DEPLOYMENT.md: حذف الإثبات القديم وحده يعيد الجلسة نفسها
+    await testDb().digitalAuthProof.deleteMany({ where: { orderId, purpose: "claim" } });
+    expect(await opened(stranger)).toBe(orderId);
   });
 
   it("رابط صدر ولم يُفتح لا يثبت شيئًا: المشتري يبقى داخلًا ولو أُلغي الرابط", async () => {
@@ -150,6 +159,59 @@ describe("شراء ببريد كتبه غير صاحبه", () => {
       const rows = await testDb().digitalAuthProof.findMany({ where });
       expect(rows.map((row) => row.consumedAt === null)).toEqual([false]);
     }
+  });
+});
+
+/** رابط كما كتبه الكود السابق: بصمة الرمز بلا نطاق، للبريد وللعبور من مضيف النادي معًا. */
+async function oldImageLink(orderId: string): Promise<string> {
+  const token = randomToken();
+  const expiresAt = new Date(Date.now() + LINK_MS);
+  await testDb().digitalAuthProof.create({
+    data: { digest: digestToken(token), orderId, purpose: "claim", expiresAt },
+  });
+  return token;
+}
+
+describe("رابط صدر قبل النشر بأقل من 15 دقيقة", () => {
+  it("رابط العبور القديم لا يثبت البريد: لا جلسة، ولا وصول إلى اشتراك صاحب البريد", async () => {
+    const [owner, stranger] = [newBrowser(), newBrowser()] as const;
+    const own = await purchase(owner);
+    const typed = await purchase(stranger, own.email);
+    const link = await oldImageLink(typed.orderId);
+    expect(await openLink(stranger, link)).toBe(false);
+    expect(await opened(stranger)).toBeNull();
+    const proofs = await testDb().digitalAuthProof.findMany({ where: { orderId: typed.orderId } });
+    expect(proofs.map((row) => [row.purpose, row.consumedAt])).toEqual([["claim", null]]);
+    // كوكي الشراء يبقى يفتح شراءه هو
+    expect(await enterWithCookie(stranger)).toBe("/online/today");
+    expect((await as(stranger, currentEnrollment))?.sessionByEmail).toBe(false);
+  });
+
+  it("الصفحة تقول إن الرابط قديم ويُطلب غيره، والرابط الجديد يعمل", async () => {
+    const [browser, buyer] = [newBrowser(), newBrowser()] as const;
+    const { orderId, email } = await purchase(buyer);
+    const press = (proof: string) => as(browser, () => target(activate(form({ proof }))));
+    expect(await press(await oldImageLink(orderId))).toBe(`${SIGN_IN}?notice=link_renewed`);
+    expect(await press(randomToken())).toBe(`${SIGN_IN}?notice=expired`);
+    expect(await press((await issueClaim(email)) ?? "")).toBe("/online/today");
+  });
+});
+
+describe("فتح الرابط أثناء إصدار غيره", () => {
+  it("لا تشابك أقفال: كل العمليات تنجح", async () => {
+    const { orderId, email } = await purchase(newBrowser());
+    const failures: string[] = [];
+    const watch = (work: Promise<unknown>) =>
+      work.catch((error: unknown) => failures.push(String(error)));
+    for (let race = 0; race < LINK_RACES; race += 1) {
+      const token = (await issueActivationClaim(orderId))?.token ?? "";
+      await Promise.all([
+        watch(claimSession(token)),
+        watch(issueClaim(email)),
+        watch(issueClaim(email)),
+      ]);
+    }
+    expect(failures).toEqual([]);
   });
 });
 

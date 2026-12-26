@@ -15,7 +15,7 @@ import {
   readPurchase,
   switchEnrollment,
 } from "./auth";
-import { issueClaim } from "./claims";
+import { isOutdatedLink, issueClaim } from "./claims";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
 import { sendSignInMail } from "./sign-in-mail";
 import { allowSignInClaim, allowSignInLink } from "./throttle";
@@ -69,7 +69,8 @@ export async function activate(form: FormData): Promise<void> {
   const decision = await allowSignInClaim(await requestIp());
   if (decision !== "allowed") redirect(REFUSED_SIGN_IN[decision]);
   if (typeof token !== "string" || !(await claimSession(token))) {
-    redirect("/online/sign-in?notice=expired");
+    const outdated = typeof token === "string" && (await isOutdatedLink(token));
+    redirect(`/online/sign-in?notice=${outdated ? "link_renewed" : "expired"}`);
   }
   redirect("/online/today");
 }

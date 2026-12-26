@@ -7,6 +7,15 @@ import { digestToken, randomToken } from "./vault";
 export const CLAIM_MINUTES = 15;
 const MINUTE_MS = 60_000;
 const PURCHASE_LINK_SCOPE = "purchase-link:";
+const EMAIL_LINK_SCOPE = "email-link:";
+
+/**
+ * بصمة رابط البريد. الكود السابق كتب بصمة الرمز بلا نطاق لرابط البريد ولرابط العبور معًا، فتلك لا تثبت شيئًا
+ * ولا يقبلها هذا الكود.
+ */
+export function emailLinkDigest(token: string): string {
+  return digestToken(`${EMAIL_LINK_SCOPE}${token}`);
+}
 
 /** بصمة رابط العبور من مضيف النادي: لا يثبت البريد، فلا تختلط بصمته ببصمة رابط البريد. */
 export function purchaseLinkDigest(token: string): string {
@@ -33,7 +42,7 @@ export async function issueClaim(email: string): Promise<string | null> {
       where: { orderId, purpose: "claim", consumedAt: null, expiresAt: { gt: now } },
       data: { expiresAt: now },
     }),
-    getDb().digitalAuthProof.create({ data: claimData(orderId, digestToken(token), now) }),
+    getDb().digitalAuthProof.create({ data: claimData(orderId, emailLinkDigest(token), now) }),
   ]);
   return token;
 }
@@ -60,6 +69,20 @@ export async function issueActivationClaim(
   });
   if (enrollment === null) return null;
   const token = randomToken();
-  await getDb().digitalAuthProof.create({ data: claimData(orderId, digestToken(token), now) });
+  await getDb().digitalAuthProof.create({ data: claimData(orderId, emailLinkDigest(token), now) });
   return { email: enrollment.email, token };
+}
+
+/** رابط لم تنتهِ مدته أصدره الكود السابق: يُرفض، ويُقال لحامله أن يطلب غيره. */
+export async function isOutdatedLink(token: string): Promise<boolean> {
+  const row = await getDb().digitalAuthProof.findFirst({
+    where: {
+      digest: digestToken(token),
+      purpose: "claim",
+      consumedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    select: { digest: true },
+  });
+  return row !== null;
 }

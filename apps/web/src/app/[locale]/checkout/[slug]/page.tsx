@@ -240,6 +240,38 @@ function PageHead({ locale, back }: Pick<BodyProps, "locale"> & { back: BackLink
   );
 }
 
+/** ما تحت العنوان: السبب بصدق حين لا يُباع الآن، وإلا الملخص والنموذج. */
+function PageBody(
+  props: BodyProps & { result: Awaited<ReturnType<typeof getCheckoutQuote>>; back: BackLink },
+) {
+  const { locale, slug, options, result, back } = props;
+  if (!result.ok) {
+    return result.error.reason === SERVICE_NOT_READY ? (
+      <ServiceClosed locale={locale} back={back} />
+    ) : (
+      <QuoteProblem locale={locale} slug={slug} error={result.error} />
+    );
+  }
+  const { quote, service } = result.value;
+  if (quote.blockers.length > 0) {
+    return (
+      <Unavailable locale={locale} planName={quote.lines[0]?.name[locale] ?? slug} back={back} />
+    );
+  }
+  return (
+    <>
+      <CheckoutForms locale={locale} slug={slug} options={options} data={result.value} />
+      <FunnelEvents
+        locale={locale}
+        slug={slug}
+        addedId={options.addedId}
+        quote={quote}
+        service={service}
+      />
+    </>
+  );
+}
+
 /**
  * صفحة الدفع الواحدة (خلف العلم، القرار 176): الملخص المسعَّر على الخادم، ونموذج GET للإضافات والكوبون،
  * ثم نموذج واحد فيه البيانات وطريقة الدفع والموافقة وزر «ادفع». إطارها مغلق (`CheckoutShell`).
@@ -259,33 +291,10 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   }
   const quote = result.ok ? result.value.quote : undefined;
   const link = backLink({ slug, quote, service }, locale);
-  const closed = !result.ok && result.error.reason === SERVICE_NOT_READY;
-  const body = closed ? (
-    <ServiceClosed locale={locale} back={link} />
-  ) : !result.ok ? (
-    <QuoteProblem locale={locale} slug={slug} error={result.error} />
-  ) : result.value.quote.blockers.length > 0 ? (
-    <Unavailable
-      locale={locale}
-      planName={result.value.quote.lines[0]?.name[locale] ?? slug}
-      back={link}
-    />
-  ) : (
-    <>
-      <CheckoutForms locale={locale} slug={slug} options={options} data={result.value} />
-      <FunnelEvents
-        locale={locale}
-        slug={slug}
-        addedId={options.addedId}
-        quote={result.value.quote}
-        service={service}
-      />
-    </>
-  );
   return (
     <CheckoutShell locale={locale}>
       <PageHead locale={locale} back={link} />
-      {body}
+      <PageBody locale={locale} slug={slug} options={options} result={result} back={link} />
     </CheckoutShell>
   );
 }

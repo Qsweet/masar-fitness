@@ -148,7 +148,7 @@ test.describe("الشراء والعلم مفتوح", () => {
     expect(decodeURIComponent((await whatsapp.getAttribute("href")) ?? "")).toContain(reference);
     await expectNoPaymentButton(page);
     // الطلب أُنشئ ⇒ السلة فارغة
-    await expect(page.getByRole("link", { name: "السلة، فارغة" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^السلة،/ })).toHaveCount(0);
   });
 
   test("السلة: اشتراك واحد يحل محله الثاني، والحذف يفرّغها، والفارغة تقود إلى العضويات", async ({
@@ -156,7 +156,7 @@ test.describe("الشراء والعلم مفتوح", () => {
   }) => {
     await page.goto("/cart");
     await expect(page.getByRole("heading", { name: "سلتك فارغة" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "السلة، فارغة" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^السلة،/ })).toHaveCount(0);
     await page.goto("/memberships/three-months");
     await page.locator("#top").getByRole("button", { name: LABELS.ar.buy }).click();
     await page.goto("/memberships/six-months");

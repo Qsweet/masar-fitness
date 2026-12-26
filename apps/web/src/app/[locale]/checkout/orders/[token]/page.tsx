@@ -14,7 +14,7 @@ import { PageEvent } from "@/components/tracking/page-event";
 import { PAY_NOTICE_PARAM, orderPath, parsePayNotice } from "@/config/payments";
 import { parseBookingQuery, type BookingQuery } from "@/config/service-booking";
 import { defaultDictionary } from "@/i18n/dictionaries";
-import { isLocale } from "@/i18n/locales";
+import { isLocale, type Locale } from "@/i18n/locales";
 import { annualPerksNotice } from "@/server/checkout/annual-notice";
 import { isCheckoutPreview, requireCheckout } from "@/server/checkout/flag";
 import { checkoutMetadata } from "@/server/checkout/metadata";
@@ -35,12 +35,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : {};
 }
 
-/**
- * مراجعة الطلب برمزه العام (خلف العلم): من اللقطة المختومة فقط، والجوال مقنَّع. رمز غير معروف ⇒ 404.
- * بلا مزوّد دفع مضبوط: لا زر دفع، والخطوة التالية واتساب برقم الطلب كما كانت.
- * مع مزوّد مضبوط: قسم الدفع بحالته المحفوظة. الصفحة لا تفعّل شيئًا ولا تقرأ من المزوّد: التحقق في
- * صفحة العودة والإشعار والمطابقة.
- */
 /** جلسات الطلب المدفوع برمزه؛ null قبل الدفع أو والعلم مغلق. */
 async function orderSessions(token: string, query: BookingQuery) {
   return getMyServices(await serviceAccess(token), query.service);
@@ -53,6 +47,40 @@ function pendingWalletBalance(order: OrderView): Promise<number> {
     : Promise.resolve(0);
 }
 
+interface PaymentSection {
+  readonly order: OrderView;
+  readonly panel: ReturnType<typeof toPaymentPanelView> | null;
+  readonly token: string;
+  readonly locale: Locale;
+  readonly walletBalanceMinor: number;
+}
+
+/** الدفع من المحفظة ثم قسم المزوّد؛ null حين لا هذا ولا ذاك. */
+function paymentSection({ order, panel, token, locale, walletBalanceMinor }: PaymentSection) {
+  if (panel === null && walletBalanceMinor <= 0) {
+    return null;
+  }
+  return (
+    <>
+      {walletBalanceMinor > 0 ? (
+        <WalletPayBox
+          token={token}
+          locale={locale}
+          balanceMinor={walletBalanceMinor}
+          orderTotalMinor={order.total.amountMinor}
+        />
+      ) : null}
+      {panel === null ? null : <PaymentPanel view={panel} />}
+    </>
+  );
+}
+
+/**
+ * مراجعة الطلب برمزه العام (خلف العلم): من اللقطة المختومة فقط، والجوال مقنَّع. رمز غير معروف ⇒ 404.
+ * بلا مزوّد دفع مضبوط: لا زر دفع، والخطوة التالية واتساب برقم الطلب كما كانت.
+ * مع مزوّد مضبوط: قسم الدفع بحالته المحفوظة. الصفحة لا تفعّل شيئًا ولا تقرأ من المزوّد: التحقق في
+ * صفحة العودة والإشعار والمطابقة.
+ */
 export default async function OrderPage({ params, searchParams }: Props) {
   requireCheckout();
   const { locale, token } = await params;
@@ -82,22 +110,6 @@ export default async function OrderPage({ params, searchParams }: Props) {
     payment === null
       ? null
       : toPaymentPanelView(order, { ...payment, notice }, locale, token, contact);
-  const walletBox =
-    walletBalanceMinor > 0 ? (
-      <WalletPayBox
-        token={token}
-        locale={locale}
-        balanceMinor={walletBalanceMinor}
-        orderTotalMinor={order.total.amountMinor}
-      />
-    ) : null;
-  const paymentNode =
-    panel === null && walletBox === null ? null : (
-      <>
-        {walletBox}
-        {panel === null ? null : <PaymentPanel view={panel} />}
-      </>
-    );
   return (
     <PageShell locale={locale} path={orderPath(token)} mobileAction={null}>
       <PageIntro title={view.title} lead={view.lead}>
@@ -106,7 +118,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
       <OrderReview
         view={view}
         labels={dictionary.checkout}
-        payment={paymentNode}
+        payment={paymentSection({ order, panel, token, locale, walletBalanceMinor })}
         preview={isCheckoutPreview()}
         annualNotice={annualNotice}
         service={orderServiceView({ order, service, sessions, locale, token, query, contact })}

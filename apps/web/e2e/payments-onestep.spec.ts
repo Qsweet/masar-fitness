@@ -93,8 +93,8 @@ test("«اختر» ← صفحة واحدة مغلقة ← «ادفع» ← صف�
     incidents: [],
   });
   expect(await ordersOf(mobile)).toBe(1);
-  // الطلب أُنشئ ⇒ السلة فارغة
-  await expect(page.getByRole("link", { name: "السلة، فارغة" })).toBeVisible();
+  // الطلب أُنشئ ⇒ السلة فارغة، والفارغة لا رابط لها في الترويسة (القرار 175)
+  await expect(page.getByRole("link", { name: /^السلة،/ })).toHaveCount(0);
 });
 
 test("باقة سنوية: لا تنبيه مزايا السنوي", async ({ page }) => {

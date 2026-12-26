@@ -1,5 +1,5 @@
 import type { PlanAddonOption } from "@masar/db";
-import type { Quote } from "@masar/domain";
+import { MEMBERS_ONLY_REASON, type Quote } from "@masar/domain";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { moneyParts, type MoneyParts } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
@@ -27,6 +27,8 @@ export interface QuoteView {
   readonly passValidity: string | undefined;
   /** ملاحظات تُذكر قبل الإرسال: الكوبون الذي غلبه عرض أوفر، والأهلية التي تُتحقق عند التأكيد. */
   readonly notes: readonly string[];
+  /** شروط باقة الخدمة (الجلسات ومدتها والصلاحية)، وغائبة لغيرها. */
+  readonly terms?: readonly string[];
 }
 
 export interface CouponMessage {
@@ -50,6 +52,13 @@ function quoteNotes(quote: Quote, locale: Locale): string[] {
   }
   if (quote.rejectedAutomatic.some((rejected) => rejected.reason === UNVERIFIED)) {
     notes.push(eligibilityAtConfirm);
+  }
+  const { memberApplied, memberSignIn } = defaultDictionary(locale).serviceSales.checkout;
+  if (quote.memberPriceApplied) {
+    notes.push(memberApplied);
+  }
+  if (quote.rejectedAutomatic.some((rejected) => rejected.reason === MEMBERS_ONLY_REASON)) {
+    notes.push(memberSignIn);
   }
   return notes;
 }

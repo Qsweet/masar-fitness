@@ -1,27 +1,25 @@
-import { majorNumber, type DomainError, type Quote, type Result } from "@masar/domain";
+import type { DomainError, ServiceOfferTerms } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { backLink, programPath, type BackLink } from "@/components/checkout/back-link";
 import { CheckoutShell } from "@/components/checkout/checkout-shell";
 import { DetailsForm } from "@/components/checkout/details-form";
 import { errorText } from "@/components/checkout/error-text";
+import { FunnelEvents } from "@/components/checkout/funnel-events";
 import { OptionsForm } from "@/components/checkout/options-form";
 import { toPayView, type PayView } from "@/components/checkout/pay-view";
 import { QuoteSummary } from "@/components/checkout/quote-summary";
 import { addonChoices, couponMessage, toQuoteView } from "@/components/checkout/quote-view";
 import { UnavailableNotice } from "@/components/checkout/unavailable-notice";
-import { PASSES_ANCHOR } from "@/components/plans/pass-view";
-import { PageEvent } from "@/components/tracking/page-event";
-import { planPayload } from "@/components/tracking/plan-payload";
-import type { TrackPayload } from "@/components/tracking/types";
-import { ROUTES } from "@/config/routes";
+import { packageTerms } from "@/components/services/package-view";
+import { ServiceRules } from "@/components/services/service-rules";
 import { whatsappUrl } from "@/content/site/club-links";
 import { getSiteContent } from "@/server/content/site-content";
 import { type Dictionary, defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
-import { getMembershipPass, getMembershipPlan } from "@/server/catalog";
 import { currentAgreement } from "@/server/checkout/agreement";
 import { quoteReplacesAnnual } from "@/server/checkout/annual-notice";
 import { isCheckoutPreview, requireCheckout } from "@/server/checkout/flag";
@@ -30,6 +28,7 @@ import { initialCheckoutState } from "@/server/checkout/form-state";
 import { reusableIntentKey } from "@/server/checkout/intent";
 import { checkoutMetadata } from "@/server/checkout/metadata";
 import { getCheckoutQuote, type CheckoutQuote } from "@/server/checkout/quote";
+import { getServiceTerms, SERVICE_NOT_READY } from "@/server/services/service-order";
 import { getPayments } from "@/server/payments/runtime";
 import { cx } from "@/lib/cx";
 import styles from "./page.module.css";
@@ -72,30 +71,6 @@ function QuoteProblem({
       />
     </div>
   );
-}
-
-interface BackLink {
-  readonly href: string;
-  readonly label: string;
-  /** تذكرة يوم أو أسبوع: بلا صفحة مستقلة، فرجوعها إلى قسم التذاكر في صفحة الاشتراكات. */
-  readonly pass: boolean;
-}
-
-function backLink(
-  result: Result<CheckoutQuote, DomainError>,
-  locale: Locale,
-  slug: string,
-): BackLink {
-  const { checkout } = defaultDictionary(locale);
-  const line = result.ok ? result.value.quote.lines[0] : undefined;
-  const pass = (line?.paidDays ?? null) !== null;
-  return pass
-    ? {
-        href: `${localizedPath(locale, ROUTES.memberships)}#${PASSES_ANCHOR}`,
-        label: checkout.backToPasses,
-        pass,
-      }
-    : { href: localizedPath(locale, `/memberships/${slug}`), label: checkout.backToPlan, pass };
 }
 
 /** سياسة لم يحسمها المالك: الشراء الإلكتروني غير متاح، وواتساب يعمل. */
@@ -155,6 +130,37 @@ async function formState({ locale, slug, options, data }: BodyProps & { data: Ch
   return initialCheckoutState(total, locale, agreement, key ?? undefined);
 }
 
+/** خدمة ينقصها موعد أو تفصيل الآن: السبب بصدق وواتساب ورجوع إلى صفحة برنامجها، بلا نموذج. */
+async function ServiceClosed({ locale, back }: { locale: Locale; back: BackLink }) {
+  const { checkout } = defaultDictionary(locale).serviceSales;
+  const { settings, dictionary } = await getSiteContent(locale);
+  return (
+    <div className="container section">
+      <UnavailableNotice
+        title={checkout.closedTitle}
+        lead={checkout.closedLead}
+        primary={{
+          href: whatsappUrl(settings["club.contact"], dictionary.location.whatsappMessage),
+          label: checkout.ask,
+          external: true,
+        }}
+        secondary={back}
+      />
+    </div>
+  );
+}
+
+/** الخدمة: شروط باقتها في الملخص وقواعدها قبل الموافقة، وبديلها صفحة برنامجها. */
+function serviceParts(service: ServiceOfferTerms | null, locale: Locale) {
+  return service === null
+    ? { terms: [], rules: null, plansHref: localizedPath(locale, "/memberships") }
+    : {
+        terms: packageTerms(service, locale),
+        rules: <ServiceRules terms={service} locale={locale} />,
+        plansHref: programPath(service.category, locale),
+      };
+}
+
 async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
   const { locale, slug, options, data } = props;
   const { quote } = data;
@@ -162,11 +168,15 @@ async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
   const coupon = couponMessage(quote, locale);
   const planName = quote.lines[0]?.name[locale] ?? slug;
   const pay = payView(locale);
+  const service = serviceParts(data.service, locale);
   const annual = pay !== null && quoteReplacesAnnual(quote);
   return (
     <div className={cx("container", styles.layout)}>
       <div className={styles.aside}>
-        <QuoteSummary view={toQuoteView(quote, locale)} labels={checkout.summary} />
+        <QuoteSummary
+          view={{ ...toQuoteView(quote, locale), terms: service.terms }}
+          labels={checkout.summary}
+        />
         <OptionsForm
           action={localizedPath(locale, `/checkout/${slug}`)}
           addons={addonChoices(data.addons, options.addonSlugs, locale)}
@@ -190,7 +200,8 @@ async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
             addonSlugs={options.addonSlugs}
             coupon={data.couponCode}
             whatsappHref={await planWhatsapp(locale, planName)}
-            plansHref={localizedPath(locale, "/memberships")}
+            plansHref={service.plansHref}
+            rules={service.rules}
             pay={pay}
             annualNotice={annual ? checkout.review.annualPerks.possible : null}
           />
@@ -203,52 +214,6 @@ async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
 /** سطر الصفحة: في معاينة الشراء تنبيه بأن الطلب تجريبي فلا تُكتب بيانات حقيقية. */
 function introLead(intro: Dictionary["checkout"]["intro"]): string {
   return isCheckoutPreview() ? intro.previewLead : intro.lead;
-}
-
-/** بدء الشراء بإجمالي العرض المحسوب على الخادم وسطوره. */
-function quotePayload(quote: Quote, locale: Locale): Omit<TrackPayload, "eventId"> {
-  return {
-    value: majorNumber(quote.total.amountMinor),
-    valueMinor: quote.total.amountMinor,
-    currency: quote.total.currency,
-    lines: quote.lines.map((line) => ({
-      id: line.slug,
-      name: line.name[locale],
-      price: majorNumber(line.total.amountMinor),
-      priceMinor: line.total.amountMinor,
-    })),
-  };
-}
-
-/** ما يُشترى بهذا المعرّف: باقة أشهر، أو تذكرة يوم أو أسبوع. */
-async function sellableOf(slug: string) {
-  return (await getMembershipPlan(slug)) ?? (await getMembershipPass(slug));
-}
-
-/**
- * حدثا القمع في الصفحة الواحدة (القرار 176) بالاسمين نفسيهما: الإضافة لمن وصل بضغطة «اختر» وحده، بسعر
- * الباقة من القاعدة، ثم بدء الشراء بإجمالي العرض. رقم الضغطة مفتاح «مرة واحدة»: تحديث الصفحة أو
- * الملخص لا يكرر أيًّا منهما، وضغطة جديدة حدثان جديدان. من وصل برابط: بدء الشراء عند كل فتح كما كان.
- */
-async function FunnelEvents({ locale, slug, options, quote }: BodyProps & { quote: Quote }) {
-  const { addedId } = options;
-  const plan = addedId === undefined ? undefined : await sellableOf(slug);
-  return (
-    <>
-      {plan === undefined || addedId === undefined ? null : (
-        <PageEvent
-          event="add_to_cart"
-          payload={planPayload(plan, locale)}
-          onceKey={`add_to_cart:${addedId}`}
-        />
-      )}
-      <PageEvent
-        event="begin_checkout"
-        payload={quotePayload(quote, locale)}
-        {...(addedId === undefined ? {} : { onceKey: `begin_checkout:${addedId}` })}
-      />
-    </>
-  );
 }
 
 /** قبل شراء التذكرة، للجميع: لا تبدأ ما دام لصاحبها اشتراك حي (لا يكشف شيئًا عن أي جوال). */
@@ -288,11 +253,16 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
     notFound();
   }
   const result = await getCheckoutQuote({ slug, ...options });
+  const service = result.ok ? result.value.service : await getServiceTerms(slug);
   if (!result.ok && result.error.code === "not_found") {
     notFound();
   }
-  const link = backLink(result, locale, slug);
-  const body = !result.ok ? (
+  const quote = result.ok ? result.value.quote : undefined;
+  const link = backLink({ slug, quote, service }, locale);
+  const closed = !result.ok && result.error.reason === SERVICE_NOT_READY;
+  const body = closed ? (
+    <ServiceClosed locale={locale} back={link} />
+  ) : !result.ok ? (
     <QuoteProblem locale={locale} slug={slug} error={result.error} />
   ) : result.value.quote.blockers.length > 0 ? (
     <Unavailable
@@ -303,7 +273,13 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   ) : (
     <>
       <CheckoutForms locale={locale} slug={slug} options={options} data={result.value} />
-      <FunnelEvents locale={locale} slug={slug} options={options} quote={result.value.quote} />
+      <FunnelEvents
+        locale={locale}
+        slug={slug}
+        addedId={options.addedId}
+        quote={result.value.quote}
+        service={service}
+      />
     </>
   );
   return (

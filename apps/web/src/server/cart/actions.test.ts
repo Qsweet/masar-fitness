@@ -22,6 +22,9 @@ const redirect = vi.fn((path: string) => {
 vi.mock("next/navigation", () => ({ redirect }));
 const saveCart = vi.fn(() => Promise.resolve());
 vi.mock("./cookie", () => ({ saveCart }));
+vi.mock("../services/service-order", () => ({
+  getServiceTerms: (slug: string) => Promise.resolve(slug === "swimming-6" ? {} : null),
+}));
 vi.mock("../catalog", () => ({
   getMembershipPlan: (slug: string) =>
     Promise.resolve(slug === "six-months" ? { slug } : undefined),
@@ -83,6 +86,13 @@ describe("إجراءات السلة", () => {
         `${REDIRECT} /cart?note=unavailable`,
       );
     }
+    expect(saveCart).not.toHaveBeenCalled();
+  });
+
+  it("الخدمة تفتح صفحة شرائها مباشرة بلا دخول السلة، فلا تزيح اشتراكًا فيها", async () => {
+    await expect(addToCart(form({ slug: "swimming-6", locale: "ar" }))).rejects.toThrow(
+      new RegExp(`^${REDIRECT} /checkout/swimming-6\\?added=${UUID}$`, "u"),
+    );
     expect(saveCart).not.toHaveBeenCalled();
   });
 

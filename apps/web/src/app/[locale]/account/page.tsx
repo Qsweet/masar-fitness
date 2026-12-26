@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { MemberPortal } from "@/components/account/member-portal";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
+import { ServiceSessions } from "@/components/services/service-sessions";
+import { parseBookingQuery, type BookingQuery } from "@/config/service-booking";
 import { ACCOUNT_PATH, ROUTES } from "@/config/routes";
 import { whatsappUrl } from "@/content/site/club-links";
 import { isLocale, localizedPath } from "@/i18n/locales";
@@ -12,6 +14,7 @@ import { loadMemberSnapshot } from "@/server/account/lookup";
 import { readAuthenticatedCustomer } from "@/server/account/session";
 import { getMembershipPlans } from "@/server/catalog";
 import { onlineLinkVisible } from "@/server/online/config";
+import { getMyServices, serviceAccess } from "@/server/services/my-services";
 import { getSiteContent } from "@/server/content/site-content";
 import { verifyPendingWalletTopupsForCustomer } from "@/server/payments/pending-topups";
 
@@ -38,21 +41,31 @@ async function resolveInitialMember(isProduction: boolean, locale: "ar" | "en") 
   return targetPhone === null ? null : loadMemberSnapshot(targetPhone, locale);
 }
 
+/** خدمات صاحب الجلسة الموثقة وحده؛ الحساب التجريبي للمعاينة بلا خدمات. */
+async function accountServices(query: BookingQuery) {
+  return getMyServices(await serviceAccess(null), query.service);
+}
+
 /**
  * صفحة حساب المشترك (/account): تعمل في الإنتاج عبر جلسة OTP الموثّقة (`masar_customer_session`)،
  * وتعرض بوابة التحقق لغير المسجّلين. في بيئة المعاينة فقط تعرض الحساب التجريبي لتسهيل المراجعة.
  */
-export default async function AccountPage({ params }: PageProps<"/[locale]/account">) {
+export default async function AccountPage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/account">) {
   const { locale } = await params;
   if (!isLocale(locale)) {
     notFound();
   }
   // اختصارات المعاينة (الحساب التجريبي) مغلقة افتراضيًا: غياب الفهرسة وحده لا يفتحها.
   const isProduction = !previewShortcutsAllowed();
-  const [{ dictionary, settings }, plans, initialMember] = await Promise.all([
+  const query = parseBookingQuery(await searchParams);
+  const [{ dictionary, settings }, plans, initialMember, services] = await Promise.all([
     getSiteContent(locale),
     getMembershipPlans(),
     resolveInitialMember(isProduction, locale),
+    accountServices(query),
   ]);
   const featured = plans.at(-1);
   const featuredPlanName =
@@ -75,6 +88,18 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
             aiHref={localizedPath(locale, ROUTES.fitnessAssessment)}
             showOnline={onlineLinkVisible()}
             whatsappHref={whatsappHref}
+            services={
+              services === null ? null : (
+                <ServiceSessions
+                  data={services}
+                  locale={locale}
+                  token={null}
+                  path={localizedPath(locale, ACCOUNT_PATH)}
+                  query={query}
+                  contact={settings["club.contact"]}
+                />
+              )
+            }
           />
         </div>
       </section>

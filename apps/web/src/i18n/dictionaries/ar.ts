@@ -9,6 +9,7 @@ import type { Widen } from "./widen";
 import { paymentAr } from "./payment-ar";
 import { privacyAr } from "./privacy-ar";
 import { signInLimitsAr } from "./sign-in-ar";
+import { servicesAr } from "./services-ar";
 import { siteAr } from "./site-ar";
 import { systemAr } from "../system-copy";
 
@@ -272,6 +273,7 @@ export const ar = {
   },
   onlinePayment: paymentAr,
   consent: consentAr,
+  serviceSales: servicesAr,
   privacy: privacyAr,
   signInLimits: signInLimitsAr,
 } as const;

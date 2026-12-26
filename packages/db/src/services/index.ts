@@ -19,6 +19,7 @@ export { bookServiceSlot } from "./bookings";
 export type { BookSlotInput, BookedSlot, BookingActor } from "./bookings";
 export {
   bookServiceSlotOnce,
+  findOrderService,
   listCustomerServices,
   listEntitlementSlots,
 } from "./customer-booking";
@@ -27,6 +28,7 @@ export type {
   CustomerServiceBooking,
   EntitlementSlot,
   EntitlementSlotsQuery,
+  OrderService,
   ServiceAccess,
 } from "./customer-booking";
 export { closeServiceEntitlement } from "./close-entitlement";

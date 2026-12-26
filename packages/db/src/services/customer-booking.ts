@@ -10,6 +10,7 @@ import {
   err,
   isEntitlementStatus,
   ok,
+  serviceValidUntil,
   type BookingStatus,
   type EntitlementStanding,
   type HoursSetting,
@@ -53,6 +54,8 @@ export interface CustomerService extends EntitlementStanding {
   readonly package: ServicePackage;
   readonly sessionMinutes: number;
   readonly validityDays: number;
+  /** نهاية المدة المشتراة قبل أي تمديد من إلغاء النادي: بعدها حجز التعويض وحده. */
+  readonly paidUntil: Date | null;
   readonly upcoming: readonly CustomerServiceBooking[];
   /** الأحدث أولًا: ما بدأ وقته، وما ألغاه النادي. */
   readonly past: readonly CustomerServiceBooking[];
@@ -118,6 +121,8 @@ function toService(row: ServiceRow, now: Date): CustomerService {
     package: record.package,
     sessionMinutes: row.sessionMinutes,
     validityDays: row.validityDays,
+    paidUntil:
+      row.orderPaidAt === null ? null : serviceValidUntil(row.orderPaidAt, row.validityDays),
     ...entitlementStanding(record, now),
     upcoming: bookings.filter(isUpcoming),
     past: bookings.filter((booking) => !isUpcoming(booking)).reverse(),
@@ -137,6 +142,28 @@ export async function listCustomerServices(
     include: SERVICE_INCLUDE,
   });
   return rows.map((row) => toService(row, now));
+}
+
+export interface OrderService {
+  readonly category: ServiceCategory;
+  readonly validityDays: number;
+  /** لا يُذكر لأي منصة قياس. */
+  readonly private: boolean;
+}
+
+/** خدمة الطلب، مدفوعًا أو معلّقًا، أو null لطلب بلا خدمة. */
+export async function findOrderService(db: Db, orderId: string): Promise<OrderService | null> {
+  const row = await db.serviceEntitlement.findFirst({
+    where: { orderId },
+    select: { category: true, validityDays: true, private: true },
+  });
+  return row === null
+    ? null
+    : {
+        category: categoryOf(row.category),
+        validityDays: row.validityDays,
+        private: row.private,
+      };
 }
 
 export interface EntitlementSlot {

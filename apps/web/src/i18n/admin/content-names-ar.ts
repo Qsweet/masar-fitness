@@ -60,6 +60,7 @@ export const contentNamespacesAr = {
   paymentSelector: "اختيار طريقة الدفع",
   memberPortal: "بوابة حساب المشترك",
   signInLimits: "رسائل حد محاولات الدخول",
+  serviceSales: "بيع الخدمات وحجزها",
 } as const satisfies Record<keyof Dictionary, string>;
 
 /** لماذا يبقى النص قراءةً. */

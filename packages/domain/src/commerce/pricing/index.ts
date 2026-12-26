@@ -21,7 +21,13 @@ export type {
   PricedCart,
   PricedLine,
 } from "./price-cart";
-export { PROMOTION_STATUSES, checkPromotion, coversLine, isInScope } from "./promotion";
+export {
+  MEMBERS_ONLY_REASON,
+  PROMOTION_STATUSES,
+  checkPromotion,
+  coversLine,
+  isInScope,
+} from "./promotion";
 export type {
   CustomerStanding,
   PromotionAudience,

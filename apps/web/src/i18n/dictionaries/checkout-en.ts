@@ -149,6 +149,10 @@ export const checkoutEn: Dictionary["checkout"] = {
     "cart.amount_out_of_range": "The order total is outside the allowed range.",
     "pass.live_membership":
       "You already have a club membership, and a pass is for people without one. Renew your plan from the memberships page or message us on WhatsApp.",
+    "service.member_phone":
+      "The member price is for the mobile number on your account. Enter that number, or sign out and buy at the listed price.",
+    "service.not_ready":
+      "This package can't be bought right now. Message us on WhatsApp for what is available.",
     "order.too_many_pending":
       "You have orders awaiting payment. Complete them first or message us on WhatsApp.",
     "checkout.throttled":

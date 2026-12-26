@@ -1,7 +1,17 @@
 import "server-only";
 import { listPlanAddons, quoteCart, type PlanAddonOption } from "@masar/db";
-import { ok, parseCouponCode, type DomainError, type Quote, type Result } from "@masar/domain";
+import {
+  err,
+  ok,
+  parseCouponCode,
+  type DomainError,
+  type Quote,
+  type Result,
+  type ServiceOfferTerms,
+} from "@masar/domain";
+import { readAuthenticatedCustomer } from "../account/session";
 import { getDb } from "../db";
+import { serviceGate } from "../services/service-order";
 import { guardCheckout } from "./failure";
 import { couponThrottledError, publicQuoteCouponError } from "./public-errors";
 import { allowCouponCheck, requestIp } from "./throttle";
@@ -19,6 +29,8 @@ export interface CheckoutQuote {
   readonly addons: readonly PlanAddonOption[];
   /** الكوبون منظَّفًا كما سيُرسل مع الطلب، أو "" بلا كوبون أو بصيغة خاطئة أو بلا فحص. */
   readonly couponCode: string;
+  /** شروط الباقة حين يكون المنتج خدمة تُباع الآن (القرار 181)، وإلا null. */
+  readonly service: ServiceOfferTerms | null;
 }
 
 /**
@@ -36,6 +48,15 @@ async function couponToCheck(input: string) {
   return { code: parsed.value, error: null };
 }
 
+/** الخدمة تُسعَّر بإذنها، ولصاحب الجلسة الموثقة سعر الأعضاء إن استحقه. غيرها لا يُسأل عن جلسة. */
+async function serviceOptions(service: ServiceOfferTerms | null) {
+  if (service === null) {
+    return {};
+  }
+  const auth = await readAuthenticatedCustomer();
+  return { allowService: true, ...(auth === null ? {} : { verifiedCustomerId: auth.customerId }) };
+}
+
 /**
  * عرض السعر قبل الجوال (المكانة unknown) بمحرك الطلب نفسه. الصفحة عامة بلا هوية، فكل رفض
  * للكوبون نص واحد (`publicQuoteCouponError`) وفحوصه محدودة لكل عنوان، فلا تصلح لتخمين الرموز.
@@ -47,9 +68,19 @@ export async function getCheckoutQuote(
   const now = new Date();
   return guardCheckout<Result<CheckoutQuote, DomainError>>("checkout.quote_failed", async () => {
     const db = getDb();
+    const gate = await serviceGate(request.slug);
+    if (gate.kind === "refused") {
+      return err(gate.error);
+    }
+    const service = gate.kind === "open" ? gate.terms : null;
     const quoted = await quoteCart(
       db,
-      { planSlug: request.slug, addonSlugs: request.addonSlugs, couponCode: coupon.code },
+      {
+        planSlug: request.slug,
+        addonSlugs: request.addonSlugs,
+        couponCode: coupon.code,
+        ...(await serviceOptions(service)),
+      },
       now,
     );
     if (!quoted.ok) {
@@ -57,6 +88,7 @@ export async function getCheckoutQuote(
     }
     const couponError = coupon.error ?? publicQuoteCouponError(quoted.value.couponError);
     const addons = await listPlanAddons(db, request.slug, now);
-    return ok({ quote: { ...quoted.value, couponError }, addons, couponCode: coupon.code ?? "" });
+    const couponCode = coupon.code ?? "";
+    return ok({ quote: { ...quoted.value, couponError }, addons, couponCode, service });
   });
 }

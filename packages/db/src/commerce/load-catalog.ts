@@ -111,8 +111,8 @@ function toLine(row: ProductRow | undefined, sortOrder?: number): CatalogLine | 
     slug: row.slug,
     name: { ar: row.nameAr, en: row.nameEn },
     summary: { ar: row.summaryAr, en: row.summaryEn },
-    // السعر المعلن الواحد. سعر العضو في تعليم السباحة (CATALOG_2027 §4) يدخل لاحقًا قاعدةَ جمهور في محرك
-    // التسعير بعد تحقق الجوال برمز وسؤال نظام علاقات العملاء، لا سعرًا ثانيًا هنا.
+    // السعر المعلن الواحد. سعر الأعضاء عرض تلقائي بجمهور `active_member` في محرك التسعير (القرار 181)،
+    // لا سعرًا ثانيًا هنا.
     listPrice: money(version.priceMinor, version.currency),
     paidMonths: version.durationMonths,
     paidDays: version.durationDays,

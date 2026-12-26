@@ -20,9 +20,9 @@ const codes = (source: string, pattern: RegExp): string[] => [
   ...new Set([...source.matchAll(pattern)].map((match) => match[1] ?? "")),
 ];
 
-/** لا تصل نموذجًا في اللوحة: ثوابت داخلية، والمزامنة، وشاشة الأيام الخاصة التي لم تُبنَ. */
+/** لا تصل نموذجًا في اللوحة: سبب يخص صفحة العميل، ثوابت داخلية، والمزامنة، وشاشة الأيام الخاصة التي لم تُبنَ. */
 const NOT_SHOWN =
-  /^(coach\.crm_|coach_exception\.|service\.category_unknown|booking\.status_unknown|service_entitlement\.(package_missing|status_unknown|not_activated)|service_offer\.(already_set|product_not_service|rehab_must_be_private))/;
+  /^(coach\.crm_|coach_exception\.|service\.category_unknown|booking\.(status_unknown|not_bookable)|service_entitlement\.(package_missing|status_unknown|not_activated)|service_offer\.(already_set|product_not_service|rehab_must_be_private))/;
 
 const { audit, errors, serviceDesk, services } = getAdminDictionary();
 

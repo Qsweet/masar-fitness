@@ -236,6 +236,10 @@ export function resolveSettings(
     ...clubSettings(settings, defaults),
     ...homeSettings(settings, defaults),
     ...legalSettings(settings, defaults),
+    "yalla.trial": either(
+      SETTINGS["yalla.trial"].read(settings.get("yalla.trial")),
+      defaults["yalla.trial"],
+    ),
     ...pageSettings(settings, defaults),
   };
 }

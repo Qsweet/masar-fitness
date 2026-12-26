@@ -21,6 +21,7 @@ import {
   REHAB_DEFAULT,
   SWIMMING_DEFAULT,
 } from "./pages";
+import { TRIAL_DEFAULT } from "./trial";
 
 /**
  * افتراضيات الإعدادات المنظَّمة (ADMIN_A3_CONTENT §5): القيمة الغائبة من الإصدار المنشور = هذه. اختبار
@@ -45,6 +46,7 @@ export const SITE_SETTING_DEFAULTS: SettingValues = {
   "legal.yallaTerms": EMPTY_LEGAL_DEFAULT,
   "legal.yallaReturns": EMPTY_LEGAL_DEFAULT,
   "legal.yallaContract": EMPTY_LEGAL_DEFAULT,
+  "yalla.trial": TRIAL_DEFAULT,
   "page.location": LOCATION_DEFAULT,
   "program.personalTraining": PERSONAL_TRAINING_DEFAULT,
   "program.rehab": REHAB_DEFAULT,

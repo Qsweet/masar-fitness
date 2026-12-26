@@ -97,7 +97,9 @@ describe("عرض الإعداد في اللوحة", () => {
       "legal.yallaTerms",
       "legal.yallaReturns",
       "legal.yallaContract",
+      "yalla.trial",
     ]);
+    expect(settingPreviewPath("yalla.trial")).toBe("/online/trial");
     expect(SETTING_GROUPS.pages).toContain("legal.contract");
     expect(settingPreviewPath("legal.contract")).toBe("/contract");
     expect(settingPreviewPath("legal.yallaContract")).toBe("/online/contract");

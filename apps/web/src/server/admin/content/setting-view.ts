@@ -18,6 +18,7 @@ import {
   PROGRAM_ROUTES,
   ROUTES,
   YALLA_LEGAL_ROUTES,
+  YALLA_TRIAL_PATH,
 } from "@/config/routes";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
 import type { SettingGroupId } from "@/i18n/admin/settings-ar";
@@ -43,8 +44,8 @@ export interface SettingView {
   readonly canEdit: boolean;
 }
 
-/** إعدادات صفحات يلا ستارت: مجموعة مستقلة في اللوحة فلا تختلط بصفحتي النادي. */
-const isYalla = (id: SettingId) => id.startsWith("legal.yalla");
+/** إعدادات يلا ستارت: مجموعة مستقلة في اللوحة فلا تختلط بصفحتي النادي. */
+const isYalla = (id: SettingId) => id.startsWith("legal.yalla") || id.startsWith("yalla.");
 
 export const SETTING_GROUPS: Readonly<Record<SettingGroupId, readonly SettingId[]>> = {
   club: SETTING_IDS.filter((id) => id.startsWith("club.")),
@@ -61,6 +62,7 @@ const PREVIEW_PATHS: Readonly<Partial<Record<SettingId, string>>> = {
   "legal.yallaTerms": YALLA_LEGAL_ROUTES.terms,
   "legal.yallaReturns": YALLA_LEGAL_ROUTES.returns,
   "legal.yallaContract": CONTRACT_ROUTES.yalla,
+  "yalla.trial": YALLA_TRIAL_PATH,
   "page.location": ROUTES.location,
   "program.personalTraining": PROGRAM_ROUTES.personalTraining,
   "program.rehab": PROGRAM_ROUTES.rehab,

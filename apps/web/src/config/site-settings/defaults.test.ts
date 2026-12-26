@@ -45,6 +45,7 @@ describe("افتراضيات الإعدادات المنظَّمة", () => {
     expect(d["home.faq"].items.every((item) => !item.visible && item.pending)).toBe(true);
     expect(d["club.hours"].specials).toEqual([]);
     expect(d["site.announcement"].enabled).toBe(false);
+    expect(d["yalla.trial"]).toEqual({ enabled: false, days: "3", meals: false });
   });
 
   it("لا سؤال افتراضيًا يكرر الأوقات نصًّا: مصدرها `club.hours` وحده", () => {

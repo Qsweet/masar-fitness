@@ -32,7 +32,7 @@ export const settingsAr = {
     club: "بيانات النادي",
     home: "الرئيسية وشريط الإعلان",
     pages: "الصفحات",
-    yalla: "يلا ستارت: الشروط وسياسة الاسترداد",
+    yalla: "يلا ستارت: التجربة المجانية والشروط",
   } satisfies Record<SettingGroupId, string>,
   statuses: {
     default: "الافتراضي",
@@ -107,6 +107,7 @@ export const settingsErrorsAr = {
   "settings.legal_review_required": "لا تُنشر الصفحة قبل تسجيل مراجعة المختص القانوني.",
   "settings.legal_too_large":
     "النص كله أطول مما يُحفظ في صفحة واحدة. اختصر الأقسام أو احذف المكرر.",
+  "settings.trial_days": "المدة من يوم واحد إلى 7 أيام.",
   "settings.unknown": "الإعداد غير معروف.",
   "settings.facts_only": "هذا الإعداد يعدّله المالك والمدير وحدهما.",
   "content.setting_invalid": "إعداد في المسودة لا يصح بقواعد اليوم ({name}). افتحه وصحّحه ثم انشر.",

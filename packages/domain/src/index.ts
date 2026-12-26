@@ -160,6 +160,14 @@ export {
   type DigitalPeriodCut,
 } from "./online/enrollment-periods";
 export {
+  isTrialOpen,
+  parseTrialDays,
+  TRIAL_DAYS,
+  trialConversionPercent,
+  trialEndingNoticeAt,
+  trialEndsAt,
+} from "./online/trial";
+export {
   evaluateRppgBuffer,
   finalizeRppgReadiness,
   validateRoiLighting,

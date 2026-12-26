@@ -36,6 +36,8 @@ export const CONTRACT_ROUTES = { club: "/contract", yalla: "/online/contract" } 
 
 /** نسخ المشترك الموقّعة في يلا ستارت: لصاحب كوكي الشراء أو جلسة الحساب وحدهما. */
 export const YALLA_SIGNED_CONTRACT_PATH = "/online/signed-contract";
+/** التجربة المجانية (القرار 184): 404 حتى يفعّلها المالك. */
+export const YALLA_TRIAL_PATH = "/online/trial";
 
 const YALLA_LEGAL_PATHS: readonly string[] = [
   ...Object.values(YALLA_LEGAL_ROUTES),

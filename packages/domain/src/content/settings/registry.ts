@@ -27,6 +27,7 @@ import {
   TESTIMONIALS_SHAPE,
 } from "./defs/home";
 import { checkLegal, LEGAL_SHAPE, LOCATION_SHAPE, PROGRAM_SHAPE } from "./defs/pages";
+import { checkTrial, TRIAL_SHAPE } from "./defs/trial";
 import type { Shape, ShapeValue } from "./spec";
 
 /**
@@ -105,6 +106,7 @@ export const SETTINGS = {
   "legal.yallaTerms": legal(),
   "legal.yallaReturns": legal(),
   "legal.yallaContract": legal(),
+  "yalla.trial": define(TRIAL_SHAPE, "content.facts", checkTrial),
   "page.location": define(LOCATION_SHAPE, "content.write"),
   "program.personalTraining": program(),
   "program.rehab": program(),

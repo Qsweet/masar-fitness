@@ -7,6 +7,7 @@ import {
   partnerAuditDetailsAr,
   partnerAuditReasonsAr,
 } from "./partners-audit-ar";
+import { servicesAuditAr } from "./services-codes-ar";
 import { onlineAuditActionsAr, onlineAuditDetailsAr } from "./online-targets-ar";
 import { sliderAuditActionsAr, sliderAuditDetailsAr } from "./media-ar";
 import { onlineAuditAr } from "./online-ar";
@@ -68,6 +69,7 @@ export const auditAr = {
     wallet_account: "محفظة عميل",
     ...onlineAuditAr.entities,
   },
+  serviceStates: servicesAuditAr.states,
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",
   unknownAccount: "حساب غير موجود",
@@ -97,12 +99,14 @@ export const auditAr = {
     ...integrationsAuditAr.actions,
     ...blogAuditActionsAr,
     ...partnerAuditActionsAr,
+    ...servicesAuditAr.actions,
     ...onlineAuditActionsAr,
     ...walletAuditActionsAr,
     ...healthAuditActionsAr,
     ...onlineAuditAr.actions,
   },
   details: {
+    ...servicesAuditAr.details,
     ip: "العنوان",
     reason: "السبب",
     method: "الطريقة",
@@ -118,6 +122,7 @@ export const auditAr = {
     ...healthAuditDetailsAr,
   },
   reasons: {
+    ...servicesAuditAr.reasons,
     bad_password: "كلمة مرور خاطئة",
     locked: "الحساب مقفل",
     disabled: "الحساب معطَّل",

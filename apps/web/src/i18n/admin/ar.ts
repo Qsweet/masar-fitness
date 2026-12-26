@@ -15,6 +15,9 @@ import { onlineAr, onlineErrorsAr, onlineNoticesAr } from "./online-ar";
 import { overviewAr } from "./overview-ar";
 import { partnersAr, partnersErrorsAr, partnersNoticesAr } from "./partners-ar";
 import { salesAr, salesErrorsAr, salesNoticesAr } from "./sales-ar";
+import { servicesAr } from "./services-ar";
+import { servicesErrorsAr, servicesNoticesAr } from "./services-codes-ar";
+import { servicesScheduleAr } from "./services-schedule-ar";
 
 /**
  * نصوص لوحة التحكم. العربي هو المرجع، وأي لغة تُضاف لاحقًا تتبع شكله (`AdminDictionary`).
@@ -42,6 +45,7 @@ export const adminAr = {
     onlineEnrollments: "مشتركو يلا ستارت",
     onlineContent: onlineAr.home.sections.content.title,
     partners: partnersAr.title,
+    ...servicesAr.nav,
     staff: "الموظفون",
     audit: "سجل التدقيق",
     integrations: integrationsAr.nav,
@@ -52,6 +56,7 @@ export const adminAr = {
     groups: {
       general: "عام",
       sales: salesAr.breadcrumbs.group,
+      services: servicesAr.group,
       online: "يلا ستارت الرقمي",
       content: contentAr.breadcrumbs.group,
       blog: blogAr.title,
@@ -116,6 +121,7 @@ export const adminAr = {
     ...blogErrorsAr,
     ...partnersErrorsAr,
     ...onlineErrorsAr,
+    ...servicesErrorsAr,
   },
   notices: {
     password_changed: "غُيّرت كلمة المرور، وأُلغيت جلساتك الأخرى.",
@@ -133,6 +139,7 @@ export const adminAr = {
     ...blogNoticesAr,
     ...partnersNoticesAr,
     ...onlineNoticesAr,
+    ...servicesNoticesAr,
   },
   login: {
     title: "دخول الموظفين",
@@ -184,6 +191,8 @@ export const adminAr = {
   online: onlineAr,
   overview: overviewAr,
   partners: partnersAr,
+  services: servicesAr,
+  serviceDesk: servicesScheduleAr,
   sales: salesAr,
   content: contentAr,
   slider: sliderAr,

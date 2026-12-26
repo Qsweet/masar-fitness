@@ -62,7 +62,8 @@ function SecretFields({ provider, view, canWriteSecret, dictionary }: ProviderFo
         type="password"
         label={text.secret}
         hint={hint}
-        autoComplete="off"
+        // `off` لا يمنع Chrome من ملء خانة كلمة مرور بكلمة مرور اللوحة المحفوظة؛ `new-password` يمنعه
+        autoComplete="new-password"
         spellCheck={false}
         dir="ltr"
         defaultValue=""

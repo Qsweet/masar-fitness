@@ -2,7 +2,13 @@ import { createHash } from "node:crypto";
 import { parseBuyerName, type SignedContract } from "@masar/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "./client";
-import { createOrder, findOrderContract, listOrderContracts, markOrderPaid } from "./commerce";
+import {
+  createOrder,
+  findOrderContract,
+  findReplayedOrder,
+  listOrderContracts,
+  markOrderPaid,
+} from "./commerce";
 import { readCrmPayload } from "./crm";
 import { getOrderDetail } from "./orders-admin";
 import {
@@ -74,6 +80,19 @@ describe("العقد الموقّع مع الطلب", () => {
     expect(again).toMatchObject({ orderId: first.orderId, replayed: true });
     expect((await findOrderContract(db, first.orderId))?.version).toBe(FIRST.version);
     expect(await db.contractText.count({ where: { version: SECOND.version } })).toBe(0);
+  });
+
+  it("إعادة بالمفتاح نفسه باسم موقّع آخر: تعارض بلا كتابة، والأول كما خُتم", async () => {
+    const request = { ...input(12), contract: signed("نص تجريبي أول", "سارة العتيي") };
+    const { orderId } = unwrap(await createOrder(db, request));
+    const corrected = { ...request, contract: FIRST };
+    const again = await createOrder(db, corrected);
+    expect(again.ok ? null : again.error.reason).toBe("order.idempotency_key_reused");
+    expect(await findReplayedOrder(db, corrected)).toBeNull();
+    const unsigned = { ...input(12), idempotencyKey: request.idempotencyKey };
+    expect(await findReplayedOrder(db, unsigned, "سارة")).toBeNull();
+    expect((await findReplayedOrder(db, unsigned, " سارة  العتيي "))?.orderId).toBe(orderId);
+    expect((await findOrderContract(db, orderId))?.signerName).toBe("سارة العتيي");
   });
 
   it("إرسالان متزامنان بالمفتاح نفسه: طلب واحد وتوقيع واحد", async () => {

@@ -10,6 +10,7 @@ import {
   canonicalOrderRequest,
   checkoutBlockers,
   err,
+  isStoredSignature,
   ok,
   replayDecision,
   type Buyer,
@@ -68,7 +69,7 @@ export interface CreateOrderInput {
   readonly digital?: DigitalCheckout;
   /** الموافقة على الصفحتين القانونيتين (للنادي أو ليلا ستارت) حين كانت مطلوبة؛ غيابها يُحفظ NULL. خارج البصمة: الإعادة ترجع الطلب الأول. */
   readonly agreement?: PurchaseAgreement;
-  /** العقد الموقّع حين كان منشورًا (القرار 183). خارج البصمة مثل الموافقة: الإعادة ترجع الطلب الأول بتوقيعه الأول. */
+  /** العقد الموقّع حين كان منشورًا (القرار 183). خارج البصمة مثل الموافقة، لكن إعادةً باسم موقّع آخر تعارض لا إعادة: التوقيع المصحَّح يلزمه طلب جديد. */
   readonly contract?: SignedContract;
   readonly membershipOnly?: boolean;
   /** مسار الخدمات وحده يمرّره (القرار 173)؛ بدونه طلب الخدمة `cart.product_unavailable`. */
@@ -89,11 +90,21 @@ export interface CreatedOrder {
   readonly replayed: boolean;
 }
 
+/** ما يكفي للحكم على إعادة الإرسال، ومنه اسم الموقّع. */
+export const STORED_ORDER_SELECT = {
+  id: true,
+  reference: true,
+  publicToken: true,
+  requestFingerprint: true,
+  contract: { select: { signerName: true } },
+} as const;
+
 interface StoredOrder {
   readonly id: string;
   readonly reference: string;
   readonly publicToken: string;
   readonly requestFingerprint: string;
+  readonly contract: { readonly signerName: string } | null;
 }
 
 /** طلب بلا بريد ولا برنامج رقمي يحتفظ بصيغته السابقة، فبصمات الطلبات القائمة لا تتغير. */
@@ -120,16 +131,20 @@ export function orderFingerprint(input: CreateOrderInput): string {
 function findByKey(client: Tx, idempotencyKey: string): Promise<StoredOrder | null> {
   return client.order.findUnique({
     where: { idempotencyKey },
-    select: { id: true, reference: true, publicToken: true, requestFingerprint: true },
+    select: STORED_ORDER_SELECT,
   });
 }
 
-/** المفتاح نفسه ببصمة مطابقة ⇒ الطلب نفسه، وببصمة مختلفة ⇒ تعارض بلا كتابة. */
-function replayOrConflict(
+/** المفتاح نفسه ببصمة مطابقة وتوقيع مطابق ⇒ الطلب نفسه، وغير ذلك ⇒ تعارض بلا كتابة. */
+export function replayOrConflict(
   stored: StoredOrder,
   fingerprint: string,
+  signature: string | undefined,
 ): Result<CreatedOrder, DomainError> {
-  if (replayDecision(stored.requestFingerprint, fingerprint) === "conflict") {
+  if (
+    replayDecision(stored.requestFingerprint, fingerprint) === "conflict" ||
+    !isStoredSignature(stored.contract?.signerName ?? null, signature)
+  ) {
     return err(new DomainError("conflict", "order.idempotency_key_reused"));
   }
   return ok({
@@ -259,7 +274,7 @@ async function createInTransaction(
   await lockIdempotencyKey(tx, input.idempotencyKey);
   const stored = await findByKey(tx, input.idempotencyKey);
   if (stored !== null) {
-    return replayOrConflict(stored, fingerprint);
+    return replayOrConflict(stored, fingerprint, input.contract?.signerName);
   }
   const context = await loadCartAndCustomer(tx, input);
   const draft = buildOrderDraft(await gatherFacts(tx, context));
@@ -308,7 +323,7 @@ async function rereadAfterKeyRace(
   if (stored === null) {
     throw new DomainError("invariant", "order.idempotency_key_missing", { cause });
   }
-  return replayOrConflict(stored, fingerprint);
+  return replayOrConflict(stored, fingerprint, input.contract?.signerName);
 }
 
 /**

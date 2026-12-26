@@ -115,7 +115,7 @@ async function quoteStillApplies(data: z.infer<typeof formSchema>) {
 
 /**
  * الطلب بموافقته وتوقيعه، أو سبب طلبهما من جديد بلا كتابة. نموذج أنشأ طلبه من قبل (المفتاح والبيانات نفسها)
- * يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده.
+ * يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده، ما لم يكتب توقيعًا آخر.
  */
 async function placeAgreedOrder(
   data: z.infer<typeof formSchema>,
@@ -135,7 +135,7 @@ async function placeAgreedOrder(
     versions,
   );
   if (problem !== null || Object.keys(contract.errors).length > 0) {
-    const order = await findReplayedOrder(getDb(), input);
+    const order = await findReplayedOrder(getDb(), input, data.signature);
     return order === null
       ? { ok: false as const, versions, problem, contractErrors: contract.errors }
       : { ok: true as const, order };

@@ -130,7 +130,8 @@ export interface CheckoutTyped {
   readonly agreed: boolean;
   /** التوقيع وموافقة العقد: يعودان مع الخطأ في الصفحة نفسها، ولا يُحفظان في المتصفح. */
   readonly signature: string;
-  readonly consented: boolean;
+  /** نسخة العقد التي وافق عليها. نص آخر على الشاشة لا تُحدَّد موافقته. */
+  readonly consentedVersion: string | null;
   /** طريقة الدفع المختارة: تعود مع الخطأ كذلك. قيمة غريبة تُقرأ البطاقة. */
   readonly method: PayMethod;
 }
@@ -140,7 +141,10 @@ export function typedValues(formData: FormData): CheckoutTyped {
   return {
     agreed: text(formData, "agreement") === "yes",
     signature: (text(formData, "signature") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
-    consented: text(formData, "contractConsent") === "yes",
+    consentedVersion:
+      text(formData, "contractConsent") === "yes"
+        ? (text(formData, "contractVersion") ?? "").slice(0, MAX_LEGAL_VERSION_LENGTH)
+        : null,
     method: PAY_METHODS.find((known) => known === text(formData, "method")) ?? "moyasar",
     name: (text(formData, "name") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
     mobile: (text(formData, "mobile") ?? "").slice(0, MAX_MOBILE_INPUT_LENGTH),

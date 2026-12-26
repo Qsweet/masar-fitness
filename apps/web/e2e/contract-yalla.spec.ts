@@ -7,6 +7,7 @@ import { online } from "../src/i18n/dictionaries/online-ar";
 import { legalPage, publishLegalPages, type LegalAuthor } from "../src/test/legal-publisher";
 import {
   CLUB_TEXT,
+  consent,
   contractAuthor,
   contractText,
   expectClean,
@@ -78,6 +79,15 @@ for (const size of SIZES) {
     await expect(contractText(page)).toContainText(YALLA_TEXT);
     await expect(contractText(page)).not.toContainText(CLUB_TEXT);
     await expectClean(page, `contract-yalla-${at}`);
+    await consent(page).check();
+    const next = `${YALLA_TEXT} نسخة ${at}.`;
+    await publishLegalPages(author, { "legal.yallaContract": legalPage(next) });
+    // إعادة رسم من الخادم بلا إعادة تحميل: موافقة النص السابق لا تبقى
+    await page.evaluate(() => {
+      (window as unknown as { next: { router: { refresh: () => void } } }).next.router.refresh();
+    });
+    await expect(contractText(page)).toContainText(next);
+    await expect(consent(page)).not.toBeChecked();
     await fillYalla(page);
     // تخطي فحص المتصفح: الحكم للخادم
     await page.locator("form.mo-form").evaluate((node) => {

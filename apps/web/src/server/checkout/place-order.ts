@@ -123,9 +123,13 @@ export function placeOrder(input: PlaceOrderInput): Promise<Result<CreatedOrder,
 /**
  * الطلب الذي أنشأه هذا النموذج نفسه من قبل (المفتاح والبيانات نفسها)، أو null. قراءة فقط: لمن أعاد
  * إرسال نموذج طلبه قائم وموافقته المعروضة لم تعد تطابق المنشور؛ يعود إلى طلبه وموافقته كما خُتمت.
+ * توقيع مكتوب غير المحفوظ ليس إعادة: صاحبه يصححه.
  */
-export function findPlacedOrder(input: PlaceOrderInput): Promise<CreatedOrder | null> {
+export function findPlacedOrder(
+  input: PlaceOrderInput,
+  typedSignature: string | undefined,
+): Promise<CreatedOrder | null> {
   return guardCheckout("checkout.place_order_failed", () =>
-    findReplayedOrder(getDb(), createInput(input)),
+    findReplayedOrder(getDb(), createInput(input), typedSignature),
   );
 }

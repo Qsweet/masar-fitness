@@ -190,7 +190,7 @@ describe("submitCheckout", () => {
     });
     expect(state.values).toEqual({
       ...{ name: " ", mobile: "123", email: "x@" },
-      ...{ agreed: false, method: "moyasar", signature: "", consented: false },
+      ...{ agreed: false, method: "moyasar", signature: "", consentedVersion: null },
     });
     expect(state.idempotencyKey).toBe(KEY);
     expect(placeOrder).not.toHaveBeenCalled();

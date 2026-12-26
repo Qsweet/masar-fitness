@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { signContract, type ContractDocument, type ContractSubmission } from "./contract";
+import {
+  isStoredSignature,
+  signContract,
+  type ContractDocument,
+  type ContractSubmission,
+} from "./contract";
 
 const DOCUMENT: ContractDocument = { brand: "club", version: "v1", content: "[]" };
 const SIGNED: ContractSubmission = {
@@ -58,4 +63,13 @@ describe("توقيع العقد", () => {
     expect(reasons(DOCUMENT, { ...SIGNED, version: undefined })).toEqual(changed);
     expect(reasons(null, SIGNED)).toEqual(changed);
   });
+});
+
+it("التوقيع المكتوب مقابل المحفوظ: المسافات لا تفرق، والاسم الآخر أو الممسوح تصحيح", () => {
+  const stored = "سارة العتيبي";
+  expect(isStoredSignature(stored, "  سارة   العتيبي ")).toBe(true);
+  expect(isStoredSignature(stored, undefined)).toBe(true);
+  expect(isStoredSignature(stored, "سارة العتيي")).toBe(false);
+  expect(isStoredSignature(stored, "")).toBe(false);
+  expect(isStoredSignature(null, stored)).toBe(false);
 });

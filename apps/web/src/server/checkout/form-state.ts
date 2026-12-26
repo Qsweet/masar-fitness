@@ -40,7 +40,7 @@ export function initialCheckoutState(
       email: "",
       agreed: false,
       signature: "",
-      consented: false,
+      consentedVersion: null,
       method: "moyasar",
     },
     agreement,

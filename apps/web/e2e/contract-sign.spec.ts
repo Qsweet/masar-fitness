@@ -206,6 +206,46 @@ test("تغيّر العقد والصفحة مفتوحة: يظهر النص ال�
   await expect(page.getByTestId("signed-contract")).toContainText(copy.unpaid);
 });
 
+for (const size of SIZES) {
+  const at = String(size.width);
+
+  test(`${at}: موافقة على نص سابق لا تبقى محددة على نص جديد بعد تحديث الملخص`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const stamp = `بند اختبار ${at} لا قيمة قانونية له.`;
+    await page.goto("/checkout/three-months");
+    await sign(page);
+    await publishLegalPages(author, { "legal.contract": legalPage(stamp) });
+    // كوبون فارغ: تنقل بلا إعادة تحميل لا يغيّر السعر، والنموذج نفسه باقٍ
+    await page.getByText("الإضافات والكوبون", { exact: true }).click();
+    await page.getByLabel("كوبون الخصم").press("Enter");
+    await expect(contractText(page)).toContainText(stamp);
+    await expect(signature(page)).toHaveValue(SIGNATURE);
+    await expect(consent(page)).not.toBeChecked();
+    await publishLegalPages(author, { "legal.contract": legalPage(CLUB_NEXT) });
+  });
+
+  test(`${at}: توقيع صُحّح بعد الرجوع من الدفع هو المحفوظ مع الطلب المدفوع`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const mobile = randomMobile();
+    await page.goto("/checkout/three-months");
+    await fillBuyer(page, "", mobile);
+    await sign(page);
+    await signature(page).fill("سارة العتيي");
+    await payButton(page).click();
+    const typo = await orderOfDemoPage(page, db);
+    await page.goto("/checkout/three-months");
+    await fillBuyer(page, "", mobile);
+    await sign(page);
+    await payButton(page).click();
+    await expect(page.getByText("تغيّرت البيانات منذ المحاولة السابقة")).toBeVisible();
+    await payButton(page).click();
+    const order = await orderOfDemoPage(page, db);
+    expect(order.orderId).not.toBe(typo.orderId);
+    await page.goto(`${order.orderPath}/contract`);
+    await expect(page.getByTestId("signed-contract")).toContainText(SIGNATURE);
+  });
+}
+
 test("الموظف بصلاحية الطلبات يرى النسخة في صفحة الطلب", async ({ page }) => {
   const { orderId } = await db.orderContract.findFirstOrThrow({ orderBy: { signedAt: "desc" } });
   await page.goto("/");

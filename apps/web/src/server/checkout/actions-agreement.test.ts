@@ -206,7 +206,10 @@ describe("submitCheckout: موافقة الشراء", () => {
     await expect(submitCheckout(initial(), formData(seen))).rejects.toThrow(
       `${REDIRECT} /en/checkout/orders/${TOKEN}`,
     );
-    expect(findPlacedOrder).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: KEY }));
+    expect(findPlacedOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ idempotencyKey: KEY }),
+      undefined,
+    );
     expect(placeOrder).not.toHaveBeenCalled();
   });
 
@@ -285,7 +288,7 @@ describe("submitCheckout: توقيع العقد (القرار 183)", () => {
       const state = await submitCheckout(initial(), formData(seen));
       expect(state.errors).toEqual({ contract: "contract.text_changed" });
       expect(state.values.signature).toBe(seen.signature);
-      expect(state.values.consented).toBe(false);
+      expect(state.values.consentedVersion).toBeNull();
     }
     expect(refresh).toHaveBeenCalledTimes(2);
     expect(placeOrder).not.toHaveBeenCalled();
@@ -293,9 +296,14 @@ describe("submitCheckout: توقيع العقد (القرار 183)", () => {
 
   it("خطأ آخر لا يضيّع التوقيع ولا الموافقة", async () => {
     contract.live = true;
-    const state = await submitCheckout(initial(), formData({ email: "x@", ...(await signed()) }));
+    const seen = await signed();
+    const state = await submitCheckout(initial(), formData({ email: "x@", ...seen }));
     expect(state.errors).toEqual({ email: "buyer.email_invalid" });
-    expect(state.values).toMatchObject({ signature: " محمد  القحطاني ", consented: true });
+    // النسخة التي وافق عليها: نص آخر على الشاشة لا تُحدَّد موافقته
+    expect(state.values).toMatchObject({
+      signature: " محمد  القحطاني ",
+      consentedVersion: seen.contractVersion,
+    });
   });
 
   it("موقّع: يُنشأ الطلب بالاسم منظَّفًا وبالنص المنشور لا بما أرسله المتصفح", async () => {

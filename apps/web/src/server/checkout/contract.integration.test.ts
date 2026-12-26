@@ -104,7 +104,7 @@ describe("بعد النشر", () => {
     await publishContract(CONTRACT_NEXT);
     const refused = await submitCheckout(open.state, open.data);
     expect(refused.errors).toEqual({ contract: "contract.text_changed" });
-    expect(refused.values).toMatchObject({ signature: SIGNATURE, consented: false });
+    expect(refused.values).toMatchObject({ signature: SIGNATURE, consentedVersion: null });
 
     const orders = await testDb().order.count();
     await expect(submitCheckout(earlier.state, earlier.data)).rejects.toThrow(
@@ -120,6 +120,40 @@ describe("بعد النشر", () => {
     expect((await findOrderContract(testDb(), order?.id ?? ""))?.content).toBe(
       legalTextContent(CONTRACT_NEXT),
     );
+  });
+
+  it("تصحيح الاسم بعد الرجوع من الدفع: يُؤكَّد بمفتاح جديد ويُحفظ المصحَّح، والضغطة المكررة طلب واحد", async () => {
+    const typo = await placed({ ...(await signed()), signature: "سارة العتيي" });
+    const orders = await testDb().order.count();
+    typo.data.set("signature", " سارة  العتيي ");
+    await expect(submitCheckout(typo.state, typo.data)).rejects.toThrow(REDIRECT);
+    expect(await testDb().order.count()).toBe(orders);
+
+    typo.data.set("signature", SIGNATURE);
+    const asked = await submitCheckout(typo.state, typo.data);
+    expect(asked).toMatchObject({ notice: "data_changed", values: { signature: SIGNATURE } });
+    expect(asked.idempotencyKey).not.toBe(typo.state.idempotencyKey);
+    typo.data.set("idempotencyKey", asked.idempotencyKey);
+    const twice = await Promise.allSettled([
+      submitCheckout(asked, typo.data),
+      submitCheckout(asked, typo.data),
+    ]);
+    expect(
+      new Set(twice.map((end) => (end.status === "rejected" ? String(end.reason) : ""))).size,
+    ).toBe(1);
+    expect(await testDb().order.count()).toBe(orders + 1);
+    const order = await orderOf(asked.idempotencyKey);
+    expect((await getOrderContract(order?.id ?? ""))?.signerName).toBe(SIGNATURE);
+    expect((await getOrderContract(typo.order.id))?.signerName).toBe("سارة العتيي");
+  });
+
+  it("تصحيح الاسم وقد تغيّر العقد: لا يعود إلى الطلب القديم بصمت، ويُطلب توقيع النص الجديد", async () => {
+    await publishContract(CONTRACT);
+    const typo = await placed({ ...(await signed()), signature: "سارة العتيي" });
+    await publishContract(CONTRACT_NEXT);
+    typo.data.set("signature", SIGNATURE);
+    const refused = await submitCheckout(typo.state, typo.data);
+    expect(refused.errors).toEqual({ contract: "contract.text_changed" });
   });
 
   it("التوقيع لا يدخل سجل التدقيق ولا صف الطلب", async () => {

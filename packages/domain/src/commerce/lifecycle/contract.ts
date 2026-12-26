@@ -79,3 +79,15 @@ export function signContract(
   }
   return err([...(signature.ok ? [] : [signature.error]), ...consent]);
 }
+
+/**
+ * هل التوقيع المكتوب هو المحفوظ مع الطلب؟ إعادة إرسال باسم آخر تصحيح للتوقيع لا إعادة للطلب، فلا يُهمل بصمت.
+ * `typed` undefined: نموذج بلا حقل توقيع، فلا شيء صُحّح.
+ */
+export function isStoredSignature(stored: string | null, typed: string | undefined): boolean {
+  if (typed === undefined) {
+    return true;
+  }
+  const name = parseBuyerName(typed);
+  return name.ok && name.value === stored;
+}

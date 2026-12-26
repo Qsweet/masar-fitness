@@ -1,5 +1,5 @@
 import { bnplAvailability } from "@masar/payments";
-import { visibleSections } from "@masar/domain";
+import { visibleSections, type MembershipPlan, type SettingValues } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
@@ -8,13 +8,14 @@ import { JsonLd } from "@/components/json-ld";
 import { faqEntries } from "@/components/home/faq";
 import { Hero } from "@/components/home/hero/hero";
 import { homeSections } from "@/components/home/home-sections";
-import { ratingView } from "@/components/home/home-view";
+import { lowestPrice, ratingView } from "@/components/home/home-view";
 import { clubToday, hoursView } from "@/components/home/hours-view";
 import { HomeSlider } from "@/components/home/slider/home-slider";
 import { PageShell } from "@/components/page-shell";
 import { toPlanViews } from "@/components/plans/plan-view";
 import { ratingLine } from "@/content/site/rating-line";
-import { isLocale } from "@/i18n/locales";
+import type { Dictionary } from "@/i18n/dictionaries";
+import { isLocale, type Locale } from "@/i18n/locales";
 import { getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { getSiteContent } from "@/server/content/site-content";
@@ -41,14 +42,28 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
       title: meta.homeTitle,
       description: meta.homeDescription,
     })),
-    title: { absolute: `${club.name} | ${meta.homeTitle}` },
+    title: { absolute: `${meta.homeTitle} | ${club.name}` },
     ...verificationMetadata(env.SITE_INDEXABLE, env.SITE_VERIFICATION),
+  };
+}
+
+/** ما تعرضه الواجهة من البيانات الحية: أقل سعر معروض، وسطر التقييم إن فعّله المالك. */
+function heroProps(
+  settings: SettingValues,
+  dictionary: Dictionary,
+  plans: readonly MembershipPlan[],
+  locale: Locale,
+) {
+  return {
+    dictionary,
+    fromPrice: lowestPrice(plans, locale),
+    rating: ratingLine(settings, dictionary),
   };
 }
 
 /**
  * الرئيسية: الواجهة بالفيديو، ثم شريط الشرائح من اللوحة إن سرت شريحة (ADMIN_A3_SLIDER §10)، ثم الأقسام
- * بترتيب إعداد `home.sections` وما أظهره المالك منها (الافتراضي ترتيب تصميمه، القرار 57). حقائق النادي
+ * بترتيب إعداد `home.sections` وما أظهره المالك منها (الافتراضي: الأسعار بعد الواجهة، القرار 175). حقائق النادي
  * والأسئلة والأوقات من الإعدادات المنشورة، وهي نفسها ما يُعلَن في البيانات المنظَّمة.
  */
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
@@ -61,7 +76,6 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     getMembershipPlans(),
   ]);
   const now = new Date();
-  const today = clubToday(now);
   const contact = settings["club.contact"];
   const plans = toPlanViews(
     rawPlans,
@@ -79,7 +93,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     plans,
     faq,
     rating: ratingView(settings["club.rating"], dictionary, locale),
-    hours: hoursView(settings["club.hours"], dictionary, locale, today),
+    hours: hoursView(settings["club.hours"], dictionary, locale, clubToday(now)),
     offers: order.includes("offers") ? await getShowcaseViews(locale, dictionary, contact) : [],
   });
 
@@ -88,7 +102,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       locale={locale}
       path={PATH}
       hasPlans={plans.length > 0}
-      hero={<Hero dictionary={dictionary} rating={ratingLine(settings, dictionary)} />}
+      hero={<Hero {...heroProps(settings, dictionary, rawPlans, locale)} />}
     >
       <ScrollProgressBar />
       <HomeSlider slider={slider} locale={locale} dictionary={dictionary} now={now} />
@@ -101,7 +115,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         data={homeGraph(siteIdentity(locale, dictionary.club.name), {
           description: dictionary.meta.homeDescription,
           imageUrls: clubPhotoUrls(),
-          club: { settings, today },
+          club: { settings, today: clubToday(now) },
           faq,
         })}
       />

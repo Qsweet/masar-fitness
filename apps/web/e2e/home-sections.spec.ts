@@ -38,9 +38,7 @@ test.describe("الواجهة", () => {
     await expect(page.locator("#top")).toContainText("نادي مسار الأبطال الرياضي · للرجال في بريدة");
   });
 
-  test("الفيديو صامت متكرر بزر إيقاف ظاهر، و«شاهد الفيديو» يفتح حوارًا بأدوات التحكم", async ({
-    page,
-  }) => {
+  test("الفيديو صامت متكرر بزر إيقاف ظاهر، والفعل واحد وتحته أقل سعر معروض", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator("#top");
     const pause = hero.getByRole("button", { name: "أوقف الفيديو" });
@@ -52,12 +50,14 @@ test.describe("الواجهة", () => {
       [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2],
     );
     expect(hit).toContain("أوقف الفيديو");
-    await hero.getByRole("button", { name: /شاهد الفيديو/ }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
-    await expect(dialog.locator("video[controls]")).toHaveCount(1);
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
+    await expect(hero.getByRole("button")).toHaveCount(1);
+    await expect(hero.getByRole("link", { name: "اكتشف العضويات" })).toHaveAttribute(
+      "href",
+      "#plans",
+    );
+    // السعر الحي نفسه الذي على أول بطاقة، لا رقم مكتوب في النص
+    await expect(hero).toContainText("تبدأ العضويات من 699");
+    await expect(cards(page).first()).toContainText("699");
   });
 
   test("شريط الأرقام لا يُرسم برقم واحد: التقييم وعدد الأجهزة ينتظران إدخال المالك", async ({
@@ -192,19 +192,19 @@ test.describe("الظهور عند التمرير", () => {
   });
 });
 
-test("شريط المزايا: كل اسم لاتيني معزول بلا كسر سطر، ومفصول بـ«·» لا «و»", async ({ page }) => {
+test("الأسعار بعد الواجهة وسطر المرافق مباشرة، والسطر أربع كلمات بلا بطاقات", async ({ page }) => {
   await page.goto("/");
+  const ids = await page
+    .locator("main section[id]")
+    .evaluateAll((nodes) => nodes.map((node) => node.id));
+  expect(ids.slice(0, 3)).toEqual(["top", "highlights", "plans"]);
   const strip = page.locator("#highlights");
-  await expect(strip).toContainText("Life Fitness · Hammer Strength");
-  await expect(strip).toContainText("HIIT · HYROX · Boot Camp");
-  const names = await strip
-    .locator("bdi")
-    .evaluateAll((elements) =>
-      elements.map((element) => `${element.textContent}|${getComputedStyle(element).whiteSpace}`),
-    );
-  expect(names).toEqual(
-    ["Life Fitness", "Hammer Strength", "HIIT", "HYROX", "Boot Camp"].map(
-      (name) => `${name}|nowrap`,
-    ),
-  );
+  await expect(strip.getByRole("listitem")).toHaveText([
+    "مسبح داخلي",
+    "ساونا وجاكوزي",
+    "حصص جماعية",
+    "أجهزة Life Fitness",
+  ]);
+  await expect(strip.locator("bdi")).toHaveText(["Life Fitness"]);
+  await expect(strip.locator("bdi")).toHaveCSS("white-space", "nowrap");
 });

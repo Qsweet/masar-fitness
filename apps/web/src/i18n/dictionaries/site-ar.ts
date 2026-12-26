@@ -53,8 +53,11 @@ export const siteAr = {
     otherTitle: "برامج أخرى",
     guidesTitle: "اقرأ قبل أن تبدأ",
     locationLink: "موقع النادي والاتجاهات",
-    /** {program}: اسم البرنامج، {club}: اسم النادي */
-    metaTitle: "{program} في بريدة",
+    metaTitles: {
+      personalTraining: "التدريب الشخصي في بريدة",
+      rehab: "التأهيل الرياضي بعد الإصابة في بريدة",
+      swimming: "تعليم السباحة للكبار في بريدة",
+    },
   },
 } as const;
 

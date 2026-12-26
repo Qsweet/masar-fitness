@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { isVideoDialogOpen, onVideoDialogChange, setVideoDialogOpen } from "./dialog-state";
 import { savesData } from "./motion-allowed";
 import { backgroundPlayback } from "./playback";
 
@@ -20,8 +19,7 @@ function fakePlayer(play: () => Promise<void> = () => Promise.resolve()) {
 describe("تشغيل فيديو الخلفية", () => {
   it("يعمل على الشاشة ويتوقف خارجها ويعود معها", () => {
     const player = fakePlayer();
-    const playback = backgroundPlayback(player, () => false);
-    playback.sync();
+    const playback = backgroundPlayback(player);
     expect(player.paused).toBe(true);
     playback.setOnScreen(true);
     expect(player.paused).toBe(false);
@@ -31,30 +29,13 @@ describe("تشغيل فيديو الخلفية", () => {
     expect(player.paused).toBe(false);
   });
 
-  it("يتوقف والحوار مفتوح ويعود بعد إغلاقه", () => {
+  it("إيقاف الزائر يبقى بعد التمرير ، حتى يشغّله بنفسه", () => {
     const player = fakePlayer();
-    const playback = backgroundPlayback(player, isVideoDialogOpen);
-    const unsubscribe = onVideoDialogChange(playback.sync);
-    playback.setOnScreen(true);
-    setVideoDialogOpen(true);
-    expect(player.paused).toBe(true);
-    setVideoDialogOpen(false);
-    expect(player.paused).toBe(false);
-    unsubscribe();
-  });
-
-  it("إيقاف الزائر يبقى بعد التمرير والحوار، حتى يشغّله بنفسه", () => {
-    let covered = false;
-    const player = fakePlayer();
-    const playback = backgroundPlayback(player, () => covered);
+    const playback = backgroundPlayback(player);
     playback.setOnScreen(true);
     playback.toggle();
     playback.setOnScreen(false);
     playback.setOnScreen(true);
-    covered = true;
-    playback.sync();
-    covered = false;
-    playback.sync();
     expect(player.paused).toBe(true);
     playback.toggle();
     expect(player.paused).toBe(false);
@@ -62,7 +43,7 @@ describe("تشغيل فيديو الخلفية", () => {
 
   it("رفض المتصفح للتشغيل لا يصير خطأ غير معالج", async () => {
     const player = fakePlayer(() => Promise.reject(new Error("NotAllowedError")));
-    backgroundPlayback(player, () => false).setOnScreen(true);
+    backgroundPlayback(player).setOnScreen(true);
     await expect(Promise.resolve()).resolves.toBeUndefined();
   });
 });

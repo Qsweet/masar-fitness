@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { buttonClass } from "@/components/ui/button-link";
+import { Fragment, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fillNodes } from "@/i18n/fill";
+import { cx } from "@/lib/cx";
 import { captureClickIdsAction } from "@/server/tracking/click-ids-action";
 import { CONSENT_OPEN, readConsent, saveConsent } from "./consent-cookie";
 import { ProviderNames } from "./provider-names";
@@ -70,13 +70,13 @@ interface ActionsProps {
   readonly customize: () => void;
 }
 
-/** الأزرار الثلاثة بالوزن نفسه: الرفض بنقرة كالقبول. */
+/** القبول والرفض بالشكل والعرض نفسيهما وبنقرة واحدة، و«اختيار الفئات» رابط نصي يفتح الفئات ثم زر يحفظها. */
 function Actions({ copy, customizing, choice, decide, customize }: ActionsProps) {
   return (
     <div className={styles.actions}>
       <button
         type="button"
-        className={buttonClass("primary")}
+        className={styles.decide}
         onClick={() => {
           decide({ analytics: true, ads: true });
         }}
@@ -85,7 +85,7 @@ function Actions({ copy, customizing, choice, decide, customize }: ActionsProps)
       </button>
       <button
         type="button"
-        className={buttonClass("outline")}
+        className={styles.decide}
         onClick={() => {
           decide(NONE);
         }}
@@ -94,7 +94,7 @@ function Actions({ copy, customizing, choice, decide, customize }: ActionsProps)
       </button>
       <button
         type="button"
-        className={buttonClass("outline")}
+        className={customizing ? styles.decide : styles.customize}
         onClick={() => {
           if (customizing) {
             decide(choice);
@@ -140,6 +140,28 @@ function Categories({
   );
 }
 
+/** سطر الشريط: من يستلم البيانات بأسمائهم، ورابط سياسة الخصوصية. */
+function Lead({
+  text,
+  providers,
+  locale,
+  privacy,
+}: Pick<ConsentBannerProps, "providers" | "locale"> & {
+  readonly text: string;
+  readonly privacy: { readonly href: string; readonly label: string };
+}) {
+  return (
+    <p className={styles.lead}>
+      {fillNodes(text, {
+        providers: <ProviderNames names={providers} locale={locale} />,
+      }).map((node, index) => (
+        <Fragment key={index}>{node}</Fragment>
+      ))}{" "}
+      <a href={privacy.href}>{privacy.label}</a>
+    </p>
+  );
+}
+
 /** يحفظ الاختيار، ومع الإعلانات يحفظ معرّفات النقر في رابط هذه الصفحة (القرار 89-4). */
 function persistChoice(next: Choice): void {
   saveConsent(next);
@@ -148,9 +170,24 @@ function persistChoice(next: Choice): void {
   }
 }
 
+/** يستمع لرابط «إعدادات الخصوصية» في التذييل. */
+function useReopen(reopen: () => void): void {
+  const onReopen = useEffectEvent(reopen);
+  useEffect(() => {
+    const listener = () => {
+      onReopen();
+    };
+    window.addEventListener(CONSENT_OPEN, listener);
+    return () => {
+      window.removeEventListener(CONSENT_OPEN, listener);
+    };
+  }, []);
+}
+
 /**
- * شريط الموافقة (ADMIN_A5_TRACKING §3): ثلاثة أزرار بالوزن نفسه، والرفض بنقرة كالقبول، ولا خانة مختارة
- * مسبقًا. يُفتح من رابط «إعدادات الخصوصية» في التذييل في أي وقت، باختيار الزائر الحالي.
+ * شريط الموافقة (ADMIN_A5_TRACKING §3، القرار 175): سطر قصير وزران بالوزن نفسه، والرفض بنقرة كالقبول، ولا
+ * خانة مختارة مسبقًا. النص الكامل والفئات بعد «اختيار الفئات».
+ * يُفتح من رابط «إعدادات الخصوصية» في التذييل في أي وقت، باختيار الزائر الحالي.
  */
 export function ConsentBanner({
   copy,
@@ -165,19 +202,13 @@ export function ConsentBanner({
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
-    const reopen = () => {
-      const current = readConsent();
-      setChoice(current === null ? NONE : { analytics: current.analytics, ads: current.ads });
-      setCustomizing(true);
-      setOpen(true);
-      window.requestAnimationFrame(() => heading.current?.focus());
-    };
-    window.addEventListener(CONSENT_OPEN, reopen);
-    return () => {
-      window.removeEventListener(CONSENT_OPEN, reopen);
-    };
-  }, []);
+  useReopen(() => {
+    const current = readConsent();
+    setChoice(current === null ? NONE : { analytics: current.analytics, ads: current.ads });
+    setCustomizing(true);
+    setOpen(true);
+    window.requestAnimationFrame(() => heading.current?.focus());
+  });
 
   if (!open) {
     return null;
@@ -187,18 +218,25 @@ export function ConsentBanner({
     setOpen(false);
   };
   return (
-    <section className={styles.banner} aria-labelledby={titleId} data-testid="consent-banner">
-      <h2 id={titleId} ref={heading} tabIndex={-1} className={styles.title}>
+    <section
+      className={cx(styles.banner, customizing && styles.expanded)}
+      aria-labelledby={titleId}
+      data-testid="consent-banner"
+    >
+      <h2
+        id={titleId}
+        ref={heading}
+        tabIndex={-1}
+        className={customizing ? styles.title : "sr-only"}
+      >
         {copy.title}
       </h2>
-      <p className={styles.lead}>
-        {fillNodes(copy.lead, {
-          providers: <ProviderNames names={providers} locale={locale} />,
-        }).map((node, index) => (
-          <Fragment key={index}>{node}</Fragment>
-        ))}{" "}
-        <a href={privacyHref}>{copy.privacyLink}</a>
-      </p>
+      <Lead
+        text={customizing ? copy.lead : copy.short}
+        providers={providers}
+        locale={locale}
+        privacy={{ href: privacyHref, label: copy.privacyLink }}
+      />
       {customizing ? <Categories copy={copy} choice={choice} onChange={setChoice} /> : null}
       <Actions
         copy={copy}

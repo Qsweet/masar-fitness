@@ -6,7 +6,6 @@ import { PageShell } from "@/components/page-shell";
 import { ProgramBody } from "@/components/pages/program-body";
 import { programFromSlug, programPageView } from "@/components/pages/program-view";
 import { PROGRAM_ROUTES } from "@/config/routes";
-import { fill } from "@/i18n/fill";
 import { isLocale } from "@/i18n/locales";
 import { getProgramGuides } from "@/server/blog";
 import { getSiteContent } from "@/server/content/site-content";
@@ -25,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({
     locale,
     path: PROGRAM_ROUTES[id],
-    title: fill(dictionary.programs.metaTitle, { program: view.name }),
+    title: dictionary.programs.metaTitles[id],
     description: view.line,
   });
 }

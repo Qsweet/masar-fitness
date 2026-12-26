@@ -14,6 +14,7 @@ import {
 } from "./defs/club";
 import { checkHours, HOURS_SHAPE } from "./defs/hours";
 import {
+  adoptSections,
   ANNOUNCEMENT_SHAPE,
   checkAnnouncement,
   checkSections,
@@ -83,7 +84,13 @@ export const SETTINGS = {
   "club.rating": define(RATING_SHAPE, "content.facts", checkRating, (value) => value, adoptRating),
   "club.paymentMarks": define(PAYMENT_MARKS_SHAPE, "content.facts"),
   "club.hours": define(HOURS_SHAPE, "content.facts", checkHours),
-  "home.sections": define(SECTIONS_SHAPE, "content.write", checkSections, completeSections),
+  "home.sections": define(
+    SECTIONS_SHAPE,
+    "content.write",
+    checkSections,
+    completeSections,
+    adoptSections,
+  ),
   "home.faq": define(FAQ_SHAPE, "content.write", (value) => pendingIssues(value.items, "items")),
   "home.facilities": define(FACILITIES_SHAPE, "content.write", (value) =>
     pendingIssues(value.items, "items"),

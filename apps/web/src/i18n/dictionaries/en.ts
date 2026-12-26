@@ -27,9 +27,9 @@ export const en: Dictionary = {
     homeTitle: "Men's gym in Buraidah",
     homeDescription:
       "Masters Way Sports Club for men in Ar Rihab, Buraidah: strength floor, functional training, group classes, indoor pool, jacuzzi, sauna and steam room. Choose your duration and join.",
-    membershipsTitle: "Memberships",
+    membershipsTitle: "Men's gym membership prices in Buraidah",
     membershipsDescription:
-      "Masters Way memberships in Buraidah by duration and total price, with a clear comparison.",
+      "Masters Way memberships in Buraidah by duration and total price, VAT included. Every membership covers all the facilities.",
   },
   nav: {
     skipToContent: "Skip to content",
@@ -226,7 +226,6 @@ export const en: Dictionary = {
       total: "Total price",
       approximate:
         "This is an estimate, rounded to the nearest riyal: a month counts as 52 ÷ 12 weeks, and we assume the same number of visits every week for the full duration, free months included. Prices are the memberships on sale now, VAT included.",
-      membershipsLink: "What does one visit cost? Work it out",
     },
   },
   onlinePayment: paymentEn,

@@ -1,13 +1,16 @@
+import { Fragment } from "react";
 import { RatingLine } from "@/components/rating-line/rating-line";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
+import { Price } from "@/components/ui/price";
 import { HERO_VIDEO } from "@/config/media";
 import type { RatingLineView } from "@/content/site/rating-line";
 import { cx } from "@/lib/cx";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { fillNodes } from "@/i18n/fill";
+import type { MoneyParts } from "@/i18n/format";
 import { BackgroundVideo } from "./background-video";
 import { HeroPoster } from "./hero-poster";
-import { VideoDialog } from "./video-dialog";
 import styles from "./hero.module.css";
 import motion from "./hero-motion.module.css";
 
@@ -18,15 +21,18 @@ export const HIGHLIGHTS_ID = "highlights";
 
 /**
  * الواجهة الرئيسية بتصميم Obsidian & Gold: لقطات حقيقية من النادي خلف تظليل أسود، وسطر يسمّي النادي
- * والمدينة، والعنوان بالأبيض والذهبي، وفعلان: اكتشف العضويات، ومشاهدة الفيديو في حوار.
- * الصورة الثابتة هي عنصر LCP وتُحمَّل أولًا؛ الفيديو يُركَّب فوقها بعد التحميل (القرار 154). وتحت الفعلين
+ * والمدينة، والعنوان بالأبيض والذهبي، وفعل واحد: اكتشف العضويات، وتحته أقل سعر معروض (القرار 175).
+ * الصورة الثابتة هي عنصر LCP وتُحمَّل أولًا؛ الفيديو يُركَّب فوقها بعد التحميل (القرار 154). وتحتهما
  * سطر تقييم Google حين يفعّله المالك (القرار 165).
  */
 export function Hero({
   dictionary,
+  fromPrice,
   rating,
 }: {
   readonly dictionary: Dictionary;
+  /** أقل سعر معروض الآن من الكتالوج؛ غائب بلا اشتراك معروض. */
+  readonly fromPrice: MoneyParts | undefined;
   readonly rating: RatingLineView | null;
 }) {
   const { hero } = dictionary;
@@ -46,8 +52,16 @@ export function Hero({
             {hero.action}
             <Icon name="arrow" />
           </a>
-          <VideoDialog video={HERO_VIDEO} labels={hero} />
         </div>
+        {fromPrice === undefined ? null : (
+          <p className={cx(styles.from, motion.trust)} data-testid="hero-from-price">
+            {fillNodes(hero.fromPrice, {
+              price: <Price parts={fromPrice} className={styles.fromPrice} />,
+            }).map((node, index) => (
+              <Fragment key={index}>{node}</Fragment>
+            ))}
+          </p>
+        )}
         <RatingLine line={rating} className={cx(styles.trust, motion.trust)} />
       </div>
       <a href={`#${HIGHLIGHTS_ID}`} className={cx(styles.scroll, motion.scroll)}>

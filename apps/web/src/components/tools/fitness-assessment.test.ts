@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { defaultDictionary } from "@/i18n/dictionaries";
-import { AssessmentVisual, FitnessAiSection } from "./fitness-ai";
+import { AssessmentVisual, FitnessAssessment } from "./fitness-assessment";
 
 /** لوحة التقييم لا تعرض نتيجة قبل أن يحسب الزائر: القيم شرطات، ثم تظهر نتيجته في التخطيط نفسه. */
 // الصورة مستوردة بلا أبعاد خارج بناء Next، ولا شأن لها بالقيم
@@ -22,7 +22,7 @@ describe.each(LOCALES)("لوحة التقييم (%s)", (locale) => {
 
   it("أول عرض للقسم: بلا نسبة ولا مؤشر كتلة ولا مستوى", () => {
     const html = renderToStaticMarkup(
-      createElement(FitnessAiSection, { copy: dictionary.fitnessAi }),
+      createElement(FitnessAssessment, { copy: dictionary.fitnessAi, plansHref: "/memberships" }),
     );
     expect(html).toContain('data-result="empty"');
     expect(values(html)).toEqual(["—", "—", "—"]);

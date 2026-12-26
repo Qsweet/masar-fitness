@@ -65,6 +65,9 @@ async function enable(page: Page, provider: "ga4" | "meta", field: string, value
   await expect(page.getByText(TEXT.notices.tracking_saved)).toBeVisible();
 }
 
+/** أقصى ارتفاع لشريط الموافقة المطوي (الوثيقة 3.1). */
+const MAX_BANNER_HEIGHT = 140;
+
 function banner(page: Page) {
   return page.getByTestId("consent-banner");
 }
@@ -110,6 +113,21 @@ test("المالك يفعّل GA4 وميتا، والزائر يرى الشري�
       // الأسماء اللاتينية معزولة الاتجاه بفاصل لغة الصفحة (لا «Metag Google»)
       expect(await banner(page).locator("bdi").allTextContents()).toEqual(["Google", "Meta"]);
       await expect(banner(page)).toContainText("Google، Meta");
+      // القرار 175: لا يغطي الشريط زر الشراء، والرفض بشكل القبول وعرضه
+      const height = await banner(page).evaluate((node) => node.getBoundingClientRect().height);
+      expect(height).toBeLessThanOrEqual(MAX_BANNER_HEIGHT);
+      const [accept, reject] = await Promise.all(
+        [consentAr.acceptAll, consentAr.rejectAll].map((name) =>
+          banner(page)
+            .getByRole("button", { name })
+            .evaluate((node) => {
+              const { width, height: tall } = node.getBoundingClientRect();
+              const { backgroundColor, color, fontSize } = getComputedStyle(node);
+              return { width: Math.round(width), tall, backgroundColor, color, fontSize };
+            }),
+        ),
+      );
+      expect(reject).toEqual(accept);
       await page.screenshot({
         path: `${SHOTS_DIR}/consent-${colorScheme}-${String(size.width)}.png`,
       });

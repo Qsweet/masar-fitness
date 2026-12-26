@@ -52,12 +52,6 @@ export const homeEn: HomeDictionary = {
       },
     ],
   },
-  team: {
-    eyebrow: "Coaching team",
-    title: "Certified coaches with you from day one",
-    lead: "Always on the floor to help. For one-to-one coaching, personal training comes in packages of set sessions.",
-    action: "About personal training",
-  },
   reviews: {
     eyebrow: "Member reviews",
     title: "What our members say",
@@ -78,11 +72,10 @@ export const homeEn: HomeDictionary = {
     lead: "Session packages for one-to-one guidance. Questions and bookings go through the club's WhatsApp for now.",
     details: "Programme details",
     priceOnRequest: "Price on request",
-    ask: "Ask on WhatsApp",
     whatsappMessage: "Hello, I'd like to ask about “{service}”.",
     items: {
       personalTraining: { name: "Personal training" },
-      rehab: { name: "Sports injury rehabilitation" },
+      rehab: { name: "Sports rehab" },
       swimming: { name: "Adult swimming lessons" },
     },
   },
@@ -119,7 +112,7 @@ export const homeEn: HomeDictionary = {
     interests: {
       membership: "Club membership",
       personalTraining: "Personal training",
-      rehab: "Injury rehabilitation",
+      rehab: "Sports rehab",
       swimming: "Swimming lessons",
       friends: "Friends offer",
     },

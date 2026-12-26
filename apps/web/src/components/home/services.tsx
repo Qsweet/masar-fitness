@@ -46,15 +46,6 @@ function ServiceCard({
           {services.details}
           <Icon name="arrow" />
         </Link>
-        <a
-          href={service.askHref}
-          rel="noopener noreferrer"
-          className={styles.ask}
-          aria-label={`${services.ask}: ${service.name}`}
-        >
-          <Icon name="chat" />
-          {services.ask}
-        </a>
       </div>
     </PhotoCard>
   );

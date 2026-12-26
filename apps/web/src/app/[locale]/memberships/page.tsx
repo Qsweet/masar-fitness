@@ -11,14 +11,13 @@ import { Payment } from "@/components/plans/extras";
 import { OffersShowcase } from "@/components/offers/offers-showcase";
 import { PlansSection } from "@/components/plans/plans-section";
 import { RatingLine } from "@/components/rating-line/rating-line";
-import { ButtonLink } from "@/components/ui/button-link";
 import { SectionHead } from "@/components/ui/section-head";
 import { PHOTOS } from "@/config/photos";
 import { ROUTES } from "@/config/routes";
 import { membershipsCrumbs } from "@/content/crumbs";
 import { ratingLine } from "@/content/site/rating-line";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
+import { isLocale, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
@@ -107,11 +106,6 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
               title={dictionary.memberships.compareTitle}
             />
             <ComparisonTable plans={plans} locale={locale} dictionary={dictionary} />
-            <p className={styles.toolLink}>
-              <ButtonLink href={localizedPath(locale, ROUTES.costPerVisit)} variant="outline">
-                {dictionary.tools.costPerVisit.membershipsLink}
-              </ButtonLink>
-            </p>
           </div>
         </section>
       ) : null}

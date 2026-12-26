@@ -13,7 +13,7 @@ import { GENERATED_MEDIA } from "@/config/generated-media";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cx } from "@/lib/cx";
 import { softPlaceholder } from "@/lib/soft-placeholder";
-import styles from "./fitness-ai.module.css";
+import styles from "./fitness-assessment.module.css";
 
 const DEFAULT_AGE = 30;
 const DEFAULT_WEIGHT_KG = 80;
@@ -98,6 +98,7 @@ function NumberField({
 
 interface AssessmentFormProps {
   readonly copy: AiCopy;
+  readonly plansHref: string;
   readonly age: string;
   readonly weight: string;
   readonly height: string;
@@ -110,7 +111,7 @@ interface AssessmentFormProps {
 }
 
 function AssessmentForm(props: AssessmentFormProps) {
-  const { copy } = props;
+  const { copy, plansHref } = props;
   return (
     <form className={styles.form} onSubmit={props.onSubmit}>
       <div className={styles.fields}>
@@ -157,7 +158,7 @@ function AssessmentForm(props: AssessmentFormProps) {
           {copy.calculate}
           <Icon name="arrow" />
         </button>
-        <a href="#plans" className={buttonClass("outline")}>
+        <a href={plansHref} className={buttonClass("outline")}>
           {copy.choosePlan}
         </a>
       </div>
@@ -220,10 +221,17 @@ export function AssessmentVisual({
 }
 
 /**
- * قسم التقييم الرياضي الذكي (MASAR FIT AI): حساب إرشادي فوري في المتصفح دون تخزين أي بيانات صحية.
- * يستلم نصوص قسمه وحدها: القاموس كاملًا لا يدخل حمولة الصفحة.
+ * التقييم الرياضي الذكي (MASAR FIT AI): حساب إرشادي فوري في المتصفح دون تخزين أي بيانات صحية.
+ * يستلم نصوصه وحدها: القاموس كاملًا لا يدخل حمولة الصفحة.
  */
-export function FitnessAiSection({ copy }: { readonly copy: Dictionary["fitnessAi"] }) {
+export function FitnessAssessment({
+  copy,
+  plansHref,
+}: {
+  readonly copy: AiCopy;
+  /** صفحة الاشتراكات بلغة الزائر. */
+  readonly plansHref: string;
+}) {
   const [age, setAge] = useState(String(DEFAULT_AGE));
   const [weight, setWeight] = useState(String(DEFAULT_WEIGHT_KG));
   const [height, setHeight] = useState(String(DEFAULT_HEIGHT_CM));
@@ -255,12 +263,13 @@ export function FitnessAiSection({ copy }: { readonly copy: Dictionary["fitnessA
               <Icon name="spark" />
               {copy.eyebrow}
             </span>
-            <h2 id="fitness-ai-title" className={styles.title}>
+            <h1 id="fitness-ai-title" className={styles.title}>
               {copy.title}
-            </h2>
+            </h1>
             <p className={styles.lead}>{copy.lead}</p>
             <AssessmentForm
               copy={copy}
+              plansHref={plansHref}
               age={age}
               weight={weight}
               height={height}

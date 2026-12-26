@@ -50,18 +50,13 @@ function EmptyPlans({
   );
 }
 
-/** روابط المقارنة وحاسبة تكلفة الزيارة تحت الشبكة (لا تظهر في صفحة المقارنة نفسها). */
+/** رابط المقارنة تحت الشبكة (لا تظهر في صفحة المقارنة نفسها). */
 function MoreLinks({ locale, dictionary }: Pick<PlansSectionProps, "locale" | "dictionary">) {
   return (
     <ul className={styles.more}>
       <li>
         <Link href={`${localizedPath(locale, ROUTES.memberships)}#compare`}>
           {dictionary.plans.compare}
-        </Link>
-      </li>
-      <li>
-        <Link href={localizedPath(locale, ROUTES.costPerVisit)}>
-          {dictionary.tools.costPerVisit.membershipsLink}
         </Link>
       </li>
     </ul>

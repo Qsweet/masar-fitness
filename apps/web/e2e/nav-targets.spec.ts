@@ -33,8 +33,13 @@ for (const prefix of ["", "/en"]) {
 test("لوحة التقييم: بلا نتيجة حتى يضغط الزائر «احسب»، ثم تظهر بلا إزاحة للتخطيط", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/tools/fitness-assessment");
   const section = page.locator("#masar-fit-ai");
+  await expect(section.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(section.getByRole("link", { name: "اكتشف الباقات المناسبة" })).toHaveAttribute(
+    "href",
+    "/memberships",
+  );
   await section.scrollIntoViewIfNeeded();
   const visual = section.locator("[data-result]");
   await expect(visual).toHaveAttribute("data-result", "empty");

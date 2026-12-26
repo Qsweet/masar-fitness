@@ -61,29 +61,18 @@ const HERO: readonly Rule[] = [
       "hero.slogan",
       "hero.lead",
       "hero.action",
-      "hero.watch",
       "hero.scroll",
       "hero.offerWith",
-      "hero.videoTitle",
-      "hero.videoNote",
     ] as const
   ).map(write),
 ];
 
 const SECTIONS: readonly Rule[] = [
-  ...(["highlights", "goals", "facilities", "about", "team", "stats", "reviews"] as const).map(
+  ...(["highlights", "facilities", "about", "stats", "reviews"] as const).map(write),
+  lock("services", "format"),
+  ...(["services.eyebrow", "services.title", "services.lead", "services.items"] as const).map(
     write,
   ),
-  lock("services", "format"),
-  ...(
-    [
-      "services.eyebrow",
-      "services.title",
-      "services.lead",
-      "services.items",
-      "services.ask",
-    ] as const
-  ).map(write),
   lock("services.whatsappMessage", "whatsapp"),
   // إطار العروض: العنوان والسطر يُعدَّلان؛ السعر والعدّاد والنهاية شروط عرض لا تُكتب
   lock("offers", "offerTerms"),

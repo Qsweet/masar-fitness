@@ -126,4 +126,10 @@ describe("منصات القياس في CSP", () => {
     const { connect } = trackingCsp(["gtm", "ga4", "google_ads"]);
     expect(connect.filter((host) => host === "https://www.googletagmanager.com")).toHaveLength(1);
   });
+
+  it("GA4 المربوط بـGoogle Ads يصل إلى نقاط doubleclick التي يوثقها Google", () => {
+    const { connect, img } = trackingCsp(["ga4"]);
+    expect(connect).toContain("https://*.g.doubleclick.net");
+    expect(img).toContain("https://*.g.doubleclick.net");
+  });
 });

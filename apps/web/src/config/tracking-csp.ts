@@ -27,12 +27,21 @@ const X_ANALYTICS = "https://analytics.twitter.com";
 const OPENAI_EVENTS = "https://bzr.openai.com";
 const OPENAI_CDN = "https://bzrcdn.openai.com";
 
+const GA4_WITH_ADS = [
+  GTM,
+  "https://*.google-analytics.com",
+  "https://*.google.com",
+  GOOGLE_SA,
+  "https://*.g.doubleclick.net",
+] as const;
+
 const HOSTS: Readonly<Record<TrackingProvider, CspExtension>> = {
   gtm: { connect: [GTM, GOOGLE], img: [GTM], frame: [GTM] },
+  // الصيغة «مع مزايا الإعلانات» من جدول Google: الموقع مربوط بـGoogle Ads، فيتصل بـdoubleclick أيضًا (القرار 169)
   ga4: {
-    connect: [GTM, "https://*.google-analytics.com", "https://*.google.com"],
-    img: [GTM, "https://*.google-analytics.com"],
-    frame: [],
+    connect: [...GA4_WITH_ADS, "https://pagead2.googlesyndication.com"],
+    img: GA4_WITH_ADS,
+    frame: [GTM],
   },
   google_ads: {
     connect: [

@@ -1,7 +1,7 @@
 import { findOrderContract, getOrderDetail } from "@masar/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card, PageHeader, uiStyles } from "@/components/admin/ui/kit";
+import { buttonClass, Card, PageHeader } from "@/components/admin/ui/kit";
 import { SignedCopy } from "@/components/contract/signed-copy";
 import { orderPath } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
@@ -52,7 +52,7 @@ export default async function OrderContractPage({
           locale="ar"
           signedLocale={order.locale}
           unpaid={isUnpaid(order.effectiveStatus)}
-          printClass={uiStyles.button ?? ""}
+          printClass={buttonClass()}
         />
       </Card>
     </>

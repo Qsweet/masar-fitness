@@ -185,6 +185,7 @@ describe("decideBooking", () => {
       withinVenueHours: true,
     },
     entitlementBookingStarts: [],
+    clubCancelledStarts: [],
     customerBookings: [],
   };
   const withEntitlement = (override: Partial<BookingFacts["entitlement"]>): BookingFacts => ({
@@ -240,6 +241,30 @@ describe("decideBooking", () => {
     // السبت 9 يناير من الأسبوع السابق
     const acrossWeeks = [new Date("2027-01-09T06:00:00Z"), new Date("2027-01-11T06:00:00Z")];
     expect(decideBooking({ ...period, entitlementBookingStarts: acrossWeeks }, NOW).ok).toBe(true);
+  });
+
+  it("حصة ألغاها النادي في أسبوع سابق: حجز واحد فوق الحد، ولا ينفع إلغاء أسبوع لاحق", () => {
+    const period = withEntitlement({ package: { kind: "period", daysPerWeek: 2 } });
+    const entitlementBookingStarts = [
+      new Date("2027-01-05T06:00:00Z"),
+      new Date("2027-01-10T06:00:00Z"),
+      new Date("2027-01-11T06:00:00Z"),
+    ];
+    const decide = (cancelled: string, more: Date[] = []) =>
+      decideBooking(
+        {
+          ...period,
+          entitlementBookingStarts: [...entitlementBookingStarts, ...more],
+          clubCancelledStarts: [new Date(cancelled)],
+        },
+        NOW,
+      );
+    const before = "2027-01-04T06:00:00Z";
+    expect(decide(before).ok).toBe(true);
+    expect(reason(decide("2027-01-18T06:00:00Z"))).toBe("booking.weekly_limit");
+    // عُوّض في أسبوع الإلغاء نفسه، أو استُعمل التعويض من قبل
+    expect(reason(decide(before, [new Date("2027-01-06T06:00:00Z")]))).toBe("booking.weekly_limit");
+    expect(reason(decide(before, [new Date("2027-01-14T06:00:00Z")]))).toBe("booking.weekly_limit");
   });
 });
 

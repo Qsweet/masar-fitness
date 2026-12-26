@@ -47,6 +47,8 @@ export interface BookingFacts {
   };
   /** أوقات بدء حجوزات الحق غير الملغاة (لباقة المدة: حدّ اليوم والأسبوع). */
   readonly entitlementBookingStarts: readonly Date[];
+  /** أوقات بدء حصص الحق التي ألغاها النادي (`club` و`slot_cancelled`): لكل منها حجز تعويضي واحد. */
+  readonly clubCancelledStarts: readonly Date[];
   /** حجوزات العميل غير الملغاة على كل حقوقه. */
   readonly customerBookings: readonly { readonly startsAt: Date; readonly endsAt: Date }[];
 }
@@ -98,6 +100,28 @@ function checkSlot(facts: BookingFacts, now: Date): Result<true, DomainError> {
   return clash ? refuse("booking.customer_overlap") : ok(true);
 }
 
+/**
+ * باقة الأيام مع التعويض (قاعدة المالك: ما تعذّر على النادي يُعوَّض بموعد آخر). لكل أسبوع: ما فوق حد الباقة
+ * زيادة، وما ألغاه النادي ولم يُحجز بدله في أسبوعه رصيد. الحجز مسموح ما دامت الزيادات حتى كل أسبوع لا
+ * تتجاوز الأرصدة حتى الأسبوع نفسه، فلا يُستعمل التعويض مرتين ولا قبل أسبوع الإلغاء. المحفّز بالصيغة نفسها.
+ */
+function isWithinWeeklyLimit(facts: BookingFacts, daysPerWeek: number, timeZone: string): boolean {
+  const weekOf = (start: Date) => clubWeekStart(start, timeZone);
+  const live = [...facts.entitlementBookingStarts, facts.slot.startsAt].map(weekOf);
+  const cancelled = facts.clubCancelledStarts.map(weekOf);
+  const count = (weeks: readonly string[], week: string) =>
+    weeks.filter((other) => other === week).length;
+  let balance = 0;
+  for (const week of [...new Set([...live, ...cancelled])].sort()) {
+    const spare = daysPerWeek - count(live, week);
+    balance += spare < 0 ? spare : Math.min(count(cancelled, week), spare);
+    if (balance < 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function checkAllowance(facts: BookingFacts, timeZone: string): Result<true, DomainError> {
   const { entitlement, slot, entitlementBookingStarts } = facts;
   if (entitlement.package.kind === "sessions") {
@@ -109,11 +133,9 @@ function checkAllowance(facts: BookingFacts, timeZone: string): Result<true, Dom
   if (entitlementBookingStarts.some((start) => clubMoment(start, timeZone).date === day)) {
     return refuse("booking.daily_limit");
   }
-  const week = clubWeekStart(slot.startsAt, timeZone);
-  const inWeek = entitlementBookingStarts.filter(
-    (start) => clubWeekStart(start, timeZone) === week,
-  ).length;
-  return inWeek >= entitlement.package.daysPerWeek ? refuse("booking.weekly_limit") : ok(true);
+  return isWithinWeeklyLimit(facts, entitlement.package.daysPerWeek, timeZone)
+    ? ok(true)
+    : refuse("booking.weekly_limit");
 }
 
 /** هل يُحجز هذا الموعد على هذا الحق الآن؟ أول سبب رفض يُرجَع. */

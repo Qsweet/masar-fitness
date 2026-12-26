@@ -380,11 +380,25 @@ BEGIN
       WHERE b.entitlement_id = NEW.entitlement_id AND b.status <> 'cancelled'
         AND service_riyadh_day(t.starts_at) = service_riyadh_day(s.starts_at)
     ) THEN RAISE EXCEPTION 'service_booking_daily_limit'; END IF;
-    IF (
-      SELECT count(*) FROM service_bookings b JOIN service_slots t ON t.id = b.slot_id
-      WHERE b.entitlement_id = NEW.entitlement_id AND b.status <> 'cancelled'
-        AND service_riyadh_week(t.starts_at) = service_riyadh_week(s.starts_at)
-    ) >= e.days_per_week THEN RAISE EXCEPTION 'service_booking_weekly_limit'; END IF;
+    -- ما ألغاه النادي ولم يُحجز بدله في أسبوعه رصيد لحجز واحد فوق حد أسبوع لاحق. الأسبوع الزائد يستهلك
+    -- الرصيد، والمجموع المتراكم لا ينزل تحت الصفر (الصيغة نفسها في isWithinWeeklyLimit).
+    IF EXISTS (
+      SELECT 1 FROM (
+        SELECT sum(CASE WHEN w.live > e.days_per_week THEN e.days_per_week - w.live
+            ELSE least(w.cancelled, e.days_per_week - w.live) END) OVER (ORDER BY w.week) AS balance
+        FROM (
+          SELECT x.week, count(*) FILTER (WHERE x.live) AS live,
+            count(*) FILTER (WHERE NOT x.live) AS cancelled
+          FROM (
+            SELECT service_riyadh_week(t.starts_at) AS week, b.status <> 'cancelled' AS live
+            FROM service_bookings b JOIN service_slots t ON t.id = b.slot_id
+            WHERE b.entitlement_id = NEW.entitlement_id
+              AND (b.status <> 'cancelled' OR b.cancel_reason IN ('club', 'slot_cancelled'))
+            UNION ALL SELECT service_riyadh_week(s.starts_at), true
+          ) x GROUP BY x.week
+        ) w
+      ) totals WHERE totals.balance < 0
+    ) THEN RAISE EXCEPTION 'service_booking_weekly_limit'; END IF;
   END IF;
   RETURN NEW;
 END $$;

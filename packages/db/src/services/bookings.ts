@@ -91,6 +91,10 @@ async function gatherFacts(
     where: { entitlementId: entitlement.id, ...live },
     select: { slot: { select: { startsAt: true } } },
   });
+  const cancelledByClub = await tx.serviceBooking.findMany({
+    where: { entitlementId: entitlement.id, cancelReason: { in: ["club", "slot_cancelled"] } },
+    select: { slot: { select: { startsAt: true } } },
+  });
   const overlapping = await tx.serviceBooking.findMany({
     where: {
       customerId: entitlement.customerId,
@@ -113,6 +117,7 @@ async function gatherFacts(
     },
     slot: slotFacts(slot, venue),
     entitlementBookingStarts: own.map((booking) => booking.slot.startsAt),
+    clubCancelledStarts: cancelledByClub.map((booking) => booking.slot.startsAt),
     customerBookings: overlapping.map((booking) => booking.slot),
   };
 }

@@ -31,11 +31,11 @@ export const LEGAL_SHAPE = {
   /** «راجعه مختص قانوني»: شرط النشر. */
   reviewed: bool(),
   updatedOn: text("date", DATE_MAX),
-  intro: localized(INTRO_MAX, "none", { multiline: true, money: true }),
+  intro: localized(INTRO_MAX, "none", { multiline: true, money: true, pasted: true }),
   sections: list(
     {
-      heading: localized(HEADING_MAX, "ar"),
-      body: localized(BODY_MAX, "ar", { multiline: true, money: true }),
+      heading: localized(HEADING_MAX, "ar", { pasted: true }),
+      body: localized(BODY_MAX, "ar", { multiline: true, money: true, pasted: true }),
     },
     LEGAL_SECTIONS_MAX,
   ),

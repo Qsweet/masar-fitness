@@ -5,6 +5,7 @@ import { lintText } from "../copy-lint";
 import { CONTENT_LOCALES, type ContentLocale } from "../locale";
 import { textLength } from "../limits";
 import { normalizeText } from "./formats";
+import { convertPasted } from "./paste";
 import {
   fieldPath,
   type ChoiceSpec,
@@ -35,6 +36,9 @@ interface Walk {
   readonly lint: boolean;
   readonly issues: SettingIssue[];
 }
+
+/** ما يُعرض من النص حول الرمز المرفوض ليُعثر عليه في نص طويل. */
+const CONTEXT_CHARS = 12;
 
 /** عملة أو مبلغ في نص حر: الأسعار من الكتالوج وحده (لا سعر في نص اللوحة). */
 const MONEY_WORDS = /ر\.س|ريال|﷼|\bSAR\b|\briyals?\b/iu;
@@ -69,8 +73,10 @@ function checkText(spec: TextSpec, node: unknown, path: string, walk: Walk): str
   return normalized;
 }
 
-function cleanLocalized(spec: LocalizedSpec, raw: string): string {
-  const value = sanitizeFreeText(raw).normalize("NFC");
+/** `saving`: عند الحفظ وحده يُحوَّل الملصوق؛ قراءة لقطة منشورة لا تغيّر نصها ولا بصمته. */
+function cleanLocalized(spec: LocalizedSpec, raw: string, saving: boolean): string {
+  const text = spec.pasted && saving ? convertPasted(raw) : raw;
+  const value = sanitizeFreeText(text).normalize("NFC");
   if (!spec.multiline) {
     return value;
   }
@@ -98,8 +104,13 @@ function textIssue(spec: LocalizedSpec, value: string): SettingIssue | null {
   if (!spec.multiline && /[\r\n\u2028\u2029]/u.test(value)) {
     return { field: "", reason: "content.multiline" };
   }
-  if (/[<>{}]/u.test(value)) {
-    return { field: "", reason: "settings.markup" };
+  const markup = /[<>{}]/u.exec(value);
+  if (markup !== null) {
+    const around = value.slice(
+      Math.max(0, markup.index - CONTEXT_CHARS),
+      markup.index + CONTEXT_CHARS,
+    );
+    return { field: "", reason: "settings.markup", detail: `${markup[0]}|${around}` };
   }
   return textLength(value) > spec.max
     ? { field: "", reason: "content.too_long", detail: String(spec.max) }
@@ -113,7 +124,7 @@ function checkLocale(
   path: string,
   walk: Walk,
 ): string {
-  const value = typeof raw === "string" ? cleanLocalized(spec, raw) : "";
+  const value = typeof raw === "string" ? cleanLocalized(spec, raw, walk.lint) : "";
   const needed = spec.need === "both" || (spec.need === "ar" && locale === "ar");
   if (value === "") {
     if (needed || typeof raw !== "string") {

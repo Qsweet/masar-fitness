@@ -7,6 +7,7 @@ import {
   DomainError,
   decideProductStatus,
   err,
+  hasProductStatusActions,
   isSellable,
   ok,
   publishBlockers,
@@ -63,7 +64,12 @@ async function checkPublishable(
     currentVersion: version === undefined ? null : versionDuration(version),
     linkedPlans,
   });
-  const [first] = blockers;
+  // برنامج رقمي بلا عرض لنسخته السارية لا يظهر للمشتري ولا يُشترى: نشره لا يعني شيئًا
+  const offerless =
+    product.kind === "digital_program" &&
+    version !== undefined &&
+    (await tx.digitalOffer.count({ where: { versionId: version.id } })) === 0;
+  const first = offerless ? "no_current_version" : blockers[0];
   return first === undefined
     ? ok(true)
     : err(new DomainError("conflict", `catalog.publish_blocked.${first}`));
@@ -91,7 +97,7 @@ async function setInTransaction(
   input: SetProductStatusInput,
 ): Promise<Result<ProductStatusResult, DomainError>> {
   await lockClubCatalogStatus(tx, input.clubId);
-  const locked = await lockEditableProduct(tx, input);
+  const locked = await lockEditableProduct(tx, input, hasProductStatusActions);
   if (!locked.ok) {
     return locked;
   }

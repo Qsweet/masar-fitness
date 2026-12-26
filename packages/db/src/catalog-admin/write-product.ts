@@ -6,6 +6,7 @@ import {
   DomainError,
   checkPublishedTexts,
   err,
+  isProductAdminKind,
   ok,
   type ProductDraft,
   type ProductIdentity,
@@ -178,12 +179,14 @@ export interface EditableProduct {
 export async function lockEditableProduct(
   tx: Tx,
   input: { productId: string; clubId: string; lockToken: string; now: Date },
+  /** النشر والإخفاء يشملان البرنامج الرقمي (القرار 174)؛ هويته وشروطه من شاشته. */
+  allowed: (kind: LockedProduct["kind"]) => boolean = isProductAdminKind,
 ): Promise<Result<EditableProduct, DomainError>> {
   const product = await lockProductInClub(tx, input.productId, input.clubId);
   if (product === undefined) {
     return err(new DomainError("not_found", "catalog.product_not_found"));
   }
-  if (product.kind !== "membership" && product.kind !== "addon") {
+  if (!allowed(product.kind)) {
     return err(new DomainError("conflict", "catalog.kind_read_only"));
   }
   const version = await lockCurrentVersion(tx, product.id, input.now);

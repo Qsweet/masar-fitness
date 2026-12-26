@@ -4,15 +4,25 @@
  * جديدة بعرضها، بأقفال تغيير السعر نفسها (المنتج `FOR NO KEY UPDATE` ثم النسخة). المحتوى وحده ⇒ في مكانه.
  *
  * النسخة السابقة لا تُمس عند تغيير المدة: من اشترى بها يبقى على مدته ومحتواه، والمحتوى المرسَل معها للنسخة الجديدة.
+ *
+ * السعر (القرار 174) كالمدة: تغييره ⇒ نسخة جديدة بعرضها. والمحتوى مشترك بين مدد البرنامج: الحفظ يصل إلى
+ * العروض السارية للمدد الأخرى التي كان محتواها مطابقًا لهذا قبل الحفظ (`digital-content-share.ts`).
  */
-import { DomainError, err, ok, type Result } from "@masar/domain";
+import { DomainError, err, isDigitalAccessDays, ok, type Result } from "@masar/domain";
 import type { Db } from "../client";
 import { writeAudit, type AuditValue, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
 import type { Prisma } from "../generated/prisma/client";
 import { writeCatalogAudit } from "./audit";
 import { currentTerms, insertNextVersion } from "./change-version";
-import { lockCurrentVersion, lockProductInClub, touchProduct, type LockedProduct } from "./locks";
+import { lockSharedOffers, writeSharedContent } from "./digital-content-share";
+import {
+  lockClubCatalogStatus,
+  lockCurrentVersion,
+  lockProductInClub,
+  touchProduct,
+  type LockedProduct,
+} from "./locks";
 import { mapCatalogAdminDbError } from "./sql-errors";
 
 export interface ChangeDigitalOfferInput {
@@ -20,6 +30,13 @@ export interface ChangeDigitalOfferInput {
   readonly versionId: string;
   readonly clubId: string;
   readonly accessDays: number;
+  /** السعر الجديد بالهللة شامل الضريبة؛ غائب = السعر كما هو. */
+  readonly priceMinor?: number | undefined;
+  /**
+   * يُكتب المحتوى أيضًا في العروض السارية لمدد البرنامج الأخرى المطابقة له قبل الحفظ. غائب = هذه النسخة
+   * وحدها، كما كان قبل المدد.
+   */
+  readonly shareContent?: boolean;
   /** محتوى متحقَّق منه بمخطط البرنامج قبل الوصول إلى هنا. */
   readonly content: Prisma.InputJsonObject;
   /** ما يضيفه المستدعي إلى سطر التدقيق. يُنادى بالمحتوى السابق مقروءًا تحت القفل، ليسجل قبل وبعد. */
@@ -34,6 +51,8 @@ export interface ChangeDigitalOfferInput {
 export interface ChangedDigitalOffer {
   readonly written: "content" | "version";
   readonly versionId: string;
+  /** عروض المدد الأخرى التي وصلها المحتوى نفسه. */
+  readonly sharedWith: number;
 }
 
 async function findOffer(tx: Tx, input: ChangeDigitalOfferInput) {
@@ -42,7 +61,11 @@ async function findOffer(tx: Tx, input: ChangeDigitalOfferInput) {
       versionId: input.versionId,
       version: { product: { clubId: input.clubId, kind: "digital_program" } },
     },
-    select: { accessDays: true, termsVersion: true, version: { select: { productId: true } } },
+    select: {
+      accessDays: true,
+      termsVersion: true,
+      version: { select: { productId: true, priceMinor: true } },
+    },
   });
 }
 
@@ -57,7 +80,9 @@ async function callerAuditData(tx: Tx, input: ChangeDigitalOfferInput) {
   return input.auditData(previous.content);
 }
 
-async function updateContent(tx: Tx, input: ChangeDigitalOfferInput): Promise<ChangedDigitalOffer> {
+type Written = Omit<ChangedDigitalOffer, "sharedWith">;
+
+async function updateContent(tx: Tx, input: ChangeDigitalOfferInput): Promise<Written> {
   const auditData = await callerAuditData(tx, input);
   await tx.digitalOffer.update({
     where: { versionId: input.versionId },
@@ -77,15 +102,24 @@ async function updateContent(tx: Tx, input: ChangeDigitalOfferInput): Promise<Ch
   return { written: "content", versionId: input.versionId };
 }
 
+function changedFields(price: boolean, offer: CurrentOffer, input: ChangeDigitalOfferInput) {
+  const days = offer.accessDays !== input.accessDays;
+  return [price ? "price" : null, days ? "access_days" : null]
+    .filter((field) => field !== null)
+    .join(",");
+}
+
 async function openOfferVersion(
   tx: Tx,
   product: LockedProduct,
   offer: CurrentOffer,
   input: ChangeDigitalOfferInput,
-): Promise<Result<ChangedDigitalOffer, DomainError>> {
+): Promise<Result<Written, DomainError>> {
   const { now } = input;
   const version = await lockCurrentVersion(tx, product.id, now);
-  const terms = await currentTerms(tx, version);
+  const current = await currentTerms(tx, version);
+  const terms =
+    current === null ? null : { ...current, priceMinor: input.priceMinor ?? current.priceMinor };
   if (version?.id !== input.versionId || terms === null) {
     return err(new DomainError("conflict", "catalog.stale_edit"));
   }
@@ -121,26 +155,43 @@ async function openOfferVersion(
       previousPriceMinor: version.price_minor,
       accessDays: input.accessDays,
       previousAccessDays: offer.accessDays,
-      changed: "access_days",
+      changed: changedFields(terms.priceMinor !== version.price_minor, offer, input),
     },
   });
   return ok({ written: "version", versionId: opened.value });
+}
+
+function termsChanged(offer: CurrentOffer, input: ChangeDigitalOfferInput): boolean {
+  const price = input.priceMinor ?? offer.version.priceMinor;
+  return offer.accessDays !== input.accessDays || price !== offer.version.priceMinor;
 }
 
 async function changeInTransaction(
   tx: Tx,
   input: ChangeDigitalOfferInput,
 ): Promise<Result<ChangedDigitalOffer, DomainError>> {
+  // قفل النادي أولًا: حفظان متزامنان لمدتين يكتب كل منهما عرض الآخر، فيتسلسلان بدل أن يتعانقا
+  await lockClubCatalogStatus(tx, input.clubId);
   const offer = await findOffer(tx, input);
   const product =
     offer === null ? undefined : await lockProductInClub(tx, offer.version.productId, input.clubId);
   if (offer === null || product === undefined) {
     return err(new DomainError("not_found", "catalog.product_not_found"));
   }
-  // المدة ثابتة على النسخة (المحفّز)، فقراءتها قبل القفل لا تتقادم
-  return offer.accessDays === input.accessDays
-    ? ok(await updateContent(tx, input))
-    : openOfferVersion(tx, product, offer, input);
+  if (offer.accessDays !== input.accessDays && !isDigitalAccessDays(input.accessDays)) {
+    return err(new DomainError("validation", "catalog.access_days_invalid"));
+  }
+  // تُحدَّد قبل الكتابة: المطابقة بالمحتوى السابق لا الجديد
+  const shared = input.shareContent === true ? await lockSharedOffers(tx, input, product.id) : [];
+  // المدة والسعر ثابتان على النسخة (المحفّز)، فقراءتهما قبل القفل لا تتقادم
+  const written = termsChanged(offer, input)
+    ? await openOfferVersion(tx, product, offer, input)
+    : ok(await updateContent(tx, input));
+  if (!written.ok) {
+    return written;
+  }
+  await writeSharedContent(tx, input, shared);
+  return ok({ ...written.value, sharedWith: shared.length });
 }
 
 export async function changeDigitalOffer(

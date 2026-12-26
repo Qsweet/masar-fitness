@@ -39,3 +39,12 @@ export { PRODUCT_KINDS, PRODUCT_STATUSES, hasDuration, isSellable } from "./sell
 export type { ProductKind, ProductStatus, SellableFacts, VersionDuration } from "./sellable";
 export { planVersionChange } from "./version-change";
 export type { VersionChange } from "./version-change";
+export {
+  DIGITAL_ACCESS_DAYS,
+  hasProductStatusActions,
+  isDigitalAccessDays,
+  parseDigitalAccessDays,
+  parseDigitalTierPrice,
+  validateDigitalTier,
+} from "./digital-tier";
+export type { DigitalAccessDays, DigitalTierDraft, DigitalTierInput } from "./digital-tier";

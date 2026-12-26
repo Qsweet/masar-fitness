@@ -46,6 +46,8 @@ services:
       # الشراء والدفع مغلقان ما لم تُكتب قيمهما في deploy/.env على الخادم (docs/PAYMENTS.md)
       CHECKOUT_ENABLED: ${CHECKOUT_ENABLED:-}
       CHECKOUT_PREVIEW: ${CHECKOUT_PREVIEW:-}
+      # بيع الخدمات وحجزها (docs/SERVICES_LAUNCH.md): "true" حرفيًا، ويشترط CHECKOUT_ENABLED=true
+      SERVICES_ENABLED: ${SERVICES_ENABLED:-}
       PAYMENTS_MODE: ${PAYMENTS_MODE:-}
       PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-}
       PAYMENTS_MIN_PAYMENT_MINUTES: ${PAYMENTS_MIN_PAYMENT_MINUTES:-}
@@ -61,6 +63,8 @@ services:
       # الربط مع نظام علاقات العملاء (القرار 168): بلا القيمتين لا يُدرج حدث ولا يُرسل شيء
       CRM_WEBHOOK_URL: ${CRM_WEBHOOK_URL:-}
       CRM_WEBHOOK_SECRET: ${CRM_WEBHOOK_SECRET:-}
+      # طلبات الخدمات إلى ذلك النظام: "yes" حرفيًا، بعد أن يدعمها هو
+      CRM_SERVICE_EVENTS: ${CRM_SERVICE_EVENTS:-}
       # منظومة يلا ستارت الرقمية (/online): التفعيل والبيع والبريد ومفتاح التشفير (64 hex) ووضع المعاينة
       ONLINE_ENABLED: ${ONLINE_ENABLED:-}
       ONLINE_SALES_ENABLED: ${ONLINE_SALES_ENABLED:-}

@@ -54,6 +54,7 @@ const { submitCheckout } = await import("../checkout/actions");
 const { initialCheckoutState } = await import("../checkout/form-state");
 const { currentAgreement } = await import("../checkout/agreement");
 const { bookSlotAction } = await import("./booking-actions");
+const { getMyServices, serviceAccess } = await import("./my-services");
 
 const PRICE = 69_900;
 const DAY_MS = 86_400_000;
@@ -193,6 +194,26 @@ describe("حجز موعد", () => {
       expect(result.searchParams.get("booked")).toMatch(/^[0-9a-f-]{36}$/);
     }
     expect(await bookingsOn(slot)).toBe(1);
+  });
+
+  it("إيقاف البيع بإخفاء الباقة: لا شراء جديد، ومن دفع يرى مواعيده ويحجز (docs/SERVICES_LAUNCH.md)", async () => {
+    const owner = await buy();
+    const slot = await slotIn(8, 6);
+    const token = await tokenOf(owner);
+    const status = (value: "draft" | "active") =>
+      testDb().product.update({ where: { id: swim.productId }, data: { status: value } });
+    await status("draft");
+    try {
+      const { state, data } = await serviceForm();
+      expect((await submitCheckout(state, data)).errors.form).toBeDefined();
+      const mine = await getMyServices(await serviceAccess(token));
+      expect(mine?.open?.slots.map((free) => free.id)).toContain(slot);
+      const result = await book({ service: owner.entitlementId, slot, token });
+      expect(result.searchParams.get("booked")).not.toBeNull();
+      expect(await bookingsOn(slot)).toBe(1);
+    } finally {
+      await status("active");
+    }
   });
 
   it("حق عميل آخر لا يُحجز: لا برمز طلب غيره ولا بجلسة غيره ولا بلا جلسة", async () => {

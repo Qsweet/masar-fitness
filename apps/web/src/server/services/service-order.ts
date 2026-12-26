@@ -15,6 +15,7 @@ import { guardCheckout } from "../checkout/failure";
 import { newPublicToken } from "../checkout/place-order";
 import { getDb } from "../db";
 import { isServicesEnabled } from "./flag";
+import { getServiceSaleGaps } from "./sale-gate";
 
 /**
  * مسار الخدمات الوحيد إلى السلة (القرار 173): هو وحده يمرّر `allowService`، وخلف علمه. شراء النادي ويلا ستارت
@@ -22,6 +23,21 @@ import { isServicesEnabled } from "./flag";
  */
 function closed(): Result<never, DomainError> {
   return err(new DomainError("not_found", "cart.product_unavailable"));
+}
+
+/**
+ * بوابة البيع (القرار 174): خدمة ناقصة السعر أو الباقة أو الشروط أو المدرب أو المقاعد، أو تأهيل بلا تأكيد
+ * الترخيص، لا تُسعَّر ولا تُطلب. قائمة النواقص للوحة من `getServiceSaleGaps`؛ العميل يرى أنها غير متاحة.
+ */
+async function refusal(slug: string): Promise<Result<never, DomainError> | null> {
+  if (!isServicesEnabled()) {
+    return closed();
+  }
+  const gaps = await getServiceSaleGaps(slug);
+  if (gaps === null) {
+    return closed();
+  }
+  return gaps.length === 0 ? null : err(new DomainError("conflict", "service.not_ready"));
 }
 
 export interface ServiceQuoteRequest {
@@ -34,11 +50,12 @@ export interface ServiceQuoteRequest {
 export async function getServiceQuote(
   request: ServiceQuoteRequest,
 ): Promise<Result<Quote, DomainError>> {
-  if (!isServicesEnabled()) {
-    return closed();
-  }
-  return guardCheckout("services.quote_failed", () =>
-    quoteCart(
+  return guardCheckout("services.quote_failed", async () => {
+    const refused = await refusal(request.slug);
+    if (refused !== null) {
+      return refused;
+    }
+    return quoteCart(
       getDb(),
       {
         planSlug: request.slug,
@@ -47,8 +64,8 @@ export async function getServiceQuote(
         allowService: true,
       },
       new Date(),
-    ),
-  );
+    );
+  });
 }
 
 export interface PlaceServiceOrderInput {
@@ -56,7 +73,8 @@ export interface PlaceServiceOrderInput {
   readonly couponCode: CouponCode | null;
   readonly buyer: Buyer;
   readonly customerEmail: string;
-  readonly agreement: PurchaseAgreement | null;
+  /** نسختا الشروط وسياسة الاسترجاع اللتان وافق عليهما المشتري. إلزامية: لا خدمة بلا موافقة مختومة. */
+  readonly agreement: PurchaseAgreement;
   readonly locale: RequestLocale;
   readonly idempotencyKey: string;
   readonly quotedTotalMinor: number;
@@ -69,17 +87,18 @@ export interface PlaceServiceOrderInput {
 export async function placeServiceOrder(
   input: PlaceServiceOrderInput,
 ): Promise<Result<CreatedOrder, DomainError>> {
-  if (!isServicesEnabled()) {
-    return closed();
-  }
-  return guardCheckout("services.place_order_failed", () =>
-    createOrder(getDb(), {
+  return guardCheckout("services.place_order_failed", async () => {
+    const refused = await refusal(input.slug);
+    if (refused !== null) {
+      return refused;
+    }
+    return createOrder(getDb(), {
       planSlug: input.slug,
       addonSlugs: [],
       couponCode: input.couponCode,
       buyer: input.buyer,
       customerEmail: input.customerEmail,
-      ...(input.agreement === null ? {} : { agreement: input.agreement }),
+      agreement: input.agreement,
       locale: input.locale,
       idempotencyKey: input.idempotencyKey,
       publicToken: newPublicToken(),
@@ -87,6 +106,6 @@ export async function placeServiceOrder(
       allowService: true,
       maxPendingOrders: MAX_PENDING_ORDERS_PER_CUSTOMER,
       now: new Date(),
-    }),
-  );
+    });
+  });
 }

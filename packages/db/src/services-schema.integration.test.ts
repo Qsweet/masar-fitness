@@ -7,13 +7,13 @@ import {
   createServiceSlot,
   saveServiceCoach,
   setCoachWeeklyHours,
-  setServiceCancelWindow,
   type Db,
 } from "./index";
 import { createPlan, createTestClub, type TestProduct } from "./test-support/commerce-fixtures";
 import { failure, testDatabaseUrl, testPhone, unwrap } from "./test-support/commerce-orders";
 import { resetCommerceTables, truncateSalesState } from "./test-support/reset-database";
 import {
+  TEST_OPEN_HOURS,
   TEST_STAFF_ACTOR,
   buyService,
   createServiceProduct,
@@ -53,7 +53,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await truncateSalesState(db);
   await db.$executeRaw`TRUNCATE service_bookings, service_slots, service_coach_exceptions,
-    service_coach_hours, service_coaches, service_settings CASCADE`;
+    service_coach_hours, service_coaches CASCADE`;
 });
 
 afterAll(async () => {
@@ -105,7 +105,7 @@ describe("باقة الخدمة", () => {
 });
 
 describe("حق الخدمة في القاعدة", () => {
-  it("لا يُفعَّل بلا دفع الطلب، ولا تُمدّ صلاحيته، ولا يُعاد فتحه، ولا يُحذف", async () => {
+  it("لا يُفعَّل بلا دفع الطلب، ولا تقصر صلاحيته، ولا يُعاد فتحه، ولا يُحذف", async () => {
     const orderId = await placeServiceOrder(db, rehab, testPhone(1), PAID_AT);
     await expect(
       db.$executeRaw`UPDATE service_entitlements SET status = 'active', order_paid_at = ${PAID_AT},
@@ -114,7 +114,7 @@ describe("حق الخدمة في القاعدة", () => {
     const paid = await buyService(db, rehab, testPhone(2), PAID_AT);
     const id = paid.entitlementId;
     await expect(
-      db.$executeRaw`UPDATE service_entitlements SET valid_until = valid_until + interval '1 day'
+      db.$executeRaw`UPDATE service_entitlements SET valid_until = valid_until - interval '1 day'
         WHERE id = ${id}::uuid`,
     ).rejects.toThrow(/service_entitlement_activation_immutable/);
     await expect(
@@ -196,6 +196,7 @@ describe("المدرب وساعاته ومواعيده", () => {
         startsAt,
         endsAt: new Date(startsAt.getTime() + HOUR_MS),
         capacity: 1,
+        facilityHours: TEST_OPEN_HOURS,
         actor: TEST_STAFF_ACTOR,
         now: NOW,
       });
@@ -229,8 +230,8 @@ describe("المدرب وساعاته ومواعيده", () => {
         ends_at = ends_at + interval '1 hour' WHERE id = ${slotId}::uuid`,
     ).rejects.toThrow(/service_slot_time_immutable/);
     await expect(
-      db.$executeRaw`UPDATE service_slots SET capacity = 0 WHERE id = ${slotId}::uuid`,
-    ).rejects.toThrow(/service_slots_capacity_range/);
+      db.$executeRaw`UPDATE service_slots SET capacity = 36 WHERE id = ${slotId}::uuid`,
+    ).rejects.toThrow(/service_slots_capacity_ceiling/);
     const idle = unwrap(await coach({ active: false })).coachId;
     const refused = await createServiceSlot(db, {
       clubId,
@@ -238,20 +239,10 @@ describe("المدرب وساعاته ومواعيده", () => {
       startsAt,
       endsAt: new Date(startsAt.getTime() + HOUR_MS),
       capacity: 1,
+      facilityHours: TEST_OPEN_HOURS,
       actor: TEST_STAFF_ACTOR,
       now: NOW,
     });
     expect(failure(refused).reason).toBe("slot.coach_inactive");
-  });
-
-  it("مهلة الإلغاء غير محسومة افتراضًا، وتُحفظ في حدّها فقط", async () => {
-    expect(await db.serviceSettings.count()).toBe(0);
-    const set = (minutes: number | null) =>
-      setServiceCancelWindow(db, { clubId, minutes, actor: TEST_STAFF_ACTOR, now: NOW });
-    expect(failure(await set(-1)).reason).toBe("service_settings.cancel_window_invalid");
-    unwrap(await set(180));
-    unwrap(await set(null));
-    const row = await db.serviceSettings.findUniqueOrThrow({ where: { clubId } });
-    expect(row.cancelWindowMinutes).toBeNull();
   });
 });

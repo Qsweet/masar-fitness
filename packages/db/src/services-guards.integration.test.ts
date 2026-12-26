@@ -26,6 +26,7 @@ import {
 } from "./test-support/commerce-orders";
 import { resetCommerceTables, truncateSalesState } from "./test-support/reset-database";
 import {
+  TEST_OPEN_HOURS,
   buyService,
   createServiceProduct,
   createTestCoach,
@@ -90,7 +91,15 @@ function slotIn(hours: number, capacity = 2): Promise<string> {
 
 function book(owner: PaidService, slotId: string, now = NOW) {
   const by = { kind: "staff", actor: staffActor } as const;
-  return bookServiceSlot(db, { clubId, entitlementId: owner.entitlementId, slotId, by, now });
+  const entitlementId = owner.entitlementId;
+  return bookServiceSlot(db, {
+    clubId,
+    entitlementId,
+    slotId,
+    by,
+    facilityHours: TEST_OPEN_HOURS,
+    now,
+  });
 }
 
 function close(owner: PaidService, now = NOW) {

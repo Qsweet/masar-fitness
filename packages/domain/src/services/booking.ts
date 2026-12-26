@@ -8,14 +8,18 @@ import { clubMoment, clubWeekStart, SERVICE_TIME_ZONE } from "./club-time";
 import { entitlementState, type EntitlementStatus } from "./entitlement";
 import type { ServiceCategory, ServicePackage } from "./offer";
 
-const MS_PER_MINUTE = 60_000;
+const MS_PER_DAY = 86_400_000;
 
 export const BOOKING_STATUSES = ["booked", "attended", "no_show", "cancelled"] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
+/**
+ * `staff`: استثناء يجريه موظف لحجز عميل (العميل نفسه لا يلغي حصة مؤكدة). `club` و`slot_cancelled`: تعذّرت
+ * الحصة من جانب النادي. الأربعة تعيد الجلسة، وما كان من النادي يمدّ الصلاحية عند الحاجة.
+ */
 export const BOOKING_CANCEL_REASONS = [
-  "customer",
   "staff",
+  "club",
   "slot_cancelled",
   "entitlement_closed",
 ] as const;
@@ -38,6 +42,8 @@ export interface BookingFacts {
     readonly endsAt: Date;
     readonly capacity: number;
     readonly bookedCount: number;
+    /** داخل نافذة حصص الفئة وساعات المرفق المنشورة اليوم (قد تتغير بعد إنشاء الموعد). */
+    readonly withinVenueHours: boolean;
   };
   /** أوقات بدء حجوزات الحق غير الملغاة (لباقة المدة: حدّ اليوم والأسبوع). */
   readonly entitlementBookingStarts: readonly Date[];
@@ -77,6 +83,9 @@ function checkSlot(facts: BookingFacts, now: Date): Result<true, DomainError> {
   }
   if (slot.startsAt.getTime() <= now.getTime()) {
     return refuse("booking.slot_started");
+  }
+  if (!slot.withinVenueHours) {
+    return refuse("booking.outside_venue_hours");
   }
   if (slot.bookedCount >= slot.capacity) {
     return refuse("booking.slot_full");
@@ -125,39 +134,39 @@ export function decideBooking(
   return allowance.ok ? ok("book") : allowance;
 }
 
-export interface CancellationFacts {
-  readonly status: BookingStatus;
-  readonly slotStartsAt: Date;
-  /** مهلة إلغاء العميل قبل الموعد بالدقائق؛ null = لم يحسمها المالك. */
-  readonly cancelWindowMinutes: number | null;
-}
-
 /** `apply`: ألغِ وأعد الجلسة والمقعد. `replay`: ملغى من قبل. */
 export type BookingCancellationDecision = "apply" | "replay";
 
 /**
- * إلغاء حجز. الموظف يلغي المحجوز في أي وقت. العميل يلغي قبل الموعد بالمهلة فقط، وما دام المالك لم يحسم
- * المهلة فلا إلغاء ذاتي له: لا تُفترض قاعدة لم تُقرَّر.
+ * إلغاء حجز (القرار 174). العميل لا يلغي حصة مؤكدة، فلا مسار له هنا: الإلغاء للموظف وحده، استثناءً مدقَّقًا
+ * أو لأن النادي تعذّر عليه تقديم الحصة. ما سُجّل حضوره أو غيابه لا يُلغى.
  */
 export function decideBookingCancellation(
-  facts: CancellationFacts,
-  by: "customer" | "staff",
-  now: Date,
+  status: BookingStatus,
 ): Result<BookingCancellationDecision, DomainError> {
-  if (facts.status === "cancelled") {
+  if (status === "cancelled") {
     return ok("replay");
   }
-  if (facts.status !== "booked") {
-    return refuse("booking.not_cancellable");
-  }
-  if (by === "staff") {
-    return ok("apply");
-  }
-  if (facts.cancelWindowMinutes === null) {
-    return refuse("booking.cancel_policy_undecided");
-  }
-  const deadline = facts.slotStartsAt.getTime() - facts.cancelWindowMinutes * MS_PER_MINUTE;
-  return now.getTime() <= deadline ? ok("apply") : refuse("booking.cancel_window_passed");
+  return status === "booked" ? ok("apply") : refuse("booking.not_cancellable");
+}
+
+/**
+ * أيام تُضمن للعميل بعد حصة ألغاها النادي ليحجز بديلها. افتراض ينتظر المالك: أسبوع، وهو دورة باقة المدة.
+ */
+export const CLUB_CANCEL_REBOOK_DAYS = 7;
+
+/** أدنى نهاية صلاحية يستحقها من أُلغيت حصته التي تبدأ في `slotStartsAt`. */
+export function clubCancelValidityFloor(slotStartsAt: Date): Date {
+  return new Date(slotStartsAt.getTime() + CLUB_CANCEL_REBOOK_DAYS * MS_PER_DAY);
+}
+
+/**
+ * صلاحية الحق بعد إلغاء النادي لحصة: تبقى كما هي إن كان بعد الحصة أسبوع أو أكثر، وإلا تُمدّ إلى أسبوع بعد
+ * وقتها. لا تقصر أبدًا.
+ */
+export function validityAfterClubCancellation(validUntil: Date, slotStartsAt: Date): Date {
+  const floor = clubCancelValidityFloor(slotStartsAt);
+  return floor.getTime() > validUntil.getTime() ? floor : validUntil;
 }
 
 export type AttendanceMark = "attended" | "no_show";

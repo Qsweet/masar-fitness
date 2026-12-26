@@ -67,6 +67,7 @@ model Club {
   serviceEntitlements   ServiceEntitlement[]
   serviceCoaches        ServiceCoach[]
   serviceSettings       ServiceSettings?
+  serviceLessonWindows  ServiceLessonWindow[]
 
   @@map("clubs")
 }
@@ -747,6 +748,7 @@ enum StaffStatus {
 /// موظف لوحة التحكم (ADMIN_DESIGN §4.2). لا يُحذف: سجل التدقيق يشير إليه. المحفّز S1 يبقي مالكًا
 /// نشطًا واحدًا على الأقل لكل نادٍ.
 model StaffUser {
+  serviceLicenceConfirmations ServiceSettings[]
   id                 String      @id @default(uuid(7)) @db.Uuid
   clubId             String      @map("club_id") @db.Uuid
   /// صغير الحروف دائمًا (قيد)، ففرادته بلا حساسية حروف.
@@ -2019,10 +2021,27 @@ model ServiceBooking {
 /// إعدادات الخدمات للنادي. `cancelWindowMinutes` فارغ أو بلا صف = لم يحسمها المالك، فلا إلغاء ذاتي للعميل.
 model ServiceSettings {
   clubId              String   @id @map("club_id") @db.Uuid
-  cancelWindowMinutes Int?     @map("cancel_window_minutes")
+  /// تأكيد المالك لترخيص التأهيل الرياضي: من ومتى. غائب = لا يُباع تأهيل.
+  rehabLicenceConfirmedBy String?   @map("rehab_licence_confirmed_by") @db.Uuid
+  rehabLicenceConfirmedAt DateTime? @map("rehab_licence_confirmed_at") @db.Timestamptz(3)
   updatedAt           DateTime @map("updated_at") @db.Timestamptz(3)
+
+  club                  Club       @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rehabLicenceConfirmer StaffUser? @relation(fields: [rehabLicenceConfirmedBy], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "service_settings_rehab_licence_by_fkey")
+
+  @@map("service_settings")
+}
+
+/// نافذة حصص الفئة اليومية بدقائق ساعة النادي (القرار 174). بلا صف تسري نافذة المالك في المجال.
+model ServiceLessonWindow {
+  clubId      String   @map("club_id") @db.Uuid
+  category    String
+  startMinute Int      @map("start_minute") @db.SmallInt
+  endMinute   Int      @map("end_minute") @db.SmallInt
+  updatedAt   DateTime @map("updated_at") @db.Timestamptz(3)
 
   club Club @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@map("service_settings")
+  @@id([clubId, category])
+  @@map("service_lesson_windows")
 }

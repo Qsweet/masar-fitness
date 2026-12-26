@@ -1,6 +1,7 @@
 /**
- * إلغاء الحجز وتسجيل الحضور (القرار 173). الإلغاء يعيد الجلسة والمقعد في محفّز الحجز نفسه، فلا مسار يلغي
- * دون أن يحرّر. ترتيب الأقفال: الحق ثم الحجز، ثم الموعد داخل المحفّز.
+ * إلغاء الحجز وتسجيل الحضور (القراران 173 و174). العميل لا يلغي حصة مؤكدة: الإلغاء للموظف وحده، مدقَّقًا.
+ * الإلغاء يعيد الجلسة والمقعد في محفّز الحجز نفسه، وإن كان من النادي مُدّت الصلاحية عند الحاجة. ترتيب
+ * الأقفال: الحق ثم الحجز، ثم الموعد داخل المحفّز.
  */
 import {
   BOOKING_STATUSES,
@@ -16,13 +17,14 @@ import {
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
-import { auditActor, type BookingActor } from "./bookings";
-import { getServiceCancelWindow } from "./settings";
+import { extendForClubCancellation } from "./validity-extension";
 
 interface LockedBooking {
   readonly id: string;
   readonly status: BookingStatus;
   readonly orderId: string;
+  readonly entitlementId: string;
+  readonly slotId: string;
   readonly slotStartsAt: Date;
 }
 
@@ -34,15 +36,14 @@ function bookingStatus(value: string): BookingStatus {
   return status;
 }
 
-/** الحجز في ناديه (ولصاحبه حين يطلب العميل)، مقفولًا بعد حقه. */
+/** الحجز في ناديه، مقفولًا بعد حقه. */
 async function lockBooking(
   tx: Tx,
   bookingId: string,
   clubId: string,
-  customerId?: string,
 ): Promise<LockedBooking | undefined> {
   const found = await tx.serviceBooking.findFirst({
-    where: { id: bookingId, clubId, ...(customerId === undefined ? {} : { customerId }) },
+    where: { id: bookingId, clubId },
     select: { entitlementId: true },
   });
   if (found === null) {
@@ -59,13 +60,15 @@ async function lockBooking(
       id: true,
       status: true,
       entitlement: { select: { orderId: true } },
-      slot: { select: { startsAt: true } },
+      slot: { select: { id: true, startsAt: true } },
     },
   });
   return {
     id: row.id,
     status: bookingStatus(row.status),
     orderId: row.entitlement.orderId,
+    entitlementId: found.entitlementId,
+    slotId: row.slot.id,
     slotStartsAt: row.slot.startsAt,
   };
 }
@@ -73,43 +76,39 @@ async function lockBooking(
 export interface CancelBookingInput {
   readonly clubId: string;
   readonly bookingId: string;
-  readonly by: BookingActor;
+  /**
+   * `staff`: استثناء لحجز عميل، تعود به الجلسة. `club`: تعذّرت الحصة من جانب النادي (غياب المدرب مثلًا)،
+   * فتعود الجلسة وتُمدّ الصلاحية عند الحاجة.
+   */
+  readonly reason: "staff" | "club";
+  readonly actor: StaffAuditActor;
   readonly now: Date;
+}
+
+export interface CancelledBooking {
+  readonly replayed: boolean;
+  readonly validityExtended: boolean;
 }
 
 async function cancelInTransaction(
   tx: Tx,
   input: CancelBookingInput,
-): Promise<Result<{ replayed: boolean }, DomainError>> {
-  const { by } = input;
-  const owner = by.kind === "customer" ? by.customerId : undefined;
-  const booking = await lockBooking(tx, input.bookingId, input.clubId, owner);
+): Promise<Result<CancelledBooking, DomainError>> {
+  const booking = await lockBooking(tx, input.bookingId, input.clubId);
   if (booking === undefined) {
     return err(new DomainError("not_found", "booking.not_found"));
   }
-  const decision = decideBookingCancellation(
-    {
-      status: booking.status,
-      slotStartsAt: booking.slotStartsAt,
-      cancelWindowMinutes: await getServiceCancelWindow(tx, input.clubId),
-    },
-    by.kind,
-    input.now,
-  );
+  const decision = decideBookingCancellation(booking.status);
   if (!decision.ok) {
     return decision;
   }
   if (decision.value === "replay") {
-    return ok({ replayed: true });
+    return ok({ replayed: true, validityExtended: false });
   }
+  const { reason, now } = input;
   await tx.serviceBooking.update({
     where: { id: booking.id },
-    data: {
-      status: "cancelled",
-      cancelledAt: input.now,
-      cancelReason: by.kind,
-      updatedAt: input.now,
-    },
+    data: { status: "cancelled", cancelledAt: now, cancelReason: reason, updatedAt: now },
   });
   await writeAudit(tx, {
     clubId: input.clubId,
@@ -118,21 +117,31 @@ async function cancelInTransaction(
     action: "service_booking_cancelled",
     fromState: "booked",
     toState: "cancelled",
-    actor: auditActor(by),
-    data: { bookingId: booking.id, reason: by.kind },
-    at: input.now,
+    actor: input.actor,
+    data: { bookingId: booking.id, reason },
+    at: now,
   });
-  return ok({ replayed: false });
+  const extended =
+    reason === "club"
+      ? await extendForClubCancellation(tx, {
+          clubId: input.clubId,
+          entitlementIds: [booking.entitlementId],
+          slotId: booking.slotId,
+          slotStartsAt: booking.slotStartsAt,
+          actor: input.actor,
+          now,
+        })
+      : 0;
+  return ok({ replayed: false, validityExtended: extended > 0 });
 }
 
 /**
- * يلغي حجزًا ويعيد جلسته ومقعده. الموظف في أي وقت؛ والعميل قبل الموعد بمهلة النادي، وبلا مهلة محسومة
- * لا إلغاء ذاتي له.
+ * يلغي الموظف حجزًا ويعيد جلسته ومقعده، بسطر تدقيق يحمل السبب. لا مسار للعميل: الحصة المؤكدة لا يلغيها.
  */
 export function cancelServiceBooking(
   db: Db,
   input: CancelBookingInput,
-): Promise<Result<{ replayed: boolean }, DomainError>> {
+): Promise<Result<CancelledBooking, DomainError>> {
   return inTransaction(db, (tx) => cancelInTransaction(tx, input));
 }
 

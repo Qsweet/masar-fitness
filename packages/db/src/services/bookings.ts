@@ -8,15 +8,19 @@ import {
   decideBooking,
   err,
   isEntitlementStatus,
+  isWithinVenueHours,
   ok,
   type BookingFacts,
+  type HoursSetting,
   type Result,
+  type VenueRules,
 } from "@masar/domain";
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { lockCustomer } from "../commerce/locks";
 import { inTransaction, type Tx } from "../commerce/transaction";
 import { categoryOf, packageOf } from "./entitlement-read";
+import { loadVenueRules } from "./settings";
 import { mapServiceDbError } from "./sql-errors";
 
 /** من يطلب: عميل بمعرّفه من جلسته المتحقق منها، أو موظف اللوحة. */
@@ -29,6 +33,8 @@ export interface BookSlotInput {
   readonly entitlementId: string;
   readonly slotId: string;
   readonly by: BookingActor;
+  /** إعداد `club.hours` المنشور: لا حجز لموعد صار خارج ساعات المرفق. */
+  readonly facilityHours: HoursSetting;
   readonly now: Date;
 }
 
@@ -78,6 +84,7 @@ async function gatherFacts(
   tx: Tx,
   entitlement: LockedEntitlement,
   slot: LockedSlot,
+  venue: VenueRules,
 ): Promise<BookingFacts> {
   const live = { status: { not: "cancelled" } };
   const own = await tx.serviceBooking.findMany({
@@ -104,16 +111,18 @@ async function gatherFacts(
       sessionsBooked: entitlement.sessionsBooked,
       paymentUnderReview: await isPaymentUnderReview(tx, entitlement.orderId),
     },
-    slot: slotFacts(slot),
+    slot: slotFacts(slot, venue),
     entitlementBookingStarts: own.map((booking) => booking.slot.startsAt),
     customerBookings: overlapping.map((booking) => booking.slot),
   };
 }
 
-function slotFacts(slot: LockedSlot): BookingFacts["slot"] {
+function slotFacts(slot: LockedSlot, venue: VenueRules): BookingFacts["slot"] {
+  const category = categoryOf(slot.category);
   return {
     status: slot.status === "open" ? "open" : "cancelled",
-    category: categoryOf(slot.category),
+    category,
+    withinVenueHours: isWithinVenueHours({ ...slot, category }, venue),
     startsAt: slot.startsAt,
     endsAt: slot.endsAt,
     capacity: slot.capacity,
@@ -135,7 +144,8 @@ async function bookInTransaction(
   if (slot === null) {
     return err(new DomainError("not_found", "booking.slot_not_found"));
   }
-  const decision = decideBooking(await gatherFacts(tx, entitlement, slot), input.now);
+  const venue = await loadVenueRules(tx, input.clubId, input.facilityHours);
+  const decision = decideBooking(await gatherFacts(tx, entitlement, slot, venue), input.now);
   if (!decision.ok) {
     return decision;
   }
@@ -166,7 +176,7 @@ async function bookInTransaction(
 }
 
 /**
- * يحجز موعدًا. لا حجز فوق الطاقة، ولا فوق الجلسات الباقية، ولا بعد نهاية الصلاحية، ولا موعدين متداخلين
+ * يحجز موعدًا مؤكدًا: العميل لا يلغيه بعدها (القرار 174). لا حجز فوق الطاقة، ولا فوق الجلسات الباقية، ولا بعد نهاية الصلاحية، ولا موعدين متداخلين
  * للعميل، ولا على حق غير سارٍ. السباق الذي يفوت القرار يرفضه قيد القاعدة ويُرجَع بسببه.
  */
 export async function bookServiceSlot(

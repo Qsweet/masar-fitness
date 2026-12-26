@@ -7,7 +7,6 @@ import {
   findServiceEntitlement,
   listBookableSlots,
   markServiceAttendance,
-  setServiceCancelWindow,
   type BookingActor,
   type Db,
 } from "./index";
@@ -15,6 +14,7 @@ import { createTestClub, type TestProduct } from "./test-support/commerce-fixtur
 import { failure, testDatabaseUrl, testPhone, unwrap } from "./test-support/commerce-orders";
 import { resetCommerceTables, truncateSalesState } from "./test-support/reset-database";
 import {
+  TEST_OPEN_HOURS,
   TEST_STAFF_ACTOR,
   buyService,
   createServiceProduct,
@@ -65,7 +65,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await truncateSalesState(db);
-  await db.$executeRaw`TRUNCATE service_slots, service_settings CASCADE`;
+  await db.$executeRaw`TRUNCATE service_slots CASCADE`;
   buyer = await buyService(db, pack, testPhone(1), PAID_AT);
 });
 
@@ -81,7 +81,15 @@ function slotIn(hours: number, capacity = 1): Promise<string> {
 }
 
 function book(owner: PaidService, slotId: string, now = NOW, by: BookingActor = STAFF) {
-  return bookServiceSlot(db, { clubId, entitlementId: owner.entitlementId, slotId, by, now });
+  const entitlementId = owner.entitlementId;
+  return bookServiceSlot(db, {
+    clubId,
+    entitlementId,
+    slotId,
+    by,
+    facilityHours: TEST_OPEN_HOURS,
+    now,
+  });
 }
 
 function customer(owner: PaidService): BookingActor {
@@ -104,6 +112,7 @@ describe("الحجز", () => {
       category: "personal_training",
       from: NOW,
       until: new Date(NOW.getTime() + 7 * DAY_MS),
+      facilityHours: TEST_OPEN_HOURS,
     } as const;
     expect((await listBookableSlots(db, window)).map((slot) => slot.id)).toEqual([slotId]);
     unwrap(await book(buyer, slotId, NOW, customer(buyer)));
@@ -170,19 +179,10 @@ describe("الحجز", () => {
     expect(failure(await book(buyer, first)).reason).toBe("booking.customer_overlap");
   });
 
-  it("عميل لا يحجز على حق غيره، ولا يلغي حجز غيره", async () => {
+  it("عميل لا يحجز على حق غيره", async () => {
     const other = await buyService(db, pack, testPhone(2), PAID_AT);
-    const slotId = await slotIn(24);
-    const stolen = await book(buyer, slotId, NOW, customer(other));
+    const stolen = await book(buyer, await slotIn(24), NOW, customer(other));
     expect(failure(stolen).reason).toBe("booking.entitlement_not_found");
-    const { bookingId } = unwrap(await book(buyer, slotId));
-    const cancel = await cancelServiceBooking(db, {
-      clubId,
-      bookingId,
-      by: customer(other),
-      now: NOW,
-    });
-    expect(failure(cancel).reason).toBe("booking.not_found");
   });
 
   it("حادثة دفع معكوسة مفتوحة تمنع الحجز الجديد", async () => {
@@ -205,35 +205,71 @@ describe("الحجز", () => {
   });
 });
 
-describe("الإلغاء والحضور", () => {
-  it("إلغاء الموظف يعيد الجلسة والمقعد، والإعادة بلا كتابة ثانية", async () => {
+describe("الإلغاء والحضور (القرار 174)", () => {
+  const cancel = (bookingId: string, reason: "staff" | "club", now = NOW) =>
+    cancelServiceBooking(db, { clubId, bookingId, reason, actor: TEST_STAFF_ACTOR, now });
+  const validUntil = async (owner: PaidService) =>
+    (await db.serviceEntitlement.findUniqueOrThrow({ where: { id: owner.entitlementId } }))
+      .validUntil;
+
+  it("استثناء الموظف يعيد الجلسة والمقعد بسطر تدقيق، ولا يمدّ الصلاحية، والإعادة بلا كتابة ثانية", async () => {
     const slotId = await slotIn(24);
     const { bookingId } = unwrap(await book(buyer, slotId));
-    const input = { clubId, bookingId, by: STAFF, now: NOW };
-    expect(unwrap(await cancelServiceBooking(db, input))).toEqual({ replayed: false });
-    expect(unwrap(await cancelServiceBooking(db, input))).toEqual({ replayed: true });
+    const before = await validUntil(buyer);
+    expect(unwrap(await cancel(bookingId, "staff"))).toEqual({
+      replayed: false,
+      validityExtended: false,
+    });
+    expect(unwrap(await cancel(bookingId, "staff")).replayed).toBe(true);
     expect(await counters(buyer, slotId)).toEqual({ sessionsBooked: 0, bookedCount: 0 });
-    // المقعد عاد: عميل آخر يحجزه، وصاحبه يحجز من جديد
+    expect(await validUntil(buyer)).toEqual(before);
+    const audit = await db.auditLog.findMany({ where: { action: "service_booking_cancelled" } });
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ actor: TEST_STAFF_ACTOR, entityId: buyer.orderId });
+    expect(audit[0]?.data).toMatchObject({ bookingId, reason: "staff" });
+    // المقعد عاد: عميل آخر يحجزه
     const other = await buyService(db, pack, testPhone(2), PAID_AT);
     unwrap(await book(other, slotId));
   });
 
-  it("العميل: لا إلغاء ذاتي والمهلة غير محسومة، ثم بالمهلة حتى حدّها", async () => {
-    const slotId = await slotIn(24);
+  it("لا مسار لإلغاء العميل: لا دالة ولا سبب «عميل» في القاعدة", async () => {
+    const { bookingId } = unwrap(await book(buyer, await slotIn(24), NOW, customer(buyer)));
+    await expect(
+      db.$executeRaw`UPDATE service_bookings SET status = 'cancelled', cancelled_at = ${NOW},
+        cancel_reason = 'customer' WHERE id = ${bookingId}::uuid`,
+    ).rejects.toThrow(/service_bookings_cancel_reason_listed/);
+  });
+
+  it("إلغاء النادي قرب نهاية الصلاحية: الجلسة تعود والصلاحية تُمدّ أسبوعًا بعد الحصة ليُحجز البديل", async () => {
+    const end = new Date(PAID_AT.getTime() + 30 * DAY_MS);
+    const startsAt = new Date(end.getTime() - 2 * HOUR_MS);
+    const slotId = await createTestSlot(db, { clubId, coachId, startsAt, now: PAID_AT });
     const { bookingId } = unwrap(await book(buyer, slotId));
-    const by = customer(buyer);
-    const undecided = await cancelServiceBooking(db, { clubId, bookingId, by, now: NOW });
-    expect(failure(undecided).reason).toBe("booking.cancel_policy_undecided");
-    unwrap(
-      await setServiceCancelWindow(db, { clubId, minutes: 120, actor: TEST_STAFF_ACTOR, now: NOW }),
-    );
-    const tooLate = new Date(NOW.getTime() + 22 * HOUR_MS + 1);
-    const late = await cancelServiceBooking(db, { clubId, bookingId, by, now: tooLate });
-    expect(failure(late).reason).toBe("booking.cancel_window_passed");
-    expect(await counters(buyer, slotId)).toEqual({ sessionsBooked: 1, bookedCount: 1 });
-    const inTime = new Date(NOW.getTime() + 22 * HOUR_MS);
-    unwrap(await cancelServiceBooking(db, { clubId, bookingId, by, now: inTime }));
+    const later = new Date(startsAt.getTime() - HOUR_MS);
+    expect(unwrap(await cancel(bookingId, "club", later)).validityExtended).toBe(true);
+    const extended = new Date(startsAt.getTime() + 7 * DAY_MS);
+    expect(await validUntil(buyer)).toEqual(extended);
     expect(await counters(buyer, slotId)).toEqual({ sessionsBooked: 0, bookedCount: 0 });
+    // موعد بديل بعد النهاية الأصلية وقبل الجديدة يُحجز
+    const replacement = new Date(end.getTime() + DAY_MS);
+    const substitute = await createTestSlot(db, {
+      clubId,
+      coachId,
+      startsAt: replacement,
+      now: later,
+    });
+    unwrap(await book(buyer, substitute, new Date(end.getTime() + HOUR_MS)));
+    const audit = await db.auditLog.findFirstOrThrow({
+      where: { action: "service_entitlement_validity_extended" },
+    });
+    expect(audit.data).toMatchObject({ from: end.toISOString(), to: extended.toISOString() });
+  });
+
+  it("إلغاء النادي والصلاحية بعيدة: الجلسة تعود بلا تمديد", async () => {
+    const { bookingId } = unwrap(await book(buyer, await slotIn(24)));
+    const before = await validUntil(buyer);
+    expect(unwrap(await cancel(bookingId, "club")).validityExtended).toBe(false);
+    expect(await validUntil(buyer)).toEqual(before);
   });
 
   it("الحضور والغياب يستهلكان الجلسة، ويُصحَّحان، ولا يُلغيان بعدها", async () => {
@@ -243,14 +279,14 @@ describe("الإلغاء والحضور", () => {
     const early = await markServiceAttendance(db, { ...mark, mark: "attended", now: NOW });
     expect(failure(early).reason).toBe("booking.not_started");
     const after = new Date(NOW.getTime() + 25 * HOUR_MS);
-    unwrap(await markServiceAttendance(db, { ...mark, mark: "no_show", now: after }));
     unwrap(await markServiceAttendance(db, { ...mark, mark: "attended", now: after }));
+    unwrap(await markServiceAttendance(db, { ...mark, mark: "no_show", now: after }));
     expect(await findServiceEntitlement(db, buyer.orderId, after)).toMatchObject({
       sessionsUsed: 1,
       sessionsReserved: 0,
       sessionsRemaining: 1,
     });
-    const cancel = await cancelServiceBooking(db, { clubId, bookingId, by: STAFF, now: after });
-    expect(failure(cancel).reason).toBe("booking.not_cancellable");
+    expect(failure(await cancel(bookingId, "staff", after)).reason).toBe("booking.not_cancellable");
+    expect(failure(await cancel(bookingId, "club", after)).reason).toBe("booking.not_cancellable");
   });
 });

@@ -99,7 +99,7 @@ async function saveInTransaction(
     if ((await lockCoach(tx, coachId, input.clubId)) === undefined) {
       return err(new DomainError("not_found", "coach.not_found"));
     }
-    // إيقاف مدرب عليه مواعيد قادمة مفتوحة يتركها تُحجز بلا مدرب: تُلغى مواعيده أولًا
+    // إيقاف مدرب عليه مواعيد قادمة مفتوحة يتركها تُحجز بلا مدرب: تُلغى مواعيده أو يُبدَّل مدربها أولًا
     if (!input.active && (await hasUpcomingOpenSlot(tx, coachId, input.now))) {
       return err(new DomainError("conflict", "coach.has_open_slots"));
     }

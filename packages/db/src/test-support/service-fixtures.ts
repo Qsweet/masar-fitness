@@ -3,11 +3,16 @@
  * لا أسعار المالك ولا باقاته.
  */
 import { randomUUID } from "node:crypto";
-import type { ServiceOfferTerms, VerifiedPayment } from "@masar/domain";
+import type { HoursSetting, ServiceOfferTerms, VerifiedPayment } from "@masar/domain";
 import type { Db } from "../client";
 import { createOrder, markOrderPaid } from "../commerce";
 import { attachServiceOffer } from "../services/offers";
-import { createServiceSlot, saveServiceCoach, setCoachWeeklyHours } from "../services";
+import {
+  createServiceSlot,
+  saveServiceCoach,
+  setCoachWeeklyHours,
+  setServiceLessonWindow,
+} from "../services";
 import { TEST_VALID_FROM, type TestProduct } from "./commerce-constants";
 import { orderInput, testBuyer, unwrap } from "./commerce-orders";
 
@@ -16,6 +21,17 @@ export const TEST_STAFF_ACTOR = "staff:00000000-0000-7000-8000-000000000001" as 
 const MINUTES_PER_DAY = 1440;
 const DAYS_PER_WEEK = 7;
 const MS_PER_MINUTE = 60_000;
+
+const ALL_DAY = { opens: "00:00", closes: "00:00" };
+const OPEN_AREA = { satThu: ALL_DAY, fri: ALL_DAY };
+/** مرفق مفتوح اليوم كله: للاختبارات التي لا تختبر الساعات. */
+export const TEST_OPEN_HOURS: HoursSetting = { gym: OPEN_AREA, pool: OPEN_AREA, specials: [] };
+/** الساعات المنشورة اليوم في الموقع (`HOURS_DEFAULT`)، لاختبارات الساعات. */
+export const TEST_PUBLISHED_HOURS: HoursSetting = {
+  gym: { satThu: { opens: "06:00", closes: "02:00" }, fri: { opens: "13:00", closes: "00:00" } },
+  pool: { satThu: { opens: "08:00", closes: "23:30" }, fri: { opens: "15:00", closes: "21:00" } },
+  specials: [],
+};
 
 /** منتج خدمة فعّال بنسخة سارية وباقتها. */
 export async function createServiceProduct(
@@ -90,7 +106,7 @@ export async function buyService(
   return { orderId, entitlementId: entitlement.id, customerId: entitlement.customerId };
 }
 
-/** مدرب مفعّل متاح كل يوم طوال اليوم. */
+/** مدرب مفعّل متاح كل يوم طوال اليوم، ونافذة حصص فئته مفتوحة اليوم كله في هذا النادي. */
 export async function createTestCoach(
   db: Db,
   clubId: string,
@@ -108,6 +124,10 @@ export async function createTestCoach(
       now,
     }),
   );
+  const window = { startMinute: 0, endMinute: MINUTES_PER_DAY };
+  unwrap(
+    await setServiceLessonWindow(db, { clubId, category, window, actor: TEST_STAFF_ACTOR, now }),
+  );
   const windows = Array.from({ length: DAYS_PER_WEEK }, (_, weekday) => ({
     weekday,
     startMinute: 0,
@@ -123,6 +143,7 @@ export interface TestSlotInput {
   readonly startsAt: Date;
   readonly minutes?: number;
   readonly capacity?: number;
+  readonly facilityHours?: HoursSetting;
   readonly now: Date;
 }
 
@@ -136,6 +157,7 @@ export async function createTestSlot(db: Db, input: TestSlotInput): Promise<stri
     startsAt: input.startsAt,
     endsAt: new Date(input.startsAt.getTime() + minutes * MS_PER_MINUTE),
     capacity: input.capacity ?? 1,
+    facilityHours: input.facilityHours ?? TEST_OPEN_HOURS,
     actor: TEST_STAFF_ACTOR,
     now: input.now,
   });

@@ -1,13 +1,24 @@
 /**
- * المواعيد (القرار 173): مدرب ووقت وطاقة. الموعد يُنشأ داخل توفر المدرب، ولا يتداخل موعدان مفتوحان له
- * (محفّز تحت قفل صفه)، ووقته لا يُعدَّل: يُلغى ويُنشأ غيره. الإلغاء يلغي حجوزاته ويعيد جلساتها.
+ * المواعيد (القراران 173 و174): مدرب ووقت وطاقة. الموعد يُنشأ داخل توفر المدرب ونافذة حصص فئته وساعات
+ * المرفق المنشورة، ولا يتداخل موعدان مفتوحان لمدرب (محفّز تحت قفل صفه)، ووقته لا يُعدَّل. إلغاؤه في
+ * `slot-cancel.ts` وتبديل مدربه في `slot-coach.ts`.
  */
-import { DomainError, decideSlot, err, ok, type Result, type ServiceCategory } from "@masar/domain";
+import {
+  DomainError,
+  decideSlot,
+  err,
+  isWithinVenueHours,
+  ok,
+  type HoursSetting,
+  type Result,
+  type ServiceCategory,
+} from "@masar/domain";
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
 import { loadCoachAvailability, lockCoach } from "./coaches";
 import { categoryOf } from "./entitlement-read";
+import { loadVenueRules } from "./settings";
 import { mapServiceDbError } from "./sql-errors";
 
 export interface CreateSlotInput {
@@ -15,7 +26,10 @@ export interface CreateSlotInput {
   readonly coachId: string;
   readonly startsAt: Date;
   readonly endsAt: Date;
+  /** يحددها المشغّل لكل موعد، حتى سقف النظام 35. لا قيمة افتراضية. */
   readonly capacity: number;
+  /** إعداد `club.hours` المنشور. */
+  readonly facilityHours: HoursSetting;
   readonly actor: StaffAuditActor;
   readonly now: Date;
 }
@@ -33,6 +47,8 @@ async function createInTransaction(
       startsAt: input.startsAt,
       endsAt: input.endsAt,
       capacity: input.capacity,
+      category: categoryOf(coach.category),
+      venue: await loadVenueRules(tx, input.clubId, input.facilityHours),
       coachActive: coach.active,
       availability: await loadCoachAvailability(tx, coach.id),
     },
@@ -84,81 +100,6 @@ export async function createServiceSlot(
   }
 }
 
-export interface CancelSlotInput {
-  readonly clubId: string;
-  readonly slotId: string;
-  readonly actor: StaffAuditActor;
-  readonly now: Date;
-}
-
-export interface CancelledSlot {
-  readonly cancelledBookings: number;
-  readonly replayed: boolean;
-}
-
-interface LockedSlot {
-  readonly id: string;
-  readonly status: string;
-  readonly starts_at: Date;
-}
-
-/** الترتيب الثابت للأقفال: الحقوق (بترتيب المعرّف) ثم الموعد، كما يأخذها محفّز الحجز. */
-async function lockSlotAfterEntitlements(tx: Tx, input: CancelSlotInput) {
-  await tx.$queryRaw`
-    SELECT e.id::text AS id FROM service_entitlements e
-    WHERE e.id IN (SELECT b.entitlement_id FROM service_bookings b
-      WHERE b.slot_id = ${input.slotId}::uuid AND b.status = 'booked')
-    ORDER BY e.id FOR UPDATE OF e`;
-  const rows = await tx.$queryRaw<LockedSlot[]>`
-    SELECT id::text AS id, status, starts_at FROM service_slots
-    WHERE id = ${input.slotId}::uuid AND club_id = ${input.clubId}::uuid FOR UPDATE`;
-  return rows[0];
-}
-
-async function cancelInTransaction(
-  tx: Tx,
-  input: CancelSlotInput,
-): Promise<Result<CancelledSlot, DomainError>> {
-  const slot = await lockSlotAfterEntitlements(tx, input);
-  if (slot === undefined) {
-    return err(new DomainError("not_found", "slot.not_found"));
-  }
-  if (slot.status === "cancelled") {
-    return ok({ cancelledBookings: 0, replayed: true });
-  }
-  // موعد بدأ قد يحمل حضورًا مسجَّلًا: لا يُلغى، وحجوزه يحسمها الموظف واحدًا واحدًا
-  if (slot.starts_at.getTime() <= input.now.getTime()) {
-    return err(new DomainError("conflict", "slot.already_started"));
-  }
-  const cancelledBookings = await tx.$executeRaw`
-    UPDATE service_bookings SET status = 'cancelled', cancelled_at = ${input.now},
-      cancel_reason = 'slot_cancelled', updated_at = ${input.now}
-    WHERE slot_id = ${slot.id}::uuid AND status = 'booked'`;
-  await tx.$executeRaw`
-    UPDATE service_slots SET status = 'cancelled', cancelled_at = ${input.now}, updated_at = ${input.now}
-    WHERE id = ${slot.id}::uuid AND status = 'open'`;
-  await writeAudit(tx, {
-    clubId: input.clubId,
-    entityType: "club",
-    entityId: input.clubId,
-    action: "service_slot_cancelled",
-    fromState: "open",
-    toState: "cancelled",
-    actor: input.actor,
-    data: { slotId: slot.id, cancelledBookings },
-    at: input.now,
-  });
-  return ok({ cancelledBookings, replayed: false });
-}
-
-/** يلغي موعدًا قادمًا: حجوزاته تُلغى وجلساتها تعود إلى أصحابها في المعاملة نفسها. */
-export function cancelServiceSlot(
-  db: Db,
-  input: CancelSlotInput,
-): Promise<Result<CancelledSlot, DomainError>> {
-  return inTransaction(db, (tx) => cancelInTransaction(tx, input));
-}
-
 export interface BookableSlot {
   readonly id: string;
   readonly category: ServiceCategory;
@@ -175,11 +116,13 @@ export interface BookableSlotsQuery {
   /** نافذة العرض `[from, until)`؛ ما بدأ قبل `from` لا يُعرض. */
   readonly from: Date;
   readonly until: Date;
+  /** إعداد `club.hours` المنشور: موعد صار خارج ساعات المرفق لا يُعرض. */
+  readonly facilityHours: HoursSetting;
 }
 
 const MAX_BOOKABLE_SLOTS = 200;
 
-/** المواعيد المفتوحة القادمة التي فيها مقعد، لمدربين مفعّلين، بترتيب الوقت. */
+/** المواعيد المفتوحة القادمة التي فيها مقعد، لمدربين مفعّلين، داخل ساعات الفئة والمرفق، بترتيب الوقت. */
 export async function listBookableSlots(
   db: Db,
   query: BookableSlotsQuery,
@@ -204,11 +147,13 @@ export async function listBookableSlots(
       coach: { select: { id: true, nameAr: true, nameEn: true } },
     },
   });
+  const venue = await loadVenueRules(db, query.clubId, query.facilityHours);
   return rows
     .filter((row) => row.bookedCount < row.capacity)
+    .filter((row) => isWithinVenueHours({ ...row, category: query.category }, venue))
     .map((row) => ({
       id: row.id,
-      category: categoryOf(row.category),
+      category: query.category,
       startsAt: row.startsAt,
       endsAt: row.endsAt,
       seatsLeft: row.capacity - row.bookedCount,

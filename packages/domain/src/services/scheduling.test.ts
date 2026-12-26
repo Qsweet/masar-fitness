@@ -9,10 +9,13 @@ import {
 import {
   decideAttendance,
   decideBooking,
+  CLUB_CANCEL_REBOOK_DAYS,
   decideBookingCancellation,
+  validityAfterClubCancellation,
   type BookingFacts,
 } from "./booking";
 import { serviceValidUntil } from "./entitlement";
+import { VENUE } from "./venue-fixtures";
 
 const PAID_AT = new Date("2027-01-10T09:00:00Z");
 const HOUR_MS = 3_600_000;
@@ -65,22 +68,53 @@ describe("توفر المدرب", () => {
     expect(isWithinAvailability(slot("2027-01-12T07:00:00Z"), extra)).toBe(false);
   });
 
-  it("موعد يعبر منتصف الليل مرفوض، وينتهي عنده مقبول", () => {
+  it("نافذة تعبر منتصف الليل (08:00-01:00): ذيلها بعد منتصف الليل من يوم بدايتها", () => {
     const late: CoachAvailability = {
-      hours: [
-        { weekday: 0, startMinute: 1320, endMinute: 1440 },
-        { weekday: 1, startMinute: 0, endMinute: 120 },
-      ],
+      hours: [{ weekday: 0, startMinute: 480, endMinute: 1500 }],
       exceptions: [],
     };
-    expect(isWithinAvailability(slot("2027-01-10T20:00:00Z"), late)).toBe(true);
-    expect(isWithinAvailability(slot("2027-01-10T20:30:00Z"), late)).toBe(false);
+    // الأحد 23:30-00:30، ثم الاثنين 00:00-01:00، ثم 00:30-01:30 (خارجها)، ثم الأحد 00:30 (ذيل السبت: لا نافذة)
+    expect(isWithinAvailability(slot("2027-01-10T20:30:00Z"), late)).toBe(true);
+    expect(isWithinAvailability(slot("2027-01-10T21:00:00Z"), late)).toBe(true);
+    expect(isWithinAvailability(slot("2027-01-10T21:30:00Z"), late)).toBe(false);
+    expect(isWithinAvailability(slot("2027-01-09T21:30:00Z"), late)).toBe(false);
+    const dayOff: CoachAvailability = {
+      ...late,
+      exceptions: [{ date: "2027-01-10", kind: "unavailable", window: null }],
+    };
+    expect(isWithinAvailability(slot("2027-01-10T21:00:00Z"), dayOff)).toBe(false);
+    const mondayMorningOff: CoachAvailability = {
+      ...late,
+      exceptions: [
+        { date: "2027-01-11", kind: "unavailable", window: { startMinute: 0, endMinute: 120 } },
+      ],
+    };
+    expect(isWithinAvailability(slot("2027-01-10T21:00:00Z"), mondayMorningOff)).toBe(false);
+    expect(isWithinAvailability(slot("2027-01-10T19:00:00Z"), mondayMorningOff)).toBe(true);
+  });
+
+  it("الساعات الأسبوعية العابرة: حدودها وتداخلها مع اليوم التالي", () => {
+    const sunday = { weekday: 0, startMinute: 480, endMinute: 1500 };
+    expect(checkWeeklyHours([sunday, { weekday: 1, startMinute: 60, endMinute: 480 }]).ok).toBe(
+      true,
+    );
+    const clash = [sunday, { weekday: 1, startMinute: 0, endMinute: 120 }];
+    expect(reason(checkWeeklyHours(clash))).toBe("coach_hours.overlap");
+    const wrap = [
+      { weekday: 6, startMinute: 480, endMinute: 1500 },
+      { weekday: 0, startMinute: 0, endMinute: 30 },
+    ];
+    expect(reason(checkWeeklyHours(wrap))).toBe("coach_hours.overlap");
+    const tooLong = [{ weekday: 0, startMinute: 480, endMinute: 1921 }];
+    expect(reason(checkWeeklyHours(tooLong))).toBe("coach_hours.window_invalid");
   });
 
   it("إنشاء الموعد: مدرب مفعّل، وقت قادم داخل التوفر، وطاقة في حدودها", () => {
     const now = new Date("2027-01-09T00:00:00Z");
     const facts = {
       ...slot("2027-01-10T13:00:00Z"),
+      category: "personal_training" as const,
+      venue: VENUE,
       coachActive: true,
       capacity: 4,
       availability: AVAILABILITY,
@@ -88,7 +122,8 @@ describe("توفر المدرب", () => {
     expect(decideSlot(facts, now)).toEqual({ ok: true, value: "create" });
     expect(reason(decideSlot({ ...facts, coachActive: false }, now))).toBe("slot.coach_inactive");
     expect(reason(decideSlot({ ...facts, capacity: 0 }, now))).toBe("slot.capacity_invalid");
-    expect(reason(decideSlot({ ...facts, capacity: 201 }, now))).toBe("slot.capacity_invalid");
+    expect(decideSlot({ ...facts, capacity: 35 }, now).ok).toBe(true);
+    expect(reason(decideSlot({ ...facts, capacity: 36 }, now))).toBe("slot.capacity_invalid");
     expect(reason(decideSlot(facts, facts.startsAt))).toBe("slot.in_the_past");
     expect(reason(decideSlot({ ...facts, ...slot("2027-01-11T13:00:00Z") }, now))).toBe(
       "slot.outside_availability",
@@ -147,6 +182,7 @@ describe("decideBooking", () => {
       endsAt: new Date(START.getTime() + HOUR_MS),
       capacity: 4,
       bookedCount: 0,
+      withinVenueHours: true,
     },
     entitlementBookingStarts: [],
     customerBookings: [],
@@ -169,7 +205,8 @@ describe("decideBooking", () => {
     [withEntitlement({ status: "closed" }), "booking.entitlement_not_active"],
     [withEntitlement({ validUntil: NOW }), "booking.entitlement_expired"],
     [withEntitlement({ paymentUnderReview: true }), "booking.payment_under_review"],
-    [withEntitlement({ category: "rehab" }), "booking.category_mismatch"],
+    [withSlot({ bookedCount: 4 }), "booking.slot_full"],
+    [withSlot({ withinVenueHours: false }), "booking.outside_venue_hours"],
     [withEntitlement({ validUntil: START }), "booking.after_validity"],
     [withEntitlement({ sessionsBooked: 6 }), "booking.no_sessions_left"],
     [withSlot({ status: "cancelled" }), "booking.slot_not_open"],
@@ -210,33 +247,20 @@ describe("الإلغاء والحضور", () => {
   const START = new Date("2027-01-12T13:00:00Z");
   const booked = { status: "booked", slotStartsAt: START } as const;
 
-  it("الموظف يلغي المحجوز في أي وقت، والملغى إعادة بلا كتابة", () => {
-    const facts = { ...booked, cancelWindowMinutes: null };
-    expect(decideBookingCancellation(facts, "staff", START)).toEqual({ ok: true, value: "apply" });
-    expect(decideBookingCancellation({ ...facts, status: "cancelled" }, "customer", START)).toEqual(
-      { ok: true, value: "replay" },
+  it("الإلغاء للموظف وحده: المحجوز يُلغى، والملغى إعادة، وما سُجّل حضوره لا يُلغى", () => {
+    expect(decideBookingCancellation("booked")).toEqual({ ok: true, value: "apply" });
+    expect(decideBookingCancellation("cancelled")).toEqual({ ok: true, value: "replay" });
+    expect(reason(decideBookingCancellation("attended"))).toBe("booking.not_cancellable");
+    expect(reason(decideBookingCancellation("no_show"))).toBe("booking.not_cancellable");
+  });
+
+  it("إلغاء النادي يضمن أسبوعًا بعد الحصة الملغاة، ولا يقصّر صلاحية أطول", () => {
+    const near = new Date(START.getTime() + DAY_MS);
+    expect(validityAfterClubCancellation(near, START).getTime()).toBe(
+      START.getTime() + CLUB_CANCEL_REBOOK_DAYS * DAY_MS,
     );
-    expect(
-      reason(decideBookingCancellation({ ...facts, status: "attended" }, "staff", START)),
-    ).toBe("booking.not_cancellable");
-  });
-
-  it("العميل: لا إلغاء ذاتي ما دامت المهلة غير محسومة", () => {
-    const early = new Date(START.getTime() - 10 * DAY_MS);
-    expect(
-      reason(
-        decideBookingCancellation({ ...booked, cancelWindowMinutes: null }, "customer", early),
-      ),
-    ).toBe("booking.cancel_policy_undecided");
-  });
-
-  it("العميل: يلغي حتى حدّ المهلة بالضبط، وبعده يُرفض", () => {
-    const facts = { ...booked, cancelWindowMinutes: 120 };
-    const deadline = new Date(START.getTime() - 2 * HOUR_MS);
-    expect(decideBookingCancellation(facts, "customer", deadline).ok).toBe(true);
-    expect(
-      reason(decideBookingCancellation(facts, "customer", new Date(deadline.getTime() + 1))),
-    ).toBe("booking.cancel_window_passed");
+    const far = new Date(START.getTime() + 30 * DAY_MS);
+    expect(validityAfterClubCancellation(far, START)).toBe(far);
   });
 
   it("الحضور يُسجَّل بعد بدء الموعد، ويُصحَّح، ولا يُسجَّل على ملغى", () => {

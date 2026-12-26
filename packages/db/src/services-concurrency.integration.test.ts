@@ -18,6 +18,7 @@ import {
 } from "./test-support/commerce-orders";
 import { resetCommerceTables, truncateSalesState } from "./test-support/reset-database";
 import {
+  TEST_OPEN_HOURS,
   TEST_STAFF_ACTOR,
   buyService,
   createServiceProduct,
@@ -85,6 +86,7 @@ function book(client: Db, owner: PaidService, slotId: string) {
     entitlementId: owner.entitlementId,
     slotId,
     by: STAFF,
+    facilityHours: TEST_OPEN_HOURS,
     now: NOW,
   });
 }
@@ -156,6 +158,7 @@ describe("سباقات الحجز", () => {
         startsAt: new Date(startsIn(24).getTime() + offsetMinutes * 60_000),
         endsAt: new Date(startsIn(25).getTime() + offsetMinutes * 60_000),
         capacity: 1,
+        facilityHours: TEST_OPEN_HOURS,
         actor: TEST_STAFF_ACTOR,
         now: PAID_AT,
       });

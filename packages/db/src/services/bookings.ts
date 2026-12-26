@@ -78,15 +78,20 @@ async function isPaymentUnderReview(tx: Tx, orderId: string): Promise<boolean> {
   return open !== null;
 }
 
-type LockedEntitlement = Awaited<ReturnType<typeof lockEntitlement>>;
-type LockedSlot = NonNullable<Awaited<ReturnType<typeof lockSlot>>>;
+export type EntitlementRow = Awaited<ReturnType<typeof lockEntitlement>>;
+type SlotRow = NonNullable<Awaited<ReturnType<typeof lockSlot>>>;
 
-async function gatherFacts(
+export type BookingHistory = Omit<BookingFacts, "slot">;
+
+/**
+ * الحق وحجوزاته وحجوزات صاحبه المتقاطعة مع `range`: ما يلزم القرار غير الموعد نفسه. يقرؤه الحجز تحت أقفاله
+ * لموعد واحد، وتقرؤه قائمة المواعيد لنافذة كاملة، فالسبب المعروض هو السبب المفروض.
+ */
+export async function loadBookingHistory(
   tx: Tx,
-  entitlement: LockedEntitlement,
-  slot: LockedSlot,
-  venue: VenueRules,
-): Promise<BookingFacts> {
+  entitlement: EntitlementRow,
+  range: { readonly startsAt: Date; readonly endsAt: Date },
+): Promise<BookingHistory> {
   const live = { status: { not: "cancelled" } };
   const own = await tx.serviceBooking.findMany({
     where: { entitlementId: entitlement.id, ...live },
@@ -100,7 +105,7 @@ async function gatherFacts(
     where: {
       customerId: entitlement.customerId,
       ...live,
-      slot: { startsAt: { lt: slot.endsAt }, endsAt: { gt: slot.startsAt } },
+      slot: { startsAt: { lt: range.endsAt }, endsAt: { gt: range.startsAt } },
     },
     select: { slot: { select: { startsAt: true, endsAt: true } } },
   });
@@ -120,14 +125,16 @@ async function gatherFacts(
       sessionsBooked: entitlement.sessionsBooked,
       paymentUnderReview: await isPaymentUnderReview(tx, entitlement.orderId),
     },
-    slot: slotFacts(slot, venue),
     entitlementBookingStarts: own.map((booking) => booking.slot.startsAt),
     clubCancelledStarts: cancelledByClub.map((booking) => booking.slot.startsAt),
     customerBookings: overlapping.map((booking) => booking.slot),
   };
 }
 
-function slotFacts(slot: LockedSlot, venue: VenueRules): BookingFacts["slot"] {
+export function slotFacts(
+  slot: Pick<SlotRow, "status" | "category" | "startsAt" | "endsAt" | "capacity" | "bookedCount">,
+  venue: VenueRules,
+): BookingFacts["slot"] {
   const category = categoryOf(slot.category);
   return {
     status: slot.status === "open" ? "open" : "cancelled",
@@ -155,7 +162,8 @@ async function bookInTransaction(
     return err(new DomainError("not_found", "booking.slot_not_found"));
   }
   const venue = await loadVenueRules(tx, input.clubId, input.facilityHours);
-  const decision = decideBooking(await gatherFacts(tx, entitlement, slot, venue), input.now);
+  const history = await loadBookingHistory(tx, entitlement, slot);
+  const decision = decideBooking({ ...history, slot: slotFacts(slot, venue) }, input.now);
   if (!decision.ok) {
     return decision;
   }

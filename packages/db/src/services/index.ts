@@ -17,6 +17,18 @@ export { cancelServiceBooking, markServiceAttendance } from "./booking-changes";
 export type { CancelBookingInput, CancelledBooking, MarkAttendanceInput } from "./booking-changes";
 export { bookServiceSlot } from "./bookings";
 export type { BookSlotInput, BookedSlot, BookingActor } from "./bookings";
+export {
+  bookServiceSlotOnce,
+  listCustomerServices,
+  listEntitlementSlots,
+} from "./customer-booking";
+export type {
+  CustomerService,
+  CustomerServiceBooking,
+  EntitlementSlot,
+  EntitlementSlotsQuery,
+  ServiceAccess,
+} from "./customer-booking";
 export { closeServiceEntitlement } from "./close-entitlement";
 export type { CloseEntitlementInput, ClosedEntitlement } from "./close-entitlement";
 export { addCoachException, setCoachWeeklyHours } from "./coach-hours";
@@ -26,6 +38,8 @@ export type { SaveCoachInput } from "./coaches";
 export { findServiceEntitlement, isPrivateServiceOrder } from "./entitlement-read";
 export type { ServiceEntitlementView } from "./entitlement-read";
 export { attachServiceOffer } from "./offers";
+export { findServicePackage, listPublicCoaches, listServiceOfferings } from "./offerings";
+export type { OfferingsQuery, PublicCoach, ServiceOffering } from "./offerings";
 export { loadServiceSaleReadiness } from "./sale-readiness";
 export type { ServiceSaleReadiness, SaleReadinessQuery } from "./sale-readiness";
 export {

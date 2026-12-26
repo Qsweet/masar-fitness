@@ -4,8 +4,8 @@ import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
 
 /**
- * سطر تقييم Google قرب زر الاشتراك (القرار 165): «4.5 من 1,903 تقييمًا في جوجل» رابطًا إلى ملف النادي
- * على Google. الرقمان من إعداد `club.rating` والرابط من `club.contact.mapUrl`، فيتغيران من اللوحة.
+ * سطر تقييم Google قرب زر الاشتراك (القرار 165): «4.5 في جوجل · عدد التقييمات 1,903» رابطًا إلى ملف
+ * النادي على Google. الرقمان من إعداد `club.rating` والرابط من `club.contact.mapUrl`، فيتغيران من اللوحة.
  */
 export interface RatingLineView {
   readonly text: string;
@@ -22,26 +22,12 @@ type CountForm = Exclude<keyof RatingLineForms, "newTab">;
 const RATING_PATTERN = /^(?:[1-4]\.\d|5\.0)$/;
 const COUNT_PATTERN = /^[1-9]\d*$/;
 
-const DUAL = 2;
-const FEW_MAX = 10;
-const HUNDRED = 100;
-
 /**
- * صيغة المعدود بعرف الموقع في الأعداد (`i18n/count.ts`): 1 مفرد و2 مثنى بلا رقم، و3–10 جمع «تقييمات»،
- * وما فوق العشرة تمييز منصوب «تقييمًا» وهي الصيغة التي أقرّها المالك لـ1,903، والمئات والألوف التامة
- * مضاف إليه مفرد «تقييم» (100، 1,900، 2,000). الإنجليزية تكتب صيغها كلها جمعًا إلا الواحد.
+ * صيغة النص بعدده: العربية التي أقرّها المالك «عدد التقييمات {count}» تصح لكل عدد، فصيغتاها نص واحد؛
+ * والإنجليزية مفرد للواحد وجمع لغيره.
  */
 export function ratingCountForm(count: number): CountForm {
-  if (count === 1) {
-    return "one";
-  }
-  if (count === DUAL) {
-    return "two";
-  }
-  if (count <= FEW_MAX) {
-    return "few";
-  }
-  return count % HUNDRED === 0 ? "round" : "many";
+  return count === 1 ? "one" : "other";
 }
 
 /** null ما لم يفعّل المالك السطر بتقييم وعدد صالحين ورابط خرائط: لا سطر برقم ناقص أو بلا مصدره. */

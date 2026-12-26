@@ -11,7 +11,7 @@ const AA_TEXT = 4.5;
 const MAP_URL = "https://maps.app.goo.gl/YBbFEXF2StKmbn137";
 const MIN_TARGET = 24;
 const LOCALES = [
-  { prefix: "", text: "4.5 من 1,903 تقييمًا في جوجل", hint: "(يفتح في لسان جديد)" },
+  { prefix: "", text: "4.5 في جوجل · عدد التقييمات 1,903", hint: "(يفتح في لسان جديد)" },
   { prefix: "/en", text: "4.5 from 1,903 Google reviews", hint: "(opens in a new tab)" },
 ] as const;
 const PAGES = [

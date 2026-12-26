@@ -102,6 +102,65 @@ test("التواصل: العنوان المؤكد افتراضيًا، والح�
   );
 });
 
+const RETRY_MS = 2000;
+
+/** نقرة الحفظ قبل اكتمال الترطيب قد لا ترسل النموذج: تُعاد حتى تظهر رسالة الرفض. */
+async function expectRejected(page: Page, message: string, name: string): Promise<void> {
+  await expect(async () => {
+    await page.getByRole("button", { name: SETTINGS.form.save }).click();
+    await expect(page.getByText(message), name).toBeVisible({ timeout: RETRY_MS });
+  }).toPass();
+}
+
+test("تقييم Google: السطر مفعَّل برقمَي المالك، والرقم غير الصالح يُرفض، والإطفاء يُحفظ فارغًا", async ({
+  page,
+}) => {
+  await manager(page);
+  await openSetting(page, "club.rating");
+  await expect(field(page, "showLine")).toBeChecked();
+  await expect(field(page, "value")).toHaveValue("4.5");
+  await expect(field(page, "count")).toHaveValue("1903");
+  await expect(field(page, "show")).not.toBeChecked();
+  const save = page.getByRole("button", { name: SETTINGS.form.save });
+
+  // كل قيمة مرفوضة في تحميل جديد للنموذج: رسالة الرفض السابقة لا تُحسب للقيمة التالية
+  const rejected: readonly (readonly ["value" | "count", string, keyof typeof ERRORS])[] = [
+    ["value", "5.1", "settings.format_rating"],
+    ["value", "0.9", "settings.format_rating"],
+    ["value", "4", "settings.format_rating"],
+    ["count", "1,903", "settings.format_int"],
+    ["count", "-5", "settings.format_int"],
+    ["count", "1.5", "settings.format_int"],
+    ["count", "0", "settings.count_min"],
+  ];
+  for (const [name, value, reason] of rejected) {
+    await openSetting(page, "club.rating");
+    await field(page, name).fill(value);
+    await expectRejected(page, ERRORS[reason], `${name} ${value}`);
+    await expect(field(page, name)).toHaveValue(value);
+  }
+  // السطر مفعَّل بلا رقمين: مرفوض
+  await field(page, "value").fill("");
+  await field(page, "count").fill("");
+  await save.click();
+  await expect(page.getByText(ERRORS["settings.required"])).toHaveCount(2);
+  // مطفأً يُحفظ فارغًا، ومفعَّلًا يُحفظ برقمين صالحين
+  await field(page, "showLine").uncheck();
+  await saveSetting(page);
+  await openSetting(page, "club.rating");
+  await expect(field(page, "showLine")).not.toBeChecked();
+  await expect(field(page, "value")).toHaveValue("");
+  await field(page, "showLine").check();
+  await field(page, "value").fill("4.6");
+  await field(page, "count").fill("1900");
+  await saveSetting(page);
+  await expect(field(page, "count")).toHaveValue("1900");
+  await page.goto("/admin/content/publish");
+  await expect(page.getByTestId("settings-diff")).toContainText(
+    SETTINGS.items["club.rating"].title,
+  );
+});
+
 test("الأسئلة: بند معلَّق لا يُظهَر، وإضافة سؤال وترتيبه وحذفه", async ({ page }) => {
   await manager(page);
   await openSetting(page, "home.faq");
@@ -213,6 +272,7 @@ test("إعداد غير معروف 404، وصفحات الإعدادات بلا 
       ["index", "/admin/content/settings"],
       ["contact", "/admin/content/settings/club.contact"],
       ["hours", "/admin/content/settings/club.hours"],
+      ["rating", "/admin/content/settings/club.rating"],
       ["faq", "/admin/content/settings/home.faq"],
       ["sections", "/admin/content/settings/home.sections"],
       ["announcement", "/admin/content/settings/site.announcement"],

@@ -67,10 +67,7 @@ export const homeEn: HomeDictionary = {
     ratingSource: "According to the club's Google listing on {date}.",
     line: {
       one: "{value} from {count} Google review",
-      two: "{value} from {count} Google reviews",
-      few: "{value} from {count} Google reviews",
-      many: "{value} from {count} Google reviews",
-      round: "{value} from {count} Google reviews",
+      other: "{value} from {count} Google reviews",
       newTab: "(opens in a new tab)",
     },
     sources: { google: "Google review", member: "Club member" },

@@ -1,5 +1,5 @@
 import { oldestClubId, type Db } from "@masar/db";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
 import { allSitemapsXml } from "./quality-support";
@@ -14,6 +14,8 @@ import {
   saveSetting,
   SETTINGS,
   shot,
+  visit,
+  whatsappNumbers,
 } from "./settings-support";
 
 /**
@@ -49,26 +51,6 @@ async function signInManager(page: Page): Promise<void> {
   const clubId = await oldestClubId(db);
   expect(clubId).not.toBeNull();
   await signIn(page, await newStaff(db, { id: clubId ?? "" }, { role: "manager", withTotp: true }));
-}
-
-/** صفحة عامة بعين زائر بلا جلسة ولا كوكي معاينة. */
-async function visit(
-  browser: Browser,
-  origin: string,
-  path: string,
-  width = 1440,
-): Promise<{ page: Page; close: () => Promise<void> }> {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
-  const page = await context.newPage();
-  await page.goto(new URL(path, origin).toString());
-  return { page, close: () => context.close() };
-}
-
-async function whatsappNumbers(page: Page): Promise<string[]> {
-  const hrefs = await page
-    .locator('a[href^="https://wa.me/"]')
-    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-  return [...new Set(hrefs.map((href) => new URL(href).pathname.slice(1)))];
 }
 
 async function editDraft(page: Page): Promise<void> {
@@ -169,6 +151,8 @@ test("إعدادات الموقع: المسودة للمعاينة وحدها، 
   await expect(site.getByTestId("footer-hours")).toContainText("أوقات رمضان");
   await expect(site.getByTestId("rating-badge")).toContainText("4.6");
   await expect(site.getByTestId("rating-badge")).toContainText("من 1,900 مراجعة");
+  // سطر التقييم برقمَي الإعداد المنشور لا برقمين مكتوبين في الكود (القرار 165)
+  await expect(site.getByTestId("rating-line")).toContainText("4.6 في جوجل · عدد التقييمات 1,900");
   await expect(site.getByRole("region", { name: "النادي بالأرقام" })).toContainText("1,900");
   await expectStatsStrip(browser, origin, {
     ids: ["founded", "rating", "reviews"],
@@ -238,6 +222,10 @@ test("الصفحة القانونية: 404 حتى تُراجَع وتُنشر، 
   await field(page, "published").check();
   await field(page, "updatedOn").fill(clubDay(0));
   await saveSetting(page);
+  // ومع النشر نفسه يطفئ المالك سطر التقييم (القرار 165)
+  await openSetting(page, "club.rating");
+  await field(page, "showLine").uncheck();
+  await saveSetting(page);
 
   // المعاينة تعرض المسودة، والزائر ما زال يرى 404
   await page.goto("/admin/content/preview?target=draft&path=/terms");
@@ -248,6 +236,13 @@ test("الصفحة القانونية: 404 حتى تُراجَع وتُنشر، 
   await hidden.close();
 
   await publish(page);
+  for (const path of ["/", "/memberships", "/en"]) {
+    const off = await visit(browser, origin, path);
+    await expect(off.page.locator("h1")).toBeVisible();
+    await expect(off.page.getByTestId("rating-line"), path).toHaveCount(0);
+    await expect(off.page.locator("#top p:empty"), path).toHaveCount(0);
+    await off.close();
+  }
   const terms = await visit(browser, origin, "/terms");
   await expect(terms.page.getByRole("heading", { level: 1 })).toHaveText("الشروط والأحكام");
   await expect(terms.page.getByTestId("legal-body").getByRole("heading", { level: 2 })).toHaveCount(
@@ -288,6 +283,7 @@ test("إعادة كل إعداد إلى افتراضيه: الموقع كما ك
   await expect(home.page.locator("#faq")).toHaveCount(0);
   await expect(home.page.getByTestId("hours-special")).toHaveCount(0);
   await expect(home.page.getByTestId("rating-badge")).toHaveCount(0);
+  await expect(home.page.getByTestId("rating-line")).toContainText("عدد التقييمات 1,903");
   await expect(
     home.page.getByRole("heading", { name: "مدربون معتمدون معك من أول يوم" }),
   ).toBeVisible();

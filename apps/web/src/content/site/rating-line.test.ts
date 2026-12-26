@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SETTINGS } from "@masar/domain";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { ratingCountForm, ratingLine } from "./rating-line";
@@ -21,7 +22,7 @@ function line(rating: Partial<Rating>, locale: "ar" | "en" = "ar", mapUrl = MAP)
 describe("سطر تقييم Google (القرار 165)", () => {
   it("الافتراضي بالصيغتين اللتين أقرّهما المالك، رابطًا إلى ملف النادي على Google", () => {
     expect(line({})).toEqual({
-      text: "4.5 من 1,903 تقييمًا في جوجل",
+      text: "4.5 في جوجل · عدد التقييمات 1,903",
       href: MAP,
       newTab: "(يفتح في لسان جديد)",
     });
@@ -33,47 +34,47 @@ describe("سطر تقييم Google (القرار 165)", () => {
   });
 
   it("الأرقام لاتينية بفواصل الآلاف في اللغتين، والتقييم بخانته العشرية كما أُدخل", () => {
-    expect(line({ value: "5.0", count: "12345" })?.text).toBe("5.0 من 12,345 تقييمًا في جوجل");
+    expect(line({ value: "5.0", count: "12345" })?.text).toBe("5.0 في جوجل · عدد التقييمات 12,345");
     expect(line({ value: "4.0", count: "1234567" }, "en")?.text).toBe(
       "4.0 from 1,234,567 Google reviews",
     );
     expect(line({ count: "999" })?.text).not.toMatch(/[\u0660-\u0669]/);
   });
 
-  it("المعدود العربي يطابق عدده", () => {
-    const cases: readonly (readonly [string, string])[] = [
-      ["1", "4.5 من تقييم واحد في جوجل"],
-      ["2", "4.5 من تقييمين في جوجل"],
-      ["3", "4.5 من 3 تقييمات في جوجل"],
-      ["10", "4.5 من 10 تقييمات في جوجل"],
-      ["11", "4.5 من 11 تقييمًا في جوجل"],
-      ["99", "4.5 من 99 تقييمًا في جوجل"],
-      ["100", "4.5 من 100 تقييم في جوجل"],
-      ["101", "4.5 من 101 تقييمًا في جوجل"],
-      ["111", "4.5 من 111 تقييمًا في جوجل"],
-      ["1000", "4.5 من 1,000 تقييم في جوجل"],
-      ["1900", "4.5 من 1,900 تقييم في جوجل"],
-      ["1903", "4.5 من 1,903 تقييمًا في جوجل"],
-      ["1950", "4.5 من 1,950 تقييمًا في جوجل"],
-      ["2000", "4.5 من 2,000 تقييم في جوجل"],
-      ["2011", "4.5 من 2,011 تقييمًا في جوجل"],
+  it("النص العربي الذي أقرّه المالك واحد لكل عدد، والرقمان من الإعداد لا من القاموس", () => {
+    const cases: readonly (readonly [string, string, string])[] = [
+      ["4.5", "1", "4.5 في جوجل · عدد التقييمات 1"],
+      ["4.5", "2", "4.5 في جوجل · عدد التقييمات 2"],
+      ["4.5", "10", "4.5 في جوجل · عدد التقييمات 10"],
+      ["4.5", "100", "4.5 في جوجل · عدد التقييمات 100"],
+      ["4.6", "1900", "4.6 في جوجل · عدد التقييمات 1,900"],
+      ["1.0", "2011", "1.0 في جوجل · عدد التقييمات 2,011"],
     ];
-    for (const [count, text] of cases) {
-      expect(line({ count })?.text, count).toBe(text);
+    for (const [value, count, text] of cases) {
+      expect(line({ value, count })?.text, count).toBe(text);
+    }
+    for (const form of [ar.reviews.line.one, ar.reviews.line.other, en.reviews.line.other]) {
+      expect(form).toContain("{value}");
+      expect(form).toContain("{count}");
+      expect(form).not.toMatch(/\d/);
     }
   });
 
-  it("صيغة المعدود بعدده، والإنجليزية مفرد وجمع", () => {
-    expect([1, 2, 3, 10, 11, 99, 100, 1903, 2000].map((count) => ratingCountForm(count))).toEqual([
+  it("الفاصل «·» بين عبارتين عربيتين والرقمان في طرفي النص، فلا يحتاج عزل اتجاه في صفحة RTL", () => {
+    const text = line({})?.text ?? "";
+    expect(text.split(" · ")).toEqual(["4.5 في جوجل", "عدد التقييمات 1,903"]);
+    // لا علامات اتجاه مخفية في النص: يُنسخ ويُقرأ كما كُتب
+    expect(text).not.toMatch(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/);
+  });
+
+  it("الإنجليزية مفرد للواحد وجمع لغيره", () => {
+    expect([1, 2, 10, 11, 100, 1903].map((count) => ratingCountForm(count))).toEqual([
       "one",
-      "two",
-      "few",
-      "few",
-      "many",
-      "many",
-      "round",
-      "many",
-      "round",
+      "other",
+      "other",
+      "other",
+      "other",
+      "other",
     ]);
     expect(line({ count: "1" }, "en")?.text).toBe("4.5 from 1 Google review");
     for (const count of ["2", "7", "45", "100"]) {
@@ -96,6 +97,22 @@ describe("سطر تقييم Google (القرار 165)", () => {
     }
     expect(line({ value: "1.0", count: "1" })).not.toBeNull();
     expect(line({ value: "5.0" })).not.toBeNull();
+  });
+
+  it("إعداد محفوظ فارغًا قبل هذا الحقل (كما قد يكون على الإنتاج) يُقرأ ولا يُرسم له سطر", () => {
+    const stored = SETTINGS["club.rating"].read({ show: false, value: "", count: "", asOf: "" });
+    expect(stored).not.toBeNull();
+    expect(line(stored ?? {})).toBeNull();
+    const withFlag = SETTINGS["club.rating"].read({
+      showLine: true,
+      show: false,
+      value: "",
+      count: "",
+      asOf: "",
+    });
+    expect(line(withFlag ?? {})).toBeNull();
+    expect(line({ value: "4.5", count: "" })).toBeNull();
+    expect(line({ value: "", count: "1903" })).toBeNull();
   });
 
   it("يغيب بلا رابط خرائط Google صالح", () => {

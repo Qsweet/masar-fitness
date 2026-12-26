@@ -58,6 +58,21 @@ describe("CSP مع منصات مفعّلة", () => {
     expect(response.headers.get("x-robots-tag")).toContain("noindex");
   });
 
+  it.each(["/programs/rehab", "/en/programs/rehab"])(
+    "صفحة التأهيل (%s) بلا وسوم ولو كانت الخدمات مغلقة، وتبقى عامة ومفهرسة",
+    async (path) => {
+      vi.stubEnv("SERVICES_ENABLED", "");
+      const response = await proxy(new NextRequest(`https://example.com${path}`));
+      expect(response.headers.get("content-security-policy")).not.toMatch(/google|facebook/);
+      expect(response.headers.get("referrer-policy")).toBe("strict-origin");
+      expect(response.headers.get("x-robots-tag") ?? "").not.toContain("nofollow");
+      expect(response.headers.get("cache-control") ?? "").not.toContain("no-store");
+      const swimming = await proxy(new NextRequest("https://example.com/programs/adult-swimming"));
+      expect(swimming.headers.get("content-security-policy")).toContain("facebook.com");
+      vi.unstubAllEnvs();
+    },
+  );
+
   it("صفحة يلا ستارت العامة (/online و /online/program/*) تحتفظ بوسوم التتبع", async () => {
     const landing = await proxy(new NextRequest("https://example.com/online"));
     const program = await proxy(new NextRequest("https://example.com/online/program/be-strong"));

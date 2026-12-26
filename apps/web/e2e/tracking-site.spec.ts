@@ -279,6 +279,70 @@ test("إعلانات ChatGPT بعد موافقة الإعلانات وحدها: 
   await context.close();
 });
 
+/** ما يراه وسم يراقب التنقل، من كل صفحة حُمّلت: يُجمع خارج الصفحة فيبقى بعد تحميل كامل. */
+async function watchHistory(context: BrowserContext): Promise<string[]> {
+  const seen: string[] = [];
+  await context.exposeFunction("__reportUrl", (url: string) => void seen.push(url));
+  await context.addInitScript(() => {
+    const report = (window as unknown as { __reportUrl: (url: string) => void }).__reportUrl;
+    for (const name of ["pushState", "replaceState"] as const) {
+      const original = window.history[name].bind(window.history);
+      window.history[name] = (state, unused, url) => {
+        original(state, unused, url);
+        report(window.location.pathname);
+      };
+    }
+  });
+  return seen;
+}
+
+const isTagRequest = (url: string) => /gtag\/js|fbevents|uwt\.js|oaiq/.test(url);
+
+test("التأهيل: رابطه من صفحة فيها وسوم تحميل كامل بلا وسوم، ولا يظهر عنوانه لمن يراقب التنقل", async ({
+  browser,
+}) => {
+  for (const viewport of SIZES) {
+    const context = await browser.newContext({ viewport });
+    const requests = await recordThirdParty(context);
+    const history = await watchHistory(context);
+    const page = await context.newPage();
+    const openTagged = async () => {
+      await page.goto("/");
+      await expect.poll(() => requests.some(isTagRequest)).toBe(true);
+      requests.length = 0;
+    };
+    await page.goto("/");
+    await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
+    await expect(banner(page)).toHaveCount(0);
+
+    const rehab = page.locator('main a[href="/programs/rehab"]').first();
+    for (const open of [() => rehab.click(), () => rehab.press("Enter")]) {
+      await openTagged();
+      await Promise.all([page.waitForEvent("load"), open()]);
+      await expect(page).toHaveURL(/\/programs\/rehab$/);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.referrer)).not.toContain("rehab");
+      expect(requests.filter((url) => isTagRequest(url) || url.includes("rehab"))).toEqual([]);
+      expect(history).not.toContain("/programs/rehab");
+    }
+
+    // نقرة بمفتاح تفتح نافذة ثانية والأولى مكانها، والرابط العام تنقل داخلي كما كان
+    await openTagged();
+    const [popup] = await Promise.all([
+      context.waitForEvent("page"),
+      rehab.click({ modifiers: ["ControlOrMeta"] }),
+    ]);
+    await expect(popup).toHaveURL(/\/programs\/rehab$/);
+    await expect(page).toHaveURL(/\/$/);
+    await popup.close();
+    await page.evaluate(() => void Object.assign(window, { __sameDocument: true }));
+    await page.locator('main a[href="/programs/adult-swimming"]').first().click();
+    await expect(page).toHaveURL(/\/programs\/adult-swimming$/);
+    expect(await page.evaluate(() => "__sameDocument" in window)).toBe(true);
+    await context.close();
+  }
+});
+
 test("صفحة الخصوصية من القاموس", async ({ page }) => {
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { level: 1, name: privacyAr.title })).toBeVisible();

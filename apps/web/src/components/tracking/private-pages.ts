@@ -8,11 +8,10 @@ import { isHealthPage, isSensitiveUserPath } from "@/config/sensitive-paths";
 const HEALTH_PARAMS = ["weight", "age", "activity", "stage"] as const;
 const PREFERENCE_PARAMS = ["goal", "gender", "days"] as const;
 
-/** `servicesOpen`: باقات البرامج تُباع من الموقع، فصفحة التأهيل خاصة (القرار 181). */
-export function isPrivatePage(href: string, servicesOpen = false): boolean {
+export function isPrivatePage(href: string): boolean {
   const url = new URL(href);
   return (
-    (servicesOpen && isHealthPage(url.pathname)) ||
+    isHealthPage(url.pathname) ||
     isSensitiveUserPath(url.pathname) ||
     HEALTH_PARAMS.some((name) => url.searchParams.has(name))
   );

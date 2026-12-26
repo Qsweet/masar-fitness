@@ -284,4 +284,25 @@ describe("الرفض", () => {
     expect(await db.auditLog.count()).toBe(before);
     expect((await getServiceSlot(db, owner.clubId, slotId))?.bookedCount).toBe(1);
   });
+
+  it("باقة نادٍ آخر: لا تُعدَّل ولا تُعرض ولا تُؤرشف ولو برمز قفل صحيح", async () => {
+    const { productId } = await createServiceProduct(db, owner.clubId, PRICE, TERMS);
+    const read = () =>
+      db.product.findUnique({ where: { id: productId }, include: { versions: true } });
+    const before = await read();
+    const lockToken = (await getServicePackage(db, owner.clubId, productId, NOW))?.lockToken ?? "";
+    staff = stranger;
+    const edit = { ...PACKAGE, productId, price: "1", lockToken, intent: "confirm" };
+    expect((await run(packages.saveServicePackageAction, edit)).state?.error).toBe(
+      "services.invalid_request",
+    );
+    for (const action of ["publish", "unpublish", "archive"]) {
+      const change = { productId, lockToken, action };
+      expect((await run(packages.setServicePackageStatusAction, change)).state).toEqual({
+        error: "catalog.product_not_found",
+      });
+    }
+    expect(await read()).toEqual(before);
+    expect(await db.auditLog.count({ where: { clubId: stranger.clubId } })).toBe(0);
+  });
 });

@@ -18,6 +18,7 @@ import { requireStaff } from "@/server/admin/guard";
 import { clockText, seatsText } from "@/server/admin/services/schedule-view";
 import { addDays, clubDay, dayStart, parseDay } from "@/server/admin/services/time-fields";
 import { getDb } from "@/server/db";
+import { cancellationMailConfigured } from "@/server/services/cancellation-mail";
 import { requireServices } from "@/server/services/flag";
 
 export function generateMetadata(): Metadata {
@@ -74,6 +75,7 @@ export default async function ServiceBookingsPage(props: PageProps<"/admin/servi
                 slot={slot}
                 now={now}
                 role={staff.role}
+                mailConfigured={cancellationMailConfigured()}
                 dictionary={dictionary}
                 back={{ name: "day", value: day }}
               />

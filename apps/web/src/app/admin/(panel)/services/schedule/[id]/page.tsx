@@ -33,6 +33,7 @@ import { requireStaff } from "@/server/admin/guard";
 import { maskedPhone, seatsText, slotTime } from "@/server/admin/services/schedule-view";
 import { clubDay } from "@/server/admin/services/time-fields";
 import { getDb } from "@/server/db";
+import { cancellationMailConfigured } from "@/server/services/cancellation-mail";
 import { requireServices } from "@/server/services/flag";
 
 export function generateMetadata(): Metadata {
@@ -181,6 +182,7 @@ export default async function ServiceSlotPage(props: PageProps<"/admin/services/
                 slot={slot}
                 now={now}
                 role={staff.role}
+                mailConfigured={cancellationMailConfigured()}
                 dictionary={dictionary}
                 back={{ name: "slotId", value: slot.id }}
               />

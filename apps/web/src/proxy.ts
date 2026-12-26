@@ -104,14 +104,9 @@ function crossBrandResponse(decision: HostDecision): NextResponse | null {
   return response;
 }
 
-/** صفحة التأهيل وباقاته تُباع من الموقع (القرار 181). الوسيط يقرأ البيئة مباشرة كسائر أعلامه. */
-function isClosedHealthPage(pathname: string): boolean {
-  return process.env.SERVICES_ENABLED === "true" && isHealthPage(pathname);
-}
-
 /** لا مسار ولا معاملات في مرجع الصفحة التالية لها: وسومها تقرأ `document.referrer`. */
 function hideHealthReferrer(pathname: string, response: NextResponse): void {
-  if (isClosedHealthPage(pathname)) {
+  if (isHealthPage(pathname)) {
     response.headers.set("Referrer-Policy", "strict-origin");
   }
 }
@@ -121,7 +116,7 @@ function hideHealthReferrer(pathname: string, response: NextResponse): void {
  * في CSP، وأسماؤها في ترويسة طلب داخلية تقرؤها الصفحة فلا ترسم وسمًا لم تفتحه السياسة (ADMIN_A5_TRACKING §6).
  */
 async function trackingFor(pathname: string): Promise<{ csp: CspExtension; names: string }> {
-  if (isAdminPath(pathname) || isSensitiveUserPath(pathname) || isClosedHealthPage(pathname)) {
+  if (isAdminPath(pathname) || isSensitiveUserPath(pathname) || isHealthPage(pathname)) {
     return { csp: EMPTY_CSP_EXTENSION, names: "" };
   }
   const providers = enabledProviders(await siteTracking());

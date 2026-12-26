@@ -9,6 +9,7 @@ import {
 } from "@masar/db";
 import { isStaffCloseReason } from "@masar/domain";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import {
   SERVICE_ROUTES,
   serviceClosePath,
@@ -16,6 +17,7 @@ import {
   serviceSlotPath,
 } from "@/config/admin-services";
 import { getDb } from "../../db";
+import { runCancellationDispatch } from "../../services/cancellation-mail";
 import { requireServices } from "../../services/flag";
 import { publishedFacilityHours } from "../../services/sale-gate";
 import { withNotice } from "../blog/notice-path";
@@ -86,7 +88,7 @@ export async function markAttendanceAction(
   return back(formData, "service_attendance_saved");
 }
 
-/** إلغاء من النادي: تعود الجلسة، وتُمدّ الصلاحية حين تلزم. */
+/** إلغاء من النادي: تعود الجلسة، وتُمدّ الصلاحية حين تلزم، وتُرسل رسالة بعد الرد (القرار 182). */
 export async function cancelBookingAction(
   _previous: AdminFormState,
   formData: FormData,
@@ -107,6 +109,7 @@ export async function cancelBookingAction(
   if (!cancelled.ok) {
     return failed(cancelled.error.reason);
   }
+  after(runCancellationDispatch);
   return back(formData, "service_booking_cancelled");
 }
 

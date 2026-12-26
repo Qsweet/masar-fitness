@@ -16,12 +16,11 @@ describe("خصوصية التأهيل عن منصات الإعلان", () => {
     }
   });
 
-  it("صفحة التأهيل بلا وسوم حين تُباع باقاته، وكما كانت قبل ذلك", () => {
+  it("صفحة التأهيل بلا وسوم دائمًا، والسباحة تُقاس", () => {
     for (const path of ["/programs/rehab", "/en/programs/rehab/"]) {
       expect(isHealthPage(path)).toBe(true);
-      expect(isPrivatePage(`${ORIGIN}${path}`, true)).toBe(true);
-      expect(isPrivatePage(`${ORIGIN}${path}`, false)).toBe(false);
+      expect(isPrivatePage(`${ORIGIN}${path}`)).toBe(true);
     }
-    expect(isPrivatePage(`${ORIGIN}/programs/adult-swimming`, true)).toBe(false);
+    expect(isPrivatePage(`${ORIGIN}/programs/adult-swimming`)).toBe(false);
   });
 });

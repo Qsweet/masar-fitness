@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import type { HoursSetting, ServiceOfferTerms, VerifiedPayment } from "@masar/domain";
 import type { Db } from "../client";
-import { createOrder, markOrderPaid } from "../commerce";
+import { createOrder, markOrderPaid, type CreateOrderInput } from "../commerce";
 import { attachServiceOffer } from "../services/offers";
 import {
   createServiceSlot,
@@ -74,15 +74,20 @@ export interface PaidService {
   readonly customerId: string;
 }
 
+/** بريد المشتري ولغة طلبه حين يعنيان الاختبار. */
+export type OrderContact = Partial<Pick<CreateOrderInput, "customerEmail" | "locale">>;
+
 /** طلب خدمة معلّق لجوال، عبر `createOrder` نفسها بإذن مسار الخدمات. */
 export async function placeServiceOrder(
   db: Db,
   service: TestProduct,
   mobile: string,
   now: Date,
+  contact: OrderContact = {},
 ): Promise<string> {
   const input = orderInput(service.slug, service.priceMinor, {
     allowService: true,
+    ...contact,
     buyer: testBuyer(mobile),
     now,
   });
@@ -99,8 +104,9 @@ export async function buyService(
   service: TestProduct,
   mobile: string,
   paidAt: Date,
+  contact: OrderContact = {},
 ): Promise<PaidService> {
-  const orderId = await placeServiceOrder(db, service, mobile, paidAt);
+  const orderId = await placeServiceOrder(db, service, mobile, paidAt, contact);
   const payment = servicePayment(service.priceMinor);
   unwrap(await markOrderPaid(db, { orderId, payment, actor: "provider", now: paidAt }));
   const entitlement = await db.serviceEntitlement.findUniqueOrThrow({ where: { orderId } });

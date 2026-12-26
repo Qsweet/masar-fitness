@@ -1,7 +1,6 @@
 import { ROUTES } from "@/config/routes";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
-import { isServicesEnabled } from "@/server/services/flag";
 import { pageTracking } from "@/server/tracking/page-tracking";
 import { ConsentBanner } from "./consent-banner";
 import { GoogleStub } from "./google-stub";
@@ -27,11 +26,7 @@ export async function TrackingRoot({ locale }: { readonly locale: Locale }) {
     <>
       {hasGoogle ? <GoogleStub nonce={tracking.nonce} /> : null}
       {hasOpenai ? <OpenaiStub nonce={tracking.nonce} /> : null}
-      <TagLoader
-        providers={tracking.providers}
-        nonce={tracking.nonce}
-        servicesOpen={isServicesEnabled()}
-      />
+      <TagLoader providers={tracking.providers} nonce={tracking.nonce} />
       <ConsentBanner
         copy={copy}
         providers={[...new Set(names)]}

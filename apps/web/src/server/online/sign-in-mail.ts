@@ -2,12 +2,12 @@ import "server-only";
 import type { MessageOutcome } from "@masar/domain";
 import { fill } from "@/i18n/fill";
 import { signInMailAr as text } from "@/i18n/dictionaries/sign-in-mail-ar";
+import { isResend, mailFrom } from "../messaging/mail-provider";
 import { postMessage } from "../messaging/post-message";
 import { yallaOrigin } from "../public-origin";
 import { CLAIM_MINUTES } from "./claims";
 
 const MAIL_TIMEOUT_MS = 8000;
-const DEFAULT_MAIL_FROM = "يلا ستارت — مسار الأبطال <noreply@mastersway.co>";
 
 /** القالب العام يصوغه المستقبِل: لا يصله نص الصلاحية، فعلى قالبه أن يذكره (القرار 148). */
 function buildSignInMailBody(
@@ -16,16 +16,13 @@ function buildSignInMailBody(
   activateUrl: string,
   signInUrl: string,
 ): string {
-  const isResend = new URL(mailUrl).hostname.toLowerCase() === "api.resend.com";
-  if (!isResend) {
+  if (!isResend(mailUrl)) {
     return JSON.stringify({
       template: "masar_online_sign_in",
       email: recipient,
       url: activateUrl,
     });
   }
-  const envFrom = process.env.ONLINE_MAIL_FROM?.trim();
-  const from = envFrom && envFrom.length > 0 ? envFrom : DEFAULT_MAIL_FROM;
   const html = [
     '<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#f4f6f9;color:#1c2226;border-radius:16px;">',
     `<h2 style="margin:0 0 12px;color:#1c2226;">${text.title}</h2>`,
@@ -36,7 +33,7 @@ function buildSignInMailBody(
     "</div>",
   ].join("");
   return JSON.stringify({
-    from,
+    from: mailFrom(),
     to: [recipient],
     subject: text.subject,
     html,

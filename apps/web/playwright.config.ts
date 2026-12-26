@@ -15,6 +15,7 @@ import {
   PORTAL_SPEC,
   portalProjects,
   portalServer,
+  mailSink,
 } from "./e2e/portal-env";
 
 /** منفذ خادم الاختبار؛ يُغيَّر بـPLAYWRIGHT_PORT لتشغيل نسختين معًا على الجهاز نفسه دون تصادم. */
@@ -357,6 +358,8 @@ export default defineConfig({
       SERVICES_ENABLED: "true",
       ...PAYMENTS_OFF,
       ...ADMIN_ENV,
+      // رسالة إلغاء الموعد (القرار 182) تُكتب في صندوق وهمي
+      ...mailSink(PREVIEW_ADMIN_PORT),
       BACKUP_STATUS_DIR: backupStatusDir(PREVIEW_ADMIN_PORT),
       BACKUP_CONFIGURED: "",
     }),

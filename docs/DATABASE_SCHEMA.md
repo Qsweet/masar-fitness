@@ -527,6 +527,7 @@ Refund:     requested → approved → processing → completed
 - `service_coach_hours` (يوم الأسبوع ودقيقتا البداية والنهاية بتوقيت النادي) و`service_coach_exceptions` (يوم بعينه: غياب أو حضور إضافي).
 - `service_slots`: مدرب وفئته (مفتاح مركّب)، `starts_at`/`ends_at`، `capacity`، `booked_count`، `status` (`open`/`cancelled`). `service_slots_booked_within_capacity` و`service_slots_cancelled_empty`. الـtrigger يقفل صف المدرب ويرفض تداخل مواعيده، ويرفض تعديل الوقت والحذف.
 - `service_bookings`: `status` (`booked`/`attended`/`no_show`/`cancelled`) و`cancel_reason`. فريد جزئي `service_bookings_slot_customer_live_key`. trigger `protect_service_booking` يقفل الحق والموعد، ويرفض الحق غير المفعّل والطلب غير المسوّى والموعد غير المفتوح وما بعد الصلاحية وتداخل مواعيد العميل وحدّي اليوم والأسبوع لباقة المدة، ثم يحدّث العدّادين؛ والإلغاء يعيدهما.
+- `service_cancellation_emails` (القرار 182، ترحيل `20270106090000`): `booking_id` (PK، FK)، `club_id`، `extended_until` (الصلاحية الجديدة إن مدّها الإلغاء)، وبقية الأعمدة والقيود والفهرس كما في `order_receipts`. صف لكل حجز ألغاه النادي، يُكتب في معاملة الإلغاء. بلا بريد في الطلب: `skipped` بسبب `no_email`. لا يُحذف حجز له صف (RESTRICT).
 - `service_settings` (PK `club_id`): بلا صف افتراضيًا. أعمدته في تعديلات القرار 178 أدناه (`cancel_window_minutes` حُذف).
 
 **لا نخزّن:** أي بيان صحي، ولا حقل نص حر عن عميل أو حجز. النص الحر الوحيد ملف المدرب المعروض للعميل (القرار 179 أدناه).

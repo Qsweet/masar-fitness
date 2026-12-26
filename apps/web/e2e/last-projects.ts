@@ -17,12 +17,15 @@ const ONLINE_PURCHASE_SPEC = /[\\/]online-purchase\.spec\.ts$/;
  * يخفيهما، وباقاته تُؤرشف. على خادم الدفع وحده، وفيه علم الخدمات مفتوح؛ الاختبار يضبط مقاسيه بنفسه.
  */
 const SERVICES_SITE_SPEC = /[\\/]services-site\.spec\.ts$/;
+/** خصوصية التأهيل (القرار 182): آخر مشروع، يفعّل وسمين على نادي الموقع ثم يطفئهما. على خادم اللوحة. */
+const TRACKING_PRIVATE_SPEC = /[\\/]tracking-private\.spec\.ts$/;
 /** ملفات هذه المشاريع: خارج المشروعين العامّين. */
 export const LAST_SPECS = [
   ANNOUNCEMENT_SPEC,
   RATING_SITE_SPEC,
   ONLINE_PURCHASE_SPEC,
   SERVICES_SITE_SPEC,
+  TRACKING_PRIVATE_SPEC,
 ];
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -43,6 +46,12 @@ export function lastProjects(baseURL: string, paymentsURL: string) {
       testMatch: SERVICES_SITE_SPEC,
       dependencies: ["online-purchase"],
       use: { ...use, baseURL: paymentsURL },
+    },
+    {
+      name: "tracking-private",
+      testMatch: TRACKING_PRIVATE_SPEC,
+      dependencies: ["services-site"],
+      use,
     },
   ];
 }

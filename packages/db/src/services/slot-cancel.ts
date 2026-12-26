@@ -5,6 +5,7 @@ import { DomainError, err, ok, type Result, type SlotCancelReason } from "@masar
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
+import { enqueueCancellationEmails } from "../messaging/cancellation-queue";
 import { extendForClubCancellation } from "./validity-extension";
 
 export interface CancelSlotInput {
@@ -65,18 +66,25 @@ async function cancelInTransaction(
   if (input.expectedBookings !== undefined && input.expectedBookings !== slot.booked) {
     return err(new DomainError("conflict", "slot.bookings_changed"));
   }
-  const cancelled = await tx.$queryRaw<{ entitlement_id: string }[]>`
+  const cancelled = await tx.$queryRaw<{ id: string; entitlement_id: string }[]>`
     UPDATE service_bookings SET status = 'cancelled', cancelled_at = ${input.now},
       cancel_reason = 'slot_cancelled', updated_at = ${input.now}
     WHERE slot_id = ${slot.id}::uuid AND status = 'booked'
-    RETURNING entitlement_id::text AS entitlement_id`;
+    RETURNING id::text AS id, entitlement_id::text AS entitlement_id`;
   const cancelledBookings = cancelled.length;
-  const extendedEntitlements = await extendForClubCancellation(tx, {
+  const extended = await extendForClubCancellation(tx, {
     clubId: input.clubId,
     entitlementIds: cancelled.map((row) => row.entitlement_id),
     slotId: slot.id,
     slotStartsAt: slot.starts_at,
     actor: input.actor,
+    now: input.now,
+  });
+  const extendedEntitlements = extended.length;
+  await enqueueCancellationEmails(tx, {
+    clubId: input.clubId,
+    bookingIds: cancelled.map((row) => row.id),
+    extendedEntitlementIds: extended,
     now: input.now,
   });
   await tx.$executeRaw`
@@ -103,7 +111,7 @@ async function cancelInTransaction(
 
 /**
  * يلغي موعدًا قادمًا: حجوزاته تُلغى وجلساتها تعود إلى أصحابها في المعاملة نفسها، ومن قصرت صلاحيته عن أسبوع
- * بعد الحصة تُمدّ له ليحجز بديلها.
+ * بعد الحصة تُمدّ له ليحجز بديلها، ولكل حجز رسالة في الطابور (القرار 182).
  */
 export function cancelServiceSlot(
   db: Db,

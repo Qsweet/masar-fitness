@@ -8,6 +8,7 @@ export type BatchTable =
   | "order_receipts"
   | "order_tracking"
   | "rate_limit_counters"
+  | "service_cancellation_emails"
   | "tracking_outbox";
 
 /**

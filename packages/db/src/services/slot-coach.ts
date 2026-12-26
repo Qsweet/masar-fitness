@@ -34,6 +34,10 @@ async function replaceInTransaction(
   if (coach === undefined) {
     return err(new DomainError("not_found", "coach.not_found"));
   }
+  // قفل الموعد قبل قراءته: إلغاء متزامن يُرى ملغى هنا (`slot.not_open`) لا عطلًا من المحفّز
+  await tx.$queryRaw`
+    SELECT id::text AS id FROM service_slots
+    WHERE id = ${input.slotId}::uuid AND club_id = ${input.clubId}::uuid FOR UPDATE`;
   const slot = await tx.serviceSlot.findFirst({
     where: { id: input.slotId, clubId: input.clubId },
   });

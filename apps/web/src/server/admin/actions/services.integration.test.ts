@@ -44,6 +44,8 @@ vi.mock("@/server/env", () => ({ getEnv: () => flags }));
 vi.mock("@/server/services/sale-gate", () => ({
   publishedFacilityHours: () => Promise.resolve(TEST_OPEN_HOURS),
 }));
+/** البريد غير مضبوط هنا؛ إرساله في `cancellation-mail.integration.test.ts`. */
+vi.mock("next/server", () => ({ after: (task: () => Promise<unknown>) => void task() }));
 vi.mock("@/server/admin/guard", () => ({
   requireStaff: (permission: Permission) =>
     hasPermission(staff.role, permission)

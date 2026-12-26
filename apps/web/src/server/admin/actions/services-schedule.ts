@@ -3,8 +3,10 @@
 import { cancelServiceSlot, createRepeatedSlots, replaceSlotCoach, staffActor } from "@masar/db";
 import { isSlotCancelReason, parseWholeNumber } from "@masar/domain";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { serviceSlotPath, serviceWeekPath } from "@/config/admin-services";
 import { getDb } from "../../db";
+import { runCancellationDispatch } from "../../services/cancellation-mail";
 import { requireServices } from "../../services/flag";
 import { publishedFacilityHours } from "../../services/sale-gate";
 import { withNotice } from "../blog/notice-path";
@@ -95,5 +97,6 @@ export async function cancelServiceSlotAction(
   if (!cancelled.ok) {
     return failed(cancelled.error.reason);
   }
+  after(runCancellationDispatch);
   redirect(withNotice(serviceSlotPath(slotId), "service_slot_cancelled"));
 }

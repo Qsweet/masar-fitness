@@ -26,7 +26,7 @@ export interface OrderMessageView {
 /** سبب يكتبه ترحيل `20261226110000`: رسالة أُغلقت بلا إرسال لأنها أقدم من الطابور. */
 const PREDATES_QUEUE = "predates_queue";
 
-interface StoredMessage {
+export interface StoredMessage {
   readonly state: string;
   readonly attempts: number;
   readonly attemptedAt: Date | null;
@@ -45,7 +45,7 @@ const STATE_BY_ROW: Readonly<Record<string, OrderMessageState>> = {
  * `review` يُعرض باسمه الحقيقي: لم تصل، أو ربما وصلت (فلا يعيد الموظف إرسالها بلا سؤال العميل). وما سبق
  * الطابور لم يُرسل قط، فلا يُعرض مع ما لا يلزم.
  */
-function stateOf(row: StoredMessage): OrderMessageState {
+export function messageStateOf(row: StoredMessage): OrderMessageState {
   if (row.state === "skipped" && row.lastReason === PREDATES_QUEUE) {
     return PREDATES_QUEUE;
   }
@@ -56,13 +56,13 @@ function stateOf(row: StoredMessage): OrderMessageState {
 function toView(kind: OrderMessageKind, row: StoredMessage): OrderMessageView {
   return {
     kind,
-    state: stateOf(row),
+    state: messageStateOf(row),
     attempts: row.attempts,
     attemptedAt: row.attemptedAt,
   };
 }
 
-const MESSAGE_SELECT = {
+export const MESSAGE_SELECT = {
   state: true,
   attempts: true,
   attemptedAt: true,

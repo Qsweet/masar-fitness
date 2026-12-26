@@ -14,6 +14,7 @@ import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
 import { slotTime } from "@/server/admin/services/schedule-view";
 import { getDb } from "@/server/db";
+import { cancellationMailConfigured } from "@/server/services/cancellation-mail";
 import { requireServices } from "@/server/services/flag";
 
 export function generateMetadata(): Metadata {
@@ -38,6 +39,9 @@ function ConfirmCard({
         {text.consequences.map((line) => (
           <li key={line}>{line}</li>
         ))}
+        {affected === 0 ? null : (
+          <li>{cancellationMailConfigured() ? text.mailed : text.notMailed}</li>
+        )}
       </ul>
       <AdminForm
         action={cancelServiceSlotAction}

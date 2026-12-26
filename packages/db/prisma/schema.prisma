@@ -55,6 +55,7 @@ model Club {
   orderTracking        OrderTracking[]
   trackingOutbox       TrackingOutbox[]
   orderReceipts        OrderReceipt[]
+  serviceCancellationEmails ServiceCancellationEmail[]
   crmOutbox            CrmOutbox[]
   showcaseOffers       ShowcaseOffer[]
   people               Person[]
@@ -2033,11 +2034,36 @@ model ServiceBooking {
 
   entitlement ServiceEntitlement @relation(fields: [entitlementId, customerId], references: [id, customerId], onDelete: Restrict, onUpdate: Restrict, map: "service_bookings_entitlement_fkey")
   slot        ServiceSlot        @relation(fields: [slotId, clubId, category], references: [id, clubId, category], onDelete: Restrict, onUpdate: Restrict, map: "service_bookings_slot_fkey")
+  cancellationEmail ServiceCancellationEmail?
 
   @@index([entitlementId, status], map: "service_bookings_entitlement_idx")
   @@index([customerId, status], map: "service_bookings_customer_idx")
   @@index([slotId, status], map: "service_bookings_slot_idx")
   @@map("service_bookings")
+}
+
+/// رسالة بريد لحجز ألغاه النادي (القرار 182). حالاتها وقيودها كإيصال الطلب (`order_receipts`).
+model ServiceCancellationEmail {
+  bookingId     String    @id @map("booking_id") @db.Uuid
+  clubId        String    @map("club_id") @db.Uuid
+  state         String    @default("pending")
+  /// نهاية الصلاحية الجديدة حين مدّها هذا الإلغاء
+  extendedUntil DateTime? @map("extended_until") @db.Timestamptz(3)
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @map("next_attempt_at") @db.Timestamptz(3)
+  claimToken    String?   @map("claim_token") @db.Uuid
+  attemptedAt   DateTime? @map("attempted_at") @db.Timestamptz(3)
+  sentAt        DateTime? @map("sent_at") @db.Timestamptz(3)
+  lastStatus    Int?      @map("last_status")
+  lastReason    String?   @map("last_reason")
+  createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  booking ServiceBooking @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  club    Club           @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([state, nextAttemptAt])
+  @@map("service_cancellation_emails")
 }
 
 /// إعدادات الخدمات للنادي. `cancelWindowMinutes` فارغ أو بلا صف = لم يحسمها المالك، فلا إلغاء ذاتي للعميل.

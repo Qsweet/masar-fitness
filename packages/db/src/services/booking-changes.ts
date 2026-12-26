@@ -17,6 +17,7 @@ import {
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
+import { enqueueCancellationEmails } from "../messaging/cancellation-queue";
 import { extendForClubCancellation } from "./validity-extension";
 
 interface LockedBooking {
@@ -121,18 +122,31 @@ async function cancelInTransaction(
     data: { bookingId: booking.id, reason },
     at: now,
   });
-  const extended =
-    reason === "club"
-      ? await extendForClubCancellation(tx, {
-          clubId: input.clubId,
-          entitlementIds: [booking.entitlementId],
-          slotId: booking.slotId,
-          slotStartsAt: booking.slotStartsAt,
-          actor: input.actor,
-          now,
-        })
-      : 0;
-  return ok({ replayed: false, validityExtended: extended > 0 });
+  const validityExtended = reason === "club" && (await compensate(tx, input, booking));
+  return ok({ replayed: false, validityExtended });
+}
+
+/** ما يلزم حين يلغي النادي: تمديد الصلاحية إن قصرت، ورسالة إلى صاحب الحجز. هل مُدّت الصلاحية؟ */
+async function compensate(
+  tx: Tx,
+  { clubId, actor, now }: CancelBookingInput,
+  booking: LockedBooking,
+): Promise<boolean> {
+  const extended = await extendForClubCancellation(tx, {
+    clubId,
+    entitlementIds: [booking.entitlementId],
+    slotId: booking.slotId,
+    slotStartsAt: booking.slotStartsAt,
+    actor,
+    now,
+  });
+  await enqueueCancellationEmails(tx, {
+    clubId,
+    bookingIds: [booking.id],
+    extendedEntitlementIds: extended,
+    now,
+  });
+  return extended.length > 0;
 }
 
 /**

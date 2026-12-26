@@ -9,6 +9,13 @@ import {
   type ServiceCategory,
 } from "@masar/domain";
 import type { Db } from "../client";
+import { NO_EMAIL_REASON } from "../messaging/cancellation-queue";
+import {
+  MESSAGE_SELECT,
+  messageStateOf,
+  type OrderMessageState,
+  type StoredMessage,
+} from "../messaging/read-messages";
 import { categoryOf, packageOf } from "./entitlement-read";
 
 export interface AdminBooking {
@@ -17,6 +24,19 @@ export interface AdminBooking {
   readonly customerName: string;
   readonly customerPhoneE164: string;
   readonly status: BookingStatus;
+  /** رسالة إلغاء النادي لهذا الحجز؛ null لحجز لم يلغه النادي أو أُلغي قبل القرار 182. */
+  readonly email: CancellationEmailState | null;
+}
+
+/** حالة الرسالة كما يراها الموظف: `no_email` = لا بريد في طلبه، و`retrying` = فشلت محاولة وتُعاد. */
+export type CancellationEmailState = OrderMessageState | "no_email" | "retrying";
+
+function emailState(row: StoredMessage): CancellationEmailState {
+  if (row.lastReason === NO_EMAIL_REASON) {
+    return NO_EMAIL_REASON;
+  }
+  const state = messageStateOf(row);
+  return state === "pending" && row.attempts > 0 ? "retrying" : state;
 }
 
 export interface AdminSlot {
@@ -93,6 +113,7 @@ const BOOKING_SELECT = {
   select: {
     id: true,
     status: true,
+    cancellationEmail: { select: MESSAGE_SELECT },
     entitlement: {
       select: {
         orderId: true,
@@ -123,6 +144,7 @@ async function loadWithBookings(
       customerName: booking.entitlement.order.customerName,
       customerPhoneE164: booking.entitlement.order.customer.phoneE164,
       status: bookingStatus(booking.status),
+      email: booking.cancellationEmail === null ? null : emailState(booking.cancellationEmail),
     })),
   }));
 }

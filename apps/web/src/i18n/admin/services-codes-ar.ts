@@ -82,7 +82,7 @@ export const servicesNoticesAr = {
   service_coach_saved: "حُفظ ملف المدرب.",
   service_hours_saved: "حُفظت ساعات العمل. المواعيد الموجودة لم تتغير.",
   service_coach_replaced: "تغيّر المدرب، وبقيت الحجوزات كما هي.",
-  service_slot_cancelled: "أُلغي الموعد، وعادت الجلسات إلى أصحابها. تواصل مع العملاء.",
+  service_slot_cancelled: "أُلغي الموعد، وعادت الجلسات إلى أصحابها. حالة رسالة كل عميل بجانب اسمه.",
   service_booked: "حُجز المكان للعميل.",
   service_attendance_saved: "سُجّل الحضور.",
   service_booking_cancelled: "أُلغي الحجز، وعادت الجلسة إلى العميل.",

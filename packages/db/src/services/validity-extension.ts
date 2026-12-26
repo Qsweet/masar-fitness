@@ -16,18 +16,21 @@ export interface ClubCancellation {
   readonly now: Date;
 }
 
-/** يمدّ ما تقصر صلاحيته عن أسبوع بعد الحصة الملغاة. يرجع عدد الحقوق التي مُدّت. */
-export async function extendForClubCancellation(tx: Tx, input: ClubCancellation): Promise<number> {
+/** يمدّ ما تقصر صلاحيته عن أسبوع بعد الحصة الملغاة. يرجع معرّفات الحقوق التي مُدّت. */
+export async function extendForClubCancellation(
+  tx: Tx,
+  input: ClubCancellation,
+): Promise<string[]> {
   if (input.entitlementIds.length === 0) {
-    return 0;
+    return [];
   }
   const floor = clubCancelValidityFloor(input.slotStartsAt);
-  const extended = await tx.$queryRaw<{ order_id: string; previous: Date }[]>`
+  const extended = await tx.$queryRaw<{ id: string; order_id: string; previous: Date }[]>`
     UPDATE service_entitlements e SET valid_until = ${floor}, updated_at = ${input.now}
     FROM service_entitlements old
     WHERE old.id = e.id AND e.id = ANY(${[...input.entitlementIds]}::uuid[])
       AND e.status = 'active' AND e.valid_until < ${floor}
-    RETURNING e.order_id::text AS order_id, old.valid_until AS previous`;
+    RETURNING e.id::text AS id, e.order_id::text AS order_id, old.valid_until AS previous`;
   for (const row of extended) {
     await writeAudit(tx, {
       clubId: input.clubId,
@@ -45,5 +48,5 @@ export async function extendForClubCancellation(tx: Tx, input: ClubCancellation)
       at: input.now,
     });
   }
-  return extended.length;
+  return extended.map((row) => row.id);
 }

@@ -9,16 +9,14 @@ export interface BackgroundPlayback {
   readonly setOnScreen: (onScreen: boolean) => void;
   /** زر الزائر: يوقف ما يعمل أو يشغّل الموقوف، واختياره يبقى حتى يغيّره. */
   readonly toggle: () => void;
-  /** يعيد حساب التشغيل بعد فتح الحوار أو إغلاقه. */
-  readonly sync: () => void;
 }
 
-/** فيديو الخلفية يعمل وهو على الشاشة، ولا حوار فوقه، ولم يوقفه الزائر. */
-export function backgroundPlayback(player: Player, isCovered: () => boolean): BackgroundPlayback {
+/** فيديو الخلفية يعمل وهو على الشاشة ولم يوقفه الزائر. */
+export function backgroundPlayback(player: Player): BackgroundPlayback {
   let onScreen = false;
   let stoppedByVisitor = false;
   const sync = () => {
-    const shouldPlay = onScreen && !stoppedByVisitor && !isCovered();
+    const shouldPlay = onScreen && !stoppedByVisitor;
     if (shouldPlay && player.paused) {
       startPlayback(player);
     } else if (!shouldPlay && !player.paused) {
@@ -26,7 +24,6 @@ export function backgroundPlayback(player: Player, isCovered: () => boolean): Ba
     }
   };
   return {
-    sync,
     setOnScreen: (next) => {
       onScreen = next;
       sync();

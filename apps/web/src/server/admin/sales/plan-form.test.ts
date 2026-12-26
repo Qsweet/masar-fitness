@@ -68,6 +68,7 @@ describe("حقول نموذج المنتج", () => {
       id: "v1",
       price: money(149_950),
       durationMonths: 12,
+      durationDays: null,
       bonusMonths: 2,
       validFrom: new Date(0),
       validUntil: null,
@@ -104,6 +105,39 @@ describe("حقول نموذج المنتج", () => {
       value: { terms: { priceMinor: 149_950, durationMonths: 12 } },
     });
     const empty = termsValues({ ...product, currentVersion: null });
-    expect(empty).toEqual({ price: "", durationMonths: "", bonusMonths: "" });
+    expect(empty).toEqual({
+      price: "",
+      durationUnit: "months",
+      durationMonths: "",
+      bonusMonths: "",
+    });
+  });
+
+  it.each([
+    [1, "days", "1"],
+    [7, "weeks", "1"],
+    [14, "weeks", "2"],
+    [10, "days", "10"],
+  ])("تذكرة %d يومًا تُعرض %s × %s، ويقبلها المجال كما عُرضت", (days, unit, count) => {
+    const version = {
+      id: "v1",
+      price: money(11_500),
+      durationMonths: null,
+      durationDays: days,
+      bonusMonths: 0,
+      benefits: [],
+    };
+    const product = { currentVersion: version } as unknown as CatalogProductDetail;
+    const terms = termsValues(product);
+    expect(terms).toMatchObject({ durationUnit: unit, durationMonths: count, bonusMonths: "0" });
+    expect(validateProductDraft(draftInput({ ...VALUES, ...terms }))).toMatchObject({
+      ok: true,
+      value: { terms: { durationMonths: null, durationDays: days, bonusMonths: 0 } },
+    });
+  });
+
+  it("نموذج بلا حقل الوحدة (الإضافة، أو نموذج رُسم قبل النشر) يبقى بالأشهر", () => {
+    expect(termsInput({ durationMonths: "3" })).not.toHaveProperty("durationUnit");
+    expect(termsInput({ durationUnit: "days" }).durationUnit).toBe("days");
   });
 });

@@ -33,8 +33,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   if (!isLocale(locale)) {
     return {};
   }
-  const { name } = (await getSiteContent(locale)).dictionary.club;
-  return { title: { default: name, template: `%s | ${name}` } };
+  const { name, shortName } = (await getSiteContent(locale)).dictionary.club;
+  return { title: { default: name, template: `%s | ${shortName}` } };
 }
 
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {

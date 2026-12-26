@@ -1,4 +1,4 @@
-import { majorAmount, type MembershipPlan, type Money } from "@masar/domain";
+import { majorAmount, type MembershipPass, type MembershipPlan, type Money } from "@masar/domain";
 import { validUntil } from "@/components/offers/offer-view";
 import { articlePath, planPath } from "@/config/routes";
 import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
@@ -146,6 +146,7 @@ export function membershipsGraph(
   page: PageInput,
   plans: readonly MembershipPlan[],
   offers: readonly ShowcaseOfferData[] = [],
+  passes: readonly MembershipPass[] = [],
 ): JsonObject {
   const items = plans.map((plan) => ({
     name: plan.name[identity.locale],
@@ -156,8 +157,36 @@ export function membershipsGraph(
     page,
     "CollectionPage",
     { mainEntity: itemList(identity, page, items) },
-    offers.map((offer) => showcaseOfferNode(identity, page, offer)),
+    [
+      ...offers.map((offer) => showcaseOfferNode(identity, page, offer)),
+      ...passes.map((pass) => passOfferNode(identity, page, pass)),
+    ],
   );
+}
+
+/**
+ * تذكرة يوم أو أسبوع (القرار 174): عرض بسعرها المحصَّل الآن ومدتها ISO 8601 (`P1D`، `P7D`)، في قسم
+ * التذاكر من صفحة الاشتراكات نفسها (لا صفحة مستقلة لها).
+ */
+function passOfferNode(identity: SiteIdentity, page: PageInput, pass: MembershipPass): JsonObject {
+  const url = absolute(identity, page.path);
+  const until = validUntil(pass.discount?.endsAt ?? null, CLUB_TIME_ZONE);
+  return {
+    "@type": "Offer",
+    "@id": `${url}#pass-${pass.slug}`,
+    name: pass.name[identity.locale],
+    url: `${url}#passes`,
+    price: majorAmount(pass.price.amountMinor),
+    priceCurrency: pass.price.currency,
+    ...(until === null ? {} : { priceValidUntil: until }),
+    availability: IN_STOCK,
+    eligibleDuration: {
+      "@type": "QuantitativeValue",
+      value: pass.paidDays,
+      unitCode: "DAY",
+    },
+    seller: { "@id": ids(identity.origin).organization },
+  } satisfies JsonObject;
 }
 
 /** فهرس المدونة: المقالات الظاهرة بهذه اللغة بترتيب الفهرس. */

@@ -1,6 +1,7 @@
 import type { CatalogProductDetail } from "@masar/db";
 import {
   PRODUCT_LIMITS,
+  passDurationUnit,
   type BenefitInput,
   type ProductDraftInput,
   type ProductIdentityInput,
@@ -49,6 +50,7 @@ function benefitLimits(): Record<string, number> {
 
 export const TERMS_LIMITS: Readonly<Record<string, number>> = {
   price: NUMBER_INPUT_LENGTH,
+  durationUnit: CODE_INPUT_LENGTH,
   durationMonths: NUMBER_INPUT_LENGTH,
   bonusMonths: NUMBER_INPUT_LENGTH,
   ...benefitLimits(),
@@ -88,6 +90,10 @@ export function identityInput(values: FormValues): ProductIdentityInput {
 export function termsInput(values: FormValues): ProductTermsInput {
   return {
     price: field(values, "price"),
+    // نموذج بلا حقل الوحدة (الإضافة) يبقى بالأشهر
+    ...(Object.hasOwn(values, "durationUnit")
+      ? { durationUnit: field(values, "durationUnit") }
+      : {}),
     durationMonths: field(values, "durationMonths"),
     bonusMonths: field(values, "bonusMonths"),
     benefits: benefitInputs(values),
@@ -121,12 +127,22 @@ export function identityValues(product: CatalogProductDetail): Record<string, st
   };
 }
 
+/** الوحدة والعدد كما يُكتبان في النموذج: تذكرة بالأسابيع أو الأيام، وإلا أشهر. */
+function durationValues(version: CatalogProductDetail["currentVersion"]): Record<string, string> {
+  const days = version?.durationDays ?? null;
+  if (days !== null) {
+    const { unit, count } = passDurationUnit(days);
+    return { durationUnit: unit, durationMonths: String(count) };
+  }
+  return { durationUnit: "months", durationMonths: String(version?.durationMonths ?? "") };
+}
+
 /** قيم نموذج الشروط من النسخة السارية (فارغة إن لم توجد). السعر بالريال كما يُكتب. */
 export function termsValues(product: CatalogProductDetail): Record<string, string> {
   const version = product.currentVersion;
   const values: Record<string, string> = {
     price: version === null ? "" : moneyParts(version.price, "en").amount,
-    durationMonths: String(version?.durationMonths ?? ""),
+    ...durationValues(version),
     bonusMonths: version === null ? "" : String(version.bonusMonths),
   };
   for (const [index, benefit] of (version?.benefits ?? []).entries()) {

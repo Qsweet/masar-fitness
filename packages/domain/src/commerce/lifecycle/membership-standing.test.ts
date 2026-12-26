@@ -18,6 +18,7 @@ function record(id: string, overrides: Partial<MembershipRecord> = {}): Membersh
     paidOn: plainDate(2027, 2, 10),
     paidMonths: 3,
     bonusMonths: 1,
+    paidDays: 0,
     startsOn: null,
     endsOn: null,
     closedOn: null,

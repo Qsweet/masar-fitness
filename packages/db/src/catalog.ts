@@ -3,6 +3,7 @@ import {
   listingPrice,
   money,
   type ListingContext,
+  type MembershipPass,
   type MembershipPlan,
 } from "@masar/domain";
 import type { Db } from "./client";
@@ -50,6 +51,7 @@ function toPlan(row: ProductRow, context: ListingContext | null): MembershipPlan
       kind: "membership",
       listPrice: money(version.priceMinor, version.currency),
       paidMonths: durationMonths,
+      paidDays: null,
     },
     context,
   );
@@ -71,14 +73,60 @@ function toPlan(row: ProductRow, context: ListingContext | null): MembershipPlan
  * (الموقع العام نادٍ واحد)، ثم يُسعَّر كل صف بدالة المجال بلا استعلام آخر.
  */
 async function toPlans(db: Db, rows: readonly ProductRow[], now: Date): Promise<MembershipPlan[]> {
+  const contexts = await listingContexts(db, rows, now);
+  return rows
+    .map((row) => toPlan(row, contexts.get(row.clubId) ?? null))
+    .filter((plan) => plan !== undefined);
+}
+
+/** تذكرة بالأيام تُباع الآن (القرار 174)، أو undefined لباقة أشهر أو لما لا يُباع. */
+function toPass(row: ProductRow, context: ListingContext | null): MembershipPass | undefined {
+  const version = row.versions[0] ?? null;
+  const paidDays = version?.durationDays ?? null;
+  if (version === null || paidDays === null) {
+    return undefined;
+  }
+  if (!isSellable({ status: row.status, kind: row.kind, currentVersion: version })) {
+    return undefined;
+  }
+  const listPrice = money(version.priceMinor, version.currency);
+  const listed = listingPrice(
+    { productId: row.id, kind: "membership", listPrice, paidMonths: null, paidDays },
+    context,
+  );
+  return {
+    slug: row.slug,
+    name: { ar: row.nameAr, en: row.nameEn },
+    summary: { ar: row.summaryAr, en: row.summaryEn },
+    price: listed.price,
+    ...(listed.discount === null ? {} : { discount: listed.discount }),
+    paidDays,
+    benefits: version.benefits.map((benefit) => ({ ar: benefit.labelAr, en: benefit.labelEn })),
+  };
+}
+
+/** سياق العروض التلقائية لكل نادٍ في القائمة، محمَّلًا مرة واحدة. */
+async function listingContexts(db: Db, rows: readonly ProductRow[], now: Date) {
   const contexts = new Map<string, ListingContext | null>();
   for (const clubId of new Set(rows.map((row) => row.clubId))) {
     const productIds = rows.filter((row) => row.clubId === clubId).map((row) => row.id);
     contexts.set(clubId, await loadListingContext(db, clubId, productIds, now));
   }
+  return contexts;
+}
+
+/**
+ * تذاكر الدخول المعروضة للبيع الآن (يوم، أسبوع)، بترتيب العرض وبسعرها المحصَّل (القرار 167). قائمة مستقلة
+ * عن `listMembershipPlans`: التذكرة لا تدخل مقارنة شهرية ولا «الأوفر».
+ */
+export async function listMembershipPasses(db: Db, now: Date): Promise<MembershipPass[]> {
+  const rows = (await findMembershipRows(db, now)).filter(
+    (row) => (row.versions[0]?.durationDays ?? null) !== null,
+  );
+  const contexts = await listingContexts(db, rows, now);
   return rows
-    .map((row) => toPlan(row, contexts.get(row.clubId) ?? null))
-    .filter((plan) => plan !== undefined);
+    .map((row) => toPass(row, contexts.get(row.clubId) ?? null))
+    .filter((pass) => pass !== undefined);
 }
 
 /** الباقات المعروضة للبيع الآن، بترتيب العرض. */

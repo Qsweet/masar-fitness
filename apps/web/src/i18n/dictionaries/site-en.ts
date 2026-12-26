@@ -49,6 +49,10 @@ export const siteEn: SiteDictionary = {
     otherTitle: "Other programmes",
     guidesTitle: "Read before you start",
     locationLink: "Club location and directions",
-    metaTitle: "{program} in Buraidah",
+    metaTitles: {
+      personalTraining: "Personal training in Buraidah",
+      rehab: "Sports rehab after injury in Buraidah",
+      swimming: "Adult swimming lessons in Buraidah",
+    },
   },
 };

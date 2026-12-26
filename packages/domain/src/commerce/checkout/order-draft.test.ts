@@ -199,6 +199,7 @@ describe("buildOrderDraft — اللقطة", () => {
       summary: PLAN.summary,
       benefits: PLAN.benefits,
       paidMonths: 3,
+      paidDays: null,
       bonusMonths: 1,
       membershipStartRule: "on_first_visit",
       listPrice: money(99900),

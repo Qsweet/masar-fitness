@@ -179,6 +179,11 @@ export function OrderReview(props: OrderReviewProps) {
             {labels.review.annualPerks[props.annualNotice]}
           </p>
         ) : null}
+        {props.view.passNotice ? (
+          <p role="note" className={styles.panel} data-testid="pass-notice">
+            {labels.passNotice}
+          </p>
+        ) : null}
         {props.payment ?? <NextStep {...props} />}
       </div>
       <Lines {...props} />

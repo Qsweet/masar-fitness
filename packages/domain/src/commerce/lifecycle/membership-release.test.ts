@@ -11,6 +11,7 @@ const HELD: MembershipRecord = {
   paidOn: plainDate(2026, 7, 6),
   paidMonths: 1,
   bonusMonths: 0,
+  paidDays: 0,
   startsOn: null,
   endsOn: null,
   closedOn: null,

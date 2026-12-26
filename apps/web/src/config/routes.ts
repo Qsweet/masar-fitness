@@ -8,6 +8,7 @@ export const ROUTES = {
   memberships: "/memberships",
   blog: "/blog",
   costPerVisit: "/tools/cost-per-visit",
+  fitnessAssessment: "/tools/fitness-assessment",
   privacy: "/privacy",
   location: "/location",
   personalTraining: "/programs/personal-training",

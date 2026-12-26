@@ -1,12 +1,15 @@
-/* شريط الموافقة (ADMIN_A5_TRACKING §3.3): أسفل الشاشة بلا حجب للمحتوى، فوق شريط التبويب على الهاتف. */
+/*
+ * شريط الموافقة (ADMIN_A5_TRACKING §3.3، القرار 175): أسفل الشاشة فوق شريط التبويب على الهاتف، ولا يتجاوز نحو
+ * 140px عند 390 فلا يغطي زر الشراء. يطول حين يفتح الزائر الفئات وحدها.
+ */
 .banner {
   position: fixed;
   inset-inline: var(--gutter) var(--gutter-end);
-  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + 0.5rem);
   z-index: 30;
   max-width: 44rem;
   margin-inline: auto;
-  padding: 1.25rem;
+  padding: 0.75rem;
   border: 1px solid var(--line-hover);
   border-radius: var(--radius);
   background: var(--card);
@@ -23,6 +26,15 @@
 .lead {
   margin: 0;
   color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.expanded {
+  padding: 1.25rem;
+}
+
+.expanded .lead {
   font-size: 0.9375rem;
   line-height: 1.7;
 }
@@ -70,20 +82,71 @@
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-top: 0.5rem;
 }
 
-.actions > button {
-  flex: 1 1 10rem;
+/* القبول والرفض نسخة واحدة: لون واحد وعرض واحد */
+.decide {
   min-block-size: var(--target);
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--fg);
+  border-radius: var(--radius-sm);
+  background: var(--fg);
+  color: var(--card);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.decide:hover {
+  opacity: 0.88;
+}
+
+.customize {
+  min-block-size: var(--target);
+  padding-inline: 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.expanded .actions {
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  margin-top: 1rem;
 }
 
 @media (width >= 48rem) {
   .banner {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
-    padding: 1.5rem;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
+    padding: 1rem 1.25rem;
+  }
+
+  .banner:not(.expanded) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.25rem;
+    max-width: 58rem;
+  }
+
+  .banner:not(.expanded) .lead {
+    font-size: 0.875rem;
+  }
+
+  .banner:not(.expanded) .actions {
+    grid-template-columns: 8.5rem 8.5rem auto;
+    margin: 0;
   }
 }

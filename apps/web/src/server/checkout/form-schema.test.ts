@@ -39,8 +39,20 @@ describe("مخطط نموذج الشراء", () => {
         addons: ["demo-addon"],
         locale: "ar",
         slug: "one-year",
+        method: "moyasar",
       },
     });
+  });
+
+  it("طريقة الدفع: الغائبة البطاقة، والمفعّلة تُقرأ، والغريبة خطأ عام بلا طلب", () => {
+    const tabby = parseCheckoutForm(formData({ method: "tabby" }));
+    expect(tabby.ok && tabby.value.method).toBe("tabby");
+    expect(parseCheckoutForm(formData({ method: "paypal" }))).toEqual({
+      ok: false,
+      errors: { form: "form.invalid" },
+    });
+    expect(typedValues(formData({ method: "tamara" })).method).toBe("tamara");
+    expect(typedValues(formData({ method: "paypal" })).method).toBe("moyasar");
   });
 
   it("غياب الكوبون يعني نصًا فارغًا", () => {
@@ -111,7 +123,10 @@ describe("مخطط نموذج الشراء", () => {
 
   it("القيم المكتوبة تُعاد كما هي مقصوصة على الحد", () => {
     expect(typedValues(formData({ name: "ب".repeat(250) })).name).toHaveLength(200);
-    expect(typedValues(new FormData())).toEqual({ name: "", mobile: "", email: "", agreed: false });
+    expect(typedValues(new FormData())).toEqual({
+      ...{ name: "", mobile: "", email: "" },
+      ...{ agreed: false, method: "moyasar" },
+    });
   });
 });
 
@@ -120,11 +135,26 @@ describe("خيارات صفحة الشراء من الرابط", () => {
     expect(parseCheckoutOptions({ addon: "demo-addon", coupon: ["demo10", "x"] })).toEqual({
       addonSlugs: ["demo-addon"],
       couponInput: "demo10",
+      addedId: undefined,
     });
     expect(parseCheckoutOptions({ addon: ["a1", "a1", "a2"] })).toEqual({
       addonSlugs: ["a1", "a2"],
       couponInput: "",
+      addedId: undefined,
     });
+  });
+
+  it("رقم ضغطة «اختر»: UUID بالضبط، وغيره يُهمل بلا خطأ", () => {
+    const id = "0b6c1a52-8f0e-4c55-9a43-2f8f8d7c1e11";
+    expect(parseCheckoutOptions({ added: id })?.addedId).toBe(id);
+    expect(parseCheckoutOptions({ added: [id, "x"] })?.addedId).toBe(id);
+    for (const added of ["1", "<script>", "a".repeat(500)]) {
+      expect(parseCheckoutOptions({ added }), added).toEqual({
+        addonSlugs: [],
+        couponInput: "",
+        addedId: undefined,
+      });
+    }
   });
 
   it("slug إضافة بشكل غريب ⇒ undefined (404)", () => {

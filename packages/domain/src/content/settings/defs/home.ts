@@ -9,19 +9,17 @@ import { bool, choice, fieldPath, list, localized, text, type ShapeValue } from 
  */
 export const HOME_SECTION_IDS = [
   "highlights",
-  "goals",
-  "facilities",
-  "stats",
   "offers",
   "plans",
-  "about",
-  "services",
-  "team",
+  "facilities",
+  "stats",
   "reviews",
-  "faq",
+  "services",
+  "about",
   "hours",
-  "cta",
+  "faq",
   "contact",
+  "cta",
 ] as const;
 export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
 /** أهداف تحويل الروابط القديمة وشريط الشراء: لا تُخفى. */
@@ -49,6 +47,35 @@ export function checkSections(value: SectionsSetting): SettingIssue[] {
         ]
       : [],
   );
+}
+
+/** أقسام خرجت من الرئيسية (القرار 175). وجود أحدها يعني أن الترتيب حُفظ قبل ترتيب 2027. */
+const RETIRED_2027 = ["goals", "team"];
+
+function isStoredSection(
+  value: unknown,
+): value is { readonly id: unknown; readonly visible: unknown } {
+  return typeof value === "object" && value !== null && "id" in value && "visible" in value;
+}
+
+/**
+ * ترتيب محفوظ قبل ترتيب 2027 (القرار 175): يأخذ الترتيب الجديد بلا حفظ من المالك، ويبقى ما أخفاه مخفيًا.
+ * ما حُفظ بعده لا يحمل قسمًا خارجًا، فيبقى كما رتّبه.
+ */
+export function adoptSections(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || !("items" in raw) || !Array.isArray(raw.items)) {
+    return raw;
+  }
+  const stored = raw.items.filter(isStoredSection);
+  if (!stored.some((item) => RETIRED_2027.includes(String(item.id)))) {
+    return raw;
+  }
+  return {
+    items: HOME_SECTION_IDS.map((id) => ({
+      id,
+      visible: stored.find((item) => item.id === id)?.visible ?? true,
+    })),
+  };
 }
 
 /**

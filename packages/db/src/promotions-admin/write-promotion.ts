@@ -18,6 +18,7 @@ import { toPromotionRule } from "../commerce/load-promotions";
 import { inTransaction, type Tx } from "../commerce/transaction";
 import type { Prisma } from "../generated/prisma/client";
 import { checkAutomaticTerms } from "./automatic-guard";
+import { finalPriceMinorOf, resolveFinalPrice } from "./final-price";
 import { promotionLockToken } from "./read-promotions";
 import { isPromotionCreateCollision } from "./sql-errors";
 
@@ -39,6 +40,7 @@ function draftColumns(draft: PromotionDraft) {
     discountKind: discount.kind,
     percentBps: discount.kind === "percentage" ? discount.rate : null,
     amountMinor: discount.kind === "fixed_amount" ? discount.amount.amountMinor : null,
+    finalPriceMinor: discount.kind === "fixed_amount" ? finalPriceMinorOf(discount) : null,
     currency: discount.kind === "fixed_amount" ? discount.amount.currency : null,
     audience: draft.audience,
     scope: draft.scope.kind,
@@ -57,6 +59,7 @@ export function promotionAuditData(draft: PromotionDraft): Record<string, AuditV
     discountKind: columns.discountKind,
     percentBps: columns.percentBps,
     amountMinor: columns.amountMinor,
+    finalPriceMinor: columns.finalPriceMinor,
     scope: columns.scope,
     maxRedemptions: columns.maxRedemptions,
     maxPerCustomer: columns.maxRedemptionsPerCustomer,
@@ -153,7 +156,10 @@ export async function createPromotion(
   input: CreatePromotionInput,
 ): Promise<Result<CreatedPromotion, DomainError>> {
   try {
-    return await inTransaction(db, (tx) => createInTransaction(tx, input));
+    return await inTransaction(db, async (tx) => {
+      const draft = await resolveFinalPrice(tx, input);
+      return draft.ok ? createInTransaction(tx, { ...input, draft: draft.value }) : draft;
+    });
   } catch (error) {
     if (!isPromotionCreateCollision(error)) {
       throw error;
@@ -284,5 +290,8 @@ export function updatePromotion(
   db: Db,
   input: UpdatePromotionInput,
 ): Promise<Result<UpdatedPromotion, DomainError>> {
-  return inTransaction(db, (tx) => updateInTransaction(tx, input));
+  return inTransaction(db, async (tx) => {
+    const draft = await resolveFinalPrice(tx, input);
+    return draft.ok ? updateInTransaction(tx, { ...input, draft: draft.value }) : draft;
+  });
 }

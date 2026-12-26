@@ -13,7 +13,7 @@ describe("أقسام الرئيسية", () => {
   it("الترتيب الكامل مقبول، والظاهر بترتيبه", () => {
     const value = { items: [...all].reverse() };
     expect(checkSections(value)).toEqual([]);
-    expect(visibleSections(value)[0]).toBe("contact");
+    expect(visibleSections(value)[0]).toBe("cta");
   });
 
   it("قسم ناقص أو مكرر مرفوض", () => {
@@ -29,14 +29,44 @@ describe("أقسام الرئيسية", () => {
     const read = SETTINGS["home.sections"].read({ friendsOffer: true, items: old });
     const ids = read?.items.map((item) => item.id) ?? [];
     expect(ids.indexOf("offers")).toBe(ids.indexOf("plans") - 1);
-    expect(ids[0]).toBe("contact");
+    expect(ids[0]).toBe("cta");
     expect(read === null ? [] : checkSections(read)).toEqual([]);
+  });
+
+  it("ترتيب محفوظ قبل 2027 يأخذ الترتيب الجديد بلا حفظ، ويبقى ما أخفاه المالك مخفيًا", () => {
+    const before = [
+      "highlights",
+      "goals",
+      "facilities",
+      "stats",
+      "offers",
+      "plans",
+      "about",
+      "services",
+      "team",
+      "reviews",
+      "faq",
+      "hours",
+      "cta",
+      "contact",
+    ].map((id) => ({ id, visible: id !== "services" }));
+    const read = SETTINGS["home.sections"].read({ items: before });
+    expect(read?.items.map((item) => item.id)).toEqual(HOME_SECTION_IDS);
+    expect(read?.items.filter((item) => !item.visible).map((item) => item.id)).toEqual([
+      "services",
+    ]);
+    expect(read === null ? [] : checkSections(read)).toEqual([]);
+  });
+
+  it("ترتيب حفظه المالك بعد 2027 يبقى كما هو", () => {
+    const mine = { items: [...all].reverse() };
+    expect(SETTINGS["home.sections"].read(mine)).toEqual(mine);
   });
 
   it("الإلزامي لا يُخفى", () => {
     const items = all.map((item) => (item.id === "contact" ? { ...item, visible: false } : item));
     expect(reasons(checkSections({ items }))).toEqual([
-      "items.13.visible:settings.section_required",
+      "items.10.visible:settings.section_required",
     ]);
   });
 });

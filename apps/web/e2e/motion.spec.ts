@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
  * الصفحة كاملة تطلب تقليل الحركة): المحتوى ظاهر بلا JavaScript، ولا شيء فوق الطيّة يُخفى أو يتأخر،
  * والحالة تتبدل عند التمرير، وتقليل الحركة يُظهر كل شيء فورًا بقيمه النهائية.
  */
-const GOALS = "#goals [data-reveal='stagger']";
+const SERVICES = "#services [data-reveal='stagger']";
 /** عناصر بحالة «معلّق» (مخفية) يظهر منها شيء داخل الشاشة الآن. */
 function pendingInViewport(page: Page): Promise<number> {
   return page.evaluate(
@@ -24,7 +24,7 @@ test.describe("بلا JavaScript", () => {
     await page.goto("/");
     expect(await page.locator("[data-reveal]").count()).toBeGreaterThan(5);
     expect(await page.locator("[data-reveal-state]").count()).toBe(0);
-    await expect(page.locator(`${GOALS} > li`).first()).toHaveCSS("opacity", "1");
+    await expect(page.locator(`${SERVICES} > li`).first()).toHaveCSS("opacity", "1");
   });
 });
 
@@ -32,8 +32,8 @@ test("تقليل الحركة: لا حالة ولا إخفاء", async ({ page }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
   expect(await page.locator("[data-reveal-state]").count()).toBe(0);
-  await page.locator("#goals").scrollIntoViewIfNeeded();
-  await expect(page.locator(`${GOALS} > li`).first()).toHaveCSS("opacity", "1");
+  await page.locator("#services").scrollIntoViewIfNeeded();
+  await expect(page.locator(`${SERVICES} > li`).first()).toHaveCSS("opacity", "1");
 });
 
 test("شريط الأرقام لا يُرسم ما لم يُدخل المالك رقمين على الأقل (المنشور الافتراضي: سنة التأسيس وحدها)", async ({
@@ -48,24 +48,24 @@ test("بالحركة: لا شيء في الشاشة مخفي عند التحمي
   page,
 }) => {
   await page.goto("/", { waitUntil: "networkidle" });
-  const goals = page.locator(GOALS);
-  await expect(goals).toHaveAttribute("data-reveal-state", "pending");
+  const services = page.locator(SERVICES);
+  await expect(services).toHaveAttribute("data-reveal-state", "pending");
   expect(await pendingInViewport(page)).toBe(0);
   await expect(page.locator("h1")).toHaveCSS("opacity", "1");
-  await expect(page.locator(`${GOALS} > li`).first()).toHaveCSS("opacity", "0");
+  await expect(page.locator(`${SERVICES} > li`).first()).toHaveCSS("opacity", "0");
 
-  await page.locator("#goals").scrollIntoViewIfNeeded();
-  await expect(goals).toHaveAttribute("data-reveal-state", /^(shown|done)$/);
-  for (const card of await page.locator(`${GOALS} > li`).all()) {
+  await page.locator("#services").scrollIntoViewIfNeeded();
+  await expect(services).toHaveAttribute("data-reveal-state", /^(shown|done)$/);
+  for (const card of await page.locator(`${SERVICES} > li`).all()) {
     await expect(card).toHaveCSS("opacity", "1");
     await expect(card).toHaveCSS("transform", "none");
   }
   // بعد انتهاء الانتقال يستقر (done)، والعودة إلى أعلى الصفحة لا تعيد الإخفاء
-  await expect(goals).toHaveAttribute("data-reveal-state", "done");
+  await expect(services).toHaveAttribute("data-reveal-state", "done");
   await page.evaluate(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   });
-  await expect(goals).toHaveAttribute("data-reveal-state", "done");
+  await expect(services).toHaveAttribute("data-reveal-state", "done");
 });
 
 test("حاوية بطاقات أطول من الشاشة بمرات تظهر أيضًا (العتبة صفر، لا نسبة من مساحتها)", async ({

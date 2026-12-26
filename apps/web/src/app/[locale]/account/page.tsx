@@ -57,7 +57,6 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   const featured = plans.at(-1);
   const featuredPlanName =
     featured?.tier?.[locale] ?? featured?.name[locale] ?? dictionary.plans.eyebrow;
-  const home = localizedPath(locale);
   const whatsappHref = whatsappUrl(settings["club.contact"], dictionary.location.whatsappMessage);
 
   return (
@@ -73,7 +72,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
             isProduction={isProduction}
             featuredPlanName={featuredPlanName}
             membershipsHref={localizedPath(locale, ROUTES.memberships)}
-            aiHref={`${home}#masar-fit-ai`}
+            aiHref={localizedPath(locale, ROUTES.fitnessAssessment)}
             showOnline={onlineLinkVisible()}
             whatsappHref={whatsappHref}
           />

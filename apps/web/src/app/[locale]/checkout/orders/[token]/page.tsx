@@ -1,4 +1,4 @@
-import { readWalletSummary } from "@masar/db";
+import type { OrderView } from "@masar/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CheckoutSteps } from "@/components/checkout/checkout-steps";
@@ -13,12 +13,11 @@ import { PageEvent } from "@/components/tracking/page-event";
 import { PAY_NOTICE_PARAM, orderPath, parsePayNotice } from "@/config/payments";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { isLocale } from "@/i18n/locales";
-import { readAuthenticatedCustomer } from "@/server/account/session";
 import { annualPerksNotice } from "@/server/checkout/annual-notice";
 import { isCheckoutPreview, requireCheckout } from "@/server/checkout/flag";
 import { checkoutMetadata } from "@/server/checkout/metadata";
 import { getOrderView } from "@/server/checkout/order-view";
-import { getDb } from "@/server/db";
+import { walletBalanceForOrder } from "@/server/checkout/wallet-balance";
 import { getPaymentPanelState } from "@/server/payments/panel";
 import { getSiteContent } from "@/server/content/site-content";
 import { purchasePayload } from "@/server/tracking/purchase-event";
@@ -39,15 +38,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * مع مزوّد مضبوط: قسم الدفع بحالته المحفوظة. الصفحة لا تفعّل شيئًا ولا تقرأ من المزوّد: التحقق في
  * صفحة العودة والإشعار والمطابقة.
  */
-async function resolveWalletBalanceForOrder(orderId: string, isPending: boolean): Promise<number> {
-  if (!isPending) return 0;
-  const auth = await readAuthenticatedCustomer();
-  if (auth === null) return 0;
-  const db = getDb();
-  const row = await db.order.findUnique({ where: { id: orderId }, select: { customerId: true } });
-  if (row?.customerId !== auth.customerId) return 0;
-  const summary = await readWalletSummary(db, auth.customerId);
-  return summary === null ? 0 : summary.balanceMinor + summary.bonusBalanceMinor;
+/** رصيد المحفظة يُعرض لطلب ما زال بانتظار الدفع وحده. */
+function pendingWalletBalance(order: OrderView): Promise<number> {
+  return order.effectiveStatus === "pending_payment"
+    ? walletBalanceForOrder(order.id)
+    : Promise.resolve(0);
 }
 
 export default async function OrderPage({ params, searchParams }: Props) {
@@ -65,7 +60,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
       getSiteContent(locale),
       getPaymentPanelState(order),
       purchasePayload(order, locale),
-      resolveWalletBalanceForOrder(order.id, order.effectiveStatus === "pending_payment"),
+      pendingWalletBalance(order),
       annualPerksNotice(order),
     ]);
   const contact = settings["club.contact"];

@@ -47,7 +47,7 @@ export default async function FreeTrialPage({ params }: Props) {
   return (
     <PageShell locale={locale} path={ROUTES.trial}>
       <PageIntro
-        title={isAr ? "احجز تذكرة تجربتك المجانية (Day Pass)" : "Claim Your Free Day Pass"}
+        title={isAr ? "احجز تذكرة تجربتك المجانية" : "Book your free trial"}
         lead={
           isAr
             ? "جرّب أجواء النادي، الأجهزة، وجلسة تقييم مبدئية مع مدربينا قبل ما تقرّر الاشتراك."
@@ -69,6 +69,10 @@ export default async function FreeTrialPage({ params }: Props) {
               <li>
                 <Icon name="check" />
                 <span>{isAr ? "بلا أي التزام أو بطاقة بنكية" : "No Card or Commitment"}</span>
+              </li>
+              <li>
+                <Icon name="check" />
+                <span>{isAr ? "مرة واحدة لكل رقم جوال" : "Once per mobile number"}</span>
               </li>
             </ul>
             <FreeTrialForm

@@ -21,6 +21,7 @@ export const PROMOTION_LIMITS_INPUT: Readonly<Record<string, number>> = {
   discountKind: SHORT_INPUT_LENGTH,
   percent: SHORT_INPUT_LENGTH,
   amount: SHORT_INPUT_LENGTH,
+  finalPrice: SHORT_INPUT_LENGTH,
   scope: SHORT_INPUT_LENGTH,
   startsAt: SHORT_INPUT_LENGTH,
   endsAt: SHORT_INPUT_LENGTH,
@@ -67,6 +68,7 @@ export function promotionInput(values: FormValues): PromotionDraftInput {
     discountKind: field(values, "discountKind"),
     percent: field(values, "percent"),
     amount: field(values, "amount"),
+    finalPrice: field(values, "finalPrice"),
     scope: field(values, "scope"),
     productIds: selectedProductIds(values),
     startsAt: field(values, "startsAt"),
@@ -97,6 +99,7 @@ export function emptyPromotionValues(now: Date, timeZone: string): Record<string
     discountKind: "percentage",
     percent: "",
     amount: "",
+    finalPrice: "",
     scope: "all_products",
     [PRODUCT_IDS_FIELD]: "",
     startsAt: formatZonedDateTime(now, timeZone),
@@ -108,21 +111,33 @@ export function emptyPromotionValues(now: Date, timeZone: string): Record<string
   };
 }
 
+/** حقول الخصم: شكله وقيمته. عرض السعر النهائي يُرسم بسعره، وخصمه المشتق لا يُكتب. */
+function discountValues(discount: PromotionAdminRow["rule"]["discount"]): Record<string, string> {
+  const blank = { percent: "", amount: "", finalPrice: "" };
+  if (discount.kind === "percentage") {
+    return { ...blank, discountKind: discount.kind, percent: percentInput(discount.rate) };
+  }
+  return discount.finalPrice === undefined
+    ? { ...blank, discountKind: discount.kind, amount: moneyParts(discount.amount, "en").amount }
+    : {
+        ...blank,
+        discountKind: "final_price",
+        finalPrice: moneyParts(discount.finalPrice, "en").amount,
+      };
+}
+
 /** قيم النموذج من عرض قائم، بتوقيت النادي. */
 export function promotionFormValues(
   row: PromotionAdminRow,
   timeZone: string,
 ): Record<string, string> {
   const { rule } = row;
-  const { discount } = rule;
   return {
     type: rule.code === null ? "automatic" : "coupon",
     code: rule.code ?? "",
     nameAr: rule.name.ar,
     nameEn: rule.name.en,
-    discountKind: discount.kind,
-    percent: discount.kind === "percentage" ? percentInput(discount.rate) : "",
-    amount: discount.kind === "fixed_amount" ? moneyParts(discount.amount, "en").amount : "",
+    ...discountValues(rule.discount),
     scope: rule.scope.kind,
     [PRODUCT_IDS_FIELD]:
       rule.scope.kind === "listed_products" ? rule.scope.productIds.join(",") : "",

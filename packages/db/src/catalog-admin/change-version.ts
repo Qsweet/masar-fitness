@@ -68,6 +68,7 @@ export async function currentTerms(
   return {
     priceMinor: version.price_minor,
     durationMonths: version.duration_months,
+    durationDays: version.duration_days,
     bonusMonths: version.bonus_months,
     benefits: benefits.get(version.id) ?? [],
   };
@@ -99,7 +100,10 @@ function changedTerms(
 ) {
   const changed = [
     version?.price_minor === terms.priceMinor ? null : "price",
-    version?.duration_months === terms.durationMonths ? null : "duration",
+    version?.duration_months === terms.durationMonths &&
+    version.duration_days === terms.durationDays
+      ? null
+      : "duration",
     version?.bonus_months === terms.bonusMonths ? null : "bonus",
     change === "benefits_only" ? "benefits" : null,
   ];
@@ -138,6 +142,7 @@ export async function insertNextVersion(
       priceMinor: terms.priceMinor,
       currency: club.currency,
       durationMonths: terms.durationMonths,
+      durationDays: terms.durationDays,
       bonusMonths: terms.bonusMonths,
       validFrom: now,
     },
@@ -168,6 +173,7 @@ async function openNewVersion(
       priceMinor: terms.priceMinor,
       previousPriceMinor: version?.price_minor ?? null,
       durationMonths: terms.durationMonths,
+      durationDays: terms.durationDays,
       bonusMonths: terms.bonusMonths,
       changed: changedTerms(version, terms, change),
     },
@@ -216,7 +222,7 @@ async function changeInTransaction(
  * قديم ⇒ `catalog.stale_edit`.
  */
 export async function changeProductVersion(
-  db: Db,
+  db: Db | Tx,
   input: ChangeVersionInput,
 ): Promise<Result<ChangedVersion, DomainError>> {
   try {

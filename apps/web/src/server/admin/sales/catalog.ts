@@ -123,6 +123,7 @@ function currentTerms(product: CatalogProductDetail): ProductTerms | null {
     : {
         priceMinor: version.price.amountMinor,
         durationMonths: version.durationMonths,
+        durationDays: version.durationDays,
         bonusMonths: version.bonusMonths,
         benefits: version.benefits,
       };

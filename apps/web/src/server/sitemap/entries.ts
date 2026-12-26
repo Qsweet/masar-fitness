@@ -91,8 +91,9 @@ function pages(input: SitemapInput): SitemapUrl[] {
       localized(origin, { path, locales: LOCALES, lastmod: contentModified }),
     ),
     ...(input.storeOpen === true ? localized(origin, { path: STORE_PATH, locales: LOCALES }) : []),
-    // نصهما في الكود بلا تاريخ محفوظ: بلا lastmod
+    // نصها في الكود بلا تاريخ محفوظ: بلا lastmod
     ...localized(origin, { path: ROUTES.trial, locales: LOCALES }),
+    ...localized(origin, { path: ROUTES.fitnessAssessment, locales: LOCALES }),
     ...localized(origin, { path: ROUTES.privacy, locales: LOCALES }),
   ];
 }

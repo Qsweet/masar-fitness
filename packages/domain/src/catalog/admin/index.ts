@@ -16,6 +16,8 @@ export type {
   ProductTerms,
   ProductTermsInput,
 } from "./product-draft";
+export { DURATION_UNITS, isDurationUnit, passDurationUnit, weeksToDays } from "./product-duration";
+export type { DurationUnit } from "./product-duration";
 export {
   PRODUCT_STATUS_ACTIONS,
   PUBLISH_BLOCKERS,
@@ -33,7 +35,16 @@ export type {
   PublishReadiness,
   PublishWarning,
 } from "./product-status";
-export { PRODUCT_KINDS, PRODUCT_STATUSES, isSellable } from "./sellable";
-export type { ProductKind, ProductStatus, SellableFacts } from "./sellable";
+export { PRODUCT_KINDS, PRODUCT_STATUSES, hasDuration, isSellable } from "./sellable";
+export type { ProductKind, ProductStatus, SellableFacts, VersionDuration } from "./sellable";
 export { planVersionChange } from "./version-change";
 export type { VersionChange } from "./version-change";
+export {
+  DIGITAL_ACCESS_DAYS,
+  hasProductStatusActions,
+  isDigitalAccessDays,
+  parseDigitalAccessDays,
+  parseDigitalTierPrice,
+  validateDigitalTier,
+} from "./digital-tier";
+export type { DigitalAccessDays, DigitalTierDraft, DigitalTierInput } from "./digital-tier";

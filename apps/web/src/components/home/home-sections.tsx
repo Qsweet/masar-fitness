@@ -12,8 +12,6 @@ import { CtaBand } from "./cta-band";
 import { Facilities } from "./facilities";
 import { facilityEntries } from "./facility-list";
 import { Faq, type FaqEntry } from "./faq";
-import { FitnessAiSection } from "./fitness-ai";
-import { Goals } from "./goals";
 import { Highlights } from "./highlights";
 import { offerView, type RatingView } from "./home-view";
 import { Hours } from "./hours";
@@ -22,7 +20,6 @@ import { Reviews } from "./reviews";
 import { Services } from "./services";
 import { serviceViews } from "./services-view";
 import { Stats } from "./stats";
-import { Team } from "./team";
 
 /** ما تُرسم منه أقسام الرئيسية: المحتوى المنشور (أو المعاين) وما حُسب منه مرة للصفحة. */
 export interface HomeContext {
@@ -59,12 +56,6 @@ export function homeSections(context: HomeContext): Readonly<Record<HomeSectionI
   const facts = settings["club.facts"];
   return {
     highlights: <Highlights dictionary={dictionary} />,
-    goals: (
-      <>
-        <Goals dictionary={dictionary} />
-        <FitnessAiSection copy={dictionary.fitnessAi} />
-      </>
-    ),
     facilities: (
       <Facilities
         dictionary={dictionary}
@@ -78,7 +69,6 @@ export function homeSections(context: HomeContext): Readonly<Record<HomeSectionI
     services: (
       <Services dictionary={dictionary} services={serviceViews({ dictionary, settings, locale })} />
     ),
-    team: <Team dictionary={dictionary} />,
     reviews: (
       <Reviews
         locale={locale}

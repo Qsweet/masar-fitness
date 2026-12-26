@@ -123,6 +123,19 @@
   margin-top: 0.5rem;
 }
 
+/* أقل سعر معروض تحت الزر: السطر أبيض هادئ والمبلغ وحده بارز */
+.from {
+  margin: 0;
+  color: rgb(255 255 255 / 84%);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.fromPrice {
+  color: var(--yellow);
+  font-weight: var(--weight-strong);
+}
+
 .scroll {
   position: absolute;
   bottom: 1.5rem;
@@ -206,7 +219,18 @@
   }
 }
 
-/* هاتف قصير: الفعلان في صف واحد ونص أضيق، فتتسع أول شاشة للعنوان والفعلين والرابط معًا */
+/* أول زيارة وشريط الموافقة مفتوح: الزر وسطر السعر يرتفعان فوقه فلا يغطيهما */
+@media (width < 48rem) and (height >= 42rem) {
+  :global(html:has([data-testid="consent-banner"])) .hero {
+    padding-block-end: calc(var(--scroll-bottom) + 7.5rem);
+  }
+
+  :global(html:has([data-testid="consent-banner"])) .scroll {
+    visibility: hidden;
+  }
+}
+
+/* هاتف قصير: نص أضيق، فتتسع أول شاشة للعنوان والفعل والسعر والرابط معًا */
 @media (width < 48rem) and (height < 42rem) {
   .hero {
     padding-block: calc(var(--header-height) + 0.5rem)
@@ -226,20 +250,13 @@
   }
 
   .actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-top: 0.25rem;
-  }
-
-  .actions > :is(a, button) {
-    gap: 0.35rem;
-    padding: 0.4rem 0.5rem;
-    font-size: var(--text-small);
   }
 }
 
 /*
- * وفوقه شريط إعلان: سطور أقرب وعنوان أصغر قليلًا، فتتسع أول شاشة مع إعلان طويل أيضًا. وسطر تقييم Google
- * يُسقط هنا وحده (أول شاشة ممتلئة بالضبط، وأي سطر زائد ينزل «اكتشف المزيد» عنها)؛ يبقى في صفحة الاشتراكات.
+ * وفوقه شريط إعلان: سطور أقرب وعنوان أصغر قليلًا، فتتسع أول شاشة مع إعلان طويل أيضًا. والسطر التعريفي
+ * وسطر تقييم Google يُسقطان هنا وحده ليبقى الزر والسعر و«اكتشف المزيد» في أول شاشة.
  */
 @media (width < 48rem) and (height < 42rem) {
   :global(html:has([data-testid="announcement-bar"])) .trust {
@@ -256,14 +273,12 @@
   }
 
   :global(html:has([data-testid="announcement-bar"])) .lead {
-    max-width: none;
-    font-size: var(--text-small);
-    line-height: 1.45;
+    display: none;
   }
 }
 
 /*
- * أقصر الهواتف (320×568): مسافات أضيق، والفعلان قبل السطر التعريفي، فيبقيان ظاهرين تحت أطول إعلان وإن
+ * أقصر الهواتف (320×568): مسافات أضيق، فيبقى الفعل والسعر ظاهرين تحت أطول إعلان وإن
  * نزل «اكتشف المزيد» عن أول شاشة.
  */
 @media (width < 48rem) and (height < 36rem) {
@@ -272,14 +287,24 @@
   }
 
   :global(html:has([data-testid="announcement-bar"])) .inner {
-    gap: 0.35rem;
+    gap: 0.25rem;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .actions {
+    margin-top: 0;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .actions > a {
+    min-height: var(--target);
+    padding-block: 0.25rem;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .from {
+    font-size: var(--text-small);
+    line-height: 1.35;
   }
 
   :global(html:has([data-testid="announcement-bar"])) .title {
     font-size: 1.65rem;
-  }
-
-  :global(html:has([data-testid="announcement-bar"])) .lead {
-    order: 1;
   }
 }

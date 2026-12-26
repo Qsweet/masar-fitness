@@ -13,7 +13,6 @@ export const HOME_ANCHORS = [
   "facilities",
   "services",
   "about",
-  "team",
   "hours",
   "contact",
   "water",

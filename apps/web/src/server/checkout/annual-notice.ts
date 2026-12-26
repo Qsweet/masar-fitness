@@ -1,5 +1,6 @@
 import "server-only";
 import type { OrderView } from "@masar/db";
+import type { Quote } from "@masar/domain";
 import { readAuthenticatedCustomer } from "@/server/account/session";
 import { getDb } from "@/server/db";
 import { ANNUAL_MONTHS_MIN, loadMemberEligibilityFlags } from "@/server/store/eligibility";
@@ -17,6 +18,17 @@ function replacesAnnual({ effectiveStatus, items }: OrderView): boolean {
         paidMonths !== null &&
         paidMonths < ANNUAL_MONTHS_MIN,
     )
+  );
+}
+
+/**
+ * الشرط نفسه على عرض السعر قبل إنشاء الطلب: صفحة الدفع الواحدة تذهب إلى المزوّد مباشرة (القرار 176)،
+ * فالتنبيه يُقال فيها قبل زر الدفع. لا يُعرف الجوال بعد، فالنص الشرطي `possible` للجميع.
+ */
+export function quoteReplacesAnnual(quote: Pick<Quote, "lines" | "membershipStartRule">): boolean {
+  return (
+    quote.membershipStartRule === "on_payment" &&
+    quote.lines.some(({ paidMonths }) => paidMonths !== null && paidMonths < ANNUAL_MONTHS_MIN)
   );
 }
 

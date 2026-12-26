@@ -16,11 +16,13 @@ import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
 import { stampOrderTracking } from "../tracking/stamp-order";
+import { afterOrderPath } from "./after-order";
 import { checkAgreement, currentAgreement, type AgreementTerms } from "./agreement";
 import { parseCustomerEmail } from "./email";
 import { requireCheckout } from "./flag";
 import { parseCheckoutForm, typedValues, type CheckoutForm } from "./form-schema";
 import { domainFieldErrors, stateAfterRejection, type CheckoutFormState } from "./form-state";
+import { saveIntent } from "./intent";
 import { findPlacedOrder, placeOrder, type PlaceOrderInput } from "./place-order";
 import { checkoutThrottledError, publicSubmitError } from "./public-errors";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "./throttle";
@@ -84,10 +86,76 @@ function rejectedDetails(
   return { ...state, values: { ...state.values, agreed }, errors: fields };
 }
 
+interface ReadyCheckout {
+  readonly form: CheckoutForm;
+  readonly terms: AgreementTerms | null;
+  readonly details: CheckoutDetails;
+  readonly agreementError: DomainError | null;
+}
+
+type Checked =
+  | { readonly ok: true; readonly ready: ReadyCheckout; readonly state: CheckoutFormState }
+  | { readonly ok: false; readonly state: CheckoutFormState };
+
+/** حد العنوان، ثم شكل النموذج، ثم الحقول والموافقة معًا، ثم حد الجوال. لا كتابة هنا. */
+async function checkSubmission(prev: CheckoutFormState, formData: FormData): Promise<Checked> {
+  let state: CheckoutFormState = { ...prev, values: typedValues(formData), notice: null };
+  if (!allowSubmitFromIp(await requestIp())) {
+    return { ok: false, state: throttled(state) };
+  }
+  const form = parseCheckoutForm(formData);
+  if (!form.ok) {
+    return { ok: false, state: { ...state, errors: form.errors } };
+  }
+  // المربع يصل مع خطئه إلى من فتح الصفحة قبل نشر الشروط
+  const terms = await currentAgreement(form.value.locale);
+  state = { ...state, agreement: terms };
+  const { details, agreementError } = readDetails(form.value, terms);
+  if (!details.ok) {
+    return { ok: false, state: rejectedDetails(state, details.error) };
+  }
+  if (!allowSubmitForMobile(details.value.buyer.mobile)) {
+    return { ok: false, state: throttled(state) };
+  }
+  const ready = { form: form.value, terms, details: details.value, agreementError };
+  return { ok: true, ready, state };
+}
+
+function orderInput({ form, terms, details }: ReadyCheckout): PlaceOrderInput {
+  return {
+    slug: form.slug,
+    addonSlugs: form.addons,
+    ...details,
+    // مطلوبة ومقبولة على النص المنشور الآن ⇒ نسختاه؛ غير مطلوبة ⇒ null بلا اختلاق
+    agreement: terms?.versions ?? null,
+    locale: form.locale,
+    idempotencyKey: form.idempotencyKey,
+    quotedTotalMinor: form.quotedTotalMinor,
+  };
+}
+
 /**
- * إجراء نموذج بيانات الشراء. الترتيب ثابت: العلم أولًا (404 بلا أي قراءة)، ثم حد العنوان، ثم شكل
- * النموذج، ثم الاسم والجوال والبريد والكوبون معًا، ثم حد الجوال، ثم الإنشاء، ثم التحويل إلى صفحة الطلب.
- * بعد النجاح تُفرَّغ السلة. لا قيمة من النموذج تُعتمد سعرًا: الإجمالي المرسل للمقارنة فقط، والسعر يُحسب من القاعدة.
+ * ما يُكتب مع الطلب المنشأ: الموافقة والإسناد (لا يُسقطه فشلها)، ثم نية هذا المتصفح ليعود الرجوع
+ * والتحديث إلى الطلب نفسه، ثم السلة أدّت غرضها.
+ */
+async function recordPlaced(form: CheckoutForm, order: CreatedOrder): Promise<void> {
+  await stampOrderTracking(order.orderId, localizedPath(form.locale, `/checkout/${form.slug}`));
+  await saveIntent(form.idempotencyKey, {
+    slug: form.slug,
+    addonSlugs: form.addons,
+    coupon: form.coupon,
+    totalMinor: form.quotedTotalMinor,
+    locale: form.locale,
+  });
+  await saveCart(EMPTY_CART);
+}
+
+/**
+ * إجراء صفحة الشراء الواحد (القرار 176): ينشئ الطلب ثم يبدأ دفعه بالطريقة المختارة ويحوّل إلى صفحة
+ * المزوّد المستضافة. الترتيب ثابت: العلم أولًا (404 بلا أي قراءة)، ثم حد العنوان، ثم شكل النموذج، ثم
+ * الاسم والجوال والبريد والكوبون معًا، ثم حد الجوال، ثم الإنشاء، ثم بدء الدفع (`afterOrderPath`).
+ * لا قيمة من النموذج تُعتمد سعرًا: الإجمالي المرسل للمقارنة فقط، والسعر يُحسب من القاعدة. الضغطة الثانية
+ * بالمفتاح نفسه تعود إلى الطلب نفسه ومحاولته نفسها. لا تفعيل هنا: التفعيل بتحقق الخادم من المزوّد وحده.
  * الحدّان يبطئان السكربت لا يمنعان منتحل الجوال: التحقق من الجوال شرط قبل فتح البيع للعموم.
  */
 export async function submitCheckout(
@@ -95,45 +163,18 @@ export async function submitCheckout(
   formData: FormData,
 ): Promise<CheckoutFormState> {
   requireCheckout();
-  let state: CheckoutFormState = { ...prev, values: typedValues(formData), notice: null };
-  if (!allowSubmitFromIp(await requestIp())) {
-    return throttled(state);
+  const checked = await checkSubmission(prev, formData);
+  if (!checked.ok) {
+    return checked.state;
   }
-  const form = parseCheckoutForm(formData);
-  if (!form.ok) {
-    return { ...state, errors: form.errors };
-  }
-  // المربع يصل مع خطئه إلى من فتح الصفحة قبل نشر الشروط
-  const terms = await currentAgreement(form.value.locale);
-  state = { ...state, agreement: terms };
-  const { details, agreementError } = readDetails(form.value, terms);
-  if (!details.ok) {
-    return rejectedDetails(state, details.error);
-  }
-  if (!allowSubmitForMobile(details.value.buyer.mobile)) {
-    return throttled(state);
-  }
-  const order = {
-    slug: form.value.slug,
-    addonSlugs: form.value.addons,
-    ...details.value,
-    // مطلوبة ومقبولة على النص المنشور الآن ⇒ نسختاه؛ غير مطلوبة ⇒ null بلا اختلاق
-    agreement: terms?.versions ?? null,
-    locale: form.value.locale,
-    idempotencyKey: form.value.idempotencyKey,
-    quotedTotalMinor: form.value.quotedTotalMinor,
-  };
-  const placed = await placeOrReplay(order, agreementError);
+  const { ready, state } = checked;
+  const { form, agreementError } = ready;
+  const placed = await placeOrReplay(orderInput(ready), agreementError);
   if (!placed.ok) {
     return placed.error === agreementError
       ? rejectedDetails(state, [agreementError])
-      : stateAfterRejection(state, publicSubmitError(placed.error), form.value.locale);
+      : stateAfterRejection(state, publicSubmitError(placed.error), form.locale);
   }
-  // الموافقة والإسناد مع الطلب (لا يُسقطه فشلها)، ثم السلة أدّت غرضها
-  await stampOrderTracking(
-    placed.value.orderId,
-    localizedPath(form.value.locale, `/checkout/${form.value.slug}`),
-  );
-  await saveCart(EMPTY_CART);
-  redirect(localizedPath(form.value.locale, `/checkout/orders/${placed.value.publicToken}`));
+  await recordPlaced(form, placed.value);
+  redirect(await afterOrderPath({ order: placed.value, locale: form.locale, method: form.method }));
 }

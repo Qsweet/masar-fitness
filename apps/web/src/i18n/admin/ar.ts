@@ -11,6 +11,7 @@ import { shellAr } from "./shell-ar";
 import { settingsAr, settingsErrorsAr } from "./settings-ar";
 import { sliderAr } from "./slider-ar";
 import { onlineTargetsAr } from "./online-targets-ar";
+import { onlineTiersAr } from "./online-tiers-ar";
 import { onlineAr, onlineErrorsAr, onlineNoticesAr } from "./online-ar";
 import { overviewAr } from "./overview-ar";
 import { partnersAr, partnersErrorsAr, partnersNoticesAr } from "./partners-ar";
@@ -22,6 +23,7 @@ import { salesAr, salesErrorsAr, salesNoticesAr } from "./sales-ar";
  */
 export const adminAr = {
   onlineTargets: onlineTargetsAr,
+  onlineTiers: onlineTiersAr,
   meta: { title: "لوحة التحكم", titleTemplate: "%s | لوحة التحكم" },
   brand: { name: "لوحة التحكم", logoAlt: "مسار الأبطال الرياضي" },
   skipToContent: "تخطَّ إلى المحتوى",

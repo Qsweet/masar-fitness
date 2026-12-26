@@ -22,7 +22,7 @@ async function expectTabsFit(page: Page, width: number): Promise<void> {
 }
 
 test.describe("البرامج", () => {
-  test("ثلاث بطاقات بلا سعر (أسعار البرامج لم تُؤكَّد): وصف من اللوحة، وصفحة البرنامج، وواتساب", async ({
+  test("ثلاث بطاقات بلا سعر (أسعار البرامج لم تُؤكَّد): وصف من اللوحة، ورابط واحد إلى صفحة البرنامج", async ({
     page,
   }) => {
     await page.goto("/");
@@ -35,12 +35,7 @@ test.describe("البرامج", () => {
       "href",
       "/programs/personal-training",
     );
-    const href = await training
-      .getByRole("link", { name: /استفسر عبر واتساب/ })
-      .getAttribute("href");
-    expect(new URL(href ?? "").searchParams.get("text")).toBe(
-      "مرحبًا، أرغب في الاستفسار عن «التدريب الشخصي».",
-    );
+    await expect(services.getByRole("link")).toHaveCount(3);
     const rehab = cards.filter({ hasText: "تأهيل" });
     await expect(rehab).toContainText("ليس علاجًا طبيعيًا");
     // لا سعر ولا عدد حصص في القسم كله: الأسعار تدخل من الكتالوج بعد تأكيد المالك

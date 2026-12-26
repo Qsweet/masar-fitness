@@ -24,6 +24,13 @@ const findPlacedOrder = vi.fn<() => Promise<{ publicToken: string } | null>>(() 
 vi.mock("./place-order", () => ({ placeOrder, findPlacedOrder }));
 const saveCart = vi.fn(() => Promise.resolve());
 vi.mock("../cart/cookie", () => ({ saveCart }));
+vi.mock("./intent", () => ({ saveIntent: () => Promise.resolve() }));
+// الوجهة بعد الإنشاء لها اختبارها (`after-order.test.ts`)؛ هنا صفحة الطلب كما بلا مزوّد دفع
+const afterOrderPath = vi.fn(
+  ({ order, locale }: { order: { publicToken: string }; locale: string }) =>
+    Promise.resolve(`/${locale}/checkout/orders/${order.publicToken}`),
+);
+vi.mock("./after-order", () => ({ afterOrderPath }));
 const limits = { ip: true, mobile: true };
 const allowSubmitFromIp = vi.fn(() => limits.ip);
 const allowSubmitForMobile = vi.fn(() => limits.mobile);
@@ -99,6 +106,7 @@ afterEach(() => {
   placeOrder.mockReset();
   findPlacedOrder.mockClear();
   saveCart.mockClear();
+  afterOrderPath.mockClear();
   redirect.mockClear();
   allowSubmitFromIp.mockClear();
   allowSubmitForMobile.mockClear();
@@ -116,6 +124,22 @@ describe("submitCheckout: موافقة الشراء", () => {
     expect(state.agreement?.links).toMatchObject({ terms: "/en/terms", returns: "/en/returns" });
     expect(state.agreement?.versions.termsVersion).toMatch(SHA256_HEX);
     expect(placeOrder).not.toHaveBeenCalled();
+  });
+
+  it("الموافقة شرط قبل الدفع: بلا علامتها، أو بعلامة على نص غير المنشور، لا طلب ولا بدء دفع", async () => {
+    legal.live = true;
+    const stale = {
+      agreement: "yes",
+      termsVersion: "0".repeat(64),
+      returnsVersion: "0".repeat(64),
+    };
+    for (const fields of [{}, { method: "tabby" }, stale]) {
+      const state = await submitCheckout(initial(), formData(fields));
+      expect(state.errors).toEqual({ agreement: "checkout.agreement_required" });
+      expect(state.values.agreed).toBe(false);
+    }
+    expect(placeOrder).not.toHaveBeenCalled();
+    expect(afterOrderPath).not.toHaveBeenCalled();
   });
 
   it("خطأ آخر لا يضيّع علامة الموافقة", async () => {

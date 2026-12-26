@@ -1,10 +1,12 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { ADDED_PARAM } from "@/config/checkout";
 import { CART_PATH } from "@/config/routes";
 import { DEFAULT_LOCALE, LOCALES, localizedPath, type Locale } from "@/i18n/locales";
-import { getMembershipPlan } from "../catalog";
+import { getMembershipPass, getMembershipPlan } from "../catalog";
 import { requireCheckout } from "../checkout/flag";
 import { isSlug } from "../checkout/form-schema";
 import { allowCartAction, requestIp } from "../checkout/throttle";
@@ -44,16 +46,19 @@ async function parseCartForm(formData: FormData) {
 }
 
 /**
- * «اشترِ الآن»: يضع الاشتراك في السلة (يستبدل أي اشتراك قبله، فالطلب اشتراك واحد) ثم صفحة السلة
- * بملاحظة «أُضيف». اشتراك غير قابل للبيع لا يدخل الكوكي. يعمل بلا JavaScript (نموذج POST حقيقي).
+ * «اختر» و«اشترِ الآن»: يضع الاشتراك في السلة (يستبدل أي اشتراك قبله، فالطلب اشتراك واحد) ثم صفحة
+ * الشراء مباشرة (القرار 176)، وفي رابطها رقم هذه الضغطة ليُسجَّل حدث الإضافة مرة واحدة لها. السلة
+ * تبقى محفوظة لمن غادر قبل الدفع. اشتراك غير قابل للبيع لا يدخل الكوكي ويُعرض سببه في صفحة السلة.
+ * يعمل بلا JavaScript (نموذج POST حقيقي).
  */
 export async function addToCart(formData: FormData): Promise<void> {
   const { slug, locale } = await parseCartForm(formData);
-  if ((await getMembershipPlan(slug)) === undefined) {
+  const sellable = (await getMembershipPlan(slug)) ?? (await getMembershipPass(slug));
+  if (sellable === undefined) {
     backToCart(locale, "unavailable");
   }
   await saveCart({ slug });
-  backToCart(locale, "added");
+  redirect(`${localizedPath(locale, `/checkout/${slug}`)}?${ADDED_PARAM}=${randomUUID()}`);
 }
 
 /** «احذف»: يفرّغ السلة. */

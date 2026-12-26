@@ -60,7 +60,9 @@ function signIn(role: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   signIn("owner");
-  changeDigitalOffer.mockResolvedValue(ok({ written: "content", versionId: VERSION_ID }));
+  changeDigitalOffer.mockResolvedValue(
+    ok({ written: "content", versionId: VERSION_ID, sharedWith: 0 }),
+  );
 });
 
 describe("updateDigitalOfferContentAction", () => {
@@ -105,7 +107,9 @@ describe("updateDigitalOfferContentAction", () => {
 
   it("saved=version لنسخة جديدة و saved=1 لتعديل المحتوى", async () => {
     expect(await save()).toBe(`${PROGRAMS}?saved=1`);
-    changeDigitalOffer.mockResolvedValue(ok({ written: "version", versionId: "new" }));
+    changeDigitalOffer.mockResolvedValue(
+      ok({ written: "version", versionId: "new", sharedWith: 0 }),
+    );
     expect(await save()).toBe(`${PROGRAMS}?saved=version`);
   });
 
@@ -114,10 +118,29 @@ describe("updateDigitalOfferContentAction", () => {
     ["catalog.version_overlap", "not_current"],
     ["catalog.publish_required", "publish_required"],
     ["catalog.product_not_found", "not_found"],
+    ["catalog.access_days_invalid", "days_invalid"],
     ["catalog.anything_else", "invalid"],
   ])("الرفض %s يعود بالرمز %s", async (reason, code) => {
     changeDigitalOffer.mockResolvedValue(err(new DomainError("conflict", reason)));
     expect(await save()).toBe(`${PROGRAMS}?error=${code}`);
+  });
+
+  it("السعر بالهللة من حقله، والفارغ يبقيه؛ والمشاركة من خانتها وحدها", async () => {
+    await save();
+    expect(changeDigitalOffer.mock.lastCall?.[1]).toMatchObject({
+      priceMinor: undefined,
+      shareContent: false,
+    });
+    await save({ price: "1,299.50", shareContent: "1" });
+    expect(changeDigitalOffer.mock.lastCall?.[1]).toMatchObject({
+      priceMinor: 129_950,
+      shareContent: true,
+    });
+  });
+
+  it.each(["0", "-5", "abc", "12.345"])("سعر غير صالح «%s»: لا نداء للخدمة", async (price) => {
+    expect(await save({ price })).toBe(`${PROGRAMS}?error=price_invalid`);
+    expect(changeDigitalOffer).not.toHaveBeenCalled();
   });
 
   it("مدة خارج الحدود أو محتوى غير صالح: لا نداء للخدمة", async () => {

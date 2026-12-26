@@ -21,6 +21,7 @@ const PLAN: CartLine = {
   benefits: [],
   listPrice: money(280_000),
   paidMonths: 12,
+  paidDays: null,
   bonusMonths: 2,
   sortOrder: 0,
 };
@@ -34,6 +35,7 @@ const ADDON: CartLine = {
   name: { ar: "إضافة تجريبية", en: "Demo add-on" },
   listPrice: money(5_000),
   paidMonths: null,
+  paidDays: null,
   bonusMonths: 0,
 };
 

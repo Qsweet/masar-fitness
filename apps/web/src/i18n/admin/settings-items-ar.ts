@@ -132,14 +132,12 @@ export const settingItemsAr = {
     options: {
       id: {
         highlights: "ما يميز النادي",
-        goals: "الأهداف",
         facilities: "المرافق",
         stats: "الأرقام",
         offers: "العروض",
         plans: "الاشتراكات",
         about: "من نحن",
         services: "البرامج",
-        team: "فريق التدريب",
         reviews: "التقييم وآراء الأعضاء",
         faq: "الأسئلة الشائعة",
         hours: "أوقات العمل",

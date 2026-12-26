@@ -50,7 +50,7 @@ function IssuedPassView({
   const { name, mobile, goal, slot } = visitor;
   const msg = isAr
     ? `مرحباً مسار الأبطال، حجزت تذكرة تجربة مجانية (${pass.code}) — الاسم: ${name}، الجوال: ${mobile}، الهدف: ${goal}، الوقت المفضّل: ${slot}`
-    : `Hello Masar Fitness, I booked a Free Day Pass (${pass.code}) — Name: ${name}, Mobile: ${mobile}, Goal: ${goal}, Time: ${slot}`;
+    : `Hello Masar Fitness, I booked a free trial (${pass.code}) — Name: ${name}, Mobile: ${mobile}, Goal: ${goal}, Time: ${slot}`;
   const validUntil = formatDate(pass.expiresOn, locale);
   return (
     <div className={styles.passCard} role="status" aria-live="polite">

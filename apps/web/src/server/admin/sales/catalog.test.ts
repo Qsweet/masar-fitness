@@ -12,6 +12,7 @@ const VERSION = {
   id: "v1",
   price: money(90_000),
   durationMonths: 3,
+  durationDays: null,
   bonusMonths: 1,
   benefits: [{ ar: "المسبح", en: "Pool" }],
 };

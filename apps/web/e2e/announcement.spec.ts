@@ -13,7 +13,7 @@ import {
 } from "./settings-support";
 
 /**
- * إعلان منشور من اللوحة فوق واجهة الرئيسية على الهاتف: مهما طال لا يدفع فعلي الواجهة ولا «اكتشف المزيد»
+ * إعلان منشور من اللوحة فوق واجهة الرئيسية على الهاتف: مهما طال لا يدفع زر الواجهة وسطر سعرها ولا «اكتشف المزيد»
  * تحت شريط التبويب. مشروع أخير: ينشر على نادي الموقع، ويعيد الإعداد في
  * `afterAll` ولو فشل الاختبار أو انتهت مهلته. ويقرأ الصفحة من ثلاثة خوادم: بشريط المعاينة، وبلا شريط المعاينة (الفهرسة مفتوحة)، وبتبويب يلا ستارت البارز.
  */
@@ -27,7 +27,6 @@ const PHONES = [
 const LENGTHS = [20, 60, 160];
 const LONGEST = 160;
 const SERVERS = [ADMIN_PORT_OFFSET, INDEXABLE_PORT_OFFSET, ONLINE_PORT_OFFSET];
-const WATCH = /شاهد الفيديو|Watch the video/;
 const SAMPLE = {
   ar: "عرض جديد على جميع العضويات في النادي يستمر حتى نهاية الشهر ويشمل المسبح والحصص الجماعية ",
   en: "A new offer on all club memberships runs until the end of the month with the pool and classes ",
@@ -80,7 +79,8 @@ async function expectFirstScreen(page: Page, where: string, tightest: boolean): 
   const hero = page.locator("#top");
   const more = hero.locator('a[href="#highlights"]');
   expect(await onTop(hero.locator('a[href="#plans"]')), `الفعل الأول ${where}`).toBe(true);
-  expect(await onTop(hero.getByRole("button", { name: WATCH })), `الفيديو ${where}`).toBe(true);
+  const from = hero.getByText(/تبدأ العضويات من|Memberships from/);
+  expect(await onTop(from), `سطر السعر ${where}`).toBe(true);
   if (tightest) {
     // أطول إعلان على أقصر شاشة: الرابط وحده قد ينزل، وتصل إليه الصفحة بالتمرير
     await more.scrollIntoViewIfNeeded();
@@ -123,7 +123,7 @@ test.describe("والإعلان منشور", () => {
     await restoreAnnouncement(browser);
   });
 
-  test("إعلان قصير ومتوسط وأطول مسموح: فعلا الواجهة و«اكتشف المزيد» في أول شاشة على كل هاتف", async ({
+  test("إعلان قصير ومتوسط وأطول مسموح: زر الواجهة وسعرها و«اكتشف المزيد» في أول شاشة على كل هاتف", async ({
     page,
     browser,
   }) => {

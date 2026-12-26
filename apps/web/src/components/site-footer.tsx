@@ -67,6 +67,7 @@ function pageLinks({ locale, showBlog, showFaq, dictionary }: SiteFooterProps): 
     { href: localizedPath(locale, TRIAL_PATH), label: dictionary.tabs.trial },
     ...(showBlog ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav }] : []),
     { href: localizedPath(locale, ROUTES.costPerVisit), label: dictionary.tools.footerLink },
+    { href: localizedPath(locale, ROUTES.fitnessAssessment), label: dictionary.fitnessAi.title },
     ...(showFaq ? [{ href: `${home}#faq`, label: footer.faq }] : []),
     { href: localizedPath(locale, ROUTES.location), label: footer.location },
   ];

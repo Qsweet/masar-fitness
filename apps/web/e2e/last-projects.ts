@@ -19,6 +19,13 @@ const ONLINE_PURCHASE_SPEC = /[\\/]online-purchase\.spec\.ts$/;
 const SERVICES_SITE_SPEC = /[\\/]services-site\.spec\.ts$/;
 /** خصوصية التأهيل (القرار 182): آخر مشروع، يفعّل وسمين على نادي الموقع ثم يطفئهما. على خادم اللوحة. */
 const TRACKING_PRIVATE_SPEC = /[\\/]tracking-private\.spec\.ts$/;
+/**
+ * توقيع العقد (القرار 183): آخر مشروع، ينشر عقد النادي بنص اختبار ثم يخفيه. على خادم الدفع،
+ * ويحرر من خادم اللوحة؛ الاختبار يضبط مقاسيه بنفسه.
+ */
+const CONTRACT_SIGN_SPEC = /[\\/]contract-sign\.spec\.ts$/;
+/** وعقد يلا ستارت المستقل بعده، على الخادم نفسه. */
+const CONTRACT_YALLA_SPEC = /[\\/]contract-yalla\.spec\.ts$/;
 /** ملفات هذه المشاريع: خارج المشروعين العامّين. */
 export const LAST_SPECS = [
   ANNOUNCEMENT_SPEC,
@@ -26,6 +33,8 @@ export const LAST_SPECS = [
   ONLINE_PURCHASE_SPEC,
   SERVICES_SITE_SPEC,
   TRACKING_PRIVATE_SPEC,
+  CONTRACT_SIGN_SPEC,
+  CONTRACT_YALLA_SPEC,
 ];
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -52,6 +61,18 @@ export function lastProjects(baseURL: string, paymentsURL: string) {
       testMatch: TRACKING_PRIVATE_SPEC,
       dependencies: ["services-site"],
       use,
+    },
+    {
+      name: "contract-sign",
+      testMatch: CONTRACT_SIGN_SPEC,
+      dependencies: ["tracking-private"],
+      use: { ...use, baseURL: paymentsURL },
+    },
+    {
+      name: "contract-yalla",
+      testMatch: CONTRACT_YALLA_SPEC,
+      dependencies: ["contract-sign"],
+      use: { ...use, baseURL: paymentsURL },
     },
   ];
 }

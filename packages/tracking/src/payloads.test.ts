@@ -136,7 +136,7 @@ describe("بانيات الشراء", () => {
     });
   });
 
-  it("تيك توك: CompletePayment بترويسة Access-Token، والجوال E.164 بـ+ مجزّأً", () => {
+  it("تيك توك: Purchase بترويسة Access-Token، والجوال E.164 بـ+ مجزّأً", () => {
     const built = request(
       buildPurchase("tiktok", { ...base, config: { pixelId: "C1ABCDEFGHIJ2KLMNOPQ" } }),
     );
@@ -148,7 +148,7 @@ describe("بانيات الشراء", () => {
     });
     const [event] = built.json.data as Record<string, unknown>[];
     expect(event).toMatchObject({
-      event: "CompletePayment",
+      event: "Purchase",
       event_id: base.eventId,
       user: { phone: sha256Hex(PHONE), ttclid: "E.C.P.abc", ttp: purchase.ttp },
       properties: { order_id: "MSR-0000042", content_type: "product" },

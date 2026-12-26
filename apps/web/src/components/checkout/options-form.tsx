@@ -1,3 +1,4 @@
+import Form from "next/form";
 import { MAX_COUPON_INPUT_LENGTH } from "@/config/checkout";
 import { Price } from "@/components/ui/price";
 import { buttonClass } from "@/components/ui/button-link";
@@ -36,7 +37,7 @@ function AddonChoices({ addons, legend }: { addons: readonly AddonChoice[]; lege
 
 /**
  * الإضافات والكوبون: نموذج GET يعيد حساب الملخص على الخادم (لا سعر يُحسب في المتصفح)،
- * فيعمل بلا JavaScript. رسالة الكوبون مربوطة بالحقل بـaria-describedby.
+ * فيعمل بلا JavaScript، ومعه لا تُحمَّل الصفحة من جديد فلا يضيع ما كُتب في نموذج البيانات (`buyer-draft.ts`). رسالة الكوبون مربوطة بالحقل بـaria-describedby.
  */
 export function OptionsForm({ action, addons, coupon, couponMessage, labels }: OptionsFormProps) {
   const describedBy = cx(COUPON_HINT_ID, couponMessage !== undefined && COUPON_MESSAGE_ID);
@@ -47,7 +48,7 @@ export function OptionsForm({ action, addons, coupon, couponMessage, labels }: O
       <summary className={styles.collapseSummary}>
         <h2 className={styles.title}>{labels.title}</h2>
       </summary>
-      <form method="get" action={action} className={styles.collapseBody}>
+      <Form action={action} scroll={false} className={styles.collapseBody}>
         {addons.length > 0 ? <AddonChoices addons={addons} legend={labels.addonsLegend} /> : null}
         <div className={styles.field}>
           <label htmlFor={FIELD_IDS.coupon} className={styles.label}>
@@ -81,7 +82,7 @@ export function OptionsForm({ action, addons, coupon, couponMessage, labels }: O
         <button type="submit" className={buttonClass("outline", true)}>
           {labels.apply}
         </button>
-      </form>
+      </Form>
     </details>
   );
 }

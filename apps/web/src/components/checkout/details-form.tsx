@@ -18,6 +18,7 @@ import { submitCheckout } from "@/server/checkout/actions";
 import type { CheckoutField } from "@/server/checkout/form-schema";
 import type { CheckoutFormState } from "@/server/checkout/form-state";
 import { Agreement } from "./agreement";
+import { rememberBuyerField, withBuyerDraft } from "./buyer-draft";
 import { errorText } from "./error-text";
 import { errorId, FIELD_IDS, FIELD_ORDER } from "./field-ids";
 import styles from "./fields.module.css";
@@ -234,16 +235,44 @@ function HiddenFields({ props, state }: { props: DetailsFormProps; state: Checko
   );
 }
 
+function TrustRow({ locale, bnpl }: Pick<DetailsFormProps, "locale" | "bnpl">) {
+  return (
+    <div className={styles.trustRow} aria-label="وسائل الدفع الآمنة">
+      <span className={styles.trustLabel}>
+        <Icon name="lock" />
+        <span>{locale === "ar" ? "دفع آمن ومشفّر 100%" : "100% Encrypted Checkout"}</span>
+      </span>
+      <div className={styles.trustLogos}>
+        <MadaLogo />
+        <ApplePayLogo />
+        <BnplLogos bnpl={bnpl} />
+      </div>
+    </div>
+  );
+}
+
 /**
  * نموذج بيانات المشتري، المكوّن العميل الوحيد في الشراء. يعمل بلا JavaScript (Server Action
  * بنموذج HTML عادي)، ومعه يمنع الضغطة الثانية أثناء الانتظار. المفتاح نفسه في المحاولتين ⇒ طلب واحد.
  */
 export function DetailsForm(props: DetailsFormProps) {
-  const [state, formAction, pending] = useActionState(submitCheckout, props.initialState);
+  const [state, formAction, pending] = useActionState(
+    submitCheckout,
+    withBuyerDraft(props.initialState),
+  );
   const dictionary = { checkout: props.labels };
   const { form } = dictionary.checkout;
   return (
-    <form action={formAction} className={styles.panel} noValidate>
+    <form
+      action={formAction}
+      className={styles.panel}
+      noValidate
+      onInput={({ target }) => {
+        if (target instanceof HTMLInputElement) {
+          rememberBuyerField(target.name, target.value);
+        }
+      }}
+    >
       <div className={styles.stepHead}>
         <span className={styles.stepNum} aria-hidden="true">
           2
@@ -282,17 +311,7 @@ export function DetailsForm(props: DetailsFormProps) {
           {pending ? form.pending : form.submit}
         </button>
       </div>
-      <div className={styles.trustRow} aria-label="وسائل الدفع الآمنة">
-        <span className={styles.trustLabel}>
-          <Icon name="lock" />
-          <span>{props.locale === "ar" ? "دفع آمن ومشفّر 100%" : "100% Encrypted Checkout"}</span>
-        </span>
-        <div className={styles.trustLogos}>
-          <MadaLogo />
-          <ApplePayLogo />
-          <BnplLogos bnpl={props.bnpl} />
-        </div>
-      </div>
+      <TrustRow locale={props.locale} bnpl={props.bnpl} />
     </form>
   );
 }

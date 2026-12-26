@@ -10,6 +10,8 @@ const WIDTHS = [1024, 1152, 1280, 1366, 1440, 1536, 1920];
 /** عرض لا يخفي الصف عنده لغة ولا رابط يلا ستارت: التنقل فيه في الصف دائمًا. */
 const ALWAYS_INLINE = 1440;
 const ONLINE_LINK = 'a[href="/online"]';
+/** التجربة المجانية في القائمة وحدها: الصف مقيس بعرضه. */
+const TRIAL_LINK = 'a[href$="/trial"]';
 
 for (const path of ["/", "/en"]) {
   test(`لا شيء من الترويسة يخرج من الشاشة: ${path}`, async ({ page }, info) => {
@@ -32,14 +34,16 @@ for (const path of ["/", "/en"]) {
       if (width >= ALWAYS_INLINE) {
         await expect(row).toBeVisible();
       }
-      if (!(await row.isVisible())) {
+      const inMenu = !(await row.isVisible());
+      if (inMenu) {
         await menu.locator("summary").click();
       }
       const nav = header.locator("nav").filter({ visible: true });
       await expect(nav).toHaveCount(1);
       await expect(nav.locator(ONLINE_LINK)).toHaveCount(online ? 1 : 0);
+      await expect(nav.locator(TRIAL_LINK)).toHaveCount(inMenu ? 1 : 0);
       // بلا رابط المتجر: قاعدة الاختبار بلا عرض شريك مفعّل، فالمتجر مغلق ورابطه غائب
-      await expect(nav.getByRole("link")).toHaveCount(online ? 7 : 6);
+      await expect(nav.getByRole("link")).toHaveCount((online ? 7 : 6) + (inMenu ? 1 : 0));
     }
   });
 }

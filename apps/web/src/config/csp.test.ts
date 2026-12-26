@@ -93,7 +93,7 @@ describe("منصات القياس في CSP", () => {
     expect(buildCsp("n", false, [], trackingCsp([]))).toBe(buildCsp("n", false));
   });
 
-  it("كل منصة بمضيفاتها، وframe-src لـGTM وGoogle Ads وحدهما", () => {
+  it("كل منصة بمضيفاتها، وframe-src لـGTM وGoogle Ads وسناب وحدها", () => {
     const meta = buildCsp("n", false, [], trackingCsp(["meta"]));
     expect(meta).toContain(
       "connect-src 'self' https://connect.facebook.net https://www.facebook.com",
@@ -102,7 +102,11 @@ describe("منصات القياس في CSP", () => {
     const ads = buildCsp("n", false, [], trackingCsp(["google_ads", "gtm"]));
     expect(ads).toContain("frame-src 'self' https://www.googletagmanager.com");
     expect(ads).toContain("https://www.google.com.sa");
-    expect(trackingCsp(["snap"]).connect).toEqual(["https://tr.snapchat.com"]);
+    expect(trackingCsp(["snap"])).toEqual({
+      connect: ["https://tr.snapchat.com", "https://tr6.snapchat.com"],
+      img: ["https://tr.snapchat.com"],
+      frame: ["https://tr.snapchat.com"],
+    });
     expect(trackingCsp(["tiktok"]).img).toEqual(["https://analytics.tiktok.com"]);
     expect(trackingCsp(["x"])).toEqual({
       connect: ["https://analytics.twitter.com", "https://t.co"],

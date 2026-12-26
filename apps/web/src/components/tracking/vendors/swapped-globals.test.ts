@@ -72,6 +72,6 @@ describe("الدالة العامة تُقرأ عند كل حدث", () => {
     const real = recorder();
     window.ttq = { track: real.fn, page: real.fn, identify: real.fn } as unknown as TiktokStub;
     sink?.send(lead);
-    expect(real.calls[0]?.[0]).toBe("Contact");
+    expect(real.calls[0]?.[0]).toBe("Lead");
   });
 });

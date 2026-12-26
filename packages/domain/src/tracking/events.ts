@@ -34,13 +34,14 @@ const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, st
     generate_lead: "SIGN_UP",
     purchase: "PURCHASE",
   },
+  /** الاسمان الجديدان لحدثي `SubmitForm` و`CompletePayment` (مركز مساعدة TikTok، مايو 2025). */
   tiktok: {
     page_view: "Pageview",
     view_item: "ViewContent",
     add_to_cart: "AddToCart",
     begin_checkout: "InitiateCheckout",
-    generate_lead: "Contact",
-    purchase: "CompletePayment",
+    generate_lead: "Lead",
+    purchase: "Purchase",
   },
   /** أسماء OpenAI القياسية (https://developers.openai.com/ads/supported-events). */
   openai: {

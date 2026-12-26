@@ -2,6 +2,7 @@
 
 import type { TrialGoal, TrialSlot } from "@masar/domain";
 import { useRef, useState, type SyntheticEvent } from "react";
+import { newEventId, track } from "@/components/tracking/track";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import type { Locale } from "@/i18n/locales";
@@ -98,7 +99,12 @@ function usePassRequest() {
     submitting.current = true;
     setPending(true);
     setOutcome(null);
-    setOutcome(await requestPass(lead));
+    const result = await requestPass(lead);
+    // تذكرة جديدة وحدها: إعادة عرض تذكرة قائمة ليست طلبًا ثانيًا. لا شيء مما كُتب يُرسل
+    if (result.status === "issued") {
+      track("generate_lead", { eventId: newEventId() });
+    }
+    setOutcome(result);
     submitting.current = false;
     setPending(false);
   };

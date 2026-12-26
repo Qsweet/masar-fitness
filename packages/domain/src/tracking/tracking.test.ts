@@ -174,7 +174,7 @@ describe("الأحداث والمبالغ", () => {
   it("أسماء كل منصة، ومعرّف الشراء من الطلب", () => {
     expect(pixelEventName("meta", "purchase")).toBe("Purchase");
     expect(pixelEventName("snap", "add_to_cart")).toBe("ADD_CART");
-    expect(pixelEventName("tiktok", "purchase")).toBe("CompletePayment");
+    expect(pixelEventName("tiktok", "purchase")).toBe("Purchase");
     expect(purchaseEventId("0193")).toBe("purchase.0193");
   });
 

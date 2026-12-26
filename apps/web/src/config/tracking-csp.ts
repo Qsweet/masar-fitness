@@ -21,6 +21,7 @@ export const EMPTY_CSP_EXTENSION: CspExtension = { connect: [], img: [], frame: 
 const GTM = "https://www.googletagmanager.com";
 const GOOGLE = "https://www.google.com";
 const GOOGLE_SA = "https://www.google.com.sa";
+const SNAP = "https://tr.snapchat.com";
 const X_TCO = "https://t.co";
 const X_ANALYTICS = "https://analytics.twitter.com";
 const OPENAI_EVENTS = "https://bzr.openai.com";
@@ -58,7 +59,12 @@ const HOSTS: Readonly<Record<TrackingProvider, CspExtension>> = {
     img: ["https://www.facebook.com"],
     frame: [],
   },
-  snap: { connect: ["https://tr.snapchat.com"], img: ["https://tr.snapchat.com"], frame: [] },
+  // `tr6` نسخة IPv6 من المستقبِل، والإطار مطابقة كوكي سناب: رُصدا محجوبين بسكربت سناب الحي (القرار 169)
+  snap: {
+    connect: [SNAP, "https://tr6.snapchat.com"],
+    img: [SNAP],
+    frame: [SNAP],
+  },
   tiktok: {
     connect: ["https://analytics.tiktok.com"],
     img: ["https://analytics.tiktok.com"],

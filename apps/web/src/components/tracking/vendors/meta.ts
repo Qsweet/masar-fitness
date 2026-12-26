@@ -47,6 +47,10 @@ export function loadMeta(config: IntegrationConfig, nonce: string | undefined): 
     injectScript(SCRIPT, nonce);
   }
   const fbq = window.fbq;
+  // الزيارات نرسلها نحن بمعرّف الحدث مع كل تنقل، ولا قراءة آلية لأزرار الصفحة ونصوصها
+  fbq.disablePushState = true;
+  fbq.allowDuplicatePageViews = true;
+  fbq("set", "autoConfig", false, pixelId);
   fbq("init", pixelId);
   return {
     send: (call) => {

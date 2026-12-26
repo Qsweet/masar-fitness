@@ -178,6 +178,9 @@ test.describe("الشراء والعلم مفتوح", () => {
 
   test("بالإنجليزية مع إضافة وكوبون DEMO10: الخصم باسمه والإجمالي واحد", async ({ page }) => {
     await page.goto("/en/checkout/one-year");
+    // البيانات أولًا ثم الكوبون: تحديث الملخص لا يمحو ما كُتب
+    const mobile = randomMobile();
+    await fillBuyer(page, "en", mobile, "Test Buyer");
     await openOptions(page, "en");
     await page.getByRole("checkbox", { name: /Demo add-on/ }).check();
     await page.getByLabel("Discount coupon").fill("demo10");
@@ -188,7 +191,9 @@ test.describe("الشراء والعلم مفتوح", () => {
     await expect(page.getByTestId("order-total")).toContainText("1,394.10 SAR");
     await expect(page.getByTestId("confirm-total")).toContainText("1,394.10 SAR");
     await expect(page.getByText("Coupon DEMO10")).toBeVisible();
-    await fillBuyer(page, "en", randomMobile(), "Test Buyer");
+    await expect(page.locator("#buyer-name")).toHaveValue("Test Buyer");
+    await expect(page.locator("#buyer-mobile")).toHaveValue(mobile);
+    await expect(page.locator("#buyer-email")).not.toHaveValue("");
     await submit(page, "en").click();
 
     await expect(page).toHaveURL(/^[^?]*\/en\/checkout\/orders\//);

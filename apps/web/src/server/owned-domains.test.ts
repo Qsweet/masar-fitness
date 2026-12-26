@@ -83,6 +83,7 @@ const EXTERNAL_HOSTS = new Set([
   "bzrcdn.openai.com",
   "sc-static.net",
   "tr.snapchat.com",
+  "tr6.snapchat.com",
   "analytics.tiktok.com",
   "static.ads-twitter.com",
   "analytics.twitter.com",

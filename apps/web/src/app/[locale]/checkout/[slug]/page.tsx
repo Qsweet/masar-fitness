@@ -115,6 +115,8 @@ async function CheckoutForms({ locale, slug, options, data }: BodyProps & { data
           <p className={styles.blocked}>{checkout.options.fixCoupon}</p>
         ) : (
           <DetailsForm
+            // سعر أو خيارات جديدة: نموذج جديد بإجماليه، لا نموذج قديم بسعر سابق
+            key={[data.couponCode, ...options.addonSlugs, quote.total.amountMinor].join("|")}
             locale={locale}
             labels={checkout}
             initialState={initialCheckoutState(quote.total, locale, await currentAgreement(locale))}

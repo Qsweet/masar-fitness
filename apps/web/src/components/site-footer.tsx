@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { PrivacySettingsButton } from "@/components/tracking/privacy-settings-button";
 import { Logo } from "@/components/ui/logo";
-import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES } from "@/config/routes";
+import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES, TRIAL_PATH } from "@/config/routes";
 import {
   addressLine,
   directionsUrl,
@@ -64,6 +64,7 @@ function pageLinks({ locale, showBlog, showFaq, dictionary }: SiteFooterProps): 
     { href: `${home}#about`, label: nav.about },
     { href: `${home}#facilities`, label: nav.facilities },
     { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships },
+    { href: localizedPath(locale, TRIAL_PATH), label: dictionary.tabs.trial },
     ...(showBlog ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav }] : []),
     { href: localizedPath(locale, ROUTES.costPerVisit), label: dictionary.tools.footerLink },
     ...(showFaq ? [{ href: `${home}#faq`, label: footer.faq }] : []),

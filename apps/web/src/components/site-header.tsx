@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CartLink, type CartLinkView } from "@/components/cart/cart-link";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
-import { ACCOUNT_PATH, ONLINE_PATH, ROUTES, STORE_PATH } from "@/config/routes";
+import { ACCOUNT_PATH, ONLINE_PATH, ROUTES, STORE_PATH, TRIAL_PATH } from "@/config/routes";
 import type { ThemeMode } from "@/config/theme";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { LOCALES, localizedPath, type Locale } from "@/i18n/locales";
@@ -97,6 +97,12 @@ function NavLinks({ inMenu, ...props }: NavProps & { readonly inMenu: boolean })
           </Link>
         ),
       )}
+      {/* في القائمة وحدها: صف سطح المكتب مقيس بعرضه (site-header-fit.module.css)، وله رابط التذييل */}
+      {inMenu ? (
+        <Link href={localizedPath(props.locale, TRIAL_PATH)} className={styles.link}>
+          {props.dictionary.tabs.trial}
+        </Link>
+      ) : null}
     </>
   );
 }

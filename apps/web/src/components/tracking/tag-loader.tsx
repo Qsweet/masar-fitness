@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { CONSENT_CHANGED, readConsent } from "./consent-cookie";
 import { loadSinks } from "./load-sinks";
+import { isPrivatePath, withoutPersonalParams } from "./private-pages";
 import { addSink, hasSinks, newEventId, track } from "./track";
 import type { ClientProvider } from "./types";
 import { expireVendorCookies } from "./vendor-cookies";
@@ -27,7 +28,8 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
   useEffect(() => {
     const load = () => {
       const consent = consentRef.current;
-      if (consent !== null && !hasSinks()) {
+      if (consent !== null && !hasSinks() && !isPrivatePath(window.location.pathname)) {
+        hidePersonalParams();
         loadSinks(providers, consent, nonce).forEach(addSink);
       }
     };
@@ -57,10 +59,22 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
   }, [providers, nonce]);
 
   useEffect(() => {
+    if (isPrivatePath(pathname)) {
+      return;
+    }
+    hidePersonalParams();
     track("page_view", { eventId: newEventId() });
   }, [pathname]);
 
   return null;
+}
+
+/** العنوان الظاهر هو ما تقرؤه الوسوم: الصفحة رُسمت بقيمه فلا تحتاجها بعد ذلك. */
+function hidePersonalParams(): void {
+  const clean = withoutPersonalParams(window.location.href);
+  if (clean !== null) {
+    window.history.replaceState(window.history.state, "", clean);
+  }
 }
 
 /** على الخادم لا `document`: الموافقة تُقرأ في المتصفح وحده. */

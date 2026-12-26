@@ -9,6 +9,10 @@ export interface QueueStub {
 
 export interface MetaStub extends QueueStub {
   callMethod?: (...args: unknown[]) => void;
+  /** يوقف الزيارة الآلية مع كل تنقل داخل الصفحة. */
+  disablePushState?: boolean;
+  /** بدونها يُسقط `fbevents.js` كل `PageView` بعد الأول في عمر الصفحة. */
+  allowDuplicatePageViews?: boolean;
   push: MetaStub;
   loaded: boolean;
   version: string;

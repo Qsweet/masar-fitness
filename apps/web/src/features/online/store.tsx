@@ -17,6 +17,7 @@ import { landingPriceLabels } from "./landing-price";
 import { sanitizeProgramName } from "./online-display";
 import { OfferCheckoutForm, PresetRecap } from "./store-checkout";
 import { OnlineCheckoutStepper, STEP_TWO } from "./store-stepper";
+import { OnlineCheckoutEvent } from "./tracking-events";
 import { SupportLink } from "./support-link";
 
 export { Payment } from "./store-payment";
@@ -129,6 +130,9 @@ export async function Offer({
   const { version, quote, termsVersion, accessDays, program } = offer;
   return (
     <>
+      {preview ? null : (
+        <OnlineCheckoutEvent slug={slug} name={version.product.nameAr} total={quote.total} />
+      )}
       <OnlineCheckoutStepper activeStep={STEP_TWO} />
       <header className="mo-heading">
         <p className="mo-kicker">{t.offer}</p>

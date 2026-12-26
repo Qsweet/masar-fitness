@@ -45,7 +45,7 @@ export function buildTiktokPurchase(input: PurchaseInput): Built {
     return skip("config_incomplete");
   }
   const event = {
-    event: "CompletePayment",
+    event: "Purchase",
     event_time: unixSeconds(purchase.paidAt),
     event_id: eventId,
     page: { url: sourceUrl(purchase, input.siteUrl) },
@@ -64,7 +64,7 @@ export function buildTiktokPurchase(input: PurchaseInput): Built {
     },
   };
   const body = { event_source: "web", event_source_id: config.pixelId, data: [event] };
-  return jsonRequest(TIKTOK_ENDPOINT, body, "CompletePayment", headers(secret));
+  return jsonRequest(TIKTOK_ENDPOINT, body, "Purchase", headers(secret));
 }
 
 export function buildTiktokTest(input: TestInput): Built {

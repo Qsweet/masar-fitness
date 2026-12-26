@@ -86,3 +86,52 @@
   font-weight: var(--weight-strong);
   box-shadow: var(--shadow-sm);
 }
+
+/* «زرنا»: العنوان في جهة والفعلان في الأخرى، ومساحة ترسو تحت الترويسة الثابتة */
+.visit {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 56rem;
+  margin: 1.5rem auto 0;
+  padding: 1.25rem clamp(1.25rem, 4vw, 1.75rem);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.address {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+}
+
+.address > span:last-child {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.address > span:last-child > span {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.visitActions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (width >= 30rem) {
+  .visitActions {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+}
+
+@media (width >= 64rem) {
+  .visit {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}

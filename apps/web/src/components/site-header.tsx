@@ -1,14 +1,20 @@
+import { PROGRAM_IDS } from "@masar/domain";
 import Link from "next/link";
 import { CartLink, type CartLinkView } from "@/components/cart/cart-link";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
-import { ACCOUNT_PATH, ONLINE_PATH, ROUTES, STORE_PATH, TRIAL_PATH } from "@/config/routes";
-import type { ThemeMode } from "@/config/theme";
+import {
+  ACCOUNT_PATH,
+  ONLINE_PATH,
+  PROGRAM_ROUTES,
+  ROUTES,
+  STORE_PATH,
+  TRIAL_PATH,
+} from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { LOCALES, localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
-import { MobileMenu } from "./mobile-menu";
-import { ThemeToggle } from "./theme-toggle";
+import { DetailsMenu } from "./details-menu";
 import { YallaStartLink } from "./yalla-start-link";
 import styles from "./site-header.module.css";
 import fit from "./site-header-fit.module.css";
@@ -21,16 +27,12 @@ interface SiteHeaderProps {
   readonly joinHref: string;
   /** مسار بديل اللغة الأخرى لصفحة بلا ترجمة؛ غائب: الصفحة نفسها */
   readonly alternatePath?: string | undefined;
-  /** للمدونة مقال ظاهر بهذه اللغة */
-  readonly showBlog: boolean;
   /** منصة يلا ستارت مفتوحة؛ مغلقةً لا رابط إليها (‎/online‎ تردّ 404) */
   readonly showOnline: boolean;
   /** في متجر الشركاء عرض مفعّل؛ بلا عرض لا رابط إلى صفحة «قريبًا» (العنوان نفسه يبقى يعمل) */
   readonly showStore: boolean;
-  /** رابط السلة وعددها؛ null والشراء الإلكتروني مغلق (لا رابط إلى صفحة 404) */
+  /** رابط السلة وعددها؛ null وهي فارغة أو الشراء الإلكتروني مغلق */
   readonly cart: CartLinkView | null;
-  /** المظهر من كوكي الزائر كما قرأه الخادم */
-  readonly theme: ThemeMode;
   /** أول الصفحة واجهة داكنة في المظهرين تمر الترويسة فوقها: تبقى ألوانها داكنة ليُقرأ نصها */
   readonly overDarkHero?: boolean;
   readonly dictionary: Dictionary;
@@ -40,71 +42,94 @@ function otherLocale(locale: Locale): Locale {
   return LOCALES.find((candidate) => candidate !== locale) ?? locale;
 }
 
-/** روابط التنقل بترتيب تصميم المالك: الرئيسية، العضويات، المرافق، البرامج، المدونة، تواصل. */
-type NavProps = Pick<
-  SiteHeaderProps,
-  "locale" | "showBlog" | "showOnline" | "showStore" | "dictionary"
->;
+type NavProps = Pick<SiteHeaderProps, "locale" | "showOnline" | "showStore" | "dictionary">;
 
-function navLinks({ locale, showBlog, showOnline, showStore, dictionary }: NavProps) {
-  const home = localizedPath(locale);
+function NavLink({ href, label }: { readonly href: string; readonly label: string }) {
+  return (
+    <Link href={href} className={styles.link}>
+      {label}
+    </Link>
+  );
+}
+
+/** صفحات الخدمات الثلاث بأسمائها. */
+function ServiceLinks({ locale, dictionary }: Pick<NavProps, "locale" | "dictionary">) {
+  return PROGRAM_IDS.map((id) => (
+    <NavLink
+      key={id}
+      href={localizedPath(locale, PROGRAM_ROUTES[id])}
+      label={dictionary.services.items[id].name}
+    />
+  ));
+}
+
+function StoreLink({ locale, showStore }: NavProps) {
+  return showStore ? (
+    <NavLink
+      href={localizedPath(locale, STORE_PATH)}
+      label={locale === "ar" ? "المتجر" : "Store"}
+    />
+  ) : null;
+}
+
+/** صف سطح المكتب (القرار 175): العضويات، الخدمات بقائمتها، المرافق، الموقع والأوقات، يلا ستارت. */
+function DesktopNav(props: NavProps) {
+  const { locale, showOnline, dictionary } = props;
   const { nav } = dictionary;
-  const yallaStartLabel = locale === "ar" ? "يلا ستارت" : "Yalla Start";
-  const storeLabel = locale === "ar" ? "المتجر" : "Store";
-  return [
-    { href: home, label: nav.home, isYallaStart: false },
-    {
-      href: localizedPath(locale, ROUTES.memberships),
-      label: nav.memberships,
-      isYallaStart: false,
-    },
-    ...(showOnline ? [{ href: ONLINE_PATH, label: yallaStartLabel, isYallaStart: true }] : []),
-    ...(showStore
-      ? [{ href: localizedPath(locale, STORE_PATH), label: storeLabel, isYallaStart: false }]
-      : []),
-    { href: `${home}#facilities`, label: nav.facilities, isYallaStart: false },
-    { href: `${home}#services`, label: nav.services, isYallaStart: false },
-    ...(showBlog
-      ? [
-          {
-            href: localizedPath(locale, ROUTES.blog),
-            label: dictionary.blog.nav,
-            isYallaStart: false,
-          },
-        ]
-      : []),
-    { href: `${home}#contact`, label: nav.contact, isYallaStart: false },
-  ];
-}
-
-/** طول صف الروابط: يحدد في CSS العرض الذي يتسع له كاملًا (القياس في site-header-fit.module.css). */
-function navLength({ locale, showOnline }: NavProps): "short" | "medium" | "long" {
-  if (locale === "ar") {
-    return showOnline ? "medium" : "short";
-  }
-  return showOnline ? "long" : "medium";
-}
-
-function NavLinks({ inMenu, ...props }: NavProps & { readonly inMenu: boolean }) {
   return (
     <>
-      {navLinks(props).map((link) =>
-        link.isYallaStart ? (
-          <YallaStartLink key={link.href} href={link.href} label={link.label} block={inMenu} />
-        ) : (
-          <Link key={link.href} href={link.href} className={styles.link}>
-            {link.label}
-          </Link>
-        ),
-      )}
-      {/* في القائمة وحدها: صف سطح المكتب مقيس بعرضه (site-header-fit.module.css)، وله رابط التذييل */}
-      {inMenu ? (
-        <Link href={localizedPath(props.locale, TRIAL_PATH)} className={styles.link}>
-          {props.dictionary.tabs.trial}
-        </Link>
-      ) : null}
+      <NavLink href={localizedPath(locale, ROUTES.memberships)} label={nav.memberships} />
+      <DetailsMenu
+        className={styles.services}
+        summary={
+          <>
+            {nav.services}
+            <Icon name="chevron" />
+          </>
+        }
+      >
+        <div className={styles.menuPanel}>
+          <ServiceLinks locale={locale} dictionary={dictionary} />
+        </div>
+      </DetailsMenu>
+      <NavLink href={localizedPath(locale, ROUTES.facilities)} label={nav.facilities} />
+      <NavLink href={localizedPath(locale, ROUTES.location)} label={nav.location} />
+      <StoreLink {...props} />
+      {showOnline ? <YallaStartLink href={ONLINE_PATH} label={nav.online} block={false} /> : null}
     </>
   );
+}
+
+/**
+ * القائمة: على الهاتف ما ليس في شريط التبويب وحده (الشريط: الرئيسية والعضويات والتجربة ويلا ستارت وحسابي).
+ * وعلى اللوحي، ولا شريط فيه، تضاف روابط الشريط أولًا.
+ */
+function MobileNav(props: NavProps) {
+  const { locale, showOnline, dictionary } = props;
+  const { nav } = dictionary;
+  return (
+    <>
+      <div className={styles.tabless}>
+        <NavLink href={localizedPath(locale, ROUTES.memberships)} label={nav.memberships} />
+        <NavLink href={localizedPath(locale, TRIAL_PATH)} label={dictionary.tabs.trial} />
+        {showOnline ? <YallaStartLink href={ONLINE_PATH} label={nav.online} block /> : null}
+      </div>
+      <p className={styles.menuGroup}>{nav.services}</p>
+      <ServiceLinks locale={locale} dictionary={dictionary} />
+      <hr className={styles.menuRule} />
+      <NavLink href={localizedPath(locale, ROUTES.facilities)} label={nav.facilities} />
+      <NavLink href={localizedPath(locale, ROUTES.location)} label={nav.location} />
+      <StoreLink {...props} />
+    </>
+  );
+}
+
+const NAV_LENGTHS = ["short", "medium", "long", "longest"] as const;
+
+/** طول صف الروابط: يحدد في CSS العرض الذي يتسع له كاملًا (القياس في site-header-fit.module.css). */
+function navLength({ locale, showOnline, showStore }: NavProps) {
+  const extra = [locale !== "ar", showOnline, showStore].filter(Boolean).length;
+  return NAV_LENGTHS[extra];
 }
 
 /** تبديل اللغة إلى الصفحة نفسها، أو إلى بديلها حين لا ترجمة لها. */
@@ -129,8 +154,8 @@ function LanguageLink({ locale, path, alternatePath, dictionary }: SiteHeaderPro
  */
 export function SiteHeader(props: SiteHeaderProps) {
   const { locale, path, joinHref, cart, dictionary } = props;
-  const { showBlog, showOnline, showStore } = props;
-  const nav = { locale, dictionary, showBlog, showOnline, showStore };
+  const { showOnline, showStore } = props;
+  const nav = { locale, dictionary, showOnline, showStore };
   return (
     <header
       className={cx(styles.header, fit.bar)}
@@ -150,15 +175,10 @@ export function SiteHeader(props: SiteHeaderProps) {
           />
         </Link>
         <nav aria-label={dictionary.nav.main} className={styles.nav}>
-          <NavLinks {...nav} inMenu={false} />
+          <DesktopNav {...nav} />
         </nav>
         <div className={styles.actions}>
           <LanguageLink {...props} />
-          <ThemeToggle
-            serverTheme={props.theme}
-            toLightLabel={dictionary.nav.themeToLight}
-            toDarkLabel={dictionary.nav.themeToDark}
-          />
           <Link
             href={localizedPath(locale, ACCOUNT_PATH)}
             className={cx(styles.account, path === ACCOUNT_PATH && styles.accountActive)}
@@ -171,15 +191,19 @@ export function SiteHeader(props: SiteHeaderProps) {
             <span>{dictionary.nav.join}</span>
             <Icon name="arrow" />
           </Link>
-          <MobileMenu
-            label={dictionary.nav.menu}
-            icon={<Icon name="menu" />}
+          <DetailsMenu
             className={styles.menu}
+            summary={
+              <>
+                <Icon name="menu" />
+                <span className="sr-only">{dictionary.nav.menu}</span>
+              </>
+            }
           >
             <nav aria-label={dictionary.nav.mobile} className={styles.menuPanel}>
-              <NavLinks {...nav} inMenu />
+              <MobileNav {...nav} />
             </nav>
-          </MobileMenu>
+          </DetailsMenu>
         </div>
       </div>
     </header>

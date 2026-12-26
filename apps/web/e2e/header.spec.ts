@@ -8,7 +8,7 @@ test.skip(({ viewport }) => viewport?.width !== 1440, "يغيّر المقاس �
 
 const WIDTHS = [1024, 1152, 1280, 1366, 1440, 1536, 1920];
 /** عرض لا يخفي الصف عنده لغة ولا رابط يلا ستارت: التنقل فيه في الصف دائمًا. */
-const ALWAYS_INLINE = 1440;
+const ALWAYS_INLINE = 1280;
 const ONLINE_LINK = 'a[href="/online"]';
 /** التجربة المجانية في القائمة وحدها: الصف مقيس بعرضه. */
 const TRIAL_LINK = 'a[href$="/trial"]';
@@ -30,20 +30,32 @@ for (const path of ["/", "/en"]) {
         width,
       );
       expect(outside, `${path} عند ${String(width)}`).toEqual([]);
-      const [row, menu] = [header.locator("nav").first(), header.locator("details")];
+      const [row, services, menu] = [
+        header.locator("nav").first(),
+        header.locator("details").first(),
+        header.locator("details").last(),
+      ];
       if (width >= ALWAYS_INLINE) {
         await expect(row).toBeVisible();
       }
       const inMenu = !(await row.isVisible());
-      if (inMenu) {
-        await menu.locator("summary").click();
-      }
+      // «الخدمات» قائمة منسدلة في الصف، وصفحاتها الثلاث مباشرة في القائمة
+      await (inMenu ? menu : services).locator("summary").click();
       const nav = header.locator("nav").filter({ visible: true });
       await expect(nav).toHaveCount(1);
       await expect(nav.locator(ONLINE_LINK)).toHaveCount(online ? 1 : 0);
       await expect(nav.locator(TRIAL_LINK)).toHaveCount(inMenu ? 1 : 0);
       // بلا رابط المتجر: قاعدة الاختبار بلا عرض شريك مفعّل، فالمتجر مغلق ورابطه غائب
       await expect(nav.getByRole("link")).toHaveCount((online ? 7 : 6) + (inMenu ? 1 : 0));
+      await expect(nav.locator('a[href*="/programs/"]')).toHaveCount(3);
+      if (!inMenu) {
+        await page.keyboard.press("Escape");
+        await expect(services).not.toHaveAttribute("open");
+        await expect(services.locator("summary")).toBeFocused();
+        await services.locator("summary").click();
+        await page.locator("h1").click();
+        await expect(services).not.toHaveAttribute("open");
+      }
     }
   });
 }

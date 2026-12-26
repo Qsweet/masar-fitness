@@ -86,7 +86,7 @@ test.describe("التواصل والتذييل", () => {
       }
     });
     await page.route("https://wa.me/**", (route) => route.fulfill({ status: 200, body: "ok" }));
-    await page.goto("/");
+    await page.goto("/location");
     // قبل الإرسال: بعده عنوان الصفحة عنوان واتساب
     const siteOrigin = new URL(page.url()).origin;
     const form = page.locator("#contact form");
@@ -108,20 +108,25 @@ test.describe("التواصل والتذييل", () => {
     expect(sent[1]).toBe(request.url());
   });
 
-  test("الخريطة رابط إلى Google بلا تضمين، والهاتف، ولا بريد غير مؤكد", async ({ page }) => {
+  test("الأوقات وفيها العنوان والاتجاهات وواتساب بلا خريطة مضمّنة، والهاتف في التذييل، ولا بريد غير مؤكد", async ({
+    page,
+  }) => {
     await page.goto("/");
     const contact = page.locator("#contact");
     await expect(contact.locator("iframe")).toHaveCount(0);
-    await expect(contact.getByRole("link", { name: "افتح الخريطة" })).toHaveAttribute(
+    await expect(contact.getByRole("link", { name: "ابدأ الاتجاهات" })).toHaveAttribute(
       "href",
       /google\.com\/maps\/dir\/\?api=1&destination=26\.4077931/,
     );
     // البريد الرسمي لم يؤكده المالك: لا بريد في الصفحة حتى يدخله من اللوحة
     await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
-    await expect(contact.getByRole("link", { name: "016 324 0111" })).toHaveAttribute(
+    await expect(contact.getByRole("link", { name: "واتساب" })).toHaveAttribute(
       "href",
-      "tel:+966163240111",
+      /^https:\/\/wa\.me\/966553240111/,
     );
+    await expect(
+      page.getByRole("contentinfo").getByRole("link", { name: "016 324 0111" }),
+    ).toHaveAttribute("href", "tel:+966163240111");
   });
 
   test("التذييل: لا رقم سجل قبل تأكيد المالك، والعنوان الظاهر، والحسابات الأربعة، والسطر الصادق", async ({
@@ -175,13 +180,18 @@ test.describe("التواصل والتذييل", () => {
     await expect(memberships).toHaveAttribute("href", "/memberships");
     await expect(memberships).toHaveAttribute("aria-current", "page");
     await expect(bar.locator("[aria-current]")).toHaveCount(1);
-    // واتساب زر عائم فوق الشريط مباشرة، والبرامج والمدونة (ولها مقال ظاهر) في قائمة الهاتف
+    // واتساب زر عائم فوق الشريط مباشرة، وقائمة الهاتف لما ليس في الشريط وحده: الخدمات والمرافق والموقع
     const chat = page.getByRole("link", { name: "راسلنا على واتساب" });
     expect(new URL((await chat.getAttribute("href")) ?? "").origin).toBe("https://wa.me");
-    await page.locator("header summary").click();
+    await page.locator("header summary").last().click();
     const menu = page.getByRole("navigation", { name: "قائمة الجوال" });
-    await expect(menu.getByRole("link", { name: "البرامج" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "المدونة" })).toBeVisible();
+    await expect(menu.getByRole("link")).toHaveText([
+      "التدريب الشخصي",
+      "التأهيل الرياضي",
+      "تعليم السباحة للكبار",
+      "المرافق",
+      "الموقع والأوقات",
+    ]);
     for (const path of ["/", "/en"]) {
       for (const width of [320, 360, 390]) {
         await page.setViewportSize({ width, height: 844 });

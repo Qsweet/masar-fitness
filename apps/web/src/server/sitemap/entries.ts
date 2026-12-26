@@ -87,6 +87,11 @@ function pages(input: SitemapInput): SitemapUrl[] {
       images: input.homeImages,
     }),
     ...localized(origin, { path: ROUTES.costPerVisit, locales: LOCALES, lastmod: modified }),
+    ...localized(origin, {
+      path: ROUTES.facilities,
+      locales: LOCALES,
+      lastmod: contentModified,
+    }),
     ...(input.contentPaths ?? []).flatMap((path) =>
       localized(origin, { path, locales: LOCALES, lastmod: contentModified }),
     ),

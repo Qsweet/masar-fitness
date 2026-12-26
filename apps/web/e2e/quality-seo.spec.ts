@@ -20,8 +20,9 @@ const REQUIRED_TYPES: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^\/(?:en\/)?tools\/(?:cost-per-visit|fitness-assessment)$/, ["WebPage", "BreadcrumbList"]],
   [/^\/(?:en\/)?trial$/, ["WebPage", "BreadcrumbList"]],
   [/^\/(?:en\/)?privacy$/, ["WebPage", "BreadcrumbList"]],
-  [/^\/(?:en\/)?location$/, ["WebPage", "BreadcrumbList"]],
-  [/^\/(?:en\/)?programs\/[^/]+$/, ["WebPage", "BreadcrumbList"]],
+  [/^\/(?:en\/)?facilities$/, ["WebPage", "BreadcrumbList"]],
+  [/^\/(?:en\/)?location$/, ["WebPage", "ExerciseGym", "BreadcrumbList"]],
+  [/^\/(?:en\/)?programs\/[^/]+$/, ["WebPage", "Service", "BreadcrumbList"]],
   [/^\/(?:en\/)?blog$/, ["CollectionPage", "ItemList", "BreadcrumbList"]],
   [/^\/(?:en\/)?blog\/[^/]+$/, ["WebPage", "BlogPosting", "BreadcrumbList"]],
 ];

@@ -139,11 +139,6 @@ export const homeEn: HomeDictionary = {
       mobile: "My mobile: {mobile}.",
     },
     visit: "Address",
-    call: "Call us",
-    email: "Email",
-    hours: "Opening hours",
-    landline: "Phone",
-    mapTitle: "Ar Rihab, Buraidah",
   },
   chat: "Message us on WhatsApp",
 };

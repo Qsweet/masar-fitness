@@ -10,6 +10,8 @@ import { isLocale } from "@/i18n/locales";
 import { getProgramGuides } from "@/server/blog";
 import { getSiteContent } from "@/server/content/site-content";
 import { pageMetadata } from "@/server/metadata";
+import { siteIdentity } from "@/server/site-identity";
+import { serviceNode } from "@/server/structured-data-pages";
 
 type Props = PageProps<"/[locale]/programs/[program]">;
 
@@ -64,6 +66,13 @@ export default async function ProgramPage({ params }: Props) {
         path={PROGRAM_ROUTES[id]}
         title={view.name}
         description={view.line}
+        nodes={[
+          serviceNode(
+            siteIdentity(locale, dictionary.club.name),
+            { path: PROGRAM_ROUTES[id], name: view.name, description: view.line },
+            settings["club.contact"].locality[locale],
+          ),
+        ]}
       />
     </PageShell>
   );

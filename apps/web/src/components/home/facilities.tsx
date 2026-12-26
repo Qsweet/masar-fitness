@@ -1,6 +1,7 @@
 import { revealProps } from "@/components/motion/reveal-props";
 import { SectionHead } from "@/components/ui/section-head";
-import type { IconName } from "@/components/ui/icon";
+import { ButtonLink } from "@/components/ui/button-link";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { ImageTile } from "@/components/ui/image-tile";
 import { CLUB_FACTS } from "@/config/club-facts";
 import { PHOTOS, type PhotoKey } from "@/config/photos";
@@ -35,13 +36,28 @@ const ITEMS: readonly { photo: PhotoKey; meta: IconName; id: string }[] = [
   { photo: "sauna", meta: "flame", id: FACILITY_ANCHORS.recovery },
 ];
 
+function PageLink({ href, label }: { readonly href: string; readonly label: string }) {
+  return (
+    <p className={styles.more}>
+      <ButtonLink href={href} variant="outline">
+        {label}
+        <Icon name="arrow" />
+      </ButtonLink>
+    </p>
+  );
+}
+
 /** المرافق في خمس بطاقات صور كاملة بشبكة غير متساوية: الأولى كبيرة، وكل بطاقة بشارة «ضمن الاشتراك». */
 export function Facilities({
   dictionary,
-  list,
+  list = [],
+  pageHref,
 }: {
   readonly dictionary: Dictionary;
-  readonly list: readonly FacilityEntry[];
+  /** قائمة المرافق المختصرة: في صفحة المرافق وحدها. */
+  readonly list?: readonly FacilityEntry[];
+  /** رابط صفحة المرافق في الرئيسية، ومعه مرساة «من نحن» القديمة؛ غائب في الصفحة نفسها. */
+  readonly pageHref?: string;
 }) {
   const { facilities, photos } = dictionary;
   const values = {
@@ -54,12 +70,12 @@ export function Facilities({
       className={cx("section", "section-alt")}
       aria-labelledby="facilities-title"
     >
-      <div className="container">
+      <div id={pageHref === undefined ? undefined : "about"} className="container">
         <SectionHead
           id="facilities-title"
-          eyebrow={facilities.eyebrow}
+          eyebrow={pageHref === undefined ? undefined : facilities.eyebrow}
           title={facilities.title}
-          lead={facilities.lead}
+          lead={pageHref === undefined ? undefined : facilities.lead}
         />
         <ul className={styles.grid} {...revealProps("stagger")}>
           {facilities.items.map((item, index) => {
@@ -84,6 +100,9 @@ export function Facilities({
           })}
         </ul>
         <FacilityList title={facilities.listTitle} entries={list} />
+        {pageHref === undefined ? null : (
+          <PageLink href={pageHref} label={dictionary.facilitiesPage.link} />
+        )}
       </div>
     </section>
   );

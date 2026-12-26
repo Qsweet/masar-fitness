@@ -55,7 +55,7 @@ test.describe("شبكة الاشتراكات والتحميل", () => {
   }
 
   test("الرجوع إلى الصفحة يستعيد المدة المختارة وإبرازها", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/memberships");
     await choose(page, PLANS[0].slug);
     await expectSelected(page, PLANS[0]);
     await card(page, PLANS[0].slug)

@@ -12,6 +12,7 @@ const PAGES = [
   "/tools/fitness-assessment",
   "/blog",
   ARTICLE,
+  "/facilities",
   "/location",
   "/programs/personal-training",
   "/account",

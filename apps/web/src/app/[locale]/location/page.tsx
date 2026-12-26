@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Contact } from "@/components/home/contact";
 import { FacilityList, facilityEntries } from "@/components/home/facility-list";
 import { clubToday, hoursView } from "@/components/home/hours-view";
 import { PageIntro } from "@/components/page-intro";
@@ -14,6 +15,8 @@ import { isLocale, localizedPath } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { getSiteContent } from "@/server/content/site-content";
 import { pageMetadata } from "@/server/metadata";
+import { clubPhotoUrls, siteIdentity } from "@/server/site-identity";
+import { gymNode } from "@/server/structured-data";
 
 type Props = PageProps<"/[locale]/location">;
 
@@ -43,7 +46,8 @@ export default async function LocationPage({ params }: Props) {
   }
   const { dictionary, settings } = await getSiteContent(locale);
   const text = dictionary.locationPage;
-  const hours = hoursView(settings["club.hours"], dictionary, locale, clubToday(new Date()));
+  const today = clubToday(new Date());
+  const hours = hoursView(settings["club.hours"], dictionary, locale, today);
   return (
     <PageShell locale={locale} path={ROUTES.location}>
       <PageIntro title={text.title} lead={text.lead} photo={PHOTOS.machinesTurf} />
@@ -59,12 +63,20 @@ export default async function LocationPage({ params }: Props) {
           </ButtonLink>
         </p>
       </div>
+      <Contact locale={locale} dictionary={dictionary} contact={settings["club.contact"]} />
       <PageJsonLd
         locale={locale}
         dictionary={dictionary}
         path={ROUTES.location}
         title={text.title}
         description={text.metaDescription}
+        nodes={[
+          gymNode(siteIdentity(locale, dictionary.club.name), {
+            description: dictionary.meta.homeDescription,
+            imageUrls: clubPhotoUrls(),
+            club: { settings, today },
+          }),
+        ]}
       />
     </PageShell>
   );

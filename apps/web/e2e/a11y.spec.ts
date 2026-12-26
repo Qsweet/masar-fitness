@@ -14,6 +14,7 @@ const PAGES = [
   "/blog/training-while-fasting-ramadan-guide",
   // توصية برنامج النادي داخل المقال وفي آخره
   "/blog/learn-to-swim-for-adults",
+  "/facilities",
   "/location",
   "/programs/personal-training",
   "/programs/rehab",

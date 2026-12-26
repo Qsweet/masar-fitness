@@ -33,7 +33,7 @@ test.describe("شبكة الاشتراكات", () => {
   test("كل بطاقة ظاهرة بسعرها ومدتها وأشهرها المجانية وسطر دفعاتها، وزرها يسمّي اشتراكها هي", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/memberships");
     await expect(page.locator("#plans article[data-plan]")).toHaveCount(PLANS.length);
     for (const plan of PLANS) {
       const tile = card(page, plan.slug);

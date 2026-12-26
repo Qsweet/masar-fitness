@@ -188,13 +188,7 @@ export function HowItWorksDarkBanner({
   );
 }
 
-export function SuggestedWorkoutsSection({
-  offerHref,
-  goal,
-}: {
-  readonly offerHref: string;
-  readonly goal: LandingGoalId | null;
-}) {
+export function SuggestedWorkoutsSection({ goal }: { readonly goal: LandingGoalId | null }) {
   const [activeCat, setActiveCat] = useState<WorkoutCategory>(goal ?? "all");
   const visibleWorkouts =
     activeCat === "all" ? SAMPLE_WORKOUTS : SAMPLE_WORKOUTS.filter((w) => w.category === activeCat);
@@ -237,9 +231,6 @@ export function SuggestedWorkoutsSection({
                 <span>{w.duration}</span>
                 <span>{w.level}</span>
               </div>
-              <a href={offerHref} className={styles.softLimeBtn}>
-                اختر خطتك ←
-              </a>
             </div>
           </article>
         ))}

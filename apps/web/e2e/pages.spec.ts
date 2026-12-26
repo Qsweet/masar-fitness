@@ -9,10 +9,6 @@ const ANNUAL = {
 };
 const QUARTER = { slug: "three-months", nameAr: "3 أشهر + شهر مجانًا", price: "699" };
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function durations(page: Page) {
   return page.getByRole("group", { name: "مدد الاشتراك" });
 }
@@ -34,7 +30,7 @@ test.describe("الرئيسية", () => {
     await page.goto("/");
     const options = durations(page).getByRole("radio");
     await expect(options).toHaveCount(3);
-    // ترتيب واحد بالمدة في كل المقاسات وفي جدول المقارنة: 3 ← 6 ← 12
+    // ترتيب واحد بالمدة في كل المقاسات: 3 ← 6 ← 12
     await expect(options.nth(2)).toHaveValue(ANNUAL.slug);
     await expect(options.nth(2)).toBeChecked();
     await expect(durations(page).getByRole("radio", { name: /12 شهرًا/ })).toBeChecked();
@@ -43,12 +39,12 @@ test.describe("الرئيسية", () => {
     const annual = card(page, ANNUAL.slug);
     await expect(annual).toContainText("الأكثر قيمة");
 
-    await expect(annual).toContainText(ANNUAL.nameAr);
+    await expect(annual).toContainText("رحلة الأبطال");
+    await expect(annual).toContainText("+ شهران مجانًا");
     await expect(annual).toContainText(`${ANNUAL.price} ⃁`);
-    // اليومي بالصيغة نفسها: «نحو … يوميًا» لا علامة «≈» منفصلة في طرف السطر
-    await expect(annual).toContainText(/نحو [\d.]+ ⃁ يوميًا/);
-    await expect(annual).toContainText("تجميد حتى 60 يومًا");
-    await expect(annual).not.toContainText(QUARTER.nameAr);
+    // سطر شهري واحد تحت السعر، لا يومي وشهري معًا (القرار 175)
+    await expect(annual).not.toContainText("يوميًا");
+    await expect(annual).not.toContainText(`${QUARTER.price} ⃁`);
     // شريط الأشهر ببديله النصي، والمقارنة بالأقصر مدة بأرقام الخادم
     await expect(annual.getByRole("img", { name: "14 شهرًا، منها شهران مجانًا" })).toBeVisible();
     await expect(annual).toContainText("ما يعادل نحو 107 ⃁ شهريًا بدل 175 ⃁ في انطلاقة الأبطال");
@@ -62,14 +58,14 @@ test.describe("الرئيسية", () => {
   test("اختيار مدة يبقي الصفحة، وبطاقتها بسعرها ورابط صفحتها بجانب بقية البطاقات", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/memberships");
     // الراديو مخفي بصريًا داخل تسميته: الزائر ينقر المقطع نفسه
     await durations(page)
       .locator("label")
       .filter({ has: page.locator(`input[value="${QUARTER.slug}"]`) })
       .click();
     await expect(durations(page).locator(`input[value="${QUARTER.slug}"]`)).toBeChecked();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/memberships$/);
     const quarter = card(page, QUARTER.slug);
     await expect(quarter).toContainText(QUARTER.nameAr);
     await expect(quarter).toContainText(`${QUARTER.price} ⃁`);
@@ -87,12 +83,12 @@ test.describe("الرئيسية", () => {
 
   test("روابط الموقع الحقيقية: الخريطة والهاتف", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "افتح الخريطة" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "ابدأ الاتجاهات" })).toHaveAttribute(
       "href",
       /google\.com\/maps\/dir\/\?api=1&destination=26\.4077931/,
     );
     await expect(
-      page.getByRole("main").getByRole("link", { name: "016 324 0111", exact: true }),
+      page.getByRole("contentinfo").getByRole("link", { name: "016 324 0111", exact: true }),
     ).toHaveAttribute("href", "tel:+966163240111");
   });
 
@@ -105,43 +101,22 @@ test.describe("الرئيسية", () => {
 });
 
 test.describe("صفحة الاشتراكات", () => {
-  test("المقارنة: جدول على الشاشة الواسعة وصفوف مكدّسة بزر كامل العرض على الجوال", async ({
+  test("البطاقات وحدها تقارن: لا جدول ثانيًا، وما يشمله الاشتراك مرة واحدة، وزر كل بطاقة بهدف لمس كامل", async ({
     page,
-    viewport,
   }) => {
     await page.goto("/memberships");
-    const compare = page.locator("#compare");
-    const table = compare.getByRole("table");
-    const rows = compare.locator("ul > li");
-    if ((viewport?.width ?? 0) >= 768) {
-      await expect(table.getByRole("columnheader")).toHaveCount(4);
-      const priceRow = table.getByRole("row", { name: /السعر الإجمالي/ });
-      await expect(priceRow).toContainText(QUARTER.price);
-      await expect(priceRow).toContainText(ANNUAL.price);
-      await expect(table.getByRole("row", { name: /إجمالي المدة/ })).toContainText("14 شهرًا");
-      await expect(rows.first()).toBeHidden();
-    } else {
-      await expect(table).toBeHidden();
-      await expect(rows).toHaveCount(3);
-      const annual = rows.filter({ hasText: ANNUAL.nameAr });
-      await expect(annual).toContainText("14 شهرًا، منها شهران مجانًا");
-      await expect(annual).toContainText(ANNUAL.price);
-      await expect(annual).toContainText("107");
-      const choose = annual.getByRole("link", {
-        name: new RegExp(`اختر\\s*: ${escapeRegExp(ANNUAL.nameAr)}`),
-      });
-      const box = await choose.boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-      // الصفحة لا تتحرك أفقيًا
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-      ).toBe(true);
-    }
-    // كل الاشتراكات بالمزايا نفسها: جملة واحدة بدل صفوف علامات متطابقة
-    await expect(compare).toContainText(
-      "كل الاشتراكات تشمل جميع المرافق: صالة الحديد والتمارين الوظيفية والحصص الجماعية والمسبح والجاكوزي والساونا والبخار.",
-    );
-    await expect(compare.getByText("مشمول")).toHaveCount(0);
+    await expect(page.getByRole("table")).toHaveCount(0);
+    const annual = card(page, ANNUAL.slug);
+    await expect(annual).toContainText(ANNUAL.price);
+    await expect(annual).toContainText("107");
+    const choose = annual.getByRole("link", { name: "اشترك عبر واتساب" });
+    expect((await choose.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    // مرساة المقارنة القديمة تصل إلى ما يشمله الاشتراك
+    await expect(page.locator("#compare").getByRole("listitem")).toHaveCount(3);
+    await expect(page.locator("#compare")).toContainText("يشمل جميع مرافق النادي");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
   });
 });
 
@@ -227,14 +202,14 @@ test.describe("قائمة الجوال", () => {
   test("تُغلق بعد اختيار رابط وعند Escape", async ({ page, viewport }) => {
     test.skip((viewport?.width ?? 0) >= 1024, "القائمة خاصة بالجوال");
     await page.goto("/");
-    const menu = page.getByRole("banner").locator("details");
+    const menu = page.getByRole("banner").locator("details").last();
     await menu.locator("summary").click();
     await expect(menu).toHaveAttribute("open", "");
     await page
       .getByRole("navigation", { name: "قائمة الجوال" })
       .getByRole("link", { name: "المرافق" })
       .click();
-    await expect(page).toHaveURL(/#facilities$/);
+    await expect(page).toHaveURL(/\/facilities$/);
     await expect(menu).not.toHaveAttribute("open");
 
     await menu.locator("summary").click();

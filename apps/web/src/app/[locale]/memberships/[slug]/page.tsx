@@ -6,7 +6,6 @@ import { INTRO_ID } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PlanHero, PlanTerms } from "@/components/plans/plan-detail";
 import { toPlanViews } from "@/components/plans/plan-view";
-import { ContactSection } from "@/components/home/contact-section";
 import { Benefits, Payment } from "@/components/plans/extras";
 import { planPath } from "@/config/routes";
 import { planCrumbs } from "@/content/crumbs";
@@ -40,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * صفحة اشتراك واحد، عرض مركّز لا محدِّد مكرر: السعر والمدة وزر واحد، ثم ما يشمله، ثم شروطه
- * (البداية والتجميد وأنه شخصي) من شروط النادي الحالية، ثم التواصل. المقارنة في صفحة الاشتراكات.
+ * (البداية والتجميد وأنه شخصي) من شروط النادي الحالية. لا نموذج تواصل هنا: القرار شراء (القرار 175).
  */
 export default async function PlanPage({ params }: Props) {
   const { locale, slug } = await params;
@@ -78,11 +77,10 @@ export default async function PlanPage({ params }: Props) {
         title={dictionary.plan.includesTitle}
         benefits={view.benefits}
       />
-      <PlanTerms plan={view} locale={locale} dictionary={dictionary} />
+      <PlanTerms plan={view} dictionary={dictionary} />
       {checkoutEnabled ? (
         <Payment dictionary={dictionary} bnpl={bnplAvailability(process.env)} />
       ) : null}
-      <ContactSection locale={locale} />
       <PageEvent event="view_item" payload={planPayload(plan, locale)} />
       <JsonLd
         data={planGraph(siteIdentity(locale, dictionary.club.name), {

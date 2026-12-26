@@ -3,9 +3,9 @@ import type { MembershipPass, MembershipPlan } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
+import { Faq, faqEntries } from "@/components/home/faq";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
-import { ComparisonTable } from "@/components/plans/comparison-table";
 import { toPlanViews } from "@/components/plans/plan-view";
 import { Payment } from "@/components/plans/extras";
 import { OffersShowcase } from "@/components/offers/offers-showcase";
@@ -13,14 +13,12 @@ import { toPassViews } from "@/components/plans/pass-view";
 import { PassesSection } from "@/components/plans/passes-section";
 import { PlansSection } from "@/components/plans/plans-section";
 import { RatingLine } from "@/components/rating-line/rating-line";
-import { SectionHead } from "@/components/ui/section-head";
 import { PHOTOS } from "@/config/photos";
 import { ROUTES } from "@/config/routes";
 import { membershipsCrumbs } from "@/content/crumbs";
 import { ratingLine } from "@/content/site/rating-line";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { isLocale, type Locale } from "@/i18n/locales";
-import { cx } from "@/lib/cx";
 import { getMembershipPasses, getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { pageMetadata } from "@/server/metadata";
@@ -66,33 +64,6 @@ function structuredData(
   return membershipsGraph(siteIdentity(locale, dictionary.club.name), page, plans, offers, passes);
 }
 
-/** جدول المقارنة؛ لا مقارنة لباقة واحدة. */
-function Compare({
-  plans,
-  locale,
-  dictionary,
-}: {
-  readonly plans: readonly MembershipPlan[];
-  readonly locale: Locale;
-  readonly dictionary: Dictionary;
-}) {
-  if (plans.length <= 1) {
-    return null;
-  }
-  return (
-    <section id="compare" aria-labelledby="compare-title" className={cx("section", "section-alt")}>
-      <div className="container">
-        <SectionHead
-          id="compare-title"
-          eyebrow={dictionary.memberships.compareEyebrow}
-          title={dictionary.memberships.compareTitle}
-        />
-        <ComparisonTable plans={plans} locale={locale} dictionary={dictionary} />
-      </div>
-    </section>
-  );
-}
-
 export default async function MembershipsPage({ params }: PageProps<"/[locale]/memberships">) {
   const { locale } = await params;
   if (!isLocale(locale)) {
@@ -128,8 +99,8 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         passes={toPassViews(passes, { locale, checkoutEnabled, contact })}
         dictionary={dictionary}
       />
-      <Compare plans={plans} locale={locale} dictionary={dictionary} />
       {checkoutEnabled ? <Payment dictionary={dictionary} bnpl={bnpl} /> : null}
+      <Faq dictionary={dictionary} entries={faqEntries(settings["home.faq"], locale)} />
       <JsonLd
         data={structuredData(locale, dictionary, plans, await getShowcaseOfferData(locale), passes)}
       />

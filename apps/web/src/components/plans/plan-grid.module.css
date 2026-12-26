@@ -217,7 +217,7 @@
   margin-inline-start: 0;
 }
 
-.daily {
+.monthly {
   color: var(--accent-fg);
   font-size: 0.9375rem;
   font-weight: var(--weight-medium);
@@ -229,24 +229,6 @@
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: var(--weight-medium);
-}
-
-.perks {
-  display: grid;
-  gap: 0.55rem;
-  color: var(--text);
-  font-size: 0.9375rem;
-}
-
-.perk {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.perk svg {
-  color: var(--yellow);
-  flex-shrink: 0;
 }
 
 .actions {
@@ -268,13 +250,13 @@
 
 @media (width >= 48rem) {
   /*
-   * البطاقات المتجاورة تتقاسم صفوفها (الرأس، السعر، المزايا، الشراء): بطاقة بلا شريط أشهر أو بلا
+   * البطاقات المتجاورة تتقاسم صفوفها (الرأس، السعر، الشراء): بطاقة بلا شريط أشهر أو بلا
    * سطر المقارنة يبقى سعرها على خط أسعار جاراتها. بلا دعم subgrid تبقى البطاقة عمودًا مرنًا كما كانت.
    */
   @supports (grid-template-rows: subgrid) {
     .card {
       display: grid;
-      grid-row: span 4;
+      grid-row: span 3;
       grid-template-rows: subgrid;
       /* عمود واحد بعرض البطاقة كله (توزيع العمود المرن space-between لا يمدّ مسار الشبكة) */
       grid-template-columns: minmax(0, 1fr);

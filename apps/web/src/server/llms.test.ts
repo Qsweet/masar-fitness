@@ -1,6 +1,8 @@
+import { money } from "@masar/domain";
 import { describe, expect, it } from "vitest";
 import { article, draft, translation } from "@/test/blog-fixtures";
 import { buildLlmsTxt } from "./llms";
+import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
 import { CONTACT_DEFAULT, RATING_DEFAULT } from "@/config/site-settings/club";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import type { Article } from "@/content/blog/types";
@@ -13,12 +15,30 @@ const llms = (articles: readonly Article[], onlineOpen = false, rating = RATING_
     dictionaries: { ar: defaultDictionary("ar"), en: defaultDictionary("en") },
     contact: CONTACT_DEFAULT,
     rating,
+    hours: SITE_SETTING_DEFAULTS["club.hours"],
+    plans: [PLAN],
     onlineOpen,
   });
 
 const ORIGIN = "https://example.com";
+const PLAN = {
+  name: { ar: "اشتراك 3 أشهر", en: "3 months" },
+  paidMonths: 3,
+  bonusMonths: 1,
+  price: money(64_900, "SAR"),
+};
 
 describe("buildLlmsTxt", () => {
+  it("الأوقات والعمر وجدول الأسعار من مصادرها باللغتين، ويلا ستارت بلا وعود", () => {
+    const text = llms([], true);
+    expect(text).toContain("- النادي: السبت – الخميس 6:00 ص – 2:00 ص، الجمعة 1:00 م – 12:00 ص");
+    expect(text).toContain("- للرجال: من 18 عامًا فأكثر.");
+    expect(text).toContain("| اشتراك 3 أشهر | 4 أشهر، منها شهر مجانًا | 649\u00a0ر.س |");
+    expect(text).toContain("| 3 months | 4 months, including 1 month free | 649\u00a0SAR |");
+    expect(text).toContain(`- [مرافق النادي](${ORIGIN}/facilities)`);
+    expect(text).not.toMatch(/100%|2030|rPPG/);
+  });
+
   it("حقائق النادي وروابط الصفحات باللغتين", () => {
     const text = llms([]);
     expect(text.startsWith("# مسار الأبطال الرياضي\n\n> ")).toBe(true);

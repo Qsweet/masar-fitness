@@ -23,6 +23,19 @@ export function offerView(
   return { title: best.bonusText, line: fill(dictionary.hero.offerWith, { term: best.term }) };
 }
 
+/** أقصر مدة مدفوعة تُعرض في الرئيسية حين تكثر العضويات؛ الأقصر منها في صفحة العضويات. */
+const HOME_MIN_PAID_MONTHS = 3;
+const HOME_MAX_PLANS = 3;
+
+/** عضويات الرئيسية (القرار 175): كلها حتى ثلاث، وبعدها مدد ثلاثة أشهر فأكثر وحدها. */
+export function homePlans(plans: readonly PlanView[]): readonly PlanView[] {
+  if (plans.length <= HOME_MAX_PLANS) {
+    return plans;
+  }
+  const long = plans.filter((plan) => plan.paidMonths >= HOME_MIN_PAID_MONTHS);
+  return long.length === 0 ? plans : long;
+}
+
 /** أقل سعر معروض الآن (المحصَّل مع العرض التلقائي إن سرى)، لسطر «تبدأ العضويات من» في الواجهة. */
 export function lowestPrice(
   plans: readonly Pick<MembershipPlan, "price">[],

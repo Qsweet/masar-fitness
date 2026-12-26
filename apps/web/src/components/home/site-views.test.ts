@@ -6,7 +6,7 @@ import { defaultDictionary } from "@/i18n/dictionaries";
 import { publishedContentPaths } from "@/server/content/content-paths";
 import { facilityEntries } from "./facility-list";
 import { faqEntries } from "./faq";
-import { ratingView } from "./home-view";
+import { homePlans, ratingView } from "./home-view";
 import { clubToday, hoursView } from "./hours-view";
 import { shownTestimonials } from "./reviews";
 import { serviceViews } from "./services-view";
@@ -119,6 +119,18 @@ describe("الأسئلة والمرافق والآراء", () => {
   });
 });
 
+describe("عضويات الرئيسية", () => {
+  const plan = (slug: string, paidMonths: number) =>
+    ({ slug, paidMonths }) as unknown as Parameters<typeof homePlans>[0][number];
+
+  it("حتى ثلاث تُعرض كلها، ومع أكثر منها مدد ثلاثة أشهر فأكثر وحدها", () => {
+    const three = [plan("m1", 1), plan("m3", 3), plan("m12", 12)];
+    expect(homePlans(three)).toEqual(three);
+    const more = [plan("m1", 1), plan("m2", 2), plan("m3", 3), plan("m6", 6), plan("m12", 12)];
+    expect(homePlans(more).map((item) => item.slug)).toEqual(["m3", "m6", "m12"]);
+  });
+});
+
 describe("البرامج", () => {
   const sources = { dictionary: ar, settings: D, locale: "ar" } as const;
 
@@ -140,7 +152,10 @@ describe("البرامج", () => {
     expect(programFromSlug("be-strong-45")).toBeUndefined();
     const view = programPageView("rehab", sources);
     expect(view.points).toEqual([]);
-    expect(view.others.map((other) => other.id)).toEqual(["personalTraining", "swimming"]);
+    // الأسئلة من الحقائق المؤكدة، ولا عنصر نائب يبقى فيها
+    expect(view.questions[0]?.answer).toContain("جهة صحية مرخصة");
+    expect(view.questions[1]?.answer).toBe("للرجال من 18 عامًا فأكثر.");
+    expect(JSON.stringify(view.questions)).not.toMatch(/[{]\w+[}]/);
     const rehab = D["program.rehab"];
     const confirmed = rehab.points.map((point) => ({ ...point, visible: true, pending: false }));
     const settings = { ...D, "program.rehab": { ...rehab, points: confirmed } };

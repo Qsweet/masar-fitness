@@ -4,7 +4,7 @@
  * صف بأسوأ حال: السلة ظاهرة، وأرضية الشعار في النهاري، والخط البديل قبل وصول خط الموقع (العربي أعرض منه
  * بنحو 40px)، وفوقه نحو 20px. وما زاد (`--nav-free`) يُوزَّع على الشعار والحشوات والهوامش حتى مقاسها
  * الكامل، ومجموع الحصص دون 1 فلا يفيض الصف. متغيرات فقط يقرؤها site-header.module.css. عنصر أو نص جديد
- * في الصف: قِس بالخطين وحدّث الأرقام الثلاثة؛ يحرسها e2e/header-row.spec.ts.
+ * في الصف: قِس بالخطين وحدّث الأرقام الأربعة؛ يحرسها e2e/header-row.spec.ts.
  */
 .bar {
   container-type: inline-size;
@@ -30,10 +30,10 @@
 
 /* العربية */
 .row[data-nav="short"] {
-  --nav-need: 70rem;
+  --nav-need: 64rem;
 }
 
-@container (width >= 70rem) {
+@container (width >= 64rem) {
   .row[data-nav="short"] {
     --nav-row: flex;
     --nav-menu: none;
@@ -48,12 +48,12 @@
   }
 }
 
-/* العربية مع يلا ستارت، والإنجليزية وحدها */
+/* العربية مع يلا ستارت أو المتجر، والإنجليزية وحدها */
 .row[data-nav="medium"] {
-  --nav-need: 79rem;
+  --nav-need: 67rem;
 }
 
-@container (width >= 79rem) {
+@container (width >= 67rem) {
   .row[data-nav="medium"] {
     --nav-row: flex;
     --nav-menu: none;
@@ -68,13 +68,33 @@
   }
 }
 
-/* الإنجليزية مع يلا ستارت */
+/* العربية مع كليهما، والإنجليزية مع أحدهما */
 .row[data-nav="long"] {
-  --nav-need: 88rem;
+  --nav-need: 76rem;
 }
 
-@container (width >= 88rem) {
+@container (width >= 76rem) {
   .row[data-nav="long"] {
+    --nav-row: flex;
+    --nav-menu: none;
+    --brand-push: 0;
+    --nav-gap: var(--row-gap);
+    --nav-edge: var(--row-edge);
+    --actions-gap: var(--row-actions-gap);
+    --language-pad: var(--row-language-pad);
+    --account-pad: var(--row-account-pad);
+    --cta-pad: var(--row-cta-pad);
+    --logo-height: var(--row-logo);
+  }
+}
+
+/* الإنجليزية مع يلا ستارت والمتجر */
+.row[data-nav="longest"] {
+  --nav-need: 80rem;
+}
+
+@container (width >= 80rem) {
+  .row[data-nav="longest"] {
     --nav-row: flex;
     --nav-menu: none;
     --brand-push: 0;

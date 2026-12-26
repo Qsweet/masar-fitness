@@ -155,6 +155,7 @@ const PATHS = {
   play: <path d="M7.5 5v14l11-7Z" />,
   pause: <path d="M8 5v14M16 5v14" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  chevron: <path d="m6 9.5 6 6 6-6" />,
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
   home: <path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-6h4v6" />,
   book: (

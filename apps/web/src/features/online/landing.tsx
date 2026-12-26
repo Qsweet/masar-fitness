@@ -218,11 +218,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
       <GoalsSelectorSection selectedGoal={goal} onSelectGoal={setGoal} />
       <WhyYallaStartSection section={props.cms.whySection} />
       <HowItWorksDarkBanner section={props.cms.howSection} />
-      <SuggestedWorkoutsSection
-        key={selection ?? "all"}
-        goal={selection}
-        offerHref={personalizedHref}
-      />
+      <SuggestedWorkoutsSection key={selection ?? "all"} goal={selection} />
       <PricingTiersSection
         catalogTiers={props.catalogTiers}
         gender={gender}

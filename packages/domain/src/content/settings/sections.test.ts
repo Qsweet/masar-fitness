@@ -58,15 +58,27 @@ describe("أقسام الرئيسية", () => {
     expect(read === null ? [] : checkSections(read)).toEqual([]);
   });
 
+  it("ترتيب حُفظ بعد الدفعة الأولى: يخرج «من نحن» و«التواصل» وحدهما، والإلزامي يظهر ولو أُخفي", () => {
+    const saved = ["cta", "about", "hours", "contact", "plans"].map((id) => ({
+      id,
+      visible: id !== "hours" && id !== "cta",
+    }));
+    const read = SETTINGS["home.sections"].read({ items: saved });
+    const ids = read?.items.map((item) => item.id) ?? [];
+    expect(ids.indexOf("cta")).toBeLessThan(ids.indexOf("hours"));
+    expect(ids).toHaveLength(HOME_SECTION_IDS.length);
+    expect(read?.items.filter((item) => !item.visible).map((item) => item.id)).toEqual(["cta"]);
+  });
+
   it("ترتيب حفظه المالك بعد 2027 يبقى كما هو", () => {
     const mine = { items: [...all].reverse() };
     expect(SETTINGS["home.sections"].read(mine)).toEqual(mine);
   });
 
   it("الإلزامي لا يُخفى", () => {
-    const items = all.map((item) => (item.id === "contact" ? { ...item, visible: false } : item));
+    const items = all.map((item) => (item.id === "hours" ? { ...item, visible: false } : item));
     expect(reasons(checkSections({ items }))).toEqual([
-      "items.10.visible:settings.section_required",
+      "items.7.visible:settings.section_required",
     ]);
   });
 });

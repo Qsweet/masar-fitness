@@ -2,6 +2,7 @@ import { revealProps } from "@/components/motion/reveal-props";
 import Image from "next/image";
 import Link from "next/link";
 import { PROGRAM_LOOK } from "@/components/home/services";
+import { FaqList } from "@/components/home/faq";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { PHOTOS } from "@/config/photos";
@@ -41,7 +42,7 @@ function Includes({ view, dictionary }: ProgramBodyProps) {
 }
 
 /** السعر والحجز: لا رقم معروض؛ السعر عند التواصل، وزر واتساب برسالة تسمّي البرنامج. */
-function Booking({ view, locale, dictionary }: ProgramBodyProps) {
+function Booking({ view, dictionary }: ProgramBodyProps) {
   const text = dictionary.programs;
   return (
     <section className={styles.card} data-testid="program-price">
@@ -53,45 +54,65 @@ function Booking({ view, locale, dictionary }: ProgramBodyProps) {
           {text.ask}
         </ButtonLink>
       </div>
-      <Link href={localizedPath(locale, ROUTES.location)} className={styles.textLink}>
-        {text.locationLink}
-      </Link>
     </section>
   );
 }
 
-function OtherPrograms({ view, dictionary }: ProgramBodyProps) {
+/** كيف تبدأ: ثلاث خطوات مرقمة عبر واتساب حتى تُباع الباقات في الموقع. */
+function Steps({ dictionary }: Pick<ProgramBodyProps, "dictionary">) {
+  const { stepsTitle, steps } = dictionary.programs;
   return (
-    <section className={styles.card}>
-      <h2>{dictionary.programs.otherTitle}</h2>
-      <ul className={styles.points}>
-        {view.others.map((other) => (
-          <li key={other.id}>
-            <Icon name="arrow" />
-            <Link href={other.href} className={styles.textLink}>
-              {other.name}
-            </Link>
+    <section aria-labelledby="program-steps" className={styles.block}>
+      <h2 id="program-steps">{stepsTitle}</h2>
+      <ol className={styles.steps}>
+        {steps.map((step) => (
+          <li key={step.title}>
+            <strong>{step.title}</strong>
+            <span>{step.line}</span>
           </li>
         ))}
-      </ul>
+      </ol>
     </section>
   );
 }
 
-/** مقالات النادي المربوطة بالبرنامج، بخلاصتها: جواب أول أسئلة من يفكر فيه. لا مقال ⇒ لا قسم. */
+function Questions({ view, dictionary }: ProgramBodyProps) {
+  return (
+    <section aria-labelledby="program-faq" className={styles.block} data-testid="program-faq">
+      <h2 id="program-faq">{dictionary.programs.faqTitle}</h2>
+      <FaqList entries={view.questions} />
+    </section>
+  );
+}
+
+/** ختام الصفحة: الفعل نفسه، ثم المرافق والموقع. */
+function Closing({ view, locale, dictionary }: ProgramBodyProps) {
+  return (
+    <div className={styles.closingRow}>
+      <ButtonLink href={view.askHref} external>
+        <Icon name="chat" />
+        {dictionary.programs.ask}
+      </ButtonLink>
+      <Link href={localizedPath(locale, ROUTES.facilities)} className={styles.textLink}>
+        {dictionary.facilitiesPage.link}
+      </Link>
+      <Link href={localizedPath(locale, ROUTES.location)} className={styles.textLink}>
+        {dictionary.programs.locationLink}
+      </Link>
+    </div>
+  );
+}
+
+/** أقرب مقال للبرنامج بخلاصته، واحد لا قائمة. لا مقال ⇒ لا قسم. */
 function Guides({ guides, locale, dictionary }: ProgramBodyProps) {
   if (guides.length === 0) {
     return null;
   }
   return (
-    <section
-      aria-labelledby="program-guides"
-      className={styles.guides}
-      data-testid="program-guides"
-    >
+    <section aria-labelledby="program-guides" className={styles.block} data-testid="program-guides">
       <h2 id="program-guides">{dictionary.programs.guidesTitle}</h2>
       <ul className={styles.cards}>
-        {guides.map(({ slug, translation }) => (
+        {guides.slice(0, 1).map(({ slug, translation }) => (
           <li key={slug} className={styles.card}>
             <h3>
               <Link href={localizedPath(locale, articlePath(slug))} className={styles.textLink}>
@@ -106,7 +127,10 @@ function Guides({ guides, locale, dictionary }: ProgramBodyProps) {
   );
 }
 
-/** جسم صفحة البرنامج: صورته، وتنبيهه، وماذا يشمل، والسعر والحجز، والبرامج الأخرى، ثم أدلته. */
+/**
+ * جسم صفحة البرنامج (القرار 175): التنبيه، الصورة والسعر والحجز، ماذا يشمل حين يؤكده المالك، كيف تبدأ،
+ * الأسئلة، مقال واحد، ثم الفعل نفسه. المدربون والباقات والمواعيد تُرسم هنا حين تصير لها بيانات حقيقية.
+ */
 export function ProgramBody(props: ProgramBodyProps) {
   const { view, dictionary } = props;
   const look = PROGRAM_LOOK[view.id];
@@ -127,11 +151,13 @@ export function ProgramBody(props: ProgramBodyProps) {
             sizes="(min-width: 64rem) 40vw, 100vw"
           />
         </div>
-        <Includes {...props} />
         <Booking {...props} />
-        <OtherPrograms {...props} />
+        <Includes {...props} />
       </div>
+      <Steps dictionary={dictionary} />
+      <Questions {...props} />
       <Guides {...props} />
+      <Closing {...props} />
     </div>
   );
 }

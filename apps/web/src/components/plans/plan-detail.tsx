@@ -113,7 +113,7 @@ const TERMS: readonly { id: TermId; icon: IconName }[] = [
 ];
 
 /** شروط الاشتراك من شروط النادي الحالية: البداية (من يوم الدفع) والتجميد وأنه شخصي وللرجال. */
-export function PlanTerms({ plan, locale, dictionary }: Omit<PlanDetailProps, "summary" | "id">) {
+export function PlanTerms({ plan, dictionary }: Pick<PlanDetailProps, "plan" | "dictionary">) {
   const { plan: labels } = dictionary;
   const values = {
     freeze: plan.freezeText,
@@ -135,11 +135,6 @@ export function PlanTerms({ plan, locale, dictionary }: Omit<PlanDetailProps, "s
             </li>
           ))}
         </ul>
-        <p className={styles.compare}>
-          <Link href={`${localizedPath(locale, ROUTES.memberships)}#compare`}>
-            {dictionary.plans.compare}
-          </Link>
-        </p>
       </div>
     </section>
   );

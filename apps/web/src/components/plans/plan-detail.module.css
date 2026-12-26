@@ -161,22 +161,6 @@
   line-height: 1.7;
 }
 
-.compare {
-  display: flex;
-  justify-content: center;
-  margin-top: 2rem;
-}
-
-.compare a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-  color: var(--fg);
-  font-weight: var(--weight-strong);
-  text-decoration-color: var(--yellow);
-  text-underline-offset: 0.3em;
-}
-
 @media (width >= 48rem) {
   .inner {
     grid-template-columns: 1fr minmax(18rem, 24rem);

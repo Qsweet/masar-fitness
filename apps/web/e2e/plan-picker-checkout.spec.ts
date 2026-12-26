@@ -3,8 +3,8 @@ import { archiveLeftoverPlans, choose, DEFAULT_PLAN, PLANS } from "./plan-picker
 
 /**
  * زر شراء كل بطاقة على خادم الشراء المفتوح (القراران 85 و137): مشروع معزول قبل أي مشروع ينشر باقات،
- * فيرى الموقع باقات نادي المعاينة الثلاث وحدها، بـJavaScript ومن دونه. كل زر يضيف اشتراك بطاقته هو
- * إلى السلة، سواء كانت البطاقة المختارة أو غيرها.
+ * فيرى الموقع باقات نادي المعاينة الثلاث وحدها، بـJavaScript ومن دونه. كل زر يفتح صفحة شراء اشتراك
+ * بطاقته هو مباشرة (القرار 176)، سواء كانت البطاقة المختارة أو غيرها.
  */
 const CHOOSE = "اختر";
 
@@ -32,7 +32,7 @@ async function buyFromCard(
     .locator(`#plans article[data-plan="${options.buy}"]`)
     .getByRole("button", { name: CHOOSE })
     .click();
-  await expect(page).toHaveURL(/\/cart\?note=added$/);
+  await expect(page).toHaveURL(new RegExp(`/checkout/${options.buy}\\?added=[0-9a-f-]{36}$`, "u"));
   return { page, context };
 }
 

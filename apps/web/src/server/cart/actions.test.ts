@@ -4,6 +4,7 @@ const flag = { enabled: true };
 const limits = { allowed: true };
 const NOT_FOUND = "NEXT_NOT_FOUND";
 const REDIRECT = "NEXT_REDIRECT";
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 vi.mock("../checkout/flag", () => ({
   requireCheckout: () => {
     if (!flag.enabled) {
@@ -50,11 +51,22 @@ describe("إجراءات السلة", () => {
     expect(saveCart).not.toHaveBeenCalled();
   });
 
-  it("الإضافة ⇒ slug الاشتراك وحده في السلة، ثم صفحة السلة بلغة النموذج وملاحظة «أُضيف»", async () => {
+  it("الإضافة ⇒ slug الاشتراك وحده في السلة، ثم صفحة الشراء مباشرة بلغة النموذج ورقم الضغطة", async () => {
     await expect(addToCart(form({ slug: "six-months", locale: "en" }))).rejects.toThrow(
-      `${REDIRECT} /en/cart?note=added`,
+      new RegExp(`^${REDIRECT} /en/checkout/six-months\\?added=${UUID}$`, "u"),
     );
     expect(saveCart).toHaveBeenCalledWith({ slug: "six-months" });
+  });
+
+  it("كل ضغطة برقمها: حدث الإضافة يُسجَّل مرة لكل ضغطة لا مرة لكل تحديث", async () => {
+    const targets: string[] = [];
+    for (let press = 0; press < 2; press += 1) {
+      await addToCart(form({ slug: "six-months", locale: "ar" })).catch((error: unknown) => {
+        targets.push(String(error));
+      });
+    }
+    expect(targets[0]).toMatch(new RegExp(`/checkout/six-months\\?added=${UUID}$`, "u"));
+    expect(targets[0]).not.toBe(targets[1]);
   });
 
   it("اشتراك غير قابل للبيع أو slug مشوّه ⇒ لا يدخل الكوكي، وملاحظة «غير متاح»", async () => {

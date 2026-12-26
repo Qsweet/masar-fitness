@@ -120,7 +120,9 @@ test("عرض تلقائي من اللوحة: السعر مشطوب في اللو
 
   // الشراء: السلة والإجمالي بالمعروض نفسه
   await page.getByRole("button", { name: ar.plan.buyOnline }).first().click();
-  await expect(page).toHaveURL(/\/cart\?note=added$/);
+  // «اشترِ» يفتح صفحة الشراء مباشرة (القرار 176)؛ السلة تبقى محفوظة وتُفتح برابطها
+  await expect(page).toHaveURL(/\/checkout\/[a-z0-9-]+\?added=[0-9a-f-]{36}$/);
+  await page.goto(`${CHECKOUT_ORIGIN}/cart`);
   await expect(page.getByTestId("order-total")).toContainText(`${AFTER} ⃁`);
   await expect(page.getByTestId("was-price").locator("del")).toContainText(LIST);
   await expectTotal(page, plan.slug, AFTER);

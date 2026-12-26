@@ -1,0 +1,99 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { encodeIntent, type IntentScope } from "./intent-codec";
+
+const KEY = "0b6c1a52-8f0e-4c55-9a43-2f8f8d7c1e11";
+const NOW = new Date("2027-01-05T10:00:00Z");
+const LATER = new Date("2027-01-05T10:20:00Z");
+const SCOPE: IntentScope = {
+  slug: "three-months",
+  addonSlugs: [],
+  coupon: "",
+  totalMinor: 64_900,
+  locale: "ar",
+};
+
+const jar = new Map<string, string>();
+const set = vi.fn((name: string, value: string, options: unknown) => {
+  jar.set(name, value);
+  return options;
+});
+vi.mock("next/headers", () => ({
+  cookies: () =>
+    Promise.resolve({
+      get: (name: string) => (jar.has(name) ? { value: jar.get(name) } : undefined),
+      set,
+    }),
+}));
+const findUnique = vi.fn();
+vi.mock("../db", () => ({ getDb: () => ({ order: { findUnique } }) }));
+const site = { url: "https://club.example" };
+vi.mock("../env", () => ({ getEnv: () => ({ SITE_URL: site.url }) }));
+vi.mock("../logger", () => ({ logger: { error: vi.fn() } }));
+
+const { reusableIntentKey, saveIntent } = await import("./intent");
+const COOKIE = "masar_checkout_intent";
+
+afterEach(() => {
+  jar.clear();
+  set.mockClear();
+  findUnique.mockReset();
+  site.url = "https://club.example";
+});
+
+describe("نية الشراء في المتصفح", () => {
+  it("بلا كوكي ⇒ مفتاح جديد، ولا قراءة قاعدة", async () => {
+    expect(await reusableIntentKey(SCOPE, NOW)).toBeNull();
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it("طلب معلّق في مهلته بالنية نفسها ⇒ مفتاحه يُعاد", async () => {
+    jar.set(COOKIE, encodeIntent(KEY, SCOPE));
+    findUnique.mockResolvedValueOnce({ status: "pending_payment", expiresAt: LATER });
+    expect(await reusableIntentKey(SCOPE, NOW)).toBe(KEY);
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { idempotencyKey: KEY },
+      select: { status: true, expiresAt: true },
+    });
+  });
+
+  it("نية أخرى (كوبون أو سعر تغيّر) ⇒ مفتاح جديد بلا قراءة قاعدة", async () => {
+    jar.set(COOKIE, encodeIntent(KEY, SCOPE));
+    expect(await reusableIntentKey({ ...SCOPE, coupon: "DEMO10" }, NOW)).toBeNull();
+    expect(await reusableIntentKey({ ...SCOPE, totalMinor: 1 }, NOW)).toBeNull();
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it("الطلب مدفوع أو مغلق أو فاتت مهلته أو غير موجود ⇒ مفتاح جديد، فلا حلقة إلى طلب منتهٍ", async () => {
+    const orders = [
+      { status: "fulfilled", expiresAt: LATER },
+      { status: "paid", expiresAt: LATER },
+      { status: "expired", expiresAt: LATER },
+      { status: "cancelled", expiresAt: LATER },
+      { status: "pending_payment", expiresAt: NOW },
+      null,
+    ];
+    for (const order of orders) {
+      jar.set(COOKIE, encodeIntent(KEY, SCOPE));
+      findUnique.mockResolvedValueOnce(order);
+      expect(await reusableIntentKey(SCOPE, NOW), JSON.stringify(order)).toBeNull();
+    }
+  });
+
+  it("الحفظ: كوكي httpOnly و SameSite=Lax، و Secure على https وحده", async () => {
+    await saveIntent(KEY, SCOPE);
+    expect(set).toHaveBeenLastCalledWith(COOKIE, encodeIntent(KEY, SCOPE), {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 7200,
+    });
+    site.url = "http://127.0.0.1:3102";
+    await saveIntent(KEY, SCOPE);
+    expect(set).toHaveBeenLastCalledWith(
+      COOKIE,
+      expect.any(String),
+      expect.objectContaining({ secure: false }),
+    );
+  });
+});

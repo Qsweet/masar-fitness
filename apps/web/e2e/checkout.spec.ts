@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { sendTwice } from "./payments-support";
 
 /**
  * مسار الشراء على الخادم الثاني (3101، العلم مفتوح) ببذرة المعاينة: الاشتراكات الثلاثة بأسعار النادي المؤقتة،
@@ -46,6 +47,19 @@ async function expectNoPaymentButton(page: Page) {
   await expect(page.getByRole("link", { name: NO_PAYMENT })).toHaveCount(0);
 }
 
+/**
+ * صفحة الشراء مغلقة على هدفها (القرار 176): الشعار ورابط المساعدة والروابط القانونية الموجودة، بلا
+ * قائمة الموقع ولا تذييله ولا شريط التبويب ولا زر المحادثة العائم ولا مؤشر الخطوات.
+ */
+async function expectClosedShell(page: Page) {
+  await expect(page.getByRole("banner").getByRole("link")).toHaveCount(2);
+  await expect(page.getByTestId("checkout-help")).toHaveAttribute("href", /wa\.me/);
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /السلة/ })).toHaveCount(0);
+  await expect(page.getByRole("contentinfo").getByRole("link")).toHaveText(["سياسة الخصوصية"]);
+  await expect(page.locator("[aria-current=step]")).toHaveCount(0);
+}
+
 async function expectAxeClean(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
   const summary = results.violations.map(
@@ -70,26 +84,6 @@ async function openOptions(page: Page, locale: Locale) {
   await expect(panel).toHaveAttribute("open", "");
 }
 
-/** يكرر طلب الإرسال نفسه مرتين على الشبكة (ضغطتان حقيقيتان) ويجمع وجهة التحويل لكل منهما. */
-async function sendTwice(page: Page, path: string, destinations: string[]) {
-  await page.route(
-    (url) => url.pathname === path,
-    async (route: Route) => {
-      if (route.request().method() !== "POST") {
-        await route.continue();
-        return;
-      }
-      const first = await route.fetch({ maxRedirects: 0 });
-      const second = await route.fetch({ maxRedirects: 0 });
-      for (const response of [first, second]) {
-        const headers = response.headers();
-        destinations.push(headers["x-action-redirect"] ?? headers.location ?? "");
-      }
-      await route.fulfill({ response: second });
-    },
-  );
-}
-
 /** نص الرابط الأعلى عند نقطة قرب بداية الرابط من جهة النهاية (حيث يقع زر المحادثة العائم). */
 async function topmostLinkText(page: Page, link: Locator): Promise<string> {
   await link.scrollIntoViewIfNeeded();
@@ -112,16 +106,22 @@ function expectSingleOrder(page: Page, destinations: readonly string[]) {
 }
 
 test.describe("الشراء والعلم مفتوح", () => {
-  test("بالعربية: باقة ← سلة ← بيانات ← مراجعة، والإجمالي واحد في كل الخطوات", async ({ page }) => {
+  test("بالعربية: باقة ← صفحة الشراء مباشرة ← مراجعة، والإجمالي واحد، والسلة للاستعادة", async ({
+    page,
+  }) => {
     const mobile = randomMobile();
     await page.goto("/memberships/one-year");
     const planSummary = page.locator("#top");
     await expect(planSummary).toContainText("1,499 ⃁");
     await planSummary.getByRole("button", { name: LABELS.ar.buy }).click();
 
-    // السلة: ملاحظة «أُضيف» وشارة العدد والإجمالي من القاعدة ومساعدة واتساب
-    await expect(page).toHaveURL(/\/cart\?note=added$/);
-    await expect(page.getByRole("status").first()).toHaveText("أُضيف الاشتراك إلى سلتك.");
+    // «اشترِ الآن» يفتح صفحة الشراء مباشرة (القرار 176) برقم الضغطة، بلا صفحة سلة في الطريق
+    await expect(page).toHaveURL(/\/checkout\/one-year\?added=[0-9a-f-]{36}$/);
+    await expectClosedShell(page);
+
+    // السلة محفوظة لمن غادر قبل الإتمام: إجماليها من القاعدة، ومنها يعود إلى صفحة الشراء
+    await page.goto("/cart");
+    await expect(page.getByRole("status")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "السلة، عنصر واحد" })).toBeVisible();
     await expect(page.getByTestId("order-total")).toContainText("1,499 ⃁");
     await expect(page.locator("[aria-current=step]")).toContainText("السلة");
@@ -161,7 +161,8 @@ test.describe("الشراء والعلم مفتوح", () => {
     await page.locator("#top").getByRole("button", { name: LABELS.ar.buy }).click();
     await page.goto("/memberships/six-months");
     await page.locator("#top").getByRole("button", { name: LABELS.ar.buy }).click();
-    await expect(page).toHaveURL(/\/cart\?note=added$/);
+    await expect(page).toHaveURL(/\/checkout\/six-months\?added=/);
+    await page.goto("/cart");
     await expect(page.getByRole("article")).toHaveCount(1);
     await expect(page.getByRole("article")).toContainText("6 أشهر");
     // كل زر «أكمل الطلب» الظاهر غير محجوب (لا زر محادثة عائم فوق شريط الهاتف)
@@ -310,6 +311,8 @@ test("حد الجوال: ثلاثة طلبات، ثم سقف المعلّق، ث
     throttled: "محاولات كثيرة في وقت قصير. انتظر بضع دقائق ثم حاول مرة أخرى، أو راسلنا على واتساب.",
   };
   for (const outcome of expected) {
+    // كل محاولة من متصفح جديد: المتصفح نفسه يعود إلى طلبه المعلّق بدل طلب ثانٍ (القرار 176)
+    await page.context().clearCookies();
     await page.goto("/checkout/three-months");
     await fillBuyer(page, "ar", mobile);
     await submit(page, "ar").click();

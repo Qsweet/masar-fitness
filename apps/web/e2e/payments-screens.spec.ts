@@ -68,6 +68,7 @@ for (const [locale, prefix, mismatch] of [
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     const order = await placeOrder(page, db, prefix);
+    await page.goto(order.orderPath);
     await expectAxeClean(page);
     await captureWidths(page, order.orderPath, `${locale}-payment-order`);
 

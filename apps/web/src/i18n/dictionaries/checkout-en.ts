@@ -4,6 +4,7 @@ import type { Dictionary } from "./ar";
 export const checkoutEn: Dictionary["checkout"] = {
   meta: { title: "Complete your order", orderTitle: "Order review" },
   backToPlan: "Back to the membership",
+  help: "Help",
   intro: {
     title: "Complete your order",
     lead: "Review the summary, then enter your name, mobile and email to reserve the order. No payment at this step.",
@@ -51,6 +52,15 @@ export const checkoutEn: Dictionary["checkout"] = {
     dataChanged: "Your details changed since the last attempt. Review them, then confirm again.",
     whatsappInstead: "Message us on WhatsApp",
     plansInstead: "Choose another membership",
+    pay: {
+      submit: "Pay {amount}",
+      pending: "Opening the payment page…",
+      errorSummary: "Check the following, then press “Pay” again:",
+      priceChanged:
+        "The order total has changed. Check the new amount on the pay button, then press it again.",
+      dataChanged:
+        "Your details changed since the last attempt. Check them, then press “Pay” again.",
+    },
     /** مربع الموافقة: يظهر بعد نشر الشروط وسياسة الاسترجاع معًا */
     agreement: {
       /** {terms} و{returns} و{privacy}: أماكن الروابط */

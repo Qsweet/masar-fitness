@@ -95,10 +95,15 @@ function bookedView(booking: CustomerServiceBooking, past: boolean, locale: Loca
   };
 }
 
-function slotNote(slot: EntitlementSlot, locale: Locale): string {
+/** حجزه هو على هذا الموعد يُقال صراحةً، لا «لك حجز آخر في الوقت نفسه». */
+function slotNote(slot: EntitlementSlot, service: CustomerService, locale: Locale): string {
   const { booking: text, seats } = defaultDictionary(locale).serviceSales;
   if (slot.refusal === null) {
     return fill(text.seatsLeft, { seats: countText(slot.seatsLeft, seats) });
+  }
+  const start = slot.startsAt.getTime();
+  if (service.upcoming.some((booking) => booking.startsAt.getTime() === start)) {
+    return text.yours;
   }
   const problem = bookingProblem(slot.refusal);
   return problem === "slot_full" ? text.full : text.problems[problem];
@@ -107,7 +112,7 @@ function slotNote(slot: EntitlementSlot, locale: Locale): string {
 const dateOf = (slot: EntitlementSlot) => clubMoment(slot.startsAt).date;
 
 function pickerView(
-  serviceId: string,
+  service: CustomerService,
   slots: readonly EntitlementSlot[],
   { locale, path, query }: BookingContext,
 ): PickerView | null {
@@ -124,7 +129,7 @@ function pickerView(
     days: dates.map((date) => ({
       date,
       label: label(date),
-      href: bookingHref(path, { service: serviceId, day: date }),
+      href: bookingHref(path, { service: service.id, day: date }),
       current: date === chosen,
     })),
     dayLabel: label(chosen),
@@ -132,10 +137,10 @@ function pickerView(
       id: slot.id,
       time: whenOf(slot.startsAt, locale).time,
       coach: slot.coach[locale],
-      note: slotNote(slot, locale),
+      note: slotNote(slot, service, locale),
       href:
         slot.refusal === null
-          ? bookingHref(path, { service: serviceId, day: chosen, slot: slot.id })
+          ? bookingHref(path, { service: service.id, day: chosen, slot: slot.id })
           : null,
     })),
   };
@@ -241,7 +246,7 @@ function serviceView(
     state: standing.text,
     upcoming: service.upcoming.map((booking) => bookedView(booking, false, locale)),
     past: service.past.map((booking) => bookedView(booking, true, locale)),
-    picker: usable === null ? null : pickerView(service.id, usable, context),
+    picker: usable === null ? null : pickerView(service, usable, context),
     confirm: usable === null ? null : confirmView(service.id, usable, context),
     openHref:
       standing.bookable && slots === null ? bookingHref(path, { service: service.id }) : null,

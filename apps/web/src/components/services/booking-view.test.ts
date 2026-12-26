@@ -119,6 +119,20 @@ describe("عرض الحجز", () => {
     expect(view({ problem: "weekly_limit" }).result?.text).toBe(text.problems.weekly_limit);
   });
 
+  it("موعد حجزه هو: «محجوز لك» لا «لك حجز آخر»", () => {
+    const start = new Date("2027-03-08T15:00:00Z");
+    const mine = {
+      id: "b1",
+      startsAt: start,
+      endsAt: start,
+      coach: COACH,
+      status: "booked" as const,
+    };
+    const slots = [slot("s2", start.toISOString(), { refusal: "booking.customer_overlap" })];
+    const shown = view({}, { upcoming: [mine] }, slots);
+    expect(shown.services[0]?.picker?.slots[0]?.note).toBe(text.yours);
+  });
+
   it("كل سبب مجال له رسالة، والمجهول عام", () => {
     expect(bookingProblem("booking.slot_not_open")).toBe("stale");
     expect(bookingProblem("booking.makeup_only")).toBe("makeup_only");

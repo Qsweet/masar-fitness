@@ -96,6 +96,7 @@ export const servicesAr = {
     /** {seats}: «3 مقاعد». */
     seatsLeft: "بقي {seats}",
     full: "اكتمل",
+    yours: "محجوز لك",
     pick: "احجز",
     confirm: {
       title: "تأكيد الحجز",

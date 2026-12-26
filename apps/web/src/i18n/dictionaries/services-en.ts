@@ -87,6 +87,7 @@ export const servicesEn: ServicesDictionary = {
     withCoach: "with {coach}",
     seatsLeft: "{seats} left",
     full: "Full",
+    yours: "Booked by you",
     pick: "Book",
     confirm: {
       title: "Confirm your booking",

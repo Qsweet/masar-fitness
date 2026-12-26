@@ -39,12 +39,13 @@ export async function createServiceProduct(
   clubId: string,
   priceMinor: number,
   terms: ServiceOfferTerms,
+  slug = `ct-service-${randomUUID().replaceAll("-", "").slice(0, SLUG_SUFFIX_LENGTH)}`,
 ): Promise<TestProduct> {
   const product = await db.product.create({
     data: {
       clubId,
       kind: "service",
-      slug: `ct-service-${randomUUID().replaceAll("-", "").slice(0, SLUG_SUFFIX_LENGTH)}`,
+      slug,
       status: "active",
       nameAr: "خدمة اختبار",
       nameEn: "Test service",

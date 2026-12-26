@@ -330,7 +330,7 @@ export default defineConfig({
       dependencies: ["showcase"],
       use: { ...devices["Desktop Chrome"], viewport: DESKTOP },
     },
-    ...lastProjects(ADMIN_URL),
+    ...lastProjects(ADMIN_URL, PAYMENTS_URL),
     // بوابة المشترك على خادمها وحده، بالمقاسين (e2e/portal-env.ts)
     ...portalProjects(PORT, FIRST),
   ],
@@ -342,7 +342,12 @@ export default defineConfig({
       ...PAYMENTS_OFF,
       ...ADMIN_OFF,
     }),
-    server(PAYMENTS_PORT, PAYMENTS_URL, { ...onlineSalesEnv(PAYMENTS_PORT), ...ADMIN_OFF }),
+    server(PAYMENTS_PORT, PAYMENTS_URL, {
+      ...onlineSalesEnv(PAYMENTS_PORT),
+      // بيع الخدمات وحجزها (القرار 181): بلا باقة خدمة لا يتغير شيء على بقية اختبارات هذا الخادم
+      SERVICES_ENABLED: "true",
+      ...ADMIN_OFF,
+    }),
     // الرفع مفتوح على خادم اللوحة وحده، بمجلد مؤقت لكل منفذ، وبلا نسخ احتياطي معلن (يظهر التنبيه)
     server(ADMIN_PORT, ADMIN_URL, {
       CHECKOUT_ENABLED: "false",

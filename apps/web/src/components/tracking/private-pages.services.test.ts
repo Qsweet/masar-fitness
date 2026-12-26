@@ -22,6 +22,6 @@ describe("خصوصية التأهيل عن منصات الإعلان", () => {
       expect(isPrivatePage(`${ORIGIN}${path}`, true)).toBe(true);
       expect(isPrivatePage(`${ORIGIN}${path}`, false)).toBe(false);
     }
-    expect(isPrivatePage(`${ORIGIN}/programs/swimming`, true)).toBe(false);
+    expect(isPrivatePage(`${ORIGIN}/programs/adult-swimming`, true)).toBe(false);
   });
 });

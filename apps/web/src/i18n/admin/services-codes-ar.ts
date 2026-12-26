@@ -10,6 +10,8 @@ export const servicesErrorsAr = {
   "service_offer.days_per_week_invalid": "اكتب عدد الأيام في الأسبوع، من 1 إلى 7.",
   "service_offer.validity_invalid": "اكتب مدة الصلاحية بالأيام، من 1 إلى 366.",
   "service_offer.session_minutes_invalid": "اكتب مدة الجلسة بالدقائق، من 5 إلى 480.",
+  "service_offer.already_created":
+    "هذه الباقة حُفظت من قبل ببيانات أخرى، ولم يتغير فيها شيء. افتحها من قائمة الباقات وعدّلها.",
   "coach.name_invalid": "اكتب اسم المدرب بالعربية والإنجليزية، من حرفين إلى 80 حرفًا.",
   "coach.category_invalid": "اختر خدمة المدرب.",
   "coach.not_found": "المدرب غير موجود.",

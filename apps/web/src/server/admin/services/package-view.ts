@@ -29,6 +29,12 @@ export function termsLine(row: ServicePackageRow, text: PackagesText): string {
   ].join("، ");
 }
 
+/** السعر ثم الشروط في صفحة التأكيد: ما سيُعرض للبيع بعينه. */
+export function offerLine(row: ServicePackageRow, text: PackagesText): string {
+  const terms = termsLine(row, text);
+  return row.current === null ? terms : `${formatAmount(row.current.price)}، ${terms}`;
+}
+
 /** ما سيُحفظ على باقة معروضة، كما قرأه الخادم. */
 export function packageReview(
   { identity, priceMinor, terms }: ServicePackageDraft,

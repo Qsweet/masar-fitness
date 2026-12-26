@@ -1,7 +1,10 @@
+import type { ServicePackageRow } from "@masar/db";
+import { money } from "@masar/domain";
 import { describe, expect, it } from "vitest";
 import { getAdminDictionary } from "@/i18n/admin";
 import { NEW_SLOT_VALUES, readReport, readSlotRequest, reportQuery } from "./slot-form";
 import { PACKAGE_LIMITS, packageInput } from "./package-form";
+import { offerLine, termsLine } from "./package-view";
 
 const SLOT = {
   coachId: "0190a0d0-0000-7000-8000-000000000001",
@@ -60,6 +63,26 @@ describe("نموذج الباقة", () => {
     expect(sortOrder).toBe("0");
     expect(Object.keys(rest)).toHaveLength(Object.keys(PACKAGE_LIMITS).length - 1);
     expect(new Set(Object.values(rest))).toEqual(new Set([""]));
+  });
+
+  it("صفحة تأكيد العرض للبيع تكتب السعر والشروط المحفوظة", () => {
+    const text = getAdminDictionary().services.packages;
+    const row = {
+      current: {
+        price: money(60_000),
+        terms: {
+          category: "swimming",
+          package: { kind: "sessions", sessions: 8 },
+          validityDays: 45,
+          sessionMinutes: 60,
+          private: false,
+        },
+      },
+    } as unknown as ServicePackageRow;
+    const line = offerLine(row, text);
+    expect(line).toContain("600");
+    expect(line).toContain(termsLine(row, text));
+    expect(offerLine({ ...row, current: null }, text)).toBe(text.noTerms);
   });
 
   it("التدريب الشخصي بلا سعر مقترح في أي نص", () => {

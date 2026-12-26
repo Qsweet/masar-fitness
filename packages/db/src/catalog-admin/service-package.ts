@@ -15,7 +15,7 @@ import type { Db } from "../client";
 import type { AuditValue, StaffAuditActor } from "../commerce/audit";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
 import { attachServiceOffer } from "../services/offers";
-import { readOfferTerms } from "../services/entitlement-read";
+import { offerTermsOf, readOfferTerms } from "../services/entitlement-read";
 import { writeCatalogAudit } from "./audit";
 import { insertNextVersion } from "./change-version";
 import { touchProduct, type LockedProduct, type LockedVersion } from "./locks";
@@ -92,7 +92,48 @@ async function createInTransaction(
   return ok({ productId });
 }
 
-/** ينشئ باقة مخفية بسعرها وشروطها. النشر إجراء منفصل. */
+/** الاسم والوصف والترتيب والسعر والشروط نصًّا واحدًا: للمقارنة بالمحفوظ. */
+function draftKey({ identity, priceMinor, terms }: ServicePackageDraft): string {
+  const { name, summary, sortOrder } = identity;
+  return JSON.stringify([
+    [name.ar, name.en, summary.ar, summary.en, sortOrder],
+    termsAudit(priceMinor, terms),
+    terms.private,
+  ]);
+}
+
+/** ما حُفظ بمعرّف النموذج نفسه (أحدث نسخة)، أو null إن كان الاصطدام بالمعرّف النصي وحده. */
+async function readStoredDraft(db: Db, input: CreateServicePackageInput): Promise<string | null> {
+  const row = await db.product.findFirst({
+    where: { id: input.productId, clubId: input.clubId, kind: "service" },
+    include: {
+      versions: {
+        orderBy: [{ validFrom: "desc" }, { id: "desc" }],
+        take: 1,
+        include: { serviceOffer: true },
+      },
+    },
+  });
+  const version = row?.versions[0];
+  if (row === null || version === undefined || version.serviceOffer === null) {
+    return null;
+  }
+  return draftKey({
+    identity: {
+      name: { ar: row.nameAr, en: row.nameEn },
+      summary: { ar: row.summaryAr, en: row.summaryEn },
+      tier: null,
+      sortOrder: row.sortOrder,
+    },
+    priceMinor: version.priceMinor,
+    terms: offerTermsOf(version.serviceOffer),
+  });
+}
+
+/**
+ * ينشئ باقة مخفية بسعرها وشروطها. النشر إجراء منفصل. الإرسال الثاني بالمحتوى نفسه إعادة؛ وبسعر أو شروط أو
+ * اسم آخر (رجوع في المتصفح ثم تصحيح) تعارض، فلا يُقال «حُفظت» والمحفوظ غير ما كُتب.
+ */
 export async function createServicePackage(
   db: Db,
   input: CreateServicePackageInput,
@@ -103,13 +144,13 @@ export async function createServicePackage(
     if (!isCreateCollision(error)) {
       throw error;
     }
-    const existing = await db.product.findFirst({
-      where: { id: input.productId, clubId: input.clubId, kind: "service" },
-      select: { id: true },
-    });
-    return existing === null
-      ? err(new DomainError("conflict", "catalog.slug_taken", { cause: error }))
-      : ok({ productId: existing.id });
+    const stored = await readStoredDraft(db, input);
+    if (stored === null) {
+      return err(new DomainError("conflict", "catalog.slug_taken", { cause: error }));
+    }
+    return stored === draftKey(input.draft)
+      ? ok({ productId: input.productId })
+      : err(new DomainError("conflict", "service_offer.already_created", { cause: error }));
   }
 }
 

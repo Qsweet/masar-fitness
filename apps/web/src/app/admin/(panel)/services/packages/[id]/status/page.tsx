@@ -9,6 +9,7 @@ import { getAdminDictionary } from "@/i18n/admin";
 import { setServicePackageStatusAction } from "@/server/admin/actions/services-packages";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
+import { offerLine } from "@/server/admin/services/package-view";
 import { getDb } from "@/server/db";
 import { requireServices } from "@/server/services/flag";
 
@@ -39,6 +40,7 @@ export default async function ServicePackageStatusPage(
       />
       {available ? (
         <Card title={row.name.ar} narrow>
+          <p data-testid="package-offer">{offerLine(row, text)}</p>
           <ul className={uiStyles.consequences}>
             {text.consequences[to].map((line) => (
               <li key={line}>{line}</li>

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createDb, getServiceSlot, type Db } from "@masar/db";
+import { createDb, getServicePackage, getServiceSlot, type Db } from "@masar/db";
 import {
   buyService,
   createServiceProduct,
@@ -14,6 +14,7 @@ import {
 } from "@masar/db/test-support";
 import { hasPermission, type Permission, type StaffRole } from "@masar/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { COACH, PACKAGE, idIn, run, type Action } from "@/test/services-action-kit";
 import { ALL_FROM, ALL_TO } from "../services/time-fields";
 
 /**
@@ -55,41 +56,6 @@ const coaches = await import("./services-coaches");
 const schedule = await import("./services-schedule");
 const bookings = await import("./services-bookings");
 const settings = await import("./services-settings");
-
-type Action<S> = (previous: S, formData: FormData) => Promise<S>;
-
-function form(values: Readonly<Record<string, string>>): FormData {
-  const data = new FormData();
-  for (const [name, value] of Object.entries(values)) {
-    data.set(name, value);
-  }
-  return data;
-}
-
-/** وجهة إعادة التوجيه بعد النجاح، أو حالة الرفض، أو رسالة ما رُمي (الحارس، 404). */
-async function run<S>(action: Action<S>, values: Readonly<Record<string, string>>) {
-  try {
-    const state = await action({} as S, form(values));
-    return { to: null, state, thrown: null };
-  } catch (error) {
-    const digest = (error as { digest?: string }).digest ?? "";
-    const to = digest.startsWith("NEXT_REDIRECT") ? (digest.split(";")[2] ?? "") : null;
-    return { to, state: null, thrown: to === null ? digest || (error as Error).message : null };
-  }
-}
-
-const idIn = (path: string | null): string => /[0-9a-f-]{36}/.exec(path ?? "")?.[0] ?? "";
-
-const COACH = {
-  nameAr: "مدرب تجربة",
-  nameEn: "Test Coach",
-  category: "swimming",
-  active: "yes",
-  photo: "",
-  certificates: "شهادة أولى\nشهادة ثانية",
-  bioAr: "",
-  bioEn: "",
-};
 
 async function newCoach(): Promise<string> {
   const coachId = idIn((await run(coaches.saveServiceCoachAction, COACH)).to);
@@ -168,26 +134,20 @@ describe("المسار كاملًا", () => {
 
   it("باقة: تُنشأ مخفية، ثم تُعرض بفعل منفصل، وتعديل المعروضة يمر بالمراجعة", async () => {
     const productId = randomUUID();
-    const values = {
-      productId,
-      category: "personal_training",
-      nameAr: "تدريب شخصي",
-      nameEn: "Personal training",
-      summaryAr: "وصف",
-      summaryEn: "Summary",
-      packageKind: "sessions",
-      sessions: "8",
-      validityDays: "45",
-      sessionMinutes: "60",
-    };
+    const values = { ...PACKAGE, productId };
     const noPrice = await run(packages.createServicePackageAction, values);
     expect(noPrice.state?.fields).toEqual({ price: "amount.invalid_format" });
     const created = await run(packages.createServicePackageAction, { ...values, price: "123" });
     expect(idIn(created.to)).toBe(productId);
+    // رجوع في المتصفح ثم سعر مصحَّح: يُقال إن المحفوظ غيره، ويبقى المكتوب في النموذج
+    const again = await run(packages.createServicePackageAction, { ...values, price: "456" });
+    expect(again.state).toMatchObject({
+      error: "service_offer.already_created",
+      values: { price: "456" },
+    });
     const product = () =>
       db.product.findUniqueOrThrow({ where: { id: productId }, include: { versions: true } });
     expect(await product()).toMatchObject({ status: "draft", kind: "service" });
-    const { getServicePackage } = await import("@masar/db");
     const token = async () =>
       (await getServicePackage(db, owner.clubId, productId, new Date()))?.lockToken ?? "";
     vi.setSystemTime(new Date(NOW.getTime() + HOUR_MS));

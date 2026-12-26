@@ -105,6 +105,25 @@ describe("الباقات", () => {
     expect(row.current).toMatchObject({ price: { amountMinor: 10_000 }, terms: DRAFT.terms });
   });
 
+  it("إعادة الإرسال بسعر أو شروط أو اسم آخر تعارض، والمحفوظ كما هو", async () => {
+    const { productId, input } = await newPackage();
+    const { identity, terms } = DRAFT;
+    const corrected: readonly ServicePackageDraft[] = [
+      { ...DRAFT, priceMinor: 12_000 },
+      { ...DRAFT, terms: { ...terms, validityDays: 45 } },
+      { ...DRAFT, terms: { ...terms, private: true } },
+      { ...DRAFT, identity: { ...identity, name: { ar: "اسم آخر", en: "Package" } } },
+    ];
+    for (const draft of corrected) {
+      const error = failure(await createServicePackage(db, { ...input, draft }));
+      expect([error.code, error.reason]).toEqual(["conflict", "service_offer.already_created"]);
+    }
+    expect((await load(productId)).current).toMatchObject({
+      price: { amountMinor: 10_000 },
+      terms,
+    });
+  });
+
   it("تغيير السعر نسخة جديدة بباقتها، والاسم وحده في مكانه", async () => {
     const { productId } = await newPackage();
     const base = { productId, clubId, canChangePublished: true, actor };

@@ -54,10 +54,17 @@
   border-radius: var(--radius-sm);
 }
 
-/* فوق واجهة داكنة لا أرضية للشعار: الترويسة نفسها داكنة */
-:global([data-theme="light"]) .header:not([data-surface="dark"]) .brand {
-  background: #09090b;
-  padding: 0.25rem 0.7rem;
+/* الشعار الداكن للترويسة الفاتحة وحدها. فوق واجهة داكنة تبقى الترويسة داكنة وشعارها أبيض. */
+.logoDay {
+  display: none;
+}
+
+:global([data-theme="light"]) .header:not([data-surface="dark"]) .logoNight {
+  display: none;
+}
+
+:global([data-theme="light"]) .header:not([data-surface="dark"]) .logoDay {
+  display: block;
 }
 
 /*

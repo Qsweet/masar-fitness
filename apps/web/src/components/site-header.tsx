@@ -122,6 +122,17 @@ function LanguageLink({ locale, path, alternatePath, dictionary }: SiteHeaderPro
   );
 }
 
+/** شعاران بمقاس واحد، يُظهر النمط منهما ما يناسب أرضية الترويسة؛ المخفي خارج شجرة الوصول. */
+function HeaderLogo({ alt }: { readonly alt: string }) {
+  const height = "var(--logo-height)";
+  return (
+    <>
+      <Logo variant="lockup" height={height} alt={alt} className={styles.logoNight} preload />
+      <Logo variant="lockupDay" height={height} alt={alt} className={styles.logoDay} />
+    </>
+  );
+}
+
 /**
  * الترويسة الثابتة: شفافة فوق الواجهة ثم زجاجية مع التمرير، وفوق واجهة داكنة سوداء في المظهرين. الشعار الرسمي الأفقي في البداية،
  * والروابط النصية في الوسط على الشاشة الواسعة، وتبديل اللغة وزر «اشترك الآن» الأصفر في النهاية.
@@ -142,12 +153,7 @@ export function SiteHeader(props: SiteHeaderProps) {
         data-cart={cart === null ? undefined : ""}
       >
         <Link href={localizedPath(locale)} className={styles.brand}>
-          <Logo
-            variant="lockup"
-            height="var(--logo-height)"
-            alt={dictionary.club.logoAlt}
-            preload
-          />
+          <HeaderLogo alt={dictionary.club.logoAlt} />
         </Link>
         <nav aria-label={dictionary.nav.main} className={styles.nav}>
           <NavLinks {...nav} inMenu={false} />

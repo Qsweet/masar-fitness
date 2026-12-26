@@ -8,9 +8,9 @@ import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { requestIp } from "../checkout/throttle";
 import { logger } from "../logger";
 import {
-  claimSession,
   clearSession,
   enterProgram,
+  openLink,
   purchaseCanEnter,
   readPurchase,
   switchEnrollment,
@@ -24,6 +24,9 @@ const REFUSED_SIGN_IN = {
   limited: "/online/sign-in?notice=link_limited",
   unavailable: "/online/sign-in?notice=service_off",
 } as const;
+
+/** صفحة الحساب فيها النهاية الجديدة، وتقول إن مدة الشراء أُضيفت. */
+const PERIOD_ADDED = "/online/account?notice=period_added";
 
 interface MailConfig {
   readonly url: string;
@@ -68,11 +71,12 @@ export async function activate(form: FormData): Promise<void> {
   const token = form.get("proof");
   const decision = await allowSignInClaim(await requestIp());
   if (decision !== "allowed") redirect(REFUSED_SIGN_IN[decision]);
-  if (typeof token !== "string" || !(await claimSession(token))) {
+  const added = typeof token === "string" ? await openLink(token) : null;
+  if (added === null) {
     const outdated = typeof token === "string" && (await isOutdatedLink(token));
     redirect(`/online/sign-in?notice=${outdated ? "link_renewed" : "expired"}`);
   }
-  redirect("/online/today");
+  redirect(added > 0 ? PERIOD_ADDED : "/online/today");
 }
 
 /**
@@ -82,27 +86,20 @@ export async function activate(form: FormData): Promise<void> {
 export async function enterAfterPayment(): Promise<void> {
   if (!onlineEnabled()) notFound();
   const purchase = await readPurchase();
-  if (
-    purchase === null ||
-    !isDigitalEnrollmentActive({
-      grantedAt: purchase.grantedAt,
-      expiresAt: purchase.expiresAt,
-      orderStatus: purchase.order.status,
-      freeze: purchase.freeze,
-    })
-  ) {
+  if (purchase === null || !isDigitalEnrollmentActive(purchase.access)) {
     redirect("/online/status");
   }
   if (!(await purchaseCanEnter())) redirect("/online/sign-in");
   redirect(await enterProgram(purchase.orderId));
 }
 
-/** من حساب فُتح بالبريد إلى اشتراك آخر بالبريد نفسه. */
+/** من حساب فُتح بالبريد إلى اشتراك آخر بالبريد نفسه، أو إضافة مدته إن كان شراءً ينتظر الربط. */
 export async function openOtherEnrollment(form: FormData): Promise<void> {
   if (!onlineEnabled()) notFound();
   const orderId = z.uuid().safeParse(form.get("order"));
-  const opened = orderId.success && (await switchEnrollment(orderId.data));
-  redirect(opened ? "/online/account" : "/online/account?notice=unavailable");
+  const outcome = orderId.success ? await switchEnrollment(orderId.data) : null;
+  if (outcome === "added") redirect(PERIOD_ADDED);
+  redirect(outcome === null ? "/online/account?notice=unavailable" : "/online/account");
 }
 
 export async function signOut(): Promise<void> {

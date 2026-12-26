@@ -105,6 +105,7 @@ export function BentoCountdownBar({
   isF,
   expiresAtIso,
   renewHref,
+  labels,
 }: {
   readonly plan: string;
   readonly day: number;
@@ -112,6 +113,8 @@ export function BentoCountdownBar({
   readonly isF: boolean;
   readonly expiresAtIso: string | null;
   readonly renewHref: string;
+  /** من الخادم: القاموس لا يدخل حزمة المتصفح. */
+  readonly labels: { readonly renew: string; readonly renewAgain: string };
 }) {
   const targetMs = expiresAtIso ? Date.parse(expiresAtIso) : Number.NaN;
   const validTarget = Number.isFinite(targetMs);
@@ -142,11 +145,9 @@ export function BentoCountdownBar({
       <div className={styles.countdownCapsule} role="region" aria-label="حالة الاشتراك">
         <span className={styles.countdownLabel}>{countdownHeading(validTarget, isExpired)}</span>
         {validTarget && !isExpired && <TimerBoxes parts={parts} />}
-        {isExpired && (
-          <Link href={renewHref} className={styles.renewBtn}>
-            <span>اشترك من جديد</span>
-          </Link>
-        )}
+        <Link href={renewHref} className={styles.renewBtn}>
+          <span>{isExpired ? labels.renewAgain : labels.renew}</span>
+        </Link>
       </div>
       <div className={styles.utilityIcons}>
         <Link href="#member-coach" className={styles.iconCircle} aria-label="رسائل المختص">

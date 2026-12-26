@@ -23,9 +23,12 @@ export interface OnlineCheckoutState {
   readonly problem: AgreementProblem | null;
 }
 
-export function initialOnlineCheckout(versions: PurchaseAgreement | null): OnlineCheckoutState {
+export function initialOnlineCheckout(
+  versions: PurchaseAgreement | null,
+  email = "",
+): OnlineCheckoutState {
   return {
-    values: { name: "", email: "", mobile: "", coupon: "", adult: false },
+    values: { name: "", email, mobile: "", coupon: "", adult: false },
     versions,
     problem: null,
   };

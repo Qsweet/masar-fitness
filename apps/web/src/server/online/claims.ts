@@ -1,7 +1,8 @@
 import "server-only";
-import { activeDigitalEnrollmentWhere } from "@masar/db";
+import { activeDigitalEnrollmentWhere, digitalAccountId } from "@masar/db";
 import { getDb } from "../db";
 import { enrollmentForEmail } from "./email-proof";
+import { lapsedPurchase } from "./late-link";
 import { digestToken, randomToken } from "./vault";
 
 export const CLAIM_MINUTES = 15;
@@ -33,9 +34,10 @@ function claimData(orderId: string, digest: string, now: Date) {
 
 /** رابط الدخول المرسل إلى البريد. يلغي ما سبقه بتقديم نهايته: `consumed_at` للمستعمل وحده (إثبات البريد). */
 export async function issueClaim(email: string): Promise<string | null> {
-  const orderId = await enrollmentForEmail(email.trim().toLowerCase());
-  if (orderId === null) return null;
   const now = new Date();
+  const address = email.trim().toLowerCase();
+  const orderId = (await enrollmentForEmail(address)) ?? (await lapsedPurchase(address, now));
+  if (orderId === null) return null;
   const token = randomToken();
   await getDb().$transaction([
     getDb().digitalAuthProof.updateMany({
@@ -56,20 +58,22 @@ export async function issuePurchaseLink(orderId: string): Promise<string> {
 }
 
 /**
- * رمز دخول لرسالة التفعيل بعد الدفع، للطلب نفسه، أو null إن لم يعد اشتراكه ساريًا. لا يُبطل رمزًا طلبه
+ * رمز دخول لرسالة التفعيل بعد الدفع، للطلب نفسه أو للحساب الذي رُبط به، أو null إن لم يعد اشتراكه ساريًا. لا يُبطل رمزًا طلبه
  * العميل بنفسه قبل لحظات من صفحة الدخول.
  */
 export async function issueActivationClaim(
   orderId: string,
 ): Promise<{ readonly email: string; readonly token: string } | null> {
   const now = new Date();
+  const accountId = await digitalAccountId(getDb(), orderId);
   const enrollment = await getDb().digitalEnrollment.findFirst({
-    where: { orderId, ...activeDigitalEnrollmentWhere(now) },
+    where: { orderId: accountId, ...activeDigitalEnrollmentWhere(now) },
     select: { email: true },
   });
   if (enrollment === null) return null;
   const token = randomToken();
-  await getDb().digitalAuthProof.create({ data: claimData(orderId, emailLinkDigest(token), now) });
+  const data = claimData(accountId, emailLinkDigest(token), now);
+  await getDb().digitalAuthProof.create({ data });
   return { email: enrollment.email, token };
 }
 

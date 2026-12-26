@@ -14,6 +14,11 @@ import {
 import type { Db } from "../client";
 import type { DigitalEnrollmentFreeze } from "../generated/prisma/client";
 import { writeAudit } from "./audit";
+import {
+  DIGITAL_ACCOUNT_SELECT,
+  digitalAccountFacts,
+  lockDigitalEnrollments,
+} from "./digital-account";
 import { inTransaction, type Tx } from "./transaction";
 
 export interface StartDigitalFreezeInput {
@@ -37,25 +42,21 @@ export interface EndedDigitalFreeze {
   readonly freeze: DigitalEnrollmentFreeze;
 }
 
+/** الاشتراك مقفولًا، بتجميد الحساب كله: التجديد لا يفتح تجميدًا ثانيًا (القرار 180). */
 async function lockEnrollment(tx: Tx, orderId: string) {
-  await tx.$queryRaw`
-    SELECT order_id::text AS id FROM digital_enrollments WHERE order_id = ${orderId}::uuid FOR UPDATE`;
-  return tx.digitalEnrollment.findUnique({
+  await lockDigitalEnrollments(tx, [orderId]);
+  const row = await tx.digitalEnrollment.findUnique({
     where: { orderId },
-    select: {
-      grantedAt: true,
-      expiresAt: true,
-      freeze: true,
-      order: { select: { status: true, clubId: true } },
-    },
+    select: { ...DIGITAL_ACCOUNT_SELECT, order: { select: { status: true, clubId: true } } },
   });
+  return row && { ...digitalAccountFacts(row), ownFreeze: row.freeze, clubId: row.order.clubId };
 }
 
 function freezeNotFound() {
   return err(new DomainError("not_found", "digital_freeze.not_found"));
 }
 
-/** يبدأ التجميد الوحيد للاشتراك. تكرار الطلب نفسه والتجميد قائم نجاح بلا كتابة. */
+/** يبدأ التجميد الوحيد للحساب. تكرار الطلب نفسه والتجميد قائم نجاح بلا كتابة. */
 export async function startDigitalEnrollmentFreeze(
   db: Db,
   input: StartDigitalFreezeInput,
@@ -64,13 +65,12 @@ export async function startDigitalEnrollmentFreeze(
   return inTransaction<StartedDigitalFreeze>(db, async (tx) => {
     const enrollment = await lockEnrollment(tx, orderId);
     if (enrollment === null) return freezeNotFound();
-    const facts = { ...enrollment, orderStatus: enrollment.order.status };
-    const decision = decideDigitalFreezeStart(facts, requestedDays, now);
+    const decision = decideDigitalFreezeStart(enrollment, requestedDays, now);
     if (!decision.ok) return decision;
     if (decision.value === "replay") return ok({ replayed: true });
     await tx.digitalEnrollmentFreeze.create({ data: { orderId, requestedDays, startedAt: now } });
     await writeAudit(tx, {
-      clubId: enrollment.order.clubId,
+      clubId: enrollment.clubId,
       entityType: "digital_enrollment",
       entityId: orderId,
       action: "online.freeze.started",
@@ -84,6 +84,40 @@ export async function startDigitalEnrollmentFreeze(
   });
 }
 
+/** يغلق تجميد الاشتراك في معاملة المستدعي، والصف مقفول. */
+export async function closeEnrollmentFreeze(
+  tx: Tx,
+  orderId: string,
+  now: Date,
+): Promise<Result<EndedDigitalFreeze, DomainError>> {
+  const enrollment = await lockEnrollment(tx, orderId);
+  if (!enrollment?.ownFreeze || enrollment.expiresAt === null) return freezeNotFound();
+  const { ownFreeze } = enrollment;
+  if (ownFreeze.endedAt !== null) {
+    return ok({ replayed: true, expiresAt: enrollment.expiresAt, freeze: ownFreeze });
+  }
+  const { endedAt, creditedMs, automatic } = closeDigitalFreeze(ownFreeze, now);
+  const expiresAt = new Date(enrollment.expiresAt.getTime() + creditedMs);
+  // الترتيب لازم: محفّز الاشتراك لا يقبل النهاية الجديدة إلا بعد أن يرى رصيد التجميد المغلق
+  const freeze = await tx.digitalEnrollmentFreeze.update({
+    where: { orderId },
+    data: { endedAt, creditedMs },
+  });
+  await tx.digitalEnrollment.update({ where: { orderId }, data: { expiresAt } });
+  await writeAudit(tx, {
+    clubId: enrollment.clubId,
+    entityType: "digital_enrollment",
+    entityId: orderId,
+    action: "online.freeze.ended",
+    fromState: "frozen",
+    toState: "active",
+    actor: automatic ? "system" : "customer",
+    data: { creditedMs, endedAt: endedAt.toISOString(), expiresAt: expiresAt.toISOString() },
+    at: now,
+  });
+  return ok({ replayed: false, expiresAt, freeze });
+}
+
 /**
  * يغلق التجميد ويمدّد نهاية الاشتراك بما انقضى فعلًا، بحد أقصى المدة المطلوبة: باستئناف المشترك، أو بتسوية
  * تجميد انقضت مدته (الفاعل حينها `system`). تجميد مغلق سلفًا نجاح بلا كتابة، فلا يُضاف الرصيد مرتين.
@@ -92,36 +126,5 @@ export async function endDigitalEnrollmentFreeze(
   db: Db,
   { orderId, now }: EndDigitalFreezeInput,
 ): Promise<Result<EndedDigitalFreeze, DomainError>> {
-  return inTransaction<EndedDigitalFreeze>(db, async (tx) => {
-    const enrollment = await lockEnrollment(tx, orderId);
-    if (!enrollment?.freeze || enrollment.expiresAt === null) return freezeNotFound();
-    if (enrollment.freeze.endedAt !== null) {
-      const { expiresAt, freeze } = enrollment;
-      return ok({ replayed: true, expiresAt, freeze });
-    }
-    const { endedAt, creditedMs, automatic } = closeDigitalFreeze(enrollment.freeze, now);
-    const expiresAt = new Date(enrollment.expiresAt.getTime() + creditedMs);
-    // الترتيب لازم: محفّز الاشتراك لا يقبل النهاية الجديدة إلا بعد أن يرى رصيد التجميد المغلق
-    const freeze = await tx.digitalEnrollmentFreeze.update({
-      where: { orderId },
-      data: { endedAt, creditedMs },
-    });
-    await tx.digitalEnrollment.update({ where: { orderId }, data: { expiresAt } });
-    await writeAudit(tx, {
-      clubId: enrollment.order.clubId,
-      entityType: "digital_enrollment",
-      entityId: orderId,
-      action: "online.freeze.ended",
-      fromState: "frozen",
-      toState: "active",
-      actor: automatic ? "system" : "customer",
-      data: {
-        creditedMs,
-        endedAt: endedAt.toISOString(),
-        expiresAt: expiresAt.toISOString(),
-      },
-      at: now,
-    });
-    return ok({ replayed: false, expiresAt, freeze });
-  });
+  return inTransaction<EndedDigitalFreeze>(db, (tx) => closeEnrollmentFreeze(tx, orderId, now));
 }

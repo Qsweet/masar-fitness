@@ -39,6 +39,7 @@ export function OfferCheckoutForm({
   amountMinor,
   preview,
   preset,
+  email,
 }: {
   readonly slug: string;
   readonly versionId: string;
@@ -48,10 +49,12 @@ export function OfferCheckoutForm({
   readonly amountMinor: number;
   readonly preview: boolean;
   readonly preset: OnlinePresetQuery;
+  /** بريد الحساب المفتوح: يُكتب سلفًا ليمدّده الشراء. فارغ لغيره. */
+  readonly email: string;
 }) {
   return (
     <CheckoutForm
-      initial={initialOnlineCheckout(legalVersions)}
+      initial={initialOnlineCheckout(legalVersions, email)}
       labels={checkoutLabels}
       preview={preview}
       footer={

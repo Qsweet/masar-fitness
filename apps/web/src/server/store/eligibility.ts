@@ -19,7 +19,22 @@ export async function loadMemberEligibilityFlags(
   const [memberships, enrollment] = await Promise.all([
     loadMembershipStandings(db, customerId, now),
     db.digitalEnrollment.findFirst({
-      where: { ...active, order: { ...active.order, customerId } },
+      where: {
+        AND: [
+          active,
+          // التجديد قد يُدفع بجوال آخر للمشترك نفسه
+          {
+            OR: [
+              { order: { customerId } },
+              {
+                renewals: {
+                  some: { linkedAt: { not: null }, enrollment: { order: { customerId } } },
+                },
+              },
+            ],
+          },
+        ],
+      },
       select: { orderId: true },
     }),
   ]);

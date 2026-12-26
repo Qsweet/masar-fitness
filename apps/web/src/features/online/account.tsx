@@ -1,5 +1,6 @@
 import { digitalFreezeState, effectiveDigitalExpiry } from "@masar/domain";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
@@ -15,17 +16,10 @@ import { Card } from "./frame";
 import { ClearLocalHealthForm } from "./local-health-data";
 import type { Portal } from "./member";
 import { MemberForm } from "./member-form";
-import { sanitizeProgramName } from "./online-display";
+import { longDate, sanitizeProgramName } from "./online-display";
 import { SupportLink } from "./support-link";
 
 const MS_PER_DAY = 86_400_000;
-
-function longDate(date: Date): string {
-  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
-    dateStyle: "long",
-    timeZone: "Asia/Riyadh",
-  }).format(date);
-}
 
 function computeDaysRemaining(expiresAt: Date | null, now: Date): number | null {
   if (!expiresAt) return null;
@@ -45,12 +39,14 @@ function VipMembershipCard({
   isFrozen,
   reference,
   invoiceText,
+  renewal,
 }: {
   readonly expiryText: string;
   readonly daysRemaining: number | null;
   readonly isFrozen: boolean;
   readonly reference: string;
   readonly invoiceText: string;
+  readonly renewal: ReactNode;
 }) {
   return (
     <Card title="بطاقة العضوية والفاتورة">
@@ -72,8 +68,8 @@ function VipMembershipCard({
           </span>
         </div>
         <p className="mo-meta">{invoiceText}</p>
-        <p className="mo-meta">{periodText.whileActive}</p>
       </div>
+      {renewal}
       <div className={styles.actionRow}>
         {!isFrozen && (
           <Link className="mo-primary" href="/online/today">
@@ -87,10 +83,25 @@ function VipMembershipCard({
   );
 }
 
+/** التجديد لمن أثبت بريده: مدته تُضاف إلى هذا الحساب. وغيره يفتح رابط بريده مرة واحدة أولًا (القرار 180). */
+function RenewalAction({ proven, gender }: { proven: boolean; gender: string }) {
+  return (
+    <div className="mo-form">
+      <p className="mo-meta">{proven ? periodText.whileActive : periodText.prove}</p>
+      <Link
+        className="mo-secondary"
+        href={proven ? `/online?gender=${gender}#subscribe` : "/online/sign-in"}
+      >
+        {proven ? periodText.renew : periodText.proveLink}
+      </Link>
+    </div>
+  );
+}
+
 export async function Account({ portal, preview }: { portal: Portal; preview: boolean }) {
   const { enrollment } = portal;
   const [invoice, others] = await Promise.all([
-    readEnrollmentInvoice(enrollment.orderId),
+    readEnrollmentInvoice(enrollment.programOrderId),
     otherEnrollments(enrollment),
   ]);
   const now = new Date();
@@ -119,8 +130,19 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
           isFrozen={isFrozen}
           reference={enrollment.order.reference}
           invoiceText={invoiceText}
+          renewal={
+            <RenewalAction
+              proven={enrollment.sessionByEmail}
+              gender={portal.meta.gender ?? "male"}
+            />
+          }
         />
-        {others.length > 0 && <OtherEnrollmentsCard others={others} />}
+        {[true, false].map((addable) => {
+          const listed = others.filter((other) => other.addable === addable);
+          return (
+            listed.length > 0 && <OtherEnrollmentsCard key={String(addable)} others={listed} />
+          );
+        })}
         <AccountAfterSales
           freeze={enrollment.freeze}
           legacyFreeze={portal.meta.freezeRequest}
@@ -137,19 +159,22 @@ export async function Account({ portal, preview }: { portal: Portal; preview: bo
   );
 }
 
-/** شراءان بالبريد نفسه حسابان مستقلان اليوم: رابط البريد يفتح أحدهما، ومن هنا يصل صاحبه إلى الآخر. */
+/** شراء ينتظر الربط تُضاف مدته من هنا. واشتراك سبق التجديد المتصل يبقى مستقلًا، ومن هنا يصل صاحبه إليه. */
 function OtherEnrollmentsCard({ others }: { readonly others: readonly OtherEnrollment[] }) {
+  const addable = others.some((other) => other.addable);
   return (
-    <Card title={periodText.otherTitle}>
-      <p className="mo-meta">{periodText.otherNote}</p>
-      {others.map(({ orderId, reference, expiresAt }) => (
-        <ClearLocalHealthForm key={orderId} className="mo-form" action={openOtherEnrollment}>
-          <input type="hidden" name="order" value={orderId} />
+    <Card title={addable ? periodText.addTitle : periodText.otherTitle}>
+      <p className="mo-meta">{addable ? periodText.addNote : periodText.otherNote}</p>
+      {others.map((other) => (
+        <ClearLocalHealthForm key={other.orderId} className="mo-form" action={openOtherEnrollment}>
+          <input type="hidden" name="order" value={other.orderId} />
           <p>
-            <span dir="ltr">{reference}</span>
-            {expiresAt && ` · ${t.expires} ${longDate(expiresAt)}`}
+            <span dir="ltr">{other.reference}</span>
+            {other.expiresAt && !other.addable && ` · ${t.expires} ${longDate(other.expiresAt)}`}
           </p>
-          <button className="mo-secondary">{periodText.otherOpen}</button>
+          <button className="mo-secondary">
+            {other.addable ? periodText.addNow : periodText.otherOpen}
+          </button>
         </ClearLocalHealthForm>
       ))}
     </Card>

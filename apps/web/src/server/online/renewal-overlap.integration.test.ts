@@ -15,10 +15,7 @@ import {
 import { demoProgram } from "@/features/online/demo-program";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * تجديد يلا ستارت (القرار 180). `it.fails` = المطلوب من الدفعة 2 الذي لا يتحقق بعد: حين يُبنى جمع الأيام يفشل
- * السطر، فيُحوَّل إلى `it`.
- */
+/** تجديد يلا ستارت بلا جلسة (القرار 180): شراء البريد نفسه لا يُربط حتى يُفتح رابطه من البريد، ثم لا يضيع يوم. */
 const DAY = 86_400_000;
 const PRICE = 49_900;
 const RENEWED_ON = 30;
@@ -42,7 +39,7 @@ vi.mock("next/headers", () => ({
 }));
 
 const { claimSession, currentEnrollment } = await import("./auth");
-const { issueClaim } = await import("./claims");
+const { issueActivationClaim, issueClaim } = await import("./claims");
 
 beforeAll(async () => {
   vi.stubEnv("ONLINE_ENABLED", "yes");
@@ -92,6 +89,13 @@ async function signInByEmail(email: string, day: number) {
   return currentEnrollment();
 }
 
+/** يفتح رابط رسالة التفعيل التي تصل بعد دفع هذا الطلب. */
+async function openActivation(orderId: string, day: number) {
+  vi.useFakeTimers({ toFake: ["Date"], now: at(day) });
+  const issued = await issueActivationClaim(orderId);
+  return issued !== null && (await claimSession(issued.token)) ? currentEnrollment() : null;
+}
+
 /** مشترك له تمرين مكتمل اشترى مدة ثانية وبقي من الأولى 12 يومًا. */
 async function renewed(email: string, phone: number) {
   const first = await buy(email, phone, 0);
@@ -103,7 +107,7 @@ async function renewed(email: string, phone: number) {
 }
 
 describe("مشترك ساري يشتري مدة ثانية", () => {
-  it("اليوم: اشتراك ثانٍ يبدأ يوم الدفع، فتتداخل الأيام الباقية وتُدفع مرتين", async () => {
+  it("قبل إثبات البريد: اشتراك ثانٍ مستقل، ولا شيء يتغير في الأول", async () => {
     const { first, second } = await renewed("overlap@example.test", 901);
     const rows = await db.digitalEnrollment.findMany({
       where: { orderId: { in: [first, second] } },
@@ -116,10 +120,10 @@ describe("مشترك ساري يشتري مدة ثانية", () => {
     ]);
   });
 
-  it.fails("المطلوب: كل يوم مدفوع محفوظ، فالنهاية مجموع المدتين", async () => {
-    const email = "days@example.test";
-    await renewed(email, 902);
-    const account = await signInByEmail(email, RENEWED_ON + 1);
+  it("المطلوب: كل يوم مدفوع محفوظ، فالنهاية مجموع المدتين", async () => {
+    const { first, second } = await renewed("days@example.test", 902);
+    const account = await openActivation(second, RENEWED_ON + 1);
+    expect(account?.orderId).toBe(first);
     expect(account?.expiresAt).toEqual(at(2 * TEST_DIGITAL_ACCESS_DAYS));
   });
 
@@ -138,7 +142,7 @@ describe("مشترك ساري يشتري مدة ثانية", () => {
     expect((await signInByEmail(email, RENEWED_ON + 1))?.orderId).toBe(own);
   });
 
-  it("القاعدة نفسها ترفض تمديد النهاية: لا إصلاح بلا ترحيل", async () => {
+  it("القاعدة نفسها ترفض نهاية بلا تجديد مربوط", async () => {
     const orderId = await buy("guard@example.test", 906, 0);
     await expect(
       db.digitalEnrollment.update({
@@ -150,9 +154,28 @@ describe("مشترك ساري يشتري مدة ثانية", () => {
 });
 
 describe("بعد انتهاء الاشتراك", () => {
-  it("اليوم: لا رابط دخول لصاحبه، فلا سبيل لإثبات أن التجديد له", async () => {
+  it("المنتهي بلا شراء جديد: لا رابط دخول", async () => {
     const email = "lapsed@example.test";
     await buy(email, 907, 0);
     expect(await signInByEmail(email, TEST_DIGITAL_ACCESS_DAYS)).toBeNull();
+  });
+
+  it("شراء بعد الانتهاء ثم فتح رسالته: الحساب نفسه بسجله، والمدة كاملة من يوم الدفع", async () => {
+    const email = "back@example.test";
+    const old = await buy(email, 908, 0);
+    const next = await buy(email, 909, 100);
+    const account = await openActivation(next, 101);
+    expect(account?.orderId).toBe(old);
+    expect(account?.programOrderId).toBe(next);
+    expect(account?.expiresAt).toEqual(at(100 + TEST_DIGITAL_ACCESS_DAYS));
+  });
+
+  it("لم يفتح رسالة شرائه حتى انتهت المدتان منفردتين: رابط الدخول ما زال يصله، ولا يضيع يوم", async () => {
+    const email = "late@example.test";
+    const { first } = await renewed(email, 910);
+    // الأولى تنتهي في 42، والثانية وحدها في 72، ومعًا في 84
+    const account = await signInByEmail(email, 80);
+    expect(account?.orderId).toBe(first);
+    expect(account?.expiresAt).toEqual(at(2 * TEST_DIGITAL_ACCESS_DAYS));
   });
 });

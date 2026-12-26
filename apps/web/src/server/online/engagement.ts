@@ -25,24 +25,31 @@ export interface EngagementSnapshot {
   readonly cases: readonly SupportCaseItem[];
 }
 
+/** الحساب، وكل طلباته: الجلسات والجولات على طلب مدتها. */
+export interface EngagementScope {
+  readonly orderId: string;
+  readonly accountOrderIds: readonly string[];
+}
+
 /**
  * يقرأ بيانات الالتزام اليومية (الترطيب، الجولات، الجاهزية، الجلسات، وحالات المدرب)
  * ويحسب السلسلة والنقاط والشارات عبر `@masar/domain`.
  */
 export async function readEngagementSnapshot(
-  orderId: string,
+  { orderId, accountOrderIds }: EngagementScope,
   completedSessions: number,
 ): Promise<EngagementSnapshot> {
   const todayIso = riyadhDay();
   const db = getDb();
+  const inAccount = { orderId: { in: [...accountOrderIds] } };
 
   const [hydrationRow, readinessRows, setRows, activityRows, caseRows] = await Promise.all([
     db.digitalHydration.findUnique({
       where: { orderId_recordedOn: { orderId, recordedOn: todayIso } },
     }),
     db.digitalReadiness.findMany({ where: { orderId }, select: { recordedOn: true } }),
-    db.digitalWorkoutSet.findMany({ where: { orderId }, select: { completedAt: true } }),
-    db.digitalActivity.findMany({ where: { orderId }, select: { startedAt: true } }),
+    db.digitalWorkoutSet.findMany({ where: inAccount, select: { completedAt: true } }),
+    db.digitalActivity.findMany({ where: inAccount, select: { startedAt: true } }),
     db.digitalSupportCase.findMany({
       where: { orderId },
       orderBy: { createdAt: "desc" },

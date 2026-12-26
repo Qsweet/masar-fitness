@@ -130,6 +130,7 @@ export {
 export {
   canOpenDigitalProgram,
   decideDigitalFreezeStart,
+  digitalAccountStatus,
   DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES,
   isDigitalEnrollmentActive,
   type DigitalEnrollmentAccessFacts,
@@ -148,6 +149,16 @@ export {
   type DigitalFreezeFacts,
   type DigitalFreezeState,
 } from "./online/enrollment-freeze";
+export {
+  currentDigitalPeriod,
+  digitalAccountEnd,
+  laterDigitalMs,
+  remainingDigitalMs,
+  renewedDigitalEnd,
+  unusedDigitalMs,
+  type DigitalPeriod,
+  type DigitalPeriodCut,
+} from "./online/enrollment-periods";
 export {
   evaluateRppgBuffer,
   finalizeRppgReadiness,

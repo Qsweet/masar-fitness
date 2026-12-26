@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import type { PayMethod } from "@/config/payments";
 import { online as t } from "@/i18n/dictionaries/online-ar";
+import { periodText } from "@/i18n/dictionaries/online-period-ar";
+import { fill } from "@/i18n/fill";
 import { enterAfterPayment } from "@/server/online/auth-actions";
 import { enterPreview, settlePreview, startOnlinePayment } from "@/server/online/purchase-actions";
 import { readPurchaseView, type PurchaseView } from "@/server/online/purchase-view";
 import { Card, moneyLabel, Notice } from "./frame";
-import { sanitizeProgramName } from "./online-display";
-import { PeriodNotice } from "./period-notice";
+import { longDate, sanitizeProgramName } from "./online-display";
+import { OrderPeriodNotice } from "./period-notice";
 import type { InactivePurchaseState, PurchaseState } from "./purchase-state";
 import { InactiveOrder } from "./store-inactive-order";
 import { OnlineCheckoutStepper, STEP_THREE } from "./store-stepper";
@@ -19,11 +21,14 @@ function ThankYouLaunchpad({
   reference,
   totalLabel,
   preview,
+  renewedUntil,
 }: {
   readonly programName: string;
   readonly reference: string;
   readonly totalLabel: string;
   readonly preview: boolean;
+  /** نهاية الحساب الذي أُضيفت إليه المدة، أو null لاشتراك جديد. */
+  readonly renewedUntil: Date | null;
 }) {
   return (
     <Card>
@@ -48,12 +53,21 @@ function ThankYouLaunchpad({
           <strong>{totalLabel}</strong>
         </div>
       </div>
-      <ol className="mo-next-steps" aria-label="وش يصير الحين؟">
-        <li>حسابك وخطة يومك الأول جاهزين للدخول الفوري الآن.</li>
-        <li>اضغط الزر تحت عشان تفصّل جدولك وتبدأ أول خطوة خلال دقيقة.</li>
-        <li>{t.afterPayMail}</li>
-      </ol>
-      <EnterAfterPayment preview={preview} />
+      {renewedUntil === null ? (
+        <ol className="mo-next-steps" aria-label="وش يصير الحين؟">
+          <li>حسابك وخطة يومك الأول جاهزين للدخول الفوري الآن.</li>
+          <li>اضغط الزر تحت عشان تفصّل جدولك وتبدأ أول خطوة خلال دقيقة.</li>
+          <li>{t.afterPayMail}</li>
+        </ol>
+      ) : (
+        <p data-testid="period-notice">
+          <strong>{fill(periodText.linked, { date: longDate(renewedUntil) })}</strong>
+        </p>
+      )}
+      <EnterAfterPayment
+        preview={preview}
+        label={renewedUntil === null ? t.enter : periodText.linkedEnter}
+      />
     </Card>
   );
 }
@@ -77,7 +91,10 @@ function PayableOrder({
       <div className="mo-price">
         <strong>{moneyLabel(purchase.order.totalMinor, purchase.order.currency)}</strong>
       </div>
-      <PeriodNotice accessDays={purchase.offer.accessDays} />
+      <OrderPeriodNotice
+        accessDays={purchase.offer.accessDays}
+        endsAt={purchase.renews?.endsAt ?? null}
+      />
       {/* لا يُقال «نؤكد» إلا وجلسة مفتوحة قد يكون دُفع بها */}
       {status && state === "resume" && (
         <p className="mo-meta">جاري تأكيد عملية الدفع — يستغرق التحقق ثوانٍ معدودة فقط.</p>
@@ -133,6 +150,7 @@ export async function Payment({
           reference={reference}
           totalLabel={moneyLabel(purchase.order.totalMinor, purchase.order.currency)}
           preview={preview}
+          renewedUntil={purchase.renews?.linked ? purchase.renews.endsAt : null}
         />
       ) : (
         <PayableOrder view={view} preview={preview} status={status} />
@@ -141,16 +159,16 @@ export async function Payment({
   );
 }
 
-function EnterAfterPayment({ preview }: { preview: boolean }) {
+function EnterAfterPayment({ preview, label }: { preview: boolean; label: string }) {
   if (preview)
     return (
       <form action={enterPreview}>
-        <button className="mo-primary">{t.enter}</button>
+        <button className="mo-primary">{label}</button>
       </form>
     );
   return (
     <form action={enterAfterPayment}>
-      <button className="mo-primary">{t.enter}</button>
+      <button className="mo-primary">{label}</button>
     </form>
   );
 }

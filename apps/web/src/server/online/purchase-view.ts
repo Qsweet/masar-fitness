@@ -42,8 +42,9 @@ export async function readPurchaseView(
   const { liveAttempt, hasOpenIncident } = await getOrderPaymentSummary(getDb(), orderId);
   // الطلب بعد المحاولة: دفعة تكتمل بين القراءتين تظهر مدفوعة، لا طلبًا فائتًا بلا محاولة
   const purchase = (await readPurchase()) ?? found;
+  const { grantedAt, expiresAt, freeze } = purchase.access;
   const state = purchaseState(
-    purchase,
+    { grantedAt, expiresAt, freeze, order: purchase.order },
     {
       liveAttempt,
       hasOpenIncident,

@@ -25,10 +25,10 @@ vi.mock("../env", () => ({ getEnv: () => ({ SITE_URL: "http://127.0.0.1:3100" })
 const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 vi.mock("../logger", () => ({ logger }));
 const issueClaim = vi.fn((email: string) => Promise.resolve(email === MEMBER ? "claim" : null));
-const claimSession = vi.fn(() => Promise.resolve(true));
+const openLink = vi.fn(() => Promise.resolve<number | null>(0));
 vi.mock("./claims", () => ({ CLAIM_MINUTES: 15, issueClaim }));
 vi.mock("./auth", () => ({
-  claimSession,
+  openLink,
   clearSession: vi.fn(),
   issueSessionForOrder: vi.fn(),
   readPurchase: vi.fn(),
@@ -102,7 +102,7 @@ describe("activate", () => {
     allowSignInClaim.mockResolvedValueOnce("limited").mockResolvedValueOnce("unavailable");
     expect(await destination(activate(form("proof", "claim")))).toContain("notice=link_limited");
     expect(await destination(activate(form("proof", "claim")))).toContain("notice=service_off");
-    expect(claimSession).not.toHaveBeenCalled();
+    expect(openLink).not.toHaveBeenCalled();
     expect(await destination(activate(form("proof", "claim")))).toBe("/online/today");
   });
 });

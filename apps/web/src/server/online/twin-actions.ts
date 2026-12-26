@@ -104,14 +104,14 @@ export async function logWorkoutSetInstantAction(
   await getDb().digitalWorkoutSet.upsert({
     where: {
       orderId_activityKey_blockIndex_setNumber: {
-        orderId: enrollment.orderId,
+        orderId: enrollment.programOrderId,
         activityKey: active.key,
         blockIndex: bIdx,
         setNumber: sNum,
       },
     },
     create: {
-      orderId: enrollment.orderId,
+      orderId: enrollment.programOrderId,
       activityKey: active.key,
       blockIndex: bIdx,
       setNumber: sNum,
@@ -157,14 +157,14 @@ export async function logWorkoutSetAction(form: FormData): Promise<void> {
   await getDb().digitalWorkoutSet.upsert({
     where: {
       orderId_activityKey_blockIndex_setNumber: {
-        orderId: enrollment.orderId,
+        orderId: enrollment.programOrderId,
         activityKey: active.key,
         blockIndex: Math.round(blockIndex),
         setNumber: Math.round(setNumber),
       },
     },
     create: {
-      orderId: enrollment.orderId,
+      orderId: enrollment.programOrderId,
       activityKey: active.key,
       blockIndex: Math.round(blockIndex),
       setNumber: Math.round(setNumber),

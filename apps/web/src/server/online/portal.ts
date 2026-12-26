@@ -33,7 +33,7 @@ async function loadPortal(enrollment: Awaited<ReturnType<typeof requireMember>>)
   const program = programSchema.parse(enrollment.offer.content);
   const db = getDb();
   const [activity, jar] = await Promise.all([
-    db.digitalActivity.findMany({ where: { orderId: enrollment.orderId } }),
+    db.digitalActivity.findMany({ where: { orderId: enrollment.programOrderId } }),
     cookies(),
   ]);
   const active = program.sessions.find(

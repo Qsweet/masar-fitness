@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
+import { periodText } from "@/i18n/dictionaries/online-period-ar";
 import { onlineLegal } from "@/i18n/dictionaries/online-legal-ar";
 import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
 import { BrandSignature } from "./brand";
@@ -180,10 +181,17 @@ const notices = {
   service_off: t.serviceOff,
   frozen: freezeText.noticeFrozen,
   resumed: freezeText.noticeResumed,
+  period_added: periodText.added,
 } as const;
 
 /** ما عداها إخفاق أو رفض، فيُعلَن فورًا (`alert`). */
-const CONFIRMATIONS: ReadonlySet<string> = new Set(["saved", "sent", "frozen", "resumed"]);
+const CONFIRMATIONS: ReadonlySet<string> = new Set([
+  "saved",
+  "sent",
+  "frozen",
+  "resumed",
+  "period_added",
+]);
 
 export function Notice({ value }: { value: string | undefined }) {
   const text = Object.entries(notices).find(([key]) => key === value)?.[1];

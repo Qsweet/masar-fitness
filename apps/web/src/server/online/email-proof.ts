@@ -1,5 +1,5 @@
 import "server-only";
-import { activeDigitalEnrollmentWhere } from "@masar/db";
+import { activeDigitalEnrollmentWhere, awaitingLinkWhere } from "@masar/db";
 import { getDb } from "../db";
 
 /**
@@ -11,7 +11,7 @@ import { getDb } from "../db";
  */
 export type ProofTx = Parameters<Parameters<ReturnType<typeof getDb>["$transaction"]>[0]>[0];
 
-const EMAIL_PROOF = { purpose: "claim", consumedAt: { not: null } } as const;
+export const EMAIL_PROOF = { purpose: "claim", consumedAt: { not: null } } as const;
 
 /**
  * الجلسة المقبولة على اشتراك: فُتحت بالبريد، أو لم يثبت بريده بعد. يغلق أيضًا ما صدر قبل هذا الكود بلا علامة:
@@ -32,16 +32,22 @@ export async function lockEnrollmentAccess(tx: ProofTx, orderId: string): Promis
     SELECT order_id::text AS id FROM digital_enrollments WHERE order_id = ${orderId}::uuid FOR NO KEY UPDATE`;
 }
 
-/** هل فتح صاحب البريد هذا الاشتراك برابط وصله؟ بعدها لا يفتحه كوكي الشراء. */
+/**
+ * هل فتح صاحب البريد هذا الاشتراك برابط وصله؟ بعدها لا يفتحه كوكي الشراء. وشراء رُبط بحساب مثله: الحساب لا
+ * يفتحه كوكي شراء مدّده.
+ */
 export async function openedByEmail(
-  client: Pick<ProofTx, "digitalAuthProof">,
+  client: Pick<ProofTx, "digitalEnrollment">,
   orderId: string,
 ): Promise<boolean> {
-  const proof = await client.digitalAuthProof.findFirst({
-    where: { orderId, ...EMAIL_PROOF },
-    select: { digest: true },
+  const closed = await client.digitalEnrollment.findFirst({
+    where: {
+      orderId,
+      OR: [{ proofs: { some: EMAIL_PROOF } }, { renewal: { is: { linkedAt: { not: null } } } }],
+    },
+    select: { orderId: true },
   });
-  return proof !== null;
+  return closed !== null;
 }
 
 /** ينهي جلسات كوكي الشراء على الاشتراك. تُستدعى تحت القفل مع كل إثبات للبريد. */
@@ -49,6 +55,21 @@ export async function endPurchaseSessions(tx: ProofTx, orderId: string): Promise
   await tx.digitalAuthProof.deleteMany({
     where: { orderId, purpose: "session", consumedAt: null },
   });
+}
+
+interface ProvenRow {
+  readonly orderId: string;
+  /** آخر إثبات للبريد على الاشتراك، إن وُجد. */
+  readonly proofs: readonly { readonly consumedAt: Date | null }[];
+}
+
+/** آخر ما فتحه صاحب البريد، وإلا فأول القائمة (الأقدم). */
+export function lastOpened<Row extends ProvenRow>(rows: readonly Row[]): Row | undefined {
+  const openedAt = (row: Row) => row.proofs[0]?.consumedAt?.getTime() ?? 0;
+  return rows.reduce<Row | undefined>(
+    (best, row) => (best === undefined || openedAt(row) > openedAt(best) ? row : best),
+    undefined,
+  );
 }
 
 /**
@@ -69,37 +90,54 @@ export async function enrollmentForEmail(email: string): Promise<string | null> 
       },
     },
   });
-  const openedAt = (row: (typeof rows)[number]) => row.proofs[0]?.consumedAt?.getTime() ?? 0;
-  const [first, ...rest] = rows;
-  if (first === undefined) return null;
-  return rest.reduce((best, row) => (openedAt(row) > openedAt(best) ? row : best), first).orderId;
+  return lastOpened(rows)?.orderId ?? null;
 }
 
 export interface OtherEnrollment {
   readonly orderId: string;
   readonly reference: string;
   readonly expiresAt: Date | null;
+  /** شراء ينتظر الربط: تُضاف مدته إلى الاشتراك المفتوح بدل أن يُفتح وحده (القرار 180). */
+  readonly addable: boolean;
 }
 
-/** بقية الاشتراكات السارية بالبريد نفسه، لجلسة أثبتت البريد وحدها. */
+/**
+ * بقية الاشتراكات بالبريد نفسه، لجلسة أثبتت البريد وحدها: السارية، وكل شراء ينتظر الربط ولو انتهت مدته وحدها، فهي
+ * تُحسب كاملة بعد الربط.
+ */
 export async function otherEnrollments(member: {
   readonly orderId: string;
   readonly email: string;
+  readonly grantedAt: Date | null;
   readonly sessionByEmail: boolean;
 }): Promise<OtherEnrollment[]> {
-  if (!member.sessionByEmail) return [];
-  const rows = await getDb().digitalEnrollment.findMany({
+  const { email, grantedAt, orderId: accountId } = member;
+  if (!member.sessionByEmail || grantedAt === null) return [];
+  const select = { orderId: true, expiresAt: true, order: { select: { reference: true } } };
+  const orderBy = { grantedAt: "asc" } as const;
+  const waiting = await getDb().digitalEnrollment.findMany({
     where: {
-      email: member.email,
-      orderId: { not: member.orderId },
+      ...awaitingLinkWhere(email),
+      orderId: { not: accountId },
+      grantedAt: { gte: grantedAt },
+    },
+    orderBy,
+    select,
+  });
+  const active = await getDb().digitalEnrollment.findMany({
+    where: {
+      email,
+      orderId: { notIn: [accountId, ...waiting.map(({ orderId }) => orderId)] },
       ...activeDigitalEnrollmentWhere(new Date()),
     },
-    orderBy: { grantedAt: "asc" },
-    select: { orderId: true, expiresAt: true, order: { select: { reference: true } } },
+    orderBy,
+    select,
   });
-  return rows.map(({ orderId, expiresAt, order }) => ({
-    orderId,
-    expiresAt,
-    reference: order.reference,
-  }));
+  const view = (addable: boolean) => (row: (typeof waiting)[number]) => ({
+    orderId: row.orderId,
+    reference: row.order.reference,
+    expiresAt: row.expiresAt,
+    addable,
+  });
+  return [...waiting.map(view(true)), ...active.map(view(false))];
 }

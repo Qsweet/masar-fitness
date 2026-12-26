@@ -13,6 +13,7 @@ export const ORDERS_ADMIN_CONSTRAINTS = {
   manualOrderUnique: "manual_payments_order_id_key",
   manualReferenceUnique: "manual_payments_club_id_reference_key_key",
   manualPrimaryKey: "manual_payments_pkey",
+  refundReferenceUnique: "refunds_provider_provider_refund_id_key",
 } as const;
 
 const REASONS: ReadonlyMap<string, string> = new Map([
@@ -24,6 +25,7 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   [ORDERS_ADMIN_CONSTRAINTS.manualReferenceUnique, "manual_payment.reference_used"],
   // المعرّف نفسه لطلب آخر: نموذج تأكيد أُعيد استعماله على غير طلبه
   [ORDERS_ADMIN_CONSTRAINTS.manualPrimaryKey, "manual_payment.reference_used"],
+  [ORDERS_ADMIN_CONSTRAINTS.refundReferenceUnique, "refund.reference_used"],
 ]);
 
 export function mapOrdersAdminDbError(error: unknown): DomainError | undefined {

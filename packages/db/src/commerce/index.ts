@@ -5,7 +5,21 @@ export type { AssessmentRequestCommand, CreatedAssessmentRequest } from "./asses
 export { createOrder } from "./create-order";
 export { findReplayedOrder } from "./replay-order";
 export type { CreateOrderInput, CreatedOrder } from "./create-order";
-export { activeDigitalEnrollmentWhere } from "./digital-access";
+export {
+  activeDigitalEnrollmentWhere,
+  PAID_ACCOUNT,
+  STANDALONE_ENROLLMENT,
+} from "./digital-access";
+export {
+  DIGITAL_ACCOUNT_SELECT,
+  DIGITAL_RENEWALS_SELECT,
+  digitalAccountFacts,
+  digitalAccountId,
+  lockDigitalEnrollments,
+} from "./digital-account";
+export type { DigitalAccountFacts, DigitalAccountRow } from "./digital-account";
+export { awaitingLinkWhere, linkLatePurchases } from "./digital-renewal";
+export type { LateLinkInput } from "./digital-renewal";
 export { endDigitalEnrollmentFreeze, startDigitalEnrollmentFreeze } from "./digital-freeze";
 export type {
   EndDigitalFreezeInput,

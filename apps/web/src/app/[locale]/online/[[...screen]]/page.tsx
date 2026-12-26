@@ -124,7 +124,7 @@ async function renderCoreMemberScreen(
   if (screen === "today") {
     const [weights, engagement, perks] = await Promise.all([
       readMeasurements(portal.enrollment.orderId),
-      readEngagementSnapshot(portal.enrollment.orderId, completedCount),
+      readEngagementSnapshot(portal.enrollment, completedCount),
       loadMemberPerkSpotlights(portal.meta.gender ?? "male"),
     ]);
     return (
@@ -141,14 +141,14 @@ async function renderCoreMemberScreen(
   if (screen === "workout") {
     const loggedSets =
       portal.active && portal.clearance === "cleared"
-        ? await readSessionSets(portal.enrollment.orderId, portal.active.key)
+        ? await readSessionSets(portal.enrollment.programOrderId, portal.active.key)
         : [];
     return <Workout portal={portal} loggedSets={loggedSets} />;
   }
   if (screen === "plan") {
     const [weights, engagement] = await Promise.all([
       readMeasurements(portal.enrollment.orderId),
-      readEngagementSnapshot(portal.enrollment.orderId, completedCount),
+      readEngagementSnapshot(portal.enrollment, completedCount),
     ]);
     return (
       <PlanCockpit

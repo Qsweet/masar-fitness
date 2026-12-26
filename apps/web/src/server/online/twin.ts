@@ -63,7 +63,10 @@ function parseReadiness(
  * يقرأ التقييم الصباحي المشفر والجولات المسجلة لآخر 7 أيام من PostgreSQL
  * ويحسب مؤشرات التوأم الرقمي والتعافي عبر `@masar/domain`.
  */
-export async function readDigitalTwin(orderId: string): Promise<DigitalTwinSnapshot> {
+export async function readDigitalTwin(
+  orderId: string,
+  accountOrderIds: readonly string[],
+): Promise<DigitalTwinSnapshot> {
   const now = new Date();
   const today = riyadhDay(now);
   const since = new Date(now.getTime() - SEVEN_DAYS * MS_PER_DAY);
@@ -75,7 +78,7 @@ export async function readDigitalTwin(orderId: string): Promise<DigitalTwinSnaps
       orderBy: { recordedOn: "desc" },
     }),
     db.digitalWorkoutSet.findMany({
-      where: { orderId, completedAt: { gte: since } },
+      where: { orderId: { in: [...accountOrderIds] }, completedAt: { gte: since } },
       orderBy: { completedAt: "desc" },
     }),
   ]);

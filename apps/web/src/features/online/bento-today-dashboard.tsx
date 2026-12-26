@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import { nutritionText } from "@/i18n/dictionaries/nutrition-ar";
+import { periodText } from "@/i18n/dictionaries/online-period-ar";
 import type { EngagementSnapshot } from "@/server/online/engagement";
 import { BentoChatPanel } from "./bento-chat-panel";
 import { BentoCountdownBar } from "./bento-countdown-bar";
@@ -204,7 +205,10 @@ function DashboardHeader({
 
   const { goal } = portal.answers;
   const goalLabel = typeof goal === "string" ? goal : nutritionText.goalUnset;
-  const renewHref = `/online?gender=${isF ? "female" : "male"}#subscribe`;
+  // جلسة لم تثبت بريدها تجدّد من حسابها: هناك تطلب رابط الدخول أولًا
+  const renewHref = portal.enrollment.sessionByEmail
+    ? `/online?gender=${isF ? "female" : "male"}#subscribe`
+    : "/online/account";
   return (
     <>
       <BentoCountdownBar
@@ -216,6 +220,7 @@ function DashboardHeader({
           portal.enrollment.expiresAt ? portal.enrollment.expiresAt.toISOString() : null
         }
         renewHref={renewHref}
+        labels={{ renew: periodText.renew, renewAgain: periodText.renewAgain }}
       />
       <HeroWelcomeBanner
         displayName={displayName}

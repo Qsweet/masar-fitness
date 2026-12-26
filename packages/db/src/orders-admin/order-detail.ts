@@ -3,8 +3,6 @@
  * اشتراكه ومحاولات دفعه وحوادثه ودفعته اليدوية وخطه الزمني من سجل التدقيق. قراءة فقط، والجوال مقنَّع.
  */
 import {
-  effectiveDigitalExpiry,
-  isDigitalEnrollmentActive,
   isLiveAttempt,
   money,
   type AttemptStatus,
@@ -12,6 +10,11 @@ import {
   type RefundStatus,
 } from "@masar/domain";
 import type { Db } from "../client";
+import {
+  DIGITAL_ACCOUNT_SELECT,
+  digitalAccountFacts,
+  digitalOrderAccess,
+} from "../commerce/digital-account";
 import { MEMBERSHIP_RECORD_SELECT } from "../commerce/membership-read";
 import { ORDER_VIEW_INCLUDE, toOrderView, type OrderView } from "../commerce/read-order";
 import type { Prisma } from "../generated/prisma/client";
@@ -60,10 +63,10 @@ export interface OrderRefundView {
   readonly requestedAt: Date;
 }
 
-/** وصول يلا ستارت الذي يفتحه الطلب. */
+/** وصول يلا ستارت المدفوع بهذا الطلب وحده (القرار 180). */
 export interface OrderDigitalAccess {
   readonly open: boolean;
-  /** النهاية الفعلية مع رصيد التجميد؛ null لما لم يُمنح. */
+  /** نهاية مدة هذا الطلب مع رصيد التجميد؛ null لما لم يُمنح. تليها في الحساب المجدَّد مدد الطلبات بعده. */
   readonly endsAt: Date | null;
 }
 
@@ -110,9 +113,8 @@ const DETAIL_INCLUDE = {
   manualPayment: true,
   digitalEnrollment: {
     select: {
-      grantedAt: true,
-      expiresAt: true,
-      freeze: { select: { requestedDays: true, startedAt: true, endedAt: true } },
+      ...DIGITAL_ACCOUNT_SELECT,
+      renewal: { select: { linkedAt: true, account: { select: DIGITAL_ACCOUNT_SELECT } } },
     },
   },
   refunds: { orderBy: [{ requestedAt: "asc" }, { id: "asc" }] },
@@ -157,11 +159,13 @@ function toDigitalAccess(row: DetailRow, now: Date): OrderDigitalAccess | null {
   if (enrollment === null) {
     return null;
   }
-  const { expiresAt, freeze } = enrollment;
-  return {
-    open: isDigitalEnrollmentActive({ ...enrollment, orderStatus: row.status }, now),
-    endsAt: expiresAt === null ? null : effectiveDigitalExpiry(expiresAt, freeze, now),
-  };
+  const { renewal } = enrollment;
+  const account = renewal?.linkedAt ? (renewal.account ?? enrollment) : enrollment;
+  return digitalOrderAccess(
+    digitalAccountFacts(account),
+    { orderId: row.id, status: row.status },
+    now,
+  );
 }
 
 function toAttempt(attempt: DetailRow["paymentAttempts"][number]): OrderAttemptView {

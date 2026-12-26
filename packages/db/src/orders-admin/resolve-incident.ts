@@ -11,7 +11,6 @@ import {
   err,
   formatIncidentResolution,
   ok,
-  isDigitalEnrollmentActive,
   type IncidentOutcome,
   type IncidentResolutionFacts,
   type Result,
@@ -19,6 +18,11 @@ import {
 import type { Db } from "../client";
 import { activateDueMemberships } from "../commerce/activate-memberships";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
+import {
+  digitalAccountId,
+  digitalOrderAccess,
+  readDigitalAccount,
+} from "../commerce/digital-account";
 import { lockCustomer } from "../commerce/locks";
 import { loadMembershipStandings } from "../commerce/membership-read";
 import { inTransaction, type Tx } from "../commerce/transaction";
@@ -54,28 +58,24 @@ interface OrderRights {
   readonly facts: Pick<IncidentResolutionFacts, "membership" | "digitalAccessOpen">;
 }
 
+/** مدة هذا الطلب من وصول يلا ستارت. مدة طلب آخر في الحساب نفسه ليست حقًا على هذه الدفعة. */
+async function hasOpenDigitalPeriod(tx: Tx, order: LockedAdminOrder, now: Date): Promise<boolean> {
+  const enrollment = await tx.digitalEnrollment.findUnique({ where: { orderId: order.id } });
+  if (enrollment === null) return false;
+  const account = await readDigitalAccount(tx, await digitalAccountId(tx, order.id));
+  return digitalOrderAccess(account, { orderId: order.id, status: order.status }, now).open;
+}
+
 /**
  * حق العميل القائم على الطلب. الاشتراك يُقرأ تحت قفل العميل، بترتيب `markOrderPaid` (الطلب ثم العميل):
  * تجديد يُسوّى أو تفعيل يجري لا يغيّر الحالة بين القرار والكتابة.
  */
 async function loadRights(tx: Tx, order: LockedAdminOrder, now: Date): Promise<OrderRights> {
-  const [membership, enrollment] = [
-    await tx.membership.findFirst({
-      where: { orderId: order.id },
-      select: { id: true, customerId: true },
-    }),
-    await tx.digitalEnrollment.findUnique({
-      where: { orderId: order.id },
-      select: {
-        grantedAt: true,
-        expiresAt: true,
-        freeze: { select: { requestedDays: true, startedAt: true, endedAt: true } },
-      },
-    }),
-  ];
-  const digitalAccessOpen =
-    enrollment !== null &&
-    isDigitalEnrollmentActive({ ...enrollment, orderStatus: order.status }, now);
+  const membership = await tx.membership.findFirst({
+    where: { orderId: order.id },
+    select: { id: true, customerId: true },
+  });
+  const digitalAccessOpen = await hasOpenDigitalPeriod(tx, order, now);
   if (membership === null) {
     return { customerId: null, facts: { membership: null, digitalAccessOpen } };
   }

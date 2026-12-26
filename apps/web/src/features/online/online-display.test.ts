@@ -33,6 +33,13 @@ describe("computeJourneyProgress", () => {
     expect(journey.pct).toBe(Math.round((day / 42) * 100));
   });
 
+  it("حساب مجدَّد: يوم المدة الجارية من برنامجها، والمتبقي للحساب كله", () => {
+    const first = { ...PLAIN, expiresAt: at(84), periodEndsAt: at(42) };
+    expect(computeJourneyProgress(first, at(10))).toMatchObject({ currentDay: 11, remaining: 74 });
+    const second = { ...PLAIN, expiresAt: at(84), periodEndsAt: at(84) };
+    expect(computeJourneyProgress(second, at(43))).toMatchObject({ currentDay: 2, remaining: 41 });
+  });
+
   it("اليوم بين 1 والمدة دائمًا، والتجميد المفتوح بلا رصيد بعد لا يُطرح", () => {
     for (let elapsed = -1; elapsed <= 90; elapsed += 1) {
       const { currentDay } = computeJourneyProgress(FROZEN, at(elapsed));

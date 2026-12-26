@@ -25,5 +25,7 @@ export type {
   OrderRefundView,
 } from "./order-detail";
 export type { AdminMembershipView } from "./membership-view";
+export { recordFullRefund, REFUND_RECORDED_ACTION } from "./record-refund";
+export type { RecordedOrderRefund, RecordFullRefundInput } from "./record-refund";
 export { INCIDENT_RESOLVED_ACTION, resolvePaymentIncident } from "./resolve-incident";
 export type { ResolvedIncident, ResolveIncidentInput } from "./resolve-incident";

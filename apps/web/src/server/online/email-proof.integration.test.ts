@@ -241,6 +241,8 @@ describe("بريد عليه أكثر من شراء", () => {
     const [owner, device] = [newBrowser(), newBrowser()] as const;
     const first = await purchase(newBrowser());
     const second = await purchase(device, first.email);
+    // شراء سبق التجديد المتصل (القرار 180، الدفعة 2): بلا صف في جدول التجديدات، فيبقى اشتراكًا مستقلًا
+    await testDb().digitalRenewal.delete({ where: { orderId: second.orderId } });
     await enterWithCookie(device);
     await openLink(owner, await issueClaim(first.email));
     const member = await as(owner, currentEnrollment);

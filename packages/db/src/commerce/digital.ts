@@ -1,10 +1,13 @@
 import { DomainError, type OrderItemDraft } from "@masar/domain";
+import { linkPaidRenewal, lockRenewalAccount } from "./digital-renewal";
 import { abort, type Tx } from "./transaction";
 
 export interface DigitalCheckout {
   readonly versionId: string;
   readonly termsVersion: string;
   readonly email: string;
+  /** حساب المشترك الذي اشترى بجلسة أثبتت بريده: تُضاف المدة إليه عند الدفع (القرار 180). */
+  readonly accountOrderId?: string | null;
 }
 
 export async function attachDigitalEnrollment(
@@ -34,9 +37,13 @@ export async function attachDigitalEnrollment(
   await tx.digitalEnrollment.create({
     data: { orderId, versionId: item.versionId, email: checkout.email, termsAcceptedAt: now },
   });
+  await tx.digitalRenewal.create({
+    data: { orderId, accountOrderId: checkout.accountOrderId ?? null },
+  });
 }
 
 export async function grantDigitalEnrollment(tx: Tx, orderId: string, now: Date): Promise<boolean> {
+  const accountId = await lockRenewalAccount(tx, orderId);
   const affected = await tx.$executeRaw`
     UPDATE digital_enrollments e SET granted_at = ${now},
       expires_at = ${now}::timestamptz + o.access_days * interval '24 hours'
@@ -51,5 +58,6 @@ export async function grantDigitalEnrollment(tx: Tx, orderId: string, now: Date)
       { orderId, target: "activation" },
     ],
   });
+  if (accountId !== null) await linkPaidRenewal(tx, { orderId, accountId, now });
   return true;
 }

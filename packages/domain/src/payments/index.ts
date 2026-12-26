@@ -42,3 +42,12 @@ export { decideTopup } from "./topup";
 export type { TopupDecision, TopupFacts, TopupStatus } from "./topup";
 export { ATTEMPT_FAILURE_REASONS, decideVerification } from "./verify";
 export type { AttemptFailureReason, VerificationContext, VerificationDecision } from "./verify";
+export {
+  decideRecordedRefund,
+  parseRecordedRefund,
+  REFUND_REASON_MAX_LENGTH,
+  REFUND_REASON_MIN_LENGTH,
+  REFUND_REFERENCE_MAX_LENGTH,
+  REFUND_REFERENCE_MIN_LENGTH,
+} from "./recorded-refund";
+export type { RecordedRefund, RecordedRefundFacts } from "./recorded-refund";

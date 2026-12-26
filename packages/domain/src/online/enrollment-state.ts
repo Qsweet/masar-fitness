@@ -15,10 +15,24 @@ export const DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES: readonly OrderStatus[] = 
   "partially_refunded",
 ];
 
+/**
+ * حالة الطلب التي تحكم وصول الحساب كله (القرار 180): استرداد الطلب الأول لا يغلق أيامًا دفعها تجديد، ولا العكس.
+ */
+export function digitalAccountStatus(
+  own: OrderStatus,
+  renewals: readonly OrderStatus[],
+): OrderStatus {
+  const standing = [own, ...renewals].find((status) =>
+    DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES.includes(status),
+  );
+  return standing ?? own;
+}
+
 export interface DigitalEnrollmentAccessFacts {
   readonly grantedAt: Date | null;
   /** النهاية المخزَّنة؛ رصيد التجميد المفتوح يُحسب من `freeze`. */
   readonly expiresAt: Date | null;
+  /** لحساب فيه تجديد: `digitalAccountStatus`. */
   readonly orderStatus: OrderStatus;
   readonly freeze: DigitalFreezeFacts | null;
 }

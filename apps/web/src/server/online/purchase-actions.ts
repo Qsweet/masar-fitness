@@ -1,18 +1,7 @@
 "use server";
 
-import {
-  createOrder,
-  findReplayedOrder,
-  markOrderPaid,
-  quoteCart,
-  type CreateOrderInput,
-} from "@masar/db";
-import {
-  isDigitalEnrollmentActive,
-  parseBuyer,
-  parseCouponCode,
-  type CouponCode,
-} from "@masar/domain";
+import { createOrder, findReplayedOrder, markOrderPaid, type CreateOrderInput } from "@masar/db";
+import { isDigitalEnrollmentActive, parseBuyer, parseCouponCode } from "@masar/domain";
 import { startPayment } from "@masar/payments";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -32,11 +21,12 @@ import { allowPaymentStart, allowPaymentStartGlobally } from "../payments/thrott
 import { journeyOrigin } from "../public-origin";
 import { stampOrderTracking } from "../tracking/stamp-order";
 import { enterProgram, purchaseCanEnter, readPurchase, setPurchase } from "./auth";
-import { seedCheckoutProfile } from "./checkout-profile";
 import { askAgreementAgain, type OnlineCheckoutState } from "./checkout-state";
 import { onlineSalesOpen, onlinePreview } from "./config";
 import { currentYallaAgreement, yallaAgreementProblem } from "./legal";
 import { onlineOffer } from "./offers";
+import { resolveQuotedTotal } from "./quoted-total";
+import { accountToRenew, saveCheckoutProfile } from "./renewal-account";
 import { randomToken } from "./vault";
 
 const STATUS_PATH = "/online/status";
@@ -44,8 +34,6 @@ const TERMS_VERSION_MAX = 80;
 /** بصمة SHA-256 ست عشرية. */
 const LEGAL_VERSION_MAX = 64;
 const COUPON_MAX = 32;
-/** الحد الأدنى لفاتورة Moyasar (1 ريال = 100 هللة). */
-const MIN_ONLINE_TOTAL_MINOR = 100;
 const PREVIEW_PHONE_MIN = 10_000_000;
 const PREVIEW_PHONE_RANGE = 90_000_000;
 const UUID_FIRST_GROUP_LENGTH = 8;
@@ -145,21 +133,6 @@ async function placeAgreedOrder(
   return { ok: true as const, order: result.value };
 }
 
-async function resolveQuotedTotal(
-  slug: string,
-  baseAmount: number,
-  couponCode: CouponCode | null,
-  now: Date,
-): Promise<number | null> {
-  if (couponCode === null) {
-    return baseAmount >= MIN_ONLINE_TOTAL_MINOR ? baseAmount : null;
-  }
-  const quoted = await quoteCart(getDb(), { planSlug: slug, addonSlugs: [], couponCode }, now);
-  if (!quoted.ok || quoted.value.blockers.length > 0) return null;
-  const total = quoted.value.total.amountMinor;
-  return total >= MIN_ONLINE_TOTAL_MINOR ? total : null;
-}
-
 export async function buyOnline(
   _previous: OnlineCheckoutState,
   form: FormData,
@@ -174,6 +147,8 @@ export async function buyOnline(
   const parsedCoupon = parseCouponCode(data.coupon ?? "");
   if (!parsedCoupon.ok) redirect("/online?notice=unavailable");
   const now = new Date();
+  const email = data.email.toLowerCase();
+  const accountId = await accountToRenew(email);
   const quotedTotalMinor = await resolveQuotedTotal(
     data.slug,
     data.amount,
@@ -192,7 +167,12 @@ export async function buyOnline(
     publicToken: randomToken(),
     maxPendingOrders: MAX_PENDING_ORDERS_PER_CUSTOMER,
     now,
-    digital: { versionId: data.version, email: data.email.toLowerCase(), termsVersion: data.terms },
+    digital: {
+      versionId: data.version,
+      email,
+      termsVersion: data.terms,
+      accountOrderId: accountId,
+    },
   });
   if (!placed.ok) return askAgreementAgain(form, placed.versions, placed.problem);
   // وسم طلب يلا ستارت ببيانات الإسناد والموافقة لضمان وصوله الكامل إلى CAPI (Meta/Snap/TikTok/OpenAI/GA4)
@@ -201,7 +181,7 @@ export async function buyOnline(
     `/online/program/${data.slug}`,
     await journeyOrigin(),
   );
-  await seedCheckoutProfile(placed.order.orderId, form);
+  await saveCheckoutProfile(placed.order.orderId, accountId, form);
   await setPurchase(placed.order.publicToken);
   redirect("/online/payment");
 }
@@ -286,12 +266,7 @@ export async function enterPreview(): Promise<void> {
   if (
     !purchase?.email.endsWith("@preview.invalid") ||
     !(await purchaseCanEnter()) ||
-    !isDigitalEnrollmentActive({
-      grantedAt: purchase.grantedAt,
-      expiresAt: purchase.expiresAt,
-      orderStatus: purchase.order.status,
-      freeze: purchase.freeze,
-    })
+    !isDigitalEnrollmentActive(purchase.access)
   ) {
     notFound();
   }

@@ -42,14 +42,14 @@ export async function activityAction(form: FormData): Promise<void> {
   const db = getDb();
   if (form.get("mode") === "finish") {
     await db.digitalActivity.updateMany({
-      where: { orderId: enrollment.orderId, activityKey: active.key, completedAt: null },
+      where: { orderId: enrollment.programOrderId, activityKey: active.key, completedAt: null },
       data: { completedAt: new Date() },
     });
     redirect("/online/today?notice=saved");
   }
   await db.digitalActivity.upsert({
-    where: { orderId_activityKey: { orderId: enrollment.orderId, activityKey: active.key } },
-    create: { orderId: enrollment.orderId, activityKey: active.key },
+    where: { orderId_activityKey: { orderId: enrollment.programOrderId, activityKey: active.key } },
+    create: { orderId: enrollment.programOrderId, activityKey: active.key },
     update: {},
   });
   redirect("/online/workout");
@@ -157,9 +157,11 @@ export async function eraseProfile(form: FormData): Promise<void> {
   const profile = await requireMember();
   if (form.get("confirm") !== online.deleteProfile) redirect("/online/account");
   const db = getDb();
+  // ملف شراء رُبط ولم يُقرأ وقتها بقي على صفه، فالحذف يشمل كل طلبات الحساب
+  const where = { orderId: { in: [...profile.accountOrderIds] } };
   await db.$transaction([
-    db.digitalEnrollment.update({
-      where: { orderId: profile.orderId },
+    db.digitalEnrollment.updateMany({
+      where,
       data: {
         profile: Prisma.DbNull,
         profileRevision: { increment: 1 },
@@ -167,12 +169,12 @@ export async function eraseProfile(form: FormData): Promise<void> {
         reminderTime: null,
       },
     }),
-    db.digitalMeasure.deleteMany({ where: { orderId: profile.orderId } }),
-    db.digitalReadiness.deleteMany({ where: { orderId: profile.orderId } }),
-    db.digitalWorkoutSet.deleteMany({ where: { orderId: profile.orderId } }),
-    db.digitalHydration.deleteMany({ where: { orderId: profile.orderId } }),
-    db.digitalSupportCase.deleteMany({ where: { orderId: profile.orderId } }),
-    db.digitalActivity.deleteMany({ where: { orderId: profile.orderId } }),
+    db.digitalMeasure.deleteMany({ where }),
+    db.digitalReadiness.deleteMany({ where }),
+    db.digitalWorkoutSet.deleteMany({ where }),
+    db.digitalHydration.deleteMany({ where }),
+    db.digitalSupportCase.deleteMany({ where }),
+    db.digitalActivity.deleteMany({ where }),
   ]);
   redirect("/online/account?notice=saved");
 }

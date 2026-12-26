@@ -151,6 +151,7 @@ describe("التنظيف", () => {
       "payment_attempts",
       "digital_enrollments",
       "digital_enrollment_freezes",
+      "digital_renewals",
       "digital_activity",
       "digital_support_cases",
       "order_tracking",

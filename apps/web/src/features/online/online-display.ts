@@ -71,20 +71,34 @@ export function getRankLabel(rank: AthleteRank, gender: OnlineGender = "male"): 
   return (gender === "female" ? FEMALE_RANKS : MALE_RANKS)[rank];
 }
 
+export function longDate(date: Date): string {
+  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+    dateStyle: "long",
+    timeZone: "Asia/Riyadh",
+  }).format(date);
+}
+
 interface JourneyFacts {
   readonly grantedAt: Date | null;
   readonly expiresAt: Date | null;
   readonly offer: { readonly accessDays: number };
   /** رصيد التجميد المغلق: أيام توقف فيها البرنامج وأُضيفت إلى نهايته، فلا تُحسب من أيام الرحلة. */
   readonly freeze: { readonly creditedMs: number | null } | null;
+  /** نهاية المدة الجارية حين تليها مدد مدفوعة (القرار 180): يوم الرحلة من مدة البرنامج المعروض. */
+  readonly periodEndsAt?: Date | null;
+}
+
+function usedPeriodMs({ grantedAt, offer, freeze, periodEndsAt }: JourneyFacts, now: number) {
+  if (periodEndsAt) return offer.accessDays * MS_PER_DAY - (periodEndsAt.getTime() - now);
+  return grantedAt ? now - grantedAt.getTime() - (freeze?.creditedMs ?? 0) : 0;
 }
 
 /** يحسب يوم الرحلة الحالي والمتبقي ونسبة التقدّم بمعادلة واحدة موحّدة في كل الشاشات. */
 export function computeJourneyProgress(enrollment: JourneyFacts, at: Date = new Date()) {
-  const { grantedAt, expiresAt, offer, freeze } = enrollment;
+  const { expiresAt, offer } = enrollment;
   const now = at.getTime();
   const total = Math.max(1, offer.accessDays);
-  const usedMs = grantedAt ? now - grantedAt.getTime() - (freeze?.creditedMs ?? 0) : 0;
+  const usedMs = usedPeriodMs(enrollment, now);
   const currentDay = Math.min(total, Math.max(1, Math.floor(usedMs / MS_PER_DAY) + 1));
   const remaining = expiresAt
     ? Math.max(0, Math.ceil((expiresAt.getTime() - now) / MS_PER_DAY))

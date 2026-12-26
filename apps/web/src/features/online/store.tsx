@@ -5,6 +5,7 @@ import { online as t } from "@/i18n/dictionaries/online-ar";
 import { onlineLegal } from "@/i18n/dictionaries/online-legal-ar";
 import { sendSignIn } from "@/server/online/auth-actions";
 import { readYallaCms } from "@/server/online/cms";
+import { renewalOffer } from "@/server/online/renewal-account";
 import { onlineSalesOpen } from "@/server/online/config";
 import { currentYallaAgreement } from "@/server/online/legal";
 import { onlineListingPrices, onlineOffer, onlineOffers } from "@/server/online/offers";
@@ -136,6 +137,7 @@ export async function Offer({
   ]);
   if (!offer) notFound();
   const { version, quote, termsVersion, accessDays, program } = offer;
+  const renewal = await renewalOffer(accessDays);
   return (
     <>
       {preview ? null : (
@@ -155,7 +157,7 @@ export async function Offer({
             <strong>{moneyLabel(quote.total.amountMinor, quote.total.currency)}</strong>
             <small>{t.priceTax}</small>
           </div>
-          <PeriodNotice accessDays={accessDays} />
+          <PeriodNotice accessDays={accessDays} renewal={renewal} />
           <details className="mo-terms">
             <summary>{onlineLegal.programTerms}</summary>
             <p>{program.terms}</p>
@@ -169,6 +171,7 @@ export async function Offer({
               amountMinor={quote.total.amountMinor}
               preview={preview}
               preset={preset}
+              email={renewal?.kind === "renews" ? renewal.email : ""}
             />
           ) : (
             <p>{t.soldOut}</p>

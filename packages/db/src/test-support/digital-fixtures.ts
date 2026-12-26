@@ -23,13 +23,14 @@ export async function createApprovedDigitalProgram(
   clubId: string,
   priceMinor: number,
   content: Prisma.InputJsonObject = { sessions: [] },
+  accessDays = TEST_DIGITAL_ACCESS_DAYS,
 ): Promise<ApprovedDigitalProgram> {
   const program = await createDigitalProgram(db, clubId, { priceMinor });
   const reviewer = await createTestStaff(db, clubId, { role: "owner" });
   await db.digitalOffer.create({
     data: {
       versionId: program.versionId,
-      accessDays: TEST_DIGITAL_ACCESS_DAYS,
+      accessDays,
       termsVersion: TEST_DIGITAL_TERMS,
       content,
       approvedAt: TEST_NOW,

@@ -114,7 +114,8 @@ export function hasSurveyConsent(answers: Answers): boolean {
   return questions.some((key) => Object.hasOwn(answers, key));
 }
 
-function openProfile(orderId: string, profile: unknown): unknown {
+/** الملف كما خُزّن بكل مفاتيحه، أو undefined لملف لا يُقرأ. */
+export function openProfile(orderId: string, profile: unknown): unknown {
   if (typeof profile !== "string") return undefined;
   try {
     return reveal(profile, `profile:${orderId}`);

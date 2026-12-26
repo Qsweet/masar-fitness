@@ -35,6 +35,8 @@ export function deleteSteps(withLeadRequests) {
     step("digital_activity", BY_ORDER),
     step("digital_delivery", BY_ORDER),
     step("digital_enrollment_freezes", BY_ORDER, "digital_enrollment_freeze_integrity"),
+    step("digital_renewals", BY_ORDER, "digital_renewal_integrity"),
+    step("digital_period_refunds", BY_ORDER, "digital_period_refund_integrity"),
     step("digital_enrollments", BY_ORDER, "digital_enrollment_integrity"),
     step("tracking_browser_purchases", BY_ORDER),
     step("tracking_outbox", BY_ORDER),

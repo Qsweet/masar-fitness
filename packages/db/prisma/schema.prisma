@@ -371,6 +371,8 @@ model Order {
   fulfilledAt           DateTime?   @map("fulfilled_at") @db.Timestamptz(3)
   expiredAt             DateTime?   @map("expired_at") @db.Timestamptz(3)
   cancelledAt           DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  /// وقت تسجيل الاسترداد الكلي، يُكتب مرة واحدة مع الحالة `refunded` (القرار 180)
+  refundedAt            DateTime?   @map("refunded_at") @db.Timestamptz(3)
   /// موافقة الشراء (القرار 161، ويلا ستارت بصفحتيها: القرار 177): وقت الخادم ونسختا النصين المنشورين لحظة الطلب. الثلاثة معًا أو
   /// فارغة معًا (CHECK orders_purchase_agreement_complete): فارغة حين لم تكن الموافقة مطلوبة، وفي الطلبات السابقة
   termsAcceptedAt       DateTime?   @map("terms_accepted_at") @db.Timestamptz(3)
@@ -1480,6 +1482,12 @@ model DigitalEnrollment {
   supportCases DigitalSupportCase[]
   delivery     DigitalDelivery[]
   freeze       DigitalEnrollmentFreeze?
+  /// صفه في `digital_renewals`: شراء من هذا الإصدار، مربوط بحساب أو ينتظر الربط
+  renewal        DigitalRenewal?       @relation("DigitalRenewalOrder")
+  /// ما رُبط به أو ينتظر، حين يكون هو الحساب
+  renewals       DigitalRenewal[]      @relation("DigitalRenewalAccount")
+  periodRefund   DigitalPeriodRefund?  @relation("DigitalPeriodRefundOrder")
+  accountRefunds DigitalPeriodRefund[] @relation("DigitalPeriodRefundAccount")
 
   @@unique([orderId, versionId])
   @@index([email, grantedAt])
@@ -1502,6 +1510,36 @@ model DigitalEnrollmentFreeze {
   enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("digital_enrollment_freezes")
+}
+
+/// شراء يلا ستارت والحساب الذي يمدّده (القرار 180). بلا `linked_at` ينتظر الربط، وبلا صف سبق هذا الإصدار.
+/// `extended_ms` ما زادته مدته على نهاية الحساب، والمحفّزات تطابق النهاية بمجموعها.
+model DigitalRenewal {
+  orderId        String    @id @map("order_id") @db.Uuid
+  accountOrderId String?   @map("account_order_id") @db.Uuid
+  linkedAt       DateTime? @map("linked_at") @db.Timestamptz(3)
+  extendedMs     BigInt?   @map("extended_ms")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  enrollment DigitalEnrollment  @relation("DigitalRenewalOrder", fields: [orderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
+  account    DigitalEnrollment? @relation("DigitalRenewalAccount", fields: [accountOrderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([accountOrderId])
+  @@map("digital_renewals")
+}
+
+/// استرداد كلي مسجَّل: ما أسقطه من نهاية الحساب. إلحاق فقط.
+model DigitalPeriodRefund {
+  orderId        String   @id @map("order_id") @db.Uuid
+  accountOrderId String   @map("account_order_id") @db.Uuid
+  removedMs      BigInt   @map("removed_ms")
+  refundedAt     DateTime @map("refunded_at") @db.Timestamptz(3)
+
+  enrollment DigitalEnrollment @relation("DigitalPeriodRefundOrder", fields: [orderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
+  account    DigitalEnrollment @relation("DigitalPeriodRefundAccount", fields: [accountOrderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([accountOrderId])
+  @@map("digital_period_refunds")
 }
 
 model DigitalAuthProof {

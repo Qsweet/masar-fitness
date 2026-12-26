@@ -15,15 +15,13 @@ export const HOME_SECTION_IDS = [
   "stats",
   "reviews",
   "services",
-  "about",
   "hours",
   "faq",
-  "contact",
   "cta",
 ] as const;
 export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
-/** أهداف تحويل الروابط القديمة وشريط الشراء: لا تُخفى. */
-export const REQUIRED_HOME_SECTIONS: readonly HomeSectionId[] = ["plans", "about", "contact"];
+/** شريط الشراء، ومراسي الروابط القديمة: ‎#about‎ في المرافق و‎#contact‎ في الأوقات. لا تُخفى. */
+export const REQUIRED_HOME_SECTIONS: readonly HomeSectionId[] = ["plans", "facilities", "hours"];
 
 export const SECTIONS_SHAPE = {
   items: list({ id: choice(HOME_SECTION_IDS), visible: bool() }, HOME_SECTION_IDS.length, true),
@@ -49,8 +47,9 @@ export function checkSections(value: SectionsSetting): SettingIssue[] {
   );
 }
 
-/** أقسام خرجت من الرئيسية (القرار 175). وجود أحدها يعني أن الترتيب حُفظ قبل ترتيب 2027. */
-const RETIRED_2027 = ["goals", "team"];
+/** أقسام خرجت من الرئيسية (القرار 175): وجود أحد الأولين يعني أن الترتيب حُفظ قبل ترتيب 2027. */
+const BEFORE_2027 = ["goals", "team"];
+const RETIRED = [...BEFORE_2027, "about", "contact"];
 
 function isStoredSection(
   value: unknown,
@@ -67,15 +66,17 @@ export function adoptSections(raw: unknown): unknown {
     return raw;
   }
   const stored = raw.items.filter(isStoredSection);
-  if (!stored.some((item) => RETIRED_2027.includes(String(item.id)))) {
+  if (!stored.some((item) => RETIRED.includes(String(item.id)))) {
     return raw;
   }
-  return {
-    items: HOME_SECTION_IDS.map((id) => ({
-      id,
-      visible: stored.find((item) => item.id === id)?.visible ?? true,
-    })),
-  };
+  const visible = (id: unknown) =>
+    REQUIRED_HOME_SECTIONS.some((required) => required === id) ||
+    (stored.find((item) => item.id === id)?.visible ?? true);
+  const oldOrder = stored.some((item) => BEFORE_2027.includes(String(item.id)));
+  const ids: readonly unknown[] = oldOrder
+    ? HOME_SECTION_IDS
+    : stored.map((item) => item.id).filter((id) => !RETIRED.includes(String(id)));
+  return { items: ids.map((id) => ({ id, visible: visible(id) })) };
 }
 
 /**

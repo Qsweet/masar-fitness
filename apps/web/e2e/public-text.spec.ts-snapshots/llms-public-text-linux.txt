@@ -6,11 +6,23 @@
 - 4870 الطريق الدائري الغربي، 8177، حي الرحاب، بريدة 52581
 - +966163240111
 - https://maps.app.goo.gl/YBbFEXF2StKmbn137
+- للرجال: من 18 عامًا فأكثر.
+- النادي: السبت – الخميس 6:00 ص – 2:00 ص، الجمعة 1:00 م – 12:00 ص
+- المسبح: السبت – الخميس 8:00 ص – 11:30 م، الجمعة 3:00 م – 9:00 م
+
+## أسعار اشتراك نادي رياضي رجالي في بريدة
+
+| الاشتراك | المدة | السعر الإجمالي |
+| --- | --- | --- |
+| 3 أشهر + شهر مجانًا | 4 أشهر، منها شهر مجانًا | 699 ر.س |
+| 6 أشهر + شهران مجانًا | 8 أشهر، منها شهران مجانًا | 999 ر.س |
+| 12 شهرًا + شهران مجانًا | 14 شهرًا، منها شهران مجانًا | 1,499 ر.س |
 
 ## روابط سريعة
 
 - [الرئيسية](http://127.0.0.1:3100/)
 - [العضويات](http://127.0.0.1:3100/memberships)
+- [مرافق النادي](http://127.0.0.1:3100/facilities)
 - [حاسبة تكلفة الزيارة](http://127.0.0.1:3100/tools/cost-per-visit)
 - [تقييمك الرياضي الذكي](http://127.0.0.1:3100/tools/fitness-assessment)
 - [موقع النادي والاتجاهات](http://127.0.0.1:3100/location)
@@ -26,11 +38,23 @@ Masters Way Sports Club for men in Ar Rihab, Buraidah: strength floor, functiona
 - 4870 Western Ring Road, 8177, Ar Rihab, Buraidah 52581
 - +966163240111
 - https://maps.app.goo.gl/YBbFEXF2StKmbn137
+- Men: Aged 18 and over.
+- Club: Saturday – Thursday 6:00 AM – 2:00 AM, Friday 1:00 PM – 12:00 AM
+- Pool: Saturday – Thursday 8:00 AM – 11:30 PM, Friday 3:00 PM – 9:00 PM
+
+### Men's gym membership prices in Buraidah
+
+| Membership | Duration | Total price |
+| --- | --- | --- |
+| 3 months + 1 free | 4 months, including 1 month free | 699 SAR |
+| 6 months + 2 free | 8 months, including 2 months free | 999 SAR |
+| 12 months + 2 free | 14 months, including 2 months free | 1,499 SAR |
 
 ### Quick links
 
 - [Home](http://127.0.0.1:3100/en)
 - [Memberships](http://127.0.0.1:3100/en/memberships)
+- [Club facilities](http://127.0.0.1:3100/en/facilities)
 - [Cost-per-visit calculator](http://127.0.0.1:3100/en/tools/cost-per-visit)
 - [Smart Fitness Assessment](http://127.0.0.1:3100/en/tools/fitness-assessment)
 - [Club location and directions](http://127.0.0.1:3100/en/location)

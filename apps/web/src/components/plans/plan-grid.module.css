@@ -18,6 +18,20 @@
   background: var(--card);
 }
 
+/* أكثر من ثلاث مدد لا يسعها سطر الهاتف: ثلاثة أعمدة متساوية بإطار مستطيل */
+@media (width < 48rem) {
+  .tabs:has(> .tab:nth-of-type(4)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-self: stretch;
+    border-radius: var(--radius-lg);
+  }
+
+  .tabs:has(> .tab:nth-of-type(4)) .tab {
+    padding-inline: 0.25rem;
+  }
+}
+
 .sub {
   display: block;
 }
@@ -70,6 +84,18 @@
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: stretch;
+  }
+
+  /* أربع بطاقات بالضبط: صفان متساويان ثم صف واحد، لا بطاقة يتيمة في صف */
+  .grid:has(> .card:nth-of-type(4):last-of-type) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 72rem) {
+  .grid:has(> .card:nth-of-type(4):last-of-type) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: none;
   }
 }
 
@@ -217,7 +243,7 @@
   margin-inline-start: 0;
 }
 
-.daily {
+.monthly {
   color: var(--accent-fg);
   font-size: 0.9375rem;
   font-weight: var(--weight-medium);
@@ -229,24 +255,6 @@
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: var(--weight-medium);
-}
-
-.perks {
-  display: grid;
-  gap: 0.55rem;
-  color: var(--text);
-  font-size: 0.9375rem;
-}
-
-.perk {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.perk svg {
-  color: var(--yellow);
-  flex-shrink: 0;
 }
 
 .actions {
@@ -268,13 +276,13 @@
 
 @media (width >= 48rem) {
   /*
-   * البطاقات المتجاورة تتقاسم صفوفها (الرأس، السعر، المزايا، الشراء): بطاقة بلا شريط أشهر أو بلا
+   * البطاقات المتجاورة تتقاسم صفوفها (الرأس، السعر، الشراء): بطاقة بلا شريط أشهر أو بلا
    * سطر المقارنة يبقى سعرها على خط أسعار جاراتها. بلا دعم subgrid تبقى البطاقة عمودًا مرنًا كما كانت.
    */
   @supports (grid-template-rows: subgrid) {
     .card {
       display: grid;
-      grid-row: span 4;
+      grid-row: span 3;
       grid-template-rows: subgrid;
       /* عمود واحد بعرض البطاقة كله (توزيع العمود المرن space-between لا يمدّ مسار الشبكة) */
       grid-template-columns: minmax(0, 1fr);

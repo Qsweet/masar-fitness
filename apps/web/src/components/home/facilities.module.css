@@ -24,3 +24,9 @@
 .lead {
   min-width: 0;
 }
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}

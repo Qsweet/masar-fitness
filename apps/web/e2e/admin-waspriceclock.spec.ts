@@ -8,7 +8,7 @@ import { testDb } from "./payments-support";
 
 /**
  * نهاية العرض بساعة الخادم على كل سطح يعرض سعرًا مشطوبًا (القرار 167): ساعة جهاز متأخرة لا تمدّ العرض،
- * وساعة متقدمة تُنهيه أبكر بلا حلقة تحديث، والسلة وجدول المقارنة يعودان إلى سعر القائمة والصفحة مفتوحة.
+ * وساعة متقدمة تُنهيه أبكر بلا حلقة تحديث، والسلة وصفحة الاشتراكات تعودان إلى سعر القائمة والصفحة مفتوحة.
  * كل اختبار بسعر قائمة خاص به: أندية الاختبارات المتوازية تظهر في الصفحة العامة نفسها. أسعار اختبار.
  */
 const ENDS_IN_MS = 15_000;
@@ -108,7 +108,7 @@ test("ساعة الجهاز متقدمة 45 ثانية: العرض يُخفى أ
   await expectTotal(page, offer.slug, offer.list);
 });
 
-test("السلة وجدول المقارنة مفتوحان عند نهاية العرض: يعودان إلى سعر القائمة بلا إعادة تحميل", async ({
+test("السلة وصفحة الاشتراكات مفتوحتان عند نهاية العرض: تعودان إلى سعر القائمة بلا إعادة تحميل", async ({
   page,
 }) => {
   test.slow();
@@ -122,10 +122,10 @@ test("السلة وجدول المقارنة مفتوحان عند نهاية ا
   await expect(cartWas.locator("del")).toContainText(offer.list);
   await expect(page.locator("[data-offer-timer]")).toHaveCount(0);
 
-  const compare = await page.context().newPage();
-  await compare.goto(`${CHECKOUT_ORIGIN}/memberships`);
-  const struck = compare
-    .locator("#compare del")
+  const grid = await page.context().newPage();
+  await grid.goto(`${CHECKOUT_ORIGIN}/memberships`);
+  const struck = grid
+    .locator("#plans del")
     .filter({ hasText: offer.list })
     .filter({ visible: true });
   await expect(struck).not.toHaveCount(0);
@@ -133,13 +133,13 @@ test("السلة وجدول المقارنة مفتوحان عند نهاية ا
   await expect(cartWas).toBeHidden({ timeout: ENDS_IN_MS + LATE_MS });
   await expect(struck).toHaveCount(0, { timeout: LATE_MS });
   expect(Date.now()).toBeLessThan(offer.endsAt.getTime() + LATE_MS + LATE_MS);
-  // بعد وصول بيانات الخادم: إجمالي السلة بسعر القائمة، والمقارنة تعرضه بلا شطب
+  // بعد وصول بيانات الخادم: إجمالي السلة بسعر القائمة، وبطاقته في الشبكة بلا شطب
   await expect(page.getByTestId("order-total")).toContainText(`${offer.list} ⃁`, {
     timeout: ENDS_IN_MS,
   });
   await expect(cartWas).toHaveCount(0);
-  await expect(compare.locator("#compare")).toContainText(offer.list);
-  await expect(compare.locator("#compare del").filter({ hasText: offer.list })).toHaveCount(0, {
+  await expect(grid.locator("#plans")).toContainText(offer.list);
+  await expect(grid.locator("#plans del").filter({ hasText: offer.list })).toHaveCount(0, {
     timeout: ENDS_IN_MS,
   });
 });

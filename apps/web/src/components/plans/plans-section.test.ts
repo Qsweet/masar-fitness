@@ -94,14 +94,16 @@ describe("شبكة البطاقات كما تصل بلا JavaScript (القرا�
     expect(html.match(/<input type="radio"[^>]*name="plan"/g)).toHaveLength(2);
   });
 
-  it("بطاقة كاملة لكل اشتراك بترتيب المبدّل: سعرها وتجميدها وشريط أشهرها، وكلها ظاهرة", () => {
+  it("بطاقة كاملة لكل اشتراك بترتيب المبدّل: سعرها وسطرها الشهري وشريط أشهرها، وكلها ظاهرة", () => {
     const html = render("ar", catalog);
     expect(cards(html).map((card) => card.slug)).toEqual(["three", "twelve"]);
     const [three, twelve] = pair(html);
     expect(three).toContain("699");
     expect(twelve).toContain("1,499");
-    expect(three).toContain("تجميد حتى 15 يومًا");
-    expect(twelve).toContain("تجميد حتى 60 يومًا");
+    expect(three).toContain("نحو 175 ⃁ شهريًا");
+    // التجميد وما يشمله الاشتراك مرة واحدة تحت الشبكة، لا في كل بطاقة (القرار 175)
+    expect(html.match(/تجميد 5 أيام لكل شهر مدفوع/g)).toHaveLength(1);
+    expect(three + twelve).not.toContain("تجميد");
     expect(twelve).toContain('role="img" aria-label="14 شهرًا، منها شهران مجانًا"');
     expect(three).toContain('role="img" aria-label="4 أشهر، منها شهر مجانًا"');
   });
@@ -160,7 +162,7 @@ describe("شبكة البطاقات كما تصل بلا JavaScript (القرا�
 
   it("«يشمل جميع مرافق النادي» حين تتطابق مزايا الاشتراكات وحدها", () => {
     const { includesAll } = defaultDictionary("ar").plans;
-    expect(render("ar", catalog).split(includesAll)).toHaveLength(3);
+    expect(render("ar", catalog).split(includesAll)).toHaveLength(2);
     const differing = [plan("three", 69_900, 3, 1), plan("twelve", 149_900, 12, 2, "الساونا")];
     expect(render("ar", differing)).not.toContain(includesAll);
   });

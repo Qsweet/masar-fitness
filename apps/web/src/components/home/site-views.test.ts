@@ -1,4 +1,7 @@
+import { money } from "@masar/domain";
 import { describe, expect, it } from "vitest";
+import { toPlanViews } from "@/components/plans/plan-view";
+import { testPlan } from "@/test/plan-fixtures";
 import { SITE_SETTING_DEFAULTS } from "@/config/site-settings";
 import { isLegalPageLive } from "@/content/site/legal-live";
 import { programFromSlug, programPageView } from "@/components/pages/program-view";
@@ -6,7 +9,7 @@ import { defaultDictionary } from "@/i18n/dictionaries";
 import { publishedContentPaths } from "@/server/content/content-paths";
 import { facilityEntries } from "./facility-list";
 import { faqEntries } from "./faq";
-import { ratingView } from "./home-view";
+import { homePlans, honestBestValue, lowestPrice, ratingView } from "./home-view";
 import { clubToday, hoursView } from "./hours-view";
 import { shownTestimonials } from "./reviews";
 import { serviceViews } from "./services-view";
@@ -119,6 +122,38 @@ describe("الأسئلة والمرافق والآراء", () => {
   });
 });
 
+describe("عضويات الرئيسية بأسعار 2027", () => {
+  const plan = (slug: string, riyals: number, paidMonths: number) =>
+    testPlan({
+      slug,
+      name: { ar: slug, en: slug },
+      tier: null,
+      price: money(riyals * 100),
+      paidMonths,
+      bonusMonths: 0,
+    });
+  const all = [plan("m1", 430, 1), plan("m3", 649, 3), plan("m6", 2249, 6), plan("m12", 3999, 12)];
+
+  it("حتى ثلاث تُعرض كلها، ومع أكثر منها مدد ثلاثة أشهر فأكثر وحدها", () => {
+    expect(homePlans(all.slice(0, 3))).toHaveLength(3);
+    expect(homePlans(all).map((item) => item.slug)).toEqual(["m3", "m6", "m12"]);
+  });
+
+  it("«تبدأ العضويات من» بأقصر مدة ظاهرة لا بسعر شهر لا يراه الزائر، ولا سطر توفير كاذب", () => {
+    expect(lowestPrice(homePlans(all), "ar")?.amount).toBe("649");
+    const views = honestBestValue(toPlanViews(homePlans(all), "ar", true, D["club.contact"]), all);
+    expect(views.filter((view) => view.isBestValue).map((view) => view.slug)).toEqual(["m3"]);
+    expect(views.map((view) => view.savingsText)).toEqual([undefined, undefined, undefined]);
+    expect(views[1]?.monthlyText).toContain("375");
+  });
+
+  it("«الأكثر قيمة» لا توضع في الرئيسية وفي صفحة العضويات أوفر منها", () => {
+    const cheapMonth = [plan("m1", 100, 1), ...all.slice(1)];
+    const shown = toPlanViews(homePlans(cheapMonth), "ar", true, D["club.contact"]);
+    expect(honestBestValue(shown, cheapMonth).some((view) => view.isBestValue)).toBe(false);
+  });
+});
+
 describe("البرامج", () => {
   const sources = { dictionary: ar, settings: D, locale: "ar" } as const;
 
@@ -140,7 +175,10 @@ describe("البرامج", () => {
     expect(programFromSlug("be-strong-45")).toBeUndefined();
     const view = programPageView("rehab", sources);
     expect(view.points).toEqual([]);
-    expect(view.others.map((other) => other.id)).toEqual(["personalTraining", "swimming"]);
+    // الأسئلة من الحقائق المؤكدة، ولا عنصر نائب يبقى فيها
+    expect(view.questions[0]?.answer).toContain("جهة صحية مرخصة");
+    expect(view.questions[1]?.answer).toBe("للرجال من 18 عامًا فأكثر.");
+    expect(JSON.stringify(view.questions)).not.toMatch(/[{]\w+[}]/);
     const rehab = D["program.rehab"];
     const confirmed = rehab.points.map((point) => ({ ...point, visible: true, pending: false }));
     const settings = { ...D, "program.rehab": { ...rehab, points: confirmed } };

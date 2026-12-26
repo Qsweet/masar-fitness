@@ -10,6 +10,7 @@ export const ROUTES = {
   costPerVisit: "/tools/cost-per-visit",
   fitnessAssessment: "/tools/fitness-assessment",
   privacy: "/privacy",
+  facilities: "/facilities",
   location: "/location",
   personalTraining: "/programs/personal-training",
   rehab: "/programs/rehab",

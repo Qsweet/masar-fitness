@@ -9,15 +9,29 @@
 
 .inner {
   display: grid;
-  gap: 2.5rem;
+  gap: 2.5rem 1.5rem;
   padding-block: 4rem 3rem;
 }
 
 .brand {
   display: grid;
   gap: 1.25rem;
+  align-content: start;
   justify-items: start;
   max-width: 22rem;
+}
+
+/* النهاري: الشعار نفسه بحبر داكن خلفيةً، والصورة البيضاء شفافة تحمل الاسم والمقاس (كما في الترويسة) */
+.logo {
+  display: block;
+}
+
+:root[data-theme="light"] .logo {
+  background: url("../assets/brand/logo-day.svg") center / contain no-repeat;
+}
+
+:root[data-theme="light"] .logo img {
+  opacity: 0;
 }
 
 .heading {
@@ -211,6 +225,15 @@
   max-width: var(--measure);
 }
 
+/* الروابط القانونية وزر المظهر في سطر واحد */
+.legalRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1.5rem;
+}
+
 /* سياسة الخصوصية و«إعدادات الخصوصية»: سطر مستقل بعرض الشريط */
 .privacy {
   display: flex;
@@ -242,7 +265,7 @@
 
 /* على الهاتف: الروابط والبرامج عمودان متجاوران، والعلامة والتواصل بعرض كامل */
 .inner {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .wide {
@@ -275,9 +298,13 @@
     max-width: none;
   }
 
-  .privacy,
+  .legalRow,
   .legalIds {
     grid-column: 1 / -1;
     justify-content: flex-start;
+  }
+
+  .legalRow {
+    justify-content: space-between;
   }
 }

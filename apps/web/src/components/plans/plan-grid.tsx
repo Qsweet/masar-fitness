@@ -22,36 +22,6 @@ interface PlanGridProps {
   readonly planLabels: Dictionary["plan"];
 }
 
-function PlanPerks({
-  plan,
-  labels,
-  single,
-}: {
-  readonly plan: PlanView;
-  readonly labels: PlanGridLabels;
-  readonly single: boolean;
-}) {
-  return (
-    <ul className={styles.perks}>
-      <li className={styles.perk}>
-        <Icon name="check" />
-        <span>{plan.freezeText}</span>
-      </li>
-      {/* «يشمل جميع المرافق» وعد: بين عدة اشتراكات لا يُكتب إلا حين تتطابق مزاياها (محسوب على الخادم)؛ والاشتراك الوحيد يكتبه كما كان */}
-      {plan.benefitsShared || single ? (
-        <li className={styles.perk}>
-          <Icon name="check" />
-          <span>{labels.includesAll}</span>
-        </li>
-      ) : null}
-      <li className={styles.perk}>
-        <Icon name="check" />
-        <span>{labels.startsOnPayment}</span>
-      </li>
-    </ul>
-  );
-}
-
 function PlanSummary({ plan }: { readonly plan: PlanView }) {
   return (
     <div className={styles.head}>
@@ -66,9 +36,6 @@ function PlanSummary({ plan }: { readonly plan: PlanView }) {
           label={plan.durationText}
         />
       )}
-      {plan.savingsText && (
-        <p className={cx(styles.daily, derivedClass(plan.offer))}>{plan.savingsText}</p>
-      )}
     </div>
   );
 }
@@ -80,6 +47,8 @@ function PlanSummary({ plan }: { readonly plan: PlanView }) {
 function PlanPrices({ plan }: { readonly plan: PlanView }) {
   const { offer } = plan;
   const derived = derivedClass(offer);
+  // سطر شهري واحد: المقارنة بالأقصر مدة إن وُجدت، وإلا المعادل الشهري
+  const monthly = plan.savingsText ?? plan.monthlyText;
   return (
     <div className={styles.priceWrap}>
       {offer === undefined ? null : <WasPrice offer={offer} />}
@@ -90,7 +59,7 @@ function PlanPrices({ plan }: { readonly plan: PlanView }) {
       {offer === undefined ? null : (
         <BasePrice offer={offer} className={styles.price} unitClassName={styles.unit} />
       )}
-      <p className={cx(styles.daily, derived)}>{plan.dailyText}</p>
+      {monthly === undefined ? null : <p className={cx(styles.monthly, derived)}>{monthly}</p>}
       {plan.installmentText === undefined ? null : (
         <p className={cx(styles.bnplHint, derived)}>{plan.installmentText}</p>
       )}
@@ -107,12 +76,10 @@ function PlanTile({
   plan,
   labels,
   planLabels,
-  single,
 }: {
   readonly plan: PlanView;
   readonly labels: PlanGridLabels;
   readonly planLabels: Dictionary["plan"];
-  readonly single: boolean;
 }) {
   const viaWhatsapp = plan.purchase.kind === "whatsapp";
   const ctaLabel = viaWhatsapp ? planLabels.buyWhatsapp : labels.choose;
@@ -124,7 +91,6 @@ function PlanTile({
       {plan.isBestValue ? <span className={styles.badge}>{labels.bestValue}</span> : null}
       <PlanSummary plan={plan} />
       <PlanPrices plan={plan} />
-      <PlanPerks plan={plan} labels={labels} single={single} />
       <div className={styles.actions}>
         <PurchaseButton
           purchase={plan.purchase}
@@ -133,10 +99,12 @@ function PlanTile({
           {ctaLabel}
           <Icon name="arrow" />
         </PurchaseButton>
-        <a href={plan.href} className={styles.details}>
-          {labels.details}
-          <span className="sr-only">: {plan.name}</span>
-        </a>
+        {labels.details === undefined ? null : (
+          <a href={plan.href} className={styles.details}>
+            {labels.details}
+            <span className="sr-only">: {plan.name}</span>
+          </a>
+        )}
       </div>
     </article>
   );
@@ -196,13 +164,7 @@ export function PlanGrid({ initialSlug, plans, labels, planLabels }: PlanGridPro
       {single ? null : <PlanTabs initialSlug={initialSlug} plans={plans} labels={labels} />}
       <div className={cx(styles.grid, single && styles.solo)}>
         {plans.map((plan) => (
-          <PlanTile
-            key={plan.slug}
-            plan={plan}
-            labels={labels}
-            planLabels={planLabels}
-            single={single}
-          />
+          <PlanTile key={plan.slug} plan={plan} labels={labels} planLabels={planLabels} />
         ))}
       </div>
     </div>

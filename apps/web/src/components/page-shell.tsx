@@ -63,17 +63,19 @@ function phoneBarOf(hasPlans: boolean, action: MobileBarAction | null | undefine
   return action === null || action === undefined ? "none" : "quick";
 }
 
-/** رابط السلة في الترويسة والشراء مفتوح: العدد من الكوكي بعد فكّه فقط، بلا قراءة قاعدة. */
+/** رابط السلة في الترويسة والشراء مفتوح وفيها شيء (القرار 175): العدد من الكوكي بعد فكّه فقط، بلا قراءة قاعدة. */
 async function cartLink(locale: Locale): Promise<CartLinkView | null> {
   if (!isCheckoutEnabled()) {
     return null;
   }
   const count = cartCount(await readCart());
-  const { link } = defaultDictionary(locale).cart;
+  if (count === 0) {
+    return null;
+  }
   return {
     href: localizedPath(locale, CART_PATH),
     count,
-    label: count > 0 ? link.one : link.empty,
+    label: defaultDictionary(locale).cart.link.one,
   };
 }
 
@@ -117,6 +119,7 @@ async function ShellFooter({
       dictionary={dictionary}
       settings={settings}
       hours={hoursView(settings["club.hours"], dictionary, locale, today)}
+      theme={await visitorTheme()}
     />
   );
 }
@@ -169,11 +172,9 @@ export async function PageShell({
         path={path}
         alternatePath={alternatePath}
         joinHref={hasPlans ? "#plans" : localizedPath(locale, ROUTES.memberships)}
-        showBlog={showBlog}
         showOnline={showOnline}
         showStore={showStore}
         cart={await cartLink(locale)}
-        theme={await visitorTheme()}
         overDarkHero={hero !== undefined}
         dictionary={dictionary}
       />

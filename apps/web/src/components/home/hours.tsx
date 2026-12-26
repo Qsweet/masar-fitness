@@ -1,7 +1,15 @@
 import { revealProps } from "@/components/motion/reveal-props";
-import { IconTile } from "@/components/ui/icon";
+import { ButtonLink } from "@/components/ui/button-link";
+import { Icon, IconTile } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
+import {
+  addressLine,
+  directionsUrl,
+  whatsappUrl,
+  type ClubContact,
+} from "@/content/site/club-links";
 import type { Dictionary } from "@/i18n/dictionaries";
+import type { Locale } from "@/i18n/locales";
 import type { HoursRow, HoursView } from "./hours-view";
 import styles from "./hours.module.css";
 
@@ -30,15 +38,52 @@ function Board({ title, icon, rows }: BoardProps) {
   );
 }
 
+interface VisitProps {
+  readonly locale: Locale;
+  readonly dictionary: Dictionary;
+  /** إعداد التواصل المنشور (`club.contact`). */
+  readonly contact: ClubContact;
+}
+
+/** «زرنا» داخل قسم الأوقات (القرار 175): العنوان والاتجاهات وواتساب. مرساته ‎#contact‎ للروابط القديمة. */
+function Visit({ locale, dictionary, contact }: VisitProps) {
+  return (
+    <div id="contact" className={styles.visit}>
+      <p className={styles.address}>
+        <IconTile name="pin" />
+        <span>
+          <strong>{dictionary.contact.visit}</strong>
+          <span>{addressLine(contact, locale)}</span>
+        </span>
+      </p>
+      <div className={styles.visitActions}>
+        <ButtonLink href={directionsUrl(contact)} external>
+          {dictionary.locationPage.directionsAction}
+          <Icon name="arrow" />
+        </ButtonLink>
+        <ButtonLink
+          href={whatsappUrl(contact, dictionary.location.whatsappMessage)}
+          variant="outline"
+          external
+        >
+          <Icon name="chat" />
+          {dictionary.location.whatsapp}
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
 /**
  * أوقات العمل من إعداد `club.hours` (اللوحة): لوحان، النادي والمسبح، وجدول حقيقي لكل منهما. حين تسري
  * فترة خاصة (رمضان، العيد) تحل أوقاتها محل المعتاد وفوقها سطر باسمها ومداها؛ وفترة «مغلق» سطرها وحده.
  */
 export function Hours({
+  locale,
   dictionary,
   view,
-}: {
-  readonly dictionary: Dictionary;
+  contact,
+}: VisitProps & {
   readonly view: HoursView;
 }) {
   const { hours } = dictionary;
@@ -66,6 +111,7 @@ export function Hours({
           <li>{hours.poolNote}</li>
           <li>{hours.holidayNote}</li>
         </ul>
+        <Visit locale={locale} dictionary={dictionary} contact={contact} />
       </div>
     </section>
   );

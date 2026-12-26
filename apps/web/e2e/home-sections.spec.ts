@@ -77,10 +77,18 @@ test.describe("المرافق", () => {
     // لا عدد في السطر التعريفي، ولا بطاقة بلا صورة
     await expect(section).toContainText("مرافق النادي كلها ضمن اشتراكك.");
     await expect(section.locator("li img")).toHaveCount(FACILITY_CARDS.length);
-    await expect(section.getByRole("heading", { level: 3 })).toHaveText([
-      ...FACILITY_CARDS,
-      "في النادي",
-    ]);
+    await expect(section.getByRole("heading", { level: 3 })).toHaveText(FACILITY_CARDS);
+    // القائمة المفصلة في صفحة المرافق وحدها، ومرساة «من نحن» القديمة تصل إلى هذا القسم
+    await expect(section.getByTestId("facility-list")).toHaveCount(0);
+    await expect(section.locator("#about")).toHaveCount(1);
+    await section.getByRole("link", { name: "شاهد كل المرافق" }).click();
+    await expect(page).toHaveURL(/\/facilities$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("مرافق النادي");
+    await expect(page.locator("#about")).toContainText("أكثر من صالة حديد");
+    await expect(page.getByRole("link", { name: "اكتشف العضويات" })).toHaveAttribute(
+      "href",
+      "/memberships",
+    );
     // قائمة المرافق من اللوحة: المؤكد وحده، والساونا وغرفة البخار كلاهما موجود
     const list = section.getByTestId("facility-list");
     await expect(list.getByRole("listitem")).toHaveCount(6);
@@ -91,16 +99,21 @@ test.describe("المرافق", () => {
     await expect(section.getByText("ضمن الاشتراك")).toHaveCount(FACILITY_CARDS.length);
   });
 
-  test("مزايا صفحة الاشتراك بأسماء المرافق نفسها، وكل بطاقة تختصرها في سطر", async ({ page }) => {
+  test("مزايا صفحة الاشتراك بأسماء المرافق نفسها، وتحت الشبكة مرة واحدة لا في كل بطاقة", async ({
+    page,
+  }) => {
     await page.goto("/");
-    // المزايا متطابقة: في كل بطاقة قائمة واحدة بثلاثة أسطر (التجميد، كل المرافق، البدء من يوم الدفع)
     await expect(cards(page)).toHaveCount(3);
     for (const card of await cards(page).all()) {
-      const features = card.getByRole("list");
-      await expect(features).toHaveCount(1);
-      await expect(features.getByRole("listitem")).toHaveCount(3);
-      await expect(features).toContainText("يشمل جميع مرافق النادي");
+      await expect(card.getByRole("list")).toHaveCount(0);
+      // زر واحد لكل بطاقة في الرئيسية: لا رابط «تفاصيل» ينافسه
+      await expect(card.getByRole("link")).toHaveCount(1);
     }
+    await expect(page.locator("#plans #compare").getByRole("listitem")).toHaveText([
+      "يشمل جميع مرافق النادي",
+      "تجميد 5 أيام لكل شهر مدفوع",
+      "يبدأ من يوم الدفع",
+    ]);
     await page.goto(`/memberships/${ANNUAL.slug}`);
     const benefits = page.locator("section", {
       has: page.getByRole("heading", { name: "يشمل الاشتراك" }),
@@ -143,25 +156,22 @@ test.describe("بطاقات الأسعار", () => {
     await expect(page.locator("#top")).toContainText(note);
   });
 
-  test("كل بطاقة: المدة كاملة والإجمالي والتجميد (5 أيام لكل شهر مدفوع)، وكلها ظاهرة معًا", async ({
-    page,
-  }) => {
+  test("كل بطاقة: المدة كاملة والإجمالي وسطر شهري واحد، وكلها ظاهرة معًا", async ({ page }) => {
     await page.goto("/");
     await expect(durations(page).getByRole("radio")).toHaveCount(3);
     // ترتيب واحد بالمدة: 3 ← 6 ← 12 (الأوفر شهريًا آخرها بشارته)
     const expected = [
-      ["4 أشهر، منها شهر مجانًا", "699", "تجميد حتى 15 يومًا"],
-      ["8 أشهر، منها شهران مجانًا", "999", "تجميد حتى 30 يومًا"],
-      ["14 شهرًا، منها شهران مجانًا", "1,499", "تجميد حتى 60 يومًا"],
+      ["4 أشهر، منها شهر مجانًا", "699", "نحو 175 ⃁ شهريًا"],
+      ["8 أشهر، منها شهران مجانًا", "999", "ما يعادل نحو 125 ⃁ شهريًا"],
+      ["14 شهرًا، منها شهران مجانًا", "1,499", "ما يعادل نحو 107 ⃁ شهريًا"],
     ] as const;
     await expect(cards(page)).toHaveCount(expected.length);
-    for (const [index, [duration, price, freeze]] of expected.entries()) {
+    for (const [index, [duration, price, monthly]] of expected.entries()) {
       const card = cards(page).nth(index);
       await expect(card).toBeVisible();
       await expect(card.getByRole("img", { name: duration })).toBeVisible();
       await expect(card).toContainText(`${price} ⃁`);
-      await expect(card).toContainText(freeze);
-      await expect(card).toContainText("يبدأ من يوم الدفع");
+      await expect(card).toContainText(monthly);
     }
   });
 

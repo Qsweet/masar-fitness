@@ -208,6 +208,68 @@
   color: var(--accent-fg);
 }
 
+/* «الخدمات» في صف سطح المكتب: زر بشكل الرابط، ولوحته لوحة قائمة الهاتف نفسها */
+.services {
+  position: relative;
+}
+
+.services summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: var(--target);
+  padding-inline: var(--nav-pad, 0.75rem);
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+
+.services summary::-webkit-details-marker {
+  display: none;
+}
+
+.services summary svg {
+  font-size: 0.75em;
+  transition: rotate var(--press) ease;
+}
+
+.services summary:hover,
+.services[open] summary {
+  color: var(--accent-fg);
+}
+
+.services[open] summary svg {
+  rotate: 180deg;
+}
+
+.services .menuPanel {
+  inset-inline: 0 auto;
+  width: 15rem;
+}
+
+/* روابط شريط التبويب: تظهر في القائمة حيث لا شريط */
+.tabless {
+  display: none;
+}
+
+.menuGroup {
+  margin: 0;
+  padding-inline: 0.25rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.menuRule {
+  width: 100%;
+  margin: 0.35rem 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 .menuPanel {
   position: absolute;
   inset-inline-end: 0;
@@ -250,6 +312,11 @@
 }
 
 @media (width >= 48rem) {
+  .tabless {
+    display: grid;
+    gap: 0.35rem;
+  }
+
   .inner {
     gap: var(--nav-gap, 1rem);
   }

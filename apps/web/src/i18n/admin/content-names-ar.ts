@@ -53,6 +53,8 @@ export const contentNamespacesAr = {
   announcement: "تسميات شريط الإعلان",
   legal: "عناوين الصفحتين القانونيتين",
   locationPage: "صفحة الموقع والاتجاهات",
+  facilitiesPage: "صفحة المرافق",
+  llms: "رؤوس جدول الأسعار في llms.txt",
   programs: "صفحات البرامج",
   fitnessAi: "التقييم الرياضي الذكي",
   paymentSelector: "اختيار طريقة الدفع",
@@ -75,7 +77,6 @@ export const contentLockReasonsAr = {
   brand: "الشعار ونصه البديل من هوية النادي الثابتة.",
   media: "النص البديل للصور يُعدَّل مع الصور نفسها، لا من النصوص.",
   whatsapp: "تُبنى منه رسالة واتساب أو رابطها.",
-  catalogTable: "جدول المقارنة يُبنى من الكتالوج.",
   notListed: "خارج قائمة النصوص القابلة للتعديل.",
   emptyDefault: "فارغ في الأصل: إضافة نص حيث لا نص تحتاج كودًا.",
 } as const satisfies Record<LockReason | "notListed" | "emptyDefault", string>;

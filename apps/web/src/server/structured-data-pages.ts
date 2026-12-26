@@ -80,9 +80,37 @@ function graphOf(
   };
 }
 
-/** صفحة داخلية بسيطة (الأداة، الخصوصية): WebPage ومسار تنقلها. */
-export function pageGraph(identity: SiteIdentity, page: PageInput): JsonObject {
-  return graphOf(identity, page, "WebPage");
+/** صفحة داخلية (الأداة، الخصوصية، الموقع): WebPage ومسار تنقلها، وما تصفه من كيانات إن وُجد. */
+export function pageGraph(
+  identity: SiteIdentity,
+  page: PageInput,
+  nodes: readonly JsonObject[] = [],
+): JsonObject {
+  const [main] = nodes;
+  const extra = main === undefined ? {} : { mainEntity: { "@id": main["@id"] ?? null } };
+  return graphOf(identity, page, "WebPage", extra, nodes);
+}
+
+/**
+ * خدمة النادي (تدريب شخصي، تأهيل، سباحة): مقدّمها النادي ومنطقتها بريدة. لا `Offer` حتى يُعلن سعرها، ولا نوع
+ * طبي للتأهيل: هو تدريب رياضي لا علاج.
+ */
+export function serviceNode(
+  identity: SiteIdentity,
+  service: { readonly path: string; readonly name: string; readonly description: string },
+  city: string,
+): JsonObject {
+  const url = absolute(identity, service.path);
+  return {
+    "@type": "Service",
+    "@id": `${url}#service`,
+    name: service.name,
+    serviceType: service.name,
+    description: service.description,
+    url,
+    provider: { "@type": "ExerciseGym", "@id": ids(identity.origin).gym, name: identity.clubName },
+    areaServed: { "@type": "City", name: city },
+  };
 }
 
 interface ListedItem {

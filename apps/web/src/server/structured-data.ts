@@ -58,38 +58,49 @@ export function websiteNode(identity: SiteIdentity): JsonObject {
 }
 
 /**
+ * النادي مكانًا (ExerciseGym) بمعرّف واحد `#gym` في الرئيسية وصفحة الموقع، من الإعدادات المنشورة نفسها التي
+ * ترسم الصفحة (`club-structured-data.ts`).
+ */
+export function gymNode(identity: SiteIdentity, input: GymInput): JsonObject {
+  const id = ids(identity.origin);
+  return {
+    "@type": "ExerciseGym",
+    "@id": id.gym,
+    name: identity.clubName,
+    description: input.description,
+    url: absolute(identity, ROUTES.home),
+    logo: identity.logoUrl,
+    image: [...input.imageUrls],
+    ...gymFacts(input.club, identity.locale),
+    openingHoursSpecification: openingHours(input.club),
+    parentOrganization: { "@id": id.organization },
+  };
+}
+
+/**
  * الرئيسية: الجهة، والنادي مكانًا (ExerciseGym)، والموقع، وأسئلتها الشائعة حين يظهر منها سؤال. حقائق
  * النادي من الإعدادات المنشورة كما تظهر في الصفحة (`club-structured-data.ts`).
  */
 export function homeGraph(identity: SiteIdentity, page: HomeGraphInput): JsonObject {
-  const id = ids(identity.origin);
   const url = absolute(identity, ROUTES.home);
   return {
     "@context": CONTEXT,
     "@graph": [
       organizationNode(identity),
-      {
-        "@type": "ExerciseGym",
-        "@id": id.gym,
-        name: identity.clubName,
-        description: page.description,
-        url,
-        logo: identity.logoUrl,
-        image: [...page.imageUrls],
-        ...gymFacts(page.club, identity.locale),
-        openingHoursSpecification: openingHours(page.club),
-        parentOrganization: { "@id": id.organization },
-      },
+      gymNode(identity, page),
       websiteNode(identity),
       ...(page.faq.length === 0 ? [] : [faqNode(url, page.faq)]),
     ],
   };
 }
 
-export interface HomeGraphInput {
+export interface GymInput {
   readonly description: string;
   readonly imageUrls: readonly string[];
   readonly club: ClubData;
+}
+
+export interface HomeGraphInput extends GymInput {
   /** الأسئلة الظاهرة في قسم ‎#faq‎ بلغة الصفحة. */
   readonly faq: readonly FaqEntry[];
 }

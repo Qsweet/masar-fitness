@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DomainError } from "../errors";
 import { money } from "../money";
 import type { MembershipPlan } from "./membership-plan";
+import { bestValuePlan } from "./membership-plan";
 import { MAX_STRIP_MONTHS, monthlyComparison, monthStrip, shortestPlan } from "./plan-comparison";
 
 const POOL = { ar: "المسبح", en: "Pool" };
@@ -108,5 +109,21 @@ describe("monthlyComparison", () => {
   it("لا مقارنة لمدة مساوية للمرجع حتى بسعر أقل", () => {
     const cheaperSameLength = plan("cheap", 50_000, 4);
     expect(monthlyComparison(cheaperSameLength, [quarter, cheaperSameLength])).toBeUndefined();
+  });
+
+  it("أسعار 2027: ثلاثة أشهر الأوفر شهريًا، وستة واثنا عشر لا تدّعيان توفيرًا", () => {
+    const month = plan("month", 43_000, 1);
+    const three = plan("q", 64_900, 3);
+    const six = plan("h", 224_900, 6);
+    const twelve = plan("y", 399_900, 12);
+    const all = [month, three, six, twelve];
+    expect(bestValuePlan(all)?.slug).toBe("q");
+    expect(monthlyComparison(three, all)).toMatchObject({
+      monthly: money(21_600),
+      referenceMonthly: money(43_000),
+    });
+    // 375 و333 شهريًا أقل من 430، لكنهما أغلى من 216 في مدة أقصر: لا سطر توفير
+    expect(monthlyComparison(six, all)).toBeUndefined();
+    expect(monthlyComparison(twelve, all)).toBeUndefined();
   });
 });

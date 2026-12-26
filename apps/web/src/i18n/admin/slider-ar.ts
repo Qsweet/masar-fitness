@@ -50,6 +50,7 @@ export const sliderAr = {
       costPerVisit: "حاسبة تكلفة الزيارة",
       fitnessAssessment: "التقييم الرياضي الذكي",
       privacy: "سياسة الخصوصية",
+      facilities: "المرافق",
       location: "الموقع والاتجاهات",
       personalTraining: "برنامج التدريب الشخصي",
       rehab: "برنامج تأهيل الإصابات",

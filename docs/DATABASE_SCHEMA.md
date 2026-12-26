@@ -509,10 +509,24 @@ Refund:     requested → approved → processing → completed
 - `service_coach_hours` (يوم الأسبوع ودقيقتا البداية والنهاية بتوقيت النادي) و`service_coach_exceptions` (يوم بعينه: غياب أو حضور إضافي).
 - `service_slots`: مدرب وفئته (مفتاح مركّب)، `starts_at`/`ends_at`، `capacity`، `booked_count`، `status` (`open`/`cancelled`). `service_slots_booked_within_capacity` و`service_slots_cancelled_empty`. الـtrigger يقفل صف المدرب ويرفض تداخل مواعيده، ويرفض تعديل الوقت والحذف.
 - `service_bookings`: `status` (`booked`/`attended`/`no_show`/`cancelled`) و`cancel_reason`. فريد جزئي `service_bookings_slot_customer_live_key`. trigger `protect_service_booking` يقفل الحق والموعد، ويرفض الحق غير المفعّل والطلب غير المسوّى والموعد غير المفتوح وما بعد الصلاحية وتداخل مواعيد العميل وحدّي اليوم والأسبوع لباقة المدة، ثم يحدّث العدّادين؛ والإلغاء يعيدهما.
-- `service_settings` (PK `club_id`): `cancel_window_minutes` يقبل الفراغ = غير محسوم. لا صف افتراضيًا.
+- `service_settings` (PK `club_id`): بلا صف افتراضيًا. أعمدته في تعديلات القرار 174 أدناه (`cancel_window_minutes` حُذف).
 
 **لا نخزّن:** أي بيان صحي، ولا حقل نص حر في أي من هذه الجداول.
 
 **ترتيب الأقفال:** الحجز: العميل ← الحق ← الموعد. إغلاق الحق: الطلب ← الحق ← المواعيد بترتيب المعرّف. إلغاء الموعد: الحقوق بترتيب المعرّف ← الموعد. التسوية كما هي: الطلب ← العميل.
 
 **التدقيق:** بلا نوع كيان جديد: أحداث الحق على `order`، وأحداث المدرب والموعد والإعداد على `club`.
+
+### تعديلات القرار 174 (ترحيل `20270105090300_services_policies`)
+
+كل ما يمسّه من جداول ترحيل `20270105090100`، وهي فارغة والعلم مغلق: لا مسح ولا قفل على جدول فيه بيانات. المفتاح الأجنبي الجديد يأخذ `SHARE ROW EXCLUSIVE` لحظةً على `staff_users`.
+
+- `service_slots_capacity_ceiling` يحل محل `service_slots_capacity_range`: الطاقة 1 إلى 35، بلا قيمة افتراضية.
+- `service_coach_hours_window_span` و`service_coach_exceptions_window_span`: النافذة تبدأ داخل يومها وتنتهي حتى 24 ساعة بعد بدايتها بدقائق يوم البداية، فنافذة 08:00–01:00 هي 480 إلى 1500.
+- `service_lesson_windows` (PK `club_id` و`category`): نافذة حصص الفئة اليومية. بلا صف تسري نافذة المالك في المجال (`OWNER_LESSON_WINDOWS`: السباحة 13:00–22:00، وغيرها 08:00–01:00).
+- `service_bookings_cancel_reason_listed`: `staff`/`club`/`slot_cancelled`/`entitlement_closed`. زال سبب `customer`.
+- `service_settings`: حُذف `cancel_window_minutes`، وأضيف `rehab_licence_confirmed_by` (→ `staff_users`) و`rehab_licence_confirmed_at`، معًا أو فارغان معًا (`service_settings_rehab_licence_complete`).
+- `protect_service_entitlement`: `valid_until` للحق المفعّل يتقدم ولا يتأخر، ولا يتغير عند الإغلاق.
+- `protect_service_slot`: `coach_id` لموعد مفتوح يتغير إلى مدرب مفعّل بلا موعد متداخل، تحت قفل صفه. الوقت والفئة لا يتغيران.
+
+ساعات المرفق ليست في هذه الجداول: تُقرأ من إعداد المحتوى المنشور `club.hours` ويمرّرها الويب إلى دوال الحجز.

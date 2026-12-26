@@ -6,7 +6,8 @@ import { DomainError, err, isWithinAvailability, ok, type Result } from "@masar/
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
-import { loadCoachAvailability, lockCoach } from "./coaches";
+import { loadCoachAvailability } from "./coach-hours";
+import { lockCoach } from "./coaches";
 import { mapServiceDbError } from "./sql-errors";
 
 export interface ReplaceCoachInput {

@@ -214,7 +214,13 @@ describe("المدرب وساعاته ومواعيده", () => {
     );
     expect(failure(await slot(new Date(NOW.getTime() - HOUR_MS))).reason).toBe("slot.in_the_past");
     const exception = { date: "2027-01-18", kind: "unavailable", window: null } as const;
-    unwrap(await addCoachException(db, { clubId, coachId, exception, ...staff }));
+    const add = () => addCoachException(db, { clubId, coachId, exception, ...staff });
+    expect(unwrap(await add()).added).toBe(true);
+    expect(unwrap(await add()).added).toBe(false);
+    const audits = await db.auditLog.findMany({
+      where: { action: "service_coach_exception_added" },
+    });
+    expect(audits.map((row) => row.data)).toEqual([{ coachId, date: "2027-01-18" }]);
     expect(failure(await slot(new Date("2027-01-18T13:00:00Z"))).reason).toBe(
       "slot.outside_availability",
     );

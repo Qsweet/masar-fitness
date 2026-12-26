@@ -163,7 +163,7 @@ export async function listBookableCustomers(
   input: { readonly clubId: string; readonly slotId: string; readonly now: Date },
 ): Promise<BookableCustomer[]> {
   const slot = await getServiceSlot(db, input.clubId, input.slotId);
-  if (slot === null || !slot.open) {
+  if (!slot?.open) {
     return [];
   }
   const seated = await db.serviceBooking.findMany({

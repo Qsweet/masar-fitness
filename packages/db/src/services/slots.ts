@@ -16,7 +16,8 @@ import {
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
-import { loadCoachAvailability, lockCoach } from "./coaches";
+import { loadCoachAvailability } from "./coach-hours";
+import { lockCoach } from "./coaches";
 import { categoryOf } from "./entitlement-read";
 import { loadVenueRules } from "./settings";
 import { mapServiceDbError } from "./sql-errors";

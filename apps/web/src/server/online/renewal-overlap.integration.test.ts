@@ -16,8 +16,8 @@ import { demoProgram } from "@/features/online/demo-program";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * خلل تجديد يلا ستارت (القرار 180، غير مبني بعد). `it.fails` = السلوك المطلوب الذي لا يتحقق اليوم: حين يُبنى
- * التجديد تفشل هذه الأسطر، فتُحوَّل إلى `it`.
+ * تجديد يلا ستارت (القرار 180). `it.fails` = المطلوب من الدفعة 2 الذي لا يتحقق بعد: حين يُبنى جمع الأيام يفشل
+ * السطر، فيُحوَّل إلى `it`.
  */
 const DAY = 86_400_000;
 const PRICE = 49_900;
@@ -123,7 +123,7 @@ describe("مشترك ساري يشتري مدة ثانية", () => {
     expect(account?.expiresAt).toEqual(at(2 * TEST_DIGITAL_ACCESS_DAYS));
   });
 
-  it.fails("المطلوب: الدخول بالبريد يفتح الحساب نفسه بسجله", async () => {
+  it("الدخول بالبريد يفتح الحساب الأول بسجله لا الشراء الجديد", async () => {
     const email = "history@example.test";
     await renewed(email, 903);
     const account = await signInByEmail(email, RENEWED_ON + 1);
@@ -131,7 +131,7 @@ describe("مشترك ساري يشتري مدة ثانية", () => {
     expect(await db.digitalActivity.count({ where: { orderId } })).toBe(1);
   });
 
-  it.fails("المطلوب: شراء غريب ببريد مكتوب لا يغيّر الحساب الذي يفتحه صاحب البريد", async () => {
+  it("شراء غريب ببريد مكتوب لا يغيّر الحساب الذي يفتحه صاحب البريد", async () => {
     const email = "owner@example.test";
     const own = await buy(email, 904, 0);
     await buy(email, 905, RENEWED_ON);

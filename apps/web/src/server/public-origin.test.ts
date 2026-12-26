@@ -17,15 +17,22 @@ vi.mock("./env", () => ({ getEnv: () => env }));
 vi.mock("@/server/env", () => ({ getEnv: () => env }));
 const customer = { customerId: "c", clubId: "k", phoneE164: "+966500000000" };
 const enrollment = { orderId: "o", freeze: null, expiresAt: null };
+const authProof = {
+  findFirst: vi.fn(() => Promise.resolve<unknown>({ enrollment, consumedAt: null })),
+  create: vi.fn(() => Promise.resolve({})),
+};
+// معاملة إصدار الجلسة: لا إثبات بريد على الاشتراك
+const tx = {
+  $queryRaw: () => Promise.resolve([]),
+  digitalAuthProof: { ...authProof, findFirst: () => Promise.resolve(null) },
+};
 const db = {
+  $transaction: (work: (client: typeof tx) => Promise<unknown>) => work(tx),
   partner: { findUnique: () => Promise.resolve({ active: true }) },
   // صف جلسة الشريك الحي (القرار 147)
   partnerSession: { findFirst: () => Promise.resolve({ id: "ps" }) },
   customer: { findUnique: () => Promise.resolve(customer) },
-  digitalAuthProof: {
-    findFirst: () => Promise.resolve({ enrollment }),
-    create: vi.fn(() => Promise.resolve({})),
-  },
+  digitalAuthProof: authProof,
 };
 vi.mock("@masar/db", async (original) => ({
   ...(await original<typeof MasarDb>()),

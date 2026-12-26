@@ -46,7 +46,7 @@ function computeParts(targetMs: number, nowMs: number): CountdownParts {
 
 function countdownHeading(validTarget: boolean, isExpired: boolean): string {
   if (!validTarget) return "عضويتك في يلا ستارت نشطة ✓";
-  return isExpired ? "انتهت مدة اشتراكك — جدّد الآن لمواصلة تقدمك" : "اشتراكك ينتهي خلال";
+  return isExpired ? "انتهت مدة اشتراكك" : "اشتراكك ينتهي خلال";
 }
 
 function TimerBoxes({ parts }: { readonly parts: CountdownParts | null }) {
@@ -142,9 +142,11 @@ export function BentoCountdownBar({
       <div className={styles.countdownCapsule} role="region" aria-label="حالة الاشتراك">
         <span className={styles.countdownLabel}>{countdownHeading(validTarget, isExpired)}</span>
         {validTarget && !isExpired && <TimerBoxes parts={parts} />}
-        <Link href={renewHref} className={styles.renewBtn}>
-          <span>جدّد اشتراكك</span>
-        </Link>
+        {isExpired && (
+          <Link href={renewHref} className={styles.renewBtn}>
+            <span>اشترك من جديد</span>
+          </Link>
+        )}
       </div>
       <div className={styles.utilityIcons}>
         <Link href="#member-coach" className={styles.iconCircle} aria-label="رسائل المختص">

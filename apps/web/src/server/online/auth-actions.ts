@@ -7,7 +7,14 @@ import { z } from "zod";
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { requestIp } from "../checkout/throttle";
 import { logger } from "../logger";
-import { claimSession, clearSession, enterProgram, purchaseCanEnter, readPurchase } from "./auth";
+import {
+  claimSession,
+  clearSession,
+  enterProgram,
+  purchaseCanEnter,
+  readPurchase,
+  switchEnrollment,
+} from "./auth";
 import { issueClaim } from "./claims";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
 import { sendSignInMail } from "./sign-in-mail";
@@ -87,6 +94,14 @@ export async function enterAfterPayment(): Promise<void> {
   }
   if (!(await purchaseCanEnter())) redirect("/online/sign-in");
   redirect(await enterProgram(purchase.orderId));
+}
+
+/** من حساب فُتح بالبريد إلى اشتراك آخر بالبريد نفسه. */
+export async function openOtherEnrollment(form: FormData): Promise<void> {
+  if (!onlineEnabled()) notFound();
+  const orderId = z.uuid().safeParse(form.get("order"));
+  const opened = orderId.success && (await switchEnrollment(orderId.data));
+  redirect(opened ? "/online/account" : "/online/account?notice=unavailable");
 }
 
 export async function signOut(): Promise<void> {

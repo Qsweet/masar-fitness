@@ -74,20 +74,21 @@ export async function closeProgram(): Promise<void> {
   await testDb().$disconnect();
 }
 
-/** طلب يلا ستارت غير مدفوع: رقمه ورمزه (قيمة كوكي الشراء) وبريده. */
-export async function pendingMember() {
+/** طلب يلا ستارت غير مدفوع: رقمه ورمزه (قيمة كوكي الشراء) وبريده. `typedEmail`: بريد كتبه المشتري بلا إثبات. */
+export async function pendingMember(typedEmail?: string) {
   if (!offer) throw new Error("openProgram first");
   jar.clear();
   phone += 1;
+  const email = typedEmail ?? `member${String(phone)}@example.test`;
   const input = orderInput(offer.program.slug, PRICE, {
     buyer: testBuyer(testPhone(phone)),
-    digital: { ...offer.checkout, email: `member${String(phone)}@example.test` },
+    digital: { ...offer.checkout, email },
   });
   const publicToken = randomBytes(KEY_BYTES).toString("base64url");
   const { orderId } = unwrap(
     await createOrder(testDb(), { ...input, publicToken, now: new Date() }),
   );
-  return { orderId, publicToken, email: `member${String(phone)}@example.test` };
+  return { orderId, publicToken, email };
 }
 
 export async function payMember(orderId: string): Promise<void> {

@@ -31,38 +31,43 @@ export type CrmDelivery =
     };
 
 const MS_PER_DAY = 86_400_000;
-/** ما سبق تشغيل الربط بأكثر من هذا لا يُرسل: سجل قديم لا عميل ينتظر اتصالًا. */
-export const CRM_LOOKBACK_DAYS = 30;
+/** ما هو أقدم لا يُرسل عند أول تشغيل: المبيعات شهر، والزوار أسبوع (مدة التذكرة) فلا يُطلب الاتصال بمن مضى وقته. */
+const ORDER_LOOKBACK_DAYS = 30;
+const LEAD_LOOKBACK_DAYS = 7;
 
 /**
- * يُدرج ما لم يُدرج: طلبات الزوار، والطلبات المدفوعة التي فيها غير البرنامج الرقمي (يلا ستارت ليس عضوية نادٍ)،
+ * يُدرج ما لم يُدرج، وطابعه بترتيب الوقوع: طلبات الزوار، والطلبات المدفوعة التي فيها غير البرنامج الرقمي (يلا ستارت ليس عضوية نادٍ)،
  * والطلبات التي عكس المزوّد دفعتها. يرجع عدد الجديد.
  */
 export async function enqueueCrmEvents(db: Db, now: Date): Promise<number> {
-  const since = new Date(now.getTime() - CRM_LOOKBACK_DAYS * MS_PER_DAY);
+  const since = new Date(now.getTime() - ORDER_LOOKBACK_DAYS * MS_PER_DAY);
+  const leadsSince = new Date(now.getTime() - LEAD_LOOKBACK_DAYS * MS_PER_DAY);
   return db.$executeRaw`
     INSERT INTO crm_outbox (club_id, event, entity_id, next_attempt_at, created_at, updated_at)
-    SELECT e.club_id, e.event, e.entity_id, ${now}, ${now}, ${now} FROM (
-      SELECT l.club_id, 'lead.created' AS event, l.id AS entity_id FROM lead_requests l
-      WHERE l.created_at >= ${since}
+    SELECT e.club_id, e.event, e.entity_id, ${now},
+      ${now}::timestamptz + row_number() OVER (ORDER BY e.at, e.event) * interval '1 millisecond', ${now}
+    FROM (
+      SELECT l.club_id, 'lead.created' AS event, l.id AS entity_id, l.created_at AS at FROM lead_requests l
+      WHERE l.created_at >= ${leadsSince}
       UNION ALL
-      SELECT o.club_id, 'order.paid', o.id FROM orders o
+      SELECT o.club_id, 'order.paid', o.id, o.paid_at FROM orders o
       WHERE o.paid_at >= ${since} AND EXISTS (
         SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind <> 'digital_program')
       UNION ALL
-      SELECT DISTINCT o.club_id, 'order.reversed', o.id FROM payment_incidents p
+      SELECT o.club_id, 'order.reversed', o.id, min(p.opened_at) FROM payment_incidents p
       JOIN orders o ON o.id = p.order_id
       WHERE p.kind = 'provider_reversed' AND p.opened_at >= ${since} AND o.paid_at IS NOT NULL
         AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind <> 'digital_program')
+      GROUP BY o.id
     ) e
     ON CONFLICT (event, entity_id) DO NOTHING`;
 }
 
-/** الأقدم أولًا، فيصل الدفع قبل عكسه. */
+/** بترتيب وقوعها: الطلب قبل تجديده، والدفع قبل عكسه. */
 export async function dueCrmEvents(db: Db, now: Date, limit: number): Promise<CrmQueueRow[]> {
   const rows = await db.crmOutbox.findMany({
     where: { state: "pending", nextAttemptAt: { lte: now } },
-    orderBy: [{ createdAt: "asc" }, { event: "asc" }, { id: "asc" }],
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit,
     select: { id: true, event: true, entityId: true, attempts: true, createdAt: true },
   });

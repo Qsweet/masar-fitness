@@ -88,6 +88,9 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
     payOrder: ["requireCheckout", "isPublicToken", "allowOrderPaymentStart"],
     completeDemoPayment: ["requireCheckout", "requireDemoPayments", "allowPaymentStart"],
   },
+  "server/services/booking-actions.ts": {
+    bookSlotAction: ["requireServices", "allowServiceBooking", "serviceAccess"],
+  },
   "server/store/actions.ts": { claimStorePerkAction: ["readCustomerSession"] },
   "server/wallet/actions.ts": {
     createWalletTopupAction: ["readAuthenticatedCustomer"],

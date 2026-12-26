@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon, type IconName } from "@/components/ui/icon";
 import type { Locale } from "@/i18n/locales";
@@ -33,6 +33,8 @@ interface MemberPortalProps {
   readonly aiHref: string;
   readonly whatsappHref: string;
   readonly showOnline: boolean;
+  /** جلسات خدماته ومواعيدها، يرسمها الخادم لصاحب الجلسة (القرار 181)؛ null بلا خدمة. */
+  readonly services: ReactNode;
 }
 
 function OrdersList({ orders }: { readonly orders: readonly MemberOrderRow[] }) {
@@ -171,6 +173,7 @@ export function MemberPortal(props: MemberPortalProps) {
       />
       <PortalNavDock copy={copy} tab={tab} onSelect={setTab} />
       <div className={styles.main}>
+        {tab === "overview" || tab === "bookings" ? props.services : null}
         {tab === "overview" ? (
           <OverviewPanel
             copy={copy}

@@ -204,6 +204,39 @@ test("رجوع المتصفح ثم تحديث الصفحة: الإرسال يع�
   expect((await orderFacts(db, order.orderId)).attempts).toHaveLength(1);
 });
 
+test("صفحة أعادها المتصفح من ذاكرة الرجوع: زر الدفع يعود يعمل، والطلب واحد", async ({ page }) => {
+  const mobile = randomMobile();
+  await page.goto("/checkout/three-months");
+  await fillBuyer(page, "", mobile);
+  // الخادم ينشئ الطلب والرد لا يصل إلى الصفحة: الزر معطَّل كما تُجمَّد الصفحة لحظة التحويل
+  await page.route(
+    (url) => url.pathname === "/checkout/three-months",
+    async (route) => {
+      if (route.request().method() !== "POST") {
+        await route.continue();
+        return;
+      }
+      await route.fetch({ maxRedirects: 0 });
+    },
+  );
+  await page.getByRole("button", { name: PAY.ar }).click();
+  await expect.poll(() => ordersOf(mobile)).toBe(1);
+  await expect(page.getByRole("button", { name: "جارٍ فتح صفحة الدفع…" })).toBeDisabled();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  const reloaded = page.waitForEvent("load");
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await reloaded;
+  await expect(page.getByRole("button", { name: PAY.ar })).toBeEnabled();
+  await fillBuyer(page, "", mobile);
+  await page.getByRole("button", { name: PAY.ar }).click();
+  const order = await orderOfDemoPage(page, db);
+  expect(await ordersOf(mobile)).toBe(1);
+  expect((await orderFacts(db, order.orderId)).attempts).toHaveLength(1);
+});
+
 test("بعد الدفع: شراء جديد من الصفحة نفسها طلب جديد لا عودة إلى المدفوع", async ({ page }) => {
   const mobile = randomMobile();
   await page.goto("/checkout/three-months");

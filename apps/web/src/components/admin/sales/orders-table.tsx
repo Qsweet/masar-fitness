@@ -5,6 +5,7 @@ import { fill } from "@/i18n/fill";
 import { alignColumns, Cell, DataTable, RowLink } from "../ui/data-table";
 import { Ltr } from "../ui/kit";
 import { Amount, OrderStatusBadge, PaymentMethod, When } from "./order-parts";
+import columnStyles from "./customer-orders.module.css";
 import styles from "./sales.module.css";
 
 interface OrdersTableProps {
@@ -41,7 +42,7 @@ export function OrdersTable(props: OrdersTableProps) {
       compact
       wide={full}
       sticky={full}
-      column={!full}
+      layout={full ? undefined : columnStyles.layout}
     >
       {rows.map((row) => (
         <tr key={row.id}>

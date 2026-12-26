@@ -10,7 +10,7 @@ export interface SettingText {
   readonly options: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
-export type SettingGroupId = "club" | "home" | "pages";
+export type SettingGroupId = "club" | "home" | "pages" | "yalla";
 
 /** نصوص «إعدادات الموقع» (ADMIN_A3_CONTENT §5، §9). تُركَّب في `adminAr.settings`. */
 export const settingsAr = {
@@ -25,6 +25,7 @@ export const settingsAr = {
     club: "بيانات النادي",
     home: "الرئيسية وشريط الإعلان",
     pages: "الصفحات",
+    yalla: "يلا ستارت: الشروط وسياسة الاسترداد",
   } satisfies Record<SettingGroupId, string>,
   statuses: {
     default: "الافتراضي",
@@ -96,6 +97,8 @@ export const settingsErrorsAr = {
   "settings.pending_visible": "هذا البند «بانتظار تأكيد المالك». ارفع التعليق أولًا ثم أظهره.",
   "settings.consent_required": "سجّل موافقة صاحب الرأي قبل إظهاره.",
   "settings.legal_review_required": "لا تُنشر الصفحة قبل تسجيل مراجعة المختص القانوني.",
+  "settings.legal_too_large":
+    "النص كله أطول مما يُحفظ في صفحة واحدة. اختصر الأقسام أو احذف المكرر.",
   "settings.unknown": "الإعداد غير معروف.",
   "settings.facts_only": "هذا الإعداد يعدّله المالك والمدير وحدهما.",
   "content.setting_invalid": "إعداد في المسودة لا يصح بقواعد اليوم ({name}). افتحه وصحّحه ثم انشر.",

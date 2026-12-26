@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { Activation } from "@/features/online/activation";
 import { Card, Notice, OnlineFrame } from "@/features/online/frame";
+import { LegalDocument } from "@/features/online/legal-document";
 import { HealthGateCard } from "@/features/online/health-gate-card";
 import { Account } from "@/features/online/account";
 import { OnlineScanHub } from "@/features/online/online-scan-hub";
@@ -14,11 +15,19 @@ import { ProgressCockpit } from "@/features/online/progress-cockpit";
 import { Offer, Payment, SignIn, Store } from "@/features/online/store";
 import { Survey } from "@/features/online/survey";
 import { online as t } from "@/i18n/dictionaries/online-ar";
+import { YALLA_LEGAL_ROUTES, type LegalPage } from "@/config/routes";
+import { isLegalPageLive } from "@/content/site/legal-live";
+import { getSiteContent } from "@/server/content/site-content";
 import { getEnv } from "@/server/env";
 import { currentEnrollment, isProgramOpen } from "@/server/online/auth";
 import { readYallaCms } from "@/server/online/cms";
 import { onlineEnabled, onlinePreview } from "@/server/online/config";
 import { readEngagementSnapshot } from "@/server/online/engagement";
+import {
+  liveYallaLegalPages,
+  YALLA_LEGAL_SETTING_IDS,
+  yallaLegalMetadata,
+} from "@/server/online/legal";
 import { loadMemberPerkSpotlights } from "@/server/online/member-perks";
 import { resolveVisitorGender } from "@/server/online/gender";
 import {
@@ -38,8 +47,27 @@ import "./yalla-pages.css";
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { screen: parts = [] } = await params;
   const screen = parts[0] ?? "store";
+  if (isLegalScreen(screen)) {
+    return (await legalSetting(screen)) === null ? {} : yallaLegalMetadata(screen);
+  }
   const cms = screen === "store" || screen === "program" ? await readYallaCms() : undefined;
   return buildOnlineMetadata(screen, getEnv().SITE_URL, cms);
+}
+
+function isLegalScreen(screen: string): screen is LegalPage {
+  return Object.hasOwn(YALLA_LEGAL_ROUTES, screen);
+}
+
+/** إعداد الصفحة القانونية المنشور (أو مسودته للموظف في المعاينة)، أو null: الصفحة 404. */
+async function legalSetting(page: LegalPage) {
+  const setting = (await getSiteContent("ar")).settings[YALLA_LEGAL_SETTING_IDS[page]];
+  return isLegalPageLive(setting) ? setting : null;
+}
+
+async function legalView(screen: string) {
+  if (!isLegalScreen(screen)) return undefined;
+  const setting = await legalSetting(screen);
+  return setting === null ? notFound() : <LegalDocument page={screen} setting={setting} />;
 }
 
 type Params = PageProps<"/[locale]/online/[[...screen]]">;
@@ -188,12 +216,20 @@ export default async function OnlinePage({ params, searchParams }: Params) {
     : undefined;
   const frameGender = storedGender ?? (await resolveVisitorGender(search));
   const content =
+    (await legalView(screen)) ??
     publicView(screen, step, preview, search) ??
     (await memberView(screen, preview, search.alternate === "1"));
   const showJsonLd = screen === "store" || screen === "program";
   const cms = showJsonLd ? await readYallaCms() : undefined;
+  const { settings } = await getSiteContent("ar");
   return (
-    <OnlineFrame preview={preview} screen={screen} member={member !== null} gender={frameGender}>
+    <OnlineFrame
+      preview={preview}
+      screen={screen}
+      member={member !== null}
+      gender={frameGender}
+      legalPages={liveYallaLegalPages(settings)}
+    >
       {showJsonLd && <JsonLd data={buildOnlineJsonLdGraph(getEnv().SITE_URL, cms)} />}
       {!ORDER_SCREENS.has(screen) && (
         <Notice value={visibleNotice(search.notice, member !== null && !isProgramOpen(member))} />

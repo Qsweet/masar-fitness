@@ -94,6 +94,8 @@ export const SETTINGS = {
   ),
   "legal.terms": legal(),
   "legal.returns": legal(),
+  "legal.yallaTerms": legal(),
+  "legal.yallaReturns": legal(),
   "page.location": define(LOCATION_SHAPE, "content.write"),
   "program.personalTraining": program(),
   "program.rehab": program(),

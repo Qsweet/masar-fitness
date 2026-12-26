@@ -18,6 +18,14 @@ const LEGAL_HINTS = {
   body: "كل سطر فقرة. نص عادي بلا وسوم.",
 } as const;
 
+const YALLA_LEGAL_HINTS = {
+  published:
+    "قبل النشر الصفحة تردّ «غير موجودة» ولا يظهر رابطها. حين تُنشر صفحتا يلا ستارت معًا يذكرهما مربع الموافقة في الدفع.",
+  reviewed: "فعّلها بعد أن يعتمد المستشار القانوني هذا النص نفسه.",
+  intro: "اختيارية. موقع يلا ستارت بالعربية وحدها: خانات الإنجليزية لا تُعرض.",
+  body: LEGAL_HINTS.body,
+} as const;
+
 const program = (title: string) =>
   ({
     title,
@@ -34,7 +42,7 @@ const program = (title: string) =>
     options: NONE,
   }) as const;
 
-/** نصوص إعدادات الصفحات: القانونيتان، والموقع، والبرامج. */
+/** نصوص إعدادات الصفحات: القانونية للنادي وليلا ستارت، والموقع، والبرامج. */
 export const settingPagesAr = {
   "legal.terms": {
     title: "الشروط والأحكام",
@@ -48,6 +56,20 @@ export const settingPagesAr = {
     lead: "صفحة ‎/returns‎: أقسام بعنوان وفقرات. مسودة من الموقع القديم، لا تُنشر قبل المراجعة القانونية.",
     fields: LEGAL_FIELDS,
     hints: LEGAL_HINTS,
+    options: NONE,
+  },
+  "legal.yallaTerms": {
+    title: "يلا ستارت: الشروط والأحكام",
+    lead: "صفحة ‎/online/terms‎ في موقع يلا ستارت، مستقلة عن شروط النادي. فارغة حتى تلصق فيها النص المعتمد من المستشار القانوني.",
+    fields: LEGAL_FIELDS,
+    hints: YALLA_LEGAL_HINTS,
+    options: NONE,
+  },
+  "legal.yallaReturns": {
+    title: "يلا ستارت: سياسة الاسترداد",
+    lead: "صفحة ‎/online/returns‎ في موقع يلا ستارت، مستقلة عن سياسة النادي. فارغة حتى تلصق فيها النص المعتمد من المستشار القانوني.",
+    fields: LEGAL_FIELDS,
+    hints: YALLA_LEGAL_HINTS,
     options: NONE,
   },
   "page.location": {

@@ -1,3 +1,4 @@
+import { YALLA_LEGAL_ROUTES, type LegalPage } from "@/config/routes";
 import { RIYAL_SIGN } from "@/i18n/format";
 import type { OnlineGender } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
@@ -6,11 +7,14 @@ import type { ReactNode } from "react";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
+import { onlineLegal } from "@/i18n/dictionaries/online-legal-ar";
 import { onlineBrand } from "@/i18n/dictionaries/online-brand-ar";
 import { BrandSignature } from "./brand";
 import { ClubLink } from "./club-link";
 import { MemberHeader, MemberSidebar, OnlineMobileBar } from "./member-nav";
 
+/** صفحات عامة: تظهر بإطار الموقع وتذييله ولو كان القارئ مشتركًا. */
+const PUBLIC_SCREENS = new Set(["store", ...Object.keys(YALLA_LEGAL_ROUTES)]);
 const TUNNEL_SCREENS = new Set(["survey", "activate", "payment"]);
 
 function frameClassName(screen: string, showShell: boolean): string {
@@ -18,7 +22,7 @@ function frameClassName(screen: string, showShell: boolean): string {
   return showShell ? "mo mo-has-bar mo-has-sidebar" : "mo";
 }
 
-function OnlineStandaloneFooter() {
+function OnlineStandaloneFooter({ legalPages }: { readonly legalPages: readonly LegalPage[] }) {
   const bnpl = bnplAvailability(process.env);
   return (
     <footer className="mo-parent-footer" aria-label="تذييل يلا ستارت">
@@ -43,8 +47,11 @@ function OnlineStandaloneFooter() {
           <strong>السياسات والامتثال</strong>
           <nav aria-label="السياسات القانونية">
             <ClubLink path="/privacy">{onlineBrand.privacy}</ClubLink>
-            <ClubLink path="/terms">{onlineBrand.terms}</ClubLink>
-            <ClubLink path="/returns">سياسة الاستبدال والاسترجاع</ClubLink>
+            {legalPages.map((page) => (
+              <Link key={page} href={YALLA_LEGAL_ROUTES[page]}>
+                {onlineLegal[page].title}
+              </Link>
+            ))}
             <ClubLink path="/location">الموقع والتواصل والدعم</ClubLink>
           </nav>
         </div>
@@ -116,15 +123,18 @@ export function OnlineFrame({
   screen,
   member,
   gender = "male",
+  legalPages,
 }: {
   children: ReactNode;
   preview: boolean;
   screen: string;
   member: boolean;
   gender?: OnlineGender;
+  /** صفحتا يلا ستارت القانونيتان المنشورتان: لا رابط لغيرهما. */
+  legalPages: readonly LegalPage[];
 }) {
   const inTunnel = TUNNEL_SCREENS.has(screen);
-  const showMemberShell = member && screen !== "store" && !inTunnel;
+  const showMemberShell = member && !PUBLIC_SCREENS.has(screen) && !inTunnel;
 
   return (
     <div
@@ -151,7 +161,7 @@ export function OnlineFrame({
           {children}
         </main>
       )}
-      {!inTunnel && !showMemberShell && <OnlineStandaloneFooter />}
+      {!inTunnel && !showMemberShell && <OnlineStandaloneFooter legalPages={legalPages} />}
       {showMemberShell && <OnlineMobileBar screen={screen} />}
     </div>
   );

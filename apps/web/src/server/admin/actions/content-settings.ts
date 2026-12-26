@@ -9,8 +9,11 @@ import { requireStaff } from "../guard";
 
 const ID_INPUT_LENGTH = 60;
 const TOKEN_INPUT_LENGTH = 40;
-/** أطول حقل: فقرات قسم قانوني (2000 محرف) وما يزيده الترميز؛ الأطول يُعامل فارغًا. */
-const VALUE_INPUT_LENGTH = 9000;
+/**
+ * أطول حقل فقرات قسم قانوني (4000 محرف). السقف أعلى بكثير: من لصق العقد كله في قسم واحد يعود إليه نصه
+ * بخطأ «أطول من الحد»؛ وما فوق السقف يُعامل فارغًا.
+ */
+const VALUE_INPUT_LENGTH = 100_000;
 /** أكبر نموذج: 30 قسمًا قانونيًا بأربعة حقول، وأقل؛ الطلب الأكبر مصنوع لا من النموذج. */
 const MAX_FIELDS = 600;
 const CONTROL_FIELDS: readonly string[] = ["id", "lockToken", "revert", "intent"];

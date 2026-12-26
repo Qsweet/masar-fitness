@@ -14,7 +14,7 @@ import {
   SECTIONS_DEFAULT,
   TESTIMONIALS_DEFAULT,
 } from "./home";
-import { RETURNS_DEFAULT, TERMS_DEFAULT } from "./legal";
+import { RETURNS_DEFAULT, TERMS_DEFAULT, YALLA_LEGAL_DEFAULT } from "./legal";
 import {
   LOCATION_DEFAULT,
   PERSONAL_TRAINING_DEFAULT,
@@ -25,7 +25,7 @@ import {
 /**
  * افتراضيات الإعدادات المنظَّمة (ADMIN_A3_CONTENT §5): القيمة الغائبة من الإصدار المنشور = هذه. اختبار
  * `defaults.test.ts` يمررها كلها بتحقق الحفظ نفسه (الشكل، وتدقيق النصوص، والقواعد المترابطة)، ويثبت أن
- * لا بند معلَّقًا ظاهر وأن الصفحتين القانونيتين غير منشورتين.
+ * لا بند معلَّقًا ظاهر وأن الصفحات القانونية غير منشورة.
  */
 export const SITE_SETTING_DEFAULTS: SettingValues = {
   "club.contact": CONTACT_DEFAULT,
@@ -41,6 +41,8 @@ export const SITE_SETTING_DEFAULTS: SettingValues = {
   "site.announcement": ANNOUNCEMENT_DEFAULT,
   "legal.terms": TERMS_DEFAULT,
   "legal.returns": RETURNS_DEFAULT,
+  "legal.yallaTerms": YALLA_LEGAL_DEFAULT,
+  "legal.yallaReturns": YALLA_LEGAL_DEFAULT,
   "page.location": LOCATION_DEFAULT,
   "program.personalTraining": PERSONAL_TRAINING_DEFAULT,
   "program.rehab": REHAB_DEFAULT,

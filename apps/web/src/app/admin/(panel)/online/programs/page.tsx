@@ -1,5 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { hasPermission, nutritionTargetSpan, type NumericRange } from "@masar/domain";
 import type { Metadata } from "next";
+import {
+  NewTierForm,
+  ShareContentField,
+  TierManageLink,
+  TierTermsFields,
+} from "@/components/admin/online/tier-fields";
 import { EmptyState, PageHeader } from "@/components/admin/ui/kit";
 import type { Program } from "@/features/online/model";
 import { getAdminDictionary } from "@/i18n/admin";
@@ -13,8 +20,9 @@ export const metadata: Metadata = { title: "برامج يلا ستارت" };
 
 const JSON_INDENT = 2;
 
-const ACCESS_DAYS = { min: 7, max: 365 } as const;
 const t = getAdminDictionary().onlineTargets;
+const tiers = getAdminDictionary().onlineTiers;
+const statuses = getAdminDictionary().sales.statuses;
 
 function NumberField({
   name,
@@ -22,7 +30,6 @@ function NumberField({
   range,
   value,
   canWrite,
-  readOnly = false,
   formula,
 }: {
   readonly name: string;
@@ -30,8 +37,6 @@ function NumberField({
   readonly range: NumericRange;
   readonly value: number | undefined;
   readonly canWrite: boolean;
-  /** يُعرض ويُرسل كما هو ولا يُحرَّر. */
-  readonly readOnly?: boolean;
   /** ما تعطيه المعادلة. وجوده يعني أن الحقل تجاوز اختياري. */
   readonly formula?: NumericRange;
 }) {
@@ -47,7 +52,6 @@ function NumberField({
         placeholder={formula ? t.empty : undefined}
         className={styles.input}
         disabled={!canWrite}
-        readOnly={readOnly}
         required={!formula}
       />
       {formula && (
@@ -64,25 +68,15 @@ function NumberField({
 function OfferGoalFields({
   offer,
   canWrite,
-  canChangeDays,
 }: {
   readonly offer: AdminDigitalOfferRow;
   readonly canWrite: boolean;
-  readonly canChangeDays: boolean;
 }) {
   const { goals, targetOverride } = offer.program;
   const formula = nutritionTargetSpan();
   return (
     <>
       <div className={styles.fieldsRow}>
-        <NumberField
-          name="accessDays"
-          label="مدة الوصول (أيام)"
-          range={ACCESS_DAYS}
-          value={offer.accessDays}
-          canWrite={canWrite}
-          readOnly={!canChangeDays}
-        />
         <NumberField
           name="waterCups"
           label={t.water}
@@ -125,13 +119,13 @@ const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   not_found: "البرنامج غير موجود.",
   not_current:
     "لم تُحفظ المدة: هذه النسخة لم تعد المعروضة للبيع. افتح النسخة الحالية وعدّل المدة فيها.",
-  publish_required: "تغيير مدة برنامج منشور يحتاج صلاحية النشر.",
+  ...tiers.errors,
 };
 
-/** ما الذي يحدث عند تغيير المدة؛ يُعرض قبل الحفظ لا بعده. */
+/** نسخة سابقة: لا سعر ولا مدة تتغير فيها. */
 function daysNote(isCurrent: boolean): string {
   return isCurrent
-    ? "تغيير المدة ينشئ نسخة جديدة للمشترين الجدد. المشتركون الحاليون يبقون على مدتهم ومحتواهم."
+    ? tiers.termsNote
     : "نسخة سابقة لا تُباع. مدتها ثابتة، وتعديل محتواها يصل إلى من اشترى بها.";
 }
 
@@ -144,6 +138,8 @@ function OfferEditorCard({
   readonly canWrite: boolean;
   readonly canPublish: boolean;
 }) {
+  // شروط منتج منشور تسري فورًا على المشتري: تحتاج صلاحية النشر. المسودة يكفيها التعديل.
+  const canChangeTerms = canPublish || offer.productStatus !== "active";
   return (
     <article className={styles.card}>
       <div className={styles.cardHead}>
@@ -153,8 +149,10 @@ function OfferEditorCard({
             {formatNumber(offer.program.sessions.length)} جلسات ·{" "}
             {formatNumber(offer.program.meals.length)} وجبات ·{" "}
             {formatNumber(offer.enrollmentsCount)} مشترك ·{" "}
-            {offer.isCurrent ? "النسخة الحالية" : "نسخة سابقة"}
+            {offer.isCurrent ? "النسخة الحالية" : "نسخة سابقة"} ·{" "}
+            {statuses.product[offer.productStatus]}
           </p>
+          <TierManageLink productId={offer.productId} />
         </div>
         <span className={styles.badge} dir="ltr">
           {offer.productSlug}
@@ -163,12 +161,9 @@ function OfferEditorCard({
 
       <form action={updateDigitalOfferContentAction} className={styles.stack}>
         <input type="hidden" name="versionId" value={offer.versionId} />
-        <OfferGoalFields
-          offer={offer}
-          canWrite={canWrite}
-          canChangeDays={offer.isCurrent && canPublish}
-        />
-        <p className={styles.meta}>{daysNote(offer.isCurrent)}</p>
+        <TierTermsFields offer={offer} canChange={canWrite && offer.isCurrent && canChangeTerms} />
+        {offer.isCurrent ? null : <p className={styles.meta}>{daysNote(false)}</p>}
+        <OfferGoalFields offer={offer} canWrite={canWrite} />
         <label className={styles.field}>
           <span>بنية البرنامج الكاملة (الجلسات، البيوميكانيك، الوجبات، الشروط — JSON)</span>
           <textarea
@@ -181,6 +176,7 @@ function OfferEditorCard({
           />
           <span className={styles.meta}>{t.jsonNote}</span>
         </label>
+        {canWrite && offer.isCurrent ? <ShareContentField /> : null}
         {canWrite && (
           <div className={styles.actionsRow}>
             <button type="submit" className={styles.submitBtn}>
@@ -216,7 +212,7 @@ export default async function AdminOnlineProgramsPage({
       )}
       {query.saved === "version" && (
         <p className={styles.notice} role="status">
-          فُتحت نسخة جديدة بالمدة الجديدة. المشتركون الحاليون على مدتهم السابقة.
+          {tiers.savedVersion}
         </p>
       )}
       {query.error !== undefined && (
@@ -240,6 +236,7 @@ export default async function AdminOnlineProgramsPage({
               canPublish={canPublish}
             />
           ))}
+          {canWrite ? <NewTierForm offers={offers} productId={randomUUID()} /> : null}
         </div>
       )}
     </>

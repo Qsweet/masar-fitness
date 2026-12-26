@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PRODUCT_KINDS, PRODUCT_STATUSES, isSellable, type SellableFacts } from "./sellable";
 
-const version = { durationMonths: 3 };
+const version = { durationMonths: 3, durationDays: null };
 
 describe("isSellable", () => {
   it("اشتراك فعّال بنسخة سارية ومدة يُباع", () => {
@@ -23,7 +23,7 @@ describe("isSellable", () => {
   });
 
   it("اشتراك بلا مدة لا يُباع، والإضافة والبرنامج الرقمي بلا مدة يُباعان", () => {
-    const noDuration = { durationMonths: null };
+    const noDuration = { durationMonths: null, durationDays: null };
     const facts = (kind: SellableFacts["kind"]): SellableFacts => ({
       status: "active",
       kind,

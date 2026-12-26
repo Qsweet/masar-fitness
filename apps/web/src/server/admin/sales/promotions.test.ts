@@ -1,7 +1,8 @@
 import type { PromotionAdminRow } from "@masar/db";
-import { basisPoints, DomainError, err, ok } from "@masar/domain";
+import { basisPoints, DomainError, err, money, ok } from "@masar/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAdminDictionary } from "@/i18n/admin";
+import { formatAmount } from "@/i18n/admin/format";
 import type { StaffContext } from "../session";
 import {
   copiedPromotionValues,
@@ -145,6 +146,31 @@ describe("قيم نموذج العرض", () => {
       endsAt: "",
     });
     expect([1000, 1250, 1, 10_000].map(percentInput)).toEqual(["10", "12.5", "0.01", "100"]);
+  });
+
+  it("عرض بسعر نهائي: يُرسم بسعره لا بخصمه المشتق، ويصل السعر إلى المجال", () => {
+    const discount = {
+      kind: "fixed_amount",
+      amount: money(90_000),
+      finalPrice: money(64_900),
+    } as const;
+    const source = row({ discount, scope: { kind: "listed_products", productIds: [PRODUCT_A] } });
+    const values = promotionFormValues(source, ZONE);
+    expect(values).toMatchObject({
+      discountKind: "final_price",
+      finalPrice: "649",
+      amount: "",
+      percent: "",
+      productIds: PRODUCT_A,
+    });
+    expect(promotionInput(values)).toMatchObject({
+      discountKind: "final_price",
+      finalPrice: "649",
+    });
+    expect(discountText(discount)).toBe(`السعر النهائي ${formatAmount(money(64_900))}`);
+    const data = new FormData();
+    data.set("finalPrice", "649");
+    expect(promotionValues(data).finalPrice).toBe("649");
   });
 });
 

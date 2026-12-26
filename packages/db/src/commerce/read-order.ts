@@ -24,6 +24,8 @@ export interface OrderItemView {
   readonly summary: LocalizedText;
   readonly benefits: readonly LocalizedText[];
   readonly paidMonths: number | null;
+  /** أيام التذكرة (يوم أو أسبوع)، وnull لباقات الأشهر ولغير الاشتراك. */
+  readonly paidDays: number | null;
   readonly bonusMonths: number;
   readonly membershipStartRule: MembershipStartRule | null;
   readonly listPrice: Money;
@@ -111,6 +113,7 @@ function toItem(item: OrderRow["items"][number]): OrderItemView {
     summary: { ar: item.summaryAr, en: item.summaryEn },
     benefits: toBenefits(item.benefits),
     paidMonths: item.durationMonths,
+    paidDays: item.durationDays,
     bonusMonths: item.bonusMonths,
     membershipStartRule: item.membershipStartRule,
     listPrice: money(item.listPriceMinor, item.currency),

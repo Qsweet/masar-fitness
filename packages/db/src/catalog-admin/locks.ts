@@ -44,6 +44,7 @@ export interface LockedVersion {
   readonly price_minor: number;
   readonly currency: string;
   readonly duration_months: number | null;
+  readonly duration_days: number | null;
   readonly bonus_months: number;
   readonly valid_from: Date;
 }
@@ -55,7 +56,8 @@ export async function lockCurrentVersion(
   now: Date,
 ): Promise<LockedVersion | undefined> {
   const rows = await tx.$queryRaw<LockedVersion[]>`
-    SELECT id::text AS id, price_minor, currency, duration_months, bonus_months, valid_from
+    SELECT id::text AS id, price_minor, currency, duration_months, duration_days,
+      bonus_months, valid_from
     FROM product_versions
     WHERE product_id = ${productId}::uuid AND valid_from <= ${now}
       AND (valid_until IS NULL OR valid_until > ${now})

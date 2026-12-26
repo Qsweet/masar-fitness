@@ -25,6 +25,7 @@ vi.mock("./cookie", () => ({ saveCart }));
 vi.mock("../catalog", () => ({
   getMembershipPlan: (slug: string) =>
     Promise.resolve(slug === "six-months" ? { slug } : undefined),
+  getMembershipPass: (slug: string) => Promise.resolve(slug === "day-pass" ? { slug } : undefined),
 }));
 
 const { addToCart, removeFromCart } = await import("./actions");
@@ -67,6 +68,13 @@ describe("إجراءات السلة", () => {
     }
     expect(targets[0]).toMatch(new RegExp(`/checkout/six-months\\?added=${UUID}$`, "u"));
     expect(targets[0]).not.toBe(targets[1]);
+  });
+
+  it("تذكرة اليوم تدخل السلة كالباقة وتفتح صفحة الشراء نفسها", async () => {
+    await expect(addToCart(form({ slug: "day-pass", locale: "ar" }))).rejects.toThrow(
+      new RegExp(`^${REDIRECT} /checkout/day-pass\\?added=${UUID}$`, "u"),
+    );
+    expect(saveCart).toHaveBeenCalledWith({ slug: "day-pass" });
   });
 
   it("اشتراك غير قابل للبيع أو slug مشوّه ⇒ لا يدخل الكوكي، وملاحظة «غير متاح»", async () => {

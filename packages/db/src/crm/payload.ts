@@ -68,6 +68,8 @@ async function orderPayload(db: Db, id: string) {
             endsOn: lastDay(membership.endsOn),
             paidMonths: membership.paidMonths,
             bonusMonths: membership.bonusMonths,
+            // تذكرة يوم أو أسبوع: paidMonths صفر وهذه أيامها. التواريخ هي الحكم (القرار 174)
+            paidDays: membership.paidDays,
             carriedDays: membership.carriedDays,
           },
   };

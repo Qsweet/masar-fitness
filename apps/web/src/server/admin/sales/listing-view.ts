@@ -45,6 +45,7 @@ export function listedProducts(rows: readonly PricedRow[]): ListedProduct[] {
         kind: row.kind,
         listPrice: version.price,
         paidMonths: version.durationMonths,
+        paidDays: version.durationDays,
       },
     ];
   });

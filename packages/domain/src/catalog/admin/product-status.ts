@@ -1,7 +1,12 @@
 import { DomainError } from "../../errors";
 import { err, ok, type Result } from "../../result";
 import type { LocalizedText } from "../membership-plan";
-import type { ProductKind, ProductStatus } from "./sellable";
+import {
+  hasDuration,
+  type ProductKind,
+  type ProductStatus,
+  type VersionDuration,
+} from "./sellable";
 
 export const PRODUCT_STATUS_ACTIONS = ["publish", "unpublish", "archive"] as const;
 export type ProductStatusAction = (typeof PRODUCT_STATUS_ACTIONS)[number];
@@ -58,7 +63,7 @@ export interface PublishFacts {
   readonly kind: ProductKind;
   readonly name: LocalizedText;
   readonly summary: LocalizedText;
-  readonly currentVersion: { readonly durationMonths: number | null } | null;
+  readonly currentVersion: VersionDuration | null;
   /** عدد الباقات المرتبطة بالإضافة؛ يُهمل لغير الإضافة. */
   readonly linkedPlans: number;
 }
@@ -104,7 +109,9 @@ export function publishBlockers(facts: PublishFacts): PublishReadiness {
   const failed: Readonly<Record<PublishBlocker, boolean>> = {
     no_current_version: facts.currentVersion === null,
     membership_without_duration:
-      facts.kind === "membership" && facts.currentVersion?.durationMonths === null,
+      facts.kind === "membership" &&
+      facts.currentVersion !== null &&
+      !hasDuration(facts.currentVersion),
     texts_incomplete: missingTexts(facts).length > 0,
   };
   return {

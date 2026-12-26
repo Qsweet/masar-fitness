@@ -25,6 +25,8 @@ export interface AdminMembershipView {
   readonly storedStatus: MembershipStatus;
   readonly paidMonths: number;
   readonly bonusMonths: number;
+  /** أيام التذكرة؛ صفر لباقات الأشهر. */
+  readonly paidDays: number;
   /** أيام من الاشتراك السابق أُضيفت إلى هذه المدة. */
   readonly carriedDays: number;
   /** المكتوب وحده: فارغان ما لم يُكتب التفعيل. */
@@ -62,6 +64,7 @@ export function toAdminMembership(
     storedStatus: row.status,
     paidMonths: row.paidMonths,
     bonusMonths: row.bonusMonths,
+    paidDays: row.paidDays,
     carriedDays: row.carriedDays,
     startsOn: record.startsOn,
     endsOn: record.endsOn === null ? null : standing.endsOn,

@@ -236,6 +236,12 @@
   [data-when="fixed_amount"],
 .promotionForm:has(select[name="discountKind"] option[value="fixed_amount"]:checked)
   [data-when="percentage"],
+.promotionForm:has(select[name="discountKind"] option[value="final_price"]:checked)
+  [data-when="percentage"],
+.promotionForm:has(select[name="discountKind"] option[value="final_price"]:checked)
+  [data-when="fixed_amount"],
+.promotionForm:not(:has(select[name="discountKind"] option[value="final_price"]:checked))
+  [data-when="final_price"],
 .promotionForm:has(select[name="scope"] option[value="all_products"]:checked)
   [data-when="listed_products"] {
   display: none;

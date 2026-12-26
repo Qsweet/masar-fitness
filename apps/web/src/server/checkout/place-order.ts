@@ -15,6 +15,7 @@ import type {
   Result,
 } from "@masar/domain";
 import { MAX_PENDING_ORDERS_PER_CUSTOMER } from "@/config/checkout";
+import { readAuthenticatedCustomer } from "../account/session";
 import { getDb } from "../db";
 import { guardCheckout } from "./failure";
 
@@ -39,8 +40,9 @@ export function newPublicToken(): string {
   return randomBytes(PUBLIC_TOKEN_BYTES).toString("base64url");
 }
 
-function createInput(input: PlaceOrderInput): CreateOrderInput {
+function createInput(input: PlaceOrderInput, verifiedCustomerId?: string): CreateOrderInput {
   return {
+    ...(verifiedCustomerId === undefined ? {} : { verifiedCustomerId }),
     planSlug: input.slug,
     addonSlugs: input.addonSlugs,
     couponCode: input.couponCode,
@@ -62,9 +64,11 @@ function createInput(input: PlaceOrderInput): CreateOrderInput {
  * (بلا جوال) ويُرمى خطأً عامًا. الضغطتان بالمفتاح نفسه ترجعان الطلب نفسه برمزه الأول.
  */
 export function placeOrder(input: PlaceOrderInput): Promise<Result<CreatedOrder, DomainError>> {
-  return guardCheckout("checkout.place_order_failed", () =>
-    createOrder(getDb(), createInput(input)),
-  );
+  return guardCheckout("checkout.place_order_failed", async () => {
+    // الجلسة وحدها تثبت صاحب الجوال: بها يُرفض بيع التذكرة لصاحب اشتراك حي (القرار 174)
+    const auth = await readAuthenticatedCustomer();
+    return createOrder(getDb(), createInput(input, auth?.customerId));
+  });
 }
 
 /**

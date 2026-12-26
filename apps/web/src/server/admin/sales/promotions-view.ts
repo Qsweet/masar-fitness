@@ -4,7 +4,7 @@ import {
   type PromotionDiscount,
   type PromotionDisplayState,
 } from "@masar/domain";
-import type { AdminDictionary } from "@/i18n/admin";
+import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { formatAmount, formatDateTime } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
@@ -37,9 +37,17 @@ export function countByState(
   ) as Record<PromotionDisplayState, number>;
 }
 
-/** «10%» أو «50 ⃁». */
+/** «10%» أو «50 ⃁»، ولعرض السعر النهائي السعر نفسه: خصمه يتبع سعر الكتالوج. */
 export function discountText(discount: PromotionDiscount): string {
-  return discount.kind === "percentage" ? formatRate(discount.rate) : formatAmount(discount.amount);
+  if (discount.kind === "percentage") {
+    return formatRate(discount.rate);
+  }
+  return discount.finalPrice === undefined
+    ? formatAmount(discount.amount)
+    : getAdminDictionary().sales.promotions.finalPriceShort.replace(
+        "{price}",
+        formatAmount(discount.finalPrice),
+      );
 }
 
 export function windowText(

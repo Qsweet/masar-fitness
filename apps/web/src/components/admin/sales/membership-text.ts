@@ -3,7 +3,7 @@ import type { PlainDate } from "@masar/domain";
 import type { AdminDictionary } from "@/i18n/admin";
 import { formatPlainDay } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
-import { formatMonths } from "@/i18n/format";
+import { formatMonths, formatPassDays } from "@/i18n/format";
 
 /** نصوص اشتراك واحد في اللوحة: المدة بما أُضيف إليها، والتاريخان أو سبب غيابهما. */
 export function membershipText(membership: AdminMembershipView, sales: AdminDictionary["sales"]) {
@@ -17,7 +17,9 @@ export function membershipText(membership: AdminMembershipView, sales: AdminDict
       : text.membershipHolds[hold];
   const day = (date: PlainDate | null) => (date === null ? missing : formatPlainDay(date));
   const parts = [
-    formatMonths(membership.paidMonths, "ar"),
+    membership.paidDays > 0
+      ? formatPassDays(membership.paidDays, "ar")
+      : formatMonths(membership.paidMonths, "ar"),
     bonusMonths === 0 ? "" : fill(text.bonus, { bonus: formatMonths(bonusMonths, "ar") }),
     carriedDays === 0 ? "" : fill(text.carriedDays, { days: String(carriedDays) }),
   ];

@@ -132,6 +132,8 @@ model ProductVersion {
   currency       String    @default("SAR") @db.Char(3)
   /// مدة الاشتراك المدفوعة بالأشهر (فارغ لما ليس له مدة)
   durationMonths Int?      @map("duration_months")
+  /// مدة تذكرة اليوم أو الأسبوع بالأيام؛ واحدة فقط من المدتين (القرار 174)
+  durationDays   Int?      @map("duration_days")
   /// أشهر مجانية فوق المدة المدفوعة
   bonusMonths    Int       @default(0) @map("bonus_months")
   validFrom      DateTime  @map("valid_from") @db.Timestamptz(3)
@@ -144,10 +146,12 @@ model ProductVersion {
 
   orderItemsByPrice    OrderItem[] @relation("OrderItemVersionPrice")
   orderItemsByDuration OrderItem[] @relation("OrderItemVersionDuration")
+  orderItemsByDays     OrderItem[] @relation("OrderItemVersionDays")
 
   /// أهداف المفاتيح المركّبة: سطر الطلب لا يخالف سعر نسخته ولا مدتها (FK1، FK2)
   @@unique([id, productId, priceMinor, currency, bonusMonths])
   @@unique([id, durationMonths])
+  @@unique([id, durationDays])
   @@index([productId, validFrom])
   @@map("product_versions")
 }
@@ -297,6 +301,8 @@ model Promotion {
   discountKind              DiscountKind      @map("discount_kind")
   percentBps                Int?              @map("percent_bps")
   amountMinor               Int?              @map("amount_minor")
+  /// سعر العرض النهائي لمنتج واحد (القرار 174): الخصم الفعلي = سعر الكتالوج الحالي ناقصه. amount_minor معه المشتق لحظة الحفظ.
+  finalPriceMinor           Int?              @map("final_price_minor")
   currency                  String?           @db.Char(3)
   /// بلا افتراضي: الجمهور والنطاق يُختاران صراحةً
   audience                  PromotionAudience
@@ -419,6 +425,8 @@ model OrderItem {
   /// [{"ar":..,"en":..}] بترتيب العرض
   benefits            Json
   durationMonths      Int?                 @map("duration_months")
+  /// أيام التذكرة؛ لسطر الاشتراك واحدة فقط من المدتين
+  durationDays        Int?                 @map("duration_days")
   bonusMonths         Int                  @map("bonus_months")
   /// قاعدة البدء مختومة على سطر الاشتراك عند الإنشاء
   membershipStartRule MembershipStartRule? @map("membership_start_rule")
@@ -434,6 +442,8 @@ model OrderItem {
   versionPrice      ProductVersion     @relation("OrderItemVersionPrice", fields: [productVersionId, productId, listPriceMinor, currency, bonusMonths], references: [id, productId, priceMinor, currency, bonusMonths], onDelete: Restrict, onUpdate: Restrict)
   /// FK2: مدة سطر الاشتراك لا تخالف النسخة (MATCH SIMPLE: لا يُفحص إن كانت المدة فارغة)
   versionDuration   ProductVersion?    @relation("OrderItemVersionDuration", fields: [productVersionId, durationMonths], references: [id, durationMonths], onDelete: Restrict, onUpdate: Restrict)
+  /// FK2b: أيام سطر التذكرة لا تخالف النسخة
+  versionDays       ProductVersion?    @relation("OrderItemVersionDays", fields: [productVersionId, durationDays], references: [id, durationDays], onDelete: Restrict, onUpdate: Restrict)
   /// FK3: نوع السطر هو نوع المنتج
   product           Product            @relation("OrderItemProductKind", fields: [productId, kind], references: [id, kind], onDelete: Restrict, onUpdate: Restrict)
   /// واحد على الأكثر فعليًا: UNIQUE(memberships.order_item_id)
@@ -488,6 +498,8 @@ model Membership {
   itemKind    ProductKind         @default(membership) @map("item_kind")
   paidMonths  Int                 @map("paid_months")
   bonusMonths Int                 @map("bonus_months")
+  /// أيام التذكرة المدفوعة؛ صفر لباقات الأشهر، وعندها paid_months صفر
+  paidDays    Int                 @default(0) @map("paid_days")
   startRule   MembershipStartRule @map("start_rule")
   status      MembershipStatus
   startsOn    DateTime?           @map("starts_on") @db.Date

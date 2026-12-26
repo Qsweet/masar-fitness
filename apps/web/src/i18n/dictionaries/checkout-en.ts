@@ -5,6 +5,9 @@ export const checkoutEn: Dictionary["checkout"] = {
   meta: { title: "Complete your order", orderTitle: "Order review" },
   backToPlan: "Back to the membership",
   help: "Help",
+  backToPasses: "Back to passes",
+  passNotice:
+    "A pass is for people without a club membership. If you have an active or frozen membership, the pass will only start after it ends, and its days are not added to it.",
   intro: {
     title: "Complete your order",
     lead: "Review the summary, then enter your name, mobile and email to reserve the order. No payment at this step.",
@@ -144,6 +147,8 @@ export const checkoutEn: Dictionary["checkout"] = {
     "cart.addon_requires_membership": "Add-ons can only be bought with a membership.",
     "cart.zero_total": "An order can't have a zero total.",
     "cart.amount_out_of_range": "The order total is outside the allowed range.",
+    "pass.live_membership":
+      "You already have a club membership, and a pass is for people without one. Renew your plan from the memberships page or message us on WhatsApp.",
     "order.too_many_pending":
       "You have orders awaiting payment. Complete them first or message us on WhatsApp.",
     "checkout.throttled":

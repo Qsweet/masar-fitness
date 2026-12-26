@@ -12,6 +12,7 @@ const PENDING: AdminMembershipView = {
   storedStatus: "scheduled",
   paidMonths: 1,
   bonusMonths: 0,
+  paidDays: 0,
   carriedDays: 0,
   startsOn: null,
   endsOn: null,

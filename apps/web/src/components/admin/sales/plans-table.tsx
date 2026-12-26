@@ -3,6 +3,7 @@ import { planPath } from "@/config/admin";
 import type { AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 import { formatMonths, formatNumber } from "@/i18n/format";
+import { durationLabel } from "@/server/admin/sales/catalog-view";
 import { alignColumns, Cell, DataTable, RowLink } from "../ui/data-table";
 import { Badge } from "../ui/kit";
 import { ProductStatusBadge } from "./catalog-parts";
@@ -21,12 +22,12 @@ interface PlansTableProps {
 }
 
 function durationText(row: CatalogProductRow, text: AdminDictionary["sales"]["plans"]): string {
-  const months = row.currentVersion?.durationMonths ?? null;
-  const bonus = row.currentVersion?.bonusMonths ?? 0;
-  if (months === null) {
-    return row.kind === "membership" ? text.noDuration : "—";
+  const version = row.currentVersion;
+  if (row.kind !== "membership" && (version?.durationMonths ?? null) === null) {
+    return "—";
   }
-  const paid = formatMonths(months, "ar");
+  const paid = durationLabel(version, text);
+  const bonus = version?.bonusMonths ?? 0;
   return bonus === 0 ? paid : `${paid} + ${formatMonths(bonus, "ar")}`;
 }
 

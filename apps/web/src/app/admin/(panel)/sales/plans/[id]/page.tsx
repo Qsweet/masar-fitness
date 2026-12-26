@@ -7,6 +7,7 @@ import {
 } from "@masar/db";
 import {
   hasPermission,
+  hasProductStatusActions,
   isProductAdminKind,
   type ListingPrice,
   type StaffRole,
@@ -47,7 +48,7 @@ interface View {
 
 /** أزرار الحالة المسموحة الآن: كل زر رابط إلى صفحة تأكيده. */
 function StatusActions({ product, dictionary, role }: View) {
-  if (!hasPermission(role, "catalog.publish") || !isProductAdminKind(product.kind)) {
+  if (!hasPermission(role, "catalog.publish") || !hasProductStatusActions(product.kind)) {
     return null;
   }
   const text = dictionary.sales.plans.detail;

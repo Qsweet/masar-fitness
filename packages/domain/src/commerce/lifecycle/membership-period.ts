@@ -13,24 +13,40 @@ export interface MembershipPeriod {
   readonly endsOn: PlainDate;
 }
 
-/** مدة الاشتراك: الأشهر المدفوعة والمجانية معًا، ثم الأيام المرحَّلة من السابق (القرار 143). */
-export function membershipPeriod(
-  startsOn: PlainDate,
-  paidMonths: number,
-  bonusMonths: number,
-  carriedDays = 0,
-): MembershipPeriod {
-  if (!Number.isSafeInteger(paidMonths) || paidMonths <= 0) {
+/** وحدة واحدة: أشهر مدفوعة بلا أيام، أو أيام تذكرة بلا أشهر ولا أشهر مجانية (القرار 174). */
+function assertTerm(paidMonths: number, bonusMonths: number, paidDays: number): void {
+  if (!Number.isSafeInteger(paidDays) || paidDays < 0) {
+    throw new DomainError("invariant", "membership.invalid_paid_days");
+  }
+  const monthsFloor = paidDays === 0 ? 1 : 0;
+  if (!Number.isSafeInteger(paidMonths) || paidMonths < monthsFloor) {
     throw new DomainError("invariant", "membership.invalid_paid_months");
   }
   if (!Number.isSafeInteger(bonusMonths) || bonusMonths < 0) {
     throw new DomainError("invariant", "membership.invalid_bonus_months");
   }
+  if (paidDays > 0 && paidMonths + bonusMonths > 0) {
+    throw new DomainError("invariant", "membership.mixed_term_units");
+  }
+}
+
+/**
+ * مدة الاشتراك: الأشهر المدفوعة والمجانية معًا، ثم الأيام المرحَّلة من السابق (القرار 143). والتذكرة
+ * (القرار 174) أيام مدفوعة بلا أشهر: تذكرة اليوم تبدأ اليوم وحدّها غير المشمول الغد.
+ */
+export function membershipPeriod(
+  startsOn: PlainDate,
+  paidMonths: number,
+  bonusMonths: number,
+  carriedDays = 0,
+  paidDays = 0,
+): MembershipPeriod {
+  assertTerm(paidMonths, bonusMonths, paidDays);
   if (!Number.isSafeInteger(carriedDays) || carriedDays < 0) {
     throw new DomainError("invariant", "membership.invalid_carried_days");
   }
   const monthsEnd = addMonthsClamped(startsOn, paidMonths + bonusMonths);
-  return { startsOn, endsOn: addDays(monthsEnd, carriedDays) };
+  return { startsOn, endsOn: addDays(monthsEnd, paidDays + carriedDays) };
 }
 
 const LIVE_STATUSES: readonly MembershipStatus[] = ["scheduled", "active", "frozen"];

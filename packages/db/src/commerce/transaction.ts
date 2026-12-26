@@ -59,9 +59,13 @@ async function runTracked<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> {
  * أما `abort` فيتراجع عن كل شيء. الأعطال الأخرى تُرمى كما هي.
  */
 export async function inTransaction<T>(
-  db: Db,
+  db: Db | Tx,
   work: (tx: Tx) => Promise<Result<T, DomainError>>,
 ): Promise<Result<T, DomainError>> {
+  // داخل معاملة مفتوحة من هنا: العمل جزء منها، و`abort` يصعد ليتراجع عنها كلها (استيراد الأسعار)
+  if (!isRootClient(db)) {
+    return work(db);
+  }
   try {
     return await runTracked(db, work);
   } catch (error) {

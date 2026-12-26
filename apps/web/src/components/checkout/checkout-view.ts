@@ -2,7 +2,7 @@ import type { LocalizedText, MembershipStartRule, Money } from "@masar/domain";
 import { durationText } from "@/components/plans/plan-view";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
-import { moneyParts, type MoneyParts } from "@/i18n/format";
+import { formatPassDays, moneyParts, type MoneyParts } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 
 /**
@@ -21,6 +21,8 @@ export interface LineSource {
   readonly slug: string;
   readonly name: LocalizedText;
   readonly paidMonths: number | null;
+  /** أيام تذكرة اليوم أو الأسبوع؛ null لباقات الأشهر ولغير الاشتراك. */
+  readonly paidDays: number | null;
   readonly bonusMonths: number;
   readonly listPrice: Money;
 }
@@ -64,14 +66,21 @@ export interface TotalsView {
   readonly vat: MoneyParts;
 }
 
+/** مدة السطر: أيام التذكرة أو أشهر الباقة، وغائبة لما لا مدة له. */
+function lineDetail(line: LineSource, locale: Locale): string | undefined {
+  if (line.paidDays !== null) {
+    return formatPassDays(line.paidDays, locale);
+  }
+  return line.paidMonths === null
+    ? undefined
+    : durationText({ paidMonths: line.paidMonths, bonusMonths: line.bonusMonths }, locale);
+}
+
 export function toLineView(line: LineSource, locale: Locale): LineView {
   return {
     key: line.slug,
     name: line.name[locale],
-    detail:
-      line.paidMonths === null
-        ? undefined
-        : durationText({ paidMonths: line.paidMonths, bonusMonths: line.bonusMonths }, locale),
+    detail: lineDetail(line, locale),
     price: moneyParts(line.listPrice, locale),
   };
 }

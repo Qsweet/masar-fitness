@@ -50,6 +50,8 @@ export interface ReviewView {
   readonly whatsappHref: string;
   /** صفحة شراء الباقة نفسها لطلب جديد. */
   readonly restartHref: string;
+  /** طلب تذكرة يوم أو أسبوع لم يُدفع بعد: يُقال قبل الدفع إنها لا تبدأ ما دام لصاحبها اشتراك حي. */
+  readonly passNotice: boolean;
 }
 
 function headline(state: ReviewState, locale: Locale): { title: string; lead: string } {
@@ -103,5 +105,6 @@ export function toReviewView(order: OrderView, locale: Locale, contact: ClubCont
       locale,
       primarySlug === undefined ? "/memberships" : `/checkout/${primarySlug}`,
     ),
+    passNotice: state === "pending" && order.items.some((item) => item.paidDays !== null),
   };
 }

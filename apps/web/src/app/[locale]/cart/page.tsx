@@ -9,15 +9,16 @@ import { toQuoteView } from "@/components/checkout/quote-view";
 import { UnavailableNotice } from "@/components/checkout/unavailable-notice";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
+import { toPassViews } from "@/components/plans/pass-view";
 import { toPlanViews } from "@/components/plans/plan-view";
-import { whatsappUrl } from "@/content/site/club-links";
+import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { CART_PATH, ROUTES } from "@/config/routes";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { readCart } from "@/server/cart/cookie";
 import { parseCartNote, type CartNote } from "@/server/cart/notes";
-import { getMembershipPlans } from "@/server/catalog";
+import { getMembershipPasses, getMembershipPlans } from "@/server/catalog";
 import { requireCheckout } from "@/server/checkout/flag";
 import { checkoutMetadata } from "@/server/checkout/metadata";
 import { getCheckoutQuote } from "@/server/checkout/quote";
@@ -29,6 +30,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   requireCheckout();
   const { locale } = await params;
   return isLocale(locale) ? checkoutMetadata(defaultDictionary(locale).cart.meta.title) : {};
+}
+
+/** ما في السلة جاهزًا للعرض: باقة أشهر، أو تذكرة يوم أو أسبوع (القرار 174). */
+async function cartPlan(slug: string, locale: Locale, contact: ClubContact) {
+  const plans = toPlanViews(await getMembershipPlans(), locale, true, contact);
+  const passes = toPassViews(await getMembershipPasses(), {
+    locale,
+    checkoutEnabled: true,
+    contact,
+  });
+  return [...plans, ...passes].find((view) => view.slug === slug);
 }
 
 /**
@@ -46,12 +58,7 @@ async function CartBody({
   const contact = settings["club.contact"];
   const helpHref = whatsappUrl(contact, dictionary.cart.helpMessage);
   const membershipsHref = localizedPath(locale, ROUTES.memberships);
-  const plan =
-    slug === null
-      ? undefined
-      : toPlanViews(await getMembershipPlans(), locale, true, contact).find(
-          (view) => view.slug === slug,
-        );
+  const plan = slug === null ? undefined : await cartPlan(slug, locale, contact);
   const result =
     plan === undefined
       ? undefined

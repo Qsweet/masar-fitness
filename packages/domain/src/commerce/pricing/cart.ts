@@ -18,6 +18,8 @@ export interface CartLine {
   /** سعر القائمة شامل الضريبة */
   readonly listPrice: Money;
   readonly paidMonths: number | null;
+  /** أيام التذكرة (يوم أو أسبوع)؛ للاشتراك واحدة فقط من المدتين (القرار 174). */
+  readonly paidDays: number | null;
   readonly bonusMonths: number;
   readonly sortOrder: number;
 }
@@ -73,12 +75,20 @@ function isPositiveInteger(value: number | null): boolean {
   return value !== null && Number.isInteger(value) && value > 0;
 }
 
+/** اشتراك بأشهر موجبة بلا أيام، أو تذكرة بأيام موجبة بلا أشهر ولا أشهر مجانية. */
+function hasSingleTerm(line: CartLine): boolean {
+  if (line.paidDays === null) {
+    return isPositiveInteger(line.paidMonths);
+  }
+  return line.paidMonths === null && line.bonusMonths === 0 && isPositiveInteger(line.paidDays);
+}
+
 /** ثوابت يضمنها من يبني السطور من القاعدة؛ خرقها عطل لا خطأ عميل. */
 function assertLineInvariants(primary: CartLine, lines: readonly CartLine[]): void {
   if (lines.some((line) => lineCurrency(line) !== lineCurrency(primary))) {
     throw new DomainError("invariant", "cart.currency_mismatch");
   }
-  if (primary.kind === "membership" && !isPositiveInteger(primary.paidMonths)) {
+  if (primary.kind === "membership" && !hasSingleTerm(primary)) {
     throw new DomainError("invariant", "cart.membership_without_months");
   }
 }

@@ -11,6 +11,7 @@ const PRODUCT: ListedProduct = {
   kind: "membership",
   listPrice: PLAN.listPrice,
   paidMonths: PLAN.paidMonths,
+  paidDays: null,
 };
 
 const TEN_PERCENT = promotionRule({

@@ -69,7 +69,18 @@ function sameDiscount(a: PromotionDiscount, b: PromotionDiscount): boolean {
   if (a.kind === "percentage") {
     return b.kind === "percentage" && a.rate === b.rate;
   }
-  return b.kind === "fixed_amount" && moneyEquals(a.amount, b.amount);
+  if (b.kind !== "fixed_amount") {
+    return false;
+  }
+  // السعر النهائي هو الشرط؛ الخصم المشتق منه يتبع سعر الكتالوج فلا يُقارن
+  if (a.finalPrice !== undefined || b.finalPrice !== undefined) {
+    return (
+      a.finalPrice !== undefined &&
+      b.finalPrice !== undefined &&
+      moneyEquals(a.finalPrice, b.finalPrice)
+    );
+  }
+  return moneyEquals(a.amount, b.amount);
 }
 
 function sameFrozenTerms(current: PromotionTerms, draft: PromotionDraft): boolean {

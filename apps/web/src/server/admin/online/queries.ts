@@ -1,5 +1,5 @@
 import "server-only";
-import { effectiveDigitalExpiry, type DigitalFreezeFacts } from "@masar/domain";
+import { effectiveDigitalExpiry, type DigitalFreezeFacts, type ProductStatus } from "@masar/domain";
 import { programSchema, type Program } from "@/features/online/model";
 import { getDb } from "@/server/db";
 import { maskEmail } from "./mask-email";
@@ -15,6 +15,8 @@ export interface AdminOnlineOverview {
 
 export interface AdminDigitalOfferRow {
   readonly versionId: string;
+  readonly productId: string;
+  readonly productStatus: ProductStatus;
   readonly productNameAr: string;
   readonly productSlug: string;
   readonly priceMinor: number;
@@ -76,6 +78,8 @@ export async function listAdminDigitalOffers(clubId: string): Promise<AdminDigit
   });
   return rows.map((row) => ({
     versionId: row.versionId,
+    productId: row.version.productId,
+    productStatus: row.version.product.status,
     productNameAr: row.version.product.nameAr,
     productSlug: row.version.product.slug,
     priceMinor: row.version.priceMinor,

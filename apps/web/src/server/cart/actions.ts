@@ -6,7 +6,7 @@ import { z } from "zod";
 import { ADDED_PARAM } from "@/config/checkout";
 import { CART_PATH } from "@/config/routes";
 import { DEFAULT_LOCALE, LOCALES, localizedPath, type Locale } from "@/i18n/locales";
-import { getMembershipPlan } from "../catalog";
+import { getMembershipPass, getMembershipPlan } from "../catalog";
 import { requireCheckout } from "../checkout/flag";
 import { isSlug } from "../checkout/form-schema";
 import { allowCartAction, requestIp } from "../checkout/throttle";
@@ -53,7 +53,8 @@ async function parseCartForm(formData: FormData) {
  */
 export async function addToCart(formData: FormData): Promise<void> {
   const { slug, locale } = await parseCartForm(formData);
-  if ((await getMembershipPlan(slug)) === undefined) {
+  const sellable = (await getMembershipPlan(slug)) ?? (await getMembershipPass(slug));
+  if (sellable === undefined) {
     backToCart(locale, "unavailable");
   }
   await saveCart({ slug });

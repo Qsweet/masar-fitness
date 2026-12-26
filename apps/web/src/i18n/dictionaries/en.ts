@@ -17,6 +17,7 @@ export const en: Dictionary = {
   currencyName: { SAR: "Saudi riyals" },
   months: { one: "month", two: "months", few: "months", many: "months" },
   days: { one: "1 day", two: "2 days", few: "days", many: "days" },
+  weeks: { one: "1 week", two: "2 weeks", few: "weeks", many: "weeks" },
   club: {
     name: "Masters Way Sports Club",
     shortName: "Masters Way",
@@ -105,6 +106,8 @@ export const en: Dictionary = {
   memberships: {
     title: "Memberships",
     intro: "Every membership covers all club facilities. Only duration and price differ.",
+    passesTitle: "Day and week passes",
+    passesNotice: "A pass is for people without a club membership, and it can't be frozen.",
     compareEyebrow: "Compare",
     compareTitle: "Compare memberships",
     compareCaption: "Membership comparison by duration, price and benefits",

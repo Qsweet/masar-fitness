@@ -17,6 +17,7 @@ export default defineConfig({
       SITE_URL: URL,
       TRACKING_TRANSPORT: "fake",
       CHECKOUT_ENABLED: "true",
+      SERVICES_ENABLED: "true",
       ONLINE_ENABLED: "yes",
       ...ADMIN_ENV,
       ...FAKE_PAYMENTS_ENV,

@@ -26,7 +26,10 @@ const PAYMENTS_URL = `http://127.0.0.1:${String(PAYMENTS_PORT)}`;
 /** خادم رابع للوحة التحكم وحدها: مفتاح اختبار يفتحها؛ الخوادم الأخرى تثبت أنها مغلقة بلا مفتاح. */
 const ADMIN_PORT = PORT + ADMIN_PORT_OFFSET;
 const ADMIN_URL = `http://127.0.0.1:${String(ADMIN_PORT)}`;
-/** خادم خامس: اللوحة مفتوحة والشراء في وضع المعاينة، يثبت أن الدفع اليدوي مغلق فيه (القرار 59). */
+/**
+ * خادم خامس: اللوحة مفتوحة والشراء في وضع المعاينة، يثبت أن الدفع اليدوي مغلق فيه (القرار 59). وعليه وحده
+ * علم الخدمات مفتوح (القرار 179)؛ خادم اللوحة الرابع يثبت أنها لا تظهر وهو مغلق.
+ */
 const PREVIEW_ADMIN_PORT = PORT + 4;
 const PREVIEW_ADMIN_URL = `http://127.0.0.1:${String(PREVIEW_ADMIN_PORT)}`;
 /** خادم سادس بالفهرسة مفتوحة (كما على النطاق الرسمي): robots والخريطة وملف IndexNow ووسوم التحقق. */
@@ -350,6 +353,7 @@ export default defineConfig({
     server(PREVIEW_ADMIN_PORT, PREVIEW_ADMIN_URL, {
       CHECKOUT_ENABLED: "true",
       CHECKOUT_PREVIEW: "yes",
+      SERVICES_ENABLED: "true",
       ...PAYMENTS_OFF,
       ...ADMIN_ENV,
       BACKUP_STATUS_DIR: backupStatusDir(PREVIEW_ADMIN_PORT),

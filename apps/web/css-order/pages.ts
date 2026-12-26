@@ -63,4 +63,13 @@ export const ADMIN_PATHS = [
   "/admin/staff/new",
   "/admin/integrations",
   "/admin/partners",
+  "/admin/services",
+  "/admin/services/packages",
+  "/admin/services/packages/new?service=swimming",
+  "/admin/services/coaches",
+  "/admin/services/coaches/new",
+  "/admin/services/schedule",
+  "/admin/services/schedule/new",
+  "/admin/services/bookings",
+  "/admin/services/settings",
 ];

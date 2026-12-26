@@ -405,6 +405,7 @@ model Order {
   browserPurchase   TrackingBrowserPurchase?
   digitalEnrollment DigitalEnrollment?
   receipt           OrderReceipt?
+  contract          OrderContract?
   serviceEntitlements    ServiceEntitlement[]     @relation("ServiceEntitlementOrder")
   serviceEntitlementPaid ServiceEntitlement[]     @relation("ServiceEntitlementPaidOrder")
 
@@ -2102,6 +2103,37 @@ model ServiceCancellationEmail {
 
   @@index([state, nextAttemptAt])
   @@map("service_cancellation_emails")
+}
+
+/// نص عقد وُقّع، مرة لكل نسخة (القرار 183). `content` الصيغة التي حُسبت منها البصمة بحرفها (`legalTextContent`)،
+/// والقاعدة تتحقق أن `version` هي SHA-256 لها (CHECK). لا يُعدَّل ولا يُحذف (trigger).
+model ContractText {
+  version   String   @id
+  content   String
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+
+  signatures OrderContract[]
+
+  @@map("contract_texts")
+}
+
+/// توقيع العقد مع الطلب (القرار 183)، يُكتب في معاملة إنشائه. طلب بلا صف: لم يكن العقد منشورًا حينها. لا يُعدَّل ولا
+/// يُحذف (trigger). لا عنوان IP ولا متصفح: لا يُحفظ أكثر مما يلزم.
+model OrderContract {
+  orderId         String   @id @map("order_id") @db.Uuid
+  /// `club` أو `yalla` (CHECK)
+  brand           String
+  contractVersion String   @map("contract_version")
+  /// الاسم الكامل كما كتبه الموقّع
+  signerName      String   @map("signer_name")
+  /// وقت إنشاء الطلب بساعة الخادم
+  signedAt        DateTime @map("signed_at") @db.Timestamptz(3)
+
+  order Order        @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  text  ContractText @relation(fields: [contractVersion], references: [version], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([contractVersion])
+  @@map("order_contracts")
 }
 
 /// إعدادات الخدمات للنادي. `cancelWindowMinutes` فارغ أو بلا صف = لم يحسمها المالك، فلا إلغاء ذاتي للعميل.

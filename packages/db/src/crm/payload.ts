@@ -37,6 +37,24 @@ async function leadPayload(db: Db, id: string) {
 /** ما يُرسل بدل اسم الخدمة الخاصة ومعرّفها (القرار 173): لا يخرج اسم يدل على حالة صحية. */
 export const PRIVATE_SERVICE_ITEM = { slug: "private-service", name: "خدمة خاصة" } as const;
 
+/**
+ * العقد الموقّع في الموقع (القرار 183)، لطلب فيه توقيع وحده: بقية الأحداث بجسمها السابق حرفيًا. المستقبِل يقرأ ما يعرفه
+ * ويتجاهل غيره. لا نص هنا: النص في الموقع ببصمته.
+ */
+function contractPart(
+  contract: { contractVersion: string; signerName: string; signedAt: Date } | null,
+) {
+  return contract === null
+    ? {}
+    : {
+        contract: {
+          version: contract.contractVersion,
+          signerName: contract.signerName,
+          signedAt: contract.signedAt.toISOString(),
+        },
+      };
+}
+
 async function orderPayload(db: Db, id: string) {
   const order = await db.order.findUnique({
     where: { id },
@@ -44,6 +62,7 @@ async function orderPayload(db: Db, id: string) {
       items: { orderBy: { position: "asc" } },
       memberships: true,
       serviceEntitlements: { select: { private: true } },
+      contract: { select: { contractVersion: true, signerName: true, signedAt: true } },
     },
   });
   const paidAt = order?.paidAt ?? null;
@@ -80,6 +99,7 @@ async function orderPayload(db: Db, id: string) {
             paidDays: membership.paidDays,
             carriedDays: membership.carriedDays,
           },
+    ...contractPart(order.contract),
   };
 }
 

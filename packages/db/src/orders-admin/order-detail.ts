@@ -77,11 +77,19 @@ export interface OrderAgreementView {
   readonly returnsVersion: string;
 }
 
+/** توقيع العقد على الطلب (القرار 183)؛ نصه في صفحته (`findOrderContract`). */
+export interface OrderSignatureView {
+  readonly signerName: string;
+  readonly signedAt: Date;
+}
+
 export interface OrderDetail {
   readonly order: OrderView;
   readonly customerId: string;
   /** null حين لم تكن الموافقة مطلوبة، وللطلبات السابقة للقرار 161. */
   readonly agreement: OrderAgreementView | null;
+  /** null: أُنشئ الطلب والعقد غير منشور. */
+  readonly contract: OrderSignatureView | null;
   readonly payment: OrderPaymentView | null;
   readonly cancelledAt: Date | null;
   readonly membership: AdminMembershipView | null;
@@ -111,6 +119,7 @@ const DETAIL_INCLUDE = {
   paymentAttempts: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
   paymentIncidents: { orderBy: [{ openedAt: "asc" }, { id: "asc" }] },
   manualPayment: true,
+  contract: { select: { signerName: true, signedAt: true } },
   digitalEnrollment: {
     select: {
       ...DIGITAL_ACCOUNT_SELECT,
@@ -223,6 +232,7 @@ export async function getOrderDetail(
     order: toOrderView(row, now, ADMIN_VISIBLE_PHONE_DIGITS),
     customerId: row.customerId,
     agreement: toAgreement(row),
+    contract: row.contract,
     payment: toPayment(row),
     cancelledAt: row.cancelledAt,
     membership: toMembership(row, now),

@@ -3,8 +3,9 @@
  * الحقيقي (معاينة يلا ستارت، العضو التجريبي، مزوّد في بيئة الاختبار)، ومعها ما يجب أن يبقى.
  */
 import { spawnSync } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { parseBuyerName, type SignedContract } from "@masar/domain";
 import type { Db } from "../client";
 import { createOrder, markOrderPaid } from "../commerce";
 import { TEST_NOW } from "./commerce-constants";
@@ -173,10 +174,17 @@ export async function addPreviewOrder(db: Db, world: DemoWorld, phone = nextPhon
   return orderId;
 }
 
+function demoContract(): SignedContract {
+  const content = '["2027-01-01",["",""],[]]';
+  const version = createHash("sha256").update(content, "utf8").digest("hex");
+  return { brand: "club", content, version, signerName: unwrap(parseBuyerName("عضو تجريبي")) };
+}
+
 /** طلب العضو التجريبي كما تكتبه seed-demo-member.ts. */
 export async function addSeedMemberOrder(db: Db, world: DemoWorld): Promise<string> {
   const input = orderInput(world.plan.slug, PLAN_PRICE, { buyer: testBuyer(DEMO_MOBILE) });
-  const { orderId } = unwrap(await createOrder(db, input));
+  // موقّع كطلب أُنشئ والعقد منشور (القرار 183): دليله محمي من الحذف، والأداة وحدها ترفع حمايته
+  const { orderId } = unwrap(await createOrder(db, { ...input, contract: demoContract() }));
   await pay(db, orderId, "demo_seed", "DEMO-SEED-PAY-001", PLAN_PRICE);
   return orderId;
 }

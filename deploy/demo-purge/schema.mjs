@@ -48,6 +48,7 @@ export function deleteSteps(withLeadRequests) {
     step("tracking_outbox", BY_ORDER),
     step("order_tracking", BY_ORDER),
     step("order_receipts", BY_ORDER),
+    step("order_contracts", BY_ORDER, "order_contracts_forbid_mutation"),
     step("payment_incidents", BY_ORDER, "payment_incidents_forbid_delete"),
     step("payment_attempts", BY_ORDER, "payment_attempts_forbid_delete"),
     step("memberships", BY_ORDER, "memberships_forbid_delete"),

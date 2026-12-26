@@ -1,7 +1,14 @@
 /** كتابة مسودة الطلب حرفيًا: الرأس، ثم السطور، ثم الخصومات، ثم التدقيق. لا حساب هنا. */
-import type { AppliedDiscount, OrderDraft, OrderItemDraft, PurchaseAgreement } from "@masar/domain";
+import type {
+  AppliedDiscount,
+  OrderDraft,
+  OrderItemDraft,
+  PurchaseAgreement,
+  SignedContract,
+} from "@masar/domain";
 import type { Prisma } from "../generated/prisma/client";
 import { writeAudit } from "./audit";
+import { insertOrderContract } from "./contract";
 import type { Tx } from "./transaction";
 
 export interface OrderIds {
@@ -10,6 +17,8 @@ export interface OrderIds {
   readonly customerEmail: string | null;
   /** null حين لم تكن الموافقة مطلوبة: لا تُختلق موافقة. */
   readonly agreement: PurchaseAgreement | null;
+  /** null حين لم يكن العقد منشورًا: لا يُختلق توقيع. */
+  readonly contract: SignedContract | null;
   readonly idempotencyKey: string;
   readonly fingerprint: string;
   readonly publicToken: string;
@@ -128,6 +137,9 @@ export async function insertOrderDraft(
         discountRow(order.id, ids.customerId, draft.createdAt, discount),
       ),
     });
+  }
+  if (ids.contract !== null) {
+    await insertOrderContract(tx, order.id, ids.contract, draft.createdAt);
   }
   await writeAudit(tx, {
     clubId: ids.clubId,

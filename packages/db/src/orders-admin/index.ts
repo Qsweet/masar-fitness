@@ -19,6 +19,7 @@ export { getOrderDetail } from "./order-detail";
 export type {
   OrderAttemptView,
   OrderAgreementView,
+  OrderSignatureView,
   OrderDetail,
   OrderIncidentView,
   OrderPaymentView,

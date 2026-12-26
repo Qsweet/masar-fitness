@@ -2,6 +2,8 @@ export { ACTIVATION_PAGE_SIZE, activateScheduledMemberships } from "./activate-m
 export type { ActivationOptions, ActivationSummary } from "./activate-memberships";
 export { createAssessmentRequest } from "./assessment";
 export type { AssessmentRequestCommand, CreatedAssessmentRequest } from "./assessment";
+export { findOrderContract, listOrderContracts } from "./contract";
+export type { OrderContractView } from "./contract";
 export { createOrder } from "./create-order";
 export { findReplayedOrder } from "./replay-order";
 export type { CreateOrderInput, CreatedOrder } from "./create-order";

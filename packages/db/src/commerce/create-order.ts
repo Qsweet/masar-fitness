@@ -19,6 +19,7 @@ import {
   type PurchaseAgreement,
   type RequestLocale,
   type Result,
+  type SignedContract,
 } from "@masar/domain";
 import type { Db } from "../client";
 import { attachServiceEntitlement } from "../services/entitlement-write";
@@ -67,6 +68,8 @@ export interface CreateOrderInput {
   readonly digital?: DigitalCheckout;
   /** الموافقة على الصفحتين القانونيتين (للنادي أو ليلا ستارت) حين كانت مطلوبة؛ غيابها يُحفظ NULL. خارج البصمة: الإعادة ترجع الطلب الأول. */
   readonly agreement?: PurchaseAgreement;
+  /** العقد الموقّع حين كان منشورًا (القرار 183). خارج البصمة مثل الموافقة: الإعادة ترجع الطلب الأول بتوقيعه الأول. */
+  readonly contract?: SignedContract;
   readonly membershipOnly?: boolean;
   /** مسار الخدمات وحده يمرّره (القرار 173)؛ بدونه طلب الخدمة `cart.product_unavailable`. */
   readonly allowService?: boolean;
@@ -272,6 +275,7 @@ async function createInTransaction(
     customerId: context.customerId,
     customerEmail: input.customerEmail ?? null,
     agreement: input.agreement ?? null,
+    contract: input.contract ?? null,
     idempotencyKey: input.idempotencyKey,
     fingerprint,
     publicToken: input.publicToken,

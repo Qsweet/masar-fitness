@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { CART_COOKIE } from "../src/config/cart";
 import { THEME_COOKIE } from "../src/config/theme";
 import { ONLINE_PORT_OFFSET } from "./online-env";
 import { portalServer } from "./portal-env";
@@ -13,14 +14,15 @@ test.skip(({ viewport }) => viewport?.width !== 1440, "يغيّر المقاس �
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
 const SCROLLBAR = 15;
-/** أضيق عرض للترويسة يظهر عنده الصف بدل القائمة (site-header-fit.module.css): قصير ومتوسط وطويل. */
-const SWITCH_POINTS = [1120, 1264, 1408];
+/** أضيق عرض للترويسة يظهر عنده الصف بدل القائمة (site-header-fit.module.css): قصير ومتوسط وطويل (الأطول يلزمه متجر مفتوح). */
+const SWITCH_POINTS = [1024, 1072, 1216];
 const AROUND_SWITCH = SWITCH_POINTS.flatMap((width) => [width - 1, width, width + 1]);
 const WIDTHS = [1024, 1152, 1270, 1280, 1300, 1366, 1440, 1536, 1600, 1920, ...AROUND_SWITCH];
 /** عناصر سطر واحد قد يختلف خط وسطها ببكسل من التقريب. */
 const SAME_LINE = 2;
 const ANY_LINES = Number.POSITIVE_INFINITY;
 const VIEWPORT_HEIGHT = 900;
+const CART_WITH_PLAN = "v1.one-year";
 const PATHS = ["/", "/en", "/location", "/en/location"];
 /** تباعد النص الذي يحق للزائر فرضه (WCAG 1.4.12). */
 const TEXT_SPACING =
@@ -95,7 +97,13 @@ for (const theme of ["light", "dark"]) {
         context,
         baseURL,
       }, info) => {
-        await context.addCookies([{ name: THEME_COOKIE, value: theme, url: baseURL ?? "" }]);
+        const url = baseURL ?? "";
+        await context.addCookies([{ name: THEME_COOKIE, value: theme, url }]);
+        // رابط السلة يظهر وفيها اشتراك (القرار 175): نملؤها حيث الشراء مفتوح لنقيس أعرض صف
+        const withCart = info.project.name !== "desktop-1440";
+        if (withCart) {
+          await context.addCookies([{ name: CART_COOKIE, value: CART_WITH_PLAN, url }]);
+        }
         if (fonts === "الخط البديل") {
           await page.route("**/*.woff2", (route) => route.abort());
         }
@@ -103,7 +111,7 @@ for (const theme of ["light", "dark"]) {
         await page.evaluate(() => document.fonts.ready);
         const header = page.getByRole("banner");
         const cart = header.locator('a[href$="/cart"]');
-        await expect(cart).toHaveCount(info.project.name === "desktop-1440" ? 0 : 1);
+        await expect(cart).toHaveCount(withCart ? 1 : 0);
         await expectSound(page, header);
       });
     }

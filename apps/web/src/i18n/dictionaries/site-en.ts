@@ -39,6 +39,14 @@ export const siteEn: SiteDictionary = {
     facilitiesTitle: "At the club",
     membershipsAction: "See memberships",
   },
+  llms: { table: { plan: "Membership", duration: "Duration", price: "Total price" } },
+  facilitiesPage: {
+    metaTitle: "Gym with indoor pool, sauna and jacuzzi in Buraidah",
+    metaDescription:
+      "Life Fitness and Hammer Strength machines, functional training, group classes, an indoor pool, sauna, jacuzzi and steam, all included in your Masters Way membership in Buraidah.",
+    title: "Club facilities",
+    link: "See all facilities",
+  },
   programs: {
     eyebrow: "Club programmes",
     includesTitle: "What the programme includes",
@@ -46,7 +54,33 @@ export const siteEn: SiteDictionary = {
     priceOnRequest:
       "Price on request. Message us on WhatsApp for the available packages and to arrange your start.",
     ask: "Ask on WhatsApp",
-    otherTitle: "Other programmes",
+    stepsTitle: "How to start",
+    steps: [
+      { title: "Message us", line: "Tell us your goal on the club's WhatsApp." },
+      { title: "See the packages", line: "We tell you what is available and the prices." },
+      { title: "Start", line: "We agree a start date with you." },
+    ],
+    faqTitle: "Questions before you start",
+    faqShared: [
+      { question: "Who is it for?", answer: "Men aged {age} and over." },
+      { question: "Where does it take place?", answer: "At the club: {address}." },
+    ],
+    faq: {
+      personalTraining: {
+        question: "Is my subscription with the coach or the club?",
+        answer:
+          "With Masters Way. If needed, the club may provide a substitute coach with suitable qualifications.",
+      },
+      rehab: {
+        question: "Is this physiotherapy?",
+        answer:
+          "No. It is physical conditioning and a gradual return to sport with qualified coaches. Cases that need medical treatment are referred to a licensed health provider.",
+      },
+      swimming: {
+        question: "How deep is the pool?",
+        answer: "It slopes from {min} to {max} metres, and it is indoors.",
+      },
+    },
     guidesTitle: "Read before you start",
     locationLink: "Club location and directions",
     metaTitles: {

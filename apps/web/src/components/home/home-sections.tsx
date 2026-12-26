@@ -5,15 +5,13 @@ import type { ShowcaseOfferView } from "@/components/offers/offer-view";
 import type { PlanView } from "@/components/plans/plan-view";
 import { PlansSection } from "@/components/plans/plans-section";
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { Locale } from "@/i18n/locales";
-import { About } from "./about";
-import { Contact } from "./contact";
+import { ROUTES } from "@/config/routes";
+import { localizedPath, type Locale } from "@/i18n/locales";
 import { CtaBand } from "./cta-band";
 import { Facilities } from "./facilities";
-import { facilityEntries } from "./facility-list";
 import { Faq, type FaqEntry } from "./faq";
 import { Highlights } from "./highlights";
-import { offerView, type RatingView } from "./home-view";
+import { homePlans, offerView, type RatingView } from "./home-view";
 import { Hours } from "./hours";
 import type { HoursView } from "./hours-view";
 import { Reviews } from "./reviews";
@@ -35,14 +33,13 @@ export interface HomeContext {
 }
 
 function Plans({ locale, dictionary, settings, plans }: HomeContext) {
-  const contact = settings["club.contact"];
   return (
     <PlansSection
-      plans={plans}
+      plans={homePlans(plans)}
       locale={locale}
       dictionary={dictionary}
-      contact={contact}
-      showCompare
+      contact={settings["club.contact"]}
+      more={homePlans(plans).length < plans.length ? "shorter" : "all"}
     />
   );
 }
@@ -57,15 +54,11 @@ export function homeSections(context: HomeContext): Readonly<Record<HomeSectionI
   return {
     highlights: <Highlights dictionary={dictionary} />,
     facilities: (
-      <Facilities
-        dictionary={dictionary}
-        list={facilityEntries(settings["home.facilities"], locale)}
-      />
+      <Facilities dictionary={dictionary} pageHref={localizedPath(locale, ROUTES.facilities)} />
     ),
     stats: <Stats dictionary={dictionary} facts={facts} rating={rating} />,
     offers: <OffersShowcase offers={context.offers} dictionary={dictionary} />,
     plans: <Plans {...context} />,
-    about: <About dictionary={dictionary} facts={facts} />,
     services: (
       <Services dictionary={dictionary} services={serviceViews({ dictionary, settings, locale })} />
     ),
@@ -78,15 +71,14 @@ export function homeSections(context: HomeContext): Readonly<Record<HomeSectionI
       />
     ),
     faq: <Faq dictionary={dictionary} entries={context.faq} />,
-    hours: <Hours dictionary={dictionary} view={hours} />,
-    cta: <CtaBand dictionary={dictionary} offer={offerView(plans, dictionary)} />,
-    contact: (
-      <Contact
+    hours: (
+      <Hours
         locale={locale}
         dictionary={dictionary}
+        view={hours}
         contact={settings["club.contact"]}
-        hours={hours}
       />
     ),
+    cta: <CtaBand dictionary={dictionary} offer={offerView(plans, dictionary)} />,
   };
 }

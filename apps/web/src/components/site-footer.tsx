@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { PrivacySettingsButton } from "@/components/tracking/privacy-settings-button";
 import { Logo } from "@/components/ui/logo";
-import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES, TRIAL_PATH } from "@/config/routes";
+import { ACCOUNT_PATH, LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES, TRIAL_PATH } from "@/config/routes";
+import type { ThemeMode } from "@/config/theme";
 import {
   addressLine,
   directionsUrl,
@@ -16,6 +17,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { FooterHours, LegalIds, PaymentMarks, SocialLinks } from "./footer-parts";
+import { ThemeToggle } from "./theme-toggle";
 import type { HoursView } from "./home/hours-view";
 import styles from "./site-footer.module.css";
 
@@ -34,6 +36,8 @@ interface SiteFooterProps {
   readonly settings: SettingValues;
   /** الأوقات السارية اليوم. */
   readonly hours: HoursView;
+  /** المظهر من كوكي الزائر كما قرأه الخادم. */
+  readonly theme: ThemeMode;
 }
 
 interface FooterLink {
@@ -56,35 +60,39 @@ function LinkColumn({ title, links }: { readonly title: string; readonly links: 
   );
 }
 
-function pageLinks({ locale, showBlog, showFaq, dictionary }: SiteFooterProps): FooterLink[] {
-  const home = localizedPath(locale);
-  const { nav, footer } = dictionary;
+/** العضويات والخدمات: ما يُشترى أو يُحجز. */
+function offerLinks({ locale, dictionary }: SiteFooterProps): FooterLink[] {
+  const { items } = dictionary.services;
   return [
-    { href: home, label: nav.home },
-    { href: `${home}#about`, label: nav.about },
-    { href: `${home}#facilities`, label: nav.facilities },
-    { href: localizedPath(locale, ROUTES.memberships), label: nav.memberships },
+    { href: localizedPath(locale, ROUTES.memberships), label: dictionary.nav.memberships },
+    ...PROGRAM_IDS.map((id) => ({
+      href: localizedPath(locale, PROGRAM_ROUTES[id]),
+      label: items[id].name,
+    })),
     { href: localizedPath(locale, TRIAL_PATH), label: dictionary.tabs.trial },
-    ...(showBlog ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav }] : []),
-    { href: localizedPath(locale, ROUTES.costPerVisit), label: dictionary.tools.footerLink },
-    { href: localizedPath(locale, ROUTES.fitnessAssessment), label: dictionary.fitnessAi.title },
-    ...(showFaq ? [{ href: `${home}#faq`, label: footer.faq }] : []),
-    { href: localizedPath(locale, ROUTES.location), label: footer.location },
   ];
 }
 
-function programLinks({ locale, dictionary }: SiteFooterProps): FooterLink[] {
-  const { items } = dictionary.services;
-  return PROGRAM_IDS.map((id) => ({
-    href: localizedPath(locale, PROGRAM_ROUTES[id]),
-    label: items[id].name,
-  }));
+/** المرافق والموقع، ثم المدونة والأداتان، ثم الحساب. */
+function pageLinks({ locale, showBlog, showFaq, dictionary }: SiteFooterProps): FooterLink[] {
+  const { nav, footer } = dictionary;
+  return [
+    { href: localizedPath(locale, ROUTES.facilities), label: nav.facilities },
+    { href: localizedPath(locale, ROUTES.location), label: nav.location },
+    ...(showFaq ? [{ href: `${localizedPath(locale)}#faq`, label: footer.faq }] : []),
+    ...(showBlog ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav }] : []),
+    { href: localizedPath(locale, ROUTES.costPerVisit), label: dictionary.tools.footerLink },
+    { href: localizedPath(locale, ROUTES.fitnessAssessment), label: dictionary.fitnessAi.title },
+    { href: localizedPath(locale, ACCOUNT_PATH), label: nav.account },
+  ];
 }
 
 function Brand({ dictionary, settings }: Pick<SiteFooterProps, "dictionary" | "settings">) {
   return (
     <div className={cx(styles.brand, styles.wide)}>
-      <Logo variant="stacked" height="var(--footer-logo-height)" alt={dictionary.club.logoAlt} />
+      <span className={styles.logo}>
+        <Logo variant="stacked" height="var(--footer-logo-height)" alt={dictionary.club.logoAlt} />
+      </span>
       <p>{dictionary.footer.tagline}</p>
       <SocialLinks social={settings["club.social"]} dictionary={dictionary} />
     </div>
@@ -177,7 +185,14 @@ function BottomBar(props: SiteFooterProps) {
         dictionary={dictionary}
         bnpl={bnplAvailability(process.env)}
       />
-      <LegalLinks {...props} />
+      <div className={styles.legalRow}>
+        <LegalLinks {...props} />
+        <ThemeToggle
+          serverTheme={props.theme}
+          toLightLabel={dictionary.nav.themeToLight}
+          toDarkLabel={dictionary.nav.themeToDark}
+        />
+      </div>
       <LegalIds facts={settings["club.facts"]} dictionary={dictionary} />
       {checkoutEnabled ? null : <p className={styles.note}>{footer.joinNote}</p>}
     </div>
@@ -185,7 +200,7 @@ function BottomBar(props: SiteFooterProps) {
 }
 
 /**
- * التذييل الداكن بأربعة أعمدة: العلامة والحسابات، الروابط، البرامج، التواصل. كل قيمة فيه من المحتوى
+ * التذييل الداكن بأربعة أعمدة: العلامة والحسابات، العضويات والخدمات، الصفحات، التواصل. كل قيمة فيه من المحتوى
  * المنشور (القاموس والإعدادات المنظَّمة): لا رقم ولا رابط مكتوب في المكوّن.
  */
 export function SiteFooter(props: SiteFooterProps) {
@@ -194,8 +209,8 @@ export function SiteFooter(props: SiteFooterProps) {
     <footer className={styles.footer}>
       <div className={cx("container", styles.inner)}>
         <Brand dictionary={dictionary} settings={props.settings} />
+        <LinkColumn title={dictionary.footer.programs} links={offerLinks(props)} />
         <LinkColumn title={dictionary.footer.pages} links={pageLinks(props)} />
-        <LinkColumn title={dictionary.footer.programs} links={programLinks(props)} />
         <ContactColumn {...props} />
       </div>
       <BottomBar {...props} />

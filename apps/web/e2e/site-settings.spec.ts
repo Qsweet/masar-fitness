@@ -97,7 +97,7 @@ async function editDraft(page: Page): Promise<void> {
   // سطر المزايا يُخفى، و«الأسئلة الشائعة» تتقدم على «البرامج»
   await openSetting(page, "home.sections");
   await field(page, "items.0.visible").uncheck();
-  for (const position of [10, 9, 8]) {
+  for (const position of [9, 8]) {
     await page
       .getByRole("button", { name: `${SETTINGS.form.up}: البند ${String(position)}` })
       .click();

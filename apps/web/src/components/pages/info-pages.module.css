@@ -126,26 +126,90 @@
   line-height: 1.7;
 }
 
-.guides {
+.block {
   display: grid;
   gap: 1.25rem;
   margin-top: 1rem;
 }
 
-.guides > h2 {
+.block > h2 {
   margin: 0;
   font-size: clamp(1.375rem, 3vw, 1.75rem);
   font-family: var(--font-display);
   font-weight: var(--weight-heading);
 }
 
-.guides ul {
+/* أسئلة الصفحة من حافتها لا في وسطها */
+.block > div {
+  margin-inline: 0;
+}
+
+.steps {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem 1rem;
+  align-items: start;
+  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+}
+
+.steps span {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.closing {
+  display: flex;
+  justify-content: center;
+  padding-block-end: var(--section-space);
+}
+
+.closingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+
+/* النهاري: --accent-fg دون 4.5:1 على خلفية الصفحة، فالنص بلون النص والتمييز بالخط تحته */
+:root[data-theme="light"] .closingRow .textLink {
+  color: var(--fg);
+}
+
+.block ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.guides h3 {
+.block h3 {
   margin: 0;
   font-size: 1.0625rem;
   line-height: 1.6;

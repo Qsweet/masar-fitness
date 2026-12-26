@@ -20,11 +20,9 @@ function header(showOnline: boolean, showStore = false) {
     locale: "ar",
     path: "/",
     joinHref: "#plans",
-    showBlog: false,
     showOnline,
     showStore,
     cart: null,
-    theme: "dark",
     dictionary,
   });
 }

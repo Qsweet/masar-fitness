@@ -21,8 +21,24 @@ export function faqEntries(setting: SettingValues["home.faq"], locale: Locale): 
     .filter((entry) => entry.question !== "" && entry.answer !== "");
 }
 
+/** أسئلة وأجوبتها: `details` أصلي يعمل بلا JavaScript ويُقرأ لقارئ الشاشة. */
+export function FaqList({ entries }: { readonly entries: readonly FaqEntry[] }) {
+  return (
+    <div className={styles.list} {...revealProps("stagger")}>
+      {entries.map((entry) => (
+        <details key={entry.question} className={styles.item}>
+          <summary>
+            <h3 className={styles.question}>{entry.question}</h3>
+          </summary>
+          <p className={styles.answer}>{entry.answer}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 /**
- * الأسئلة الشائعة من إعداد `home.faq` (اللوحة): `details` أصلي يعمل بلا JavaScript ويُقرأ لقارئ الشاشة.
+ * الأسئلة الشائعة من إعداد `home.faq` (اللوحة).
  * القسم لا يُرسم بلا سؤال ظاهر.
  */
 export function Faq({
@@ -40,16 +56,7 @@ export function Faq({
     <section id="faq" className="section" aria-labelledby="faq-title">
       <div className="container">
         <SectionHead id="faq-title" eyebrow={faq.eyebrow} title={faq.title} lead={faq.lead} />
-        <div className={styles.list} {...revealProps("stagger")}>
-          {entries.map((entry, index) => (
-            <details key={index} className={styles.item}>
-              <summary>
-                <h3 className={styles.question}>{entry.question}</h3>
-              </summary>
-              <p className={styles.answer}>{entry.answer}</p>
-            </details>
-          ))}
-        </div>
+        <FaqList entries={entries} />
       </div>
     </section>
   );

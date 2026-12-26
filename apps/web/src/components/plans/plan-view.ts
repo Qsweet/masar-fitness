@@ -40,6 +40,8 @@ export interface PlanView {
   readonly purchase: PurchaseLink;
   /** واتساب النادي برسالة تسمّي الاشتراك: الزر نفسه والشراء مغلق، ورابط ثانوي وهو مفتوح */
   readonly whatsappHref: string;
+  /** الأشهر المدفوعة: الرئيسية تعرض الأطول وحده حين تكثر العضويات */
+  readonly paidMonths: number;
   /** المدة المدفوعة مكتوبة: «12 شهرًا»، «شهر واحد» */
   readonly term: string;
   /** «+ شهران مجانًا» أو غائب */
@@ -233,6 +235,7 @@ function toPlanView(plan: MembershipPlan, context: ViewContext): PlanView {
     href: localizedPath(locale, `/memberships/${plan.slug}`),
     purchase: purchaseHref(plan, links, checkoutEnabled),
     whatsappHref: planWhatsappUrl(plan, links),
+    paidMonths: plan.paidMonths,
     term: termText(plan.paidMonths, locale),
     bonusText:
       plan.bonusMonths > 0

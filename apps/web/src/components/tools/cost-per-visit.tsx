@@ -81,7 +81,7 @@ export function CostPerVisit({ visits, rows, locale, dictionary }: Props) {
         )}
         <p className={cx("muted", styles.note)}>{text.approximate}</p>
         <ButtonLink href={localizedPath(locale, ROUTES.memberships)}>
-          {dictionary.plans.compare}
+          {dictionary.plans.all}
         </ButtonLink>
       </section>
     </div>

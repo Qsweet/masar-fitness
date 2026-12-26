@@ -32,6 +32,12 @@ test.describe("صفحة الموقع والاتجاهات", () => {
     await expect(page.getByTestId("location-note")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText("المواقف");
     await expect(page.getByTestId("facility-list")).toContainText("غرفة بخار");
+    // نموذج الاستفسار هنا لا في الرئيسية (القرار 175)، والنادي مكانًا في البيانات المنظَّمة
+    await expect(page.locator("#contact form")).toBeVisible();
+    const jsonLd = (
+      await page.locator('script[type="application/ld+json"]').allTextContents()
+    ).join();
+    expect(jsonLd).toContain('"@type":"ExerciseGym"');
     await expectNoOverflow(page, "/location");
   });
 
@@ -67,6 +73,14 @@ test.describe("صفحات البرامج", () => {
       // لا سعر ولا عدد حصص من الموقع القديم قبل تأكيد المالك، ولا نقاط معلّقة
       await expect(page.locator("main")).not.toContainText(/⃁|ريال|\b(?:990|720|690)\b/);
       await expect(page.getByTestId("program-points")).toHaveCount(0);
+      const faq = page.getByTestId("program-faq");
+      await expect(faq.locator("details")).toHaveCount(3);
+      await expect(faq).toContainText("للرجال من 18 عامًا فأكثر.");
+      const jsonLd = (
+        await page.locator('script[type="application/ld+json"]').allTextContents()
+      ).join();
+      expect(jsonLd).toContain('"@type":"Service"');
+      expect(jsonLd).not.toContain('"@type":"Offer"');
       await expectNoOverflow(page, path);
     });
   }
@@ -85,7 +99,7 @@ test.describe("صفحات البرامج", () => {
       "href",
       "/programs/rehab",
     );
-    await expect(footer.getByRole("link", { name: "الموقع والاتجاهات" })).toHaveAttribute(
+    await expect(footer.getByRole("link", { name: "الموقع والأوقات" })).toHaveAttribute(
       "href",
       "/location",
     );
@@ -107,6 +121,7 @@ test.describe("الصفحتان القانونيتان مسودة", () => {
     expect(xml).not.toContain("/terms");
     expect(xml).not.toContain("/returns");
     expect(xml).toContain("/location</loc>");
+    expect(xml).toContain("/en/facilities</loc>");
     expect(xml).toContain("/en/programs/adult-swimming</loc>");
   });
 });
@@ -149,6 +164,13 @@ test.describe("تحويل روابط الموقع القديم", () => {
       expect(landed.status()).toBe(200);
     });
   }
+
+  test("المراسي القديمة تصل إلى قسم موجود في الرئيسية", async ({ page }) => {
+    await page.goto("/");
+    for (const id of ["plans", "about", "contact", "facilities"]) {
+      await expect(page.locator(`#${id}`), id).toBeVisible();
+    }
+  });
 
   test("معاملات الحملة تبقى، وما سواها يسقط", async ({ request, baseURL }) => {
     const url = `${encodeURI("/اشتراك-نادي-سنة-بريدة/p578113992")}?utm_source=ig&utm_campaign=x&gclid=abc&ref=1`;

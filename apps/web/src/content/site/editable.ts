@@ -24,7 +24,6 @@ export const LOCK_REASONS = [
   "brand",
   "media",
   "whatsapp",
-  "catalogTable",
 ] as const;
 export type LockReason = (typeof LOCK_REASONS)[number];
 
@@ -100,9 +99,7 @@ const SECTIONS: readonly Rule[] = [
 
 const PAGES: readonly Rule[] = [
   write("meta"),
-  lock("memberships", "catalogTable"),
-  write("memberships.title"),
-  write("memberships.intro"),
+  write("memberships"),
   ...(
     [
       "tools.costPerVisit.metaTitle",
@@ -121,6 +118,8 @@ const PAGES: readonly Rule[] = [
   // عنوانا الصفحتين القانونيتين ووصفهما: مع النص القانوني نفسه، يعتمدهما المراجع
   lock("legal", "terms"),
   write("locationPage"),
+  write("facilitiesPage"),
+  lock("llms", "format"),
   write("programs"),
   lock("club", "brand"),
   ...(["club.name", "club.shortName", "club.slogan"] as const).map(facts),

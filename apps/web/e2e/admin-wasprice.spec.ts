@@ -100,15 +100,13 @@ test("عرض تلقائي من اللوحة: السعر مشطوب في اللو
   await expect(preview).toContainText(AFTER);
   await shot(page, "admin-preview");
 
-  // الموقع: بطاقة الشبكة وصفحة الباقة والمقارنة والبيانات المنظَّمة
+  // الموقع: بطاقة الشبكة وصفحة الباقة والبيانات المنظَّمة
   await page.goto(`${CHECKOUT_ORIGIN}/memberships`);
   const tile = card(page, plan.slug);
   await expect(tile.getByTestId("was-price")).toContainText(`${ar.plans.priceBefore} بدل ${LIST}`);
   await expect(tile.getByTestId("was-price").locator("del")).toContainText(LIST);
   await expect(tile).toContainText(`${ar.plans.priceNow} ${AFTER}`);
   await expect(tile.locator("[data-offer-timer]")).toHaveCount(0);
-  // أندية اختبار أخرى تنشر باقات بالسعر نفسه بالتوازي: يكفي أن المقارنة تشطب
-  await expect(page.locator("#compare del").filter({ hasText: LIST })).not.toHaveCount(0);
   await page.goto(`${CHECKOUT_ORIGIN}/memberships/${plan.slug}`);
   await expect(page.getByTestId("was-price").locator("del")).toContainText(LIST);
   const jsonLd = (

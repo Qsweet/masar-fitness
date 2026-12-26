@@ -164,11 +164,6 @@ export const homeAr = {
       mobile: "جوالي: {mobile}.",
     },
     visit: "العنوان",
-    call: "اتصل بنا",
-    email: "البريد",
-    hours: "أوقات العمل",
-    landline: "الهاتف",
-    mapTitle: "حي الرحاب، بريدة",
   },
   chat: "راسلنا على واتساب",
 } as const;

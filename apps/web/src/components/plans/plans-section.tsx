@@ -2,11 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button-link";
+import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
+import { CLUB_FACTS } from "@/config/club-facts";
 import { PHOTOS } from "@/config/photos";
 import { ROUTES } from "@/config/routes";
+import { countText } from "@/i18n/count";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { fill } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { softPlaceholder } from "@/lib/soft-placeholder";
@@ -21,8 +25,8 @@ interface PlansSectionProps {
   readonly dictionary: Dictionary;
   /** إعداد التواصل المنشور: واتساب النادي في زر المحادثة والحالة الفارغة. */
   readonly contact: ClubContact;
-  /** رابط «قارن الاشتراكات» (لا يظهر في صفحة المقارنة نفسها). */
-  readonly showCompare?: boolean;
+  /** رابط صفحة العضويات من الرئيسية، ونصه حين فيها مدد أقصر لا تظهر هنا؛ غائب في الصفحة نفسها. */
+  readonly more?: "all" | "shorter";
   /** سطر «الاشتراكات» فوق العنوان؛ يُسقط في صفحة الاشتراكات حيث رأس الصفحة يقوله. */
   readonly showEyebrow?: boolean;
   /** صورة الأجهزة خلف الرأس؛ تُسقط حيث فوق القسم رأس مصوَّر (صفحة الاشتراكات). */
@@ -50,15 +54,26 @@ function EmptyPlans({
   );
 }
 
-/** رابط المقارنة تحت الشبكة (لا تظهر في صفحة المقارنة نفسها). */
-function MoreLinks({ locale, dictionary }: Pick<PlansSectionProps, "locale" | "dictionary">) {
+/**
+ * ما يشمله كل اشتراك مرة واحدة تحت الشبكة لا في كل بطاقة (القرار 175). «يشمل جميع المرافق» وعد: بين عدة
+ * اشتراكات لا يُكتب إلا حين تتطابق مزاياها (محسوب على الخادم).
+ */
+function SharedPerks({ plans, dictionary }: Pick<PlansSectionProps, "plans" | "dictionary">) {
+  const { plans: copy, days } = dictionary;
+  const includesAll = plans.length === 1 || plans.every((plan) => plan.benefitsShared);
+  const perks = [
+    ...(includesAll ? [copy.includesAll] : []),
+    fill(copy.freezeShared, { days: countText(CLUB_FACTS.freezeDaysPerPaidMonth, days) }),
+    copy.startsOnPayment,
+  ];
   return (
-    <ul className={styles.more}>
-      <li>
-        <Link href={`${localizedPath(locale, ROUTES.memberships)}#compare`}>
-          {dictionary.plans.compare}
-        </Link>
-      </li>
+    <ul id="compare" className={styles.perks}>
+      {perks.map((perk) => (
+        <li key={perk}>
+          <Icon name="check" />
+          {perk}
+        </li>
+      ))}
     </ul>
   );
 }
@@ -68,7 +83,7 @@ function MoreLinks({ locale, dictionary }: Pick<PlansSectionProps, "locale" | "d
  * صفحة. خلف الرأس صورة الأجهزة الصفراء تتلاشى إلى الأسود قبل البطاقات (زخرفية، alt فارغ).
  */
 export function PlansSection(props: PlansSectionProps) {
-  const { plans, locale, dictionary, showCompare = false } = props;
+  const { plans, locale, dictionary, more } = props;
   const { showEyebrow = true, backdrop = true } = props;
   const initialSlug = initialPlanSlug(plans);
   const chatHref = whatsappUrl(props.contact, dictionary.location.whatsappMessage);
@@ -97,12 +112,17 @@ export function PlansSection(props: PlansSectionProps) {
             <PlanGrid
               initialSlug={initialSlug}
               plans={plans}
-              labels={planGridLabels(dictionary.plans)}
+              labels={planGridLabels(dictionary.plans, more === undefined)}
               planLabels={dictionary.plan}
             />
-            {showCompare && plans.length > 1 ? (
-              <MoreLinks locale={locale} dictionary={dictionary} />
-            ) : null}
+            <SharedPerks plans={plans} dictionary={dictionary} />
+            {more === undefined ? null : (
+              <p className={styles.more}>
+                <Link href={localizedPath(locale, ROUTES.memberships)}>
+                  {more === "shorter" ? dictionary.plans.allWithShorter : dictionary.plans.all}
+                </Link>
+              </p>
+            )}
           </>
         )}
         {props.children}

@@ -1,10 +1,11 @@
 import { oldestClubId, type Db } from "@masar/db";
 import { CONSENT_COOKIE } from "@masar/domain";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { consentAr } from "../src/i18n/dictionaries/consent-ar";
 import { privacyAr } from "../src/i18n/dictionaries/privacy-ar";
 import { newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
+import { banner, enable, recordThirdParty, SIZES } from "./tracking-support";
 
 /**
  * الموافقة والوسوم على نادي الموقع العام (ADMIN_A5_TRACKING §3، §10). مشروع أخير: يفعّل GA4 وميتا
@@ -23,11 +24,6 @@ const FAKE_OAIQ_SDK = [
   "var q=(old&&old.q)||[];for(var i=0;i<q.length;i++){got.push(Array.prototype.slice.call(q[i]));}})();",
 ].join("");
 const SHOTS_DIR = "screens/tracking";
-const SIZES = [
-  { width: 390, height: 844 },
-  { width: 1440, height: 900 },
-] as const;
-
 let db: Db;
 let siteClub: string;
 
@@ -47,30 +43,8 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-/** كل طلب لغير الخادم المحلي يُسجَّل ويُرد عليه فارغًا: لا شبكة حقيقية. */
-async function recordThirdParty(context: BrowserContext): Promise<string[]> {
-  const requests: string[] = [];
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, async (route) => {
-    requests.push(route.request().url());
-    await route.fulfill({ status: 200, contentType: "application/javascript", body: "" });
-  });
-  return requests;
-}
-
-async function enable(page: Page, provider: "ga4" | "meta", field: string, value: string) {
-  await page.goto(`/admin/integrations/${provider}`);
-  await page.getByLabel(TEXT.integrations.form.enabled, { exact: true }).check();
-  await page.getByLabel(field).fill(value);
-  await page.getByRole("button", { name: TEXT.integrations.form.submit }).click();
-  await expect(page.getByText(TEXT.notices.tracking_saved)).toBeVisible();
-}
-
 /** أقصى ارتفاع لشريط الموافقة المطوي (الوثيقة 3.1). */
 const MAX_BANNER_HEIGHT = 140;
-
-function banner(page: Page) {
-  return page.getByTestId("consent-banner");
-}
 
 test("بلا منصة مفعّلة: لا شريط ولا رابط إعدادات ولا CSP موسَّعة", async ({ page }) => {
   await db.$executeRaw`UPDATE tracking_integrations SET enabled = false WHERE club_id = ${siteClub}::uuid`;
@@ -277,70 +251,6 @@ test("إعلانات ChatGPT بعد موافقة الإعلانات وحدها: 
   await expect(page).toHaveURL(/\/memberships$/);
   await expect.poll(pageViews).toBe(before + 1);
   await context.close();
-});
-
-/** ما يراه وسم يراقب التنقل، من كل صفحة حُمّلت: يُجمع خارج الصفحة فيبقى بعد تحميل كامل. */
-async function watchHistory(context: BrowserContext): Promise<string[]> {
-  const seen: string[] = [];
-  await context.exposeFunction("__reportUrl", (url: string) => void seen.push(url));
-  await context.addInitScript(() => {
-    const report = (window as unknown as { __reportUrl: (url: string) => void }).__reportUrl;
-    for (const name of ["pushState", "replaceState"] as const) {
-      const original = window.history[name].bind(window.history);
-      window.history[name] = (state, unused, url) => {
-        original(state, unused, url);
-        report(window.location.pathname);
-      };
-    }
-  });
-  return seen;
-}
-
-const isTagRequest = (url: string) => /gtag\/js|fbevents|uwt\.js|oaiq/.test(url);
-
-test("التأهيل: رابطه من صفحة فيها وسوم تحميل كامل بلا وسوم، ولا يظهر عنوانه لمن يراقب التنقل", async ({
-  browser,
-}) => {
-  for (const viewport of SIZES) {
-    const context = await browser.newContext({ viewport });
-    const requests = await recordThirdParty(context);
-    const history = await watchHistory(context);
-    const page = await context.newPage();
-    const openTagged = async () => {
-      await page.goto("/");
-      await expect.poll(() => requests.some(isTagRequest)).toBe(true);
-      requests.length = 0;
-    };
-    await page.goto("/");
-    await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
-    await expect(banner(page)).toHaveCount(0);
-
-    const rehab = page.locator('main a[href="/programs/rehab"]').first();
-    for (const open of [() => rehab.click(), () => rehab.press("Enter")]) {
-      await openTagged();
-      await Promise.all([page.waitForEvent("load"), open()]);
-      await expect(page).toHaveURL(/\/programs\/rehab$/);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      expect(await page.evaluate(() => document.referrer)).not.toContain("rehab");
-      expect(requests.filter((url) => isTagRequest(url) || url.includes("rehab"))).toEqual([]);
-      expect(history).not.toContain("/programs/rehab");
-    }
-
-    // نقرة بمفتاح تفتح نافذة ثانية والأولى مكانها، والرابط العام تنقل داخلي كما كان
-    await openTagged();
-    const [popup] = await Promise.all([
-      context.waitForEvent("page"),
-      rehab.click({ modifiers: ["ControlOrMeta"] }),
-    ]);
-    await expect(popup).toHaveURL(/\/programs\/rehab$/);
-    await expect(page).toHaveURL(/\/$/);
-    await popup.close();
-    await page.evaluate(() => void Object.assign(window, { __sameDocument: true }));
-    await page.locator('main a[href="/programs/adult-swimming"]').first().click();
-    await expect(page).toHaveURL(/\/programs\/adult-swimming$/);
-    expect(await page.evaluate(() => "__sameDocument" in window)).toBe(true);
-    await context.close();
-  }
 });
 
 test("صفحة الخصوصية من القاموس", async ({ page }) => {

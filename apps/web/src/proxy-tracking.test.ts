@@ -65,10 +65,11 @@ describe("CSP مع منصات مفعّلة", () => {
       const response = await proxy(new NextRequest(`https://example.com${path}`));
       expect(response.headers.get("content-security-policy")).not.toMatch(/google|facebook/);
       expect(response.headers.get("referrer-policy")).toBe("strict-origin");
-      expect(response.headers.get("x-robots-tag") ?? "").not.toContain("nofollow");
-      expect(response.headers.get("cache-control") ?? "").not.toContain("no-store");
       const swimming = await proxy(new NextRequest("https://example.com/programs/adult-swimming"));
       expect(swimming.headers.get("content-security-policy")).toContain("facebook.com");
+      for (const name of ["x-robots-tag", "cache-control"]) {
+        expect(response.headers.get(name)).toBe(swimming.headers.get(name));
+      }
       vi.unstubAllEnvs();
     },
   );

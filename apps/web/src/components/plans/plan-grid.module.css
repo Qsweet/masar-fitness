@@ -18,6 +18,20 @@
   background: var(--card);
 }
 
+/* أكثر من ثلاث مدد لا يسعها سطر الهاتف: ثلاثة أعمدة متساوية بإطار مستطيل */
+@media (width < 48rem) {
+  .tabs:has(> .tab:nth-of-type(4)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-self: stretch;
+    border-radius: var(--radius-lg);
+  }
+
+  .tabs:has(> .tab:nth-of-type(4)) .tab {
+    padding-inline: 0.25rem;
+  }
+}
+
 .sub {
   display: block;
 }

@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { getAdminDictionary } from "@/i18n/admin";
+import { NEW_SLOT_VALUES, readReport, readSlotRequest, reportQuery } from "./slot-form";
+import { PACKAGE_LIMITS, packageInput } from "./package-form";
+
+const SLOT = {
+  coachId: "0190a0d0-0000-7000-8000-000000000001",
+  startsAt: "2027-02-01T16:00",
+  minutes: "60",
+  capacity: "20",
+  weeks: "4",
+};
+
+const reasons = (values: Record<string, string>) => {
+  const result = readSlotRequest(values);
+  return result.ok ? {} : Object.fromEntries(result.error.map((item) => [item.field, item.reason]));
+};
+
+describe("نموذج الموعد", () => {
+  it("يُقرأ بساعة الرياض", () => {
+    const result = readSlotRequest(SLOT);
+    expect(result.ok && result.value).toEqual({
+      coachId: SLOT.coachId,
+      startsAt: new Date("2027-02-01T13:00:00Z"),
+      endsAt: new Date("2027-02-01T14:00:00Z"),
+      capacity: 20,
+      weeks: 4,
+    });
+  });
+
+  it("لا قيمة افتراضية لعدد الأماكن ولا للمدة: النموذج الجديد يُرفض بحقوله", () => {
+    expect(reasons({ ...NEW_SLOT_VALUES })).toEqual({
+      coachId: "slot.coach_required",
+      startsAt: "slot.start_invalid",
+      minutes: "slot.minutes_invalid",
+      capacity: "slot.capacity_invalid",
+    });
+  });
+
+  it("الأماكن من 1 إلى 35، والأسابيع من 1 إلى 26", () => {
+    for (const capacity of ["0", "36", "", "2.5", "-1"]) {
+      expect(reasons({ ...SLOT, capacity })).toEqual({ capacity: "slot.capacity_invalid" });
+    }
+    expect(readSlotRequest({ ...SLOT, capacity: "35" }).ok).toBe(true);
+    expect(reasons({ ...SLOT, weeks: "27" })).toEqual({ weeks: "slot.weeks_invalid" });
+  });
+
+  it("نتيجة التكرار تُقرأ من الرابط بحدودها", () => {
+    const report = { created: 3, skipped: ["2027-02-08"] };
+    const query = new URLSearchParams(reportQuery(report));
+    expect(readReport(query.get("created"), query.get("skipped"))).toEqual(report);
+    expect(readReport("999", undefined)).toBeNull();
+    expect(readReport("2", "<b>.2027-02-08")).toEqual({ created: 2, skipped: ["2027-02-08"] });
+  });
+});
+
+describe("نموذج الباقة", () => {
+  it("النموذج الفارغ يبقى فارغًا: لا سعر ولا مدة ولا جلسات من عندنا", () => {
+    const { sortOrder, ...rest } = packageInput({});
+    expect(sortOrder).toBe("0");
+    expect(Object.keys(rest)).toHaveLength(Object.keys(PACKAGE_LIMITS).length - 1);
+    expect(new Set(Object.values(rest))).toEqual(new Set([""]));
+  });
+
+  it("التدريب الشخصي بلا سعر مقترح في أي نص", () => {
+    const { basePrices } = getAdminDictionary().services.packages;
+    expect(basePrices.personal_training.join(" ")).not.toMatch(/\d/);
+  });
+});

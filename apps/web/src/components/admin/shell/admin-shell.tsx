@@ -4,6 +4,7 @@ import type { AdminDictionary } from "@/i18n/admin";
 import { cx } from "@/lib/cx";
 import type { StaffContext } from "@/server/admin/session";
 import type { EnvironmentBadge } from "@/server/admin/system-status";
+import { isServicesEnabled } from "@/server/services/flag";
 import { AdminIcon } from "../admin-icon";
 import { ADMIN_MAIN_ID } from "../main-id";
 import { SHELL_ATTRIBUTE } from "./attributes";
@@ -103,7 +104,8 @@ export function AdminShell(props: AdminShellProps) {
   const { context, clubName, dictionary, collapsed, preferences, children } = props;
   const { role, clubId } = context.staff;
   const { nav, shell } = dictionary;
-  const groups = navGroupsFor(role, dictionary);
+  const flags = { services: isServicesEnabled() };
+  const groups = navGroupsFor(role, dictionary, flags);
   const sidebarGroups = groups.filter((group) => group.id !== PERSONAL_GROUP);
   const counts = navCounts(role, clubId, shell.counts);
   const head = <ClubHead home={staffHomePath(role)} clubName={clubName} dictionary={dictionary} />;
@@ -146,7 +148,7 @@ export function AdminShell(props: AdminShellProps) {
         </main>
       </div>
       <ShellCommands
-        entries={commandEntriesFor(role, dictionary)}
+        entries={commandEntriesFor(role, dictionary, flags)}
         targets={chordTargets(groups.flatMap((group) => group.items))}
         shortcutsEnabled={preferences.shortcuts}
         text={shell}

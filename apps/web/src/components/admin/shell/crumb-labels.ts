@@ -29,6 +29,15 @@ import {
   blogStatusPath,
 } from "@/config/admin-blog";
 import { PARTNER_ROUTES } from "@/config/admin-partners";
+import {
+  SERVICE_ROUTES,
+  serviceClosePath,
+  serviceCoachPath,
+  servicePackagePath,
+  servicePackageStatusPath,
+  serviceSlotCancelPath,
+  serviceSlotPath,
+} from "@/config/admin-services";
 import type { AdminDictionary } from "@/i18n/admin";
 
 /** أسماء المسارات لمسار التنقل، من القاموس. */
@@ -78,6 +87,28 @@ function blogCrumbs({ nav, blog }: AdminDictionary): Record<string, string> {
   };
 }
 
+/** مقاطع الخدمات والحجوزات بأسمائها (القرار 179). */
+function serviceCrumbs({ nav, services }: AdminDictionary): Record<string, string> {
+  const { crumbs } = services;
+  return {
+    [SERVICE_ROUTES.overview]: services.group,
+    [SERVICE_ROUTES.packages]: nav.servicePackages,
+    [SERVICE_ROUTES.packagesNew]: crumbs.packageNew,
+    [servicePackagePath("*")]: crumbs.package,
+    [servicePackageStatusPath("*")]: crumbs.packageStatus,
+    [SERVICE_ROUTES.coaches]: nav.serviceCoaches,
+    [SERVICE_ROUTES.coachesNew]: crumbs.coachNew,
+    [serviceCoachPath("*")]: crumbs.coach,
+    [SERVICE_ROUTES.schedule]: nav.serviceSchedule,
+    [SERVICE_ROUTES.slotsNew]: crumbs.slotNew,
+    [serviceSlotPath("*")]: crumbs.slot,
+    [serviceSlotCancelPath("*")]: crumbs.slotCancel,
+    [SERVICE_ROUTES.bookings]: nav.serviceBookings,
+    [SERVICE_ROUTES.settings]: nav.serviceSettings,
+    [serviceClosePath("*")]: crumbs.close,
+  };
+}
+
 export function crumbLabels(dictionary: AdminDictionary): Record<string, string> {
   const { nav, staffNew, breadcrumbs, content, slider, settings, partners } = dictionary;
   const settingPages = Object.entries(settings.items).map(([id, item]): [string, string] => [
@@ -117,6 +148,7 @@ export function crumbLabels(dictionary: AdminDictionary): Record<string, string>
     [ADMIN_ROUTES.search]: dictionary.shell.searchPage.title,
     ...salesCrumbs(dictionary),
     ...blogCrumbs(dictionary),
+    ...serviceCrumbs(dictionary),
     [ADMIN_ROUTES.content]: content.breadcrumbs.group,
     [ADMIN_ROUTES.contentTexts]: nav.contentTexts,
     [ADMIN_ROUTES.contentPublish]: content.breadcrumbs.publish,

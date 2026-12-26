@@ -1,0 +1,96 @@
+/* «الخدمات والحجوزات» (القرار 179): قوائم بطاقات تصير عمودًا واحدًا على الهاتف. */
+
+.stack {
+  display: grid;
+  gap: var(--a-4);
+}
+
+.list {
+  display: grid;
+  gap: var(--a-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a-2) var(--a-3);
+  padding: var(--a-3);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius);
+}
+
+.row:hover {
+  border-color: var(--a-border-strong);
+}
+
+.main {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: var(--a-1);
+  min-inline-size: 0;
+}
+
+.name {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* الصف كله هدف لمس واحد */
+.name::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.person {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: var(--a-fs-small);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--a-3);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--a-2);
+}
+
+.booking {
+  display: grid;
+  gap: var(--a-3);
+  padding: var(--a-3);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius);
+}
+
+.bookingHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a-2) var(--a-3);
+}
+
+.dayHours {
+  display: grid;
+  gap: var(--a-2);
+}

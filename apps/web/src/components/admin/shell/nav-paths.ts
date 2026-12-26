@@ -1,4 +1,5 @@
 import { ADMIN_ROUTES } from "@/config/admin";
+import { SERVICE_ROUTES } from "@/config/admin-services";
 
 /**
  * قراءة الرابط الحالي: أي قسم هو، وما مسار التنقل إليه. منفصلة عن جدول الأقسام (`nav-model.ts`) ليبقى
@@ -14,6 +15,7 @@ const isUnderPath = (pathname: string, href: string) =>
 const OWNED_PATHS: Readonly<Record<string, readonly string[]>> = {
   [ADMIN_ROUTES.home]: [],
   [ADMIN_ROUTES.online]: [],
+  [SERVICE_ROUTES.overview]: [],
   [ADMIN_ROUTES.content]: [
     ADMIN_ROUTES.contentPublish,
     ADMIN_ROUTES.contentHistory,

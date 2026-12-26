@@ -5,9 +5,12 @@ import { navGroupsFor } from "./nav-model";
 import { breadcrumbTrail, isCurrentSection } from "./nav-paths";
 
 const dictionary = getAdminDictionary();
+/** `SERVICES_ENABLED` مغلق افتراضيًا. */
+const CLOSED = { services: false };
+const OPEN = { services: true };
 
 function labels(role: (typeof STAFF_ROLES)[number]): [string, string[]][] {
-  return navGroupsFor(role, dictionary).map((group) => [
+  return navGroupsFor(role, dictionary, CLOSED).map((group) => [
     group.label,
     group.items.map((item) => item.label),
   ]);
@@ -24,7 +27,7 @@ const ONLINE_DESK = [
 
 describe("مجموعات التنقل بحسب الدور", () => {
   it("لا أيقونة تتكرر داخل مجموعة واحدة: الأيقونة تميّز القسم في الشريط المطوي", () => {
-    for (const group of navGroupsFor("owner", dictionary)) {
+    for (const group of navGroupsFor("owner", dictionary, OPEN)) {
       const icons = group.items.map((item) => item.icon);
       expect(new Set(icons).size, group.label).toBe(icons.length);
     }
@@ -100,7 +103,7 @@ describe("مجموعات التنقل بحسب الدور", () => {
 
   it("مجموعة المبيعات: إعدادات البيع للمالك وحده، والكتالوج والعروض لمن يقرؤهما", () => {
     const hrefs = (role: (typeof STAFF_ROLES)[number]): string[] =>
-      navGroupsFor(role, dictionary)
+      navGroupsFor(role, dictionary, CLOSED)
         .find((group) => group.id === "sales")
         ?.items.map((item) => item.href) ?? [];
     const shared = [
@@ -126,8 +129,42 @@ describe("مجموعات التنقل بحسب الدور", () => {
       ["الحساب", ["حسابي"]],
     ]);
     for (const role of STAFF_ROLES) {
-      expect(navGroupsFor(role, dictionary).every((group) => group.items.length > 0)).toBe(true);
+      expect(navGroupsFor(role, dictionary, CLOSED).every((group) => group.items.length > 0)).toBe(true);
     }
+  });
+});
+
+describe("«الخدمات والحجوزات» خلف علمها (القرار 179)", () => {
+  const group = (role: (typeof STAFF_ROLES)[number], flags: typeof CLOSED) =>
+    navGroupsFor(role, dictionary, flags)
+      .find((entry) => entry.id === "services")
+      ?.items.map((item) => item.label);
+
+  it("العلم مغلق: لا مجموعة لأي دور", () => {
+    for (const role of STAFF_ROLES) {
+      expect(group(role, CLOSED), role).toBeUndefined();
+    }
+  });
+
+  it("العلم مفتوح: المالك والمدير يريان الستة، والمبيعات بلا الإعدادات، والمحرر لا شيء", () => {
+    const all = [
+      "نظرة على الخدمات",
+      "الباقات والأسعار",
+      "المدربون",
+      "جدول المواعيد",
+      "الحجوزات والحضور",
+      "إعدادات الخدمات",
+    ];
+    expect(group("owner", OPEN)).toEqual(all);
+    expect(group("manager", OPEN)).toEqual(all);
+    expect(group("sales", OPEN)).toEqual(all.slice(0, -1));
+    expect(group("editor", OPEN)).toBeUndefined();
+  });
+
+  it("جذر الخدمات يطابق نفسه وحده", () => {
+    expect(isCurrentSection("/admin/services", "/admin/services")).toBe(true);
+    expect(isCurrentSection("/admin/services/coaches", "/admin/services")).toBe(false);
+    expect(isCurrentSection("/admin/services/coaches/new", "/admin/services/coaches")).toBe(true);
   });
 });
 

@@ -1,0 +1,118 @@
+import { getServiceCoach, type AdminCoach } from "@masar/db";
+import { hasPermission } from "@masar/domain";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { CoachForm } from "@/components/admin/services/coach-form";
+import { HoursForm } from "@/components/admin/services/hours-form";
+import {
+  Alert,
+  Badge,
+  Card,
+  Facts,
+  Notice,
+  noticeText,
+  PageHeader,
+} from "@/components/admin/ui/kit";
+import { SERVICE_ROUTES } from "@/config/admin-services";
+import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
+import { isUuid } from "@/server/admin/form";
+import { requireStaff } from "@/server/admin/guard";
+import { coachValues } from "@/server/admin/services/coach-form";
+import { hoursValues, periodsOf, timeText } from "@/server/admin/services/time-fields";
+import { assetOptions } from "@/server/admin/slider/slider-view";
+import { getDb } from "@/server/db";
+import { requireServices } from "@/server/services/flag";
+
+export function generateMetadata(): Metadata {
+  return { title: getAdminDictionary().services.crumbs.coach };
+}
+
+interface ViewProps {
+  readonly coach: AdminCoach;
+  readonly dictionary: AdminDictionary;
+}
+
+/** لمن يقرأ ولا يعدّل: الخدمة والساعات. */
+function CoachFacts({ coach, dictionary }: ViewProps) {
+  const { coaches, categories, days } = dictionary.services;
+  return (
+    <Card title={coaches.readOnlyHours}>
+      <Facts
+        items={[
+          [coaches.form.category, categories[coach.category]],
+          ...days.map((day, weekday): [string, string] => {
+            const windows = coach.hours.filter((window) => window.weekday === weekday);
+            const text = windows
+              .map(({ startMinute, endMinute }) =>
+                [
+                  coaches.hours.from,
+                  timeText(startMinute),
+                  coaches.hours.to,
+                  timeText(endMinute),
+                ].join(" "),
+              )
+              .join("، ");
+            return [day, text === "" ? coaches.noHours : text];
+          }),
+        ]}
+      />
+    </Card>
+  );
+}
+
+async function CoachForms({ coach, dictionary, clubId }: ViewProps & { readonly clubId: string }) {
+  const { services, errors } = dictionary;
+  const updatedAt = coach.updatedAt.toISOString();
+  return (
+    <>
+      <Alert tone="info">{services.coaches.consent}</Alert>
+      <CoachForm
+        key={updatedAt}
+        target={{ id: coach.id, updatedAt }}
+        values={coachValues(coach)}
+        assets={await assetOptions(clubId)}
+        dictionary={dictionary}
+      />
+      <HoursForm
+        key={JSON.stringify(coach.hours)}
+        coachId={coach.id}
+        periods={periodsOf(coach.hours)}
+        values={hoursValues(coach.hours)}
+        text={services.coaches.hours}
+        days={services.days}
+        errors={errors}
+      />
+    </>
+  );
+}
+
+export default async function ServiceCoachPage(props: PageProps<"/admin/services/coaches/[id]">) {
+  const { staff } = await requireStaff("services.read");
+  requireServices();
+  const [{ id }, query] = await Promise.all([props.params, props.searchParams]);
+  const coach = isUuid(id) ? await getServiceCoach(getDb(), staff.clubId, id) : null;
+  if (coach === null) {
+    notFound();
+  }
+  const dictionary = getAdminDictionary();
+  const text = dictionary.services.coaches;
+  return (
+    <>
+      <PageHeader
+        back={{ href: SERVICE_ROUTES.coaches, label: text.title }}
+        title={coach.name.ar}
+        badge={
+          <Badge tone={coach.active ? "success" : "neutral"}>
+            {coach.active ? text.active : text.inactive}
+          </Badge>
+        }
+      />
+      <Notice text={noticeText(query.done, dictionary)} />
+      {hasPermission(staff.role, "services.manage") ? (
+        <CoachForms coach={coach} dictionary={dictionary} clubId={staff.clubId} />
+      ) : (
+        <CoachFacts coach={coach} dictionary={dictionary} />
+      )}
+    </>
+  );
+}

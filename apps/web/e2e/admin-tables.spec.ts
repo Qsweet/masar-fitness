@@ -26,8 +26,17 @@ const LAPTOP = 1180;
 const BELOW_DESKTOP = 1279;
 const DESKTOP_FROM = 1280;
 const MID_WIDTHS = [TABLET, TABLET_WIDE, SIDEBAR_FROM, LAPTOP, BELOW_DESKTOP] as const;
-/** من 1280: عمود صفحة التفصيل أضيق من جدول الطلبات حتى نحو 1340، ثم يتسع له. */
-const DETAIL_WIDTHS = [DESKTOP_FROM, 1300, 1320, 1340, 1366, SHOT_DESKTOP] as const;
+/** صفحة التفصيل من 1280 إلى 1440 بخطوة 10: عمودها أضيق من جدول الطلبات حتى نحو 1430. */
+const DETAIL_STEP = 10;
+const DETAIL_WIDTHS = Array.from(
+  { length: (SHOT_DESKTOP - DESKTOP_FROM) / DETAIL_STEP + 1 },
+  (_, index) => DESKTOP_FROM + index * DETAIL_STEP,
+);
+/** أضيق عرض مقبول لخلية الباقة (نحو ثلاث كلمات في السطر): دونه ينكسر الاسم كلمةً كلمة. */
+const MIN_ITEM_WIDTH = 120;
+const MINUTE_MS = 60_000;
+/** عمر الطلب في الاختبار: وقته النسبي نص طويل («قبل 25 دقيقة») لا «الآن». */
+const ORDER_AGE_MINUTES = 25;
 const HOUR_MS = 3_600_000;
 const ADDON_PRICE = 15_000;
 const LONG_ITEM = "اشتراك الصالة الكاملة مع التدريب الشخصي والتغذية اثنا عشر شهرًا";
@@ -139,6 +148,7 @@ test("جدول طلبات صفحة العميل من 1280: لا تمرير دا�
   page,
 }) => {
   test.skip(page.viewportSize()?.width !== SHOT_DESKTOP, "المقاسات يضبطها الاختبار: مشروع واحد");
+  test.slow();
   const club = await newClub(db);
   const plan = await seedPlan(db, club);
   const owner = await newStaff(db, club, { withTotp: true });
@@ -148,7 +158,7 @@ test("جدول طلبات صفحة العميل من 1280: لا تمرير دا�
     clubId: club.id,
     phone: paid.phone,
     lines: [{ product: plan, nameAr: LONG_ITEM }, { product: addon }],
-    createdAt: new Date(),
+    createdAt: new Date(Date.now() - ORDER_AGE_MINUTES * MINUTE_MS),
     expiresAt: new Date(Date.now() + HOUR_MS),
   });
   await signIn(page, owner);
@@ -162,8 +172,13 @@ test("جدول طلبات صفحة العميل من 1280: لا تمرير دا�
       expect(table.overflow, `${table.name} يُمرَّر عند ${String(width)}`).toBeLessThanOrEqual(0);
     }
     const row = orders.locator("tbody tr").filter({ hasText: LONG_ITEM });
+    await row.scrollIntoViewIfNeeded();
     await expect(row.getByText(LONG_ITEM), `الباقة عند ${String(width)}`).toBeInViewport();
     await expect(row.getByText(fill(SALES.orders.moreItems, { count: "1" }))).toBeInViewport();
+    const item = await row.locator(`td[data-label="${columns.item}"]`).boundingBox();
+    expect(item?.width ?? 0, `عرض خلية الباقة عند ${String(width)}`).toBeGreaterThanOrEqual(
+      MIN_ITEM_WIDTH,
+    );
     for (const label of [columns.item, columns.payment]) {
       const cell = orders.locator(`tbody td[data-label="${label}"]`).first();
       await expect(cell, `${label} عند ${String(width)}`).toBeVisible();

@@ -13,7 +13,7 @@ import {
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
-import { lockCoach } from "./coaches";
+import { lockCoach, lockEditableCoach } from "./coaches";
 
 const DATE_LENGTH = 10;
 
@@ -22,11 +22,13 @@ export interface CoachHoursInput {
   readonly coachId: string;
   /** الساعات الأسبوعية كاملة: تحل محل ما قبلها. */
   readonly windows: readonly WeeklyWindow[];
+  /** `updated_at` كما رُسم في النموذج: تعديل متزامن يُرفض. */
+  readonly expectedUpdatedAt?: Date;
   readonly actor: StaffAuditActor;
   readonly now: Date;
 }
 
-/** يستبدل الساعات الأسبوعية كلها تحت قفل المدرب. المواعيد القائمة لا تتغير. */
+/** يستبدل الساعات الأسبوعية كلها تحت قفل المدرب، ويحدّث وقت تعديله فلا يكتب مدير فوق مدير. المواعيد القائمة لا تتغير. */
 export async function setCoachWeeklyHours(
   db: Db,
   input: CoachHoursInput,
@@ -36,12 +38,17 @@ export async function setCoachWeeklyHours(
     return checked;
   }
   return inTransaction(db, async (tx) => {
-    if ((await lockCoach(tx, input.coachId, input.clubId)) === undefined) {
-      return err(new DomainError("not_found", "coach.not_found"));
+    const editable = await lockEditableCoach(tx, input);
+    if (!editable.ok) {
+      return editable;
     }
     await tx.serviceCoachHours.deleteMany({ where: { coachId: input.coachId } });
     await tx.serviceCoachHours.createMany({
       data: checked.value.map((window) => ({ ...window, coachId: input.coachId })),
+    });
+    await tx.serviceCoach.update({
+      where: { id: input.coachId },
+      data: { updatedAt: input.now },
     });
     await writeAudit(tx, {
       clubId: input.clubId,

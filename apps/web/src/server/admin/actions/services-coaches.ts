@@ -53,13 +53,13 @@ export async function saveCoachHoursAction(
   const context = await requireStaff("services.manage");
   requireServices();
   const values = readFormValues(formData, HOURS_LIMITS);
-  const coachId = idField(formData, "coachId");
-  if (coachId === null) {
+  const target = readTarget(formData);
+  if (target === undefined || target === null) {
     return rejectedForm(values, formFailure(INVALID));
   }
-  const saved = await saveCoachHours(context, coachId, values);
+  const saved = await saveCoachHours(context, target, values);
   if (!saved.ok) {
     return rejectedForm(values, saved.error);
   }
-  redirect(withNotice(serviceCoachPath(coachId), "service_hours_saved"));
+  redirect(withNotice(serviceCoachPath(target.coachId), "service_hours_saved"));
 }

@@ -54,19 +54,21 @@ function CoachFacts({ coach, dictionary }: ViewProps) {
 
 async function CoachForms({ coach, dictionary, clubId }: ViewProps & { readonly clubId: string }) {
   const { services, errors } = dictionary;
-  const updatedAt = coach.updatedAt.toISOString();
+  const target = { id: coach.id, updatedAt: coach.updatedAt.toISOString() };
+  const values = coachValues(coach);
   return (
     <>
       <CoachForm
-        key={updatedAt}
-        target={{ id: coach.id, updatedAt }}
-        values={coachValues(coach)}
+        // مفتاح كل نموذج قيمه: حفظ أحدهما لا يمحو ما كُتب في الآخر ولم يُحفظ
+        key={JSON.stringify(values)}
+        target={target}
+        values={values}
         assets={await assetOptions(clubId)}
         dictionary={dictionary}
       />
       <HoursForm
         key={JSON.stringify(coach.hours)}
-        coachId={coach.id}
+        target={target}
         periods={periodsOf(coach.hours)}
         values={hoursValues(coach.hours)}
         text={services.coaches.hours}

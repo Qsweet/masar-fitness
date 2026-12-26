@@ -6,6 +6,7 @@ import {
   closeServiceEntitlement,
   createDb,
   createServiceSlot,
+  setCoachWeeklyHours,
   type Db,
 } from "./index";
 import { createTestClub, type TestProduct } from "./test-support/commerce-fixtures";
@@ -213,5 +214,25 @@ describe("سباقات الحجز", () => {
     const result = await cancelling;
     expect(result === undefined ? [] : refusalReasons([result])).toEqual(["slot.bookings_changed"]);
     expect(await liveBookings({ slotId })).toBe(2);
+  });
+
+  it("مديران يحفظان ساعات المدرب من الصفحة نفسها: الأول يُحفظ، والثاني يُرفض", async () => {
+    const coachId = coaches[0] ?? "";
+    const { updatedAt } = await db.serviceCoach.findUniqueOrThrow({ where: { id: coachId } });
+    const save = (client: Db, startMinute: number) =>
+      setCoachWeeklyHours(client, {
+        clubId,
+        coachId,
+        windows: [{ weekday: 1, startMinute, endMinute: 1200 }],
+        expectedUpdatedAt: updatedAt,
+        actor: TEST_STAFF_ACTOR,
+        now: NOW,
+      });
+    const results = await Promise.all([save(clients[0] ?? db, 480), save(clients[1] ?? db, 600)]);
+    expect(refusalReasons(results)).toEqual(["coach.stale_edit"]);
+    const hours = await db.serviceCoachHours.findMany({ where: { coachId } });
+    expect(hours.map((row) => row.startMinute)).toEqual([results[0].ok ? 480 : 600]);
+    const saved = await db.serviceCoach.findUniqueOrThrow({ where: { id: coachId } });
+    expect(saved.updatedAt).toEqual(NOW);
   });
 });

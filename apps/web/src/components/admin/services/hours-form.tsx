@@ -56,7 +56,7 @@ function TimeRow({
 }
 
 interface HoursFormProps {
-  readonly coachId: string;
+  readonly target: { readonly id: string; readonly updatedAt: string };
   readonly periods: number;
   readonly values: FormValues;
   readonly text: Text;
@@ -65,7 +65,7 @@ interface HoursFormProps {
 }
 
 /** ساعات المدرب: وقت واحد لكل الأيام، أو كل يوم بفترتيه. الوقت الأصغر من بدايته بعد منتصف الليل. */
-export function HoursForm({ coachId, periods, values, text, days, errors }: HoursFormProps) {
+export function HoursForm({ target, periods, values, text, days, errors }: HoursFormProps) {
   const form = useFieldForm(saveCoachHoursAction, values, errors);
   return (
     <form
@@ -75,7 +75,8 @@ export function HoursForm({ coachId, periods, values, text, days, errors }: Hour
       data-testid="hours-form"
     >
       <FormTop form={form} />
-      <input type="hidden" name="coachId" value={coachId} />
+      <input type="hidden" name="coachId" value={target.id} />
+      <input type="hidden" name="updatedAt" value={target.updatedAt} />
       <div key={form.state.stamp}>
         <SettingsStack>
           <SettingsSection title={text.title} description={text.lead}>

@@ -71,7 +71,7 @@ export async function saveCoach(
 
 export async function saveCoachHours(
   { staff }: StaffContext,
-  coachId: string,
+  target: { readonly coachId: string; readonly expectedUpdatedAt: Date },
   values: FormValues,
 ): Promise<Result<true, FormFailure>> {
   const { windows, invalid } = parseWeeklyHours(values);
@@ -79,8 +79,8 @@ export async function saveCoachHours(
     return err(failureOf(invalid.flatMap((field) => issue(field, "coach_hours.window_invalid"))));
   }
   const saved = await setCoachWeeklyHours(getDb(), {
+    ...target,
     clubId: staff.clubId,
-    coachId,
     windows,
     actor: staffActor(staff.id),
     now: new Date(),

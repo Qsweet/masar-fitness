@@ -59,7 +59,9 @@ const settings = await import("./services-settings");
 
 async function newCoach(): Promise<string> {
   const coachId = idIn((await run(coaches.saveServiceCoachAction, COACH)).to);
-  await run(coaches.saveCoachHoursAction, { coachId, [ALL_FROM]: "08:00", [ALL_TO]: "01:00" });
+  const updatedAt = NOW.toISOString();
+  const hours = { [ALL_FROM]: "08:00", [ALL_TO]: "01:00" };
+  await run(coaches.saveCoachHoursAction, { coachId, updatedAt, ...hours });
   return coachId;
 }
 
@@ -263,7 +265,7 @@ describe("الرفض", () => {
     };
     const field = [
       await run(coaches.saveServiceCoachAction, { ...COACH, coachId, updatedAt }),
-      await run(coaches.saveCoachHoursAction, { coachId, ...hours }),
+      await run(coaches.saveCoachHoursAction, { coachId, updatedAt, ...hours }),
       await run(schedule.createServiceSlotsAction, slot),
     ].map((result) => result.state?.error);
     expect(field).toEqual(["coach.not_found", "coach.not_found", "coach.not_found"]);

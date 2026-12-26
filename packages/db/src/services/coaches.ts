@@ -70,6 +70,25 @@ export async function lockCoach(tx: Tx, coachId: string, clubId: string) {
   return rows[0];
 }
 
+/** المدرب مقفولًا بعد فحص وقت تعديله كما رُسم في النموذج. مشترك بين الملف والساعات. */
+export async function lockEditableCoach(
+  tx: Tx,
+  input: {
+    readonly coachId: string;
+    readonly clubId: string;
+    readonly expectedUpdatedAt?: Date | undefined;
+  },
+): Promise<Result<true, DomainError>> {
+  const coach = await lockCoach(tx, input.coachId, input.clubId);
+  if (coach === undefined) {
+    return err(new DomainError("not_found", "coach.not_found"));
+  }
+  const expected = input.expectedUpdatedAt;
+  return expected === undefined || expected.getTime() === coach.updated_at.getTime()
+    ? ok(true)
+    : err(new DomainError("conflict", "coach.stale_edit"));
+}
+
 async function hasUpcomingOpenSlot(tx: Tx, coachId: string, now: Date): Promise<boolean> {
   const slot = await tx.serviceSlot.findFirst({
     where: { coachId, status: "open", endsAt: { gt: now } },
@@ -101,13 +120,9 @@ async function checkExisting(
   coachId: string,
   input: SaveCoachInput,
 ): Promise<Result<true, DomainError>> {
-  const coach = await lockCoach(tx, coachId, input.clubId);
-  if (coach === undefined) {
-    return err(new DomainError("not_found", "coach.not_found"));
-  }
-  const expected = input.expectedUpdatedAt;
-  if (expected !== undefined && expected.getTime() !== coach.updated_at.getTime()) {
-    return err(new DomainError("conflict", "coach.stale_edit"));
+  const editable = await lockEditableCoach(tx, { ...input, coachId });
+  if (!editable.ok) {
+    return editable;
   }
   // إيقاف مدرب عليه مواعيد قادمة مفتوحة يتركها تُحجز بلا مدرب: تُلغى مواعيده أو يُبدَّل مدربها أولًا
   if (!input.active && (await hasUpcomingOpenSlot(tx, coachId, input.now))) {

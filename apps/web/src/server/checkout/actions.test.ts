@@ -23,6 +23,12 @@ const findPlacedOrder = vi.fn<() => Promise<{ publicToken: string } | null>>(() 
 vi.mock("./place-order", () => ({ placeOrder, findPlacedOrder }));
 const saveCart = vi.fn(() => Promise.resolve());
 vi.mock("../cart/cookie", () => ({ saveCart }));
+const saveIntent = vi.fn(() => Promise.resolve());
+vi.mock("./intent", () => ({ saveIntent }));
+/** الوجهة بعد الإنشاء (صفحة المزوّد أو صفحة الطلب) لها اختبارها: `after-order.test.ts`. */
+const PROVIDER_PAGE = "https://pay.example/session";
+const afterOrderPath = vi.fn(() => Promise.resolve(PROVIDER_PAGE));
+vi.mock("./after-order", () => ({ afterOrderPath }));
 const limits = { ip: true, mobile: true };
 const allowSubmitFromIp = vi.fn(() => limits.ip);
 const allowSubmitForMobile = vi.fn(() => limits.mobile);
@@ -91,6 +97,8 @@ afterEach(() => {
   placeOrder.mockReset();
   findPlacedOrder.mockClear();
   saveCart.mockClear();
+  saveIntent.mockClear();
+  afterOrderPath.mockClear();
   redirect.mockClear();
   allowSubmitFromIp.mockClear();
   allowSubmitForMobile.mockClear();
@@ -103,11 +111,13 @@ describe("submitCheckout", () => {
     expect(placeOrder).not.toHaveBeenCalled();
   });
 
-  it("النجاح ⇒ مشترٍ منظَّف وكوبون منظَّف، ثم تحويل إلى صفحة الطلب بلغة النموذج", async () => {
-    placeOrder.mockResolvedValueOnce(ok({ publicToken: TOKEN }));
-    await expect(submitCheckout(initial(), formData({ coupon: " demo10 " }))).rejects.toThrow(
-      `${REDIRECT} /en/checkout/orders/${TOKEN}`,
-    );
+  it("النجاح ⇒ مشترٍ منظَّف وكوبون منظَّف، ثم بدء الدفع بالطريقة المختارة والتحويل إلى وجهته", async () => {
+    const order = { orderId: "order-1", publicToken: TOKEN };
+    placeOrder.mockResolvedValueOnce(ok(order));
+    await expect(
+      submitCheckout(initial(), formData({ coupon: " demo10 ", method: "tabby" })),
+    ).rejects.toThrow(`${REDIRECT} ${PROVIDER_PAGE}`);
+    expect(afterOrderPath).toHaveBeenCalledWith({ order, locale: "en", method: "tabby" });
     expect(placeOrder).toHaveBeenCalledWith({
       slug: "one-year",
       addonSlugs: ["demo-addon"],
@@ -120,8 +130,32 @@ describe("submitCheckout", () => {
       idempotencyKey: KEY,
       quotedTotalMinor: 280_000,
     });
-    // الطلب أُنشئ ⇒ السلة تُفرَّغ قبل التحويل
+    // الطلب أُنشئ ⇒ نية المتصفح تُحفظ بمفتاحه وما طُلب، والسلة تُفرَّغ قبل التحويل
+    expect(saveIntent).toHaveBeenCalledWith(KEY, {
+      slug: "one-year",
+      addonSlugs: ["demo-addon"],
+      coupon: " demo10 ",
+      totalMinor: 280_000,
+      locale: "en",
+    });
     expect(saveCart).toHaveBeenCalledWith({ slug: null });
+  });
+
+  it("بلا طريقة في النموذج ⇒ البطاقة، وطريقة غريبة ⇒ خطأ عام بلا طلب", async () => {
+    placeOrder.mockResolvedValueOnce(ok({ orderId: "order-1", publicToken: TOKEN }));
+    await expect(submitCheckout(initial(), formData())).rejects.toThrow(REDIRECT);
+    expect(afterOrderPath).toHaveBeenCalledWith(expect.objectContaining({ method: "moyasar" }));
+    const state = await submitCheckout(initial(), formData({ method: "paypal" }));
+    expect(state.errors).toEqual({ form: "form.invalid" });
+    expect(placeOrder).toHaveBeenCalledTimes(1);
+  });
+
+  it("رفض الإنشاء ⇒ لا بدء دفع ولا نية محفوظة ولا تفريغ سلة", async () => {
+    rejectWith(new DomainError("conflict", "order.too_many_pending"));
+    await submitCheckout(initial(), formData());
+    expect(afterOrderPath).not.toHaveBeenCalled();
+    expect(saveIntent).not.toHaveBeenCalled();
+    expect(saveCart).not.toHaveBeenCalled();
   });
 
   it("بيانات خاطئة ⇒ كل أخطاء الحقول معًا، والقيم محفوظة، والمفتاح نفسه", async () => {
@@ -134,7 +168,10 @@ describe("submitCheckout", () => {
       mobile: "mobile.not_saudi_mobile",
       email: "buyer.email_invalid",
     });
-    expect(state.values).toEqual({ name: " ", mobile: "123", email: "x@", agreed: false });
+    expect(state.values).toEqual({
+      ...{ name: " ", mobile: "123", email: "x@" },
+      ...{ agreed: false, method: "moyasar" },
+    });
     expect(state.idempotencyKey).toBe(KEY);
     expect(placeOrder).not.toHaveBeenCalled();
   });

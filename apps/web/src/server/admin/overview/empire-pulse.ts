@@ -2,26 +2,38 @@ import "server-only";
 import { getDb } from "@/server/db";
 import {
   activeDigitalEnrollmentWhere,
+  countAwaitingPayment,
   countExpiringMemberships,
   countWalletTopupAlerts,
 } from "@masar/db";
-import { WALLET_ALERT_DAYS } from "@/components/admin/overview/decision-queue";
+import { money, type Money } from "@masar/domain";
 
-const DAYS_RADAR = 14;
+/** نافذة رصد الاشتراكات القريبة من نهايتها، بالأيام. */
+export const EXPIRY_WINDOW_DAYS = 14;
 const MS_PER_DAY = 86_400_000;
-const LOW_CODES_THRESHOLD = 10;
+/** لا إغلاق لتنبيه شحن المحفظة بعد، فيُعدّ ما فُتح في هذه المدة. */
+export const WALLET_ALERT_DAYS = 30;
+/** عرض بمخزون رموز عند هذا الحد أو دونه يحتاج رموزًا جديدة. */
+export const LOW_CODES_THRESHOLD = 10;
 
 export interface EmpirePulseSnapshot {
-  readonly walletFloatMinor: number;
-  readonly walletBonusMinor: number;
+  /** مجموع أرصدة المحافظ النقدية. */
+  readonly walletFloat: Money;
+  /** مجموع أرصدة المكافآت: رصيد منحه النادي لا نقد مدفوع. */
+  readonly walletBonus: Money;
   readonly walletCount: number;
-  readonly partnerGmvMinor: number;
+  /** مجموع ما أبلغ به الشركاء من مبيعات مؤكدة. */
+  readonly partnerSales: Money;
   readonly partnerRedeemedCount: number;
   readonly lowCodeOffersCount: number;
   readonly yallaStartActiveEnrollments: number;
   readonly yallaStartOpenCases: number;
-  readonly expiringMemberships14d: number;
+  /** عضويات النادي التي تنتهي داخل النافذة. */
+  readonly expiringClub: number;
+  /** اشتراكات يلا ستارت التي تنتهي داخل النافذة. */
+  readonly expiringOnline: number;
   readonly awaitingPaymentOrders: number;
+  /** تنبيهات شحن المحفظة المفتوحة في آخر `WALLET_ALERT_DAYS` يومًا. */
   readonly walletTopupAlerts: number;
 }
 
@@ -44,22 +56,22 @@ async function queryWalletAndPartner(clubId: string) {
     }),
   ]);
   return {
-    walletFloatMinor: walletAgg._sum.balanceMinor ?? 0,
-    walletBonusMinor: walletAgg._sum.bonusBalanceMinor ?? 0,
+    walletFloat: money(walletAgg._sum.balanceMinor ?? 0),
+    walletBonus: money(walletAgg._sum.bonusBalanceMinor ?? 0),
     walletCount: walletAgg._count.id,
-    partnerGmvMinor: partnerAgg._sum.reportedOrderMinor ?? 0,
+    partnerSales: money(partnerAgg._sum.reportedOrderMinor ?? 0),
     partnerRedeemedCount: partnerAgg._count.id,
     lowCodeOffersCount: uniqueOffers.filter((o) => o._count.codePool <= LOW_CODES_THRESHOLD).length,
   };
 }
 
-/** يقرأ نبض الإمبراطورية الموحّد (المحفظة + الشركاء + يلا ستارت + رادار التجديد) في استعلامات متوازية خفيفة. */
+/** أرقام المحفظة والشركاء ويلا ستارت وما ينتهي قريبًا، في استعلامات متوازية. */
 export async function loadEmpirePulse(
   clubId: string,
   now: Date = new Date(),
 ): Promise<EmpirePulseSnapshot> {
   const db = getDb();
-  const horizon = new Date(now.getTime() + DAYS_RADAR * MS_PER_DAY);
+  const horizon = new Date(now.getTime() + EXPIRY_WINDOW_DAYS * MS_PER_DAY);
   const clubOfferFilter = { offer: { version: { product: { clubId } } } };
   // الطلب الرقمي المفعَّل حالته `fulfilled`: الشرط الموحّد للاشتراك الفعّال لا `paid` وحدها
   const activeEnrollment = { ...clubOfferFilter, ...activeDigitalEnrollmentWhere(now) };
@@ -78,13 +90,14 @@ export async function loadEmpirePulse(
       where: activeEnrollment,
     }),
     db.digitalSupportCase.count({ where: { status: "open", enrollment: clubOfferFilter } }),
-    countExpiringMemberships(db, clubId, now, DAYS_RADAR),
+    countExpiringMemberships(db, clubId, now, EXPIRY_WINDOW_DAYS),
     // تجميد مفتوح: النهاية المخزَّنة لا تشمل رصيده، والفعلية تحتاج مقارنة عمودين لا يعبّر عنها هذا الشرط. فالعدد
     // تقريبي للمجمَّدين (14 يومًا كحد أقصى) ويصحّ عند إغلاق التجميد.
     db.digitalEnrollment.count({
       where: { ...activeEnrollment, expiresAt: { gt: now, lte: horizon } },
     }),
-    db.order.count({ where: { clubId, status: "pending_payment" } }),
+    // العدّ نفسه الذي يعرضه الشريط الجانبي وبطاقة المؤشر: المعلّق الذي بلغ مهلته ليس منتظرًا
+    countAwaitingPayment(db, clubId, now),
     countWalletTopupAlerts(db, clubId, new Date(now.getTime() - WALLET_ALERT_DAYS * MS_PER_DAY)),
   ]);
 
@@ -92,7 +105,8 @@ export async function loadEmpirePulse(
     ...financial,
     yallaStartActiveEnrollments,
     yallaStartOpenCases,
-    expiringMemberships14d: expiringClub + expiringYallaStart,
+    expiringClub,
+    expiringOnline: expiringYallaStart,
     awaitingPaymentOrders: awaitingOrders,
     walletTopupAlerts,
   };

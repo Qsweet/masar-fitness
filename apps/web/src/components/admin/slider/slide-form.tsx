@@ -102,6 +102,9 @@ export function SlideForm(props: SlideFormProps) {
       <input type="hidden" name={SLIDE_FIELDS.id} value={props.id} />
       <input type="hidden" name={SLIDE_FIELDS.lockToken} value={props.lockToken} />
       <div className={styles.editor} key={form.state.stamp}>
+        <aside className={styles.editorAside}>
+          <SlidePreview values={current} assets={props.assets} text={text} />
+        </aside>
         <div className={styles.editorFields}>
           <Images form={form} assets={props.assets} text={text} />
           <AltSection {...shared} locales={dictionary.content.locales} />
@@ -120,9 +123,6 @@ export function SlideForm(props: SlideFormProps) {
             <span className={styles.note}>{text.form.saveNote}</span>
           </FormFooter>
         </div>
-        <aside className={styles.editorAside}>
-          <SlidePreview values={current} assets={props.assets} text={text} />
-        </aside>
       </div>
     </form>
   );

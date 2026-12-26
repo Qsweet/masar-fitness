@@ -1,20 +1,26 @@
 "use client";
 
-import { useId, type SubmitEvent } from "react";
+import { useId, useRef, useState, type SubmitEvent } from "react";
 import { buttonClass } from "@/components/ui/button-link";
 import { newEventId, track } from "@/components/tracking/track";
 import { Icon } from "@/components/ui/icon";
+import {
+  CONTACT_SAVE_TIMEOUT_MS,
+  LEAD_MAX_MESSAGE as MAX_MESSAGE,
+  LEAD_MAX_MOBILE as MAX_MOBILE,
+  LEAD_MAX_NAME as MAX_NAME,
+} from "@/config/leads";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { composeMessage } from "./contact-message";
+import type { Locale } from "@/i18n/locales";
+import { visibleName } from "@/lib/visible-name";
+import { saveContactLeadAction } from "@/server/leads/actions";
+import { composeMessage, contactLeadPayload } from "./contact-message";
 import styles from "./contact.module.css";
 
-/** حدود طول الحقول: تكفي اسمًا ورقمًا ورسالة قصيرة، وتمنع رابط واتساب طويلًا بلا داعٍ. */
-const MAX_NAME = 80;
-const MAX_MOBILE = 20;
-const MAX_MESSAGE = 600;
 const MESSAGE_ROWS = 4;
 
 interface ContactFormProps {
+  readonly locale: Locale;
   readonly copy: Dictionary["contact"];
   /** رقم واتساب النادي بلا رموز (wa.me) */
   readonly whatsappNumber: string;
@@ -69,16 +75,54 @@ function Fields({ copy }: Pick<ContactFormProps, "copy">) {
 }
 
 /**
- * نموذج الاستفسار: لا يُخزَّن شيء ولا يُرسل لطرف ثالث. عند الإرسال يُفتح واتساب برسالة جاهزة يرسلها الزائر
- * بنفسه. ‎method="dialog"‎ خارج نافذة حوار لا يرسل شيئًا، فبلا JavaScript لا تذهب البيانات إلى أي عنوان
- * (ولا تظهر في سجلات الخادم)، ويبقى رابط واتساب المباشر تحته.
+ * يحفظ الاستفسار في الخادم قبل فتح واتساب (القرار 162)، بمهلة: فشل الحفظ أو تأخره لا يحجز الزائر، فواتساب
+ * قناته الأساسية. لا يرمي أبدًا.
  */
-export function ContactForm({ copy, whatsappNumber, fallbackHref }: ContactFormProps) {
-  const id = useId();
+async function saveBeforeRedirect(payload: Readonly<Record<string, string>>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, CONTACT_SAVE_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([saveContactLeadAction(payload), timeout]);
+  } catch {
+    // الزائر يكمل إلى واتساب؛ العطل يسجّله الخادم إن بلغه الطلب
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-  function onSubmit(event: SubmitEvent<HTMLFormElement>): void {
+/** اسم كله محارف لا تُرى: يُفرَّغ الحقل فيقول المتصفح رسالة `required` نفسها. true: لا إرسال. */
+function rejectUnseenName(form: HTMLFormElement): boolean {
+  const input = form.elements.namedItem("name");
+  if (!(input instanceof HTMLInputElement) || visibleName(input.value) !== "") {
+    return false;
+  }
+  input.value = "";
+  form.reportValidity();
+  return true;
+}
+
+/**
+ * نموذج الاستفسار: ما يكتبه الزائر يُحفظ عندنا لمتابعة طلبه (القرار 162) ولا يُرسل لطرف ثالث، ثم يُفتح
+ * واتساب برسالة جاهزة يرسلها بنفسه. ‎method="dialog"‎ خارج نافذة حوار لا يرسل شيئًا، فبلا JavaScript لا
+ * تذهب البيانات إلى أي عنوان، ويبقى رابط واتساب المباشر تحته.
+ */
+export function ContactForm({ locale, copy, whatsappNumber, fallbackHref }: ContactFormProps) {
+  const id = useId();
+  const [pending, setPending] = useState(false);
+  /** ضغطة ثانية أثناء الحفظ لا تحفظ صفًّا ثانيًا: المرجع يسبق إعادة الرسم التي تعطّل الزر. */
+  const submitting = useRef(false);
+
+  async function onSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    if (rejectUnseenName(form) || submitting.current) {
+      return;
+    }
+    submitting.current = true;
+    setPending(true);
+    const data = new FormData(form);
     const text = composeMessage(data, copy);
     // نوع الاهتمام وحده (قائمة مغلقة)، لا شيء مما كُتب: يُرسل فقط إن وافق الزائر وفُعّلت منصة
     const interest = data.get("interest");
@@ -88,25 +132,37 @@ export function ContactForm({ copy, whatsappNumber, fallbackHref }: ContactFormP
         ? { interest }
         : {}),
     });
+    // القياس لا يحمل شيئًا مما يُحفظ: الاسم والجوال والرسالة للخادم وحده
+    await saveBeforeRedirect(contactLeadPayload(data, locale));
     window.location.assign(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`);
+    // الرجوع من واتساب إلى الصفحة نفسها (سجل المتصفح) يجد الزر صالحًا
+    submitting.current = false;
+    setPending(false);
   }
 
   return (
     <form
       method="dialog"
       className={styles.form}
-      onSubmit={onSubmit}
+      onSubmit={(event) => void onSubmit(event)}
       aria-labelledby={`${id}-title`}
     >
       <h3 id={`${id}-title`} className="title-block">
         {copy.formTitle}
       </h3>
       <Fields copy={copy} />
-      <button type="submit" className={buttonClass("primary", true)}>
+      <p id={`${id}-privacy`} className={styles.privacy}>
+        {copy.privacy}
+      </p>
+      <button
+        type="submit"
+        className={buttonClass("primary", true)}
+        disabled={pending}
+        aria-describedby={`${id}-privacy`}
+      >
         <Icon name="chat" />
         {copy.submit}
       </button>
-      <p className={styles.privacy}>{copy.privacy}</p>
       <p className={styles.fallback}>
         <a href={fallbackHref} rel="noopener noreferrer">
           {copy.direct}

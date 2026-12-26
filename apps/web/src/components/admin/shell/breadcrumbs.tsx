@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { breadcrumbTrail } from "./nav-model";
+import { breadcrumbTrail } from "./nav-paths";
 import styles from "./shell.module.css";
 
 interface BreadcrumbsProps {

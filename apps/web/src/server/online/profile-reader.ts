@@ -141,6 +141,14 @@ function parseAnswers(raw: unknown): Answers {
   return parsed.success ? parsed.data : {};
 }
 
+/**
+ * هل يقرأ `parseMeta` هذا الملف كما هو؟ يُسأل قبل كل كتابة من خارج البوابة: ملف يرفضه المخطط يُقرأ بعدها
+ * فارغًا، فتضيع قراءات المشترك كلها بسبب حقل واحد.
+ */
+export function isStorableProfileMeta(meta: unknown): boolean {
+  return extendedProfileSchema.safeParse(meta).success;
+}
+
 export function readExtendedProfile(orderId: string, profile: unknown): ExtendedProfileMeta {
   return parseMeta(openProfile(orderId, profile));
 }

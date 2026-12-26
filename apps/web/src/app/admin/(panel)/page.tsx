@@ -16,8 +16,8 @@ import {
   type SectionProps,
 } from "@/components/admin/overview/sections";
 import { CardSkeleton, KpiSkeleton } from "@/components/admin/overview/skeleton";
+import { staffHomePath } from "@/components/admin/shell/nav-model";
 import { Alert } from "@/components/admin/ui/kit";
-import { ADMIN_ROUTES } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
 import { formatCalendarDay, formatDay } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
@@ -59,7 +59,8 @@ function AlertSections(section: SectionProps) {
 }
 
 /**
- * نظرة عامة v2 (ADMIN_REDESIGN §5.1): قبل البيع قائمة إطلاق مبنية على حالة النظام وإجراءات سريعة وأصفار
+ * نظرة عامة v2 (ADMIN_REDESIGN §5.1): مع الطلبات مؤشرات الفترة أول الصفحة قبل قائمة الإطلاق
+ * (قرار المالك 2026-12-25). قبل البيع قائمة إطلاق مبنية على حالة النظام وإجراءات سريعة وأصفار
  * بسببها؛ ومع الطلبات مؤشرات الفترة بفروقها، والإيراد اليومي، والمبيعات حسب الاشتراك، والقمع. الفترة
  * في الرابط بتقويم النادي، وكل رقم من القاعدة على الخادم، وكل قسم بصلاحيته وفي حدّه (Suspense)؛ لا
  * ينتظر الرأس إلا «هل للنادي طلب». المحرر يُحوَّل كما كان.
@@ -67,9 +68,7 @@ function AlertSections(section: SectionProps) {
 export default async function OverviewPage(props: PageProps<"/admin">) {
   const { staff } = await requireStaff("account.self");
   if (!hasPermission(staff.role, "overview.read")) {
-    redirect(
-      hasPermission(staff.role, "content.read") ? ADMIN_ROUTES.contentTexts : ADMIN_ROUTES.account,
-    );
+    redirect(staffHomePath(staff.role));
   }
   const club = (await staffClub(staff.clubId)) ?? notFound();
   const now = new Date();
@@ -100,22 +99,21 @@ export default async function OverviewPage(props: PageProps<"/admin">) {
       </OverviewHeader>
       {issue === null ? null : <Alert tone="info">{overview.range.issues[issue]}</Alert>}
       <AlertSections {...section} />
+      {hasOrders ? (
+        <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
+          <KpiCards club={club} range={range} text={overview.kpis} />
+        </Slot>
+      ) : null}
       <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
-        <EmpirePulseSection clubId={staff.clubId} role={staff.role} />
+        <EmpirePulseSection clubId={staff.clubId} role={staff.role} text={overview.pulse} />
       </Slot>
+      {hasOrders ? <PeriodSections {...section} /> : null}
       {hasPermission(staff.role, "system.read") || !hasOrders ? (
         <Slot fallback={<CardSkeleton kind="chart" />} dictionary={dictionary}>
           <LaunchSection {...section} hasOrders={hasOrders} />
         </Slot>
       ) : null}
-      {hasOrders ? (
-        <Slot fallback={<KpiSkeleton />} dictionary={dictionary}>
-          <KpiCards club={club} range={range} text={overview.kpis} />
-        </Slot>
-      ) : (
-        <KpiStrip currency={club.currency} text={overview.kpis} />
-      )}
-      {hasOrders ? <PeriodSections {...section} /> : null}
+      {hasOrders ? null : <KpiStrip currency={club.currency} text={overview.kpis} />}
       <SidePanels {...section} />
     </>
   );

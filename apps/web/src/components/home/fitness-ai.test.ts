@@ -21,7 +21,9 @@ describe.each(LOCALES)("لوحة التقييم (%s)", (locale) => {
   const copy = dictionary.fitnessAi;
 
   it("أول عرض للقسم: بلا نسبة ولا مؤشر كتلة ولا مستوى", () => {
-    const html = renderToStaticMarkup(createElement(FitnessAiSection, { dictionary }));
+    const html = renderToStaticMarkup(
+      createElement(FitnessAiSection, { copy: dictionary.fitnessAi }),
+    );
     expect(html).toContain('data-result="empty"');
     expect(values(html)).toEqual(["—", "—", "—"]);
     expect(html).not.toMatch(/\d+%/u);

@@ -1,3 +1,4 @@
+import { bnplAvailability } from "@masar/payments";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
@@ -78,7 +79,9 @@ export default async function PlanPage({ params }: Props) {
         benefits={view.benefits}
       />
       <PlanTerms plan={view} locale={locale} dictionary={dictionary} />
-      {checkoutEnabled ? <Payment dictionary={dictionary} /> : null}
+      {checkoutEnabled ? (
+        <Payment dictionary={dictionary} bnpl={bnplAvailability(process.env)} />
+      ) : null}
       <ContactSection locale={locale} />
       <PageEvent event="view_item" payload={planPayload(plan, locale)} />
       <JsonLd

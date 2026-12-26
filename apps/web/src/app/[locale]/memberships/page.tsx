@@ -73,6 +73,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
   const contact = settings["club.contact"];
   const plans = await getMembershipPlans();
   const checkoutEnabled = isCheckoutEnabled();
+  const bnpl = bnplAvailability(process.env);
   const offers = await getShowcaseViews(locale, dictionary, contact);
 
   return (
@@ -86,7 +87,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
       </PageIntro>
       <OffersShowcase offers={offers} dictionary={dictionary} />
       <PlansSection
-        plans={toPlanViews(plans, locale, checkoutEnabled, contact, bnplAvailability(process.env))}
+        plans={toPlanViews(plans, locale, checkoutEnabled, contact, bnpl)}
         locale={locale}
         dictionary={dictionary}
         contact={contact}
@@ -114,7 +115,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
           </div>
         </section>
       ) : null}
-      {checkoutEnabled ? <Payment dictionary={dictionary} /> : null}
+      {checkoutEnabled ? <Payment dictionary={dictionary} bnpl={bnpl} /> : null}
       <JsonLd
         data={structuredData(locale, dictionary, plans, await getShowcaseOfferData(locale))}
       />

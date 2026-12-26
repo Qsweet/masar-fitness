@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoAxeViolations } from "./admin-axe";
 import type { Db } from "@masar/db";
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -9,11 +9,11 @@ import {
   seedPendingOrder,
   seedPlan,
 } from "./admin-sales-support";
+import { seedContactLead, seedTrialLead } from "./admin-leads-support";
 import { formAlert, newClub, newStaff, setTheme, signIn } from "./admin-support";
 import { testDb } from "./payments-support";
 
 /** فحص WCAG 2.2 AA الآلي (axe) لصفحات المبيعات في المظهرين، بمقاسي المشروعين. */
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const THEMES = ["dark", "light"] as const;
 const text = SALES.orders.settle;
 
@@ -28,13 +28,7 @@ test.afterAll(async () => {
 });
 
 async function expectAccessible(page: Page, name: string): Promise<void> {
-  await expect(page).toHaveTitle(/\S/);
-  const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-  const summary = results.violations.map(
-    (violation) =>
-      `${violation.id} (${violation.impact ?? "?"}): ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
-  );
-  expect(summary, name).toEqual([]);
+  await expectNoAxeViolations(page, name);
 }
 
 test("صفحات المبيعات بلا مخالفات وصول آلية في المظهرين", async ({ page }) => {
@@ -45,6 +39,8 @@ test("صفحات المبيعات بلا مخالفات وصول آلية في �
   const pending = await seedPendingOrder(db, plan);
   const paid = await seedPaidOrder(db, plan);
   const lapsed = await seedLapsedOrder(db, club, plan);
+  const lead = await seedTrialLead(db, club);
+  await seedContactLead(db, club);
   await signIn(page, owner);
   const pages = [
     "/admin/sales/orders",
@@ -58,6 +54,12 @@ test("صفحات المبيعات بلا مخالفات وصول آلية في �
     `${orderUrl(paid)}/settle`,
     "/admin/sales/customers",
     `/admin/sales/customers/${paid.customerId}`,
+    "/admin/sales/leads",
+    "/admin/sales/leads?tab=contact",
+    `/admin/sales/leads?code=${lead.code}`,
+    "/admin/sales/leads?code=MSR-DAY-0000",
+    "/admin/sales/leads?code=abc",
+    `/admin/audit?lead=${lead.id}`,
     "/admin/audit?entity=order",
   ];
   for (const theme of THEMES) {
@@ -82,6 +84,12 @@ test("صفحات المبيعات بلا مخالفات وصول آلية في �
     await page.getByRole("button", { name: SALES.customers.reveal.submit }).click();
     await expect(page.getByTestId("revealed-phone")).toBeVisible();
     await expectAccessible(page, `${theme} revealed phone`);
+    await page.goto("/admin/sales/leads?kind=trial");
+    await page
+      .getByRole("button", { name: `${SALES.customers.reveal.submit}: ${lead.name}` })
+      .click();
+    await expect(page.getByTestId("revealed-phone")).toBeVisible();
+    await expectAccessible(page, `${theme} revealed lead phone`);
   }
 });
 

@@ -29,7 +29,7 @@ export function UploadForm({ text }: { readonly text: AdminDictionary["media"] }
           type="file"
           accept="image/jpeg,image/png,image/webp"
           required
-          className={styles.fileInput}
+          className={uiStyles.fileInput}
           aria-describedby="media-file-hint"
         />
         <p id="media-file-hint" className={uiStyles.hint}>

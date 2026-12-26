@@ -50,6 +50,8 @@ export interface AuditQuery {
   readonly clubId: string;
   readonly entityType?: AuditEntityFilter;
   readonly actorKind?: AuditActorKind;
+  /** سطور حدث واحد تحمل في تفاصيلها قيمة بعينها (مثل كشوف جوال طلب زائر بمعرّفه). */
+  readonly detail?: { readonly action: string; readonly key: string; readonly value: string };
   /** تبدأ من 1. */
   readonly page: number;
   readonly pageSize: number;
@@ -86,6 +88,12 @@ export async function listAuditLogs(db: Db, query: AuditQuery): Promise<AuditPag
     clubId: query.clubId,
     ...(query.entityType === undefined ? {} : { entityType: query.entityType }),
     ...(query.actorKind === undefined ? {} : actorFilter(query.actorKind)),
+    ...(query.detail === undefined
+      ? {}
+      : {
+          action: query.detail.action,
+          data: { path: [query.detail.key], equals: query.detail.value },
+        }),
   };
   const [rows, total] = await Promise.all([
     db.auditLog.findMany({

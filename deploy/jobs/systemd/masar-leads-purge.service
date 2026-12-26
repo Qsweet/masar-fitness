@@ -1,0 +1,11 @@
+[Unit]
+Description=Masar visitor requests retention purge (lead_requests older than one year, decision 162)
+Documentation=file:///opt/masar/docs/OPERATIONS_JOBS.md
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app pnpm --filter @masar/db leads:purge
+# دورة محدودة: 20 دفعة × 500 صف على الأكثر، والباقي للتشغيل التالي
+TimeoutStartSec=10min

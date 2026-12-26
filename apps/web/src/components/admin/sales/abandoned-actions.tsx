@@ -1,68 +1,76 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { REMINDER_COOLDOWN_HOURS } from "@/config/admin-abandoned";
+import type { AdminDictionary } from "@/i18n/admin";
+import { fill } from "@/i18n/fill";
+import { formatNumber } from "@/i18n/format";
 import {
   revealAbandonedWhatsAppAction,
   sendAbandonedReminderAction,
+  type AbandonedOutcome,
 } from "@/server/admin/actions/abandoned";
-import styles from "@/app/admin/(panel)/partners/partner-admin.module.css";
+import { buttonClass } from "../ui/kit";
+import styles from "./abandoned.module.css";
 
-export function AbandonedOrderActions({
-  orderId,
-  reminded,
-}: {
+interface AbandonedActionsProps {
   readonly orderId: string;
-  readonly reminded: boolean;
-}) {
-  const [status, setStatus] = useState<string | null>(null);
-  const [isReminded, setIsReminded] = useState(reminded);
+  readonly reference: string;
+  readonly followedUp: boolean;
+  readonly text: AdminDictionary["sales"]["abandoned"];
+}
+
+/**
+ * متابعة طلب متروك: تذكير آلي من بوابة الرسائل، أو فتح واتساب برسالة جاهزة (يكشف الرقم ويُسجَّل).
+ * النتيجة تُعلَن تحت الزرين في منطقة حية.
+ */
+export function AbandonedActions({ orderId, reference, followedUp, text }: AbandonedActionsProps) {
+  const [outcome, setOutcome] = useState<AbandonedOutcome | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function handleAutoRemind() {
-    setStatus(null);
+  function remind(): void {
     startTransition(async () => {
-      const res = await sendAbandonedReminderAction(orderId);
-      setStatus(res.message);
-      if (res.ok) {
-        setIsReminded(true);
-      }
+      setOutcome((await sendAbandonedReminderAction(orderId)).outcome);
     });
   }
 
-  function handleWhatsApp() {
-    setStatus(null);
+  function openWhatsApp(): void {
     startTransition(async () => {
-      const res = await revealAbandonedWhatsAppAction(orderId);
-      setStatus(res.message);
-      if (res.ok && res.whatsappUrl !== null) {
-        window.open(res.whatsappUrl, "_blank", "noopener,noreferrer");
+      const result = await revealAbandonedWhatsAppAction(orderId);
+      setOutcome(result.outcome);
+      if (result.whatsappUrl !== null) {
+        window.open(result.whatsappUrl, "_blank", "noopener,noreferrer");
       }
     });
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
-      <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+    <div className={styles.actions}>
+      <div className={styles.buttons}>
         <button
           type="button"
           disabled={pending}
-          className={styles.btnGhost}
-          onClick={handleAutoRemind}
+          aria-label={fill(text.remindLabel, { reference })}
+          className={buttonClass({ variant: "secondary", size: "small" })}
+          onClick={remind}
         >
-          {isReminded ? "إعادة التذكير" : "إرسال تذكير آلي"}
+          {followedUp ? text.remindAgain : text.remind}
         </button>
         <button
           type="button"
           disabled={pending}
-          className={styles.btnGold}
-          onClick={handleWhatsApp}
+          aria-label={fill(text.whatsappLabel, { reference })}
+          className={buttonClass({ variant: "secondary", size: "small" })}
+          onClick={openWhatsApp}
         >
-          متابعة واتساب
+          {text.whatsapp}
         </button>
       </div>
-      {status === null ? null : (
-        <span style={{ fontSize: "0.78rem", color: "var(--a-muted)" }}>{status}</span>
-      )}
+      <p className={styles.outcome} role="status">
+        {outcome === null
+          ? null
+          : fill(text.outcomes[outcome], { hours: formatNumber(REMINDER_COOLDOWN_HOURS) })}
+      </p>
     </div>
   );
 }

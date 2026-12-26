@@ -45,12 +45,13 @@ export function RecentOrders({ orders, text, now, timezone }: RecentOrdersProps)
           caption={text.orders.title}
           columns={Object.values(columns)}
           testId="recent-orders"
+          compact
         >
           {orders.map((order) => {
             const total = moneyParts(money(order.totalMinor, order.currency), "ar");
             return (
               <tr key={order.id}>
-                <Cell label={columns.reference} strong nowrap>
+                <Cell label={columns.reference} strong nowrap slot="title">
                   <Ltr>{order.reference}</Ltr>
                 </Cell>
                 <Cell label={columns.customer} muted nowrap>
@@ -59,16 +60,18 @@ export function RecentOrders({ orders, text, now, timezone }: RecentOrdersProps)
                     {order.phoneLast4}
                   </Ltr>
                 </Cell>
-                <Cell label={columns.item}>{order.itemNameAr}</Cell>
-                <Cell label={columns.total} nowrap>
+                <Cell label={columns.item} slot="aside">
+                  {order.itemNameAr}
+                </Cell>
+                <Cell label={columns.total} nowrap slot="value">
                   <bdi>{total.amount}</bdi> {total.unit}
                 </Cell>
-                <Cell label={columns.status}>
+                <Cell label={columns.status} slot="badge">
                   <Badge tone={STATUS_TONES[order.status]}>
                     {text.orderStatuses[order.status]}
                   </Badge>
                 </Cell>
-                <Cell label={columns.time} muted nowrap>
+                <Cell label={columns.time} muted nowrap slot="meta">
                   <When at={order.createdAt} now={now} timezone={timezone} />
                 </Cell>
               </tr>

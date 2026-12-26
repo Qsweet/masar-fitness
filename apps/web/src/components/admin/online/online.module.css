@@ -1,0 +1,89 @@
+/* «يلا ستارت» في اللوحة: قائمة الأقسام، وبطاقات الاستفسارات والقراءات المتتالية. */
+
+.list {
+  display: grid;
+  gap: var(--a-4);
+}
+
+.sections {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section {
+  position: relative;
+  display: grid;
+  gap: var(--a-1);
+  padding: var(--a-4) var(--a-5);
+  transition: background-color var(--a-fast) var(--a-ease);
+}
+
+.section + .section {
+  border-top: 1px solid var(--a-border);
+}
+
+.section:hover {
+  background: var(--a-raised);
+}
+
+.sectionLink {
+  color: var(--a-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sectionLink::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.sectionLink:focus-visible {
+  outline: none;
+}
+
+.sectionLink:focus-visible::after {
+  outline: 2px solid var(--a-focus);
+  outline-offset: -2px;
+}
+
+.sectionLead {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: var(--a-fs-small);
+}
+
+.body {
+  display: grid;
+  gap: var(--a-4);
+}
+
+/* النموذج بعرض قراءة مريح لا بعرض البطاقة كلها */
+.form {
+  justify-self: start;
+  width: 100%;
+  max-width: 44rem;
+}
+
+.quote {
+  margin: 0;
+  padding-inline-start: var(--a-4);
+  border-inline-start: 2px solid var(--a-border-strong);
+  white-space: pre-line;
+}
+
+.quoteLabel {
+  display: block;
+  margin-bottom: var(--a-1);
+  color: var(--a-muted);
+  font-size: var(--a-fs-small);
+  font-weight: 500;
+}
+
+.note {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: var(--a-fs-small);
+}

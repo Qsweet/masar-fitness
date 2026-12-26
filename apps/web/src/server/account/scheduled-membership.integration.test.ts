@@ -99,8 +99,7 @@ describe("تجديد مجدول بلا عامل تفعيل", () => {
   });
 
   it("رادار التجديد في اللوحة يتبع منتصف ليل الرياض كبقية القراءات", async () => {
-    const expiring = async (now: Date) =>
-      (await loadEmpirePulse(clubId, now)).expiringMemberships14d;
+    const expiring = async (now: Date) => (await loadEmpirePulse(clubId, now)).expiringClub;
     expect(await expiring(BEFORE_END)).toBe(1);
     expect(await expiring(AT_END)).toBe(0);
   });

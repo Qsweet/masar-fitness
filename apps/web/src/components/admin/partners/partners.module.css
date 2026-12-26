@@ -1,0 +1,43 @@
+/* «شركاء المتجر»: بطاقات الشركاء متتالية، وأفعال رأس البطاقة وصف الجدول في سطر يلتف. */
+
+.list {
+  display: grid;
+  gap: var(--a-4);
+}
+
+.actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--a-2);
+}
+
+.sub {
+  display: block;
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+}
+
+.note {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: var(--a-fs-small);
+}
+
+/* بوابة الشريك تحت جدول عروضه: البطاقة بلا حشو (جدول)، فالحشو هنا */
+.access {
+  display: grid;
+  gap: var(--a-3);
+  padding: var(--a-4);
+  border-top: 1px solid var(--a-border);
+}
+
+.locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a-2);
+}

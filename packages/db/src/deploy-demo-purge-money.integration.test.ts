@@ -210,32 +210,44 @@ describe("رصيد المحفظة التجريبي", () => {
   });
 });
 
-describe("طلبات الزوار (lead_requests من فرع موازٍ)", () => {
-  it("الجدول موجود: صفوفه تُحذف بعدد يؤكده المشغّل، وصف بعد الجرد يرفض", async () => {
-    // بديل بالاسم والأعمدة التي تعتمد عليها الأداة (الجدول الحقيقي في الترحيل 20261231090000 على فرعه)
-    await sql(`CREATE TABLE lead_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      club_id uuid NOT NULL REFERENCES clubs (id), name text NOT NULL, mobile text,
-      created_at timestamptz(3) NOT NULL)`);
+describe("طلبات الزوار (lead_requests، القرار 162)", () => {
+  /** صف تجربة بكل أعمدته وقيوده (جوال فريد لكل نادٍ) وصف استفسار بلا جوال: الجدول الحقيقي من ترحيله. */
+  const trialRow = (mobile: string) => `INSERT INTO lead_requests
+    (id, club_id, kind, name, mobile, locale, trial_goal, trial_slot, trial_code, trial_expires_at, created_at)
+    VALUES (gen_random_uuid(), '${world.clubId}', 'trial', 'زائر', '${mobile}', 'ar', 'muscle', 'evening',
+      'MSR-DAY-${mobile.slice(-4)}', now() + interval '7 days', now())`;
+  const contactRow = () => `INSERT INTO lead_requests
+    (id, club_id, kind, name, locale, interest, created_at)
+    VALUES (gen_random_uuid(), '${world.clubId}', 'contact', 'زائرة', 'ar', 'rehab', now())`;
+
+  it("الجدول الحقيقي: صفوفه تُحذف بعدد يؤكده المشغّل، وصف بعد الجرد يرفض", async () => {
+    await sql(trialRow("+966555000222"));
+    await sql(contactRow());
+    const inventory = runTool(["inventory"]).output;
+    expect(inventory).toContain("trial and contact requests (lead_requests): 2");
+    expect(inventory).toContain("--expect-leads=2");
+    expect(inventory).not.toContain("+966555000222");
+    const args = purgeArguments();
+    await sql(trialRow("+966555000333"));
+    const stale = runTool(args);
+    expect(stale.output).toContain("in lead_requests are newer than the cutoff");
+    expect(stale.code).toBe(REFUSED);
+    expect(runTool(purgeArguments()).output).toContain("COMMITTED");
+    expect(await db.leadRequest.count()).toBe(0);
+    // بعد التنظيف يطلب الجوال نفسه تجربة من جديد: الفريد الجزئي لا يبقى له أثر
+    await sql(trialRow("+966555000222"));
+    expect(await db.leadRequest.count()).toBe(1);
+    await db.leadRequest.deleteMany();
+  });
+
+  it("قاعدة لم تستلم ترحيل الجدول بعد (حال الإنتاج قبل نشره): الجرد والتنظيف يعملان بلا الجدول", async () => {
+    await sql("ALTER TABLE lead_requests RENAME TO lead_requests_not_yet_migrated");
     try {
-      const row = `INSERT INTO lead_requests (club_id, name, mobile, created_at)
-        VALUES ('${world.clubId}', 'زائر', '+966555000222', now())`;
-      await sql(row);
-      await sql(row);
       const inventory = runTool(["inventory"]).output;
-      expect(inventory).toContain("trial and contact requests (lead_requests): 2");
-      expect(inventory).toContain("--expect-leads=2");
-      expect(inventory).not.toContain("+966555000222");
-      const args = purgeArguments();
-      await sql(row);
-      const stale = runTool(args);
-      expect(stale.output).toContain("in lead_requests are newer than the cutoff");
-      expect(stale.code).toBe(REFUSED);
+      expect(inventory).toContain("--expect-leads=0");
       expect(runTool(purgeArguments()).output).toContain("COMMITTED");
-      expect(await db.$queryRawUnsafe("SELECT count(*)::int AS n FROM lead_requests")).toEqual([
-        { n: 0 },
-      ]);
     } finally {
-      await sql("DROP TABLE lead_requests");
+      await sql("ALTER TABLE lead_requests_not_yet_migrated RENAME TO lead_requests");
     }
   });
 });

@@ -17,6 +17,7 @@ const AUTO = [
   "masar-tracking-purge",
   "masar-order-receipts",
   "masar-digital-delivery",
+  "masar-leads-purge",
 ];
 const MEMBERSHIPS = "masar-memberships-activate";
 const OPTIONAL = [MEMBERSHIPS];

@@ -76,6 +76,7 @@ describe("سجل نصوص الموقع", () => {
     expect(registry.editable.get("programs.priceOnRequest")?.permission).toBe("content.write");
     expect(locked.get("cta.note")).toBe("terms");
     expect(locked.get("contact.privacy")).toBe("claim");
+    expect(locked.get("contact.trialPrivacy")).toBe("claim");
     expect(locked.get("club.logoAlt")).toBe("brand");
     expect(locked.get("tools.costPerVisit.approximate")).toBe("claim");
     expect(registry.editable.get("club.name")?.permission).toBe("content.facts");

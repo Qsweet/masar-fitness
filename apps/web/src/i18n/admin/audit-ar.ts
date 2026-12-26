@@ -2,9 +2,14 @@ import { blogAuditActionsAr } from "./blog-review-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
 import { healthAuditActionsAr, healthAuditDetailsAr } from "./health-ar";
 import { integrationsAuditAr } from "./integrations-ar";
-import { partnerAuditActionsAr, partnerAuditDetailsAr, partnerAuditReasonsAr } from "./partners-ar";
+import {
+  partnerAuditActionsAr,
+  partnerAuditDetailsAr,
+  partnerAuditReasonsAr,
+} from "./partners-audit-ar";
 import { onlineAuditActionsAr, onlineAuditDetailsAr } from "./online-targets-ar";
 import { sliderAuditActionsAr, sliderAuditDetailsAr } from "./media-ar";
+import { onlineAuditAr } from "./online-ar";
 import {
   membershipReasonsAr,
   salesAr,
@@ -19,6 +24,8 @@ import { walletAuditActionsAr, walletAuditDetailsAr } from "./wallet-ar";
 export const auditAr = {
   title: "سجل التدقيق",
   lead: "كل حدث مهم في النظام: من فعل ماذا ومتى. السجل للإلحاق فقط ولا يُعدَّل.",
+  leadRevealsLead:
+    "كشوف جوال طلب زائر واحد: من رأى الرقم ومتى. اختر من التصفية للعودة إلى السجل كله.",
   filters: {
     legend: "تصفية السجل",
     entity: "النوع",
@@ -59,8 +66,7 @@ export const auditAr = {
     partner: "شريك متجر",
     partner_offer: "عرض شريك",
     wallet_account: "محفظة عميل",
-    digital_enrollment: "اشتراك يلا ستارت",
-    digital_support_case: "تذكرة مدرب",
+    ...onlineAuditAr.entities,
   },
   actors: { staff: "موظف", system: "النظام", customer: "عميل", provider: "مزوّد الدفع" },
   unknownStaff: "موظف غير معروف",
@@ -94,6 +100,7 @@ export const auditAr = {
     ...onlineAuditActionsAr,
     ...walletAuditActionsAr,
     ...healthAuditActionsAr,
+    ...onlineAuditAr.actions,
   },
   details: {
     ip: "العنوان",

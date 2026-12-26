@@ -1,5 +1,6 @@
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
+import type { Locale } from "@/i18n/locales";
 
 type ContactCopy = Dictionary["contact"];
 type InterestKey = keyof ContactCopy["interests"];
@@ -26,4 +27,15 @@ export function composeMessage(form: FormData, copy: ContactCopy): string {
     field(form, "message"),
   ];
   return lines.filter((line) => line !== "").join("\n");
+}
+
+/** ما يُرسل للخادم ليُحفظ قبل فتح واتساب (القرار 162): حقول النموذج كما هي، والخادم يتحقق منها. */
+export function contactLeadPayload(form: FormData, locale: Locale): Record<string, string> {
+  return {
+    name: field(form, "name"),
+    mobile: field(form, "mobile"),
+    interest: field(form, "interest"),
+    message: field(form, "message"),
+    locale,
+  };
 }

@@ -35,10 +35,12 @@ interface DataTableProps {
   readonly actionsLabel?: string;
   readonly testId?: string;
   /**
-   * على الهاتف: الصف سطران مضغوطان بدل بطاقة بتسميات. الخلايا تأخذ مواضعها بـ`slot`، وما لا موضع له
-   * يختفي على الهاتف (يبقى في صفحة التفصيل).
+   * في الحاوية الضيقة (الهاتف، والجدول الذي لا تسعه بطاقته تحت 1280): الصف سطران مضغوطان بدل بطاقة
+   * بتسميات. الخلايا تأخذ مواضعها بـ`slot`، وما لا موضع له يختفي هناك (يبقى في صفحة التفصيل).
    */
   readonly compact?: boolean;
+  /** جدول أعمدته كثيرة لا يسعه إلا عرض الصفحة عند 1280: يصير صفوفًا في كل حاوية أضيق من ذلك. */
+  readonly wide?: boolean;
   /** جدول الصفحة كلها: رأسه يلتصق تحت الشريط العلوي على الشاشة الواسعة. */
   readonly sticky?: boolean;
   readonly children: ReactNode;
@@ -54,11 +56,14 @@ export function DataTable({
   actionsLabel,
   testId,
   compact,
+  wide,
   sticky,
   children,
 }: DataTableProps) {
   return (
-    <div className={cx(styles.wrap, sticky === true && styles.sticky)}>
+    <div
+      className={cx(styles.wrap, sticky === true && styles.sticky, wide === true && styles.wide)}
+    >
       <table className={cx(styles.table, compact === true && styles.compact)} data-testid={testId}>
         <caption>{caption}</caption>
         <thead>
@@ -89,21 +94,21 @@ export function DataTable({
 }
 
 interface CellProps {
-  /** تسمية العمود: تظهر بجانب القيمة حين يصير الصف بطاقة على الهاتف. فارغة لخلية الأفعال. */
+  /** تسمية العمود: تظهر بجانب القيمة حين يصير الصف بطاقة في الحاوية الضيقة. فارغة لخلية الأفعال. */
   readonly label: string;
   readonly align?: "end" | "numeric";
   readonly nowrap?: boolean;
   readonly muted?: boolean;
   readonly strong?: boolean;
   /**
-   * موضع الخلية في الصف المضغوط على الهاتف: العنوان والشارة في السطر الأول وبينهما `aside`، والقيمة
-   * و`meta` في الثاني.
+   * موضع الخلية في الصف المضغوط: العنوان والشارة في السطر الأول وبينهما `aside`، والقيمة
+   * و`meta` في الثاني، و`actions` سطر ثالث بعرض الصف.
    */
   readonly slot?: CellSlot;
   readonly children: ReactNode;
 }
 
-export type CellSlot = "title" | "aside" | "badge" | "value" | "meta";
+export type CellSlot = "title" | "aside" | "badge" | "value" | "meta" | "actions";
 
 export function Cell({ label, align, nowrap, muted, strong, slot, children }: CellProps) {
   return (
@@ -117,7 +122,7 @@ export function Cell({ label, align, nowrap, muted, strong, slot, children }: Ce
         strong === true && styles.strongCell,
       )}
     >
-      {/* عنصر واحد: على الهاتف الخلية صف «تسمية ← قيمة»، والقيمة لا تتفرق أجزاؤها */}
+      {/* عنصر واحد: في بطاقة الصف الخلية صف «تسمية ← قيمة»، والقيمة لا تتفرق أجزاؤها */}
       <span>{children}</span>
     </td>
   );

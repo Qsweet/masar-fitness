@@ -7,7 +7,19 @@ import { join } from "node:path";
  */
 export const ADMIN_E2E_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
 
-export const ADMIN_ENV = { ADMIN_SECRET_KEY: ADMIN_E2E_KEY } as const;
+/**
+ * مفتاح خزنة يلا ستارت على خادمي اللوحة: قيمة اختبار ثابتة وليست سرًا. به يقرأ الخادم ما تختمه
+ * `admin-online-support.ts` (ملف المشترك وسؤاله) ويختم رد المدرب وتوجيهه. `ONLINE_DATA_KEYS` فارغة
+ * صراحةً، فحلقة مفاتيح من بيئة الصدفة لا تحل محله.
+ */
+export const ONLINE_E2E_DATA_KEY =
+  "abababababababababababababababababababababababababababababababab";
+
+export const ADMIN_ENV = {
+  ADMIN_SECRET_KEY: ADMIN_E2E_KEY,
+  ONLINE_DATA_KEY: ONLINE_E2E_DATA_KEY,
+  ONLINE_DATA_KEYS: "",
+} as const;
 
 /**
  * مكتبة الصور على خادم اللوحة (ADMIN_A3_SLIDER §6.4): مجلد مؤقت خارج المستودع لكل منفذ، والرفع مفتوح،

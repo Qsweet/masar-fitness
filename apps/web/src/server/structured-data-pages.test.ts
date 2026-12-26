@@ -164,6 +164,7 @@ describe("membershipsGraph", () => {
       summary: { ar: "", en: "" },
       price: money(11_500),
       paidDays: 1,
+      startRule: "on_payment" as const,
       benefits: [],
     };
     const graph = membershipsGraph(IDENTITY, MEMBERSHIPS, plans, [], [pass]);

@@ -107,6 +107,11 @@ function Lines({ view, labels }: OrderReviewProps) {
             {line.startRule === undefined ? null : (
               <span className={summaryStyles.note}>{line.startRule}</span>
             )}
+            {line.passValidity === undefined ? null : (
+              <span className={summaryStyles.note} data-testid="pass-validity">
+                {line.passValidity}
+              </span>
+            )}
           </>
         )}
       />

@@ -1,3 +1,4 @@
+import type { MembershipStartRule } from "../commerce/lifecycle";
 import { DomainError } from "../errors";
 import { money, type Money } from "../money";
 
@@ -52,6 +53,8 @@ export interface MembershipPass {
   readonly discount?: PriceDiscount;
   readonly paidDays: number;
   readonly benefits: readonly LocalizedText[];
+  /** قاعدة بدء اشتراكات النادي الآن، وnull ما لم يحسمها المالك: منها يُعرف آخر يوم صالح قبل الشراء. */
+  readonly startRule: MembershipStartRule | null;
 }
 
 /** المدة التي يحصل عليها المشترك فعلًا: المدفوعة مع المجانية. */

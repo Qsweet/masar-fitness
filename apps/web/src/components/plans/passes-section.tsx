@@ -28,6 +28,11 @@ function PassCard({
     >
       <h3 className={styles.name}>{pass.name}</h3>
       <p className={styles.term}>{pass.durationText}</p>
+      {pass.validityText === undefined ? null : (
+        <p className={styles.validity} data-testid="pass-validity">
+          {pass.validityText}
+        </p>
+      )}
       {pass.offer === undefined ? null : <WasPrice offer={pass.offer} />}
       <p className={styles.price}>
         <NowLabel offer={pass.offer} />

@@ -5,6 +5,7 @@ import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { formatPassDays, moneyParts, type MoneyParts } from "@/i18n/format";
 import { localizedPath, type Locale } from "@/i18n/locales";
+import { passValidityText } from "./pass-validity";
 import { planOfferView, type PlanOfferView } from "./plan-offer";
 import type { PurchaseLink } from "./plan-view";
 
@@ -25,6 +26,8 @@ export interface PassView {
   readonly purchase: PurchaseLink;
   /** «يوم واحد»، «أسبوع واحد» */
   readonly durationText: string;
+  /** آخر يوم صالح إن كان معلومًا قبل الشراء (قاعدة بدء النادي). */
+  readonly validityText: string | undefined;
   readonly price: MoneyParts;
   readonly offer: PlanOfferView | undefined;
   readonly monthlyText: undefined;
@@ -54,6 +57,7 @@ function toPassView(pass: MembershipPass, context: PassViewContext): PassView {
       ? { kind: "cart", slug: pass.slug, locale }
       : { kind: "whatsapp", href: whatsappUrl(contact, message) },
     durationText: formatPassDays(pass.paidDays, locale),
+    validityText: passValidityText(pass, locale, now),
     price: moneyParts(pass.price, locale),
     offer: planOfferView(pass, locale, now),
     monthlyText: undefined,

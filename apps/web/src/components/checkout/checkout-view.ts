@@ -1,4 +1,5 @@
 import type { LocalizedText, MembershipStartRule, Money } from "@masar/domain";
+import { passValidityText } from "@/components/plans/pass-validity";
 import { durationText } from "@/components/plans/plan-view";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
@@ -118,4 +119,16 @@ export function startRuleText(
   locale: Locale,
 ): string | undefined {
   return rule === null ? undefined : defaultDictionary(locale).checkout.summary.startRule[rule];
+}
+
+/** آخر يوم صالح لتذكرة السطر قبل دفعها، أو غائب لغير التذكرة ولقاعدة لا تحسمه عند الشراء. */
+export function lineValidityText(
+  line: Pick<LineSource, "paidDays">,
+  startRule: MembershipStartRule | null,
+  locale: Locale,
+  now: Date,
+): string | undefined {
+  return line.paidDays === null
+    ? undefined
+    : passValidityText({ paidDays: line.paidDays, startRule }, locale, now);
 }

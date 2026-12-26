@@ -5,6 +5,7 @@ import {
   type ListingContext,
   type MembershipPass,
   type MembershipPlan,
+  type MembershipStartRule,
 } from "@masar/domain";
 import type { Db } from "./client";
 import { loadListingContext } from "./commerce/listing";
@@ -80,7 +81,11 @@ async function toPlans(db: Db, rows: readonly ProductRow[], now: Date): Promise<
 }
 
 /** تذكرة بالأيام تُباع الآن (القرار 174)، أو undefined لباقة أشهر أو لما لا يُباع. */
-function toPass(row: ProductRow, context: ListingContext | null): MembershipPass | undefined {
+function toPass(
+  row: ProductRow,
+  context: ListingContext | null,
+  startRule: MembershipStartRule | null,
+): MembershipPass | undefined {
   const version = row.versions[0] ?? null;
   const paidDays = version?.durationDays ?? null;
   if (version === null || paidDays === null) {
@@ -102,6 +107,7 @@ function toPass(row: ProductRow, context: ListingContext | null): MembershipPass
     ...(listed.discount === null ? {} : { discount: listed.discount }),
     paidDays,
     benefits: version.benefits.map((benefit) => ({ ar: benefit.labelAr, en: benefit.labelEn })),
+    startRule,
   };
 }
 
@@ -123,9 +129,17 @@ export async function listMembershipPasses(db: Db, now: Date): Promise<Membershi
   const rows = (await findMembershipRows(db, now)).filter(
     (row) => (row.versions[0]?.durationDays ?? null) !== null,
   );
+  if (rows.length === 0) {
+    return [];
+  }
   const contexts = await listingContexts(db, rows, now);
+  const clubs = await db.club.findMany({
+    where: { id: { in: [...new Set(rows.map((row) => row.clubId))] } },
+    select: { id: true, membershipStartRule: true },
+  });
+  const rules = new Map(clubs.map((club) => [club.id, club.membershipStartRule]));
   return rows
-    .map((row) => toPass(row, contexts.get(row.clubId) ?? null))
+    .map((row) => toPass(row, contexts.get(row.clubId) ?? null, rules.get(row.clubId) ?? null))
     .filter((pass) => pass !== undefined);
 }
 

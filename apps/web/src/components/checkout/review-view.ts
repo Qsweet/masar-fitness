@@ -6,6 +6,7 @@ import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import {
+  lineValidityText,
   startRuleText,
   toDiscountView,
   toLineView,
@@ -31,6 +32,8 @@ const REVIEW_STATES: Readonly<Record<OrderStatus, ReviewState>> = {
 export type ReviewLineView = LineView & {
   readonly benefits: readonly string[];
   readonly startRule: string | undefined;
+  /** آخر يوم صالح لتذكرة لم تُدفع بعد، إن كان معلومًا. */
+  readonly passValidity: string | undefined;
 };
 
 export interface ReviewView {
@@ -65,11 +68,20 @@ function headline(state: ReviewState, locale: Locale): { title: string; lead: st
   return texts[state];
 }
 
-function toReviewLine(item: OrderView["items"][number], locale: Locale): ReviewLineView {
+function toReviewLine(
+  item: OrderView["items"][number],
+  locale: Locale,
+  /** لحظة العرض لطلب لم يُدفع بعد؛ null بعد الدفع: لا يُقال آخر يوم محسوبًا من اليوم. */
+  unpaidAt: Date | null,
+): ReviewLineView {
   return {
     ...toLineView(item, locale),
     benefits: item.benefits.map((benefit) => benefit[locale]),
     startRule: startRuleText(item.membershipStartRule, locale),
+    passValidity:
+      unpaidAt === null
+        ? undefined
+        : lineValidityText(item, item.membershipStartRule, locale, unpaidAt),
   };
 }
 
@@ -82,7 +94,12 @@ function deadlineText(order: OrderView, state: ReviewState, locale: Locale): str
 }
 
 /** صفحة مراجعة الطلب من لقطته المختومة فقط، بالحالة الفعلية (المعلّق الفائتة مهلته منتهٍ). */
-export function toReviewView(order: OrderView, locale: Locale, contact: ClubContact): ReviewView {
+export function toReviewView(
+  order: OrderView,
+  locale: Locale,
+  contact: ClubContact,
+  now = new Date(),
+): ReviewView {
   const review = defaultDictionary(locale).checkout.review;
   const state = REVIEW_STATES[order.effectiveStatus];
   const primarySlug = order.items[0]?.slug;
@@ -94,7 +111,7 @@ export function toReviewView(order: OrderView, locale: Locale, contact: ClubCont
     maskedPhone: order.maskedPhone,
     statusText: review.statuses[state],
     deadline: deadlineText(order, state, locale),
-    lines: order.items.map((item) => toReviewLine(item, locale)),
+    lines: order.items.map((item) => toReviewLine(item, locale, state === "pending" ? now : null)),
     discounts: order.discounts.map((discount) => toDiscountView(discount, locale)),
     totals: toTotalsView(order, locale),
     whatsappHref: whatsappUrl(

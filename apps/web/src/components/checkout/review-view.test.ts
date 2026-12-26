@@ -74,6 +74,23 @@ describe("مراجعة الطلب", () => {
     expect(view.totals.vatLabel).toBe("منه ضريبة القيمة المضافة 15%");
   });
 
+  it("تذكرة معلّقة: آخر يوم لها قبل الدفع، ولا يُكتب بعد الدفع ولا بقاعدة أول زيارة", () => {
+    const [plan] = ORDER.items;
+    if (plan === undefined) {
+      throw new Error("missing item");
+    }
+    const day = { ...plan, slug: "day-pass", paidMonths: null, paidDays: 1, bonusMonths: 0 };
+    const validity = (order: Partial<OrderView>) =>
+      toReviewView({ ...ORDER, items: [day], ...order }, "ar", CONTACT_DEFAULT).lines[0]
+        ?.passValidity;
+    expect(validity({})).toBe("صالحة ليوم الشراء نفسه حتى منتصف الليل");
+    expect(validity({ effectiveStatus: "paid" })).toBeUndefined();
+    expect(
+      validity({ items: [{ ...day, membershipStartRule: "on_first_visit" }] }),
+    ).toBeUndefined();
+    expect(validity({ items: [plan] })).toBeUndefined();
+  });
+
   it("المنتهي: عنوانه ورابط بدء جديد بلغة الزائر، ولا مهلة", () => {
     const view = toReviewView({ ...ORDER, effectiveStatus: "expired" }, "en", CONTACT_DEFAULT);
     expect(view).toMatchObject({

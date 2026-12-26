@@ -17,6 +17,9 @@ const llms = (articles: readonly Article[], onlineOpen = false, rating = RATING_
     rating,
     hours: SITE_SETTING_DEFAULTS["club.hours"],
     plans: [PLAN],
+    passes: [
+      { name: { ar: "تذكرة أسبوع", en: "Week pass" }, paidDays: 7, price: money(20_000, "SAR") },
+    ],
     onlineOpen,
   });
 
@@ -36,6 +39,7 @@ describe("buildLlmsTxt", () => {
     expect(text).toContain("| اشتراك 3 أشهر | 4 أشهر، منها شهر مجانًا | 649\u00a0ر.س |");
     expect(text).toContain("| 3 months | 4 months, including 1 month free | 649\u00a0SAR |");
     expect(text).toContain(`- [مرافق النادي](${ORIGIN}/facilities)`);
+    expect(text).toContain("| تذكرة أسبوع | أسبوع واحد | 200\u00a0ر.س |");
     expect(text).not.toMatch(/100%|2030|rPPG/);
   });
 

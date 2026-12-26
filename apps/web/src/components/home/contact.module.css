@@ -1,5 +1,6 @@
 .narrow {
   max-width: 44rem;
+  margin-inline: auto;
 }
 
 .form {

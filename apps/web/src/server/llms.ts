@@ -1,6 +1,7 @@
 import {
   PROGRAM_IDS,
   type AreaHours,
+  type MembershipPass,
   type MembershipPlan,
   type SettingValues,
 } from "@masar/domain";
@@ -14,7 +15,7 @@ import type { Article } from "@/content/blog/types";
 import { articlesInLocale, isPublished } from "@/content/blog/visibility";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
-import { plainMoneyText } from "@/i18n/format";
+import { formatPassDays, plainMoneyText } from "@/i18n/format";
 import { DEFAULT_LOCALE, LOCALES, localizedPath, type Locale } from "@/i18n/locales";
 
 /** سطر رابط بصيغة llms.txt: ‎- [الاسم](الرابط): وصف‎ */
@@ -36,6 +37,8 @@ interface LlmsInput {
   readonly hours: Pick<SettingValues["club.hours"], "gym" | "pool">;
   /** الاشتراكات المعروضة للبيع الآن بترتيبها. */
   readonly plans: readonly Pick<MembershipPlan, "name" | "paidMonths" | "bonusMonths" | "price">[];
+  /** تذاكر اليوم والأسبوع المعروضة الآن. */
+  readonly passes: readonly Pick<MembershipPass, "name" | "paidDays" | "price">[];
   /** منصة يلا ستارت مفتوحة؛ مغلقةً لا يُعلن رابطها (‎/online‎ تردّ 404). */
   readonly onlineOpen: boolean;
 }
@@ -76,10 +79,10 @@ function visitFacts({ hours }: LlmsInput, dictionary: Dictionary, locale: Locale
 
 /** جدول الأسعار المعروضة الآن من الكتالوج نفسه الذي ترسم منه الصفحات؛ بلا اشتراك معروض لا جدول. */
 function priceTable(
-  plans: LlmsInput["plans"],
+  { plans, passes }: Pick<LlmsInput, "plans" | "passes">,
   { dictionary, locale, depth }: { dictionary: Dictionary; locale: Locale; depth: string },
 ): string[] {
-  if (plans.length === 0) {
+  if (plans.length + passes.length === 0) {
     return [];
   }
   const { table } = dictionary.llms;
@@ -92,6 +95,10 @@ function priceTable(
     ...plans.map(
       (plan) =>
         `| ${plan.name[locale]} | ${durationText(plan, locale)} | ${plainMoneyText(plan.price, locale)} |`,
+    ),
+    ...passes.map(
+      (pass) =>
+        `| ${pass.name[locale]} | ${formatPassDays(pass.paidDays, locale)} | ${plainMoneyText(pass.price, locale)} |`,
     ),
   ];
 }
@@ -109,7 +116,7 @@ function localeSection(input: LlmsInput, locale: Locale, depth: string) {
     `- ${contact.mapUrl}`,
     ...visitFacts(input, dictionary, locale),
     ...(rating === null ? [] : [link(rating.text, rating.href)]),
-    ...priceTable(input.plans, { dictionary, locale, depth }),
+    ...priceTable(input, { dictionary, locale, depth }),
     "",
     `${depth} ${dictionary.footer.pages}`,
     "",

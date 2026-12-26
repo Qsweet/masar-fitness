@@ -1032,6 +1032,8 @@ model OrderTracking {
   firstTouch       Json?     @map("first_touch")
   lastTouch        Json?     @map("last_touch")
   gaClientId       String?   @map("ga_client_id")
+  /// رقم جلسة GA4 من كوكي `_ga_<معرّف القياس>` (القرار 172)، بموافقة التحليلات
+  gaSessionId      String?   @map("ga_session_id")
   fbp              String?
   fbc              String?
   scid             String?

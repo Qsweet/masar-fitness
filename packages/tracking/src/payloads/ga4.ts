@@ -2,8 +2,12 @@
  * GA4 Measurement Protocol (ADMIN_A5_TRACKING §4.3):
  * https://developers.google.com/analytics/devguides/collection/protocol/ga4/sending-events
  * `client_id` من كوكي `_ga` شرط: بلا معرّف عميل لا يُربط الحدث بزيارة، فلا يُرسل.
+ * `session_id` (القرار 172) رقم جلسة الوسم المختوم مع الطلب، يُرسل خلال 24 ساعة من بدئها فيرث الشراء مصدر
+ * الجلسة وحملتها؛ بلا رقم أو بعد المهلة يُحذف المعامل ويُرسل الشراء كما كان. لا `engagement_time_msec`:
+ * الوثيقة تعرّفه بالمدة منذ الحدث السابق، ولا نعرفها على الخادم، فلا رقم مختلق.
+ * https://developers.google.com/analytics/devguides/collection/protocol/ga4/use-cases
  */
-import { majorNumber } from "@masar/domain";
+import { gaSessionIdForSend, majorNumber } from "@masar/domain";
 import {
   jsonRequest,
   linesOf,
@@ -33,6 +37,7 @@ export function buildGa4Purchase(input: PurchaseInput): Built {
     return skip("no_client_id");
   }
   const ads = purchase.consentAds ? "GRANTED" : "DENIED";
+  const sessionId = gaSessionIdForSend(purchase.gaSessionId, input.now);
   const body = {
     client_id: purchase.gaClientId,
     timestamp_micros: purchase.paidAt.getTime() * MICROS_PER_MS,
@@ -44,6 +49,7 @@ export function buildGa4Purchase(input: PurchaseInput): Built {
           transaction_id: purchase.reference,
           value: majorNumber(purchase.totalMinor),
           currency: purchase.currency,
+          ...(sessionId === null ? {} : { session_id: sessionId }),
           items: linesOf(purchase).map((line) => ({
             item_id: line.id,
             item_name: line.name,

@@ -7,6 +7,8 @@ import {
   CONSENT_COOKIE,
   decodeAttribution,
   gaClientId,
+  gaSessionCookieName,
+  gaSessionId,
   metaCookie,
   opprefCookie,
   parseConsent,
@@ -17,6 +19,7 @@ import { getDb } from "../db";
 import { clientIp, UNKNOWN_CLIENT_IP } from "../http/client-ip";
 import { logger } from "../logger";
 import { clubOrigin } from "../public-origin";
+import { siteTracking } from "./site-config";
 
 const MS_PER_SECOND = 1000;
 const MAX_USER_AGENT = 512;
@@ -81,10 +84,48 @@ export function adIdentifiersFor(ads: boolean, read: Read, requestHeaders: Heade
   return ads ? adIdentifiers(read, requestHeaders) : NO_AD_IDENTIFIERS;
 }
 
+const NO_ANALYTICS_IDENTIFIERS = { gaClientId: null, gaSessionId: null };
+
+/**
+ * معرّفا GA4 بموافقة التحليلات وحدها لحظة الطلب، وإلا null: العميل من `_ga`، والجلسة من كوكي الوسم
+ * ‎_ga_<معرّف القياس المفعّل>‎ (القرار 172). بلا معرّف قياس مفعّل لا يُعرف اسم الكوكي، فلا جلسة.
+ */
+export function analyticsIdentifiersFor(
+  analytics: boolean,
+  read: Read,
+  measurementId: string | undefined,
+) {
+  if (!analytics) {
+    return NO_ANALYTICS_IDENTIFIERS;
+  }
+  const sessionCookie = gaSessionCookieName(measurementId);
+  return {
+    gaClientId: gaClientId(read("_ga")),
+    gaSessionId: sessionCookie === null ? null : gaSessionId(read(sessionCookie)),
+  };
+}
+
+/**
+ * معرّف قياس GA4 المفعّل في الموقع، وهو ما يحمّله الوسم في المتصفح (`site-config`). لا يُقرأ بلا موافقة
+ * التحليلات، وتعذّر قراءته يُسقط رقم الجلسة وحده لا الختم كله.
+ */
+async function activeMeasurementId(analytics: boolean): Promise<string | undefined> {
+  if (!analytics) {
+    return undefined;
+  }
+  try {
+    const { providers } = await siteTracking();
+    return providers.find((item) => item.provider === "ga4")?.config.measurementId;
+  } catch (error) {
+    logger.error("tracking.measurement_id_unreadable", { error });
+    return undefined;
+  }
+}
+
 /**
  * يختم الموافقة والإسناد ومعرّفات المتصفح على الطلب بعد إنشائه (ADMIN_A5_TRACKING §5.2). المعرّفات
- * لا تُحفظ إلا بموافقة فئتها لحظة الطلب: `_ga` للتحليلات، والبقية والعنوان والوكيل للإعلانات. فشل الختم
- * يُسجَّل ولا يُسقط الطلب: بلا سطر لا يُرسل للطلب أي تحويل (الاتجاه الآمن).
+ * لا تُحفظ إلا بموافقة فئتها لحظة الطلب: `_ga` وكوكي جلسة GA4 للتحليلات، والبقية والعنوان والوكيل
+ * للإعلانات. فشل الختم يُسجَّل ولا يُسقط الطلب: بلا سطر لا يُرسل للطلب أي تحويل (الاتجاه الآمن).
  */
 export async function stampOrderTracking(
   orderId: string,
@@ -96,12 +137,13 @@ export async function stampOrderTracking(
     const read: Read = (name) => jar.get(name)?.value;
     const consent = consentOf(read);
     const attribution = decodeAttribution(read(ATTRIBUTION_COOKIE));
+    const measurementId = await activeMeasurementId(consent.analytics);
     await recordOrderTracking(getDb(), {
       orderId,
       consent,
       firstTouch: touchFor(attribution?.first, consent.ads),
       lastTouch: touchFor(attribution?.last, consent.ads),
-      gaClientId: consent.analytics ? gaClientId(read("_ga")) : null,
+      ...analyticsIdentifiersFor(consent.analytics, read, measurementId),
       ...adIdentifiersFor(consent.ads, read, requestHeaders),
       pageUrl: `${origin ?? clubOrigin()}${pagePath}`,
       now: new Date(),

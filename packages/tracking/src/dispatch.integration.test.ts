@@ -93,6 +93,7 @@ async function paidOrder(
     firstTouch: null,
     lastTouch: null,
     gaClientId,
+    gaSessionId: null,
     fbp: null,
     fbc: null,
     scid: null,

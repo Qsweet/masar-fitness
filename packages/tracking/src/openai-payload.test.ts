@@ -19,6 +19,7 @@ const purchase: PurchaseContext = {
   firstTouch: { values: { oppref: "oppref_first" }, at: 1_763_000_000 },
   lastTouch: { values: { oppref: "oppref_abc", ttclid: "E.C.P.abc" }, at: 1_763_100_000 },
   gaClientId: null,
+  gaSessionId: null,
   fbp: null,
   fbc: null,
   scid: null,
@@ -37,6 +38,7 @@ const input: PurchaseInput = {
   config: { pixelId: "1345349876" },
   secret: "openai-capi-key-1234",
   siteUrl: "https://masar.test",
+  now: purchase.paidAt,
 };
 
 function request(built: Built) {

@@ -112,7 +112,7 @@ export interface LateLinkInput {
 }
 
 /**
- * يربط بالحساب مشتريات لاحقة بالبريد نفسه بعد أن ثبت البريد. يُستدعى داخل معاملة، ويقفل الحساب والمشتريات معًا،
+ * يربط بالحساب مشتريات بالبريد نفسه، قبله أو بعده، بعد أن ثبت البريد. يُستدعى داخل معاملة، ويقفل الحساب والمشتريات معًا،
  * ثم يقرأ تحت القفل: ما استُرد أو رُبط أثناء الانتظار لا يُربط. يرد أرقام ما رُبط.
  */
 export async function linkLatePurchases(
@@ -129,7 +129,6 @@ export async function linkLatePurchases(
     where: {
       ...awaitingLinkWhere(email),
       orderId: { in: [...orderIds], not: accountId },
-      grantedAt: { gte: account.grantedAt },
     },
     orderBy: [{ grantedAt: "asc" }, { orderId: "asc" }],
     select: { orderId: true },

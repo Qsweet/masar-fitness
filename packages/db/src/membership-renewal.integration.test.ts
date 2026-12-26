@@ -99,7 +99,7 @@ async function reverse(membershipId: string): Promise<string> {
 
 async function refund(membershipId: string): Promise<void> {
   await db.$executeRaw`
-    UPDATE orders SET status = 'refunded'
+    UPDATE orders SET status = 'refunded', refunded_at = now()
     WHERE id = (SELECT order_id FROM memberships WHERE id = ${membershipId}::uuid)`;
 }
 

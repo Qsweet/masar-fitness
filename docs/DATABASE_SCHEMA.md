@@ -507,13 +507,13 @@ Refund:     requested → approved → processing → completed
 
 ## 29. حساب يلا ستارت بمدد مدفوعة متتابعة (ترحيلا `20270106090000_orders_refunded_at` و`20270106090100_digital_renewals`، القرار 180)
 
-- **`orders.refunded_at`** (nullable): وقت الاسترداد الكلي. يُكتب مرة واحدة مع الانتقال إلى `refunded` (`order_refund_time_immutable`). فارغ لما صار `refunded` قبله.
-- **`digital_renewals`**: صف لكل شراء يلا ستارت من هذا الإصدار. `order_id` (المفتاح)، و`account_order_id` (الحساب: أول اشتراك)، و`linked_at` (فارغ = ينتظر الربط)، و`extended_ms` (ما زادته المدة على نهاية الحساب). اشتراك بلا صف سبق الإصدار.
+- **`orders.refunded_at`** (nullable): وقت الاسترداد الكلي. يُكتب مرة واحدة مع الانتقال إلى `refunded` (`order_refund_time_immutable`)، ولا تُقبل الحالة بلا وقت (`order_refund_time_required`). فارغ لما صار `refunded` قبله.
+- **`digital_renewals`**: صف لكل شراء يلا ستارت من هذا الإصدار. `order_id` (المفتاح)، و`account_order_id` (الحساب: الاشتراك المثبت، والأول غالبًا)، و`linked_at` (فارغ = ينتظر الربط)، و`extended_ms` (ما زادته المدة على نهاية الحساب). اشتراك بلا صف سبق الإصدار.
 - **`digital_period_refunds`**: استرداد كلي مسجَّل لطلب واحد. `order_id`، و`account_order_id`، و`removed_ms`، و`refunded_at`. لا يُعدَّل ولا يُحذف.
 
 | المحفّز                                                                       | الشرط                                                                                                                          |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `digital_renewal_integrity`                                                   | الحساب مستوى واحد، والتجديد لا يسبق حسابه، وما رُبط لا يُفك ولا يتغير                                                          |
+| `digital_renewal_integrity`                                                   | الحساب مستوى واحد، والطلبان مدفوعان بأي ترتيب، وما رُبط لا يُفك ولا يتغير                                                      |
 | `digital_period_refund_integrity`                                             | للطلب المسترد نفسه ووقته، وعلى حسابه                                                                                           |
 | `digital_renewal_account_end` و`digital_period_refund_account_end` (مؤجَّلان) | لا يُعتمد ربط أو استرداد لم تتغير معه نهاية الحساب بالقدر نفسه                                                                 |
 | `digital_enrollment_integrity` (أُعيد تعريف دالته)                            | `expires_at` = `paid_at` + مدة الوصول + رصيد التجميد المغلق + مجموع `extended_ms` − مجموع `removed_ms`؛ و`granted_at` لا يتغير |

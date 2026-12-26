@@ -9,7 +9,7 @@ import {
   openedByEmail,
   type ProofTx,
 } from "./email-proof";
-import { accountForPurchase, addPurchases } from "./late-link";
+import { accountForPurchase, addPurchases, lapsedAccount } from "./late-link";
 import { sessionData, sessionDigest, VALID_TOKEN, writeSessionCookie } from "./session-store";
 import { randomToken } from "./vault";
 
@@ -34,22 +34,45 @@ interface Opened {
   readonly added: number;
 }
 
-/** يفتح رابط البريد. رابط أُرسل لشراء ينتظر الربط يضيفه إلى حساب صاحب البريد إن كان له حساب (القرار 180). */
+/** ما يفتحه رابط البريد وما يُضاف إليه، أو `join`: لا شيء ساري إلا بجمع مشتريات لم يوافق عليه صاحب البريد. */
+async function planEntry(
+  tx: ProofTx,
+  claim: { readonly orderId: string; readonly email: string; readonly join: boolean },
+  now: Date,
+): Promise<{ readonly accountId: string; readonly orderIds: readonly string[] } | "join"> {
+  const { orderId, email, join } = claim;
+  const accountId = await accountForPurchase(tx, orderId, email);
+  if (accountId !== orderId) return { accountId, orderIds: [orderId] };
+  const lapsed = (await isActive(tx, orderId, now)) ? null : await lapsedAccount(tx, email, now);
+  if (lapsed?.accountId !== orderId) return { accountId, orderIds: [] };
+  return join ? lapsed : "join";
+}
+
+/**
+ * يفتح رابط البريد. رابط أُرسل لشراء ينتظر الربط يضيفه إلى حساب أثبت صاحبه بريده، وإلا يفتحه وحده (القرار 180).
+ * `join` لا يستهلك الرابط: صاحبه يوافق على الجمع به نفسه.
+ */
 async function openByEmail(
   tx: ProofTx,
-  claim: { readonly orderId: string; readonly digest: string; readonly email: string },
+  claim: {
+    readonly orderId: string;
+    readonly digest: string;
+    readonly email: string;
+    readonly join: boolean;
+  },
   now: Date,
-): Promise<Opened | null> {
-  const chosen = await accountForPurchase(tx, claim.orderId, claim.email);
+): Promise<Opened | "join" | null> {
+  const plan = await planEntry(tx, claim, now);
+  if (plan === "join") return plan;
   // الأقفال كلها هنا أولًا وبترتيب واحد: الحساب والمشتريات المنتظرة معًا
-  const purchases = chosen === claim.orderId ? [] : [claim.orderId];
-  const added = await addPurchases(tx, { orderId: chosen, email: claim.email }, purchases, now);
+  const account = { orderId: plan.accountId, email: claim.email };
+  const added = await addPurchases(tx, account, plan.orderIds, now);
   const orderId = await digitalAccountId(tx, claim.orderId);
   await lockEnrollmentAccess(tx, orderId);
   if (!(await consumeClaim(claim.digest, true, now, tx))) return null;
   await endPurchaseSessions(tx, orderId);
   if (orderId !== claim.orderId) await proveEmail(tx, orderId, now);
-  return { orderId, added: orderId === chosen ? added : 0 };
+  return { orderId, added: orderId === plan.accountId ? added : 0 };
 }
 
 async function openByPurchaseLink(
@@ -70,9 +93,10 @@ async function isActive(tx: ProofTx, orderId: string, now: Date): Promise<boolea
 
 /**
  * يفتح جلسة برابط لمرة واحدة. رابط البريد يثبت البريد: ينهي جلسات كوكي الشراء على الاشتراك، ولا يفتحه الكوكي
- * بعده. ورابط العبور لا يعمل بعد هذا الإثبات. يرد عدد المشتريات التي أُضيفت مددها، أو null لرابط لا يعمل.
+ * بعده. ورابط العبور لا يعمل بعد هذا الإثبات. يرد عدد المشتريات التي أُضيفت مددها، أو null لرابط لا يعمل، أو
+ * `join` حين يلزم رضا صاحب البريد بجمع مشترياته المنتهية (`join` في الاستدعاء التالي بالرابط نفسه).
  */
-export async function openLink(token: string): Promise<number | null> {
+export async function openLink(token: string, join = false): Promise<number | "join" | null> {
   if (!VALID_TOKEN.test(token) || !(await onYallaHost())) return null;
   const session = randomToken();
   const now = new Date();
@@ -90,18 +114,19 @@ export async function openLink(token: string): Promise<number | null> {
     if (!claim) return null;
     const byEmail = claim.digest === emailDigest;
     const result = byEmail
-      ? await openByEmail(tx, { ...claim, email: claim.enrollment.email }, now)
+      ? await openByEmail(tx, { ...claim, email: claim.enrollment.email, join }, now)
       : await openByPurchaseLink(tx, claim, now);
+    if (result === "join") return result;
     if (result === null || !(await isActive(tx, result.orderId, now))) return null;
     const data = sessionData(result.orderId, sessionDigest(session), byEmail ? now : null);
     await tx.digitalAuthProof.create({ data });
     return result;
   });
-  if (opened === null) return null;
+  if (opened === null || opened === "join") return opened;
   await writeSessionCookie(session);
   return opened.added;
 }
 
 export async function claimSession(token: string): Promise<boolean> {
-  return (await openLink(token)) !== null;
+  return typeof (await openLink(token)) === "number";
 }

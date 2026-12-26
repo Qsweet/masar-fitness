@@ -266,7 +266,7 @@ describe("رسالة التفعيل", () => {
 
   it("طلب استُرد قبل الإرسال: لا رسالة ولا مراجعة", async () => {
     const { orderId } = await paidProgram();
-    await db.$executeRaw`UPDATE orders SET status = 'refunded' WHERE id = ${orderId}::uuid`;
+    await db.$executeRaw`UPDATE orders SET status = 'refunded', refunded_at = now() WHERE id = ${orderId}::uuid`;
     expect(await runDigitalDispatch()).toMatchObject({ skipped: 1, review: 0 });
     expect(fetchMock).not.toHaveBeenCalled();
     expect((await row(orderId)).state).toBe("skipped");

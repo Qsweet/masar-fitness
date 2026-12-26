@@ -12,12 +12,11 @@ import {
   openProgram,
   paidMember,
   payMember,
-  pendingMember,
   target,
   testDb,
 } from "@/test/online-member-harness";
 
-/** تجديد المشترك من حسابه، وضم شراء كُتب بلا جلسة بعد إثبات البريد (القرار 180، الدفعة 2). */
+/** تجديد المشترك من حسابه (القرار 180، الدفعة 2). */
 mockRuntime();
 vi.doMock("../checkout/throttle", () => ({
   allowSubmitForMobile: () => true,
@@ -33,20 +32,18 @@ vi.doMock("../tracking/stamp-order", () => ({ stampOrderTracking: () => Promise.
 
 const { currentEnrollment, issueSessionForOrder, readPurchase, setPurchase } =
   await import("./auth");
-const { activate, enterAfterPayment, openOtherEnrollment } = await import("./auth-actions");
+const { activate, enterAfterPayment } = await import("./auth-actions");
 const { issueActivationClaim, issueClaim } = await import("./claims");
 const { initialOnlineCheckout } = await import("./checkout-state");
-const { otherEnrollments } = await import("./email-proof");
-const { readMeasurements, readPortal } = await import("./portal");
+const { readPortal } = await import("./portal");
 const { activityAction, eraseProfile } = await import("./portal-actions");
 const { buyOnline } = await import("./purchase-actions");
 const { listAdminDigitalEnrollments } = await import("../admin/online/queries");
 const { renewalOffer } = await import("./renewal-account");
-const { protect, revealText, sealText, supportCasePurpose } = await import("./vault");
+const { protect } = await import("./vault");
 
 const ACCESS_MS = digitalFreezeMs(42);
 const KEY = demoProgram.sessions[0]?.key ?? "";
-const PERIOD_ADDED = "/online/account?notice=period_added";
 let phone = 10_000_000;
 
 beforeAll(openProgram);
@@ -206,88 +203,5 @@ describe("برنامج المدة الجارية", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-describe("شراء بلا جلسة ببريد مشترك", () => {
-  /** شراء بالبريد نفسه استُعمل بجلسة كوكي وكُتب فيه ملف وقياس وتذكرة. */
-  async function usedPurchase(email: string, profile: Record<string, unknown>) {
-    const { orderId } = await pendingMember(email);
-    await payMember(orderId);
-    await store(orderId, profile);
-    for (const [recordedOn, kg] of [
-      ["2026-12-01", 90],
-      ["2026-12-02", 91],
-    ] as const) {
-      const sealedValue = protect(kg, `weight:${orderId}:${recordedOn}`);
-      await testDb().digitalMeasure.create({ data: { orderId, recordedOn, sealedValue } });
-    }
-    const question = sealText("سؤال", supportCasePurpose(orderId));
-    await testDb().digitalSupportCase.create({ data: { orderId, question } });
-    return orderId;
-  }
-
-  it("رابط الشراء يضمه إلى الحساب: الأشد يغلب، والاستبيان يُعاد، والبيانات تنتقل مقروءة", async () => {
-    const { orderId, email } = await provenAccount();
-    await testDb().digitalMeasure.create({
-      data: {
-        orderId,
-        recordedOn: "2026-12-01",
-        sealedValue: protect(80, `weight:${orderId}:2026-12-01`),
-      },
-    });
-    const added = await usedPurchase(email, { ...MAN, safety: "نعم", allergy: "نعم" });
-    const token = (await issueActivationClaim(added))?.token;
-    jar.clear();
-    expect(await press(token)).toBe(PERIOD_ADDED);
-    const portal = await readPortal();
-    expect(portal.enrollment.orderId).toBe(orderId);
-    expect([portal.clearance, portal.mealsOpen]).toEqual(["incomplete", false]);
-    expect(portal.answers).toMatchObject({ safety: "نعم", allergy: "نعم" });
-    expect(await readMeasurements(orderId)).toEqual([
-      { day: "2026-12-01", kg: 80 },
-      { day: "2026-12-02", kg: 91 },
-    ]);
-    const [supportCase] = (await row(orderId)).supportCases;
-    expect(revealText(supportCase?.question ?? "", supportCasePurpose(orderId))).toBe("سؤال");
-    expect((await row(added)).profile).toBeNull();
-  });
-
-  it("شراء هيأه النموذج وحده لا يعيد الاستبيان ولا يغيّر الملف", async () => {
-    const { orderId, email } = await provenAccount();
-    const { orderId: added } = await pendingMember(email);
-    await payMember(added);
-    await store(added, { gender: "female", femaleStage: "standard" }, false);
-    expect(await press((await issueActivationClaim(added))?.token)).toBe(PERIOD_ADDED);
-    const { clearance, meta } = await readPortal();
-    expect([clearance, meta.gender]).toEqual(["cleared", "male"]);
-    expect((await currentEnrollment())?.orderId).toBe(orderId);
-  });
-
-  it("ملف شراء لا يُقرأ يغلق البوابة ولا يُمحى", async () => {
-    const { email } = await provenAccount();
-    const { orderId: added } = await pendingMember(email);
-    await payMember(added);
-    await testDb().digitalEnrollment.update({
-      where: { orderId: added },
-      data: { profile: "unreadable" },
-    });
-    expect(await press((await issueActivationClaim(added))?.token)).toBe(PERIOD_ADDED);
-    expect((await readPortal()).clearance).toBe("incomplete");
-    expect((await row(added)).profile).toBe("unreadable");
-  });
-
-  it("دخول صاحب البريد إلى حسابه لا يأخذ شراء غيره: يراه، ويضيفه بضغطته", async () => {
-    const { orderId, email } = await provenAccount();
-    const { orderId: typed } = await pendingMember(email);
-    await payMember(typed);
-    expect(await press((await issueClaim(email)) ?? "")).toBe("/online/today");
-    const member = await currentEnrollment();
-    if (!member) throw new Error("fixture");
-    expect((await row(typed)).renewal?.linkedAt).toBeNull();
-    expect(await otherEnrollments(member)).toMatchObject([{ orderId: typed, addable: true }]);
-    expect(await target(openOtherEnrollment(form({ order: typed })))).toBe(PERIOD_ADDED);
-    expect((await row(typed)).renewal?.accountOrderId).toBe(orderId);
-    expect(await target(openOtherEnrollment(form({ order: typed })))).toBe(PERIOD_ADDED);
   });
 });

@@ -1,6 +1,5 @@
 "use server";
 
-import { Prisma } from "@masar/db";
 import {
   parseAgeBracket,
   parseDailyActivity,
@@ -12,6 +11,7 @@ import { redirect } from "next/navigation";
 import { online } from "@/i18n/dictionaries/online-ar";
 import { MEASURE_RANGE, completedSurvey, timePattern } from "@/features/online/model";
 import { getDb } from "../db";
+import { eraseMemberData } from "./account-erase";
 import { isProgramOpen, requireEnrollment, requireMember } from "./auth";
 import { ONLINE_GENDER_COOKIE } from "./gender";
 import { readMemberProfile, type ExtendedProfileMeta } from "./portal";
@@ -156,25 +156,7 @@ export async function updatePersonalProfile(form: FormData): Promise<void> {
 export async function eraseProfile(form: FormData): Promise<void> {
   const profile = await requireMember();
   if (form.get("confirm") !== online.deleteProfile) redirect("/online/account");
-  const db = getDb();
-  // ملف شراء رُبط ولم يُقرأ وقتها بقي على صفه، فالحذف يشمل كل طلبات الحساب
-  const where = { orderId: { in: [...profile.accountOrderIds] } };
-  await db.$transaction([
-    db.digitalEnrollment.updateMany({
-      where,
-      data: {
-        profile: Prisma.DbNull,
-        profileRevision: { increment: 1 },
-        surveyCompletedAt: null,
-        reminderTime: null,
-      },
-    }),
-    db.digitalMeasure.deleteMany({ where }),
-    db.digitalReadiness.deleteMany({ where }),
-    db.digitalWorkoutSet.deleteMany({ where }),
-    db.digitalHydration.deleteMany({ where }),
-    db.digitalSupportCase.deleteMany({ where }),
-    db.digitalActivity.deleteMany({ where }),
-  ]);
+  // ملف شراء رُبط ولم يُنقل بقي على صفه، فالحذف يشمل كل طلبات الحساب
+  await getDb().$transaction((tx) => eraseMemberData(tx, profile.accountOrderIds));
   redirect("/online/account?notice=saved");
 }

@@ -131,7 +131,9 @@ describe("markOrderPaid: التفعيل", () => {
       const verified = payment();
       const paid = unwrap(await pay(orderId, verified));
       // لا كاتب استرداد في هذه المرحلة: الحالة تُكتب مباشرة كما ستكتبها المرحلة 4
-      await db.$executeRaw`UPDATE orders SET status = ${status}::order_status WHERE id = ${orderId}::uuid`;
+      await db.$executeRaw`
+        UPDATE orders SET status = ${status}::order_status, refunded_at = CASE WHEN ${status} = 'refunded' THEN now() END
+        WHERE id = ${orderId}::uuid`;
       const before = await auditActions(orderId);
       const replay = unwrap(await pay(orderId, verified));
       expect(replay).toEqual({ ...paid, status, replayed: true });

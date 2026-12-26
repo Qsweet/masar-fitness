@@ -123,7 +123,8 @@ const INACTIVE: Readonly<
   refunded: {
     set: async () => {
       const id = await paid();
-      await testDb().$executeRaw`UPDATE orders SET status = 'refunded' WHERE id = ${id}::uuid`;
+      await testDb()
+        .$executeRaw`UPDATE orders SET status = 'refunded', refunded_at = now() WHERE id = ${id}::uuid`;
       return id;
     },
     title: orderStateText.refunded.title,

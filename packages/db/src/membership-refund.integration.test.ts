@@ -84,7 +84,9 @@ async function buy(plan: TestProduct, now: Date, reversed = false): Promise<Boug
 }
 
 async function setOrder({ orderId }: Bought, status: "refunded" | "partially_refunded") {
-  await db.$executeRaw`UPDATE orders SET status = ${status}::order_status WHERE id = ${orderId}::uuid`;
+  await db.$executeRaw`
+    UPDATE orders SET status = ${status}::order_status, refunded_at = CASE WHEN ${status} = 'refunded' THEN now() END
+    WHERE id = ${orderId}::uuid`;
 }
 
 /** الساري اليوم: أشهره المدفوعة (منها مزايا «السنوي») ونهايته. */

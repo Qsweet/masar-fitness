@@ -68,12 +68,16 @@ export async function sendSignIn(form: FormData): Promise<void> {
 
 export async function activate(form: FormData): Promise<void> {
   if (!onlineEnabled() || onlinePreview()) notFound();
-  const token = form.get("proof");
+  const proof = form.get("proof");
+  const token = typeof proof === "string" ? proof : "";
   const decision = await allowSignInClaim(await requestIp());
   if (decision !== "allowed") redirect(REFUSED_SIGN_IN[decision]);
-  const added = typeof token === "string" ? await openLink(token) : null;
+  const join = form.get("join") === "yes";
+  const added = await openLink(token, join);
+  // الرمز في الجزء بعد # كما في الرسالة: لا يصل إلى سجل ولا إلى خادم
+  if (added === "join") redirect(`/online/activate?notice=join#${token}`);
   if (added === null) {
-    const outdated = typeof token === "string" && (await isOutdatedLink(token));
+    const outdated = await isOutdatedLink(token);
     redirect(`/online/sign-in?notice=${outdated ? "link_renewed" : "expired"}`);
   }
   redirect(added > 0 ? PERIOD_ADDED : "/online/today");

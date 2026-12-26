@@ -71,7 +71,9 @@ describe("createPaymentAttempt لطلب غير معلّق", () => {
         };
         unwrap(await markOrderPaid(db, { orderId, payment, now: TEST_NOW, actor: "provider" }));
         await db.$executeRaw`
-          UPDATE orders SET status = ${status}::order_status WHERE id = ${orderId}::uuid`;
+          UPDATE orders SET status = ${status}::order_status,
+            refunded_at = CASE WHEN ${status} = 'refunded' THEN now() END
+          WHERE id = ${orderId}::uuid`;
       }
       expect(failure(await start(orderId))).toMatchObject({ reason: "order.not_payable" });
       expect(await db.paymentAttempt.count({ where: { orderId } })).toBe(0);

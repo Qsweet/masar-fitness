@@ -13,7 +13,8 @@ function subscribe(callback: () => void) {
   };
 }
 
-export function Activation({ label }: { label: string }) {
+/** `join`: موافقة على جمع مشتريات البريد، بنصها فوق الزر. */
+export function Activation({ label, join }: { label: string; join: string | null }) {
   const proof = useSyncExternalStore<string | null>(
     subscribe,
     () => location.hash.slice(1).trim(),
@@ -25,6 +26,12 @@ export function Activation({ label }: { label: string }) {
   return (
     <form action={activate} className="mo-form">
       <input type="hidden" name="proof" value={proof ?? ""} />
+      {join !== null && (
+        <>
+          <p className="mo-meta">{join}</p>
+          <input type="hidden" name="join" value="yes" />
+        </>
+      )}
       <button className="mo-primary" disabled={!valid}>
         {label}
       </button>

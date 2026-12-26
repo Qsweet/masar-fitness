@@ -2,7 +2,7 @@ import "server-only";
 import { activeDigitalEnrollmentWhere, digitalAccountId } from "@masar/db";
 import { getDb } from "../db";
 import { enrollmentForEmail } from "./email-proof";
-import { lapsedPurchase } from "./late-link";
+import { lapsedAccount } from "./late-link";
 import { digestToken, randomToken } from "./vault";
 
 export const CLAIM_MINUTES = 15;
@@ -36,8 +36,9 @@ function claimData(orderId: string, digest: string, now: Date) {
 export async function issueClaim(email: string): Promise<string | null> {
   const now = new Date();
   const address = email.trim().toLowerCase();
-  const orderId = (await enrollmentForEmail(address)) ?? (await lapsedPurchase(address, now));
-  if (orderId === null) return null;
+  const orderId =
+    (await enrollmentForEmail(address)) ?? (await lapsedAccount(getDb(), address, now))?.accountId;
+  if (orderId === undefined) return null;
   const token = randomToken();
   await getDb().$transaction([
     getDb().digitalAuthProof.updateMany({

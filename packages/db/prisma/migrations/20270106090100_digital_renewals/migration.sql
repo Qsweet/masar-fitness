@@ -49,7 +49,8 @@ ALTER TABLE digital_renewals ADD CONSTRAINT digital_renewal_link CHECK (
 ALTER TABLE digital_renewals ADD CONSTRAINT digital_renewal_not_self CHECK (account_order_id <> order_id);
 ALTER TABLE digital_period_refunds ADD CONSTRAINT digital_period_refund_amount CHECK (removed_ms >= 0);
 
--- الحساب مستوى واحد: التجديد لا يكون حسابًا لغيره، والحساب لا يكون تجديدًا. ما رُبط لا يُفك ولا يتغير.
+-- الحساب مستوى واحد: التجديد لا يكون حسابًا لغيره، والحساب لا يكون تجديدًا. وقد يكون المضاف أقدم من الحساب: شراء
+-- لم يُثبت بريده يُضاف إلى الحساب المثبت لا العكس. ما رُبط لا يُفك ولا يتغير.
 CREATE FUNCTION protect_digital_renewal() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP <> 'INSERT' AND OLD.linked_at IS NOT NULL THEN
@@ -65,8 +66,8 @@ BEGIN
   ) THEN RAISE EXCEPTION 'Renewal must point to a first enrollment'; END IF;
   IF NEW.linked_at IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM digital_enrollments e JOIN digital_enrollments a ON a.order_id = NEW.account_order_id
-    WHERE e.order_id = NEW.order_id AND a.granted_at <= e.granted_at
-  ) THEN RAISE EXCEPTION 'Renewal must follow its account'; END IF;
+    WHERE e.order_id = NEW.order_id AND a.granted_at IS NOT NULL AND e.granted_at IS NOT NULL
+  ) THEN RAISE EXCEPTION 'Renewal and account must be paid'; END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER digital_renewal_integrity

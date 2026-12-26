@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
-import { Activation } from "@/features/online/activation";
-import { Card, Notice, OnlineFrame } from "@/features/online/frame";
+import { ActivationCard } from "@/features/online/activation-card";
+import { Notice, OnlineFrame } from "@/features/online/frame";
 import { LegalDocument } from "@/features/online/legal-document";
 import { HealthGateCard } from "@/features/online/health-gate-card";
 import { Account } from "@/features/online/account";
@@ -14,7 +14,6 @@ import { PlanCockpit } from "@/features/online/plan-cockpit";
 import { ProgressCockpit } from "@/features/online/progress-cockpit";
 import { Offer, Payment, SignIn, Store } from "@/features/online/store";
 import { Survey } from "@/features/online/survey";
-import { online as t } from "@/i18n/dictionaries/online-ar";
 import { YALLA_LEGAL_ROUTES, type LegalPage } from "@/config/routes";
 import { isLegalPageLive } from "@/content/site/legal-live";
 import { getSiteContent } from "@/server/content/site-content";
@@ -98,15 +97,7 @@ function publicView(
     case "sign-in":
       return <SignIn preview={preview} />;
     case "activate":
-      return preview ? (
-        notFound()
-      ) : (
-        <div className="mo-narrow">
-          <Card level={1} title={t.authHeading}>
-            <Activation label={t.enter} />
-          </Card>
-        </div>
-      );
+      return preview ? notFound() : <ActivationCard joining={search.notice === "join"} />;
     case "survey":
       return <Survey step={step} fromReview={search.from === "review"} />;
     default:

@@ -37,18 +37,23 @@ const PURCHASE_INCLUDE = {
 
 type PurchaseRow = Prisma.DigitalEnrollmentGetPayload<{ include: typeof PURCHASE_INCLUDE }>;
 
-/** الوصول الذي يفتحه الطلب، والحساب الذي يمدّده بنهايته: المتوقعة قبل الدفع، والمكتوبة بعد الربط. */
+/**
+ * الوصول الذي يفتحه الطلب، والحساب الذي يمدّده بنهايته: المتوقعة قبل الدفع، والمكتوبة بعده. شراء رُبط بعد دفعه قد
+ * يكون حسابه لصاحب البريد لا للمشتري، فلا يُعرض للمشتري منه شيء.
+ */
 function purchaseAccess(row: PurchaseRow, now: Date) {
-  const own = digitalAccountFacts(row);
-  const account = row.renewal?.account ? digitalAccountFacts(row.renewal.account) : null;
-  if (account === null) return { access: own, renews: null };
-  if (row.renewal?.linkedAt) {
-    const { expiresAt, freeze } = account;
-    const endsAt = expiresAt && effectiveDigitalExpiry(expiresAt, freeze, now);
-    return { access: account, renews: endsAt && { endsAt, linked: true } };
+  const alone = { access: digitalAccountFacts(row), renews: null };
+  const { renewal, grantedAt } = row;
+  if (!renewal?.account) return alone;
+  const account = digitalAccountFacts(renewal.account);
+  if (grantedAt === null) {
+    const endsAt = renewedDigitalEnd(account, digitalFreezeMs(row.offer.accessDays), now);
+    return { ...alone, renews: { endsAt, linked: false } };
   }
-  const endsAt = renewedDigitalEnd(account, digitalFreezeMs(row.offer.accessDays), now);
-  return { access: own, renews: row.grantedAt === null ? { endsAt, linked: false } : null };
+  const { expiresAt, freeze } = account;
+  if (renewal.linkedAt?.getTime() !== grantedAt.getTime() || expiresAt === null) return alone;
+  const endsAt = effectiveDigitalExpiry(expiresAt, freeze, now);
+  return { access: account, renews: { endsAt, linked: true } };
 }
 
 /**

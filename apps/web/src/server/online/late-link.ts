@@ -9,43 +9,41 @@ import {
   STANDALONE_ENROLLMENT,
 } from "@masar/db";
 import { digitalAccountEnd } from "@masar/domain";
-import { getDb } from "../db";
 import { mergeAccountData } from "./account-merge";
-import { EMAIL_PROOF, lastOpened, type ProofTx } from "./email-proof";
+import { EMAIL_PROOF, LAST_PROOF, lastOpened, type ProofTx } from "./email-proof";
 
-/**
- * حساب هذا الشراء بعد أن ثبت بريده: آخر ما فتحه صاحب البريد، وإلا فالأقدم، ولو انتهت مدته (شراء لاحق يجدّده).
- * شراء لا ينتظر الربط (مربوط، أو سبق هذا الإصدار) يبقى على حسابه هو.
- */
-export async function accountForPurchase(
-  tx: Pick<ProofTx, "digitalEnrollment" | "digitalRenewal">,
-  orderId: string,
-  email: string,
-): Promise<string> {
-  const purchase = await tx.digitalEnrollment.findFirst({
-    where: { ...awaitingLinkWhere(email), orderId },
-    select: { grantedAt: true },
-  });
-  if (!purchase?.grantedAt) return digitalAccountId(tx, orderId);
-  const earlier = await tx.digitalEnrollment.findMany({
+type LinkReader = Pick<ProofTx, "digitalEnrollment" | "digitalRenewal">;
+
+/** آخر حساب فتحه صاحب البريد برابط وصله، ولو انتهت مدته. null: لم يثبت البريد على اشتراك بعد. */
+async function provenAccount(tx: LinkReader, email: string): Promise<string | null> {
+  const proven = await tx.digitalEnrollment.findMany({
     where: {
       email,
-      orderId: { not: orderId },
-      grantedAt: { lte: purchase.grantedAt },
+      grantedAt: { not: null },
+      proofs: { some: EMAIL_PROOF },
       AND: [STANDALONE_ENROLLMENT, PAID_ACCOUNT],
     },
     orderBy: [{ grantedAt: "asc" }, { orderId: "asc" }],
-    select: {
-      orderId: true,
-      proofs: {
-        where: EMAIL_PROOF,
-        orderBy: { consumedAt: "desc" },
-        take: 1,
-        select: { consumedAt: true },
-      },
-    },
+    select: { orderId: true, proofs: LAST_PROOF },
   });
-  return lastOpened(earlier)?.orderId ?? orderId;
+  return lastOpened(proven)?.orderId ?? null;
+}
+
+/**
+ * الحساب الذي يفتحه رابط هذا الشراء: حساب أثبت صاحبه بريده، وإلا فالشراء وحده. شراء أقدم لم يُفتح من البريد قد
+ * يكون لمن كتب البريد خطأً، وفيه بياناته: لا يُجمع به شيء آليًا. ما لا ينتظر الربط يبقى على حسابه هو.
+ */
+export async function accountForPurchase(
+  tx: LinkReader,
+  orderId: string,
+  email: string,
+): Promise<string> {
+  const unproven = await tx.digitalEnrollment.findFirst({
+    where: { ...awaitingLinkWhere(email), orderId, proofs: { none: EMAIL_PROOF } },
+    select: { orderId: true },
+  });
+  if (unproven === null) return digitalAccountId(tx, orderId);
+  return (await provenAccount(tx, email)) ?? orderId;
 }
 
 /** يربط بالحساب المشتريات المقصودة وينقل بياناتها إليه. البريد مثبت قبل الاستدعاء. */
@@ -61,27 +59,35 @@ export async function addPurchases(
   return linked.length;
 }
 
+export interface LapsedAccount {
+  readonly accountId: string;
+  /** ما يُضاف إليه بموافقة صاحب البريد. */
+  readonly orderIds: readonly string[];
+}
+
 /**
- * شراء انتهت مدته وهو ينتظر الربط، وحسابه انتهى أيضًا، لكن جمعهما ما زال ساريًا: رابط الدخول يُرسل على الشراء
- * فيُربط ويُفتح الحساب. بلا هذا تضيع أيام دفعها من لم يفتح بريده في وقته.
+ * مشتريات على البريد انتهت كل منها وحدها، وجمعها ما زال ساريًا. يصل صاحب البريد رابط، ولا يُجمع شيء حتى يوافق في
+ * صفحته: قد يكون بعضها لغيره. الحساب هو المثبت، وإلا فأحدثها.
  */
-export async function lapsedPurchase(email: string, now: Date): Promise<string | null> {
-  const db = getDb();
-  const waiting = await db.digitalEnrollment.findMany({
+export async function lapsedAccount(
+  tx: LinkReader,
+  email: string,
+  now: Date,
+): Promise<LapsedAccount | null> {
+  const waiting = await tx.digitalEnrollment.findMany({
     where: awaitingLinkWhere(email),
     orderBy: [{ grantedAt: "desc" }, { orderId: "desc" }],
     select: DIGITAL_ACCOUNT_SELECT,
   });
-  for (const row of waiting) {
-    const accountId = await accountForPurchase(db, row.orderId, email);
-    if (accountId === row.orderId) continue;
-    const account = await db.digitalEnrollment.findUniqueOrThrow({
-      where: { orderId: accountId },
-      select: DIGITAL_ACCOUNT_SELECT,
-    });
-    const periods = [...digitalAccountFacts(account).periods, ...digitalAccountFacts(row).periods];
-    const end = digitalAccountEnd(periods, now);
-    if (end !== null && end > now) return row.orderId;
-  }
-  return null;
+  const accountId = (await provenAccount(tx, email)) ?? waiting[0]?.orderId;
+  if (accountId === undefined) return null;
+  const added = waiting.filter(({ orderId }) => orderId !== accountId);
+  const account = await tx.digitalEnrollment.findUniqueOrThrow({
+    where: { orderId: accountId },
+    select: DIGITAL_ACCOUNT_SELECT,
+  });
+  const periods = [account, ...added].flatMap((row) => digitalAccountFacts(row).periods);
+  const end = digitalAccountEnd(periods, now);
+  if (added.length === 0 || end === null || end <= now) return null;
+  return { accountId, orderIds: added.map(({ orderId }) => orderId) };
 }

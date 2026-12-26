@@ -29,6 +29,10 @@ BEGIN
   IF NEW.status = 'pending_payment' AND OLD.status <> 'pending_payment' THEN
     RAISE EXCEPTION 'order_status_no_return';
   END IF;
+  -- بلا وقت لا يُعرف ما استُهلك، ولا يُسجَّل بعده: الحالة نهائية. لا كود سابق يكتب `refunded`، فلا يتأثر.
+  IF NEW.status = 'refunded' AND OLD.status <> 'refunded' AND NEW.refunded_at IS NULL THEN
+    RAISE EXCEPTION 'order_refund_time_required';
+  END IF;
   IF NEW.refunded_at IS DISTINCT FROM OLD.refunded_at AND
      (OLD.refunded_at IS NOT NULL OR OLD.status = 'refunded' OR NEW.status <> 'refunded') THEN
     RAISE EXCEPTION 'order_refund_time_immutable';

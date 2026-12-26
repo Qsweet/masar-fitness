@@ -38,7 +38,7 @@ vi.mock("next/headers", () => ({
     }),
 }));
 
-const { claimSession, currentEnrollment } = await import("./auth");
+const { claimSession, currentEnrollment, openLink } = await import("./auth");
 const { issueActivationClaim, issueClaim } = await import("./claims");
 
 beforeAll(async () => {
@@ -121,7 +121,9 @@ describe("مشترك ساري يشتري مدة ثانية", () => {
   });
 
   it("المطلوب: كل يوم مدفوع محفوظ، فالنهاية مجموع المدتين", async () => {
-    const { first, second } = await renewed("days@example.test", 902);
+    const email = "days@example.test";
+    const { first, second } = await renewed(email, 902);
+    expect((await signInByEmail(email, RENEWED_ON + 1))?.orderId).toBe(first);
     const account = await openActivation(second, RENEWED_ON + 1);
     expect(account?.orderId).toBe(first);
     expect(account?.expiresAt).toEqual(at(2 * TEST_DIGITAL_ACCESS_DAYS));
@@ -160,9 +162,10 @@ describe("بعد انتهاء الاشتراك", () => {
     expect(await signInByEmail(email, TEST_DIGITAL_ACCESS_DAYS)).toBeNull();
   });
 
-  it("شراء بعد الانتهاء ثم فتح رسالته: الحساب نفسه بسجله، والمدة كاملة من يوم الدفع", async () => {
+  it("شراء بعد الانتهاء ثم فتح رسالته: الحساب المثبت نفسه بسجله، والمدة كاملة من يوم الدفع", async () => {
     const email = "back@example.test";
     const old = await buy(email, 908, 0);
+    expect((await signInByEmail(email, 1))?.orderId).toBe(old);
     const next = await buy(email, 909, 100);
     const account = await openActivation(next, 101);
     expect(account?.orderId).toBe(old);
@@ -170,12 +173,49 @@ describe("بعد انتهاء الاشتراك", () => {
     expect(account?.expiresAt).toEqual(at(100 + TEST_DIGITAL_ACCESS_DAYS));
   });
 
-  it("لم يفتح رسالة شرائه حتى انتهت المدتان منفردتين: رابط الدخول ما زال يصله، ولا يضيع يوم", async () => {
-    const email = "late@example.test";
-    const { first } = await renewed(email, 910);
-    // الأولى تنتهي في 42، والثانية وحدها في 72، ومعًا في 84
-    const account = await signInByEmail(email, 80);
-    expect(account?.orderId).toBe(first);
-    expect(account?.expiresAt).toEqual(at(2 * TEST_DIGITAL_ACCESS_DAYS));
+  it("الأول المنتهي لم يُثبت بريده: الشراء الجديد يُفتح وحده", async () => {
+    const email = "unproven@example.test";
+    await buy(email, 911, 0);
+    const next = await buy(email, 912, 100);
+    const account = await openActivation(next, 101);
+    expect(account?.orderId).toBe(next);
+    expect(account?.accountOrderIds).toEqual([next]);
   });
+
+  it.each([
+    ["لم يُثبت أي منهما", 910, false],
+    ["الأول مثبت", 913, true],
+  ])(
+    "انتهت المدتان منفردتين، %s: لا جمع إلا بموافقة، وبها لا يضيع يوم",
+    async (_name, n, proven) => {
+      const email = `late-${String(n)}@example.test`;
+      const first = await buy(email, n, 0);
+      if (proven) await signInByEmail(email, 1);
+      const second = await buy(email, n, RENEWED_ON);
+      const typed = { surveyCompletedAt: at(RENEWED_ON), reminderTime: "18:00" };
+      await db.digitalEnrollment.update({ where: { orderId: second }, data: typed });
+      await db.digitalActivity.create({ data: { orderId: second, activityKey: "typed" } });
+      // الأولى تنتهي في 42، والثانية وحدها في 72، ومعًا في 84
+      vi.useFakeTimers({ toFake: ["Date"], now: at(80) });
+      jar.clear();
+      const token = (await issueClaim(email)) ?? "";
+      expect(await openLink(token)).toBe("join");
+      expect(await currentEnrollment()).toBeNull();
+      expect(
+        await db.digitalRenewal.count({
+          where: { orderId: { in: [first, second] }, linkedAt: { not: null } },
+        }),
+      ).toBe(0);
+      expect(await openLink(token, true)).toBe(1);
+      const account = await currentEnrollment();
+      expect(account?.orderId).toBe(proven ? first : second);
+      // ما كُتب في الثانية قبل إثبات البريد لا يظهر، حسابًا كانت أو مضافة
+      const shown = { surveyCompletedAt: null, reminderTime: null };
+      const where = { orderId: account?.orderId ?? "" };
+      expect(await db.digitalEnrollment.findUnique({ where })).toMatchObject(shown);
+      expect(await db.digitalActivity.count({ where: { orderId: second } })).toBe(0);
+      expect(account?.expiresAt).toEqual(at(2 * TEST_DIGITAL_ACCESS_DAYS));
+      expect(await openLink(token, true)).toBeNull();
+    },
+  );
 });

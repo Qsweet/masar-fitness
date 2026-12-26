@@ -40,7 +40,7 @@ const setStatus = {
     db.$executeRaw`UPDATE orders SET status = 'expired', expired_at = expires_at WHERE id = ${id}::uuid`,
   refunded: async (db: Db, id: string) => {
     await payOrder(db, id);
-    return db.$executeRaw`UPDATE orders SET status = 'refunded' WHERE id = ${id}::uuid`;
+    return db.$executeRaw`UPDATE orders SET status = 'refunded', refunded_at = now() WHERE id = ${id}::uuid`;
   },
 };
 const STATES = {

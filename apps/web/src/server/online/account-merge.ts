@@ -1,13 +1,16 @@
 import "server-only";
 import { Prisma } from "@masar/db";
 import { logger } from "../logger";
-import type { ProofTx } from "./email-proof";
+import { eraseMemberData } from "./account-erase";
+import { LAST_PROOF, type ProofTx } from "./email-proof";
 import { stricterHealth } from "./health-merge";
 import { hasSurveyConsent, openProfile, readMemberProfile } from "./profile-reader";
 import { protect, reveal, revealText, sealText, supportCasePurpose } from "./vault";
 
 const ACCOUNT_DATA = {
   orderId: true,
+  grantedAt: true,
+  proofs: LAST_PROOF,
   profile: true,
   surveyCompletedAt: true,
   reminderTime: true,
@@ -130,39 +133,69 @@ async function readData(tx: ProofTx, orderId: string): Promise<AccountData> {
   return tx.digitalEnrollment.findUniqueOrThrow({ where: { orderId }, select: ACCOUNT_DATA });
 }
 
+/** هل في الشراء ما يمس السلامة؟ ملف لا يُقرأ يُعد كذلك. */
+function mayBlockTraining({ orderId, profile, surveyCompletedAt }: AccountData): boolean {
+  if (profile === null) return false;
+  if (surveyCompletedAt !== null || !isRecord(openProfile(orderId, profile))) return true;
+  return saysHealth(readMemberProfile(orderId, profile));
+}
+
 /**
- * ينقل بيانات المشتريات التي رُبطت الآن إلى الحساب: القياسات والجاهزية والترطيب والتذاكر والملف. الجلسات والجولات
- * تبقى على طلبها لأنها من برنامجه. الصفوف مقفولة منذ الربط في المعاملة نفسها.
+ * شراء لم يُفتح من البريد قط: ما فيه كتبه حامل كوكيه، وقد يكون غير صاحب البريد. لا يُنقل منه شيء ولا يُعرض: ملفه
+ * وقياساته وتذاكره تبقى على صفه الذي لا تقرؤه شاشة مشترك، ويشملها حذف الملف. وجلسات تمرينه وجولاته تُحذف، لأن
+ * الحساب يعرض برنامج هذا الطلب. ويُعاد استبيان السلامة إن سبق الشراءُ الحساب أو كان فيه ما يمس السلامة.
+ */
+async function joinUnproven(tx: ProofTx, account: AccountData, added: AccountData): Promise<void> {
+  const where = { orderId: added.orderId };
+  await tx.digitalWorkoutSet.deleteMany({ where });
+  await tx.digitalActivity.deleteMany({ where });
+  const older = (added.grantedAt ?? 0) < (account.grantedAt ?? 0);
+  if (!older && !mayBlockTraining(added)) return;
+  await tx.digitalEnrollment.update({
+    where: { orderId: account.orderId },
+    data: { surveyCompletedAt: null, profileRevision: { increment: 1 } },
+  });
+}
+
+/** شراء فتحه صاحب البريد برابط وصله: بياناته له، فتنتقل إلى الحساب ويُعاد ختمها به. */
+async function joinProven(tx: ProofTx, account: AccountData, added: AccountData): Promise<void> {
+  await moveDailyRows(tx, account, added);
+  await moveSupportCases(tx, account.orderId, added);
+  const { profile, surveyCompletedAt, moved } = mergeProfile(account, added);
+  await tx.digitalEnrollment.update({
+    where: { orderId: account.orderId },
+    data: {
+      profile: typeof profile === "string" ? profile : Prisma.DbNull,
+      surveyCompletedAt,
+      reminderTime: account.reminderTime ?? added.reminderTime,
+      profileRevision: { increment: 1 },
+    },
+  });
+  if (!moved) return;
+  await tx.digitalEnrollment.update({
+    where: { orderId: added.orderId },
+    data: {
+      profile: Prisma.DbNull,
+      surveyCompletedAt: null,
+      reminderTime: null,
+      profileRevision: { increment: 1 },
+    },
+  });
+}
+
+/**
+ * بيانات المشتريات التي رُبطت الآن. الصفوف مقفولة منذ الربط في المعاملة نفسها، والرابط الذي فتح الشراء لم يُستهلك
+ * بعد، فلا يُعد إثباتًا لما كُتب قبله. وحساب لم يُثبت بريده قبل الجمع يبدأ نظيفًا: كاتب ما فيه غير معروف.
  */
 export async function mergeAccountData(
   tx: ProofTx,
   accountId: string,
   addedIds: readonly string[],
 ): Promise<void> {
+  if ((await readData(tx, accountId)).proofs.length === 0) await eraseMemberData(tx, [accountId]);
   for (const addedId of addedIds) {
     const [account, added] = [await readData(tx, accountId), await readData(tx, addedId)];
-    await moveDailyRows(tx, account, added);
-    await moveSupportCases(tx, accountId, added);
-    const { profile, surveyCompletedAt, moved } = mergeProfile(account, added);
-    await tx.digitalEnrollment.update({
-      where: { orderId: accountId },
-      data: {
-        profile: typeof profile === "string" ? profile : Prisma.DbNull,
-        surveyCompletedAt,
-        reminderTime: account.reminderTime ?? added.reminderTime,
-        profileRevision: { increment: 1 },
-      },
-    });
+    await (added.proofs.length > 0 ? joinProven : joinUnproven)(tx, account, added);
     await tx.digitalAuthProof.deleteMany({ where: { orderId: addedId, purpose: "session" } });
-    if (!moved) continue;
-    await tx.digitalEnrollment.update({
-      where: { orderId: addedId },
-      data: {
-        profile: Prisma.DbNull,
-        surveyCompletedAt: null,
-        reminderTime: null,
-        profileRevision: { increment: 1 },
-      },
-    });
   }
 }

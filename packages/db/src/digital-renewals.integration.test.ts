@@ -9,6 +9,7 @@ import {
   endDigitalEnrollmentFreeze,
   ensureTransaction,
   linkLatePurchases,
+  recordFullRefund,
   startDigitalEnrollmentFreeze,
   type Db,
 } from "./index";
@@ -217,5 +218,36 @@ describe("سدود القاعدة", () => {
     await expect(
       shop.order({ offer: short, email: newEmail(), paidDay: 11, accountOrderId: paid }),
     ).rejects.toThrow("Renewal must point to a first enrollment");
+  });
+});
+
+describe("شراء أقدم يُضاف إلى حساب أحدث منه", () => {
+  it("النهاية كما لو رُبط العكس، والتجديد والاسترداد بعده صحيحان", async () => {
+    const email = newEmail();
+    const older = await shop.buy({ offer: short, email, paidDay: 0 });
+    const root = await shop.buy({ offer: long, email, paidDay: 20 });
+    expect(await linkLate(root, email, [older], 25)).toEqual([older]);
+    expect(await endOf(root)).toEqual(digitalDay(SHORT + LONG));
+    await renew(root, 40);
+    expect(await endOf(root)).toEqual(digitalDay(SHORT + LONG + SHORT));
+    const recorded = await recordFullRefund(db, {
+      orderId: root,
+      clubId: (await db.order.findUniqueOrThrow({ where: { id: root } })).clubId,
+      refund: { reference: randomUUID(), reason: "اختبار" },
+      actor: `staff:${randomUUID()}`,
+      now: digitalDay(60),
+    });
+    // بدأت مدة الحساب في 30 واستُهلك منها 30، فسقط باقيها وبقي التجديد كاملًا
+    expect(unwrap(recorded).removedMs).toBe((LONG - 30) * 86_400_000);
+    expect(await endOf(root)).toEqual(digitalDay(60 + SHORT));
+    expect(isDigitalEnrollmentActive(await account(root), digitalDay(61))).toBe(true);
+  });
+});
+
+describe("وقت الاسترداد", () => {
+  it("حالة «مسترد» بلا وقت مرفوضة، فلا يصير الاسترداد غير قابل للتسجيل", async () => {
+    const root = await first(newEmail());
+    const direct = db.$executeRaw`UPDATE orders SET status = 'refunded' WHERE id = ${root}::uuid`;
+    await expect(direct).rejects.toThrow("order_refund_time_required");
   });
 });

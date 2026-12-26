@@ -25,7 +25,9 @@ vi.mock("../env", () => ({ getEnv: () => ({ SITE_URL: "http://127.0.0.1:3100" })
 const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 vi.mock("../logger", () => ({ logger }));
 const issueClaim = vi.fn((email: string) => Promise.resolve(email === MEMBER ? "claim" : null));
-const openLink = vi.fn(() => Promise.resolve<number | null>(0));
+const openLink = vi.fn<(token: string, join: boolean) => Promise<number | "join" | null>>(() =>
+  Promise.resolve(0),
+);
 vi.mock("./claims", () => ({ CLAIM_MINUTES: 15, issueClaim }));
 vi.mock("./auth", () => ({
   openLink,
@@ -104,5 +106,18 @@ describe("activate", () => {
     expect(await destination(activate(form("proof", "claim")))).toContain("notice=service_off");
     expect(openLink).not.toHaveBeenCalled();
     expect(await destination(activate(form("proof", "claim")))).toBe("/online/today");
+  });
+
+  it("مشتريات تلزم موافقة على جمعها: يعود إلى الصفحة بالرابط نفسه، والموافقة تُمرَّر", async () => {
+    openLink.mockResolvedValueOnce("join");
+    expect(await destination(activate(form("proof", "claim")))).toBe(
+      "/online/activate?notice=join#claim",
+    );
+    expect(openLink).toHaveBeenLastCalledWith("claim", false);
+    const agreed = form("proof", "claim");
+    agreed.set("join", "yes");
+    openLink.mockResolvedValueOnce(1);
+    expect(await destination(activate(agreed))).toContain("notice=period_added");
+    expect(openLink).toHaveBeenLastCalledWith("claim", true);
   });
 });

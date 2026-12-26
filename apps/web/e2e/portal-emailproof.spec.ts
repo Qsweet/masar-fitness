@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import type { Db } from "@masar/db";
 import { expect, type Browser, type Page } from "@playwright/test";
 import { online as t } from "../src/i18n/dictionaries/online-ar";
 import { periodText } from "../src/i18n/dictionaries/online-period-ar";
@@ -35,6 +36,16 @@ async function signInByEmail(page: Page, origin: string, email: string): Promise
   await page.goto(linksFor(origin, email).at(-1) ?? "");
   await page.getByRole("button", { name: t.enter }).click();
   await expect(page).toHaveURL(`${origin}/online/today`);
+}
+
+/** رابط رسالة التفعيل لهذا الطلب، كما يكتبه الخادم. */
+async function openActivationMail(page: Page, db: Db, origin: string, orderId: string) {
+  const token = randomBytes(TOKEN_BYTES).toString("base64url");
+  const digest = createHash("sha256").update(`email-link:${token}`).digest("hex");
+  const expiresAt = new Date(Date.now() + LINK_MS);
+  await db.digitalAuthProof.create({ data: { orderId, digest, purpose: "claim", expiresAt } });
+  await page.goto(`${origin}/online/activate#${token}`);
+  await page.getByRole("button", { name: t.enter }).click();
 }
 
 async function otherBrowser(browser: Browser, origin: string): Promise<Page> {
@@ -119,6 +130,48 @@ test("شراء بالبريد نفسه من خارج الحساب: صاحبه ي
   const accessMs = 42 * 86_400_000;
   expect(await expiry(first.orderId)).toBe(end + accessMs);
   expect(await expiry(second.orderId)).toBe(other);
+});
+
+test("الأقدم لم يُفتح من البريد: رابط الجديد يفتحه وحده، ثم يُجمعان باختيار صريح", async ({
+  page,
+  browser,
+  db,
+  origin,
+}) => {
+  const older = await newMember(db, { profile: { ...MAN, safety: "نعم" } });
+  await freshIp(page.context());
+  await openPurchase(page, origin, older.publicToken);
+  await page.goto("/online/status");
+  await page.getByRole("button", { name: t.enter }).click();
+  await expect(page).toHaveURL(`${origin}/online/today`);
+
+  const own = await newMember(db, { email: older.email, profile: MAN });
+  const owner = await otherBrowser(browser, origin);
+  await openActivationMail(owner, db, origin, own.orderId);
+  await expect(owner).toHaveURL(`${origin}/online/today`);
+  await owner.goto("/online/account");
+  await expect(owner.locator("#invoice").getByText(own.reference)).toBeVisible();
+  await expect(main(owner).getByText(older.reference)).toBeVisible();
+  await expect(main(owner).getByText(periodText.addNote)).toBeVisible();
+  // من كتب البريد خطأً ما زال في اشتراكه
+  await page.goto("/online/account");
+  await expect(page.locator("#invoice").getByText(older.reference)).toBeVisible();
+
+  await owner.getByRole("button", { name: periodText.addNow }).click();
+  await expect(owner).toHaveURL(/notice=period_added$/);
+  await expect(owner.getByRole("button", { name: periodText.addNow })).toHaveCount(0);
+  const joined = await db.digitalEnrollment.findUniqueOrThrow({ where: { orderId: own.orderId } });
+  expect(joined.surveyCompletedAt).toBeNull();
+  await page.goto("/online/account");
+  await expect(page).toHaveURL(SIGN_IN);
+  await owner.context().close();
+});
+
+test("مشتريات تنتظر موافقة على جمعها: الصفحة تشرح ذلك وترسل الموافقة", async ({ page, origin }) => {
+  await page.goto(`${origin}/online/activate?notice=join#${"a".repeat(43)}`);
+  await expect(main(page).getByText(periodText.joinNote)).toBeVisible();
+  await expect(page.locator('input[name="join"]')).toHaveValue("yes");
+  await expect(page.getByRole("button", { name: periodText.joinNow })).toBeEnabled();
 });
 
 test("رابط صدر قبل تحديث الروابط: الصفحة تقول ذلك وتعرض طلب غيره، ولا جلسة", async ({

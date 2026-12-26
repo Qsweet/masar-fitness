@@ -24,7 +24,7 @@ export function passValidityText(
   if (pass.startRule !== "on_payment") {
     return undefined;
   }
-  const { passValidDay, passValidDays } = defaultDictionary(locale).memberships;
+  const { passValidDay, passValidDays } = defaultDictionary(locale).plan;
   if (pass.paidDays === 1) {
     return passValidDay;
   }

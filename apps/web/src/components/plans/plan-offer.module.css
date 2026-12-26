@@ -1,0 +1,71 @@
+/*
+ * السعر المشطوب وعدّاد نهاية العرض (القرار 167). السعر قبل الخصم ونصه وخط شطبه بالأحمر `--price-was`
+ * (قرار المالك 2026-12-26)، وهو لون لهذا السعر وحده؛ كلمة «بدل» قبله تبقى بالرمادي الثانوي.
+ */
+.was {
+  color: var(--muted);
+  font-family: var(--font-body, inherit);
+  font-size: var(--text-secondary);
+  font-weight: var(--weight-medium);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.was del {
+  color: var(--price-was);
+}
+
+/* سعر القائمة البديل: مخفي ما دام العرض ساريًا، ويظهر حين ينتهي والصفحة مفتوحة */
+.base {
+  display: none;
+}
+
+.scope[data-ended] .base {
+  display: block;
+}
+
+/* انتهى العرض والصفحة مفتوحة: يختفي المشطوب والسعر المخفَّض وكل رقم مشتق منه حتى تصل بيانات الخادم */
+.scope[data-ended] .onlyOffer {
+  display: none;
+}
+
+/* كتلة عادية: خانات العدّاد سطرية فتتبع محاذاة نص حاويتها (وسط في بطاقة الشبكة، بداية في صفحة الباقة) */
+.timer {
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.units {
+  display: inline-flex;
+  gap: 0.375rem;
+  /* ارتفاع محجوز: تبدّل الخانات لا يحرّك ما تحتها */
+  min-height: 3.25rem;
+  margin-block: 0.25rem 0.375rem;
+}
+
+.unit {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  /* عرض ثابت بأرقام موحّدة العرض: لا اهتزاز مع كل ثانية */
+  width: 3.5rem;
+  padding: 0.3rem 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.value {
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.unitLabel {
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.3;
+}

@@ -18,6 +18,7 @@ import { defaultDictionary, type Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { formatMonths, moneyParts, type MoneyParts } from "@/i18n/format";
 import { localizedPath, type Locale } from "@/i18n/locales";
+import { planOfferView, type PlanOfferView } from "./plan-offer";
 
 /** زر الشراء: نموذج «أضف إلى السلة» (الشراء الإلكتروني مفتوح) أو رابط واتساب خارجي. */
 export type PurchaseLink =
@@ -46,6 +47,8 @@ export interface PlanView {
   /** «14 شهرًا، منها شهران مجانًا» أو «3 أشهر» */
   readonly durationText: string;
   readonly price: MoneyParts;
+  /** السعر المشطوب وعدّاد نهايته حين يسري عرض تلقائي (القرار 167)؛ `price` عندها هو المحصَّل. */
+  readonly offer: PlanOfferView | undefined;
   /** «نحو 200 ر.س شهريًا» في مربع المدة وفي الملخص؛ غائب لاشتراك الشهر الواحد (تكرار للسعر نفسه) */
   readonly monthlyText: string | undefined;
   /** «نحو 3.52 ر.س يوميًا»: الإجمالي على أيام المدة كاملة، محسوب في @masar/domain بتقريب واحد */
@@ -177,6 +180,7 @@ interface ViewContext {
   readonly benefitsShared: boolean;
   readonly contact: ClubContact;
   readonly installments: InstallmentProviders;
+  readonly now: Date;
 }
 
 /** مزوّدو التقسيط المفعَّلون فعلًا على الخادم (`bnplAvailability`)، تمرّرهم الصفحة. */
@@ -237,6 +241,7 @@ function toPlanView(plan: MembershipPlan, context: ViewContext): PlanView {
         : undefined,
     durationText: durationText(plan, locale),
     price: moneyParts(plan.price, locale),
+    offer: planOfferView(plan, locale, context.now),
     monthlyText: monthlyText(plan, locale),
     dailyText: dailyText(plan, locale),
     installmentText: installmentText(plan, locale, checkoutEnabled, context.installments),
@@ -261,6 +266,7 @@ export function toPlanViews(
   checkoutEnabled: boolean,
   contact: ClubContact,
   installments: InstallmentProviders = NO_INSTALLMENTS,
+  now: Date = new Date(),
 ): PlanView[] {
   const bestSlug = plans.length > 1 ? bestValuePlan(plans)?.slug : undefined;
   const benefitsShared = plans.length > 1 && sharedBenefits(plans) !== undefined;
@@ -273,6 +279,7 @@ export function toPlanViews(
       benefitsShared,
       contact,
       installments,
+      now,
     }),
   );
 }

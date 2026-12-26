@@ -6,7 +6,8 @@ import { formatMonths, formatNumber } from "@/i18n/format";
 import { alignColumns, Cell, DataTable, RowLink } from "../ui/data-table";
 import { Badge } from "../ui/kit";
 import { ProductStatusBadge } from "./catalog-parts";
-import { Amount } from "./order-parts";
+import type { AdminOfferView } from "@/server/admin/sales/listing-view";
+import { OfferAmount } from "./offer-amount";
 import styles from "./sales.module.css";
 
 interface PlansTableProps {
@@ -15,6 +16,8 @@ interface PlansTableProps {
   /** معرّف الباقة التي تحمل شارة «الأكثر قيمة» في الموقع الآن (محسوبة). */
   readonly bestSlug: string | undefined;
   readonly caption: string;
+  /** السعر بعد العرض التلقائي الساري لكل منتج يُباع الآن وله عرض (القرار 167)، بمعرّف المنتج. */
+  readonly offers: ReadonlyMap<string, AdminOfferView>;
 }
 
 function durationText(row: CatalogProductRow, text: AdminDictionary["sales"]["plans"]): string {
@@ -31,7 +34,7 @@ function durationText(row: CatalogProductRow, text: AdminDictionary["sales"]["pl
  * جدول منتجات نوع واحد بكل حالاتها. على الهاتف كل صف سطران: الاسم والحالة، ثم السعر والمدة؛ والباقي في
  * صفحة المنتج.
  */
-export function PlansTable({ rows, sales, bestSlug, caption }: PlansTableProps) {
+export function PlansTable({ rows, sales, bestSlug, caption, offers }: PlansTableProps) {
   const text = sales.plans;
   const { columns } = text;
   return (
@@ -58,7 +61,7 @@ export function PlansTable({ rows, sales, bestSlug, caption }: PlansTableProps) 
             {row.currentVersion === null ? (
               text.noVersion
             ) : (
-              <Amount value={row.currentVersion.price} />
+              <OfferAmount value={row.currentVersion.price} offer={offers.get(row.id)} />
             )}
           </Cell>
           <Cell label={columns.duration} slot="meta" muted nowrap>

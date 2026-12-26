@@ -1,6 +1,15 @@
 import { getSiteContent } from "@/server/content/site-content";
-import { toPlanViews } from "@/components/plans/plan-view";
+import { toPlanViews, type PlanView } from "@/components/plans/plan-view";
 import { ButtonLink } from "@/components/ui/button-link";
+import { cx } from "@/lib/cx";
+import { OfferExpiry } from "@/components/plans/offer-expiry";
+import {
+  BasePrice,
+  derivedClass,
+  NowLabel,
+  offerScope,
+  WasPrice,
+} from "@/components/plans/was-price";
 import { Price } from "@/components/ui/price";
 import { ROUTES } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -32,6 +41,32 @@ async function livePlans() {
 }
 
 /**
+ * سعر التوصية. مع عرض تلقائي (القرار 167): سعر القائمة مشطوبًا ثم المحصَّل، ويعود سعر القائمة عند نهاية
+ * العرض والصفحة مفتوحة (`OfferExpiry`).
+ */
+function RecommendedPrice({ plan }: { readonly plan: PlanView }) {
+  const { offer } = plan;
+  const derived = derivedClass(offer);
+  return (
+    <>
+      {offer === undefined ? null : <WasPrice offer={offer} />}
+      <p className={derived}>
+        <NowLabel offer={offer} />
+        <Price parts={plan.price} className={styles.price} unitClassName={styles.unit} />
+      </p>
+      {offer === undefined ? null : (
+        <BasePrice offer={offer} className={styles.price} unitClassName={styles.unit} />
+      )}
+      <p className={styles.detail}>{plan.durationText}</p>
+      {plan.monthlyText === undefined ? null : (
+        <p className={cx(styles.detail, derived)}>{plan.monthlyText}</p>
+      )}
+      {offer?.timer === undefined ? null : <OfferExpiry view={offer.timer} />}
+    </>
+  );
+}
+
+/**
  * توصية داخل المقال مربوطة بالكتالوج (PRODUCT_SPEC §7): السعر الحي للباقة المحددة أو الأوفر شهريًا
  * محسوبًا على الخادم، ورابط صفحة الباقة أو المقارنة. لا شيء يُعرض إن لم يكن اشتراك معروضًا للبيع. لا سعر مكتوب هنا.
  */
@@ -46,14 +81,13 @@ export async function MembershipRecommendation({ locale, dictionary, planSlug }:
   const { blog } = dictionary;
   const title = plan.isBestValue ? fill(blog.recommendationTitle, { plan: plan.name }) : plan.name;
   return (
-    <aside className={styles.box} aria-label={blog.recommendationLabel}>
+    <aside
+      className={cx(styles.box, plan.offer !== undefined && offerScope)}
+      aria-label={blog.recommendationLabel}
+    >
       <p className={styles.label}>{blog.recommendationLabel}</p>
       <p className={styles.title}>{title}</p>
-      <p>
-        <Price parts={plan.price} className={styles.price} unitClassName={styles.unit} />
-      </p>
-      <p className={styles.detail}>{plan.durationText}</p>
-      {plan.monthlyText === undefined ? null : <p className={styles.detail}>{plan.monthlyText}</p>}
+      <RecommendedPrice plan={plan} />
       <div className={styles.action}>
         <ButtonLink
           href={linked?.href ?? localizedPath(locale, ROUTES.memberships)}

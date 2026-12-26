@@ -260,3 +260,14 @@
 .rowDetails[open] > summary {
   margin-block-end: var(--a-2);
 }
+
+/*
+ * سعر القائمة المشطوب قبل السعر بعد العرض التلقائي (القرار 167): أحمر الحالة `--a-danger` (AA على
+ * `--a-surface` في المظهرين)، وأصغر من السعر المحصَّل.
+ */
+.wasPrice {
+  margin-inline-end: 0.375rem;
+  color: var(--a-danger);
+  font-size: var(--a-text-caption);
+  font-weight: 400;
+}

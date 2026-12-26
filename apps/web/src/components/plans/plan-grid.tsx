@@ -9,8 +9,10 @@ import { cx } from "@/lib/cx";
 import type { PlanGridLabels } from "./grid-labels";
 import { PurchaseButton } from "./purchase-button";
 import { MonthStrip } from "./month-strip";
+import { OfferTimer } from "./offer-timer";
 import type { PlanView } from "./plan-view";
 import { repeatedTerms } from "./repeated-terms";
+import { BasePrice, derivedClass, NowLabel, offerScope, WasPrice } from "./was-price";
 import styles from "./plan-grid.module.css";
 
 interface PlanGridProps {
@@ -64,7 +66,35 @@ function PlanSummary({ plan }: { readonly plan: PlanView }) {
           label={plan.durationText}
         />
       )}
-      {plan.savingsText && <p className={styles.daily}>{plan.savingsText}</p>}
+      {plan.savingsText && (
+        <p className={cx(styles.daily, derivedClass(plan.offer))}>{plan.savingsText}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * السعر وما يُشتق منه. مع عرض تلقائي (القرار 167): سعر القائمة مشطوبًا ثم المحصَّل، وعدّاد نهايته إن
+ * كانت له نهاية، وسعر القائمة بديلًا مخفيًا يظهر حين ينتهي العرض والصفحة مفتوحة.
+ */
+function PlanPrices({ plan }: { readonly plan: PlanView }) {
+  const { offer } = plan;
+  const derived = derivedClass(offer);
+  return (
+    <div className={styles.priceWrap}>
+      {offer === undefined ? null : <WasPrice offer={offer} />}
+      <p className={cx(styles.price, derived)}>
+        <NowLabel offer={offer} />
+        <Price parts={plan.price} unitClassName={styles.unit} />
+      </p>
+      {offer === undefined ? null : (
+        <BasePrice offer={offer} className={styles.price} unitClassName={styles.unit} />
+      )}
+      <p className={cx(styles.daily, derived)}>{plan.dailyText}</p>
+      {plan.installmentText === undefined ? null : (
+        <p className={cx(styles.bnplHint, derived)}>{plan.installmentText}</p>
+      )}
+      {offer?.timer === undefined ? null : <OfferTimer view={offer.timer} />}
     </div>
   );
 }
@@ -87,18 +117,13 @@ function PlanTile({
   const viaWhatsapp = plan.purchase.kind === "whatsapp";
   const ctaLabel = viaWhatsapp ? planLabels.buyWhatsapp : labels.choose;
   return (
-    <article className={styles.card} data-plan={plan.slug}>
+    <article
+      className={cx(styles.card, plan.offer !== undefined && offerScope)}
+      data-plan={plan.slug}
+    >
       {plan.isBestValue ? <span className={styles.badge}>{labels.bestValue}</span> : null}
       <PlanSummary plan={plan} />
-      <div className={styles.priceWrap}>
-        <p className={styles.price}>
-          <Price parts={plan.price} unitClassName={styles.unit} />
-        </p>
-        <p className={styles.daily}>{plan.dailyText}</p>
-        {plan.installmentText === undefined ? null : (
-          <p className={styles.bnplHint}>{plan.installmentText}</p>
-        )}
-      </div>
+      <PlanPrices plan={plan} />
       <PlanPerks plan={plan} labels={labels} single={single} />
       <div className={styles.actions}>
         <PurchaseButton

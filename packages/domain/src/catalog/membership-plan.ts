@@ -6,6 +6,18 @@ export interface LocalizedText {
   readonly en: string;
 }
 
+/**
+ * خصم معروض على سعر القائمة (القرار 167): سعر النسخة السارية قبل العرض التلقائي الذي يطبّقه محرك
+ * التسعير نفسه، واسم ذلك العرض ونهايته الحقيقية. لا رقم يُكتب يدويًا هنا.
+ */
+export interface PriceDiscount {
+  /** سعر النسخة السارية (`product_versions.price_minor`) شامل الضريبة: ما يُشطب. */
+  readonly listPrice: Money;
+  readonly promotionName: LocalizedText;
+  /** نهاية العرض غير المشمولة، أو null لعرض بلا نهاية. */
+  readonly endsAt: Date | null;
+}
+
 /** باقة اشتراك كما تُعرض للبيع الآن: هوية المنتج مع نسخة تسعيره السارية. */
 export interface MembershipPlan {
   readonly slug: string;
@@ -13,8 +25,14 @@ export interface MembershipPlan {
   /** اسم الفئة التسويقي («رحلة الأبطال») من `products.tier_*`؛ null لباقة بلا اسم فئة. */
   readonly tier: LocalizedText | null;
   readonly summary: LocalizedText;
-  /** السعر الإجمالي شامل الضريبة */
+  /**
+   * السعر الإجمالي شامل الضريبة **كما يُحصَّل الآن**: سعر النسخة السارية، أو ما يحسبه عرض السعر
+   * (`buildQuote`) لزائر مجهول يشتري هذه الباقة وحدها حين يسري عليها عرض تلقائي. كل رقم مشتق (الشهري
+   * واليومي والأوفر والدفعات) يُحسب منه.
+   */
   readonly price: Money;
+  /** حاضر فقط حين يخفض عرض تلقائي سعر القائمة الآن؛ فيه السعر المشطوب. */
+  readonly discount?: PriceDiscount;
   readonly paidMonths: number;
   /** أشهر مجانية فوق المدة المدفوعة */
   readonly bonusMonths: number;

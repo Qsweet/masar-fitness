@@ -11,7 +11,10 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { formatList, formatMonths, moneyParts } from "@/i18n/format";
 import { localizedPath, type Locale } from "@/i18n/locales";
+import { offerEndsText, planOfferView } from "./plan-offer";
 import { durationText } from "./plan-view";
+import { OfferExpiry } from "./offer-expiry";
+import { BasePrice, derivedClass, NowLabel, offerScope, WasPrice } from "./was-price";
 import styles from "./comparison-table.module.css";
 
 interface ComparisonTableProps {
@@ -47,13 +50,55 @@ function IncludedMark({
   );
 }
 
+/**
+ * خانة الإجمالي: مع عرض تلقائي (القرار 167) سعر القائمة مشطوبًا ثم المحصَّل. بلا عدّاد ظاهر هنا (الخانة
+ * ضيقة) ونهاية العرض في سطر واحد تحت المقارنة؛ لكن الخانة تعود إلى سعر القائمة عند النهاية (`OfferExpiry`).
+ */
+function PriceCell({
+  plan,
+  locale,
+  now,
+}: {
+  readonly plan: MembershipPlan;
+  readonly locale: Locale;
+  readonly now: Date;
+}) {
+  const offer = planOfferView(plan, locale, now);
+  const price = <Price parts={moneyParts(plan.price, locale)} className={styles.price} />;
+  if (offer === undefined) {
+    return price;
+  }
+  return (
+    <div className={offerScope}>
+      <WasPrice offer={offer} className={styles.was} />
+      <span className={derivedClass(offer)}>
+        <NowLabel offer={offer} />
+        {price}
+      </span>
+      <BasePrice offer={offer} className={styles.price} />
+      {offer.timer === undefined ? null : <OfferExpiry view={offer.timer} />}
+    </div>
+  );
+}
+
+/** «اسم العرض: ينتهي في … بتوقيت الرياض» مرة لكل عرض له نهاية بين الباقات المعروضة. */
+function offerNotes(plans: readonly MembershipPlan[], locale: Locale): string[] {
+  const notes = plans.flatMap(({ discount }) =>
+    discount === undefined || discount.endsAt === null
+      ? []
+      : [`${discount.promotionName[locale]}: ${offerEndsText(discount.endsAt, locale)}`],
+  );
+  return [...new Set(notes)];
+}
+
 /** صفا السعر: الإجمالي وما يعادله شهريًا، في الجدول وفي صفوف الجوال. */
 function priceRows({ locale, dictionary }: Omit<ComparisonTableProps, "plans">): Row[] {
   const labels = dictionary.memberships;
+  const now = new Date();
   return [
     {
       label: labels.rowPrice,
-      cell: (plan) => <Price parts={moneyParts(plan.price, locale)} className={styles.price} />,
+      cell: (plan) => <PriceCell plan={plan} locale={locale} now={now} />,
     },
     {
       label: labels.rowMonthly,
@@ -198,6 +243,11 @@ export function ComparisonTable(props: ComparisonTableProps) {
     <div className={styles.comparison}>
       <PlanRows {...props} />
       <PlanTable {...props} />
+      {offerNotes(plans, locale).map((note) => (
+        <p key={note} className={styles.offerNote} data-testid="compare-offer-note">
+          {note}
+        </p>
+      ))}
       {shared === undefined ? null : (
         <p className={styles.allIncluded}>
           {fill(dictionary.memberships.allIncluded, {

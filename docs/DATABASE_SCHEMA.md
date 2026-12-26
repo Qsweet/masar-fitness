@@ -488,3 +488,31 @@ Refund:     requested → approved → processing → completed
 - **`lead_requests_club_trial_mobile_key`:** فريد جزئي على (`club_id`, `mobile`) حيث `kind = 'trial'`: تجربة واحدة لكل جوال في النادي ما دام صفها محفوظًا. الفهارس الجزئية ليست في `schema.prisma` (Prisma لا يمثّلها)، و`migrate diff` فارغ معها.
 - **الفهارس:** `lead_requests_club_created_idx`، `lead_requests_club_trial_code_idx`، `lead_requests_club_mobile_idx`، `lead_requests_created_idx` (لمهمة الحذف بعد سنة).
 - **ترتيب الترحيلات:** هذا الترحيل أقدم ختمًا من `20261231100000_order_purchase_agreement` المطبَّق على الإنتاج قبله؛ `migrate deploy` يطبّق المعلّق الأقدم ختمًا (فُحص، انظر `docs/PROGRESS.md`).
+
+## 27. الخدمات: الحق والمواعيد (القرار 173، ترحيلات `20270105090000` إلى `20270105090200`)
+
+أساس خادمي مغلق: بلا واجهة، بلا منتج مزروع، بلا سعر. لا يُنشأ صف في هذه الجداول ما دام `SERVICES_ENABLED` غير `true`.
+
+**الترحيلات الثلاثة وأقفالها:**
+
+1. `20270105090000_product_kind_service`: `ALTER TYPE product_kind ADD VALUE 'service'` وحدها في ترحيلها. لا تعيد كتابة جدول.
+2. `20270105090100_services_foundation`: `lock_timeout = 10s`. على الجداول القائمة: `order_items` يأخذ `ACCESS EXCLUSIVE` لحظةً لإضافة `order_items_kind_sellable_with_service` (`NOT VALID`، بلا مسح) وحذف `order_items_kind_sellable`؛ والمفاتيح الأجنبية الجديدة تأخذ `SHARE ROW EXCLUSIVE` لحظةً على `clubs` و`orders` و`order_items` و`product_versions` (الجداول الجديدة فارغة فلا مسح). لا عمود ولا trigger جديد على جدول قائم.
+3. `20270105090200_services_validate_order_item_kind`: `VALIDATE CONSTRAINT` بـ`SHARE UPDATE EXCLUSIVE`: يمسح `order_items` ولا يحجب قراءة ولا كتابة.
+
+**الصورة القديمة على المخطط الجديد:** تعمل ما دام لا صف `products.kind = 'service'` (عميل Prisma القديم لا يفك القيمة الجديدة). التراجع إلى الصورة القديمة آمن بالشرط نفسه، والترحيلات تبقى.
+
+**الجداول:**
+
+- `service_offers` (PK `version_id` → `product_versions`): `category` (`swimming`/`personal_training`/`rehab`)، و`sessions` **أو** `days_per_week` (`service_offers_package_shape`)، و`validity_days`، و`session_minutes`، و`private`. التأهيل خاص دائمًا (`service_offers_rehab_private`). إدراج فقط، ولنسخة منتج نوعه `service` (trigger `protect_service_offer`).
+- `service_entitlements`: حق واحد لكل طلب ولكل سطر (فريدان). لقطة الباقة تُنسخ عند إنشاء الطلب ويطابقها الـtrigger. `status`: `pending` ← `active` ← `closed`. `order_paid_at` بمفتاح أجنبي مركّب على `orders(id, paid_at)`، فلا تفعيل بلا دفع مسجَّل. `valid_until = order_paid_at + validity_days` يفرضه الـtrigger ولا يتغير بعدها. `sessions_booked` عدّاد الحجوزات الحية يصونه trigger الحجز، وقيده `service_entitlements_sessions_within_total`. `closed_reason`: `order_expired`/`order_cancelled`/`refunded`/`payment_reversed`/`staff_closed`. لا حذف، ولا عودة من `closed`. `item_kind` مقيَّد بـ`service` ومفتاحه المركّب على `order_items(id, order_id, kind)`؛ ومفتاح `memberships` المماثل مقيَّد بـ`membership`، فلا يحمل سطر خدمة اشتراكًا.
+- `service_coaches`: `name_ar`، `name_en`، `category`، `active`، و`crm_user_id` اختياري فريد في النادي. لا راتب ولا جوال ولا هوية.
+- `service_coach_hours` (يوم الأسبوع ودقيقتا البداية والنهاية بتوقيت النادي) و`service_coach_exceptions` (يوم بعينه: غياب أو حضور إضافي).
+- `service_slots`: مدرب وفئته (مفتاح مركّب)، `starts_at`/`ends_at`، `capacity`، `booked_count`، `status` (`open`/`cancelled`). `service_slots_booked_within_capacity` و`service_slots_cancelled_empty`. الـtrigger يقفل صف المدرب ويرفض تداخل مواعيده، ويرفض تعديل الوقت والحذف.
+- `service_bookings`: `status` (`booked`/`attended`/`no_show`/`cancelled`) و`cancel_reason`. فريد جزئي `service_bookings_slot_customer_live_key`. trigger `protect_service_booking` يقفل الحق والموعد، ويرفض الحق غير المفعّل والطلب غير المسوّى والموعد غير المفتوح وما بعد الصلاحية وتداخل مواعيد العميل وحدّي اليوم والأسبوع لباقة المدة، ثم يحدّث العدّادين؛ والإلغاء يعيدهما.
+- `service_settings` (PK `club_id`): `cancel_window_minutes` يقبل الفراغ = غير محسوم. لا صف افتراضيًا.
+
+**لا نخزّن:** أي بيان صحي، ولا حقل نص حر في أي من هذه الجداول.
+
+**ترتيب الأقفال:** الحجز: العميل ← الحق ← الموعد. إغلاق الحق: الطلب ← الحق ← المواعيد بترتيب المعرّف. إلغاء الموعد: الحقوق بترتيب المعرّف ← الموعد. التسوية كما هي: الطلب ← العميل.
+
+**التدقيق:** بلا نوع كيان جديد: أحداث الحق على `order`، وأحداث المدرب والموعد والإعداد على `club`.

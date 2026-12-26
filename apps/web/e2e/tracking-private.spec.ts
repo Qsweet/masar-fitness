@@ -14,6 +14,9 @@ const META_PIXEL = "100000000000043";
 /** ذاكرة إعداد القياس في الخادم 30 ثانية. */
 const CONFIG_CACHE = { timeout: 40_000, intervals: [2_000] };
 
+// التجهيز يحفظ إعداد النادي نفسه: عاملان معًا يتعارضان
+test.describe.configure({ mode: "serial" });
+
 let db: Db;
 let siteClub: string;
 

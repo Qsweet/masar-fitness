@@ -576,3 +576,11 @@ Refund:     requested → approved → processing → completed
 | `digital_enrollment_freeze_integrity` (أُعيد تعريف دالته)                     | تجميد واحد للحساب كله                                                                                                          |
 
 الأقفال والتوافق والرجوع في ملحق القرار 180-ب.
+
+## 31. العقد الموقَّع مع الطلب (ترحيل `20270107090000_order_contracts`، القرار 183)
+
+- **`contract_texts`**: `version` (PK، بصمة SHA-256 ست عشرية)، و`content` (النص كما عُرض)، و`created_at`. قيد يرفض صفًا لا تطابق بصمته نصه. نص واحد لكل نسخة مهما كثرت الطلبات.
+- **`order_contracts`**: `order_id` (PK، FK إلى `orders`، `RESTRICT`)، و`brand` (`club` أو `yalla`)، و`contract_version` (FK إلى `contract_texts`، `RESTRICT`)، و`signer_name` (2 إلى 120 حرفًا بلا مسافات طرفية)، و`signed_at` (وقت إنشاء الطلب).
+- لا صف = الطلب بلا عقد: لم يكن عقد علامته منشورًا، أو سبق الترحيل، أو أنشأه غير العميل.
+- `contract_texts_forbid_mutation` و`order_contracts_forbid_mutation`: لا تعديل ولا حذف.
+- لا عنوان IP ولا نوع متصفح (السبب في القرار 183).

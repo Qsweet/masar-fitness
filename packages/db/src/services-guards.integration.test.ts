@@ -177,7 +177,7 @@ describe("إغلاق الحق وتحرير المواعيد", () => {
 
   it("طلب استُرد كله لا يُحجز عليه حتى لو نُسي إغلاق حقه (سدّ القاعدة)", async () => {
     const owner = await buyService(db, rehab, testPhone(1), PAID_AT);
-    await db.$executeRaw`UPDATE orders SET status = 'refunded' WHERE id = ${owner.orderId}::uuid`;
+    await db.$executeRaw`UPDATE orders SET status = 'refunded', refunded_at = now() WHERE id = ${owner.orderId}::uuid`;
     expect(failure(await book(owner, await slotIn(24))).reason).toBe(
       "booking.entitlement_not_active",
     );

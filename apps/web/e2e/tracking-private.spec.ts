@@ -110,3 +110,28 @@ test("التأهيل: رابطه من صفحة فيها وسوم تحميل كا
     await context.close();
   }
 });
+
+test("من هبط على التأهيل: الرابط العام بعده صفحة كاملة، فيُسأل عن الموافقة ويُقاس", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  const requests = await recordThirdParty(context);
+  const page = await context.newPage();
+  const leave = async () => {
+    await page.goto("/programs/rehab");
+    await expect(banner(page)).toHaveCount(0);
+    await page.locator('a[href="/memberships"]:visible').first().click();
+    await expect(page).toHaveURL(/\/memberships$/);
+  };
+  await leave();
+  expect(requests.filter(isTagRequest)).toEqual([]);
+  await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
+  await expect(banner(page)).toHaveCount(0);
+  await expect.poll(() => requests.some((url) => url.includes("fbevents"))).toBe(true);
+
+  requests.length = 0;
+  await leave();
+  await expect.poll(() => requests.some((url) => url.includes("fbevents"))).toBe(true);
+  expect(requests.filter((url) => url.includes("rehab"))).toEqual([]);
+  await context.close();
+});

@@ -5,18 +5,19 @@ import { pageTracking } from "@/server/tracking/page-tracking";
 import { ConsentBanner } from "./consent-banner";
 import { GoogleStub } from "./google-stub";
 import { OpenaiStub } from "./openai-stub";
+import { PrivateExit } from "./private-exit";
 import { TagLoader } from "./tag-loader";
 
 const GOOGLE = new Set(["gtm", "ga4", "google_ads"]);
 
 /**
- * جذر القياس في تخطيط الموقع (ADMIN_A5_TRACKING §3): بلا منصة مفعّلة لا يُرسم شيء. الشريط والمحمّل
+ * جذر القياس في تخطيط الموقع (ADMIN_A5_TRACKING §3): بلا منصة لهذه الصفحة لا وسم ولا شريط. الشريط والمحمّل
  * مكوّنا عميل، وشيفرة Google الأساسية في HTML الخادم بالـnonce.
  */
 export async function TrackingRoot({ locale }: { readonly locale: Locale }) {
   const tracking = await pageTracking();
   if (tracking === null) {
-    return null;
+    return <PrivateExit />;
   }
   const copy = defaultDictionary(locale).consent;
   const names = tracking.providers.map((item) => copy.providerNames[item.provider]);

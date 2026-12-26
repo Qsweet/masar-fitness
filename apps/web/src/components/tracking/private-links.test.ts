@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leadsToPrivatePage } from "./private-links";
+import { leadsToPrivatePage, leavesPrivatePage } from "./private-links";
 
 const ORIGIN = "https://example.com";
 const click = {
@@ -47,5 +47,25 @@ describe("رابط من صفحة فيها وسوم إلى صفحة خاصة", ()
     );
     expect(leadsToPrivatePage(click, { ...link("/account"), download: true }, ORIGIN)).toBe(false);
     expect(leadsToPrivatePage(click, { ...link("/account"), target: "_self" }, ORIGIN)).toBe(true);
+  });
+});
+
+describe("رابط يخرج من صفحة خاصة", () => {
+  const page = (path: string) => ({ href: `${ORIGIN}${path}`, origin: ORIGIN });
+
+  it("إلى صفحة عامة: صفحة كاملة، فيعود القياس معها", () => {
+    expect(leavesPrivatePage(click, link("/memberships"), page("/programs/rehab"))).toBe(true);
+  });
+
+  it("إلى صفحة خاصة أو قسم في الصفحة نفسها أو موقع آخر أو نافذة أخرى: كما هو", () => {
+    const from = page("/programs/rehab");
+    expect(leavesPrivatePage(click, link("/account"), from)).toBe(false);
+    expect(leavesPrivatePage(click, link("/programs/rehab#packages"), from)).toBe(false);
+    expect(leavesPrivatePage(click, link("/", "https://wa.me"), from)).toBe(false);
+    expect(leavesPrivatePage({ ...click, ctrlKey: true }, link("/"), from)).toBe(false);
+  });
+
+  it("من صفحة عامة: تنقل داخلي", () => {
+    expect(leavesPrivatePage(click, link("/memberships"), page("/"))).toBe(false);
   });
 });

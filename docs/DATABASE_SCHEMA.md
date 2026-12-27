@@ -28,6 +28,7 @@
 | الاسترداد  | `refunds`                                                            | يكتبه تسجيل استرداد يلا ستارت الكلي وحده (القرار 180)                 | منفَّذ             |
 | الحجوزات   | `assessment_requests`                                                | طلب تقييم ⇒ ليد في الـCRM                                             | منفَّذ             |
 | الزوار     | `lead_requests`                                                      | تجربة مجانية أو استفسار قبل واتساب (القرار 162)                       | منفَّذ             |
+| الشكاوى    | `complaints`، `complaint_notes`                                      | شكوى أو اقتراح برقم مرجعي، وملاحظات المعالجة (القرار 185)             | منفَّذ             |
 | الامتثال   | `audit_logs`                                                         | إلحاق فقط، بلا جوال ولا اسم                                           | منفَّذ             |
 | المدفوعات  | `payment_attempts`, `payment_incidents`                              | التفعيل فقط بعد تحقق خادمي، والطلب لا يُنهى ومحاولته حيّة             | منفَّذ             |
 | المدفوعات  | `payment_transactions`, `provider_events`                            | التحصيل المنفصل (4ب) وسجل الإشعارات                                   | مؤجَّل (القرار 52) |
@@ -594,3 +595,11 @@ Refund:     requested → approved → processing → completed
 - **`digital_trial_mails`**: PK `trial_id` و`kind` (`welcome` أو `ending`)، فلا رسالة ثالثة. الحالات والحجز كطابور الإيصالات، و`sending` ⇔ `claim_token`.
 - `digital_trials_protect`: البريد والنسخة والمدة والوقتان لا تتغير، و`erased_at` و`merged_at` لا يُمحيان.
 - لا علاقة بالطلبات ولا الاشتراكات: الربط بالبريد وقت القراءة.
+
+## 33. الشكاوى والاقتراحات (ترحيلان `20270109090000_complaints` و`20270109090100_complaints_staff`، القرار 185)
+
+- **`complaints`**: `reference` (فريد، بشكل `CMP-XXXX-XXXX-XXXX`)، و`category` و`status` و`priority` (نصوص بقيود قيم)، و`description` (1 إلى 2000)، و`name`، و`mobile` (E.164 سعودي)، و`email` و`related_number` (اختياريان)، و`locale`، و`assignee_id` (FK إلى `staff_users`)، و`first_responded_at`، و`status_changed_at`، و`revision` (يزيد مع كل فعل، ويكشف التعديل المتزامن)، و`created_at`.
+- **`complaint_notes`**: ملاحظات داخلية بكاتبها ووقتها. لا شاشة لتعديلها أو حذفها، وتُحذف مع شكواها.
+- القسم المسؤول والتأخر لا عمود لهما: يُشتقان عند القراءة.
+- الفهارس: الأحدث للنادي، والحالة، والجوال (كشف الإرسال المتكرر).
+- لا علاقة بالعملاء ولا الطلبات، ولا حذف آلي (OD-096).

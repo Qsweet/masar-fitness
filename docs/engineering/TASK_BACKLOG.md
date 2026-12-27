@@ -363,3 +363,9 @@ Totals: open 4 High, 9 Medium, 16 Low; fixed 1 High, 3 Medium. The review rates 
 Acceptance: an order placed while both legal pages are published stores server time and the SHA-256 of each published text the buyer was shown; an order placed otherwise stores NULL; a publish between page render and submit refuses the order and asks for consent again; the database rejects partial consent and later edits.
 
 ENG-071 is a different finding (Yalla Start `digital_offers.terms_version` stays the same while the text is edited in place). ENG-098 does not touch it; its row is unchanged and it stays open.
+
+## Complaints follow-ups (2026-12-27, Decision 185)
+
+**ENG-099** (P2, area Complaints): later items of the complaints desk, all PLANNED and none started: attachments (needs storage and file scanning decisions), link to the Nadaro CRM, satisfaction survey, automatic messages, AI analysis, and automatic deletion.
+
+Acceptance: each item has an owner answer first (OD-096 for retention and for complaints about the manager); deletion runs as a scheduled job with a test, and no item copies the complaint text into logs, the audit trail, URLs or analytics.

@@ -1,0 +1,76 @@
+/* صفحتا الشكاوى: عمود قراءة واحد، والحقول بأنماط نموذج الشراء. */
+.wrap {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 46rem;
+  padding-block: 2.5rem var(--section-space);
+}
+
+.privacy {
+  display: grid;
+  gap: 0.35rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 4px solid var(--yellow);
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.privacy h2 {
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  font-weight: var(--weight-strong);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--accent-fg);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* الحقل الخفي: خارج الشاشة لا display:none، فالبرامج الآلية تتجاوز ما أُخفي صراحةً */
+.trap {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.reference {
+  color: var(--white);
+  font-family: var(--font);
+  font-size: clamp(1.35rem, 6vw, 1.75rem);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--white);
+  font-weight: var(--weight-strong);
+}

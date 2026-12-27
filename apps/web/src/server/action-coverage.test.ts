@@ -27,6 +27,11 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
   "server/checkout/actions.ts": {
     submitCheckout: ["requireCheckout", "allowSubmitFromIp", "allowSubmitForMobile"],
   },
+  // الحد المشترك والتحقق من الشكل داخل الدالتين (القرار 185)
+  "server/complaints/actions.ts": {
+    submitComplaintAction: ["requireComplaints", "receiveComplaint"],
+    trackComplaintAction: ["requireComplaints", "trackComplaint"],
+  },
   // الحد المشترك (`reserveLeadAddress`) والتحقق من الشكل داخل دالتي الحفظ (القرار 162)
   "server/leads/actions.ts": {
     requestTrialPassAction: ["captureTrialLead"],

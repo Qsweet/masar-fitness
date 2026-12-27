@@ -4,7 +4,14 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { PrivacySettingsButton } from "@/components/tracking/privacy-settings-button";
 import { Logo } from "@/components/ui/logo";
-import { ACCOUNT_PATH, LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES, TRIAL_PATH } from "@/config/routes";
+import {
+  ACCOUNT_PATH,
+  COMPLAINT_ROUTES,
+  LEGAL_ROUTES,
+  PROGRAM_ROUTES,
+  ROUTES,
+  TRIAL_PATH,
+} from "@/config/routes";
 import type { ThemeMode } from "@/config/theme";
 import {
   addressLine,
@@ -29,6 +36,8 @@ interface SiteFooterProps {
   readonly showBlog: boolean;
   /** قسم الأسئلة الشائعة ظاهر وفيه سؤال بهذه اللغة: رابطه في «روابط سريعة». */
   readonly showFaq: boolean;
+  /** الشكاوى مفتوحة (القرار 185): رابطها بعد الحساب. */
+  readonly showComplaints: boolean;
   /** الشراء الإلكتروني مفتوح: صف طرق الدفع بدل السطر الصادق عن واتساب */
   readonly checkoutEnabled: boolean;
   readonly dictionary: Dictionary;
@@ -74,8 +83,9 @@ function offerLinks({ locale, dictionary }: SiteFooterProps): FooterLink[] {
 }
 
 /** المرافق والموقع، ثم المدونة والأداتان، ثم الحساب. */
-function pageLinks({ locale, showBlog, showFaq, dictionary }: SiteFooterProps): FooterLink[] {
-  const { nav, footer } = dictionary;
+function pageLinks(props: SiteFooterProps): FooterLink[] {
+  const { locale, showBlog, showFaq, showComplaints, dictionary } = props;
+  const { nav, footer, complaints } = dictionary;
   return [
     { href: localizedPath(locale, ROUTES.facilities), label: nav.facilities },
     { href: localizedPath(locale, ROUTES.location), label: nav.location },
@@ -84,6 +94,9 @@ function pageLinks({ locale, showBlog, showFaq, dictionary }: SiteFooterProps): 
     { href: localizedPath(locale, ROUTES.costPerVisit), label: dictionary.tools.footerLink },
     { href: localizedPath(locale, ROUTES.fitnessAssessment), label: dictionary.fitnessAi.title },
     { href: localizedPath(locale, ACCOUNT_PATH), label: nav.account },
+    ...(showComplaints
+      ? [{ href: localizedPath(locale, COMPLAINT_ROUTES.form), label: complaints.link }]
+      : []),
   ];
 }
 

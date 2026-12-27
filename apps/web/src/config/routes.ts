@@ -89,6 +89,9 @@ export const CART_PATH = "/cart";
 /** بوابة حساب المشترك (غير مفهرسة). */
 export const ACCOUNT_PATH = "/account";
 
+/** الشكاوى والاقتراحات (القرار 185): خلف علمها وغير مفهرسة، فليست في ROUTES. */
+export const COMPLAINT_ROUTES = { form: "/complaints", status: "/complaints/status" } as const;
+
 /** حجز التجربة المجانية. */
 export const TRIAL_PATH = ROUTES.trial;
 

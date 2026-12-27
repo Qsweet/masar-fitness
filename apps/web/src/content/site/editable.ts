@@ -49,6 +49,8 @@ const FORBIDDEN: readonly Rule[] = [
   // شريط الموافقة وصفحة الخصوصية: وصف لما يفعله الكود، يعتمده المراجع القانوني (ADMIN_A5_TRACKING §3.4)
   lock("consent", "terms"),
   lock("privacy", "terms"),
+  // الشكاوى (القرار 185): إشعار الخصوصية ومدة الرد التزام يعتمده المالك، والأخطاء تصف ما يفعله الكود
+  lock("complaints", "terms"),
 ];
 
 const HERO: readonly Rule[] = [

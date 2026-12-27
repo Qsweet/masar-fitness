@@ -8,6 +8,7 @@ import { hasVisibleBlog } from "@/server/blog";
 import { cartCount } from "@/server/cart/codec";
 import { readCart } from "@/server/cart/cookie";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
+import { isComplaintsEnabled } from "@/server/complaints/flag";
 import { onlineLinkVisible } from "@/server/online/config";
 import { isStoreOpen } from "@/server/store/queries";
 import { pageTracking } from "@/server/tracking/page-tracking";
@@ -114,6 +115,7 @@ async function ShellFooter({
       locale={locale}
       showBlog={showBlog}
       showFaq={hasFaqSection(settings, locale)}
+      showComplaints={isComplaintsEnabled()}
       checkoutEnabled={isCheckoutEnabled()}
       trackingActive={(await pageTracking()) !== null}
       dictionary={dictionary}

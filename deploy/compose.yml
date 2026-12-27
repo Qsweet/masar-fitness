@@ -48,6 +48,8 @@ services:
       CHECKOUT_PREVIEW: ${CHECKOUT_PREVIEW:-}
       # بيع الخدمات وحجزها (docs/SERVICES_LAUNCH.md): "true" حرفيًا، ويشترط CHECKOUT_ENABLED=true
       SERVICES_ENABLED: ${SERVICES_ENABLED:-}
+      # الشكاوى والاقتراحات (docs/COMPLAINTS_GUIDE.md): "true" حرفيًا، بعد اعتماد المالك نصوصها
+      COMPLAINTS_ENABLED: ${COMPLAINTS_ENABLED:-}
       PAYMENTS_MODE: ${PAYMENTS_MODE:-}
       PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-}
       PAYMENTS_MIN_PAYMENT_MINUTES: ${PAYMENTS_MIN_PAYMENT_MINUTES:-}

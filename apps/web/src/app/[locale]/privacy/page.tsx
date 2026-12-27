@@ -11,6 +11,7 @@ import { defaultDictionary } from "@/i18n/dictionaries";
 import { fillNodes } from "@/i18n/fill";
 import { isLocale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
+import { isComplaintsEnabled } from "@/server/complaints/flag";
 import { getSiteContent } from "@/server/content/site-content";
 import { pageMetadata } from "@/server/metadata";
 import { siteIdentity } from "@/server/site-identity";
@@ -44,11 +45,12 @@ export default async function PrivacyPage({ params }: Props) {
   }
   const text = defaultDictionary(locale).privacy;
   const { dictionary } = await getSiteContent(locale);
+  const sections = isComplaintsEnabled() ? [...text.sections, text.complaints] : text.sections;
   return (
     <PageShell locale={locale} path={ROUTES.privacy}>
       <PageIntro title={text.title} lead={text.lead} />
       <div className={cx("container", styles.body)}>
-        {text.sections.map((section) => (
+        {sections.map((section) => (
           <section key={section.heading} className={styles.section}>
             <h2>{section.heading}</h2>
             <p>

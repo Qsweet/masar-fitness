@@ -10,7 +10,7 @@ const compose = readFileSync(new URL("deploy/compose.yml", root), "utf8");
 const example = readFileSync(new URL("deploy/.env.example", root), "utf8");
 
 describe("مفاتيح الخدمات تصل إلى حاوية التطبيق", () => {
-  it.each(["SERVICES_ENABLED", "CRM_SERVICE_EVENTS"])("%s", (name) => {
+  it.each(["SERVICES_ENABLED", "COMPLAINTS_ENABLED", "CRM_SERVICE_EVENTS"])("%s", (name) => {
     expect(compose).toContain(`      ${name}: \${${name}:-}\n`);
     expect(example).toMatch(new RegExp(`^${name}=$`, "m"));
   });

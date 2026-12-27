@@ -69,6 +69,7 @@ describe("parseEnv: الدفع اختياري ومغلق افتراضيًا", ()
       "BACKUP_STATUS_DIR",
       "CHECKOUT_ENABLED",
       "CHECKOUT_PREVIEW",
+      "COMPLAINTS_ENABLED",
       "DATABASE_URL",
       "INDEXNOW_KEY",
       "MEDIA_DIR",

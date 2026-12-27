@@ -1,18 +1,21 @@
 import { previewShortcutsAllowed } from "@/server/preview-mode";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MemberPortal } from "@/components/account/member-portal";
+import complaintStyles from "@/components/complaints/complaints.module.css";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { ServiceSessions } from "@/components/services/service-sessions";
 import { parseBookingQuery, type BookingQuery } from "@/config/service-booking";
-import { ACCOUNT_PATH, ROUTES } from "@/config/routes";
+import { ACCOUNT_PATH, COMPLAINT_ROUTES, ROUTES } from "@/config/routes";
 import { whatsappUrl } from "@/content/site/club-links";
-import { isLocale, localizedPath } from "@/i18n/locales";
+import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { DEMO_MEMBER_PHONE } from "@/server/account/demo";
 import { loadMemberSnapshot } from "@/server/account/lookup";
 import { readAuthenticatedCustomer } from "@/server/account/session";
 import { getMembershipPlans } from "@/server/catalog";
+import { isComplaintsEnabled } from "@/server/complaints/flag";
 import { onlineLinkVisible } from "@/server/online/config";
 import { getMyServices, serviceAccess } from "@/server/services/my-services";
 import { getSiteContent } from "@/server/content/site-content";
@@ -44,6 +47,17 @@ async function resolveInitialMember(isProduction: boolean, locale: "ar" | "en") 
 /** خدمات صاحب الجلسة الموثقة وحده؛ الحساب التجريبي للمعاينة بلا خدمات. */
 async function accountServices(query: BookingQuery) {
   return getMyServices(await serviceAccess(null), query.service);
+}
+
+/** رابط الشكاوى والاقتراحات أسفل الحساب (القرار 185)، وهي مفتوحة وحدها. */
+function ComplaintsLink({ locale, label }: { readonly locale: Locale; readonly label: string }) {
+  return isComplaintsEnabled() ? (
+    <p>
+      <Link href={localizedPath(locale, COMPLAINT_ROUTES.form)} className={complaintStyles.link}>
+        {label}
+      </Link>
+    </p>
+  ) : null;
 }
 
 /**
@@ -101,6 +115,7 @@ export default async function AccountPage({
               )
             }
           />
+          <ComplaintsLink locale={locale} label={dictionary.complaints.link} />
         </div>
       </section>
     </PageShell>

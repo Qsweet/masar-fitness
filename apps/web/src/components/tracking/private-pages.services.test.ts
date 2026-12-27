@@ -24,3 +24,13 @@ describe("خصوصية التأهيل عن منصات الإعلان", () => {
     expect(isPrivatePage(`${ORIGIN}/programs/adult-swimming`)).toBe(false);
   });
 });
+
+/** صفحتا الشكاوى (القرار 185): يكتب العميل نصها فيهما، فلا وسم إعلان ولا تخزين. */
+describe("خصوصية الشكاوى عن منصات الإعلان", () => {
+  it("الصفحتان بالعربية والإنجليزية بلا وسوم، وما يشبههما في الاسم لا يتأثر", () => {
+    for (const path of ["/complaints", "/complaints/status", "/en/complaints", "/complaints/"]) {
+      expect(isPrivatePage(`${ORIGIN}${path}`), path).toBe(true);
+    }
+    expect(isSensitiveUserPath("/complaints-info")).toBe(false);
+  });
+});

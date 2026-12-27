@@ -65,6 +65,11 @@ const rawSchema = z.object({
     .string()
     .optional()
     .transform((value) => value === "true"),
+  /** صفحة الشكاوى والاقتراحات وقسمها في اللوحة (القرار 185): مغلقة إلا بالقيمة "true" حرفيًا. */
+  COMPLAINTS_ENABLED: z
+    .string()
+    .optional()
+    .transform((value) => value === "true"),
   /** يضبطه النشر (رقم الإصدار أو معرّف الإيداع). */
   APP_VERSION: z.string().min(1).default("dev"),
   /** الدفع الإلكتروني (كلها اختيارية؛ بلا PAYMENTS_MODE لا مزوّد ولا زر دفع). تُفحص في @masar/payments. */
@@ -130,6 +135,7 @@ const CORE_KEYS = [
   "SITE_INDEXABLE",
   "CHECKOUT_ENABLED",
   "SERVICES_ENABLED",
+  "COMPLAINTS_ENABLED",
   "APP_VERSION",
 ] as const;
 

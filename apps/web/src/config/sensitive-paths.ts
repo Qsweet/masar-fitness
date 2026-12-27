@@ -1,4 +1,4 @@
-import { isYallaLegalPath, PROGRAM_ROUTES } from "./routes";
+import { COMPLAINT_ROUTES, isYallaLegalPath, PROGRAM_ROUTES } from "./routes";
 
 const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
 
@@ -14,8 +14,13 @@ export function isHealthPage(pathname: string): boolean {
   return path === PROGRAM_ROUTES.rehab || path.startsWith(REHAB_CHECKOUT);
 }
 
+function isComplaintsPath(path: string): boolean {
+  return path === COMPLAINT_ROUTES.form || path.startsWith(`${COMPLAINT_ROUTES.form}/`);
+}
+
 /**
- * المسارات الحساسة للعميل (روابط الطلبات بالتوكن السري، صفحات الدفع والتفعيل، وحسابات الأعضاء/يلا ستارت):
+ * المسارات الحساسة للعميل (روابط الطلبات بالتوكن السري، صفحات الدفع والتفعيل، وحسابات الأعضاء/يلا ستارت،
+ * والشكاوى التي يكتب العميل نصها في الصفحة، القرار 185):
  * يُحجب عنها تحميل سكربتات التتبع الخارجية وتُفرض عليها `Cache-Control: private, no-store` و `noindex`
  * لمنع تسرب التوكنات أو البيانات الصحية ولتعزيز امتثال PCI DSS v4.0.1 SAQ A.
  */
@@ -24,6 +29,7 @@ export function isSensitiveUserPath(pathname: string): boolean {
   if (
     path === "/account" ||
     path.startsWith("/account/") ||
+    isComplaintsPath(path) ||
     path.startsWith(REHAB_CHECKOUT) ||
     path.startsWith("/checkout/orders/") ||
     path.startsWith("/checkout/demo-pay/")

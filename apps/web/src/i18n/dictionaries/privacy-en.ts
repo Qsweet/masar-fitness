@@ -35,4 +35,8 @@ export const privacyEn: Dictionary["privacy"] = {
       body: "Message us on the club's WhatsApp or email, shown at the bottom of the page.",
     },
   ],
+  complaints: {
+    heading: "Complaints and suggestions",
+    body: "We keep your name, mobile and the text of your request, plus your email and your membership or order number if you add them, to review the request and reply to you. Inside the club, only the owner and the manager can read them. Advertising tools do not load on the complaints page, and we never send the text to advertising platforms.",
+  },
 };

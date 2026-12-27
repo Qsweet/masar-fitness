@@ -19,6 +19,8 @@ interface ImageTileProps {
   /** البطاقة كلها رابط، و«المزيد» نص ظاهر بسهم */
   readonly link?: { readonly href: string; readonly label: string } | undefined;
   readonly className?: string | undefined;
+  /** على الهاتف صورة وعنوان وحدهما: تفاصيلها في صفحة المرافق (القرار 175) */
+  readonly compact?: boolean;
 }
 
 function Caption(props: ImageTileProps) {
@@ -65,7 +67,10 @@ export function ImageTile(props: ImageTileProps) {
     </>
   );
   return (
-    <li id={props.id} className={cx(styles.tile, props.className)}>
+    <li
+      id={props.id}
+      className={cx(styles.tile, props.compact === true && styles.compact, props.className)}
+    >
       {props.link === undefined ? (
         <div className={styles.frame}>{body}</div>
       ) : (

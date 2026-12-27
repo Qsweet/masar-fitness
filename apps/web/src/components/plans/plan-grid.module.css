@@ -71,6 +71,13 @@
   color: var(--on-yellow);
 }
 
+/* ثلاث مدد في سطر واحد على الهاتف، بالإنجليزية أيضًا */
+@media (width < 48rem) {
+  .wrap .tab {
+    padding-inline: 0.875rem;
+  }
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr;

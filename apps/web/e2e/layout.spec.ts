@@ -36,8 +36,9 @@ for (const prefix of ["", "/en"]) {
             const box = container.getBoundingClientRect();
             const left = box.left + Number.parseFloat(style.paddingLeft);
             const right = box.right - Number.parseFloat(style.paddingRight);
-            const items = Array.from(section.querySelectorAll("li, form, dl > div"), (item) =>
-              item.getBoundingClientRect(),
+            const items = Array.from(
+              section.querySelectorAll("li, form, dl > div, table"),
+              (item) => item.getBoundingClientRect(),
             ).filter((item) => item.width > 0);
             const minLeft = Math.min(...items.map((item) => item.left));
             const maxRight = Math.max(...items.map((item) => item.right));

@@ -105,6 +105,7 @@ function HoursCard({ dictionary, hours }: LocationCardsProps) {
           <HoursBlock title={copy.pool} rows={hours.pool} />
         </div>
       )}
+      <p>{copy.poolNote}</p>
       <p>{copy.holidayNote}</p>
     </Card>
   );

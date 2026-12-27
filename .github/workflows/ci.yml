@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   verify:
-    # الاسم كما هو: قد تشترطه حماية الفرع. اختبارات المتصفح في وظيفة `browser` أدناه
+    # الاسم كما هو: قد تشترطه حماية الفرع. التكامل والمتصفح في وظيفتيهما أدناه، بالتوازي
     name: Lint, types, tests, build, browser
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -73,49 +73,25 @@ jobs:
       - name: Deploy scripts (shellcheck)
         run: shellcheck -x deploy/*.sh deploy/backup/*.sh deploy/tracking/*.sh deploy/jobs/*.sh packages/db/src/test-support/*.sh
 
-      # restic الرسمي بالإصدار نفسه المثبّت في deploy/compose.yml وببصمته من SHA256SUMS الموقَّع (القرار 80)،
-      # لاختبار النسخ ثم الاسترجاع الحقيقي في test:integration
-      - name: Install restic (pinned, checksum verified)
-        env:
-          RESTIC_VERSION: "0.20.0"
-          RESTIC_SHA256: 0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
-        run: |
-          curl -fsSLo restic.bz2 "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2"
-          echo "${RESTIC_SHA256}  restic.bz2" | sha256sum -c -
-          bunzip2 restic.bz2
-          sudo install -m 755 restic /usr/local/bin/restic
-          rm restic
-          restic version
-
-      # أدوات PostgreSQL 16 في صورة ubuntu-latest؛ بلاها يفشل اختبار النسخ بدل أن يُتخطى صامتًا
-      # أدوات العميل بإصدار الخادم نفسه (16، كما في deploy/compose.yml): عميل المشغّل الأحدث يكتب في النسخة
-      # إعدادات لا يعرفها خادم 16 (transaction_timeout) فيفشل pg_restore في اختبارات النسخ الاحتياطي.
-      - name: PostgreSQL client tools (same major as the server)
-        run: |
-          sudo install -d /usr/share/postgresql-common/pgdg
-          sudo curl -fsSLo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
-          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-16
-          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
-          /usr/lib/postgresql/16/bin/pg_dump --version
-
       - name: Apply migrations
         run: pnpm db:migrate && pnpm --filter @masar/db migrate:status
-
-      - name: Integration tests (real PostgreSQL)
-        run: pnpm test:integration
-        env:
-          BACKUP_TESTS_REQUIRED: "yes"
 
       - name: Production build
         run: pnpm build
 
-  # وظيفة مستقلة بمهلتها: المتصفح وحده أطول من مهلة الوظيفة الأولى (القياس في رسالة الإيداع)
-  browser:
-    name: Browser tests
+  # قاعدة لكل جزء: القاعدة والمواقع على جهازين، فلا ينتظر أحدهما الآخر (القياس في docs/TESTING.md)
+  integration:
+    name: Integration tests (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: web
+            packages: "@masar/web"
+          - part: packages
+            packages: "!@masar/web"
 
     services:
       postgres:
@@ -151,6 +127,87 @@ jobs:
       - name: Install (lockfile must match)
         run: pnpm install --frozen-lockfile
 
+      # restic الرسمي بالإصدار نفسه المثبّت في deploy/compose.yml وببصمته من SHA256SUMS الموقَّع (القرار 80)،
+      # لاختبار النسخ ثم الاسترجاع الحقيقي في test:integration
+      - name: Install restic (pinned, checksum verified)
+        env:
+          RESTIC_VERSION: "0.20.0"
+          RESTIC_SHA256: 0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
+        run: |
+          curl -fsSLo restic.bz2 "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2"
+          echo "${RESTIC_SHA256}  restic.bz2" | sha256sum -c -
+          bunzip2 restic.bz2
+          sudo install -m 755 restic /usr/local/bin/restic
+          rm restic
+          restic version
+
+      # أدوات PostgreSQL 16 في صورة ubuntu-latest؛ بلاها يفشل اختبار النسخ بدل أن يُتخطى صامتًا
+      # أدوات العميل بإصدار الخادم نفسه (16، كما في deploy/compose.yml): عميل المشغّل الأحدث يكتب في النسخة
+      # إعدادات لا يعرفها خادم 16 (transaction_timeout) فيفشل pg_restore في اختبارات النسخ الاحتياطي.
+      - name: PostgreSQL client tools (same major as the server)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSLo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/16/bin/pg_dump --version
+
+      - name: Apply migrations
+        run: pnpm db:migrate && pnpm --filter @masar/db migrate:status
+
+      - name: Integration tests (real PostgreSQL)
+        run: pnpm -r --workspace-concurrency=1 --filter '${{ matrix.packages }}' test:integration
+        env:
+          BACKUP_TESTS_REQUIRED: "yes"
+
+  # اختبارات المتصفح كلها، مقسومة على خمسة أجهزة لكل منها قاعدته: 34 دقيقة على جهاز واحد قبل التقسيم
+  browser:
+    name: Browser tests (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # أسماء الأجزاء ومشاريعها في apps/web/e2e/parts.ts؛ e2e-parts.test.ts يفشل إن نقص هنا جزء
+        part: [site, store, admin-phone, admin-desktop, publishing]
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: masar
+          POSTGRES_PASSWORD: masar
+          POSTGRES_DB: masar_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U masar -d masar_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      # قاعدة اختبار مؤقتة داخل CI فقط — ليست أسرارًا
+      DATABASE_URL: postgresql://masar:masar@127.0.0.1:5432/masar_test
+      SITE_URL: http://127.0.0.1:3100
+      E2E_PART: ${{ matrix.part }}
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (lockfile must match)
+        run: pnpm install --frozen-lockfile
+
       - name: Apply migrations
         run: pnpm db:migrate && pnpm --filter @masar/db migrate:status
 
@@ -169,6 +226,7 @@ jobs:
 
       # docs/CSS_ORDER.md: لا يقرر ترتيب ملفات CSS من يغلب بين قاعدتين متساويتين
       - name: CSS order guard (equal-specificity rules across chunks)
+        if: matrix.part == 'store'
         run: pnpm --filter @masar/web css:order
 
       - name: Browser tests (production build, accessibility, seven screen sizes)
@@ -179,7 +237,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-${{ matrix.part }}
           path: apps/web/test-results
           retention-days: 14
           if-no-files-found: ignore
@@ -188,7 +246,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screens
+          name: screens-${{ matrix.part }}
           path: apps/web/screens
           retention-days: 14
           if-no-files-found: ignore

@@ -76,3 +76,18 @@
   font-size: 0.875rem;
   font-weight: var(--weight-regular);
 }
+
+@media (width < 48rem) {
+  .band {
+    padding-block: 2.5rem;
+  }
+
+  .inner {
+    gap: 1rem;
+  }
+
+  .inner .pill {
+    font-size: var(--text-small);
+    padding-inline: 0.75rem;
+  }
+}

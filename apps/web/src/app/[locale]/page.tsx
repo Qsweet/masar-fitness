@@ -10,6 +10,7 @@ import { Hero } from "@/components/home/hero/hero";
 import { homeSections } from "@/components/home/home-sections";
 import { homePlans, honestBestValue, lowestPrice, ratingView } from "@/components/home/home-view";
 import { clubToday, hoursView } from "@/components/home/hours-view";
+import styles from "@/components/home/home.module.css";
 import { HomeSlider } from "@/components/home/slider/home-slider";
 import { PageShell } from "@/components/page-shell";
 import { toPlanViews } from "@/components/plans/plan-view";
@@ -105,11 +106,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     >
       <ScrollProgressBar />
       <HomeSlider slider={slider} locale={locale} dictionary={dictionary} now={now} />
-      {order.map((id) => (
-        <Fragment key={id}>
-          {id === "highlights" ? sections[id] : <SectionReveal>{sections[id]}</SectionReveal>}
-        </Fragment>
-      ))}
+      <div className={styles.home}>
+        {order.map((id) => (
+          <Fragment key={id}>
+            {id === "highlights" ? sections[id] : <SectionReveal>{sections[id]}</SectionReveal>}
+          </Fragment>
+        ))}
+      </div>
       <JsonLd
         data={homeGraph(siteIdentity(locale, dictionary.club.name), {
           description: dictionary.meta.homeDescription,

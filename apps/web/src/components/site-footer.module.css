@@ -308,3 +308,29 @@
     justify-content: space-between;
   }
 }
+
+/* على الهاتف (القرار 175): فراغات أقصر بين كتل التذييل، والمحتوى وأهداف اللمس كما هي */
+@media (width < 48rem) {
+  .inner {
+    gap: 1.25rem 1rem;
+    padding-block: 2rem 1.25rem;
+  }
+
+  .brand {
+    gap: 0.75rem;
+  }
+
+  .heading {
+    margin-bottom: 0.25rem;
+  }
+
+  .hours {
+    margin-top: 0.75rem;
+    padding: 0.875rem 1rem;
+  }
+
+  .bottom {
+    gap: 0.75rem;
+    padding-block: 1.25rem 1.5rem;
+  }
+}

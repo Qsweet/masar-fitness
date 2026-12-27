@@ -112,6 +112,51 @@ function TopicsNav({
   );
 }
 
+/** ما يظهر من كل قسم قبل «المزيد». قسم لا يزيد عليه إلا بمقال واحد يظهر كاملًا. */
+const FIRST_SHOWN = 2;
+
+/** قسم بأول مقالاته، والباقي في `details`: روابطه في HTML وتُفتح بلا JavaScript. */
+function TopicSection({
+  topic,
+  articles,
+  locale,
+  dictionary,
+}: Props & { readonly topic: TopicId }) {
+  const text = topicText(dictionary, topic);
+  const shown = articles.length > FIRST_SHOWN + 1 ? FIRST_SHOWN : articles.length;
+  const card = (article: Listed, index: number) => (
+    <ArticleCard
+      key={article.slug}
+      article={article}
+      photo={topicPhoto(topic, index)}
+      locale={locale}
+      dictionary={dictionary}
+    />
+  );
+  return (
+    <section aria-labelledby={`topic-${topic}`} className={styles.topic}>
+      <h2 id={`topic-${topic}`} className="title-block">
+        {text.label}
+      </h2>
+      <p className="muted">{text.lead}</p>
+      <ul className={styles.cards} {...revealProps("stagger")}>
+        {articles.slice(0, shown).map(card)}
+      </ul>
+      {shown === articles.length ? null : (
+        <details className={styles.rest}>
+          <summary>
+            {dictionary.blog.more} <span>({articles.length - shown})</span>
+            <span className="sr-only">: {text.label}</span>
+          </summary>
+          <ul className={styles.cards}>
+            {articles.slice(shown).map((article, index) => card(article, shown + index))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
 /** فهرس المدونة مجمّعًا بالموضوع بترتيب TOPIC_IDS، ولا يظهر موضوع بلا مقال. */
 export function BlogIndex({ articles, locale, dictionary }: Props) {
   const groups = TOPIC_IDS.map((topic) => ({
@@ -122,28 +167,15 @@ export function BlogIndex({ articles, locale, dictionary }: Props) {
     <div className="container">
       <DraftsNotice articles={articles} locale={locale} dictionary={dictionary} />
       <TopicsNav topics={groups.map((group) => group.topic)} dictionary={dictionary} />
-      {groups.map(({ topic, items }) => {
-        const text = topicText(dictionary, topic);
-        return (
-          <section key={topic} aria-labelledby={`topic-${topic}`} className={styles.topic}>
-            <h2 id={`topic-${topic}`} className="title-block">
-              {text.label}
-            </h2>
-            <p className="muted">{text.lead}</p>
-            <ul className={styles.cards} {...revealProps("stagger")}>
-              {items.map((article, index) => (
-                <ArticleCard
-                  key={article.slug}
-                  article={article}
-                  photo={topicPhoto(topic, index)}
-                  locale={locale}
-                  dictionary={dictionary}
-                />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      {groups.map(({ topic, items }) => (
+        <TopicSection
+          key={topic}
+          topic={topic}
+          articles={items}
+          locale={locale}
+          dictionary={dictionary}
+        />
+      ))}
       <aside className={styles.tool} aria-label={dictionary.tools.costPerVisit.title}>
         <p className={styles.toolTitle}>{dictionary.tools.costPerVisit.title}</p>
         <p>{dictionary.tools.costPerVisit.lead}</p>

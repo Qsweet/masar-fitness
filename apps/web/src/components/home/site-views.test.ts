@@ -11,6 +11,7 @@ import { facilityEntries } from "./facility-list";
 import { faqEntries } from "./faq";
 import { heroPrice, homePlans, honestBestValue, ratingView } from "./home-view";
 import { clubToday, hoursView } from "./hours-view";
+import { clubFaq } from "./policy-faq";
 import { shownTestimonials } from "./reviews";
 import { serviceViews } from "./services-view";
 import { statItems } from "./stats";
@@ -184,6 +185,53 @@ describe("سطر السعر في الواجهة (القرار 202)", () => {
       price: { amount: "430" },
     });
     expect(heroPrice([], "ar")).toBeUndefined();
+  });
+});
+
+describe("أسئلة ما قبل الاشتراك (القرار 203)", () => {
+  const plans = [plan("m1", 430, 1), plan("m6", 999, 6), plan("m12", 1499, 12)];
+  const both = { tabby: false, tamara: true };
+  function entries(locale: "ar" | "en", bnpl = both, faq = D["home.faq"]) {
+    const dictionary = defaultDictionary(locale);
+    return clubFaq({
+      dictionary,
+      locale,
+      settings: { "home.faq": faq },
+      plans: toPlanViews(plans, locale, true, D["club.contact"], bnpl),
+      bnpl,
+      hours: hoursView(D["club.hours"], dictionary, locale, "2027-01-10"),
+    });
+  }
+  const answer = (list: ReturnType<typeof entries>, question: string) =>
+    list.find((entry) => entry.question === question)?.answer;
+
+  it("ثمانية أسئلة باللغتين، والأرقام من مصادرها بلا قوس متبقٍّ", () => {
+    for (const locale of ["ar", "en"] as const) {
+      const list = entries(locale);
+      expect(list).toHaveLength(8);
+      expect(JSON.stringify(list)).not.toContain("{month}");
+      expect(list.some((entry) => /[{}]/u.test(entry.answer))).toBe(false);
+    }
+    const list = entries("ar");
+    const { policy } = ar.faq;
+    expect(answer(list, policy.freeze.question)).toContain("60 يومًا");
+    expect(answer(list, policy.installments.question)).toContain("6 أشهر و12 شهرًا عبر تمارا");
+    expect(answer(list, policy.hours.question)).toContain("6:00 ص");
+  });
+
+  it("بلا مزوّد تقسيط لا يظهر سؤاله، وسؤال اللوحة المطابق يحل محل الجاهز", () => {
+    const { policy } = ar.faq;
+    const none = entries("ar", { tabby: false, tamara: false });
+    expect(answer(none, policy.installments.question)).toBeUndefined();
+    const own = {
+      question: { ar: policy.pool.question, en: "" },
+      answer: { ar: "جواب المالك", en: "" },
+      visible: true,
+      pending: false,
+    };
+    const list = entries("ar", both, { items: [own] });
+    expect(list).toHaveLength(8);
+    expect(answer(list, policy.pool.question)).toBe("جواب المالك");
   });
 });
 

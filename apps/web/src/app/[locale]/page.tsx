@@ -5,12 +5,12 @@ import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { ScrollProgressBar, SectionReveal } from "@/components/ui/section-reveal";
 import { JsonLd } from "@/components/json-ld";
-import { faqEntries } from "@/components/home/faq";
 import { Hero } from "@/components/home/hero/hero";
 import { homeSections } from "@/components/home/home-sections";
 import { heroPrice, homePlans, honestBestValue, ratingView } from "@/components/home/home-view";
 import { clubToday, hoursView } from "@/components/home/hours-view";
 import styles from "@/components/home/home.module.css";
+import { clubFaq } from "@/components/home/policy-faq";
 import { HomeSlider } from "@/components/home/slider/home-slider";
 import { PageShell } from "@/components/page-shell";
 import { toPlanViews } from "@/components/plans/plan-view";
@@ -80,13 +80,17 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   ]);
   const now = new Date();
   const contact = settings["club.contact"];
+  const bnpl = bnplAvailability(process.env);
+  const hours = hoursView(settings["club.hours"], dictionary, locale, clubToday(now));
   const shown = homePlans(rawPlans);
   const plans = honestBestValue(
-    toPlanViews(shown, locale, isCheckoutEnabled(), contact, bnplAvailability(process.env)),
+    toPlanViews(shown, locale, isCheckoutEnabled(), contact, bnpl),
     rawPlans,
   );
   const order = visibleSections(settings["home.sections"]);
-  const faq = order.includes("faq") ? faqEntries(settings["home.faq"], locale) : [];
+  const faq = order.includes("faq")
+    ? clubFaq({ dictionary, locale, settings, plans, bnpl, hours })
+    : [];
   const sections = homeSections({
     locale,
     dictionary,
@@ -95,7 +99,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     morePlans: shown.length < rawPlans.length ? "shorter" : "all",
     faq,
     rating: ratingView(settings["club.rating"], dictionary, locale),
-    hours: hoursView(settings["club.hours"], dictionary, locale, clubToday(now)),
+    hours,
     offers: order.includes("offers") ? await getShowcaseViews(locale, dictionary, contact) : [],
   });
 

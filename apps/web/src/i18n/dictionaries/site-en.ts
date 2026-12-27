@@ -4,7 +4,48 @@ export const siteEn: SiteDictionary = {
   faq: {
     eyebrow: "FAQ",
     title: "Questions before you join",
-    lead: "Short answers about the club, its facilities and its hours.",
+    lead: "Short answers about membership, payment and opening hours.",
+    policy: {
+      pool: {
+        question: "Does the membership include the pool?",
+        answer:
+          "Yes, along with the weights hall, group classes, jacuzzi, sauna and steam room. Swimming lessons and personal training are separate packages.",
+      },
+      fees: {
+        question: "Are there any extra registration fees?",
+        answer:
+          "The price shown before you pay is the full total, including VAT. You pay once, with no automatic renewal.",
+      },
+      freeze: {
+        question: "Can I freeze my membership?",
+        answer:
+          "Yes, up to {month} for each paid month, which is {year} on the annual membership. Ask the club management before the freeze starts. Its days are added to the end of your membership.",
+      },
+      start: {
+        question: "When does my membership start?",
+        answer:
+          "On the day you pay. If you renew before your membership ends, your remaining days are added to the new one.",
+      },
+      installments: {
+        question: "Can I pay in instalments?",
+        answer:
+          "Yes, on the {terms} memberships with {providers}. Approval and instalments follow the provider's terms.",
+      },
+      trial: {
+        question: "Can I try the club before joining?",
+        answer:
+          "Yes. The trial is free, once per mobile number. Book it on the Free Trial page. Your ticket is valid for {days}.",
+      },
+      hours: {
+        question: "What are the opening hours?",
+        answer: "Club: {gym}. Pool: {pool}.",
+      },
+      difference: {
+        question: "What is the difference between the memberships?",
+        answer:
+          "They all include the same facilities. They differ in duration, price and freeze days.",
+      },
+    },
   },
   announcement: { label: "Announcement", dismiss: "Dismiss announcement" },
   legal: {

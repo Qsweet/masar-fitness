@@ -192,7 +192,7 @@ export interface InstallmentProviders {
 const NO_INSTALLMENTS: InstallmentProviders = { tabby: false, tamara: false };
 const INSTALLMENT_COUNT = 4;
 
-function installmentProvidersText(
+export function installmentProvidersText(
   providers: InstallmentProviders,
   labels: Dictionary["plans"],
 ): string | undefined {

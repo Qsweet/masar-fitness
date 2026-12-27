@@ -103,9 +103,31 @@ test.describe("صفحات البرامج", () => {
       "href",
       "/location",
     );
-    // قسم الأسئلة مسودة: لا رابط إلى مرساة غير موجودة
-    await expect(footer.getByRole("link", { name: "الأسئلة الشائعة" })).toHaveCount(0);
-    await expect(page.locator("#faq")).toHaveCount(0);
+    await expect(footer.getByRole("link", { name: "الأسئلة الشائعة" })).toHaveAttribute(
+      "href",
+      "/#faq",
+    );
+  });
+
+  test("أسئلة ما قبل الاشتراك: مرة واحدة في الصفحة، وتُفتح بلوحة المفاتيح (القرار 203)", async ({
+    page,
+  }) => {
+    for (const [path, question, answer] of [
+      ["/", "هل يمكن تجميد الاشتراك؟", "60 يومًا للاشتراك السنوي"],
+      ["/memberships", "هل يمكن تجميد الاشتراك؟", "60 يومًا للاشتراك السنوي"],
+      ["/en/memberships", "Can I freeze my membership?", "60 days on the annual membership"],
+    ] as const) {
+      await page.goto(path);
+      const faq = page.locator("#faq");
+      await expect(faq).toHaveCount(1);
+      const item = faq.locator("details", { hasText: question });
+      const text = item.locator("p");
+      await expect(text).toBeHidden();
+      await item.locator("summary").focus();
+      await page.keyboard.press("Enter");
+      await expect(text).toBeVisible();
+      await expect(text).toContainText(answer);
+    }
   });
 });
 

@@ -3,7 +3,9 @@ import type { MembershipPass, MembershipPlan } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
-import { Faq, faqEntries } from "@/components/home/faq";
+import { Faq } from "@/components/home/faq";
+import { clubToday, hoursView } from "@/components/home/hours-view";
+import { clubFaq } from "@/components/home/policy-faq";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { toPlanViews } from "@/components/plans/plan-view";
@@ -76,6 +78,15 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
   const checkoutEnabled = isCheckoutEnabled();
   const bnpl = bnplAvailability(process.env);
   const offers = await getShowcaseViews(locale, dictionary, contact);
+  const planViews = toPlanViews(plans, locale, checkoutEnabled, contact, bnpl);
+  const faq = clubFaq({
+    dictionary,
+    locale,
+    settings,
+    plans: planViews,
+    bnpl,
+    hours: hoursView(settings["club.hours"], dictionary, locale, clubToday(new Date())),
+  });
 
   return (
     <PageShell locale={locale} path={PATH} hasPlans={plans.length > 0}>
@@ -88,7 +99,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
       </PageIntro>
       <OffersShowcase offers={offers} dictionary={dictionary} />
       <PlansSection
-        plans={toPlanViews(plans, locale, checkoutEnabled, contact, bnpl)}
+        plans={planViews}
         locale={locale}
         dictionary={dictionary}
         contact={contact}
@@ -100,7 +111,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         dictionary={dictionary}
       />
       {checkoutEnabled ? <Payment dictionary={dictionary} bnpl={bnpl} /> : null}
-      <Faq dictionary={dictionary} entries={faqEntries(settings["home.faq"], locale)} />
+      <Faq dictionary={dictionary} entries={faq} />
       <JsonLd
         data={structuredData(locale, dictionary, plans, await getShowcaseOfferData(locale), passes)}
       />

@@ -18,7 +18,6 @@ import { parseTheme, THEME_COOKIE, type ThemeMode } from "@/config/theme";
 import { whatsappUrl } from "@/content/site/club-links";
 import { AnnouncementBar } from "./announcement-bar";
 import { announcementView } from "./announcement-view";
-import { faqEntries } from "./home/faq";
 import { clubToday, hoursView } from "./home/hours-view";
 import { ChatButton } from "./chat-button";
 import { MAIN_CONTENT_ID } from "./main-content-id";
@@ -80,12 +79,9 @@ async function cartLink(locale: Locale): Promise<CartLinkView | null> {
   };
 }
 
-/** قسم الأسئلة ظاهر في الرئيسية وفيه سؤال بلغة الزائر: رابط ‎#faq‎ في التذييل لا يشير إلى فراغ. */
-function hasFaqSection(settings: SettingValues, locale: Locale): boolean {
-  return (
-    visibleSections(settings["home.sections"]).includes("faq") &&
-    faqEntries(settings["home.faq"], locale).length > 0
-  );
+/** قسم الأسئلة ظاهر في الرئيسية، ولا يخلو من أسئلة السياسات: رابط ‎#faq‎ في التذييل لا يشير إلى فراغ. */
+function hasFaqSection(settings: SettingValues): boolean {
+  return visibleSections(settings["home.sections"]).includes("faq");
 }
 
 interface ShellContent {
@@ -114,7 +110,7 @@ async function ShellFooter({
     <SiteFooter
       locale={locale}
       showBlog={showBlog}
-      showFaq={hasFaqSection(settings, locale)}
+      showFaq={hasFaqSection(settings)}
       showComplaints={isComplaintsEnabled()}
       checkoutEnabled={isCheckoutEnabled()}
       trackingActive={(await pageTracking()) !== null}

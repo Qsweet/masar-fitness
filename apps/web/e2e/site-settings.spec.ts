@@ -53,6 +53,8 @@ async function signInManager(page: Page): Promise<void> {
   await signIn(page, await newStaff(db, { id: clubId ?? "" }, { role: "manager", withTotp: true }));
 }
 
+const OWNER_QUESTION = "هل في النادي مسبح وساونا وجاكوزي؟";
+
 async function editDraft(page: Page): Promise<void> {
   await openSetting(page, "club.contact");
   await field(page, "whatsapp").fill(`+${NEW_WHATSAPP}`);
@@ -119,7 +121,7 @@ test("إعدادات الموقع: المسودة للمعاينة وحدها، 
   const before = await visit(browser, origin, "/");
   expect(await whatsappNumbers(before.page)).toEqual(["966553240111"]);
   await expect(before.page.getByTestId("announcement-bar")).toHaveCount(0);
-  await expect(before.page.locator("#faq")).toHaveCount(0);
+  await expect(before.page.locator("#faq")).not.toContainText(OWNER_QUESTION);
   await expect(before.page.getByTestId("hours-special")).toHaveCount(0);
   await before.close();
 
@@ -128,7 +130,7 @@ test("إعدادات الموقع: المسودة للمعاينة وحدها، 
   await page.getByRole("link", { name: SETTINGS.form.previewLink }).click();
   await expect(page.getByTestId("preview-bar")).toBeVisible();
   await expect(page.getByTestId("announcement-bar")).toContainText(ANNOUNCEMENT);
-  await expect(page.locator("#faq")).toContainText("هل في النادي مسبح وساونا وجاكوزي؟");
+  await expect(page.locator("#faq")).toContainText(OWNER_QUESTION);
   await page.getByRole("link", { name: TEXT.content.previewBar.exit }).click();
 
   await publish(page);
@@ -143,9 +145,10 @@ test("إعدادات الموقع: المسودة للمعاينة وحدها، 
     "/memberships",
   );
   const faq = site.locator("#faq");
-  await faq.getByText("هل في النادي مسبح وساونا وجاكوزي؟").click();
+  await faq.getByText(OWNER_QUESTION).click();
   await expect(faq).toContainText("وساونا وغرفة بخار");
-  await expect(faq.locator("details")).toHaveCount(1);
+  // سؤال اللوحة بعد أسئلة السياسات (القرار 203)
+  await expect(faq.locator("details").last()).toContainText(OWNER_QUESTION);
   await expect(site.getByTestId("hours-special")).toContainText("أوقات رمضان");
   await expect(site.locator("#hours")).toContainText("1:00 م – 3:00 ص");
   await expect(site.getByTestId("footer-hours")).toContainText("أوقات رمضان");
@@ -173,7 +176,7 @@ test("إعدادات الموقع: المسودة للمعاينة وحدها، 
   // البيانات المنظَّمة من المصدر نفسه
   const jsonLd = await site.locator('script[type="application/ld+json"]').first().textContent();
   expect(jsonLd).toContain('"FAQPage"');
-  expect(jsonLd).toContain("هل في النادي مسبح وساونا وجاكوزي؟");
+  expect(jsonLd).toContain(OWNER_QUESTION);
   expect(jsonLd).toContain(`"validFrom":"${clubDay(-1)}"`);
   expect(jsonLd).not.toContain("aggregateRating");
   await shot(site, "public-home-settings-1440");
@@ -269,7 +272,7 @@ test("إعادة كل إعداد إلى افتراضيه: الموقع كما ك
   const home = await visit(browser, origin, "/");
   expect(await whatsappNumbers(home.page)).toEqual(["966553240111"]);
   await expect(home.page.getByTestId("announcement-bar")).toHaveCount(0);
-  await expect(home.page.locator("#faq")).toHaveCount(0);
+  await expect(home.page.locator("#faq")).not.toContainText(OWNER_QUESTION);
   await expect(home.page.getByTestId("hours-special")).toHaveCount(0);
   await expect(home.page.getByTestId("rating-badge")).toHaveCount(0);
   await expect(home.page.getByTestId("rating-line")).toHaveCount(0);

@@ -137,7 +137,7 @@ export function ProgressScanCard({ meta }: { readonly meta: ExtendedProfileMeta 
       ) : (
         <p className={styles.sectionSub}>
           لم تُسجَّل لقطة خط الأساس بعد — افتح «محلل الأداء» لالتقاط تقييم القوام والتناسق بالصوت
-          الذكي (دقيقتان) لبدء المقارنة بين اليوم 1 واليوم 42.
+          الذكي (دقيقتان) لتُقارن به قراءاتك اللاحقة.
         </p>
       )}
       {meta.coachScanReview && <CoachReviewBanner review={meta.coachScanReview} />}

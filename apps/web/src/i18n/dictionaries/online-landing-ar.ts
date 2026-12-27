@@ -94,3 +94,15 @@ export const landing = {
     ],
   ],
 } as const;
+
+/** بطاقات المدد في الصفحة التعريفية. */
+export const landingPricing = {
+  bestValue: "الأكثر قيمة",
+  sharedTitle: "كل المدد تشمل المزايا نفسها",
+  perDay: "{price} يوميًا",
+  fullAccess: "وصول كامل لمدة {duration}",
+  tryTier: "جرّب الباقة ←",
+  start: { male: "ابدأ رحلتك الآن ←", female: "ابدئي رحلتك الآن ←" },
+  subscribe: { male: "اشترك الآن ←", female: "اشتركي الآن ←" },
+  sticky: "{duration} بسعر {price}",
+} as const;

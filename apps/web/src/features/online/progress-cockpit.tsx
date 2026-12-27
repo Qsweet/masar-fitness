@@ -1,3 +1,4 @@
+import { daysText } from "@/i18n/dictionaries/online-days-ar";
 import { nutritionText } from "@/i18n/dictionaries/nutrition-ar";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { readMeasurements } from "@/server/online/portal";
@@ -69,7 +70,7 @@ function ProgressStatsStrip({
         <strong className={styles.statVal}>
           اليوم {currentDay} من {totalDays}
         </strong>
-        <span className={styles.statSub}>متبقي {remainingDays} يومًا</span>
+        <span className={styles.statSub}>متبقي {daysText(remainingDays)}</span>
       </div>
       <div className={styles.statCard}>
         <span className={styles.statLabel}>أحدث قياس للوزن</span>

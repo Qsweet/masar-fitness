@@ -6,8 +6,7 @@ import { programSchema } from "@/features/online/model";
 import { getDb } from "../db";
 import { DEMO_SLUG, onlinePreview } from "./config";
 
-const cachedOnlineOffers = cache(async () => {
-  const now = new Date();
+function queryOffers(now: Date) {
   const demo = onlinePreview();
   return getDb().digitalOffer.findMany({
     where: {
@@ -35,47 +34,38 @@ const cachedOnlineOffers = cache(async () => {
         },
       },
     },
-    orderBy: { approvedAt: "desc" },
-  });
-});
-
-export async function onlineOffers(now?: Date) {
-  if (now === undefined) return cachedOnlineOffers();
-  const demo = onlinePreview();
-  return getDb().digitalOffer.findMany({
-    where: {
-      approvedAt: { lte: now },
-      version: {
-        validFrom: { lte: now },
-        OR: [{ validUntil: null }, { validUntil: { gt: now } }],
-        product: {
-          kind: "digital_program",
-          status: "active",
-          slug: demo ? DEMO_SLUG : { not: DEMO_SLUG },
-        },
-      },
-    },
-    select: {
-      versionId: true,
-      accessDays: true,
-      version: {
-        select: {
-          priceMinor: true,
-          currency: true,
-          product: {
-            select: { id: true, clubId: true, slug: true, nameAr: true, summaryAr: true },
-          },
-        },
-      },
-    },
-    orderBy: { approvedAt: "desc" },
+    // وقت اعتماد واحد لما أُنشئ معًا: المعرّف يثبّت الترتيب
+    orderBy: [{ approvedAt: "desc" }, { versionId: "asc" }],
   });
 }
+
+const cachedOnlineOffers = cache(() => queryOffers(new Date()));
+
+export async function onlineOffers(now?: Date) {
+  return now === undefined ? cachedOnlineOffers() : queryOffers(now);
+}
+
+/** هل كل المدد المعروضة بالمحتوى نفسه؟ المقارنة في الخادم، والمحتوى المدفوع لا يخرج منه. */
+export async function onlineContentShared(versionIds: readonly string[]): Promise<boolean> {
+  if (versionIds.length < 2) return false;
+  const rows = await getDb().digitalOffer.findMany({
+    where: { versionId: { in: [...versionIds] } },
+    select: { content: true },
+  });
+  return new Set(rows.map((row) => JSON.stringify(row.content))).size === 1;
+}
+
+/** مدة البرنامج الذي تفتتح به الصفحة حين تتعدد المدد: الشهر، لا آخر ما اعتُمد صدفة. */
+const FEATURED_DAYS = 30;
 
 /** البرنامج الذي تعرضه صفحة يلا ستارت الأولى، وهو برنامج التجربة المجانية نفسه (القرار 184). */
 export async function featuredOffer() {
   const offers = await onlineOffers();
-  return offers.find((offer) => offer.version.product.slug === "be-strong") ?? offers[0];
+  return (
+    offers.find((offer) => offer.version.product.slug === "be-strong") ??
+    offers.find((offer) => offer.accessDays === FEATURED_DAYS) ??
+    offers[0]
+  );
 }
 
 /**

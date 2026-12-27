@@ -1,0 +1,54 @@
+/* مدد يلا ستارت بالمحتوى نفسه: قائمة مزايا واحدة ثم بطاقات قصيرة تتسع لخمس في صف. */
+.shared {
+  max-width: 76rem;
+  margin: 0 auto 1.75rem;
+  padding: 1.15rem 1.35rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 22px;
+  background: #ffffff;
+}
+
+.shared h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: var(--weight-heading);
+  color: #1c2226;
+}
+
+.sharedList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 19rem), 40%), 1fr));
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+  color: #334155;
+}
+
+.sharedList li::before {
+  content: "✓ ";
+  color: #3f6212;
+  font-weight: var(--weight-heading);
+}
+
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.35rem 1rem;
+  max-width: 76rem;
+  margin-inline: auto;
+}
+
+.grid > * {
+  flex: 1 1 13rem;
+  max-width: 18rem;
+}
+
+@media (max-width: 40rem) {
+  .grid > * {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

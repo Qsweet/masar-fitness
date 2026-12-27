@@ -5,6 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { buildOfferHref } from "./landing-options";
+import { daysText } from "@/i18n/dictionaries/online-days-ar";
+import { landingPricing } from "@/i18n/dictionaries/online-landing-ar";
+import { fill } from "@/i18n/fill";
 import { cx } from "@/lib/cx";
 import type { YallaCmsConfig } from "@/server/online/cms";
 import type { LandingOfferProps } from "./landing-journey";
@@ -12,8 +15,8 @@ import {
   BottomDarkCtaBanner,
   PricingTiersSection,
   Vision2030TrustStrip,
-  type LandingTierOffer,
 } from "./landing-v6-pricing";
+import type { LandingTierOffer, TierHighlight } from "./landing-tiers";
 import {
   GoalsSelectorSection,
   HowItWorksDarkBanner,
@@ -28,6 +31,8 @@ export interface ProgramLandingProps extends Omit<LandingOfferProps, "sessions">
   questionsTitle: string;
   initialGender?: OnlineGender;
   catalogTiers: readonly LandingTierOffer[];
+  sharedContent: boolean;
+  highlight: TierHighlight | null;
   cms: YallaCmsConfig;
   /** دعوة التجربة المجانية حين يفعّلها المالك (القرار 184). */
   trial?: ReactNode;
@@ -208,6 +213,8 @@ export function ProgramLanding(props: ProgramLandingProps) {
   };
   const personalizedHref = buildOfferHref(props.offerHref, gender, goal);
   const isF = gender === "female";
+  const duration = daysText(props.accessDays);
+  const stickyPrice = fill(landingPricing.sticky, { duration, price: props.priceLabel });
 
   return (
     <div className={styles.page} data-gender={gender}>
@@ -224,6 +231,8 @@ export function ProgramLanding(props: ProgramLandingProps) {
       {props.trial}
       <PricingTiersSection
         catalogTiers={props.catalogTiers}
+        sharedContent={props.sharedContent}
+        highlight={props.highlight}
         gender={gender}
         goal={goal}
         preview={props.preview}
@@ -232,7 +241,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
       <Vision2030TrustStrip />
       <Questions title={props.questionsTitle} faqs={props.cms.faqs} />
       <BottomDarkCtaBanner offerHref={personalizedHref} isF={isF} bottomCta={props.cms.bottomCta} />
-      <MobileStickyCta priceLabel={props.priceLabel} href={personalizedHref} isF={isF} />
+      <MobileStickyCta priceLabel={stickyPrice} href={personalizedHref} isF={isF} />
     </div>
   );
 }

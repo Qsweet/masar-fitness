@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { daysText } from "@/i18n/dictionaries/online-days-ar";
 import { periodText } from "@/i18n/dictionaries/online-period-ar";
 import { fill } from "@/i18n/fill";
 import type { RenewalOffer } from "@/server/online/renewal-account";
@@ -12,7 +13,7 @@ export function PeriodNotice({
   readonly accessDays: number;
   readonly renewal: RenewalOffer | null;
 }) {
-  const days = String(accessDays);
+  const days = daysText(accessDays);
   if (renewal?.kind === "renews") {
     return (
       <p className="mo-meta" data-testid="period-notice">

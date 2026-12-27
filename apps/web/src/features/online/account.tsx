@@ -1,3 +1,4 @@
+import { daysText } from "@/i18n/dictionaries/online-days-ar";
 import { digitalFreezeState, effectiveDigitalExpiry } from "@masar/domain";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -30,7 +31,7 @@ function computeDaysRemaining(expiresAt: Date | null, now: Date): number | null 
 
 /** أثناء التجميد يبقى المتبقي ثابتًا: النهاية الفعلية تتأخر بقدر ما ينقضي منه. */
 function passStatus(daysRemaining: number | null, isFrozen: boolean): string {
-  const remaining = daysRemaining === null ? "" : `متبقي ${String(daysRemaining)} يوماً`;
+  const remaining = daysRemaining === null ? "" : `متبقي ${daysText(daysRemaining)}`;
   if (isFrozen) return `${freezeText.passFrozen} ${remaining}`;
   return remaining === "" ? "اشتراك نشط ✓" : `${remaining} ✓`;
 }

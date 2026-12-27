@@ -69,7 +69,7 @@ export default async function AdminOnlineCmsPage({
         <a href="#cms-hero">1. الهيرو والصور</a>
         <a href="#cms-why">2. ليش يلا ستارت</a>
         <a href="#cms-how">3. كيف تبدأ</a>
-        <a href="#cms-pricing">4. مزايا الباقات الـ 3</a>
+        <a href="#cms-pricing">4. مزايا الباقات</a>
         <a href="#cms-faq">5. الأسئلة الشائعة</a>
         <a href="#cms-seo">6. SEO &amp; GEO</a>
       </nav>

@@ -146,9 +146,11 @@ export function PricingAndFaqCmsSection({ cms }: { readonly cms: YallaCmsConfig 
     <>
       <section id="cms-pricing" className={styles.card}>
         <div>
-          <h2 className={styles.cardTitle}>4. نصوص ومزايا الباقات الـ 3</h2>
+          <h2 className={styles.cardTitle}>4. نصوص ومزايا الباقات</h2>
           <p className={styles.cardHint}>
-            الأسعار والمدد تُدار من «الباقات والخطط» — وهنا تكتب مزايا كل باقة (سطر واحد لكل ميزة).
+            الأسعار والمدد تُدار من «الباقات والخطط» — وهنا تكتب المزايا (سطر لكل ميزة). ما دام
+            محتوى المدد واحدًا تظهر «مزايا الباقة 2» وحدها مرة واحدة لكل المدد، وشارة «الأكثر قيمة»
+            تُحسب من الأسعار.
           </p>
         </div>
         <div className={styles.grid3}>
@@ -157,7 +159,7 @@ export function PricingAndFaqCmsSection({ cms }: { readonly cms: YallaCmsConfig 
             <input name="pricing_title" defaultValue={cms.pricing.title} required />
           </label>
           <label className={styles.field}>
-            الشارة المميزة للباقة الوسطى
+            شارة الباقة الوسطى حين يختلف المحتوى (النص المبدئي لا يُعرض)
             <input name="pricing_badge" defaultValue={cms.pricing.popularBadge} required />
           </label>
           <label className={styles.field}>
@@ -175,7 +177,7 @@ export function PricingAndFaqCmsSection({ cms }: { readonly cms: YallaCmsConfig 
             />
           </label>
           <label className={styles.field}>
-            مزايا الباقة 2 — الأكثر طلباً
+            مزايا الباقة 2 — وهي قائمة كل المدد حين يتطابق المحتوى
             <textarea
               name="tier2_features"
               defaultValue={cms.pricing.tier2Features.join("\n")}

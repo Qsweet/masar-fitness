@@ -18,6 +18,8 @@ jobs:
   verify:
     # الاسم كما هو: قد تشترطه حماية الفرع. التكامل والمتصفح في وظيفتيهما أدناه، بالتوازي
     name: Lint, types, tests, build, browser
+    # فرع claude/** يُفحص عند الدفع بإيداعه نفسه (وهو ما يُنشر)؛ فحصه ثانيةً لطلب الدمج تكرار كامل
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'claude/')
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -82,16 +84,20 @@ jobs:
   # قاعدة لكل جزء: القاعدة والمواقع على جهازين، فلا ينتظر أحدهما الآخر (القياس في docs/TESTING.md)
   integration:
     name: Integration tests (${{ matrix.part }})
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'claude/')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
+          # القاعدة أطولها، فهي نصفان على جهازين (vitest --shard)؛ وما عداها قصير فيبقى معًا
           - part: web
-            packages: "@masar/web"
-          - part: packages
-            packages: "!@masar/web"
+            command: pnpm -r --workspace-concurrency=1 --filter '!@masar/db' test:integration
+          - part: db-1
+            command: pnpm --filter @masar/db test:integration --shard=1/2
+          - part: db-2
+            command: pnpm --filter @masar/db test:integration --shard=2/2
 
     services:
       postgres:
@@ -158,20 +164,32 @@ jobs:
         run: pnpm db:migrate && pnpm --filter @masar/db migrate:status
 
       - name: Integration tests (real PostgreSQL)
-        run: pnpm -r --workspace-concurrency=1 --filter '${{ matrix.packages }}' test:integration
+        run: ${{ matrix.command }}
         env:
           BACKUP_TESTS_REQUIRED: "yes"
 
-  # اختبارات المتصفح كلها، مقسومة على خمسة أجهزة لكل منها قاعدته: 34 دقيقة على جهاز واحد قبل التقسيم
+  # اختبارات المتصفح كلها، مقسومة على أجهزة لكل منها قاعدته: 34 دقيقة على جهاز واحد قبل التقسيم
   browser:
     name: Browser tests (${{ matrix.part }})
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'claude/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         # أسماء الأجزاء ومشاريعها في apps/web/e2e/parts.ts؛ e2e-parts.test.ts يفشل إن نقص هنا جزء
-        part: [site, store, admin-phone, admin-desktop, publishing]
+        part:
+          [
+            site,
+            pages,
+            store,
+            portal,
+            admin-phone-1,
+            admin-phone-2,
+            admin-desktop-1,
+            admin-desktop-2,
+            publishing,
+          ]
 
     services:
       postgres:

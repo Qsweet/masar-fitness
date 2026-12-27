@@ -9,7 +9,7 @@ import {
   PAYMENTS_PORT_OFFSET,
 } from "./e2e/online-env";
 import { LAST_SPECS, lastProjects } from "./e2e/last-projects";
-import { projectsOfPart } from "./e2e/parts";
+import { projectsOfPart, shardOfPart } from "./e2e/parts";
 import {
   onlineSalesEnv,
   PORTAL,
@@ -151,15 +151,13 @@ function server(port: number, url: string, env: Record<string, string>) {
   };
 }
 
-/**
- * اختبارات المتصفح تعمل على البناء الإنتاجي (`next build` أولًا) وقاعدة الاختبار ببياناتها التجريبية
- * (`pnpm db:seed:demo`). الخادم مربوط بـ127.0.0.1 كما في النشر الفعلي (القرار 8).
- */
+/** على البناء الإنتاجي (`next build` أولًا) وقاعدة `pnpm db:seed:demo`. الخادم على 127.0.0.1 كما في النشر (القرار 8). */
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
+  shard: shardOfPart(process.env.E2E_PART),
   reporter: isCi ? [["github"], ["list"]] : "list",
   use: { baseURL: BASE_URL },
   projects: projectsOfPart(process.env.E2E_PART, [

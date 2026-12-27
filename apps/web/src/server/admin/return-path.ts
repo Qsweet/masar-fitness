@@ -6,7 +6,7 @@ import { ADMIN_PATH, ADMIN_RETURN_PARAM, ADMIN_ROUTES } from "@/config/admin";
  */
 const MAX_RETURN_LENGTH = 512;
 /** أصل وهمي لتحليل المسار النسبي: ما يخرج عنه بعد التحليل مرفوض. */
-const PARSE_ORIGIN = "http://admin.invalid";
+const PARSE_ORIGIN = "http://localhost";
 /** نتيجة إجراء سابق وبقايا الموجّه: لا تُعرض رسالة «حُفظ» ثانية بعد الدخول. */
 const ONE_TIME_PARAMS = ["done", "notice", "error", "_rsc", ADMIN_RETURN_PARAM] as const;
 

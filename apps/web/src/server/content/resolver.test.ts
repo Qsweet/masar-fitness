@@ -39,6 +39,14 @@ describe("قراءة الإصدار المنشور", () => {
     expect(db.releaseSnapshot).not.toHaveBeenCalled();
   });
 
+  it("قاعدة بلا نادٍ: قراءة سليمة بلا منشور، لا عطل", async () => {
+    const logger = log();
+    const db = source({ siteClubId: vi.fn(() => Promise.resolve(null)) });
+    const result = await createPublishedReader(db, textRegistry, logger)();
+    expect(result).toMatchObject({ clubId: null, releaseId: null, mode: "published" });
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
   it("القاعدة معطلة قبل أي قراءة ⇒ الافتراضي بلا رمي، وبسطر سجل", async () => {
     const logger = log();
     const db = source({ siteClubId: vi.fn(() => Promise.reject(new Error("down"))) });
@@ -96,6 +104,17 @@ describe("قراءة الإصدار المنشور", () => {
       releaseId: "r1",
       dropped: ["slide:0"],
     });
+  });
+
+  it.each([
+    ["سليمة بلا إعدادات", SNAPSHOT, []],
+    ["بإصدار مجهول", { ...SNAPSHOT, v: 2 }, ["setting:*"]],
+    ["بعقد تالف", { ...SNAPSHOT, settings: { "legal.contract": 5 } }, ["setting:legal.contract"]],
+  ])("لقطة %s: ما نُشر ولم يُقرأ يُذكر", async (_name, snapshot, lost) => {
+    const db = source({ releaseSnapshot: vi.fn(() => Promise.resolve(snapshot)) });
+    const read = createPublishedReader(db, textRegistry, log());
+    expect((await read()).lostSettings).toEqual(lost);
+    expect((await read()).lostSettings).toEqual(lost);
   });
 
   it("القاعدة معطلة قبل أي قراءة ⇒ لا شريط", async () => {

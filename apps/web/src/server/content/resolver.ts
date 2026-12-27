@@ -33,13 +33,15 @@ export interface PublishedContent {
   readonly overrides: TextOverrides;
   readonly slider: SliderState;
   readonly settings: SettingOverrides;
+  /** مفاتيح إعدادات في اللقطة لم تُقرأ فعاد افتراضيها (`setting:<معرّف>`، أو `ALL_SETTINGS_KEY`): ما نُشر فيها مجهول. */
+  readonly lostSettings: readonly string[];
 }
 
 export interface PublishedTexts extends PublishedContent {
   /** نادي الموقع (مجلد صوره)، أو null قبل أي قراءة سليمة. */
   readonly clubId: string | null;
   readonly releaseId: string | null;
-  /** `defaults`: تعذّرت القراءة ولا قراءة سليمة قبلها. */
+  /** `defaults`: تعذّرت القراءة ولا قراءة سليمة قبلها، فلا يُعرف ما نُشر. قاعدة بلا نادٍ أو إصدار `published`. */
   readonly mode: "published" | "defaults";
 }
 
@@ -48,6 +50,7 @@ const NOTHING: PublishedContent = {
   overrides: NO_OVERRIDES,
   slider: EMPTY_SLIDER,
   settings: NO_SETTINGS,
+  lostSettings: [],
 };
 const DEFAULTS: PublishedTexts = { clubId: null, releaseId: null, ...NOTHING, mode: "defaults" };
 /** أربع لقطات تكفي: المنشور الحالي وما قبله أثناء التبديل. */
@@ -85,12 +88,12 @@ export function settingsOf(
   snapshot: unknown,
   log: ContentLog,
   releaseId: string,
-): SettingOverrides {
+): Pick<PublishedContent, "settings" | "lostSettings"> {
   const parsed = snapshotSettings(snapshot);
   if (parsed.dropped.length > 0) {
     log.warn("content.setting_dropped", { releaseId, dropped: parsed.dropped });
   }
-  return parsed.settings;
+  return { settings: parsed.settings, lostSettings: parsed.dropped };
 }
 
 export function createPublishedReader(
@@ -111,7 +114,7 @@ export function createPublishedReader(
     const overrides = {
       overrides: overridesOf(snapshot, registry(), log, releaseId),
       slider: sliderOf(snapshot, log, releaseId),
-      settings: settingsOf(snapshot, log, releaseId),
+      ...settingsOf(snapshot, log, releaseId),
     };
     snapshots.set(releaseId, overrides);
     const oldest = snapshots.keys().next();
@@ -125,7 +128,7 @@ export function createPublishedReader(
     try {
       clubId ??= await source.siteClubId();
       if (clubId === null) {
-        return DEFAULTS;
+        return { ...DEFAULTS, mode: "published" };
       }
       const releaseId = await source.latestReleaseId(clubId);
       const content = releaseId === null ? NOTHING : await contentFor(clubId, releaseId);

@@ -9,6 +9,7 @@ import { openOtherEnrollment, signOut } from "@/server/online/auth-actions";
 import { otherEnrollments, type OtherEnrollment } from "@/server/online/email-proof";
 import { readEnrollmentInvoice } from "@/server/online/portal";
 import { eraseProfile, updateReminder } from "@/server/online/portal-actions";
+import { memberContractOrderIds } from "@/server/online/signed-contracts";
 import { AccountAfterSales } from "./account-after-sales";
 import { AccountProfileEditor } from "./account-profile-editor";
 import styles from "./account-luxury.module.css";
@@ -102,10 +103,9 @@ function RenewalAction({ proven, gender }: { proven: boolean; gender: string }) 
   );
 }
 
-/** جلسة لم تثبت البريد ترى عقد طلبها وحده (`readOwnContracts`). */
-function AccountContract({ enrollment }: Pick<Portal, "enrollment">) {
-  const { sessionByEmail, accountOrderIds, orderId } = enrollment;
-  return <SignedContractLink orderIds={sessionByEmail ? accountOrderIds : [orderId]} />;
+/** ما تعرضه صفحة النسخة لهذه الجلسة، لا طلبات الحساب كلها. */
+async function AccountContract({ enrollment }: Pick<Portal, "enrollment">) {
+  return <SignedContractLink orderIds={await memberContractOrderIds(enrollment)} />;
 }
 
 export async function Account({ portal, preview }: { portal: Portal; preview: boolean }) {

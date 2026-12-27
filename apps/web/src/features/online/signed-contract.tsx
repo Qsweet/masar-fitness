@@ -4,13 +4,15 @@ import { SignedCopy } from "@/components/contract/signed-copy";
 import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
 import { YALLA_SIGNED_CONTRACT_PATH } from "@/config/routes";
 import { contractAr } from "@/i18n/dictionaries/contract-ar";
-import { isUnpaid } from "@/server/contract/signed";
+import { fill } from "@/i18n/fill";
+import { getOrderContract, isUnpaid } from "@/server/contract/signed";
 import {
   hasSignedContract,
   readOwnContracts,
   type OwnContract,
 } from "@/server/online/signed-contracts";
 import { Card } from "./frame";
+import { SupportLink } from "./support-link";
 
 const t = contractAr.copy;
 
@@ -25,6 +27,17 @@ export async function SignedContractLink({ orderIds }: { readonly orderIds: read
       {t.open}
     </Link>
   ) : null;
+}
+
+/** نموذج طلب قائم عاد بتوقيع آخر: الطلب قائم وباسم من وُقّع. المستدعي أثبت أنه طلب هذا المتصفح. */
+export async function SignedBeforeNotice({ orderId }: { readonly orderId: string }) {
+  const contract = await getOrderContract(orderId);
+  return contract === null ? null : (
+    <div className="mo-notice" role="status" data-testid="signed-notice">
+      <p>{fill(contractAr.existing.notice, { name: contract.signerName })}</p>
+      <SupportLink />
+    </div>
+  );
 }
 
 function OtherCopies({ others }: { readonly others: readonly OwnContract[] }) {

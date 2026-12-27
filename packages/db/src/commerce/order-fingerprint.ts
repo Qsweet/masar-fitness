@@ -1,0 +1,24 @@
+import { createHash } from "node:crypto";
+import { canonicalOrderRequest } from "@masar/domain";
+import type { CreateOrderInput } from "./create-order";
+
+/** طلب بلا بريد ولا برنامج رقمي يحتفظ بصيغته السابقة، فبصمات الطلبات القائمة لا تتغير. */
+function fingerprintPayload(canonical: string, input: CreateOrderInput): string {
+  const { customerEmail, digital } = input;
+  if (digital !== undefined) {
+    return JSON.stringify([canonical, digital.versionId, digital.termsVersion, digital.email]);
+  }
+  return customerEmail === undefined ? canonical : JSON.stringify([canonical, customerEmail]);
+}
+
+/** بصمة الطلب: sha256 للصيغة المعيارية، 64 محرفًا ست عشريًا. */
+export function orderFingerprint(input: CreateOrderInput): string {
+  const canonical = canonicalOrderRequest({
+    planSlug: input.planSlug,
+    addonSlugs: input.addonSlugs,
+    couponCode: input.couponCode,
+    buyer: input.buyer,
+    locale: input.locale,
+  });
+  return createHash("sha256").update(fingerprintPayload(canonical, input)).digest("hex");
+}

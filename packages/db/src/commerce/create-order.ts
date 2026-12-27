@@ -2,16 +2,13 @@
  * إنشاء الطلب في معاملة واحدة بالترتيب الحرفي لقسم «createOrder» في التصميم.
  * الطبقة تجمع الحقائق تحت الأقفال وتستدعي `buildOrderDraft` وتكتب ناتجها؛ لا قرار عمل هنا.
  */
-import { createHash } from "node:crypto";
 import {
   DomainError,
   blockerError,
   buildOrderDraft,
-  canonicalOrderRequest,
   checkoutBlockers,
   err,
   ok,
-  replayDecision,
   type Buyer,
   type CommercePolicy,
   type CouponCode,
@@ -46,7 +43,9 @@ import {
   lockVersionsForShare,
 } from "./locks";
 import { hasActiveMembership, loadMembershipStandings } from "./membership-read";
+import { orderFingerprint } from "./order-fingerprint";
 import { loadCommercePolicy } from "./policy";
+import { keptInsteadOfCorrection, replayStored } from "./replay-order";
 import { IDEMPOTENCY_RETRY, mapCommerceDbError } from "./sql-errors";
 import { abort, inTransaction, type Tx } from "./transaction";
 import { insertOrderDraft } from "./write-order";
@@ -68,8 +67,10 @@ export interface CreateOrderInput {
   readonly digital?: DigitalCheckout;
   /** الموافقة على الصفحتين القانونيتين (للنادي أو ليلا ستارت) حين كانت مطلوبة؛ غيابها يُحفظ NULL. خارج البصمة: الإعادة ترجع الطلب الأول. */
   readonly agreement?: PurchaseAgreement;
-  /** العقد الموقّع حين كان منشورًا (القرار 183). خارج البصمة مثل الموافقة: الإعادة ترجع الطلب الأول بتوقيعه الأول. */
+  /** العقد الموقّع حين كان منشورًا (القرار 183). خارج البصمة مثل الموافقة، لكن إعادةً باسم موقّع آخر لها حكمها (`replayStored`). */
   readonly contract?: SignedContract;
+  /** مفتاح طلب سابق رُفضت إعادته باسم موقّع آخر، وهذا الطلب بديله: يُعاد فحصه تحت قفله قبل الإنشاء. */
+  readonly correctsKey?: string;
   readonly membershipOnly?: boolean;
   /** مسار الخدمات وحده يمرّره (القرار 173)؛ بدونه طلب الخدمة `cart.product_unavailable`. */
   readonly allowService?: boolean;
@@ -87,57 +88,8 @@ export interface CreatedOrder {
   readonly reference: string;
   readonly publicToken: string;
   readonly replayed: boolean;
-}
-
-interface StoredOrder {
-  readonly id: string;
-  readonly reference: string;
-  readonly publicToken: string;
-  readonly requestFingerprint: string;
-}
-
-/** طلب بلا بريد ولا برنامج رقمي يحتفظ بصيغته السابقة، فبصمات الطلبات القائمة لا تتغير. */
-function fingerprintPayload(canonical: string, input: CreateOrderInput): string {
-  const { customerEmail, digital } = input;
-  if (digital !== undefined) {
-    return JSON.stringify([canonical, digital.versionId, digital.termsVersion, digital.email]);
-  }
-  return customerEmail === undefined ? canonical : JSON.stringify([canonical, customerEmail]);
-}
-
-/** بصمة الطلب: sha256 للصيغة المعيارية، 64 محرفًا ست عشريًا. */
-export function orderFingerprint(input: CreateOrderInput): string {
-  const canonical = canonicalOrderRequest({
-    planSlug: input.planSlug,
-    addonSlugs: input.addonSlugs,
-    couponCode: input.couponCode,
-    buyer: input.buyer,
-    locale: input.locale,
-  });
-  return createHash("sha256").update(fingerprintPayload(canonical, input)).digest("hex");
-}
-
-function findByKey(client: Tx, idempotencyKey: string): Promise<StoredOrder | null> {
-  return client.order.findUnique({
-    where: { idempotencyKey },
-    select: { id: true, reference: true, publicToken: true, requestFingerprint: true },
-  });
-}
-
-/** المفتاح نفسه ببصمة مطابقة ⇒ الطلب نفسه، وببصمة مختلفة ⇒ تعارض بلا كتابة. */
-function replayOrConflict(
-  stored: StoredOrder,
-  fingerprint: string,
-): Result<CreatedOrder, DomainError> {
-  if (replayDecision(stored.requestFingerprint, fingerprint) === "conflict") {
-    return err(new DomainError("conflict", "order.idempotency_key_reused"));
-  }
-  return ok({
-    orderId: stored.id,
-    reference: stored.reference,
-    publicToken: stored.publicToken,
-    replayed: true,
-  });
+  /** أُعيد الطلب القائم بدل طلب جديد بتوقيع آخر: مدفوع أو له محاولة دفع حيّة. لا يُبدأ له دفع من هنا. */
+  readonly firstSignatureKept?: true;
 }
 
 const LIVE_FOR_PASS: ReadonlySet<string> = new Set(["active", "frozen", "scheduled"]);
@@ -257,9 +209,12 @@ async function createInTransaction(
   fingerprint: string,
 ): Promise<Result<CreatedOrder, DomainError>> {
   await lockIdempotencyKey(tx, input.idempotencyKey);
-  const stored = await findByKey(tx, input.idempotencyKey);
-  if (stored !== null) {
-    return replayOrConflict(stored, fingerprint);
+  const request = { fingerprint, signature: input.contract?.signerName };
+  const earlier =
+    (await replayStored(tx, input.idempotencyKey, request)) ??
+    (await keptInsteadOfCorrection(tx, input.correctsKey, request));
+  if (earlier !== null) {
+    return earlier;
   }
   const context = await loadCartAndCustomer(tx, input);
   const draft = buildOrderDraft(await gatherFacts(tx, context));
@@ -304,11 +259,14 @@ async function rereadAfterKeyRace(
   fingerprint: string,
   cause: unknown,
 ): Promise<Result<CreatedOrder, DomainError>> {
-  const stored = await findByKey(db, input.idempotencyKey);
-  if (stored === null) {
-    throw new DomainError("invariant", "order.idempotency_key_missing", { cause });
-  }
-  return replayOrConflict(stored, fingerprint);
+  const request = { fingerprint, signature: input.contract?.signerName };
+  return inTransaction(db, async (tx) => {
+    const stored = await replayStored(tx, input.idempotencyKey, request);
+    if (stored === null) {
+      throw new DomainError("invariant", "order.idempotency_key_missing", { cause });
+    }
+    return stored;
+  });
 }
 
 /**

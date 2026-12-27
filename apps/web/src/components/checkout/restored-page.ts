@@ -6,7 +6,7 @@ interface PageShowTarget {
 /**
  * صفحة أعادها المتصفح من ذاكرة الرجوع (bfcache، كما يفعل Safari على iOS بعد التحويل إلى صفحة الدفع)
  * تعود بحالتها المجمّدة: زر الدفع معطَّل على «جارٍ فتح صفحة الدفع…». تُحمَّل من جديد من الخادم، فيرسم
- * النموذج بمفتاح الطلب القائم (`reusableIntentKey`) ولا يُنشأ طلب ثانٍ. تحميل عادي لا يمسّه. يرجع دالة الإلغاء.
+ * النموذج بمفتاح الطلب القائم (`reusableIntent`) ولا يُنشأ طلب ثانٍ. تحميل عادي لا يمسّه. يرجع دالة الإلغاء.
  */
 export function reloadWhenRestored(target: PageShowTarget, reload: () => void): () => void {
   const onPageShow = (event: Event): void => {

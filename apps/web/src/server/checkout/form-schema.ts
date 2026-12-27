@@ -29,6 +29,8 @@ const checkoutFormSchema = z.object({
   email: z.string().max(MAX_EMAIL_INPUT_LENGTH),
   coupon: z.string().max(MAX_COUPON_INPUT_LENGTH).default(""),
   idempotencyKey: z.uuid(),
+  /** مفتاح الطلب الذي صُحّح توقيعه (القرار 183): يُفحص من جديد عند الإنشاء */
+  correctsKey: z.uuid().optional(),
   quotedTotalMinor: z
     .string()
     .regex(MINOR_AMOUNT_PATTERN)
@@ -86,6 +88,7 @@ function rawForm(formData: FormData) {
     email: text(formData, "email"),
     coupon: text(formData, "coupon"),
     idempotencyKey: text(formData, "idempotencyKey"),
+    correctsKey: text(formData, "correctsKey"),
     quotedTotalMinor: text(formData, "quotedTotalMinor"),
     addons: formData.getAll("addon"),
     locale: text(formData, "locale"),
@@ -130,7 +133,8 @@ export interface CheckoutTyped {
   readonly agreed: boolean;
   /** التوقيع وموافقة العقد: يعودان مع الخطأ في الصفحة نفسها، ولا يُحفظان في المتصفح. */
   readonly signature: string;
-  readonly consented: boolean;
+  /** نسخة العقد التي وافق عليها. نص آخر على الشاشة لا تُحدَّد موافقته. */
+  readonly consentedVersion: string | null;
   /** طريقة الدفع المختارة: تعود مع الخطأ كذلك. قيمة غريبة تُقرأ البطاقة. */
   readonly method: PayMethod;
 }
@@ -140,7 +144,10 @@ export function typedValues(formData: FormData): CheckoutTyped {
   return {
     agreed: text(formData, "agreement") === "yes",
     signature: (text(formData, "signature") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
-    consented: text(formData, "contractConsent") === "yes",
+    consentedVersion:
+      text(formData, "contractConsent") === "yes"
+        ? (text(formData, "contractVersion") ?? "").slice(0, MAX_LEGAL_VERSION_LENGTH)
+        : null,
     method: PAY_METHODS.find((known) => known === text(formData, "method")) ?? "moyasar",
     name: (text(formData, "name") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
     mobile: (text(formData, "mobile") ?? "").slice(0, MAX_MOBILE_INPUT_LENGTH),

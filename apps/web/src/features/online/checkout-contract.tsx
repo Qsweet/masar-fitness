@@ -33,7 +33,7 @@ function Problem({
   );
 }
 
-function SignatureFields({ state, labels }: Omit<Props, "contract">) {
+function SignatureFields({ contract, state, labels }: Props) {
   const { signature: signatureError, contract: consentError } = state.contractErrors;
   const name = useRef<HTMLInputElement>(null);
   const consent = useRef<HTMLInputElement>(null);
@@ -66,6 +66,8 @@ function SignatureFields({ state, labels }: Omit<Props, "contract">) {
       <Problem field="contract" state={state} labels={labels} />
       <label className="mo-tick">
         <input
+          // نص آخر بلا إعادة تحميل: مربع جديد غير محدد
+          key={contract.version}
           ref={consent}
           type="checkbox"
           name="contractConsent"
@@ -101,7 +103,7 @@ export function ContractSection({ contract, state, labels }: Props) {
       <a href={CONTRACT_ROUTES.yalla} target="_blank" rel="noopener">
         {labels.openPage}
       </a>
-      <SignatureFields state={state} labels={labels} />
+      <SignatureFields contract={contract} state={state} labels={labels} />
     </section>
   );
 }

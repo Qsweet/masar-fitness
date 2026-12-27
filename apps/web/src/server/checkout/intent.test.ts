@@ -36,7 +36,7 @@ vi.mock("../payments/runtime", () => ({ getPayments: () => runtime.value }));
 vi.mock("../env", () => ({ getEnv: () => ({ SITE_URL: site.url }) }));
 vi.mock("../logger", () => ({ logger: { error: vi.fn() } }));
 
-const { reusableIntentKey, saveIntent } = await import("./intent");
+const { reusableIntent, saveIntent } = await import("./intent");
 const COOKIE = "masar_checkout_intent";
 
 afterEach(() => {
@@ -50,23 +50,55 @@ afterEach(() => {
 
 describe("نية الشراء في المتصفح", () => {
   it("بلا كوكي ⇒ مفتاح جديد، ولا قراءة قاعدة", async () => {
-    expect(await reusableIntentKey(SCOPE, NOW)).toBeNull();
+    expect(await reusableIntent(SCOPE, NOW)).toBeNull();
     expect(findUnique).not.toHaveBeenCalled();
   });
 
   it("طلب معلّق في مهلته بالنية نفسها ⇒ مفتاحه يُعاد", async () => {
     jar.set(COOKIE, encodeIntent(KEY, SCOPE));
-    findUnique.mockResolvedValueOnce({ id: "o1", status: "pending_payment", expiresAt: LATER });
-    expect(await reusableIntentKey(SCOPE, NOW)).toBe(KEY);
+    findUnique.mockResolvedValueOnce({
+      id: "o1",
+      status: "pending_payment",
+      expiresAt: LATER,
+      contract: null,
+    });
+    expect(await reusableIntent(SCOPE, NOW)).toEqual({ idempotencyKey: KEY, signature: "" });
     expect(findUnique).toHaveBeenCalledWith({
       where: { idempotencyKey: KEY },
-      select: { id: true, status: true, expiresAt: true },
+      select: {
+        id: true,
+        status: true,
+        expiresAt: true,
+        contract: { select: { contractVersion: true, signerName: true } },
+      },
     });
     expect(summary).not.toHaveBeenCalled();
   });
 
+  it("موقّع على النسخة المنشورة نفسها ⇒ يعود الاسم معه؛ وعلى غيرها لا يعود", async () => {
+    const scope = { ...SCOPE, contractVersion: "v2" };
+    jar.set(COOKIE, encodeIntent(KEY, scope));
+    for (const [contractVersion, signature] of [
+      ["v2", "سارة العتيبي"],
+      ["v1", ""],
+    ] as const) {
+      findUnique.mockResolvedValueOnce({
+        id: "o1",
+        status: "pending_payment",
+        expiresAt: LATER,
+        contract: { contractVersion, signerName: "سارة العتيبي" },
+      });
+      expect(await reusableIntent(scope, NOW)).toEqual({ idempotencyKey: KEY, signature });
+    }
+  });
+
   describe("بمزوّد دفع: المفتاح يُعاد ما دام الدفع يستطيع أن يبدأ", () => {
-    const pending = (expiresAt: Date) => ({ id: "o1", status: "pending_payment", expiresAt });
+    const pending = (expiresAt: Date) => ({
+      id: "o1",
+      status: "pending_payment",
+      expiresAt,
+      contract: null,
+    });
     const minutesLeft = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
     const noLive = { liveAttempt: null, lastAttemptFailed: false, hasOpenIncident: false };
 
@@ -75,7 +107,7 @@ describe("نية الشراء في المتصفح", () => {
       jar.set(COOKIE, encodeIntent(KEY, SCOPE));
       findUnique.mockResolvedValueOnce(pending(LATER));
       summary.mockResolvedValueOnce(noLive);
-      expect(await reusableIntentKey(SCOPE, NOW)).toBe(KEY);
+      expect(await reusableIntent(SCOPE, NOW)).toEqual({ idempotencyKey: KEY, signature: "" });
     });
 
     it("آخر المهلة بلا جلسة حيّة: الدفع سيُرفض ⇒ مفتاح جديد لا عودة إلى طلب لا يُدفع", async () => {
@@ -83,7 +115,7 @@ describe("نية الشراء في المتصفح", () => {
       jar.set(COOKIE, encodeIntent(KEY, SCOPE));
       findUnique.mockResolvedValueOnce(pending(minutesLeft(MIN_PAYMENT_MINUTES)));
       summary.mockResolvedValueOnce(noLive);
-      expect(await reusableIntentKey(SCOPE, NOW)).toBeNull();
+      expect(await reusableIntent(SCOPE, NOW)).toBeNull();
       expect(summary).toHaveBeenCalledWith(expect.anything(), "o1");
     });
 
@@ -95,14 +127,14 @@ describe("نية الشراء في المتصفح", () => {
         ...noLive,
         liveAttempt: { provider: "fake", status: "pending", deadlineAt: minutesLeft(5) },
       });
-      expect(await reusableIntentKey(SCOPE, NOW)).toBe(KEY);
+      expect(await reusableIntent(SCOPE, NOW)).toEqual({ idempotencyKey: KEY, signature: "" });
     });
   });
 
   it("نية أخرى (كوبون أو سعر تغيّر) ⇒ مفتاح جديد بلا قراءة قاعدة", async () => {
     jar.set(COOKIE, encodeIntent(KEY, SCOPE));
-    expect(await reusableIntentKey({ ...SCOPE, coupon: "DEMO10" }, NOW)).toBeNull();
-    expect(await reusableIntentKey({ ...SCOPE, totalMinor: 1 }, NOW)).toBeNull();
+    expect(await reusableIntent({ ...SCOPE, coupon: "DEMO10" }, NOW)).toBeNull();
+    expect(await reusableIntent({ ...SCOPE, totalMinor: 1 }, NOW)).toBeNull();
     expect(findUnique).not.toHaveBeenCalled();
   });
 
@@ -118,7 +150,7 @@ describe("نية الشراء في المتصفح", () => {
     for (const order of orders) {
       jar.set(COOKIE, encodeIntent(KEY, SCOPE));
       findUnique.mockResolvedValueOnce(order);
-      expect(await reusableIntentKey(SCOPE, NOW), JSON.stringify(order)).toBeNull();
+      expect(await reusableIntent(SCOPE, NOW), JSON.stringify(order)).toBeNull();
     }
   });
 

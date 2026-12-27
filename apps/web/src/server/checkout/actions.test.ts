@@ -59,7 +59,7 @@ vi.mock("../content/site-content", () => ({
       "legal.returns": page("returns"),
       "legal.contract": { ...page("contract"), published: false },
     };
-    return Promise.resolve({ settings });
+    return Promise.resolve({ settings, lostSettings: [] });
   },
 }));
 
@@ -190,7 +190,7 @@ describe("submitCheckout", () => {
     });
     expect(state.values).toEqual({
       ...{ name: " ", mobile: "123", email: "x@" },
-      ...{ agreed: false, method: "moyasar", signature: "", consented: false },
+      ...{ agreed: false, method: "moyasar", signature: "", consentedVersion: null },
     });
     expect(state.idempotencyKey).toBe(KEY);
     expect(placeOrder).not.toHaveBeenCalled();
@@ -235,6 +235,26 @@ describe("submitCheckout", () => {
     expect(state.notice).toBe("data_changed");
     expect(state.errors).toEqual({});
     expect(state.idempotencyKey).not.toBe(KEY);
+    expect(state.correctsKey).toBe(KEY);
+
+    rejectWith(new DomainError("conflict", "order.too_many_pending"));
+    const { idempotencyKey } = state;
+    await submitCheckout(state, formData({ idempotencyKey, correctsKey: KEY }));
+    expect(placeOrder).toHaveBeenLastCalledWith(
+      expect.objectContaining({ idempotencyKey, correctsKey: KEY }),
+    );
+  });
+
+  it("الطلب مدفوع أو يُدفع الآن وعاد نموذجه بتوقيع آخر ⇒ صفحته بتنبيهها، بلا دفع ولا كوكي ولا مسح سلة", async () => {
+    placeOrder.mockResolvedValueOnce(
+      ok({ orderId: "order-1", publicToken: TOKEN, firstSignatureKept: true }),
+    );
+    await expect(submitCheckout(initial(), formData())).rejects.toThrow(
+      `${REDIRECT} /en/checkout/orders/${TOKEN}?signed=1`,
+    );
+    expect(afterOrderPath).not.toHaveBeenCalled();
+    expect(saveIntent).not.toHaveBeenCalled();
+    expect(saveCart).not.toHaveBeenCalled();
   });
 
   it("كل سبب رفض آخر يذهب إلى حقله، والمفتاح يبقى", async () => {

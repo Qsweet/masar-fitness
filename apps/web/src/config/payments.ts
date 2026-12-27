@@ -48,6 +48,17 @@ export function orderContractPath(token: string): string {
   return `${orderPath(token)}/contract`;
 }
 
+/** صفحة طلب قائم عاد نموذجه بتوقيع آخر (القرار 183): تقول إنه قائم وباسم من وُقّع. الاسم لا يدخل الرابط. */
+const SIGNED_NOTICE = "signed";
+
+export function signedOrderPath(token: string): string {
+  return `${orderPath(token)}?${SIGNED_NOTICE}=1`;
+}
+
+export function hasSignedNotice(search: Readonly<Record<string, unknown>>): boolean {
+  return search[SIGNED_NOTICE] === "1";
+}
+
 export function orderReturnPath(token: string): string {
   return `${orderPath(token)}/return`;
 }

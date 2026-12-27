@@ -1,11 +1,14 @@
 import "server-only";
 import {
+  ALL_SETTINGS_KEY,
   legalTextContent,
+  settingKey,
   type ContractBrand,
   type ContractDocument,
   type SettingValues,
 } from "@masar/domain";
 import { isLegalPageLive } from "@/content/site/legal-live";
+import { guardCheckout } from "../checkout/failure";
 import { sha256Hex } from "../content/registry";
 import { getPublishedContent } from "../content/site-content";
 import { onlinePreview } from "../online/config";
@@ -34,10 +37,23 @@ export function contractDocument(
   return { brand, content, version: sha256Hex(content) };
 }
 
-/** من **المنشور** دائمًا، عند العرض وعند الإرسال. المشتري التجريبي ليلا ستارت ليس مشتريًا فلا يوقّع. */
+/** هل نُشر إعداد هذا العقد ولم يُقرأ؟ إعداد آخر ساقط لا يعني شيئًا هنا. */
+function isLost(lost: readonly string[], brand: ContractBrand): boolean {
+  return lost.includes(ALL_SETTINGS_KEY) || lost.includes(settingKey(CONTRACT_SETTING_IDS[brand]));
+}
+
+/**
+ * من **المنشور** دائمًا، عند العرض وعند الإرسال. تعذّر قراءته يوقف الشراء برسالة «حاول مرة أخرى» كأي عطل
+ * قاعدة: «غير منشور» تخمينًا يبيع بلا توقيع. ومثله لقطة منشورة لا تُقرأ، أو سقط منها عقد هذه العلامة. آخر قراءة سليمة تكفي. المشتري التجريبي ليلا ستارت ليس مشتريًا فلا يوقّع. */
 export async function currentContract(brand: ContractBrand): Promise<ContractDocument | null> {
   if (brand === "yalla" && onlinePreview()) {
     return null;
   }
-  return contractDocument((await getPublishedContent("ar")).settings, brand);
+  return guardCheckout("contract.current_read_failed", async () => {
+    const { settings, mode, lostSettings } = await getPublishedContent("ar");
+    if (mode === "defaults" || isLost(lostSettings, brand)) {
+      throw new Error("content_unavailable");
+    }
+    return contractDocument(settings, brand);
+  });
 }

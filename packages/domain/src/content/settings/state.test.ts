@@ -41,6 +41,13 @@ describe("إعدادات اللقطة", () => {
     ).toBe(0);
   });
 
+  it("بلا إعدادات غير ما لا يُقرأ: الثاني يُعلَّم كله ساقطًا فلا يُظن غير منشور", () => {
+    expect(snapshotSettings({ v: 1, texts: {} }).dropped).toEqual([]);
+    for (const broken of [null, { v: 2, texts: {} }, { v: 1, texts: {}, settings: "x" }]) {
+      expect(snapshotSettings(broken)).toEqual({ settings: new Map(), dropped: ["setting:*"] });
+    }
+  });
+
   it("اللقطة تحمل الإعدادات وتعيدها", () => {
     const settings = parseSettings({ "club.social": SOCIAL }).settings;
     const snapshot = buildSnapshot(new Map(), undefined, settings);

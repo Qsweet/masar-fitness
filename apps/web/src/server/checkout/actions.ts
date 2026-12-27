@@ -15,6 +15,7 @@ import {
   type SignedContract,
 } from "@masar/domain";
 import { redirect } from "next/navigation";
+import { signedOrderPath } from "@/config/payments";
 import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
@@ -92,16 +93,17 @@ function readDetails(form: CheckoutForm, required: Required): ReadDetails {
 
 /**
  * الطلب الجديد يلزمه قبول النص المنشور الآن. بلا قبول مطابق لا يُنشأ شيء (null)، لكن نموذجًا أنشأ طلبه من
- * قبل (المفتاح والبيانات نفسها) يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده.
+ * قبل (المفتاح والبيانات نفسها) يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده، ما لم يكتب توقيعًا آخر
+ * والطلب لم يُدفع ولا يُدفع الآن.
  */
 async function placeOrReplay(
   input: PlaceOrderInput,
-  consentErrors: readonly DomainError[],
+  { form, consentErrors }: ReadyCheckout,
 ): Promise<Result<CreatedOrder, DomainError> | null> {
   if (consentErrors.length === 0) {
     return placeOrder(input);
   }
-  const existing = await findPlacedOrder(input);
+  const existing = await findPlacedOrder(input, form.signature);
   return existing === null ? null : ok(existing);
 }
 
@@ -115,9 +117,9 @@ function rejectedDetails(
 ): CheckoutFormState {
   const fields = domainFieldErrors(errors);
   const agreed = state.values.agreed && fields.agreement === undefined;
-  const consented = state.values.consented && fields.contract === undefined;
+  const consentedVersion = fields.contract === undefined ? state.values.consentedVersion : null;
   refreshContractText(fields.contract);
-  return { ...state, values: { ...state.values, agreed, consented }, errors: fields };
+  return { ...state, values: { ...state.values, agreed, consentedVersion }, errors: fields };
 }
 
 interface ReadyCheckout extends Omit<ReadDetails, "details"> {
@@ -167,6 +169,7 @@ function orderInput({ form, terms, details, contract }: ReadyCheckout): PlaceOrd
     contract,
     locale: form.locale,
     idempotencyKey: form.idempotencyKey,
+    correctsKey: form.correctsKey,
     quotedTotalMinor: form.quotedTotalMinor,
   };
 }
@@ -210,12 +213,16 @@ export async function submitCheckout(
   }
   const { ready, state } = checked;
   const { form, consentErrors } = ready;
-  const placed = await placeOrReplay(orderInput(ready), consentErrors);
+  const placed = await placeOrReplay(orderInput(ready), ready);
   if (placed === null) {
     return rejectedDetails(state, consentErrors);
   }
   if (!placed.ok) {
     return stateAfterRejection(state, publicSubmitError(placed.error), form.locale);
+  }
+  if (placed.value.firstSignatureKept) {
+    // الطلب مدفوع أو يُدفع الآن بالتوقيع الأول: صفحته كما هو، بلا محاولة دفع ثانية
+    redirect(localizedPath(form.locale, signedOrderPath(placed.value.publicToken)));
   }
   await recordPlaced(form, placed.value);
   redirect(await afterOrderPath({ order: placed.value, locale: form.locale, method: form.method }));

@@ -66,6 +66,7 @@ function SignatureField({ contract, state, labels }: ContractFieldsProps) {
   );
 }
 
+/** مفتاحه نسخة العقد عند الاستدعاء: نص آخر بلا إعادة تحميل (كوبون لا يغيّر السعر) مربع جديد غير محدد. */
 function ConsentBox({ contract, state, labels }: ContractFieldsProps) {
   const invalid = state.errors.contract !== undefined;
   return (
@@ -76,7 +77,7 @@ function ConsentBox({ contract, state, labels }: ContractFieldsProps) {
           type="checkbox"
           name="contractConsent"
           value="yes"
-          defaultChecked={state.values.consented}
+          defaultChecked={state.values.consentedVersion === contract.version}
           required
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? errorId("contract") : undefined}
@@ -113,7 +114,7 @@ export function ContractFields(props: ContractFieldsProps) {
         {contract.labels.openPage}
       </a>
       <SignatureField {...props} />
-      <ConsentBox {...props} />
+      <ConsentBox key={contract.version} {...props} />
     </section>
   );
 }

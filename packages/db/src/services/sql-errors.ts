@@ -21,6 +21,8 @@ const SERVICE_GUARD_REASONS: ReadonlyMap<string, string> = new Map([
   ["service_slot_coach_overlap", "slot.coach_overlap"],
   ["service_slot_coach_inactive", "slot.coach_inactive"],
   ["service_coaches_club_crm_user_key", "coach.crm_user_taken"],
+  ["service_slot_coach_category", "slot.coach_category_mismatch"],
+  // الاسم الذي يرفع به محفّز القاعدة تغيير الخدمة وعليها موعد لم ينتهِ
   ["service_slots_coach_fkey", "coach.category_in_use"],
 ]);
 

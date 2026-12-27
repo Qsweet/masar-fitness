@@ -132,6 +132,7 @@ describe("الفرق بين المطلوب والقائم", () => {
     capacity: 1,
     bookedCount: 0,
     auto: true,
+    fullCapacity: null,
     ...over,
   });
   const diff = (rows: StandingSlot[], hours: number[], skips: number[] = []) =>
@@ -142,9 +143,12 @@ describe("الفرق بين المطلوب والقائم", () => {
       skips: skips.map((hour) => at(hour)),
     });
 
+  const NONE = { create: [], remove: [], close: [], reopen: [] };
+
   it("المطابق لا يتغير، والخارج الخالي يُزال، والناقص يُنشأ", () => {
-    expect(diff([standing("a", 1)], [1])).toEqual({ create: [], remove: [] });
+    expect(diff([standing("a", 1)], [1])).toEqual(NONE);
     expect(diff([standing("a", 1), standing("b", 2)], [1, 3])).toEqual({
+      ...NONE,
       create: [at(3)],
       remove: ["b"],
     });
@@ -155,7 +159,7 @@ describe("الفرق بين المطلوب والقائم", () => {
       standing("booked", 1.5, { bookedCount: 1 }),
       standing("manual", 5, { auto: false }),
     ];
-    expect(diff(rows, [1, 2, 3, 5])).toEqual({ create: [at(3)], remove: [] });
+    expect(diff(rows, [1, 2, 3, 5])).toEqual({ ...NONE, create: [at(3)], close: ["booked"] });
   });
 
   it("تغيّر عدد الأماكن يبدّل الخالي وحده", () => {
@@ -163,7 +167,22 @@ describe("الفرق بين المطلوب والقائم", () => {
       standing("a", 1, { capacity: 2 }),
       standing("b", 2, { capacity: 2, bookedCount: 1 }),
     ];
-    expect(diff(rows, [1, 2])).toEqual({ create: [at(1)], remove: ["a"] });
+    expect(diff(rows, [1, 2])).toEqual({ ...NONE, create: [at(1)], remove: ["a"] });
+  });
+
+  it("محجوز خرج من الخطة يُغلق مرة، ويعود معها، واليدوي لا يُمس", () => {
+    const shared = { capacity: 3, bookedCount: 1 };
+    const closed = { capacity: 1, bookedCount: 1, fullCapacity: 3 };
+    expect(diff([standing("a", 1, shared)], []).close).toEqual(["a"]);
+    expect(diff([standing("a", 1, closed)], [])).toEqual(NONE);
+    expect(diff([standing("a", 1, closed)], [1])).toEqual({ ...NONE, reopen: ["a"] });
+    expect(diff([standing("a", 1, { ...shared, auto: false })], [])).toEqual(NONE);
+    // أُلغي آخر حجوزاته وهو مغلق ثم عادت الساعات: يُبدَّل بموعد جديد بالإعداد الحالي
+    expect(diff([standing("a", 1, { ...closed, bookedCount: 0 })], [1])).toEqual({
+      ...NONE,
+      create: [at(1)],
+      remove: ["a"],
+    });
   });
 
   it("ما ألغاه موظف لا يعود", () => {

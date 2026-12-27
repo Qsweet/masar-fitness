@@ -5,13 +5,11 @@ import {
   createServiceSlot,
   getCoachSchedule,
   replaceSlotCoach,
-  saveServiceCoach,
   setCoachAutoSlots,
   syncAutoSlots,
 } from "./index";
 import {
   EVENING,
-  HOUR_MS,
   LATE_MORNING,
   MONTH,
   MORNING,
@@ -42,7 +40,7 @@ describe("ما يقرره الموظف يبقى", () => {
     await sync();
     const slotId = await slotAt("13T09:00");
     unwrap(await cancelServiceSlot(db, { ...staff, clubId, slotId, reason: "schedule_change" }));
-    expect(await sync()).toEqual({ created: 0, removed: 0 });
+    expect(await sync()).toEqual({ created: 0, removed: 0, resized: 0 });
     await hoursOf(coachId, EVENING);
     await sync();
     await hoursOf(coachId, MORNING);
@@ -69,7 +67,7 @@ describe("ما يقرره الموظف يبقى", () => {
       });
     const { slotId } = unwrap(await manual("13T08:30", "13T10:00"));
     expect(failure(await manual("13T12:30", "13T13:30")).reason).toBe("slot.coach_overlap");
-    expect(await sync()).toEqual({ created: 0, removed: 0 });
+    expect(await sync()).toEqual({ created: 0, removed: 0, resized: 0 });
     await hoursOf(coachId, EVENING);
     await sync();
     const row = await db.serviceSlot.findUniqueOrThrow({ where: { id: slotId } });
@@ -83,8 +81,8 @@ describe("ما يقرره الموظف يبقى", () => {
     const slotId = await slotAt("13T09:00");
     unwrap(await book(slotId));
     unwrap(await replaceSlotCoach(db, { ...staff, clubId, slotId, coachId: other }));
-    expect(await sync()).toEqual({ created: 0, removed: 0 });
-    expect(await sync(other)).toEqual({ created: 0, removed: 0 });
+    expect(await sync()).toEqual({ created: 0, removed: 0, resized: 0 });
+    expect(await sync(other)).toEqual({ created: 0, removed: 0, resized: 0 });
     const row = await db.serviceSlot.findUniqueOrThrow({ where: { id: slotId } });
     expect(row).toMatchObject({ coachId: other, auto: false, bookedCount: 1 });
     expect(await open()).toHaveLength(MONTH - 1);
@@ -99,7 +97,7 @@ describe("تغيير الساعات والإعداد", () => {
     unwrap(await book(await slotAt("13T12:00")));
     await hoursOf(coachId, LATE_MORNING);
     // 8 و9 من 25 يومًا إلا المحجوز، ومقابلها 5 و6 مساءً من 26 يومًا
-    expect(await sync()).toEqual({ created: 52, removed: 49 });
+    expect(await sync()).toEqual({ created: 52, removed: 49, resized: 1 });
     const schedule = await getCoachSchedule(db, syncInput());
     expect(schedule.bookedOutside.map((slot) => slot.id)).toEqual([kept]);
     const mails = await db.$queryRaw<{ n: number }[]>`
@@ -148,50 +146,5 @@ describe("تغيير الساعات والإعداد", () => {
         await setCoachAutoSlots(db, stale),
       ]),
     ).toEqual(["slot.minutes_invalid", "coach.stale_edit"]);
-  });
-});
-
-describe("تغيير خدمة المدرب وإيقافه", () => {
-  const save = (over: { category?: "swimming"; active?: boolean }) =>
-    saveServiceCoach(db, {
-      ...staff,
-      clubId,
-      coachId,
-      name: { ar: "مدرب ألف", en: "Coach A" },
-      category: "personal_training",
-      active: true,
-      ...over,
-    });
-
-  it("تتغير الخدمة ومواعيده تلقائية بلا حجز، ومنها ما مضى وما أُلغي، ولا يعود الملغى", async () => {
-    await sync(coachId, db, new Date(NOW.getTime() - 48 * HOUR_MS));
-    const slotId = await slotAt("13T15:00");
-    unwrap(await cancelServiceSlot(db, { ...staff, clubId, slotId, reason: "schedule_change" }));
-    unwrap(await save({ category: "swimming" }));
-    expect(await db.serviceSlot.count({ where: { coachId } })).toBe(0);
-    await sync();
-    const rows = await open();
-    expect(rows.every((row) => row.category === "swimming")).toBe(true);
-    expect(rows.map((row) => row.startsAt)).not.toContainEqual(riyadh("13T15:00"));
-    // نافذة السباحة تبدأ الواحدة: أربعة مواعيد حتى الخامسة، ناقص الملغى
-    expect(rows).toHaveLength(26 * 4 - 1);
-  });
-
-  it("حجز واحد يبقي الخدمة كما هي، ولا يُحذف شيء", async () => {
-    await sync();
-    unwrap(await book(await slotAt("13T09:00")));
-    expect(failure(await save({ category: "swimming" })).reason).toBe("coach.category_in_use");
-    expect(await open()).toHaveLength(MONTH);
-  });
-
-  it("الإيقاف يزيل الخالي، ويُرفض كله ما دام حجز قائم", async () => {
-    await sync();
-    const slotId = await slotAt("13T09:00");
-    unwrap(await book(slotId));
-    expect(failure(await save({ active: false })).reason).toBe("coach.has_open_slots");
-    expect(await open()).toHaveLength(MONTH);
-    unwrap(await cancelServiceSlot(db, { ...staff, clubId, slotId, reason: "schedule_change" }));
-    unwrap(await save({ active: false }));
-    expect(await open()).toHaveLength(0);
   });
 });

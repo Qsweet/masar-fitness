@@ -10,10 +10,12 @@ export interface AutoScheduleSummary {
   readonly coaches: number;
   readonly created: number;
   readonly removed: number;
+  /** مواعيد محجوزة أُغلقت مقاعدها الشاغرة أو عادت. */
+  readonly resized: number;
   readonly failed: number;
 }
 
-const IDLE = { coaches: 0, created: 0, removed: 0, failed: 0 };
+const IDLE = { coaches: 0, created: 0, removed: 0, resized: 0, failed: 0 };
 
 /**
  * دورة المواعيد التلقائية (القرار 189): تفتح يومًا جديدًا كل يوم، وتطابق ما تغيّر من ساعات النادي والخدمة. تعمل من
@@ -32,6 +34,6 @@ export async function runAutoSchedule(): Promise<AutoScheduleSummary> {
   for (const { coachId, error } of run.failures) {
     logger.error("services.auto_schedule_failed", { coachId, error });
   }
-  const { coaches, created, removed, failures } = run;
-  return { enabled: true, coaches, created, removed, failed: failures.length };
+  const { coaches, created, removed, resized, failures } = run;
+  return { enabled: true, coaches, created, removed, resized, failed: failures.length };
 }

@@ -122,12 +122,18 @@ export interface StandingSlot extends SlotTimes {
   readonly capacity: number;
   readonly bookedCount: number;
   readonly auto: boolean;
+  /** طاقته الأصلية وهو مغلق لحجز جديد، أو null. */
+  readonly fullCapacity: number | null;
 }
 
 export interface AutoSlotDiff {
   readonly create: readonly SlotTimes[];
   /** معرّفات مواعيد تلقائية بلا حجز لم تعد الساعات أو المدة أو الأماكن تشملها. */
   readonly remove: readonly string[];
+  /** تلقائية محجوزة خرجت من الخطة: تبقى لمن حجزها ولا تقبل غيره. */
+  readonly close: readonly string[];
+  /** أُغلقت كذلك ثم عادت إلى الخطة: تعود طاقتها الأصلية. */
+  readonly reopen: readonly string[];
 }
 
 const keyOf = (slot: SlotTimes): string =>
@@ -135,7 +141,7 @@ const keyOf = (slot: SlotTimes): string =>
 
 /**
  * الفرق بين المطلوب والقائم. لا يُزال إلا تلقائي بلا حجز، ولا يُنشأ موعد فوق موعد باقٍ (يدوي أو محجوز) ولا فوق وقت
- * في `skips` (ألغاه موظف أو نقله). إعادته على نتيجته فارغة.
+ * في `skips` (ألغاه موظف أو نقله). المحجوز يبقى، ومقاعده الشاغرة تُغلق وتعود مع الخطة. إعادته على نتيجته فارغة.
  */
 export function diffAutoSlots(input: {
   readonly planned: readonly SlotTimes[];
@@ -144,14 +150,18 @@ export function diffAutoSlots(input: {
   readonly skips: readonly SlotTimes[];
 }): AutoSlotDiff {
   const wanted = new Set(input.planned.map(keyOf));
+  const isWanted = (slot: StandingSlot): boolean => wanted.has(keyOf(slot));
   const stays = (slot: StandingSlot): boolean =>
     !slot.auto ||
     slot.bookedCount > 0 ||
-    (wanted.has(keyOf(slot)) && slot.capacity === input.capacity);
-  const kept = input.standing.filter(stays);
-  const taken: readonly SlotTimes[] = [...kept, ...input.skips];
+    (isWanted(slot) && slot.capacity === input.capacity && slot.fullCapacity === null);
+  const taken: readonly SlotTimes[] = [...input.standing.filter(stays), ...input.skips];
+  const booked = input.standing.filter((slot) => slot.auto && slot.bookedCount > 0);
+  const idsOf = (slots: readonly StandingSlot[]): string[] => slots.map((slot) => slot.id);
   return {
     create: input.planned.filter((slot) => !taken.some((other) => slotsOverlap(other, slot))),
-    remove: input.standing.filter((slot) => !stays(slot)).map((slot) => slot.id),
+    remove: idsOf(input.standing.filter((slot) => !stays(slot))),
+    close: idsOf(booked.filter((slot) => !isWanted(slot) && slot.fullCapacity === null)),
+    reopen: idsOf(booked.filter((slot) => isWanted(slot) && slot.fullCapacity !== null)),
   };
 }

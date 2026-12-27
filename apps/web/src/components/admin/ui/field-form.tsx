@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { lookup } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
@@ -80,6 +81,17 @@ export function FormTop({ form }: { readonly form: FieldForm }) {
         <p role="alert" className={cx(styles.alert, styles.alertDanger)}>
           {form.formError}
         </p>
+      )}
+      {state.links === undefined ? null : (
+        <ul className={styles.consequences} data-testid="form-links">
+          {state.links.map((link) => (
+            <li key={link.href}>
+              <Link href={link.href} prefetch={false}>
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

@@ -8,7 +8,12 @@ import { formFailure, readFormValues, rejectedForm, type FieldFormState } from "
 import { idField, isUuid, textField } from "../form";
 import { requireStaff } from "../guard";
 import { AUTO_SLOTS_LIMITS, COACH_LIMITS } from "../services/coach-form";
-import { saveCoach, saveCoachAutoSlots, saveCoachHours } from "../services/coaches";
+import {
+  saveCoach,
+  saveCoachAutoSlots,
+  saveCoachHours,
+  type SavedCoach,
+} from "../services/coaches";
 import { HOURS_LIMITS } from "../services/time-fields";
 
 /** ملف المدرب وساعاته (القرار 179). */
@@ -27,6 +32,12 @@ function readTarget(formData: FormData) {
     : { coachId, expectedUpdatedAt };
 }
 
+/** صفحة المدرب بخبر الحفظ؛ وإن لم تُحدَّث المواعيد فالخبر يقول ذلك بدل أن يعد بها. */
+function savedPath({ coachId, slots }: SavedCoach, notice: string): string {
+  const shown = slots === "synced" ? notice : `service_slots_${slots}`;
+  return withNotice(serviceCoachPath(coachId), shown);
+}
+
 export async function saveServiceCoachAction(
   _previous: FieldFormState,
   formData: FormData,
@@ -43,7 +54,7 @@ export async function saveServiceCoachAction(
     return rejectedForm(values, saved.error);
   }
   const notice = target === null ? "service_coach_created" : "service_coach_saved";
-  redirect(withNotice(serviceCoachPath(saved.value), notice));
+  redirect(savedPath(saved.value, notice));
 }
 
 export async function saveCoachHoursAction(
@@ -61,7 +72,7 @@ export async function saveCoachHoursAction(
   if (!saved.ok) {
     return rejectedForm(values, saved.error);
   }
-  redirect(withNotice(serviceCoachPath(target.coachId), "service_hours_saved"));
+  redirect(savedPath(saved.value, "service_hours_saved"));
 }
 
 /** المواعيد تلقائيًا من ساعات العمل (القرار 189). */
@@ -80,5 +91,5 @@ export async function saveCoachAutoSlotsAction(
   if (!saved.ok) {
     return rejectedForm(values, saved.error);
   }
-  redirect(withNotice(serviceCoachPath(target.coachId), "service_auto_slots_saved"));
+  redirect(savedPath(saved.value, "service_auto_slots_saved"));
 }

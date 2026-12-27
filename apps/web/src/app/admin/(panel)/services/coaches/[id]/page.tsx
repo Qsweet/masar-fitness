@@ -6,7 +6,15 @@ import { AutoSlotsForm } from "@/components/admin/services/auto-slots-form";
 import { BookedOutside } from "@/components/admin/services/booked-outside";
 import { CoachForm } from "@/components/admin/services/coach-form";
 import { HoursForm } from "@/components/admin/services/hours-form";
-import { Badge, Card, Facts, Notice, noticeText, PageHeader } from "@/components/admin/ui/kit";
+import {
+  Alert,
+  Badge,
+  Card,
+  Facts,
+  Notice,
+  noticeText,
+  PageHeader,
+} from "@/components/admin/ui/kit";
 import { SERVICE_ROUTES } from "@/config/admin-services";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
@@ -101,6 +109,26 @@ async function CoachForms({ coach, dictionary, clubId, schedule }: FormsProps) {
   );
 }
 
+/** حُفظ ولم تُحدَّث المواعيد: تنبيه لا خبر نجاح. */
+const SLOTS_BEHIND: readonly unknown[] = [
+  "service_slots_hours_unreadable",
+  "service_slots_delayed",
+];
+
+function SavedNotice({
+  done,
+  text,
+}: {
+  readonly done: unknown;
+  readonly text: string | undefined;
+}) {
+  return text !== undefined && SLOTS_BEHIND.includes(done) ? (
+    <Alert tone="warning">{text}</Alert>
+  ) : (
+    <Notice text={text} />
+  );
+}
+
 export default async function ServiceCoachPage(props: PageProps<"/admin/services/coaches/[id]">) {
   const { staff } = await requireStaff("services.read");
   requireServices();
@@ -128,7 +156,7 @@ export default async function ServiceCoachPage(props: PageProps<"/admin/services
           </Badge>
         }
       />
-      <Notice text={noticeText(query.done, dictionary)} />
+      <SavedNotice done={query.done} text={noticeText(query.done, dictionary)} />
       <BookedOutside slots={schedule.bookedOutside} text={text.outside} />
       {hasPermission(staff.role, "services.manage") ? (
         <CoachForms

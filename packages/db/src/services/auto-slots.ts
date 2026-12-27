@@ -18,7 +18,7 @@ import {
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
-import { removeUnbookedAuto } from "./auto-slot-rows";
+import { closeBookedAuto, removeUnbookedAuto, reopenBookedAuto } from "./auto-slot-rows";
 import { loadCoachAvailability } from "./coach-hours";
 import { lockCoach } from "./coaches";
 import { categoryOf } from "./entitlement-read";
@@ -36,9 +36,11 @@ export interface SyncCoachInput {
 export interface SyncedSlots {
   readonly created: number;
   readonly removed: number;
+  /** مواعيد محجوزة أُغلقت مقاعدها الشاغرة أو عادت. */
+  readonly resized: number;
 }
 
-const NOTHING: SyncedSlots = { created: 0, removed: 0 };
+const NOTHING: SyncedSlots = { created: 0, removed: 0, resized: 0 };
 
 type CoachRow = NonNullable<Awaited<ReturnType<Tx["serviceCoach"]["findFirst"]>>>;
 
@@ -55,6 +57,7 @@ async function loadStanding(db: Db | Tx, coachId: string, now: Date) {
       status: true,
       auto: true,
       closedAuto: true,
+      fullCapacity: true,
     },
   });
   const skipped = await db.serviceSlotSkip.findMany({ where: { coachId, endsAt: { gt: now } } });
@@ -91,7 +94,7 @@ async function planSync(
 }
 
 const isEmpty = (diff: AutoSlotDiff): boolean =>
-  diff.create.length === 0 && diff.remove.length === 0;
+  [diff.create, diff.remove, diff.close, diff.reopen].every((list) => list.length === 0);
 
 /** الكتابة تحت قفل المدرب. سطر تدقيق واحد بالأعداد، لا سطر لكل موعد. */
 async function applySync(
@@ -101,9 +104,11 @@ async function applySync(
   { actor, facilityHours, now }: SyncCoachInput,
 ): Promise<SyncedSlots> {
   const removed = await removeUnbookedAuto(tx, diff.remove, now);
-  // حجز سبق قفل الموعد أبقاه مكانه، فيُعاد حساب ما يُنشأ حوله
-  const { create } =
+  // حجز سبق قفل الموعد أبقاه مكانه، فيُعاد حساب ما يُنشأ حوله وما تُغلق مقاعده
+  const { create, close, reopen } =
     removed === diff.remove.length ? diff : await planSync(tx, coach, { facilityHours, now });
+  const closed = await closeBookedAuto(tx, close, now);
+  const resized = closed + (await reopenBookedAuto(tx, reopen, now));
   await tx.serviceSlot.createMany({
     data: create.map(({ startsAt, endsAt }) => ({
       clubId: coach.clubId,
@@ -117,7 +122,7 @@ async function applySync(
       updatedAt: now,
     })),
   });
-  const synced = { created: create.length, removed };
+  const synced = { created: create.length, removed, resized };
   await writeAudit(tx, {
     clubId: coach.clubId,
     entityType: "club",
@@ -133,8 +138,8 @@ async function applySync(
 }
 
 /**
- * يجعل مواعيد المدرب التلقائية كما تقول ساعاته الآن. لا يمس موعدًا عليه حجز ولا موعدًا يدويًا، ولا يعيد ما ألغاه
- * موظف. إعادته بلا أثر.
+ * يجعل مواعيد المدرب التلقائية كما تقول ساعاته الآن. لا يمس حجزًا ولا موعدًا يدويًا، ولا يعيد ما ألغاه موظف. موعد
+ * محجوز خرج من الخطة تُغلق مقاعده الشاغرة، وتعود إن عادت الساعات. إعادته بلا أثر.
  */
 export async function syncCoachSlots(
   db: Db,
@@ -161,12 +166,17 @@ export interface AutoScheduleRun extends SyncedSlots {
   readonly failures: readonly { readonly coachId: string; readonly error: unknown }[];
 }
 
-/** كل مدرب مواعيده تلقائية، ومن بقي له موعد تلقائي خالٍ بعد إيقافها. عطل مدرب لا يوقف غيره. */
+/** كل مدرب مواعيده تلقائية، ومن بقي له بعد إيقافها موعد تلقائي خالٍ أو بمقاعد لم تُغلق. عطل مدرب لا يوقف غيره. */
 export async function syncAutoSlots(
   db: Db,
   input: Pick<SyncCoachInput, "facilityHours" | "now">,
 ): Promise<AutoScheduleRun> {
-  const leftover = { auto: true, status: "open", bookedCount: 0, startsAt: { gt: input.now } };
+  const leftover = {
+    auto: true,
+    status: "open",
+    startsAt: { gt: input.now },
+    OR: [{ bookedCount: 0 }, { fullCapacity: null }],
+  };
   const coaches = await db.serviceCoach.findMany({
     where: { OR: [{ autoSlots: true }, { slots: { some: leftover } }] },
     orderBy: { id: "asc" },
@@ -180,8 +190,12 @@ export async function syncAutoSlots(
       if (!synced.ok) {
         throw synced.error;
       }
-      const { created, removed } = synced.value;
-      total = { created: total.created + created, removed: total.removed + removed };
+      const { created, removed, resized } = synced.value;
+      total = {
+        created: total.created + created,
+        removed: total.removed + removed,
+        resized: total.resized + resized,
+      };
     } catch (error) {
       failures.push({ coachId, error });
     }

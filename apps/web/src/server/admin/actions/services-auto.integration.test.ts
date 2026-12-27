@@ -1,12 +1,20 @@
-import { createDb, setServiceLessonWindow, staffActor, type Db } from "@masar/db";
+import type * as MasarDb from "@masar/db";
+import {
+  createDb,
+  createServiceSlot,
+  type loadClubHours,
+  setServiceLessonWindow,
+  staffActor,
+  type Db,
+} from "@masar/db";
 import {
   createTestClub,
   createTestStaff,
   resetCommerceTables,
-  TEST_OPEN_HOURS,
   testDatabaseUrl,
 } from "@masar/db/test-support";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { serviceSlotPath } from "@/config/admin-services";
 import { COACH, idIn, run } from "@/test/services-action-kit";
 import { ALL_FROM, ALL_TO } from "../services/time-fields";
 
@@ -23,8 +31,12 @@ const logged = vi.fn();
 vi.mock("@/server/db", () => ({ getDb: () => db }));
 vi.mock("@/server/env", () => ({ getEnv: () => flags }));
 vi.mock("@/server/logger", () => ({ logger: { error: logged, info: vi.fn(), warn: vi.fn() } }));
-const facilityHours = vi.fn(() => Promise.resolve(TEST_OPEN_HOURS));
-vi.mock("@/server/services/sale-gate", () => ({ publishedFacilityHours: facilityHours }));
+const clubHours = vi.hoisted(() => vi.fn<typeof loadClubHours>());
+vi.mock("@masar/db", async (original) => {
+  const actual = await original<typeof MasarDb>();
+  clubHours.mockImplementation(actual.loadClubHours);
+  return { ...actual, loadClubHours: clubHours };
+});
 vi.mock("next/server", () => ({ after: (task: () => Promise<unknown>) => void task() }));
 vi.mock("@/server/admin/guard", () => ({ requireStaff: () => Promise.resolve({ staff }) }));
 
@@ -58,7 +70,6 @@ beforeEach(async () => {
   await db.$executeRaw`TRUNCATE service_coaches, service_lesson_windows, audit_logs CASCADE`;
   flags.SERVICES_ENABLED = true;
   logged.mockClear();
-  facilityHours.mockResolvedValue(TEST_OPEN_HOURS);
 });
 
 afterAll(async () => {
@@ -74,9 +85,9 @@ describe("حفظ المدرب يحدّث مواعيده", () => {
     expect((await setAuto(coachId)).to).toBe(
       `/admin/services/coaches/${coachId}?done=service_auto_slots_saved`,
     );
-    expect(await upcoming(coachId)).toBe(90);
+    expect(await upcoming(coachId)).toBe(86);
     await setHours(coachId, "14:00", "18:00");
-    expect(await upcoming(coachId)).toBe(120);
+    expect(await upcoming(coachId)).toBe(116);
     const actor = staffActor(staff.id);
     const actors = await db.auditLog.findMany({ distinct: ["actor"], select: { actor: true } });
     expect(actors).toEqual([{ actor }]);
@@ -90,6 +101,7 @@ describe("حفظ المدرب يحدّث مواعيده", () => {
     const moved = { ...COACH, coachId, updatedAt, category: "personal_training" };
     expect((await run(coaches.saveServiceCoachAction, moved)).to).toContain("done=");
     expect(await db.serviceSlot.count({ where: { coachId, category: "swimming" } })).toBe(0);
+    // ساعات صالة الجمعة تشمل الثانية، فالشهر كامل
     expect(await upcoming(coachId)).toBe(90);
   });
 
@@ -104,8 +116,8 @@ describe("حفظ المدرب يحدّث مواعيده", () => {
 
   it("تعثّر المواعيد لا يُسقط الحفظ: يُسجَّل، والعامل المجدول يكملها", async () => {
     const coachId = await newCoach();
-    facilityHours.mockRejectedValueOnce(new Error("hours unavailable"));
-    expect((await setAuto(coachId)).to).toContain("done=service_auto_slots_saved");
+    clubHours.mockRejectedValueOnce(new Error("hours unavailable"));
+    expect((await setAuto(coachId)).to).toContain("done=service_slots_delayed");
     expect(logged).toHaveBeenCalledOnce();
     expect(await upcoming(coachId)).toBe(0);
     // العامل يقرأ ساعات النادي بنفسه: المسبح يفتح الثالثة يوم الجمعة، فموعد الثانية لا يُفتح في أربع جُمع
@@ -114,9 +126,61 @@ describe("حفظ المدرب يحدّث مواعيده", () => {
       coaches: 1,
       created: 86,
       removed: 0,
+      resized: 0,
       failed: 0,
     });
     expect(await runAutoSchedule()).toMatchObject({ created: 0, removed: 0 });
+  });
+});
+
+describe("ساعات النادي المنشورة لا تُقرأ", () => {
+  it("يُحفظ ولا تتغير المواعيد، ويُقال ذلك بعد كل حفظ", async () => {
+    const coachId = await newCoach();
+    await setAuto(coachId);
+    const before = await upcoming(coachId);
+    clubHours.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    const saves = [
+      await setHours(coachId, "14:00", "18:00"),
+      await setAuto(coachId, { enabled: "" }),
+      await run(coaches.saveServiceCoachAction, { ...COACH, coachId, updatedAt }),
+    ];
+    const path = `/admin/services/coaches/${coachId}?done=service_slots_hours_unreadable`;
+    expect(saves.map((save) => save.to)).toEqual([path, path, path]);
+    expect(await upcoming(coachId)).toBe(before);
+    const saved = await db.serviceCoach.findUniqueOrThrow({ where: { id: coachId } });
+    expect(saved.autoSlots).toBe(false);
+  });
+});
+
+describe("ما يمنع تغيير الخدمة", () => {
+  it("الرفض يسمّي المواعيد بعددها وروابطها، ويبقى ما كُتب", async () => {
+    const coachId = await newCoach();
+    const startsAt = new Date("2027-01-11T14:00:00+03:00");
+    const manual = await createServiceSlot(db, {
+      clubId: staff.clubId,
+      coachId,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 3_600_000),
+      capacity: 1,
+      facilityHours: (await clubHours(db)) ?? expect.fail("لا ساعات"),
+      actor: staffActor(staff.id),
+      now: NOW,
+    });
+    const slotId = manual.ok ? manual.value.slotId : "";
+    const edit = { ...COACH, coachId, updatedAt };
+    for (const [over, error] of [
+      [{ category: "personal_training" }, "coach.category_in_use"],
+      [{ active: "" }, "coach.has_open_slots"],
+    ] as const) {
+      const { state } = await run(coaches.saveServiceCoachAction, { ...edit, ...over });
+      expect(state).toMatchObject({ error, detail: "1", values: over });
+      expect(state?.links).toEqual([
+        {
+          href: serviceSlotPath(slotId),
+          label: expect.stringContaining("أُضيف باليد") as string,
+        },
+      ]);
+    }
   });
 });
 
@@ -137,7 +201,7 @@ describe("العامل المجدول", () => {
     const actor = staffActor(staff.id);
     const input = { clubId: staff.clubId, category: "swimming", window, actor, now: NOW } as const;
     expect((await setServiceLessonWindow(db, input)).ok).toBe(true);
-    // ساعات المسبح الافتراضية: الجمعة من الثالثة؛ فموعد الثانية زال من كل الأيام
-    expect(await runAutoSchedule()).toMatchObject({ created: 0, removed: 30, failed: 0 });
+    // ساعات المسبح الافتراضية: الجمعة من الثالثة؛ فموعد الثانية زال من بقية الأيام
+    expect(await runAutoSchedule()).toMatchObject({ created: 0, removed: 26, failed: 0 });
   });
 });

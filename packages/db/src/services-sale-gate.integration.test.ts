@@ -132,6 +132,22 @@ describe("بوابة بيع الخدمة", () => {
     expect(await gaps(swim.slug, { now: afterAll })).toEqual(["bookable_capacity"]);
   });
 
+  it("خمسمئة موعد ممتلئ قبل موعد شاغر لا تخفيه", async () => {
+    const coachId = await createTestCoach(db, clubId, "swimming", NOW);
+    const FULL = 510;
+    await db.$executeRaw`
+      INSERT INTO service_slots (id, club_id, coach_id, category, starts_at, ends_at, capacity,
+        created_at, updated_at)
+      SELECT gen_random_uuid(), ${clubId}::uuid, ${coachId}::uuid, 'swimming',
+        ${NOW}::timestamptz + n * interval '10 minutes',
+        ${NOW}::timestamptz + (n + 1) * interval '10 minutes', 1, ${NOW}, ${NOW}
+      FROM generate_series(1, ${FULL}::int) n`;
+    await db.$executeRaw`UPDATE service_slots SET booked_count = 1`;
+    expect(await gaps(swim.slug)).toEqual(["bookable_capacity"]);
+    await slot(coachId, 10);
+    expect(await gaps(swim.slug)).toEqual([]);
+  });
+
   it("موعد خارج ساعات الفئة والمرفق المنشورة ليس مقعدًا متاحًا، ومدرب معطَّل لا يُحسب", async () => {
     const coachId = await createTestCoach(db, clubId, "swimming", NOW);
     // الأحد 10:00 بتوقيت الرياض، أُنشئ والنافذة مفتوحة ثم عادت نافذة المالك 13:00-22:00: لم يعد مقعدًا متاحًا

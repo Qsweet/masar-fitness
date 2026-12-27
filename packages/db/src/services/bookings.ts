@@ -132,7 +132,10 @@ export async function loadBookingHistory(
 }
 
 export function slotFacts(
-  slot: Pick<SlotRow, "status" | "category" | "startsAt" | "endsAt" | "capacity" | "bookedCount">,
+  slot: Pick<
+    SlotRow,
+    "status" | "category" | "startsAt" | "endsAt" | "capacity" | "bookedCount" | "fullCapacity"
+  >,
   venue: VenueRules,
 ): BookingFacts["slot"] {
   const category = categoryOf(slot.category);
@@ -142,7 +145,8 @@ export function slotFacts(
     withinVenueHours: isWithinVenueHours({ ...slot, category }, venue),
     startsAt: slot.startsAt,
     endsAt: slot.endsAt,
-    capacity: slot.capacity,
+    // خرج من خطة المدرب: لا يقبل حجزًا جديدًا ولو أُلغي أحد حجوزاته قبل الدورة التالية
+    capacity: slot.fullCapacity === null ? slot.capacity : slot.bookedCount,
     bookedCount: slot.bookedCount,
   };
 }

@@ -49,7 +49,7 @@ export { COACH_IMPORT_ACTION, runCoachImport } from "./coach-import";
 export type { CoachImportReport, CoachImportRun, PlannedCoach } from "./coach-import";
 export { parseCoachArgs } from "./coach-import-args";
 export type { CoachImportArgs, CoachLine } from "./coach-import-args";
-export { saveServiceCoach } from "./coaches";
+export { listHoldingSlots, saveServiceCoach, type HoldingSlot } from "./coaches";
 export type { SaveCoachInput } from "./coaches";
 export { findServiceEntitlement, isPrivateServiceOrder } from "./entitlement-read";
 export type { ServiceEntitlementView } from "./entitlement-read";

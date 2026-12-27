@@ -31,8 +31,6 @@ export interface ServiceSaleReadiness {
   readonly gaps: readonly ServiceSaleGap[];
 }
 
-const MAX_SLOTS_SCANNED = 500;
-
 /** مقاعد شاغرة يستطيع مشتري اليوم حجزها قبل نهاية صلاحيته. */
 async function bookableSeats(
   db: Db,
@@ -46,9 +44,10 @@ async function bookableSeats(
       status: "open",
       startsAt: { gt: query.now, lt: serviceValidUntil(query.now, scope.validityDays) },
       coach: { active: true },
+      // الممتلئ يُستبعد في القاعدة: شهر محجوز في أوله لا يخفي ما بعده
+      bookedCount: { lt: db.serviceSlot.fields.capacity },
+      fullCapacity: null,
     },
-    orderBy: { startsAt: "asc" },
-    take: MAX_SLOTS_SCANNED,
     select: { startsAt: true, endsAt: true, capacity: true, bookedCount: true },
   });
   const venue = await loadVenueRules(db, scope.clubId, query.facilityHours);

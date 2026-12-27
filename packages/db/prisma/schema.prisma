@@ -2164,7 +2164,7 @@ model ServiceCoach {
   slotSkips  ServiceSlotSkip[]
 
   @@unique([clubId, crmUserId], map: "service_coaches_club_crm_user_key")
-  @@unique([id, clubId, category], map: "service_coaches_id_club_category_key")
+  @@unique([id, clubId], map: "service_coaches_id_club_key")
   @@index([clubId, category, active], map: "service_coaches_club_category_idx")
   @@index([photoAssetId])
   @@map("service_coaches")
@@ -2208,6 +2208,8 @@ model ServiceSlot {
   endsAt      DateTime  @map("ends_at") @db.Timestamptz(3)
   capacity    Int       @db.SmallInt
   bookedCount Int       @default(0) @map("booked_count") @db.SmallInt
+  /// الطاقة الأصلية لموعد محجوز خرج من خطة المدرب فلا يقبل حجزًا آخر؛ فارغ لغيره
+  fullCapacity Int?     @map("full_capacity") @db.SmallInt
   /// open | cancelled
   status      String    @default("open")
   cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
@@ -2218,7 +2220,7 @@ model ServiceSlot {
   createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @map("updated_at") @db.Timestamptz(3)
 
-  coach    ServiceCoach     @relation(fields: [coachId, clubId, category], references: [id, clubId, category], onDelete: Restrict, onUpdate: Restrict, map: "service_slots_coach_fkey")
+  coach    ServiceCoach     @relation(fields: [coachId, clubId], references: [id, clubId], onDelete: Restrict, onUpdate: Restrict, map: "service_slots_coach_fkey")
   bookings ServiceBooking[]
 
   @@unique([id, clubId, category], map: "service_slots_id_club_category_key")

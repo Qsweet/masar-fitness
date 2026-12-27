@@ -15,7 +15,7 @@ import {
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
-import { clearUpcomingAuto, dropNeverBookedAuto } from "./auto-slot-rows";
+import { clearUpcomingAuto } from "./auto-slot-rows";
 import { mapServiceDbError } from "./sql-errors";
 
 const NAME_MIN = 2;
@@ -92,12 +92,31 @@ export async function lockEditableCoach(
     : err(new DomainError("conflict", "coach.stale_edit"));
 }
 
-async function hasUpcomingOpenSlot(tx: Tx, coachId: string, now: Date): Promise<boolean> {
-  const slot = await tx.serviceSlot.findFirst({
-    where: { coachId, status: "open", endsAt: { gt: now } },
-    select: { id: true },
+export interface HoldingSlot {
+  readonly id: string;
+  readonly startsAt: Date;
+  /** صفر لموعد أضافه موظف ولم يُحجز. */
+  readonly bookedCount: number;
+}
+
+/**
+ * مواعيد لم تنتهِ تمنع تغيير خدمة المدرب وإيقافه: المحجوز، وما أضافه موظف. التلقائي الخالي لا يمنع: يُزال مع الحفظ.
+ */
+export async function listHoldingSlots(
+  db: Db | Tx,
+  { clubId, coachId, now }: Pick<SaveCoachInput, "clubId" | "now"> & { readonly coachId: string },
+): Promise<readonly HoldingSlot[]> {
+  return db.serviceSlot.findMany({
+    where: {
+      clubId,
+      coachId,
+      status: "open",
+      endsAt: { gt: now },
+      NOT: { auto: true, bookedCount: 0 },
+    },
+    orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+    select: { id: true, startsAt: true, bookedCount: true },
   });
-  return slot !== null;
 }
 
 /** صورة من مكتبة النادي نفسه؛ معرّف من نادٍ آخر يُرفض. */
@@ -119,7 +138,7 @@ function profileData(profile: CoachProfile | undefined) {
 
 /**
  * المدرب القائم مقفولًا، أو سبب رفض تعديله. مواعيده التلقائية التي لا حجز عليها لا تمنع إيقافه ولا تغيير خدمته:
- * تُزال هنا، وتُنشأ من جديد بخدمته الجديدة بعد الحفظ (القرار 189).
+ * تُزال هنا، وتُنشأ من جديد بخدمته الجديدة بعد الحفظ. ما انتهى أو أُلغي يبقى بخدمته التي حُجز بها (القرار 189).
  */
 async function checkExisting(
   tx: Tx,
@@ -130,14 +149,14 @@ async function checkExisting(
   if (!editable.ok) {
     return editable;
   }
-  if (editable.value.category !== input.category) {
-    await dropNeverBookedAuto(tx, coachId, input.now);
-  } else if (!input.active) {
-    await clearUpcomingAuto(tx, coachId, input.now);
+  const moved = editable.value.category !== input.category;
+  if (!moved && input.active) {
+    return ok(true);
   }
-  // إيقاف مدرب عليه مواعيد قادمة مفتوحة يتركها تُحجز بلا مدرب: تُلغى مواعيده أو يُبدَّل مدربها أولًا
-  if (!input.active && (await hasUpcomingOpenSlot(tx, coachId, input.now))) {
-    abort(new DomainError("conflict", "coach.has_open_slots"));
+  await clearUpcomingAuto(tx, coachId, input.now);
+  // موعد قائم بخدمة لم يعد مدربه يقدمها، أو بمدرب موقوف: يُلغى أو يُبدَّل مدربه أولًا
+  if ((await listHoldingSlots(tx, { ...input, coachId })).length > 0) {
+    abort(new DomainError("conflict", moved ? "coach.category_in_use" : "coach.has_open_slots"));
   }
   return ok(true);
 }

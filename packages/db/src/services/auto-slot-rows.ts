@@ -33,7 +33,7 @@ export async function removeUnbookedAuto(
   return removable.length;
 }
 
-/** يزيل مواعيد المدرب التلقائية القادمة التي لا حجز عليها: كلها، أو المتقاطعة مع وقت موعد أدخله موظف. */
+/** يزيل مواعيد المدرب التلقائية التي لم تنتهِ ولا حجز عليها (ومنها الجاري): كلها، أو المتقاطعة مع وقت موعد أدخله موظف. */
 export async function clearUpcomingAuto(
   tx: Tx,
   coachId: string,
@@ -46,8 +46,10 @@ export async function clearUpcomingAuto(
       auto: true,
       status: "open",
       bookedCount: 0,
-      startsAt: { gt: now, ...(overlapping === undefined ? {} : { lt: overlapping.endsAt }) },
-      ...(overlapping === undefined ? {} : { endsAt: { gt: overlapping.startsAt } }),
+      endsAt: { gt: now },
+      ...(overlapping === undefined
+        ? {}
+        : { AND: { startsAt: { lt: overlapping.endsAt }, endsAt: { gt: overlapping.startsAt } } }),
     },
     select: { id: true },
   });
@@ -66,20 +68,19 @@ export async function skipAutoSlot(tx: Tx, coachId: string, slot: SlotTimes): Pr
 }
 
 /**
- * قبل تغيير خدمة المدرب: الموعد يحمل خدمة مدربه بمفتاح مركّب، فكل تلقائي لم يُحجز يومًا يُحذف، ومنه ما مضى. ما
- * ألغاه موظف من القادم يبقى وقته في `service_slot_skips` فلا يعود. ما حُجز يومًا يبقى، ومفتاحه يرفض التغيير.
+ * يغلق المقاعد الشاغرة في مواعيد تلقائية محجوزة خرجت من الخطة، ويحفظ طاقتها. الجملة تعيد فحص الصف بعد انتظار
+ * قفله، فحجز سبقها يدخل في العدد. يرجع عدد ما تغيّر.
  */
-export async function dropNeverBookedAuto(tx: Tx, coachId: string, now: Date): Promise<number> {
-  const locked = await tx.$queryRaw<{ id: string }[]>`
-    SELECT id::text AS id FROM service_slots
-    WHERE coach_id = ${coachId}::uuid AND auto AND booked_count = 0 ORDER BY id FOR UPDATE`;
-  const ids = locked.map((row) => row.id);
-  await tx.$executeRaw`
-    INSERT INTO service_slot_skips (coach_id, starts_at, ends_at)
-    SELECT coach_id, starts_at, ends_at FROM service_slots
-    WHERE id = ANY(${ids}::uuid[]) AND status = 'cancelled' AND NOT closed_auto AND ends_at > ${now}
-    ON CONFLICT DO NOTHING`;
+export async function closeBookedAuto(tx: Tx, ids: readonly string[], now: Date): Promise<number> {
   return tx.$executeRaw`
-    DELETE FROM service_slots s WHERE s.id = ANY(${ids}::uuid[])
-      AND NOT EXISTS (SELECT 1 FROM service_bookings b WHERE b.slot_id = s.id)`;
+    UPDATE service_slots SET full_capacity = capacity, capacity = booked_count, updated_at = ${now}
+    WHERE id = ANY(${[...ids]}::uuid[]) AND auto AND status = 'open' AND booked_count > 0
+      AND full_capacity IS NULL`;
+}
+
+/** عادت الساعات: تعود الطاقة التي أُغلقت، لا الإعداد الحالي، فمن حجز موعدًا لمشترك واحد لا يُضاف إليه غيره. */
+export async function reopenBookedAuto(tx: Tx, ids: readonly string[], now: Date): Promise<number> {
+  return tx.$executeRaw`
+    UPDATE service_slots SET capacity = full_capacity, full_capacity = NULL, updated_at = ${now}
+    WHERE id = ANY(${[...ids]}::uuid[]) AND auto AND status = 'open' AND full_capacity IS NOT NULL`;
 }

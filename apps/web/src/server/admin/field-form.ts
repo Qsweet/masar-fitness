@@ -7,6 +7,11 @@ import { DomainError, type FieldIssue } from "@masar/domain";
  */
 export type FormValues = Readonly<Record<string, string>>;
 
+export interface FormLink {
+  readonly href: string;
+  readonly label: string;
+}
+
 export interface FormFailure {
   /** سبب على مستوى النموذج (مفتاح في `errors`)، أو null. */
   readonly error: string | null;
@@ -14,6 +19,8 @@ export interface FormFailure {
   readonly fields: Readonly<Record<string, string>>;
   /** ما يُملأ في `{name}` من نص السبب (اسم الباقة التي يمسّها الرفض)، إن وُجد. */
   readonly detail?: string;
+  /** ما يمسّه الرفض بعينه (المواعيد التي تمنع التغيير)، روابط تحت نص السبب. */
+  readonly links?: readonly FormLink[];
   /** ما يُملأ في `{name}` من نص سبب حقل بعينه (العنصر النائب الناقص، قاعدة التدقيق). */
   readonly fieldDetails?: Readonly<Record<string, string>>;
 }

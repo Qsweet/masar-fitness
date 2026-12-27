@@ -137,12 +137,18 @@ export async function slotAt(text: string, id = coachId): Promise<string> {
   return row.id;
 }
 
-export async function book(slotId: string, client = db) {
+/** باقة مدفوعة لعميل جديد؛ منفصلة عن الحجز لمن يسابق به كتابة أخرى. */
+export async function buy(): Promise<string> {
   phone += 1;
-  const owner = await buyService(db, pack, testPhone(phone), PAID_AT);
+  return (await buyService(db, pack, testPhone(phone), PAID_AT)).entitlementId;
+}
+
+export const book = async (slotId: string, client = db) => bookWith(await buy(), slotId, client);
+
+export function bookWith(entitlementId: string, slotId: string, client = db) {
   return bookServiceSlot(client, {
     clubId,
-    entitlementId: owner.entitlementId,
+    entitlementId,
     slotId,
     facilityHours: TEST_PUBLISHED_HOURS,
     by: { kind: "staff", actor: TEST_STAFF_ACTOR },

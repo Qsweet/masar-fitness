@@ -95,6 +95,16 @@ for (const viewport of [
       await expectNoOverflow(page, `bookings-open-${size}`);
       await shot(page, `bookings-day-free-open-${size}`);
 
+      // تغيير الخدمة وعليها حجز قادم: يُرفض ويعرض روابط المواعيد التي تمنعه
+      await page.goto(serviceCoachPath(alpha.id));
+      await page.locator("#coach-category").selectOption("swimming");
+      await page.getByRole("button", { name: coaches.form.save, exact: true }).click();
+      const links = page.getByTestId("form-links").getByRole("link");
+      await expect(links.first()).toHaveAttribute("href", new RegExp(SERVICE_ROUTES.schedule));
+      await expect(page.locator("#coach-category")).toHaveValue("swimming");
+      await expectNoOverflow(page, `coach-category-${size}`);
+      await shot(page, `coach-category-refused-${size}`);
+
       // ساعات جديدة لا تشمل حجوزات الصباح: تبقى وتظهر للمالك
       await page.goto(serviceCoachPath(alpha.id));
       const all = page.getByRole("group", { name: coaches.hours.all });

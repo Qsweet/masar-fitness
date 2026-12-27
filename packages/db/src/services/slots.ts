@@ -134,6 +134,8 @@ export async function listBookableSlots(
 ): Promise<readonly BookableSlot[]> {
   const rows = await db.serviceSlot.findMany({
     where: {
+      bookedCount: { lt: db.serviceSlot.fields.capacity },
+      fullCapacity: null,
       clubId: query.clubId,
       category: query.category,
       status: "open",
@@ -154,7 +156,6 @@ export async function listBookableSlots(
   });
   const venue = await loadVenueRules(db, query.clubId, query.facilityHours);
   return rows
-    .filter((row) => row.bookedCount < row.capacity)
     .filter((row) => isWithinVenueHours({ ...row, category: query.category }, venue))
     .map((row) => ({
       id: row.id,

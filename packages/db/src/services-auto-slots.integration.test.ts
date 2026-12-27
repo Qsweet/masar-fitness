@@ -38,7 +38,7 @@ useAutoSlotsClub();
 
 describe("إنشاء المواعيد", () => {
   it("شهر كامل بلا الجمعة، بمدة الإعداد وأماكنه، وسطر تدقيق واحد، وإعادته بلا أثر", async () => {
-    expect(await sync()).toEqual({ created: MONTH, removed: 0 });
+    expect(await sync()).toEqual({ created: MONTH, removed: 0, resized: 0 });
     const rows = await open();
     expect(rows).toHaveLength(MONTH);
     expect(rows.every((row) => row.auto && row.capacity === 1)).toBe(true);
@@ -46,9 +46,11 @@ describe("إنشاء المواعيد", () => {
     expect(
       rows.some((row) => new Date(row.startsAt.getTime() + 3 * HOUR_MS).getUTCDay() === FRIDAY),
     ).toBe(false);
-    expect(await sync()).toEqual({ created: 0, removed: 0 });
+    expect(await sync()).toEqual({ created: 0, removed: 0, resized: 0 });
     const lines = await audits("service_auto_slots_set");
-    expect(lines.map((line) => line.data)).toEqual([{ coachId, created: MONTH, removed: 0 }]);
+    expect(lines.map((line) => line.data)).toEqual([
+      { coachId, created: MONTH, removed: 0, resized: 0 },
+    ]);
   });
 
   it("وردية الخميس العابرة تنتهي الواحدة فجر الجمعة، واليوم التالي يفتح يومًا جديدًا", async () => {
@@ -62,13 +64,14 @@ describe("إنشاء المواعيد", () => {
     expect(await sync(coachId, db, new Date(NOW.getTime() + 24 * HOUR_MS))).toEqual({
       created: 9,
       removed: 0,
+      resized: 0,
     });
   });
 
   it("المدرب المطفأ إعداده لا مواعيد له، والدورة تمر على الكل بالنظام فاعلًا", async () => {
     await setting(await newCoach("مدرب باء"), false);
     const run = await syncAutoSlots(db, { facilityHours: TEST_PUBLISHED_HOURS, now: NOW });
-    expect(run).toEqual({ coaches: 1, created: MONTH, removed: 0, failures: [] });
+    expect(run).toEqual({ coaches: 1, created: MONTH, removed: 0, resized: 0, failures: [] });
     const [line] = await audits("service_auto_slots_set");
     expect(line?.actor).toBe("system");
     expect(await audits("service_auto_slots_set")).toHaveLength(1);
@@ -99,7 +102,7 @@ describe("إنشاء المواعيد", () => {
     unwrap(await book(await slotAt("13T09:00")));
     const exception = { date: "2027-01-13", kind: "unavailable", window: null } as const;
     unwrap(await addCoachException(db, { ...staff, clubId, coachId, exception }));
-    expect(await sync()).toEqual({ created: 0, removed: 8 });
+    expect(await sync()).toEqual({ created: 0, removed: 8, resized: 1 });
     const schedule = await getCoachSchedule(db, syncInput());
     expect(schedule.bookedOutside.map((slot) => slot.startsAt)).toEqual([riyadh("13T09:00")]);
     expect(schedule.upcomingAuto).toBe(MONTH - 8);
@@ -128,7 +131,7 @@ describe("التزامن", () => {
         expect(booked.error.reason).toBe("booking.slot_not_found");
       }
     }
-    expect(await sync()).toEqual({ created: 0, removed: 0 });
+    expect(await sync()).toEqual({ created: 0, removed: 0, resized: 0 });
   });
 });
 

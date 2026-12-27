@@ -1,5 +1,7 @@
 import "server-only";
 import {
+  listHoldingSlots,
+  loadClubHours,
   saveServiceCoach,
   setCoachAutoSlots,
   setCoachWeeklyHours,
@@ -17,10 +19,14 @@ import {
 } from "@masar/domain";
 import { getDb } from "../../db";
 import { logger } from "../../logger";
-import { publishedFacilityHours } from "../../services/sale-gate";
+import { serviceSlotPath } from "@/config/admin-services";
+import { getAdminDictionary } from "@/i18n/admin";
+import { fill } from "@/i18n/fill";
+import { formatNumber } from "@/i18n/format";
 import { failureOf, type FormFailure, type FormValues } from "../field-form";
 import type { StaffContext } from "../session";
 import { AUTO_SLOTS_ON, COACH_ACTIVE, type COACH_LIMITS } from "./coach-form";
+import { slotTime } from "./schedule-view";
 import { parseWeeklyHours } from "./time-fields";
 
 /** كتابات المدربين باسم الموظف وداخل ناديه (القرار 179). */
@@ -59,31 +65,79 @@ function readCoach(values: FormValues) {
   });
 }
 
+/** أسباب تمنعها مواعيد بعينها، فيعرض الرفض روابطها. */
+const HELD_REASONS: ReadonlySet<string> = new Set([
+  "coach.category_in_use",
+  "coach.has_open_slots",
+]);
+/** يكفي ليبدأ بها؛ والعدد كله في نص الرفض. */
+const LINKS_SHOWN = 10;
+
+async function withHoldingSlots(
+  { staff }: StaffContext,
+  coachId: string | undefined,
+  failure: FormFailure,
+): Promise<FormFailure> {
+  if (coachId === undefined || failure.error === null || !HELD_REASONS.has(failure.error)) {
+    return failure;
+  }
+  const slots = await listHoldingSlots(getDb(), {
+    clubId: staff.clubId,
+    coachId,
+    now: new Date(),
+  });
+  const text = getAdminDictionary().services.coaches.holding;
+  return {
+    ...failure,
+    detail: formatNumber(slots.length),
+    links: slots.slice(0, LINKS_SHOWN).map((slot) => ({
+      href: serviceSlotPath(slot.id),
+      label: fill(slot.bookedCount > 0 ? text.booked : text.manual, { time: slotTime(slot) }),
+    })),
+  };
+}
+
+/** ما آلت إليه المواعيد بعد الحفظ: طابقت، أو تعثرت فيعيدها العامل، أو لا تُقرأ ساعات النادي فلا تتغير. */
+export type SlotsRefresh = "synced" | "delayed" | "hours_unreadable";
+
 /**
- * المواعيد التلقائية بعد الحفظ (القرار 189). تعثّرها لا يُسقط ما حُفظ: العامل المجدول يعيدها خلال دقائق.
+ * المواعيد التلقائية بعد الحفظ (القرار 189)، بساعات النادي التي يقرؤها العامل المجدول نفسها. تعثّرها لا يُسقط ما
+ * حُفظ. وساعات منشورة لا تُقرأ: لا مطابقة على ساعات مجهولة، ويُقال للموظف.
  */
-async function refreshSlots({ staff }: StaffContext, coachId: string): Promise<void> {
+async function refreshSlots({ staff }: StaffContext, coachId: string): Promise<SlotsRefresh> {
   try {
+    const facilityHours = await loadClubHours(getDb());
+    if (facilityHours === null) {
+      logger.error("services.auto_schedule_hours_unreadable", { coachId });
+      return "hours_unreadable";
+    }
     const synced = await syncCoachSlots(getDb(), {
       clubId: staff.clubId,
       coachId,
-      facilityHours: await publishedFacilityHours(),
+      facilityHours,
       actor: staffActor(staff.id),
       now: new Date(),
     });
     if (!synced.ok) {
       throw synced.error;
     }
+    return "synced";
   } catch (error) {
     logger.error("services.auto_schedule_failed", { coachId, error });
+    return "delayed";
   }
+}
+
+export interface SavedCoach {
+  readonly coachId: string;
+  readonly slots: SlotsRefresh;
 }
 
 export async function saveCoach(
   context: StaffContext,
   values: FormValues,
   existing: { readonly coachId: string; readonly expectedUpdatedAt: Date } | null,
-): Promise<Result<string, FormFailure>> {
+): Promise<Result<SavedCoach, FormFailure>> {
   const draft = readCoach(values);
   if (!draft.ok) {
     return draft;
@@ -97,10 +151,11 @@ export async function saveCoach(
     now: new Date(),
   });
   if (!saved.ok) {
-    return err(shownFailure(failureOf(saved.error)));
+    const failure = shownFailure(failureOf(saved.error));
+    return err(await withHoldingSlots(context, existing?.coachId, failure));
   }
-  await refreshSlots(context, saved.value.coachId);
-  return ok(saved.value.coachId);
+  const { coachId } = saved.value;
+  return ok({ coachId, slots: await refreshSlots(context, coachId) });
 }
 
 interface CoachTarget {
@@ -112,7 +167,7 @@ export async function saveCoachHours(
   context: StaffContext,
   target: CoachTarget,
   values: FormValues,
-): Promise<Result<true, FormFailure>> {
+): Promise<Result<SavedCoach, FormFailure>> {
   const { windows, invalid } = parseWeeklyHours(values);
   if (invalid.length > 0) {
     return err(failureOf(invalid.flatMap((field) => issue(field, "coach_hours.window_invalid"))));
@@ -127,15 +182,15 @@ export async function saveCoachHours(
   if (!saved.ok) {
     return err(failureOf(saved.error));
   }
-  await refreshSlots(context, target.coachId);
-  return ok(true);
+  const { coachId } = target;
+  return ok({ coachId, slots: await refreshSlots(context, coachId) });
 }
 
 export async function saveCoachAutoSlots(
   context: StaffContext,
   target: CoachTarget,
   values: FormValues,
-): Promise<Result<true, FormFailure>> {
+): Promise<Result<SavedCoach, FormFailure>> {
   // غير الرقم يصير صفرًا فيرفضه المجال بسببه
   const saved = await setCoachAutoSlots(getDb(), {
     ...target,
@@ -151,6 +206,6 @@ export async function saveCoachAutoSlots(
   if (!saved.ok) {
     return err(failureOf(saved.error));
   }
-  await refreshSlots(context, target.coachId);
-  return ok(true);
+  const { coachId } = target;
+  return ok({ coachId, slots: await refreshSlots(context, coachId) });
 }

@@ -249,7 +249,7 @@ export async function listEntitlementSlots(
             id: slot.id,
             startsAt: slot.startsAt,
             endsAt: slot.endsAt,
-            seatsLeft: Math.max(slot.capacity - slot.bookedCount, 0),
+            seatsLeft: Math.max(facts.capacity - facts.bookedCount, 0),
             coachId: slot.coachId,
             coach: { ar: slot.coach.nameAr, en: slot.coach.nameEn },
             refusal: decision.ok ? null : visibleReason(decision.error.reason, access),

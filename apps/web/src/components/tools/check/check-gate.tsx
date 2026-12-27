@@ -75,8 +75,12 @@ export function CheckGate({ text, mobileError, pending, onSubmit }: CheckGatePro
   };
   return (
     <form className={styles.gate} onSubmit={submit} data-testid="check-gate">
-      <h2 className={styles.planTitle}>{text.title}</h2>
-      <p>{text.lead}</p>
+      <div className={styles.prize}>
+        <h2>
+          <span>{text.congrats}</span> {text.title}
+        </h2>
+        <p>{text.lead}</p>
+      </div>
       <div className={styles.fields}>
         <label className={styles.field}>
           <span>{text.name}</span>
@@ -95,7 +99,7 @@ export function CheckGate({ text, mobileError, pending, onSubmit }: CheckGatePro
         <MobileField label={text.mobile} value={mobile} error={mobileError} onChange={setMobile} />
       </div>
       <p id={PRIVACY_ID} className={styles.note}>
-        {text.privacy}
+        {text.terms} {text.privacy}
       </p>
       <button
         type="submit"

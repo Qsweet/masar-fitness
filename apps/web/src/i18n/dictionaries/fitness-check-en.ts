@@ -139,12 +139,14 @@ export const fitnessCheckEn: FitnessCheckDictionary = {
       "If you have a health condition or an injury, ask your doctor before you start. Stop and ask your doctor if you feel chest pain, dizziness or unusual breathlessness.",
   },
   gate: {
-    title: "Unlock the rest of your plan",
-    lead: "It comes with a free one-day pass. For men aged 18 and over, once per mobile number.",
+    congrats: "Congratulations!",
+    title: "You’ve got a free training day",
+    lead: "Get your pass online right now, along with the rest of your plan.",
+    terms: "For men aged 18 and over, once per mobile number.",
     name: "Name",
     mobile: "Mobile number",
-    submit: "Unlock my plan and pass",
-    pending: "Unlocking…",
+    submit: "Get my pass now",
+    pending: "Preparing your pass…",
     privacy:
       "We keep your name, mobile, goal, time, training days and what stops you, to contact you about your visit or a membership. Your score and other answers never reach us.",
     plans: "See memberships",

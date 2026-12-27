@@ -48,7 +48,8 @@ test("اختبر لياقتك: ستة أسئلة باللمس، ثم نتيجة 
   }
   await expect(check.getByRole("heading", { name: "الملول" })).toBeFocused();
   await expect(check.getByTestId("check-result")).toContainText("34");
-  await expect(check.getByTestId("check-gate")).toBeVisible();
+  await expect(check.getByTestId("check-gate")).toContainText("مبروك!");
+  await expect(check.getByRole("heading", { name: "خطتك لأول 4 أسابيع" })).toBeVisible();
   await expect(check.getByText("الوزن نفسه، وثلاث جولات.")).toHaveCount(0);
   await expect(check.getByRole("link", { name: "تحدَّ صديقك" })).toHaveAttribute(
     "href",

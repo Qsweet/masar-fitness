@@ -311,11 +311,30 @@
   font-size: var(--text-secondary);
 }
 
+/* تذكرة: رأس المكافأة ثم خط القطع ثم الحقول */
 .gate {
   padding: clamp(1.25rem, 4vw, 2.25rem);
-  border: 1px solid var(--yellow-line);
+  border: 2px solid var(--yellow);
   border-radius: var(--radius-lg);
   background: var(--card);
+}
+
+.prize {
+  display: grid;
+  gap: 0.5rem;
+  padding-block-end: 1.25rem;
+  border-block-end: 2px dashed var(--yellow);
+}
+
+.prize h2 {
+  font-size: clamp(1.5rem, 3vw + 0.8rem, 2.25rem);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-heading);
+}
+
+.prize h2 span {
+  display: block;
+  color: var(--accent-fg);
 }
 
 .fields {

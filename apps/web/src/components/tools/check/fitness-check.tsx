@@ -33,7 +33,7 @@ type FinishedProps = FitnessCheckProps & {
   readonly onAgain: () => void;
 };
 
-/** النتيجة، ثم الخطة وفتحها. الرقم يفتح الخطة ولو تعذّر الحفظ أو كانت للجوال تذكرة سابقة. */
+/** النتيجة، ثم المكافأة والرقم، ثم الخطة. الرقم يفتح الخطة ولو تعذّر الحفظ أو كانت للجوال تذكرة سابقة. */
 function Finished(props: FinishedProps) {
   const { answers, text, locale } = props;
   const [contact, setContact] = useState<Contact>({ name: "", mobile: "" });
@@ -48,7 +48,6 @@ function Finished(props: FinishedProps) {
   return (
     <>
       <CheckResultView text={text} answers={answers} />
-      <CheckPlan text={text} answers={answers} open={shown !== null} />
       {shown === null ? (
         <CheckGate
           text={text.gate}
@@ -74,6 +73,7 @@ function Finished(props: FinishedProps) {
           </a>
         </div>
       )}
+      <CheckPlan text={text} answers={answers} open={shown !== null} />
       <CheckShare text={text} answers={answers} shareUrl={props.shareUrl} onAgain={props.onAgain} />
     </>
   );

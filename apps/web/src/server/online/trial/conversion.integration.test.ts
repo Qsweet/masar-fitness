@@ -44,6 +44,7 @@ describe("حذف البيانات", () => {
       sets: [],
     });
     expect(erased.mails.map(({ state }) => state)).toEqual(["skipped", "skipped"]);
+    expect(await testDb().digitalTrialLink.count({ where: { email } })).toBe(0);
     const again = await started(email);
     expect(again).toMatchObject({ id, expiresAt: erased.expiresAt });
     await runTrialDispatch();

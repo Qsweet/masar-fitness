@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "@/components/admin/online/online.module.css";
 import { Card, PageHeader } from "@/components/admin/ui/kit";
-import { TrialStats } from "@/components/admin/online/trial-stats";
+import { readTrialCounts, TrialStats } from "@/components/admin/online/trial-stats";
 import { Stat, StatGrid } from "@/components/admin/ui/stats";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
@@ -35,8 +35,11 @@ export function generateMetadata(): Metadata {
 export default async function OnlineHomePage() {
   const { staff } = await requireStaff("catalog.read");
   const text = getAdminDictionary().online.home;
-  const overview = await readAdminOnlineOverview(staff.clubId);
   const can = (permission: Permission) => hasPermission(staff.role, permission);
+  const [overview, trials] = await Promise.all([
+    readAdminOnlineOverview(staff.clubId),
+    can("customers.read") ? readTrialCounts(staff.clubId) : null,
+  ]);
   const link = (href: string, needs: Permission) => (can(needs) ? href : undefined);
   return (
     <>
@@ -66,7 +69,7 @@ export default async function OnlineHomePage() {
           hint={text.stats.setsHint}
         />
       </StatGrid>
-      {can("customers.read") && <TrialStats clubId={staff.clubId} />}
+      {trials !== null && <TrialStats counts={trials} />}
       <Card title={text.sectionsLabel} flush>
         <ul className={styles.sections}>
           {SECTIONS.filter((section) => can(section.needs)).map((section) => (

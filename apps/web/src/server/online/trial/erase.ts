@@ -21,6 +21,7 @@ export async function eraseTrialData(tx: ProofTx, email: string): Promise<void> 
   const where = { trial: { email } };
   await tx.digitalTrialActivity.deleteMany({ where });
   await tx.digitalTrialSet.deleteMany({ where });
+  await tx.digitalTrialLink.deleteMany({ where: { email } });
   await stopTrialMails(tx, email, "erased");
 }
 

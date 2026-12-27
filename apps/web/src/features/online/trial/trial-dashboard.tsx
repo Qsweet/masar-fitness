@@ -79,6 +79,18 @@ function LockedProgram({ portal }: { readonly portal: TrialPortal }) {
   );
 }
 
+const [FIRST_STRONG_ISOLATE, POP_ISOLATE] = ["\u2068", "\u2069"];
+
+/** ما يحدث عند الشراء. البريد معزول الاتجاه، فلا تنقلب أقواسه وسط النص العربي. */
+function SubscribeCard({ email }: { readonly email: string }) {
+  const isolated = `${FIRST_STRONG_ISOLATE}${email}${POP_ISOLATE}`;
+  return (
+    <Card title={t.subscribe}>
+      <p>{fill(t.subscribeBody, { email: isolated })}</p>
+    </Card>
+  );
+}
+
 export function TrialDashboard({ portal }: { readonly portal: TrialPortal }) {
   const { trial, clearance } = portal;
   return (
@@ -93,9 +105,7 @@ export function TrialDashboard({ portal }: { readonly portal: TrialPortal }) {
       <TrialSessions portal={portal} />
       <TrialMeals portal={portal} />
       <LockedProgram portal={portal} />
-      <Card title={t.subscribe}>
-        <p>{fill(t.subscribeBody, { email: trial.email })}</p>
-      </Card>
+      <SubscribeCard email={trial.email} />
       <TrialData offers={trial.offersConsentedAt !== null} />
     </div>
   );
@@ -115,9 +125,7 @@ export function TrialEnded({
         <p>{t.endedBody}</p>
         <PlansLink primary />
       </Card>
-      <Card title={t.subscribe}>
-        <p>{fill(t.subscribeBody, { email })}</p>
-      </Card>
+      <SubscribeCard email={email} />
       <TrialData offers={offers} />
     </div>
   );

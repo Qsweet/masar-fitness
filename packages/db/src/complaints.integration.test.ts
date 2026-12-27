@@ -75,7 +75,7 @@ const target = async (id: string) => ({
 const audits = (action: string) => db.auditLog.findMany({ where: { clubId, action } });
 const reasonOf = (result: { ok: boolean; error?: { reason: string } }) => result.error?.reason;
 
-beforeAll(async () => {
+beforeAll(() => {
   db = createDb(url);
 });
 beforeEach(async () => {

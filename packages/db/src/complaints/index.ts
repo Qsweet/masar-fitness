@@ -28,3 +28,4 @@ export {
   type ComplaintInput,
   type ComplaintProgress,
 } from "./submit";
+export { readBuyerContact } from "./contact";

@@ -52,6 +52,9 @@ test("بلا طلبات قائمة الإطلاق قبل المؤشرات، وم
   await seedOrders(club.id);
   await page.reload();
   await expect(page.getByTestId("recent-orders")).toBeVisible();
+  // القائمة تصل في البث بعد غيرها: قياسها قبل ظهورها يعيد صفرًا
+  await expect(launch).toBeVisible();
+  await expect(revenue).toBeVisible();
   expect(await top(revenue)).toBeLessThan(await top(launch));
   expect(await top(page.getByTestId("recent-orders"))).toBeLessThan(await top(launch));
 });

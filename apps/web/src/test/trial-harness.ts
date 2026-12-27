@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type * as Database from "@masar/db";
 import { createTestStaff } from "@masar/db/test-support";
 import { afterAll, beforeAll, beforeEach, expect, vi } from "vitest";
 import type * as Throttle from "@/server/online/throttle";
@@ -37,6 +38,11 @@ export interface SentMail {
 export const sent: SentMail[] = [];
 
 mockRuntime();
+// نادي الموقع هو الأقدم في القاعدة، وقد يسبقه نادٍ تركه ملف آخر بإصدار لا يُحذف: الموقع هنا نادي هذا الملف
+vi.doMock("@masar/db", async (original) => ({
+  ...(await original<typeof Database>()),
+  oldestClubId: () => Promise.resolve(openedProgram().clubId),
+}));
 vi.doMock("@/server/checkout/throttle", () => ({ requestIp: () => Promise.resolve(throttle.ip) }));
 const limits = await vi.importActual<typeof Throttle>("@/server/online/throttle");
 vi.doMock("@/server/online/throttle", () => ({

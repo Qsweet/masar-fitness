@@ -102,12 +102,12 @@ describe("سطر التوفير والمرافق على التذكرة", () => {
     expect(views[1]?.value).toEqual({
       savingText: "توفّر 578\u00a0⃁",
       againstText: "عن شراء 7\u00a0تذاكر\u00a0يومية",
-      perDayText: "نحو 32.43\u00a0⃁ لليوم",
+      perDayText: "نحو 32\u00a0⃁ لليوم",
     });
     expect(value([DAY, WEEK], "en")[1]).toEqual({
       savingText: "Save ⃁\u00a0578",
       againstText: "compared with 7\u00a0day\u00a0passes",
-      perDayText: "About ⃁\u00a032.43 a day",
+      perDayText: "About ⃁\u00a032 a day",
     });
   });
 

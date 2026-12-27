@@ -25,7 +25,7 @@ describe("passComparison", () => {
     expect(passComparison(WEEK, [DAY, WEEK])).toEqual({
       days: 7,
       saving: money(57_800),
-      perDay: money(3_243),
+      perDay: money(3_200),
       perDayExact: false,
     });
     expect(passComparison(pass("w", 7, 21_000), [DAY])).toMatchObject({

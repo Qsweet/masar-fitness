@@ -2,13 +2,15 @@ import { money, subtractMoney, type Money } from "../money";
 import { divideRounded } from "../rounding";
 import { sharedBenefits, type MembershipPass } from "./membership-plan";
 
+const MINOR_PER_RIYAL = 100;
+
 /** قيمة تذكرة أطول مقابل شراء تذكرة يوم لكل يوم من أيامها، بالأسعار المحصَّلة الآن. */
 export interface PassComparison {
   /** عدد تذاكر اليوم التي تعادلها: أيام التذكرة نفسها. */
   readonly days: number;
   /** سعر تذكرة اليوم × الأيام − سعر هذه التذكرة. موجب دائمًا. */
   readonly saving: Money;
-  /** نصيب اليوم من السعر، مقرَّبًا مرة واحدة لأقرب هللة. للعرض وحده. */
+  /** نصيب اليوم من السعر، وإن لم يقسم بلا باقٍ فمقرَّب لأقرب ريال. للعرض وحده. */
   readonly perDay: Money;
   /** هل قَسَم السعر على الأيام بلا تقريب؟ وإلا كُتب «نحو». */
   readonly perDayExact: boolean;
@@ -39,11 +41,14 @@ export function passComparison(
   if (saving.amountMinor <= 0) {
     return undefined;
   }
+  const perDayExact = price.amountMinor % paidDays === 0;
+  const wholeRiyals =
+    divideRounded(price.amountMinor, paidDays * MINOR_PER_RIYAL) * MINOR_PER_RIYAL;
   return {
     days: paidDays,
     saving,
-    perDay: money(divideRounded(price.amountMinor, paidDays), price.currency),
-    perDayExact: price.amountMinor % paidDays === 0,
+    perDay: money(perDayExact ? price.amountMinor / paidDays : wholeRiyals, price.currency),
+    perDayExact,
   };
 }
 

@@ -20,7 +20,7 @@ export interface PassValueView {
   readonly savingText: string;
   /** «عن شراء 7 تذاكر يومية» */
   readonly againstText: string;
-  /** «نحو 32.43 ⃁ لليوم» */
+  /** «نحو 32 ⃁ لليوم» */
   readonly perDayText: string;
 }
 

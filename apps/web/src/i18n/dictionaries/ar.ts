@@ -166,7 +166,7 @@ export const ar = {
     passCardDays: "{days}، آخرها {date}",
     passStarts: "تبدأ التذكرة من يوم الدفع.",
     passIncludes: "تشمل",
-    /** نصيب اليوم من سعر التذكرة. {price}: «32.43 ⃁». */
+    /** نصيب اليوم من سعر التذكرة. {price}: «32 ⃁». */
     passPerDay: "{price} لليوم",
     passPerDayAbout: "نحو {price} لليوم",
     /** الفرق الحقيقي عن شراء تذكرة يوم لكل يوم. {saving}: المبلغ، {passes}: «7 تذاكر يومية». */

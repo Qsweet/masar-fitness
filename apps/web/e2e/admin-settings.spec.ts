@@ -198,7 +198,7 @@ test("الآراء والصفحة القانونية والأوقات: المو�
   await saveSetting(page);
 
   await openSetting(page, "legal.terms");
-  await expect(field(page, "sections.0.heading.ar")).toHaveValue("الخدمة");
+  await expect(field(page, "sections.0.heading.ar")).toHaveValue("من نحن");
   await expect(field(page, "sections.0.body.ar")).toContainText("الطريق الدائري الغربي");
   await field(page, "published").check();
   await page.getByRole("button", { name: SETTINGS.form.save }).click();

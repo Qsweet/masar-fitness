@@ -42,7 +42,7 @@ export const settingsAr = {
   pending: "بانتظار تأكيد المالك",
   /** {count}: عدد البنود المعلّقة. */
   pendingCount: "{count} بانتظار تأكيدك",
-  legalReview: "يراجعه مختص قانوني",
+  legalReview: "بانتظار الاعتماد",
   unpublishedPage: "الصفحة غير منشورة",
   none: "—",
   form: {
@@ -104,7 +104,8 @@ export const settingsErrorsAr = {
   "settings.section_required": "هذا القسم لا يُخفى: تشير إليه روابط الموقع.",
   "settings.pending_visible": "هذا البند «بانتظار تأكيد المالك». ارفع التعليق أولًا ثم أظهره.",
   "settings.consent_required": "سجّل موافقة صاحب الرأي قبل إظهاره.",
-  "settings.legal_review_required": "لا تُنشر الصفحة قبل تسجيل مراجعة المختص القانوني.",
+  "settings.legal_review_required":
+    "لا تُنشر الصفحة قبل تفعيل خانة الاعتماد أو المراجعة أعلى النص.",
   "settings.legal_too_large":
     "النص كله أطول مما يُحفظ في صفحة واحدة. اختصر الأقسام أو احذف المكرر.",
   "settings.trial_days": "المدة من يوم واحد إلى 7 أيام.",

@@ -3,7 +3,7 @@ import { bool, list, localized, text, type ShapeValue } from "../spec";
 
 /**
  * محتوى الصفحات المنظَّم: الصفحات القانونية (للنادي وليلا ستارت، أقسام بعنوان وفقرات، بلا HTML)، وصفحة
- * الموقع، وصفحات البرامج. الصفحة القانونية لا تُنشر إلا بعد مراجعة مختص قانوني مسجَّلة هنا.
+ * الموقع، وصفحات البرامج. الصفحة القانونية لا تُنشر إلا بإقرار مسجَّل هنا.
  */
 const HEADING_MAX = 90;
 const INTRO_MAX = 700;
@@ -28,7 +28,7 @@ function storedBytes(text: string): number {
 
 export const LEGAL_SHAPE = {
   published: bool(),
-  /** «راجعه مختص قانوني»: شرط النشر. */
+  /** شرط النشر: اعتماد المالك لصفحتي النادي (القرار 192)، ومراجعة المختص القانوني لغيرهما. */
   reviewed: bool(),
   updatedOn: text("date", DATE_MAX),
   intro: localized(INTRO_MAX, "none", { multiline: true, money: true, pasted: true }),

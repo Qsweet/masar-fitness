@@ -20,7 +20,7 @@ export const ROUTES = {
 
 /**
  * الصفحتان القانونيتان خارج ROUTES عمدًا: لا تُفتحان ولا تُربطان ولا تدخلان خريطة الموقع حتى ينشرهما
- * المالك من اللوحة بعد المراجعة القانونية (`legal.terms` و`legal.returns`).
+ * المالك من اللوحة باعتماده (`legal.terms` و`legal.returns`).
  */
 export const LEGAL_ROUTES = { terms: "/terms", returns: "/returns" } as const;
 export type LegalPage = keyof typeof LEGAL_ROUTES;

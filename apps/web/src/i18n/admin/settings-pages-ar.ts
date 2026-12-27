@@ -12,9 +12,15 @@ const LEGAL_FIELDS = {
   heading: "عنوان القسم",
   body: "فقرات القسم",
 } as const;
+/** شروط النادي وسياسة استرجاعه: يكفي لنشرهما اعتماد المالك (القرار 192). يلا ستارت والعقدان على مراجعة المختص. */
+const CLUB_LEGAL_FIELDS = {
+  ...LEGAL_FIELDS,
+  reviewed: "اعتمده المالك للنشر",
+} as const;
 const LEGAL_HINTS = {
   published: "قبل النشر الصفحة تردّ «غير موجودة» ولا تظهر في التذييل ولا خريطة الموقع.",
-  reviewed: "النص مسودة. لا يُنشر قبل مراجعة مختص قانوني.",
+  reviewed:
+    "فعّلها بعد أن تقرأ النص كله بالعربية والإنجليزية وتعتمده. هي اعتماد المالك، وليست مراجعة قانونية.",
   body: "كل سطر فقرة. نص عادي بلا وسوم. الملصوق من Word تُحوَّل أرقامه إلى 0-9 وتُضبط مسافاته وأسطره عند الحفظ، فراجعه بعده.",
 } as const;
 
@@ -56,15 +62,15 @@ const program = (title: string) =>
 export const settingPagesAr = {
   "legal.terms": {
     title: "الشروط والأحكام",
-    lead: "صفحة ‎/terms‎: أقسام بعنوان وفقرات. النص المعبأ مسودة 2026-12-27، لا يُنشر قبل المراجعة القانونية.",
-    fields: LEGAL_FIELDS,
+    lead: "صفحة ‎/terms‎: أقسام بعنوان وفقرات. تُنشر باعتماد المالك.",
+    fields: CLUB_LEGAL_FIELDS,
     hints: LEGAL_HINTS,
     options: NONE,
   },
   "legal.returns": {
     title: "سياسة الاسترجاع والتجميد",
-    lead: "صفحة ‎/returns‎: أقسام بعنوان وفقرات. النص المعبأ مسودة 2026-12-27، لا يُنشر قبل المراجعة القانونية.",
-    fields: LEGAL_FIELDS,
+    lead: "صفحة ‎/returns‎: أقسام بعنوان وفقرات. تُنشر باعتماد المالك.",
+    fields: CLUB_LEGAL_FIELDS,
     hints: LEGAL_HINTS,
     options: NONE,
   },

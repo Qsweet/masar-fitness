@@ -235,7 +235,7 @@ test("الصفحة القانونية: 404 حتى تُراجَع وتُنشر، 
   const terms = await visit(browser, origin, "/terms");
   await expect(terms.page.getByRole("heading", { level: 1 })).toHaveText("الشروط والأحكام");
   await expect(terms.page.getByTestId("legal-body").getByRole("heading", { level: 2 })).toHaveCount(
-    11,
+    14,
   );
   await expect(terms.page.getByTestId("legal-body")).toContainText("الطريق الدائري الغربي");
   await expect(

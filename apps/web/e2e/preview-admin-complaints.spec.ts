@@ -130,6 +130,15 @@ for (const viewport of SIZES) {
 
       await signIn(page, await siteManager());
       expect(await navLinks(page)).toContain(TEXT.nav.complaints);
+      await page.goto(COMPLAINT_ADMIN_ROUTES.list);
+      // العدّاد بجانب القسم: شكوى واحدة جديدة على الأقل (القاعدة مشتركة، فلا رقم ثابت)
+      const opener = page.getByRole("button", { name: TEXT.shell.openMenu });
+      if (await opener.isVisible()) {
+        await opener.click();
+      }
+      const waiting = new RegExp(TEXT.shell.counts.complaints.replace("{count}", "[1-9][0-9]*"));
+      await expect(page.getByText(waiting).filter({ visible: true }).first()).toBeAttached();
+      await expectNoAxeViolations(page, "القائمة الجانبية");
       await page.goto(`${COMPLAINT_ADMIN_ROUTES.list}?ref=${reference}`);
       const table = page.getByTestId("complaints-table");
       await expect(table).toContainText(DESK.categories.coaches);
@@ -148,6 +157,7 @@ for (const viewport of SIZES) {
       await page.getByLabel(DESK.forms.moveField).selectOption("in_review");
       await page.getByRole("button", { name: DESK.forms.moveSubmit }).click();
       await expect(page.getByText(notices.complaint_moved)).toBeVisible();
+      await expect(page.getByLabel(DESK.forms.reasonField)).toHaveCount(0);
       await page.getByLabel(DESK.notes.field).fill("ملاحظة المتصفح");
       await page.getByRole("button", { name: DESK.notes.submit }).click();
       await expect(page.getByTestId("complaint-notes")).toContainText("ملاحظة المتصفح");
@@ -163,6 +173,28 @@ for (const viewport of SIZES) {
         complaintsEn.statuses.in_review,
       );
       await expectNoAxeViolations(page, "المتابعة بالإنجليزية");
+    });
+
+    test("إغلاق بلا رد: يُطلب السبب ويبقى ما اختير، ثم تُعلَّم في قائمتها", async ({ page }) => {
+      await withFreshIp(page);
+      await page.goto(COMPLAINT_ROUTES.form);
+      const reference = await send(page, complaintsAr, newComplaint());
+      const { id } = await db.complaint.findUniqueOrThrow({ where: { reference } });
+      await signIn(page, await siteManager());
+      await page.goto(complaintAdminPath(id));
+      const close = page.getByRole("button", { name: DESK.forms.moveSubmit });
+      await page.getByLabel(DESK.forms.moveField).selectOption("closed");
+      await close.click();
+      await expect(page.getByText(TEXT.errors["complaint.reason_required"])).toBeVisible();
+      await expect(page.getByLabel(DESK.forms.moveField)).toHaveValue("closed");
+      await expectNoSidewaysScroll(page);
+      await expectNoAxeViolations(page, "طلب السبب");
+      await page.getByLabel(DESK.forms.reasonField).fill("رسالة مزعجة");
+      await close.click();
+      await expect(page.getByText(notices.complaint_moved)).toBeVisible();
+      await expect(page.getByTestId("complaint-notes")).toContainText("رسالة مزعجة");
+      await page.goto(`${COMPLAINT_ADMIN_ROUTES.list}?reply=unanswered&ref=${reference}`);
+      await expect(page.getByTestId("complaints-table")).toContainText(DESK.unanswered);
     });
   });
 }

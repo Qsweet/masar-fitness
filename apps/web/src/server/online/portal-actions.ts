@@ -17,6 +17,7 @@ import { ONLINE_GENDER_COOKIE } from "./gender";
 import { readMemberProfile, type ExtendedProfileMeta } from "./portal";
 import { patchAccountMeta } from "./profile-writer";
 import { requireTrainingPortal } from "./training-guard";
+import { eraseTrialData } from "./trial/erase";
 import { protect } from "./vault";
 
 function integer(value: FormDataEntryValue | null): number {
@@ -157,6 +158,10 @@ export async function eraseProfile(form: FormData): Promise<void> {
   const profile = await requireMember();
   if (form.get("confirm") !== online.deleteProfile) redirect("/online/account");
   // ملف شراء رُبط ولم يُنقل بقي على صفه، فالحذف يشمل كل طلبات الحساب
-  await getDb().$transaction((tx) => eraseMemberData(tx, profile.accountOrderIds));
+  await getDb().$transaction(async (tx) => {
+    await eraseMemberData(tx, profile.accountOrderIds);
+    // وتجربة البريد إن بقي فيها شيء، لمن أثبت البريد وحده: كوكي الشراء لا يثبته
+    if (profile.sessionByEmail) await eraseTrialData(tx, profile.email);
+  });
   redirect("/online/account?notice=saved");
 }

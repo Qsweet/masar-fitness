@@ -25,6 +25,7 @@ import {
 import { addPurchases } from "./late-link";
 import { purchaseCookieName, sessionCookieName } from "./online-cookies";
 import { sessionData, sessionDigest, VALID_TOKEN, writeSessionCookie } from "./session-store";
+import { enterWithTrial } from "./trial/enter";
 import { randomToken } from "./vault";
 
 export { claimSession, openLink } from "./email-entry";
@@ -60,6 +61,7 @@ export async function enterProgram(orderId: string): Promise<string> {
     return (await currentEnrollment())?.orderId === accountId ? "/online/account" : SIGN_IN_PATH;
   }
   if (await onYallaHost()) {
+    if (await enterWithTrial(orderId)) return "/online/today";
     return (await issueSessionForOrder(orderId)) ? "/online/today" : SIGN_IN_PATH;
   }
   if (await openedByEmail(getDb(), orderId)) return SIGN_IN_PATH;

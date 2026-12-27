@@ -11,6 +11,7 @@ import {
 } from "./email-proof";
 import { accountForPurchase, addPurchases, lapsedAccount } from "./late-link";
 import { sessionData, sessionDigest, VALID_TOKEN, writeSessionCookie } from "./session-store";
+import { importTrial } from "./trial/merge";
 import { randomToken } from "./vault";
 
 /** يستهلك الرابط مرة واحدة. رابط البريد يبقى مستهلكًا دليلًا، ورابط العبور يُحذف لأنه لا يثبت بريدًا. */
@@ -120,10 +121,12 @@ export async function openLink(token: string, join = false): Promise<number | "j
     if (result === null || !(await isActive(tx, result.orderId, now))) return null;
     const data = sessionData(result.orderId, sessionDigest(session), byEmail ? now : null);
     await tx.digitalAuthProof.create({ data });
-    return result;
+    return { ...result, byEmail };
   });
   if (opened === null || opened === "join") return opened;
   await writeSessionCookie(session);
+  // تجربة مجانية بالبريد نفسه: تنتقل بياناتها بعد هذا الإثبات وحده (القرار 184)
+  if (opened.byEmail) await importTrial(opened.orderId);
   return opened.added;
 }
 

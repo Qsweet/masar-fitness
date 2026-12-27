@@ -73,6 +73,18 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
     saveFormScanAction: ["patchTrainingMeta"],
   },
   "server/online/survey-actions.ts": { saveSurveyStage: ["requireEnrollment"] },
+  // التجربة المجانية (القرار 184): `requireTrial` وأخواتها تقرأ الإعداد المنشور والجلسة
+  "server/online/trial/actions.ts": {
+    requestTrial: ["trialTerms", "allowSignInLink"],
+    openTrial: ["trialTerms", "allowSignInClaim", "openTrialLink"],
+    saveTrialSurvey: ["requireOpenTrial"],
+    applyTrialAnswers: ["requireOpenTrial"],
+    trialActivity: ["requireTrialTraining"],
+    saveTrialSet: ["requireTrialTraining"],
+    eraseTrial: ["requireTrial"],
+    stopTrialOffers: ["requireTrial"],
+    leaveTrial: ["requireTrial"],
+  },
   "server/online/twin-actions.ts": {
     recordReadinessAction: ["requireTrainingPortal"],
     logWorkoutSetInstantAction: ["readTrainingPortal"],

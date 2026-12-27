@@ -8,7 +8,13 @@ import { readYallaCms } from "@/server/online/cms";
 import { renewalOffer } from "@/server/online/renewal-account";
 import { onlineSalesOpen } from "@/server/online/config";
 import { currentYallaAgreement } from "@/server/online/legal";
-import { onlineListingPrices, onlineOffer, onlineOffers } from "@/server/online/offers";
+import {
+  featuredOffer,
+  onlineListingPrices,
+  onlineOffer,
+  onlineOffers,
+} from "@/server/online/offers";
+import { currentTrial } from "@/server/online/trial/session";
 import {
   resolveCheckoutPreset,
   resolveVisitorGender,
@@ -23,6 +29,7 @@ import { PeriodNotice } from "./period-notice";
 import { OnlineCheckoutStepper, STEP_TWO } from "./store-stepper";
 import { OnlineCheckoutEvent } from "./tracking-events";
 import { SupportLink } from "./support-link";
+import { TrialPromo } from "./trial/trial-promo";
 
 export { Payment } from "./store-payment";
 
@@ -37,13 +44,13 @@ function SoldOutCard() {
 }
 
 export async function Store({ preview, search = {} }: { preview: boolean; search?: SearchRecord }) {
-  const [offers, initialGender, cms, listings] = await Promise.all([
+  const [offers, featured, initialGender, cms, listings] = await Promise.all([
     onlineOffers(),
+    featuredOffer(),
     resolveVisitorGender(search),
     readYallaCms(),
     onlineListingPrices(),
   ]);
-  const featured = offers.find((offer) => offer.version.product.slug === "be-strong") ?? offers[0];
   if (!featured) return <SoldOutCard />;
   const slug = featured.version.product.slug;
   const offer = await onlineOffer(slug);
@@ -83,6 +90,7 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
       initialGender={initialGender}
       catalogTiers={catalogTiers}
       cms={cms}
+      trial={<TrialPromo />}
     />
   );
 }
@@ -119,6 +127,11 @@ function OfferProgramCard({
       </ul>
     </Card>
   );
+}
+
+/** بريد يُملأ مسبقًا: لمن يجدد بريد اشتراكه، ولمن في تجربته بريدها ليتطابقا عند الشراء. */
+async function knownEmail(renewal: Awaited<ReturnType<typeof renewalOffer>>): Promise<string> {
+  return renewal?.kind === "renews" ? renewal.email : ((await currentTrial())?.email ?? "");
 }
 
 export async function Offer({
@@ -171,7 +184,7 @@ export async function Offer({
               amountMinor={quote.total.amountMinor}
               preview={preview}
               preset={preset}
-              email={renewal?.kind === "renews" ? renewal.email : ""}
+              email={await knownEmail(renewal)}
             />
           ) : (
             <p>{t.soldOut}</p>

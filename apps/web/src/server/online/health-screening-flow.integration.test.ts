@@ -23,6 +23,7 @@ vi.doMock("@/server/logger", () => ({
 }));
 vi.doMock("@/server/online/offers", () => ({
   onlineOffers: () => Promise.resolve([publicOffer]),
+  featuredOffer: () => Promise.resolve(publicOffer),
   onlineOffer: () => Promise.resolve(publicOffer),
   onlineListingPrices: () => Promise.resolve(new Map()),
 }));

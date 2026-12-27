@@ -19,6 +19,7 @@ import {
   settingKey,
   type LegalSetting,
   type SettingId,
+  type SettingValues,
 } from "@masar/domain";
 
 /** حفظ صفحة قانونية في المسودة ونشرها إصدارًا كما تفعل اللوحة، بقاعدة حقيقية. */
@@ -28,6 +29,8 @@ export interface LegalAuthor {
   readonly staffId: string;
 }
 export type LegalPages = Partial<Record<Extract<SettingId, `legal.${string}`>, LegalSetting>>;
+/** ومعها إعداد التجربة المجانية (القرار 184): يُنشر بالآلية نفسها. */
+export type PublishedPages = LegalPages & Partial<Pick<SettingValues, "yalla.trial">>;
 
 export const sha256Hex = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 const digestOf = (value: unknown) => sha256Hex(JSON.stringify(value));
@@ -50,7 +53,7 @@ const signed = ({ clubId, staffId }: LegalAuthor) => ({
 });
 
 /** يحفظ الصفحات في المسودة، بلا نشر. */
-export async function draftLegalPages(author: LegalAuthor, pages: LegalPages): Promise<void> {
+export async function draftLegalPages(author: LegalAuthor, pages: PublishedPages): Promise<void> {
   const rows = await listDraftEntries(author.db, author.clubId);
   for (const [id, value] of Object.entries(pages)) {
     const key = settingKey(id as SettingId);
@@ -65,7 +68,7 @@ export async function draftLegalPages(author: LegalAuthor, pages: LegalPages): P
 }
 
 /** يحفظ الصفحات وينشرها إصدارًا. */
-export async function publishLegalPages(author: LegalAuthor, pages: LegalPages): Promise<void> {
+export async function publishLegalPages(author: LegalAuthor, pages: PublishedPages): Promise<void> {
   const { db, clubId } = author;
   await draftLegalPages(author, pages);
   const snapshotOf = (entries: readonly DraftRow[]) =>

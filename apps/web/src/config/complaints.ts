@@ -22,17 +22,31 @@ export const COMPLAINT_LIMITS_TEXT = {
   reference: 40,
 } as const;
 
+/** أعضاء النادي على شبكته الواحدة، وشركات الجوال تشرك عملاء كثيرين في عنوان: 60 لا 15. */
+const SUBMITS_PER_IP_DAY = 60;
+/** لا يبلغه صاحب جوال حقيقي، ويمنع رقمًا واحدًا من ملء سقف النادي. */
+const SUBMITS_PER_MOBILE_DAY = 10;
+
 /**
  * حدود المحاولات بأرقام نماذج الزوار القائمة ونطاقات خاصة، فلا يستهلك نموذج من حصة الآخر. المتابعة بحد
  * عنوان وحده: الرقم المرجعي 60 بتًا فلا يُخمَّن، وحد على الجوال يمنع صاحبه بمحاولات غيره.
  */
 export const COMPLAINT_RATE_LIMITS = {
   submitIp: { ...LEAD_LIMITS.ipWindow, scope: "complaint.submit.ip" },
-  submitIpDay: { ...LEAD_LIMITS.ipDay, scope: "complaint.submit.ip.day" },
+  submitIpDay: {
+    ...LEAD_LIMITS.ipDay,
+    scope: "complaint.submit.ip.day",
+    limit: SUBMITS_PER_IP_DAY,
+  },
   submitMobile: {
     scope: "complaint.submit.mobile",
     limit: MAX_CHECKOUT_SUBMITS_PER_MOBILE,
     windowMs: CHECKOUT_THROTTLE_WINDOW_MS,
+  },
+  submitMobileDay: {
+    ...LEAD_LIMITS.ipDay,
+    scope: "complaint.submit.mobile.day",
+    limit: SUBMITS_PER_MOBILE_DAY,
   },
   trackIp: { ...LEAD_LIMITS.ipWindow, scope: "complaint.track.ip" },
 } as const satisfies Readonly<Record<string, AuthLimitRule>>;

@@ -2,8 +2,12 @@ import { hasPermission, type StaffRole } from "@masar/domain";
 import { Suspense, type ReactNode } from "react";
 import type { AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
-import { awaitingPaymentCount, clubDraftSummary } from "@/server/admin/cached-reads";
-import type { NavKey } from "./nav-model";
+import {
+  awaitingPaymentCount,
+  clubDraftSummary,
+  waitingComplaintsCount,
+} from "@/server/admin/cached-reads";
+import type { NavFlags, NavKey } from "./nav-model";
 import styles from "./sidebar.module.css";
 
 interface CountProps {
@@ -30,6 +34,11 @@ async function AwaitingCount({ clubId, label }: { clubId: string; label: string 
   return <Count count={count} tone="accent" label={label} />;
 }
 
+async function ComplaintsCount({ clubId, label }: { clubId: string; label: string }) {
+  const count = await waitingComplaintsCount(clubId);
+  return <Count count={count} tone="accent" label={label} />;
+}
+
 async function DraftCount({ clubId, label }: { clubId: string; label: string }) {
   const summary = await clubDraftSummary(clubId);
   const count =
@@ -39,13 +48,14 @@ async function DraftCount({ clubId, label }: { clubId: string; label: string }) 
 
 /**
  * عدّادات الشريط الجانبي (ADMIN_REDESIGN §4.1): «الطلبات» بانتظار الدفع الآن، و«النصوص» تعديلات المسودة
- * التي لم تُنشر. كلٌّ بصلاحية قسمه، ويُحسب على الخادم في حدّه الخاص فلا يؤخر الهيكل، ومرة واحدة
+ * التي لم تُنشر، و«الشكاوى» الجديدة والمتأخرة ما دام قسمها مفتوحًا. كلٌّ بصلاحية قسمه، ويُحسب على الخادم في حدّه الخاص فلا يؤخر الهيكل، ومرة واحدة
  * للطلب وإن رُسم مرتين (الشريط الجانبي والدرج).
  */
 export function navCounts(
   role: StaffRole,
   clubId: string,
   text: AdminDictionary["shell"]["counts"],
+  flags: Pick<NavFlags, "complaints">,
 ): Partial<Record<NavKey, ReactNode>> {
   const counts: Partial<Record<NavKey, ReactNode>> = {};
   if (hasPermission(role, "orders.read")) {
@@ -59,6 +69,13 @@ export function navCounts(
     counts.contentTexts = (
       <Suspense fallback={null}>
         <DraftCount clubId={clubId} label={text.drafts} />
+      </Suspense>
+    );
+  }
+  if (flags.complaints && hasPermission(role, "complaints.manage")) {
+    counts.complaints = (
+      <Suspense fallback={null}>
+        <ComplaintsCount clubId={clubId} label={text.complaints} />
       </Suspense>
     );
   }

@@ -1,6 +1,7 @@
 import type { ComplaintAssignee, ComplaintDetail } from "@masar/db";
 import { COMPLAINT_PRIORITIES, nextComplaintStatuses } from "@masar/domain";
 import type { ReactNode } from "react";
+import { COMPLAINT_NOTE_MAX } from "@/config/admin-complaints";
 import type { AdminDictionary } from "@/i18n/admin";
 import {
   assignComplaintAction,
@@ -9,9 +10,11 @@ import {
   respondComplaintAction,
 } from "@/server/admin/actions/complaints";
 import { AdminForm, type AdminAction } from "../admin-form";
-import { SelectField } from "../ui/fields";
+import { SelectField, TextAreaField } from "../ui/fields";
 import { Card } from "../ui/kit";
 import styles from "./complaints.module.css";
+
+const REASON_ROWS = 2;
 
 export interface ComplaintFormProps {
   readonly complaint: ComplaintDetail;
@@ -58,6 +61,7 @@ function RespondCard(props: ComplaintFormProps) {
 function MoveCard(props: ComplaintFormProps) {
   const { forms, statuses } = props.dictionary.complaints;
   const next = nextComplaintStatuses(props.complaint.status);
+  const unanswered = props.complaint.firstRespondedAt === null;
   return (
     <Card title={forms.moveTitle} description={next.length === 0 ? undefined : forms.moveLead}>
       {next.length === 0 ? (
@@ -70,6 +74,16 @@ function MoveCard(props: ComplaintFormProps) {
             label={forms.moveField}
             options={next.map((status) => ({ value: status, label: statuses[status] }))}
           />
+          {unanswered ? (
+            <TextAreaField
+              id="complaint-reason"
+              name="reason"
+              label={forms.reasonField}
+              hint={forms.reasonHint}
+              rows={REASON_ROWS}
+              maxLength={COMPLAINT_NOTE_MAX}
+            />
+          ) : null}
         </ComplaintForm>
       )}
     </Card>

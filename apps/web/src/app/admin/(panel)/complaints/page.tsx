@@ -1,5 +1,5 @@
 import type { ComplaintRow } from "@masar/db";
-import { DEPARTMENT_OF_CATEGORY, isComplaintOverdue } from "@masar/domain";
+import { DEPARTMENT_OF_CATEGORY } from "@masar/domain";
 import type { Metadata } from "next";
 import { PriorityBadge, StatusBadge } from "@/components/admin/complaints/complaint-badges";
 import { ComplaintFilters } from "@/components/admin/complaints/complaint-filters";
@@ -67,7 +67,7 @@ function ComplaintsTable({ rows, text, timeZone, now }: TableProps) {
             <bdi>{row.name}</bdi>
           </Cell>
           <Cell label={columns.status}>
-            <StatusBadge status={row.status} overdue={isComplaintOverdue(row, now)} text={text} />
+            <StatusBadge complaint={row} now={now} text={text} />
           </Cell>
           <Cell label={columns.priority}>
             <PriorityBadge priority={row.priority} text={text} />

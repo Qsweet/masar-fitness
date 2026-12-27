@@ -108,7 +108,7 @@ export function AdminShell(props: AdminShellProps) {
   const flags = { services: isServicesEnabled(), complaints: isComplaintsEnabled() };
   const groups = navGroupsFor(role, dictionary, flags);
   const sidebarGroups = groups.filter((group) => group.id !== PERSONAL_GROUP);
-  const counts = navCounts(role, clubId, shell.counts);
+  const counts = navCounts(role, clubId, shell.counts, flags);
   const head = <ClubHead home={staffHomePath(role)} clubName={clubName} dictionary={dictionary} />;
   const drawer = (
     <MobileDrawer

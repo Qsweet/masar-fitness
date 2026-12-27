@@ -24,6 +24,7 @@ export const shellAr = {
   counts: {
     awaiting: "{count} بانتظار الدفع",
     drafts: "{count} تعديلًا في المسودة",
+    complaints: "{count} جديدة أو متأخرة",
   },
   density: {
     label: "الكثافة",

@@ -1,8 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { createDb, oldestClubId, type Db } from "@masar/db";
-import { createTestClub, resetCommerceTables, testDatabaseUrl } from "@masar/db/test-support";
+import {
+  createPlan,
+  createTestClub,
+  insertRawOrder,
+  resetCommerceTables,
+  testDatabaseUrl,
+} from "@masar/db/test-support";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { COMPLAINT_TRAP_FIELD } from "@/config/complaints";
+import { ar } from "@/i18n/dictionaries/ar";
+import { en } from "@/i18n/dictionaries/en";
 import { EMPTY_COMPLAINT_VALUES, EMPTY_TRACK_STATE } from "./form-state";
 
 /**
@@ -10,6 +18,7 @@ import { EMPTY_COMPLAINT_VALUES, EMPTY_TRACK_STATE } from "./form-state";
  * والجلسة والبيئة وحدها. كل اختبار بمفتاح بصمة جديد، فعدّاداته فارغة دون لمس عدّادات غيره.
  */
 const KEY_BYTES = 32;
+const QUARTER_HOUR_MS = 900_000;
 const NOT_FOUND = "NEXT_NOT_FOUND";
 const SECRET = "نص شكوى سري جدًا";
 const FORM = {
@@ -172,10 +181,41 @@ describe("الإرسال من الموقع", () => {
     expect(await stored()).toEqual([]);
   });
 
-  it("صاحب الجلسة: جواله واسم آخر طلب وبريده؛ والزائر حقول فارغة", async () => {
+  it("الحد اليومي للعنوان 60 لا 15، وللجوال 10، ولكل منهما نص اليوم لا «بعد عشر دقائق»", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      // كل طلب بعد ربع ساعة من سابقه: النوافذ القصيرة لا تُبلغ
+      const spaced = async (change: Fields) => {
+        vi.setSystemTime(Date.now() + QUARTER_HOUR_MS);
+        return submit(change);
+      };
+      for (let n = 1; n <= 10; n += 1) {
+        expect((await spaced({ description: `يوم ${String(n)}` })).reference).not.toBeNull();
+      }
+      expect((await spaced({ description: "11" })).errors).toEqual({ form: "limited_daily" });
+      for (let n = 11; n <= 60; n += 1) {
+        const mobile = `05530000${String(n)}`;
+        expect((await spaced({ mobile })).reference, String(n)).not.toBeNull();
+      }
+      expect((await spaced({ mobile: "0554000000" })).errors).toEqual({ form: "limited_daily" });
+      state.ip = "203.0.113.21";
+      expect((await spaced({ mobile: "0554000000" })).reference).not.toBeNull();
+    } finally {
+      state.ip = "203.0.113.20";
+      vi.useRealTimers();
+    }
+    for (const { complaints } of [ar, en]) {
+      expect(complaints.errors.limited_daily).toMatch(/24/);
+      expect(complaints.errors.limited_daily).not.toMatch(/عشر دقائق|ten minutes/);
+    }
+  });
+
+  it("صاحب الجلسة: جواله وحده، ولو كتب غريب جواله في طلب لم يُدفع؛ والزائر حقول فارغة", async () => {
     expect(await complaintPrefill()).toEqual(EMPTY_COMPLAINT_VALUES);
-    const customer = await db.customer.create({ data: { clubId, phoneE164: "+966551112233" } });
-    state.customer = { customerId: customer.id, clubId, phoneE164: customer.phoneE164 };
+    const phone = "+966551112233";
+    const plan = await createPlan(db, clubId, { priceMinor: 29_900, durationMonths: 1 });
+    const { customerId } = await insertRawOrder(db, { clubId, phone, lines: [{ product: plan }] });
+    state.customer = { customerId, clubId, phoneE164: phone };
     expect(await complaintPrefill()).toEqual({
       ...EMPTY_COMPLAINT_VALUES,
       mobile: "055 111 2233",

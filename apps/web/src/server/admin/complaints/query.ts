@@ -3,6 +3,7 @@ import {
   COMPLAINT_DEPARTMENTS,
   COMPLAINT_PERIODS,
   COMPLAINT_PRIORITIES,
+  COMPLAINT_REPLY_FILTERS,
   COMPLAINT_STATUSES,
   DEFAULT_COMPLAINT_PERIOD,
   parseComplaintReference,
@@ -10,6 +11,7 @@ import {
   type ComplaintDepartment,
   type ComplaintPeriod,
   type ComplaintPriority,
+  type ComplaintReplyFilter,
   type ComplaintStatus,
 } from "@masar/domain";
 import { COMPLAINT_ADMIN_ROUTES } from "@/config/admin-complaints";
@@ -21,7 +23,7 @@ export interface ComplaintsFilter {
   readonly category: ComplaintCategory | undefined;
   readonly department: ComplaintDepartment | undefined;
   readonly priority: ComplaintPriority | undefined;
-  readonly overdue: boolean;
+  readonly reply: ComplaintReplyFilter | undefined;
   /** ما كُتب في حقل الرقم، أو فارغ. */
   readonly typed: string;
   /** بصيغته المحفوظة؛ undefined إن لم يُكتب أو خالف الصيغة. */
@@ -31,7 +33,6 @@ export interface ComplaintsFilter {
 }
 
 type Query = Readonly<Record<string, string | string[] | undefined>>;
-export const OVERDUE_ONLY = "yes";
 const PAGE_SHAPE = /^[1-9][0-9]{0,3}$/;
 
 function single(value: string | string[] | undefined): string {
@@ -50,7 +51,7 @@ export function parseComplaintsQuery(query: Query): ComplaintsFilter {
     category: oneOf(COMPLAINT_CATEGORIES, single(query.category)),
     department: oneOf(COMPLAINT_DEPARTMENTS, single(query.department)),
     priority: oneOf(COMPLAINT_PRIORITIES, single(query.priority)),
-    overdue: single(query.overdue) === OVERDUE_ONLY,
+    reply: oneOf(COMPLAINT_REPLY_FILTERS, single(query.reply)),
     typed,
     reference: parseComplaintReference(typed) ?? undefined,
     page: PAGE_SHAPE.test(page) ? Number(page) : 1,
@@ -59,14 +60,14 @@ export function parseComplaintsQuery(query: Query): ComplaintsFilter {
 
 /** رابط القائمة بمرشحاتها، للصفحة المطلوبة. */
 export function complaintsHref(filter: ComplaintsFilter, page = 1): string {
-  const { status, category, department, priority, typed, overdue } = filter;
+  const { status, category, department, priority, typed, reply } = filter;
   const values = {
     ref: typed,
     status,
     category,
     department,
     priority,
-    overdue: overdue ? OVERDUE_ONLY : undefined,
+    reply,
     page: page > 1 ? String(page) : undefined,
   };
   const query = new URLSearchParams();

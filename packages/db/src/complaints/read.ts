@@ -6,10 +6,12 @@ import {
   categoriesOf,
   complaintOverdueCutoff,
   COMPLAINT_CATEGORIES,
+  ENDED_COMPLAINT_STATUSES,
   OPEN_COMPLAINT_STATUSES,
   type ComplaintCategory,
   type ComplaintDepartment,
   type ComplaintPriority,
+  type ComplaintReplyFilter,
   type ComplaintStatus,
 } from "@masar/domain";
 import type { Db } from "../client";
@@ -30,7 +32,7 @@ export interface ComplaintFilter {
   readonly category?: ComplaintCategory | undefined;
   readonly department?: ComplaintDepartment | undefined;
   readonly priority?: ComplaintPriority | undefined;
-  readonly overdue?: boolean | undefined;
+  readonly reply?: ComplaintReplyFilter | undefined;
   /** رقم مرجعي بصيغته المحفوظة. */
   readonly reference?: string | undefined;
 }
@@ -82,6 +84,11 @@ function overdueWhere(now: Date): Prisma.ComplaintWhereInput {
   };
 }
 
+const UNANSWERED: Prisma.ComplaintWhereInput = {
+  firstRespondedAt: null,
+  status: { in: [...ENDED_COMPLAINT_STATUSES] },
+};
+
 function filterWhere(filter: ComplaintFilter, now: Date): Prisma.ComplaintWhereInput[] {
   return [
     ...(filter.status === undefined ? [] : [{ status: filter.status }]),
@@ -91,7 +98,8 @@ function filterWhere(filter: ComplaintFilter, now: Date): Prisma.ComplaintWhereI
       : [{ category: { in: categoriesOf(filter.department) } }]),
     ...(filter.priority === undefined ? [] : [{ priority: filter.priority }]),
     ...(filter.reference === undefined ? [] : [{ reference: filter.reference }]),
-    ...(filter.overdue === true ? [overdueWhere(now)] : []),
+    ...(filter.reply === "overdue" ? [overdueWhere(now)] : []),
+    ...(filter.reply === "unanswered" ? [UNANSWERED] : []),
   ];
 }
 
@@ -194,6 +202,13 @@ export interface ComplaintCount {
   readonly total: number;
   readonly open: number;
   readonly overdue: number;
+  /** حُلّت أو أُغلقت بلا رد مسجَّل. */
+  readonly unanswered: number;
+}
+
+/** عدّاد القائمة الجانبية: جديدة لم يبدأها أحد، أو مفتوحة تجاوزت مدة الرد. عدد وحده: لا سطر تدقيق. */
+export function countComplaintsWaiting(db: Db, clubId: string, now: Date): Promise<number> {
+  return db.complaint.count({ where: { clubId, OR: [{ status: "new" }, overdueWhere(now)] } });
 }
 
 /** أعداد ما أُرسل منذ `since` لكل تصنيف، والأصفار ظاهرة. أعداد وحدها: لا سطر تدقيق. */
@@ -211,15 +226,17 @@ export async function countComplaints(
     });
     return new Map(groups.map((group) => [group.category, group._count._all]));
   };
-  const [total, open, overdue] = await Promise.all([
+  const [total, open, overdue, unanswered] = await Promise.all([
     grouped({}),
     grouped({ status: { in: [...OPEN_COMPLAINT_STATUSES] } }),
     grouped(overdueWhere(now)),
+    grouped(UNANSWERED),
   ]);
   return COMPLAINT_CATEGORIES.map((category) => ({
     category,
     total: total.get(category) ?? 0,
     open: open.get(category) ?? 0,
     overdue: overdue.get(category) ?? 0,
+    unanswered: unanswered.get(category) ?? 0,
   }));
 }

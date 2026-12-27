@@ -1,5 +1,5 @@
 import { listComplaintAssignees, type ComplaintDetail } from "@masar/db";
-import { DEPARTMENT_OF_CATEGORY, displaySaudiPhone, isComplaintOverdue } from "@masar/domain";
+import { DEPARTMENT_OF_CATEGORY, displaySaudiPhone } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PriorityBadge, StatusBadge } from "@/components/admin/complaints/complaint-badges";
@@ -41,16 +41,12 @@ interface ViewProps {
 
 function StateFacts({ complaint, text, timeZone, now }: ViewProps & { readonly now: Date }) {
   const { detail } = text;
-  const { status, priority, category, firstRespondedAt } = complaint;
-  const overdue = isComplaintOverdue(complaint, now);
+  const { priority, category, firstRespondedAt } = complaint;
   return (
     <Card title={detail.facts}>
       <Facts
         items={[
-          [
-            detail.status,
-            <StatusBadge key="status" status={status} overdue={overdue} text={text} />,
-          ],
+          [detail.status, <StatusBadge key="status" complaint={complaint} now={now} text={text} />],
           [detail.priority, <PriorityBadge key="priority" priority={priority} text={text} />],
           [detail.category, text.categories[category]],
           [detail.department, text.departments[DEPARTMENT_OF_CATEGORY[category]]],

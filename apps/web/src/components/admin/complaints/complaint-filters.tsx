@@ -2,7 +2,7 @@ import type { AdminDictionary } from "@/i18n/admin";
 import { COMPLAINT_ADMIN_ROUTES } from "@/config/admin-complaints";
 import { COMPLAINT_LIMITS_TEXT } from "@/config/complaints";
 import { cx } from "@/lib/cx";
-import { isFiltered, OVERDUE_ONLY, type ComplaintsFilter } from "@/server/admin/complaints/query";
+import { isFiltered, type ComplaintsFilter } from "@/server/admin/complaints/query";
 import { ButtonLink, buttonClass } from "../ui/kit";
 import { ToolbarField, ToolbarSearch, toolbarStyles } from "../ui/toolbar";
 
@@ -35,7 +35,6 @@ function FilterSelect({ name, label, all, value, options }: FilterSelectProps) {
 function Selects({ filter, text }: { readonly filter: ComplaintsFilter; readonly text: Text }) {
   const { filters } = text;
   const { all } = filters;
-  const overdue = { [OVERDUE_ONLY]: filters.overdueOnly };
   return (
     <>
       <FilterSelect
@@ -67,11 +66,11 @@ function Selects({ filter, text }: { readonly filter: ComplaintsFilter; readonly
         options={text.priorities}
       />
       <FilterSelect
-        name="overdue"
-        label={filters.overdue}
+        name="reply"
+        label={filters.reply}
         all={all}
-        value={filter.overdue ? OVERDUE_ONLY : undefined}
-        options={overdue}
+        value={filter.reply}
+        options={filters.replies}
       />
     </>
   );

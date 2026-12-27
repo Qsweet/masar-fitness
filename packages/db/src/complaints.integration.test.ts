@@ -16,6 +16,7 @@ import {
   staffActor,
   submitComplaint,
   type ComplaintInput,
+  type ComplaintMove,
   type ComplaintReader,
   type Db,
 } from "./index";
@@ -58,6 +59,13 @@ const input = (change: Partial<ComplaintInput> = {}): ComplaintInput => ({
   locale: "ar",
   now: TEST_NOW,
   ...change,
+});
+
+/** بسبب مكتوب افتراضيًا: معظم الاختبارات تنهي شكوى بلا رد. */
+const move = (to: ComplaintMove["to"], reason: string | null = "سبب داخلي"): ComplaintMove => ({
+  to,
+  authorId: owner.id,
+  reason,
 });
 
 async function submitted(change: Partial<ComplaintInput> = {}) {
@@ -154,7 +162,7 @@ describe("القراءة من اللوحة", () => {
       (await listComplaints(db, reader, { ...PAGE, ...filter })).rows.map((row) => row.category);
     expect(await only({ department: "management" })).toEqual(["staff"]);
     expect(await only({ category: "pool" })).toEqual(["pool"]);
-    expect(await only({ overdue: true })).toEqual(["pool"]);
+    expect(await only({ reply: "overdue" })).toEqual(["pool"]);
     expect(await only({ reference: staff.reference })).toEqual(["staff"]);
     expect(await only({ status: "closed" })).toEqual([]);
     expect((await audits("complaints_viewed"))[0]?.data).toEqual({ count: 2 });
@@ -167,7 +175,7 @@ describe("القراءة من اللوحة", () => {
     const foreign = { clubId: otherClub, actor: staffActor(stranger.id), now: later(1) };
     expect(await openComplaint(db, foreign, id)).toBeNull();
     expect((await listComplaints(db, foreign, PAGE)).total).toBe(0);
-    expect(reasonOf(await moveComplaint(db, foreign, await target(id), "in_review"))).toBe(
+    expect(reasonOf(await moveComplaint(db, foreign, await target(id), move("in_review")))).toBe(
       "complaint.not_found",
     );
     const note = { complaintId: id, authorId: stranger.id, body: "x" };
@@ -186,13 +194,14 @@ describe("القراءة من اللوحة", () => {
     const { id } = await submitted();
     await submitted({ description: "متأخرة", now: later(-30) });
     await submitted({ description: "قديمة", now: later(-24 * 40) });
-    await moveComplaint(db, reader, await target(id), "closed");
+    await moveComplaint(db, reader, await target(id), move("closed"));
     const counts = await countComplaints(db, clubId, later(-24 * 30), later(1));
     expect(counts.find((row) => row.category === "staff")).toEqual({
       category: "staff",
       total: 2,
       open: 1,
       overdue: 1,
+      unanswered: 1,
     });
     expect(counts.filter((row) => row.total === 0)).toHaveLength(9);
   });
@@ -201,12 +210,12 @@ describe("القراءة من اللوحة", () => {
 describe("المعالجة", () => {
   it("الانتقال المسموح وحده، والحالة والتاريخ يظهران لصاحبها", async () => {
     const { id, reference } = await submitted();
-    expect(reasonOf(await moveComplaint(db, reader, await target(id), "resolved"))).toBe(
+    expect(reasonOf(await moveComplaint(db, reader, await target(id), move("resolved")))).toBe(
       "complaint.move_not_allowed",
     );
-    expect((await moveComplaint(db, reader, await target(id), "in_review")).ok).toBe(true);
-    expect((await moveComplaint(db, reader, await target(id), "closed")).ok).toBe(true);
-    expect(reasonOf(await moveComplaint(db, reader, await target(id), "in_progress"))).toBe(
+    expect((await moveComplaint(db, reader, await target(id), move("in_review"))).ok).toBe(true);
+    expect((await moveComplaint(db, reader, await target(id), move("closed"))).ok).toBe(true);
+    expect(reasonOf(await moveComplaint(db, reader, await target(id), move("in_progress")))).toBe(
       "complaint.move_not_allowed",
     );
     expect(await findComplaintProgress(db, { clubId, reference, mobile: MOBILE })).toEqual({
@@ -225,8 +234,8 @@ describe("المعالجة", () => {
     const { id } = await submitted();
     const seen = await target(id);
     const results = await Promise.all([
-      moveComplaint(db, reader, seen, "in_review"),
-      moveComplaint(db, reader, seen, "closed"),
+      moveComplaint(db, reader, seen, move("in_review")),
+      moveComplaint(db, reader, seen, move("closed")),
       prioritizeComplaint(db, reader, seen, "urgent"),
     ]);
     expect(results.filter((result) => result.ok)).toHaveLength(1);
@@ -258,12 +267,12 @@ describe("المعالجة", () => {
 
   it("الرد الأول مرة واحدة ويزيل علامة التأخر، والأولوية تُحفظ", async () => {
     const { id } = await submitted({ now: later(-30) });
-    expect((await listComplaints(db, reader, { ...PAGE, overdue: true })).total).toBe(1);
+    expect((await listComplaints(db, reader, { ...PAGE, reply: "overdue" })).total).toBe(1);
     expect((await recordComplaintResponse(db, reader, await target(id))).ok).toBe(true);
     expect(reasonOf(await recordComplaintResponse(db, reader, await target(id)))).toBe(
       "complaint.already_responded",
     );
-    expect((await listComplaints(db, reader, { ...PAGE, overdue: true })).total).toBe(0);
+    expect((await listComplaints(db, reader, { ...PAGE, reply: "overdue" })).total).toBe(0);
     await prioritizeComplaint(db, reader, await target(id), "urgent");
     const [row] = await audits("complaint_prioritized");
     expect(row?.data).toEqual({

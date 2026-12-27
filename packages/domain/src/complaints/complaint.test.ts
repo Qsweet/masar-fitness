@@ -7,6 +7,7 @@ import {
   COMPLAINT_STATUSES,
   DEPARTMENT_OF_CATEGORY,
   isComplaintOverdue,
+  isComplaintUnanswered,
   type ComplaintStatus,
 } from "./complaint";
 import {
@@ -62,6 +63,16 @@ describe("تجاوز مدة الرد", () => {
     expect(isComplaintOverdue({ ...open, firstRespondedAt: hoursAgo(1) }, NOW)).toBe(false);
     expect(isComplaintOverdue({ ...open, status: "resolved" }, NOW)).toBe(false);
     expect(isComplaintOverdue({ ...open, status: "closed" }, NOW)).toBe(false);
+  });
+});
+
+describe("انتهت بلا رد", () => {
+  it("تم الحل أو الإغلاق بلا رد مسجَّل وحدهما", () => {
+    const unanswered = COMPLAINT_STATUSES.filter((status) =>
+      isComplaintUnanswered({ status, firstRespondedAt: null }),
+    );
+    expect(unanswered).toEqual(["resolved", "closed"]);
+    expect(isComplaintUnanswered({ status: "closed", firstRespondedAt: NOW })).toBe(false);
   });
 });
 

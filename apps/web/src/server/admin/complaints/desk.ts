@@ -42,13 +42,13 @@ export async function listComplaintsForStaff(
   if (filter.typed !== "" && filter.reference === undefined) {
     return { rows: [], total: 0 };
   }
-  const { status, category, department, priority, overdue, reference } = filter;
+  const { status, category, department, priority, reply, reference } = filter;
   return listComplaints(getDb(), reader, {
     status,
     category,
     department,
     priority,
-    overdue,
+    reply,
     reference,
     limit: COMPLAINTS_PAGE_SIZE,
     offset: (filter.page - 1) * COMPLAINTS_PAGE_SIZE,

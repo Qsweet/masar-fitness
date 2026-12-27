@@ -11,7 +11,7 @@ import { parseComplaintPeriod } from "@/server/admin/complaints/query";
 import { requireStaff } from "@/server/admin/guard";
 import { requireComplaints } from "@/server/complaints/flag";
 
-const NUMBERS = ["total", "open", "overdue"] as const;
+const NUMBERS = ["total", "open", "overdue", "unanswered"] as const;
 
 export function generateMetadata(): Metadata {
   return { title: getAdminDictionary().complaints.summary.title };

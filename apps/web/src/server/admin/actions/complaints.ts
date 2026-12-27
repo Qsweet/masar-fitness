@@ -9,7 +9,7 @@ import {
 } from "@masar/db";
 import { COMPLAINT_PRIORITIES, COMPLAINT_STATUSES, sanitizeFreeText } from "@masar/domain";
 import { redirect } from "next/navigation";
-import { complaintAdminPath } from "@/config/admin-complaints";
+import { complaintAdminPath, COMPLAINT_NOTE_MAX } from "@/config/admin-complaints";
 import { requireComplaints } from "../../complaints/flag";
 import { getDb } from "../../db";
 import { withNotice } from "../blog/notice-path";
@@ -24,9 +24,8 @@ import { requireStaff } from "../guard";
 const INVALID = "complaint.invalid_request";
 const CODE_LENGTH = 20;
 const REVISION_SHAPE = /^[0-9]{1,9}$/;
-const NOTE_MAX = 2_000;
 /** المتصفح يرسل نهاية السطر محرفين. */
-const NOTE_INPUT_MAX = NOTE_MAX * 2;
+const NOTE_INPUT_MAX = COMPLAINT_NOTE_MAX * 2;
 
 function readTarget(formData: FormData) {
   const id = idField(formData, "complaintId");
@@ -37,6 +36,13 @@ function readTarget(formData: FormData) {
 function code<T extends string>(formData: FormData, name: string, codes: readonly T[]) {
   const value = textField(formData, name, CODE_LENGTH);
   return codes.find((candidate) => candidate === value);
+}
+
+/** ملاحظة أو سبب بعد التنظيف: فارغ إن لم يُكتب شيء، وnull إن طال. */
+function readNote(formData: FormData, name: string): string | null {
+  const typed = textField(formData, name, NOTE_INPUT_MAX);
+  const body = sanitizeFreeText(typed.replace(/\r\n?/g, "\n"));
+  return body.length > COMPLAINT_NOTE_MAX ? null : body;
 }
 
 export async function moveComplaintAction(
@@ -50,7 +56,12 @@ export async function moveComplaintAction(
   if (target === null || status === undefined) {
     return failed(INVALID);
   }
-  const moved = await moveComplaint(getDb(), complaintReader(context, new Date()), target, status);
+  const reason = readNote(formData, "reason");
+  if (reason === null) {
+    return failed("complaint.note_invalid");
+  }
+  const move = { to: status, authorId: context.staff.id, reason: reason === "" ? null : reason };
+  const moved = await moveComplaint(getDb(), complaintReader(context, new Date()), target, move);
   if (!moved.ok) {
     return failed(moved.error.reason);
   }
@@ -123,9 +134,8 @@ export async function addComplaintNoteAction(
   if (complaintId === null) {
     return failed(INVALID);
   }
-  const typed = textField(formData, "note", NOTE_INPUT_MAX);
-  const body = sanitizeFreeText(typed.replace(/\r\n?/g, "\n"));
-  if (body === "" || body.length > NOTE_MAX) {
+  const body = readNote(formData, "note");
+  if (body === null || body === "") {
     return failed("complaint.note_invalid");
   }
   const reader = complaintReader(context, new Date());

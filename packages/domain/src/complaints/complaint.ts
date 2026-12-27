@@ -92,6 +92,12 @@ export const OPEN_COMPLAINT_STATUSES = [
   "in_progress",
 ] as const satisfies readonly ComplaintStatus[];
 
+/** الحالات التي لا تنتظر عملًا. */
+export const ENDED_COMPLAINT_STATUSES = [
+  "resolved",
+  "closed",
+] as const satisfies readonly ComplaintStatus[];
+
 /** ما أُرسل قبل هذا الوقت بلا رد أول تجاوز المدة. */
 export function complaintOverdueCutoff(now: Date): Date {
   return new Date(now.getTime() - COMPLAINT_RESPONSE_HOURS * HOUR_MS);
@@ -110,6 +116,18 @@ export function isComplaintOverdue(complaint: ComplaintClock, now: Date): boolea
     complaint.createdAt.getTime() < complaintOverdueCutoff(now).getTime()
   );
 }
+
+/** انتهت بلا رد مسجَّل (القرار 185): لا تأخر بعد الإغلاق، فتُعدّ وحدها كي لا تختفي. */
+export function isComplaintUnanswered(complaint: Omit<ComplaintClock, "createdAt">): boolean {
+  return (
+    complaint.firstRespondedAt === null &&
+    ENDED_COMPLAINT_STATUSES.some((status) => status === complaint.status)
+  );
+}
+
+/** تصفية القائمة بحال الرد: متأخرة ما زالت مفتوحة، أو انتهت بلا رد مسجَّل. */
+export const COMPLAINT_REPLY_FILTERS = ["overdue", "unanswered"] as const;
+export type ComplaintReplyFilter = (typeof COMPLAINT_REPLY_FILTERS)[number];
 
 /** فترات الأعداد في اللوحة بالأيام. */
 const WEEK = 7;

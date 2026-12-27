@@ -7,6 +7,7 @@ import {
   DomainError,
   err,
   hasPermission,
+  isComplaintUnanswered,
   ok,
   type ComplaintPriority,
   type ComplaintStatus,
@@ -86,22 +87,45 @@ async function change(
   });
 }
 
+export interface ComplaintMove {
+  readonly to: ComplaintStatus;
+  readonly authorId: string;
+  /** سبب داخلي يُحفظ ملاحظةً، أو null. إلزامي حين تنتهي الشكوى بلا رد مسجَّل. */
+  readonly reason: string | null;
+}
+
+/**
+ * الحل والإغلاق ينهيان علامة التأخر. بلا رد مسجَّل يبقيان ممكنين (رسالة مزعجة مثلًا) بسبب مكتوب: ملاحظة
+ * داخلية في المعاملة نفسها، وسطر التدقيق يقول إنها انتهت بلا رد دون نص السبب.
+ */
 export function moveComplaint(
   db: Db,
   reader: ComplaintReader,
   target: ComplaintTarget,
-  to: ComplaintStatus,
+  { to, authorId, reason }: ComplaintMove,
 ): Promise<Result<null, DomainError>> {
-  return change(db, reader, target, ({ status }) =>
-    Promise.resolve(
-      canMoveComplaint(status, to)
-        ? ok({
-            data: { status: to, statusChangedAt: reader.now },
-            audit: { action: "complaint_moved" as const, from: status, to },
-          })
-        : conflict("complaint.move_not_allowed"),
-    ),
-  );
+  return change(db, reader, target, async ({ status, firstRespondedAt }, tx) => {
+    if (!canMoveComplaint(status, to)) {
+      return conflict("complaint.move_not_allowed");
+    }
+    const unanswered = isComplaintUnanswered({ status: to, firstRespondedAt });
+    if (unanswered && reason === null) {
+      return invalid("complaint.reason_required");
+    }
+    if (reason !== null) {
+      const note = { complaintId: target.id, authorId, body: reason, createdAt: reader.now };
+      await tx.complaintNote.create({ data: note });
+    }
+    return ok({
+      data: { status: to, statusChangedAt: reader.now },
+      audit: {
+        action: "complaint_moved",
+        from: status,
+        to,
+        ...(unanswered ? { data: { withoutReply: true } } : {}),
+      },
+    });
+  });
 }
 
 export function prioritizeComplaint(

@@ -8,3 +8,6 @@ export const COMPLAINT_ADMIN_ROUTES = { list: ROOT, summary: `${ROOT}/summary` }
 export const complaintAdminPath = (id: string): string => `${ROOT}/${id}`;
 
 export const COMPLAINTS_PAGE_SIZE = 50;
+
+/** طول الملاحظة الداخلية، مطابق لقيد `complaint_notes`. */
+export const COMPLAINT_NOTE_MAX = 2_000;

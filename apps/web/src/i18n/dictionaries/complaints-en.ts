@@ -52,6 +52,8 @@ export const complaintsEn: Widen<typeof complaintsAr> = {
     reference_invalid:
       "Write the reference number as it was shown to you, such as CMP-1234-5678-9ABC.",
     limited: "Too many attempts from you. We did not save this request. Try again in ten minutes.",
+    limited_daily:
+      "The daily request limit is reached. We did not save this request. Try again after 24 hours, or contact us now.",
     unsaved: "We could not save your request. Nothing reached us. Try again.",
     track_limited: "Too many attempts from you. Try again in ten minutes.",
     track_failed: "We could not show the status right now. Try again.",

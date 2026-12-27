@@ -6,9 +6,7 @@ import { consumeLimits } from "../rate-limit/shared";
 /** `limited`: حدٌّ بُلغ. `unavailable`: المحدِّد نفسه تعطّل (قاعدة أو غياب مفتاح البصمة) ففشل مغلقًا. */
 export type LeadSubmitDecision = "allowed" | "limited" | "unavailable";
 
-export function limitDecision(
-  outcome: Awaited<ReturnType<typeof consumeLimits>>,
-): LeadSubmitDecision {
+function decision(outcome: Awaited<ReturnType<typeof consumeLimits>>): LeadSubmitDecision {
   if (outcome.allowed) {
     return "allowed";
   }
@@ -21,7 +19,7 @@ export function limitDecision(
  */
 export async function reserveLeadAddress(ip: string, now: Date): Promise<LeadSubmitDecision> {
   const subject = addressSubject(ip);
-  return limitDecision(
+  return decision(
     await consumeLimits(
       [
         { rule: LEAD_LIMITS.ipWindow, subject },
@@ -34,7 +32,5 @@ export async function reserveLeadAddress(ip: string, now: Date): Promise<LeadSub
 
 /** حد الجوال على الحفظ وحده: يُفحص بعد قراءة تذكرة محفوظة، فمن له تذكرة يراها ولو بلغ جواله حدّه. */
 export async function reserveLeadMobile(mobile: string, now: Date): Promise<LeadSubmitDecision> {
-  return limitDecision(
-    await consumeLimits([{ rule: LEAD_LIMITS.mobileWindow, subject: mobile }], now),
-  );
+  return decision(await consumeLimits([{ rule: LEAD_LIMITS.mobileWindow, subject: mobile }], now));
 }

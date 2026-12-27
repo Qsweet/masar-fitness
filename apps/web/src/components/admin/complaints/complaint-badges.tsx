@@ -1,4 +1,10 @@
-import type { ComplaintPriority, ComplaintStatus } from "@masar/domain";
+import {
+  isComplaintOverdue,
+  isComplaintUnanswered,
+  type ComplaintClock,
+  type ComplaintPriority,
+  type ComplaintStatus,
+} from "@masar/domain";
 import type { AdminDictionary } from "@/i18n/admin";
 import { Badge, type Tone } from "../ui/kit";
 
@@ -21,16 +27,18 @@ interface BadgeProps {
   readonly text: AdminDictionary["complaints"];
 }
 
-/** الحالة، ومعها علامة تجاوز مدة الرد (القرار 185). */
+/** الحالة، ومعها علامة تجاوز مدة الرد أو الانتهاء بلا رد (القرار 185). */
 export function StatusBadge({
-  status,
-  overdue,
+  complaint,
+  now,
   text,
-}: BadgeProps & { readonly status: ComplaintStatus; readonly overdue: boolean }) {
+}: BadgeProps & { readonly complaint: ComplaintClock; readonly now: Date }) {
+  const { status } = complaint;
   return (
     <>
       <Badge tone={STATUS_TONES[status]}>{text.statuses[status]}</Badge>
-      {overdue ? <Badge tone="danger">{text.overdue}</Badge> : null}
+      {isComplaintOverdue(complaint, now) ? <Badge tone="danger">{text.overdue}</Badge> : null}
+      {isComplaintUnanswered(complaint) ? <Badge tone="warning">{text.unanswered}</Badge> : null}
     </>
   );
 }

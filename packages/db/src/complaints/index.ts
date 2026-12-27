@@ -7,10 +7,12 @@ export {
   prioritizeComplaint,
   recordComplaintResponse,
   type ComplaintAssignee,
+  type ComplaintMove,
   type ComplaintTarget,
 } from "./manage";
 export {
   countComplaints,
+  countComplaintsWaiting,
   listComplaints,
   openComplaint,
   type ComplaintCount,
@@ -28,4 +30,3 @@ export {
   type ComplaintInput,
   type ComplaintProgress,
 } from "./submit";
-export { readBuyerContact } from "./contact";

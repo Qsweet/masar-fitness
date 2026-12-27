@@ -15,6 +15,7 @@ export const complaintsAdminAr = {
   },
   priorities: { low: "منخفضة", normal: "عادية", high: "عالية", urgent: "عاجلة" },
   overdue: "تجاوزت 24 ساعة",
+  unanswered: "بلا رد مسجَّل",
   unassigned: "بلا مسؤول",
   list: {
     caption: "الشكاوى والاقتراحات، الأحدث أولًا",
@@ -43,8 +44,8 @@ export const complaintsAdminAr = {
     category: "النوع",
     department: "القسم",
     priority: "الأولوية",
-    overdue: "الرد",
-    overdueOnly: "المتأخرة وحدها",
+    reply: "الرد",
+    replies: { overdue: "المتأخرة وحدها", unanswered: "انتهت بلا رد" },
     all: "الكل",
     apply: "صفِّ",
     clear: "امسح التصفية",
@@ -52,7 +53,7 @@ export const complaintsAdminAr = {
   summary: {
     link: "الأعداد",
     title: "أعداد الشكاوى",
-    lead: "ما وصل في الفترة حسب النوع. المفتوحة: جديدة أو قيد المراجعة أو قيد المعالجة.",
+    lead: "ما وصل في الفترة حسب النوع. المفتوحة: جديدة أو قيد المراجعة أو قيد المعالجة. انتهت بلا رد: حُلّت أو أُغلقت ولم يُسجَّل رد على العميل.",
     periods: "الفترة",
     /** {days}: عدد الأيام. */
     period: { 7: "آخر 7 أيام", 30: "آخر 30 يومًا", 90: "آخر 90 يومًا", 365: "آخر سنة" },
@@ -63,6 +64,7 @@ export const complaintsAdminAr = {
       total: "وصلت",
       open: "مفتوحة",
       overdue: "متأخرة",
+      unanswered: "انتهت بلا رد",
     },
     sum: "المجموع",
   },
@@ -98,6 +100,9 @@ export const complaintsAdminAr = {
     moveTitle: "غيّر الحالة",
     moveLead: "يرى العميل الحالة وتاريخها. «مغلقة» نهائية.",
     moveField: "الحالة الجديدة",
+    reasonField: "سبب إنهائها بلا رد",
+    reasonHint:
+      "مطلوب مع «تم الحل» و«مغلقة» لأن الرد لم يُسجَّل. يُحفظ ملاحظة داخلية لا يراها العميل.",
     moveSubmit: "غيّر الحالة",
     closed: "الطلب مغلق، ولا يُفتح من جديد.",
     priorityTitle: "الأولوية",
@@ -122,6 +127,8 @@ export const complaintsErrorsAr = {
   "complaint.move_not_allowed": "لا تنتقل الشكوى من حالتها الآن إلى هذه الحالة. حدّث الصفحة.",
   "complaint.assignee_invalid": "هذا الموظف معطَّل أو لا يملك فتح الشكاوى. اختر غيره.",
   "complaint.already_responded": "سُجّل الرد الأول من قبل.",
+  "complaint.reason_required":
+    "لم يُسجَّل رد على العميل. سجّل الرد أولًا، أو اكتب سبب إنهاء الشكوى بلا رد.",
   "complaint.note_invalid": "اكتب الملاحظة، حتى 2000 حرف.",
 } as const;
 
@@ -151,5 +158,6 @@ export const complaintsAuditAr = {
     priorityAfter: "الأولوية بعد",
     assigneeBefore: "المسؤول قبل",
     assigneeAfter: "المسؤول بعد",
+    withoutReply: "انتهت بلا رد مسجَّل",
   },
 } as const;

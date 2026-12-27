@@ -1,7 +1,6 @@
 import "server-only";
 import { findComplaintProgress, oldestClubId, submitComplaint } from "@masar/db";
 import { clubToday } from "@/components/home/hours-view";
-import type { AuthLimitRule } from "@/config/auth-limits";
 import {
   COMPLAINT_DAILY_CAP,
   COMPLAINT_DAILY_CAP_WINDOW_MS,
@@ -11,9 +10,8 @@ import {
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/locales";
 import { getDb } from "../db";
 import { addressSubject } from "../http/client-ip";
-import { limitDecision, type LeadSubmitDecision } from "../leads/throttle";
 import { logger } from "../logger";
-import { consumeLimits } from "../rate-limit/shared";
+import { consumeLimits, limitRefusal, type LimitStep } from "../rate-limit/shared";
 import type {
   ComplaintError,
   ComplaintFormState,
@@ -36,18 +34,9 @@ type Step = "submit" | "track";
 type Outcome = { readonly reference: string } | { readonly error: ComplaintError };
 
 const ERRORS = {
-  submit: { limited: "limited", unavailable: "unsaved" },
-  track: { limited: "track_limited", unavailable: "track_failed" },
+  submit: { short: "limited", daily: "limited_daily", unavailable: "unsaved" },
+  track: { short: "track_limited", daily: "track_limited", unavailable: "track_failed" },
 } as const;
-
-function refused(step: Step, decision: Exclude<LeadSubmitDecision, "allowed">): ComplaintError {
-  if (decision === "limited") {
-    logger.warn("complaint.rate_limited", { step });
-  } else {
-    logger.error("complaint.limiter_unavailable", { step });
-  }
-  return ERRORS[step][decision];
-}
 
 /** نوع الخطأ ورمزه وحدهما: رسائل محوّل القاعدة قد تحمل ما كُتب. */
 function logFailure(step: Step, error: unknown): void {
@@ -59,24 +48,37 @@ function logFailure(step: Step, error: unknown): void {
   logger.error("complaint.failed", { step, errorName, errorCode });
 }
 
-async function consume(rules: readonly AuthLimitRule[], subject: string, now: Date) {
-  return limitDecision(
-    await consumeLimits(
-      rules.map((rule) => ({ rule, subject })),
-      now,
-    ),
-  );
+/** يحجز المحاولة على كل الحدود معًا، أو يرجع ما يُقال لصاحبها: حد يومي لا يقول «بعد عشر دقائق». */
+async function refusalOf(
+  step: Step,
+  limits: readonly LimitStep[],
+  now: Date,
+): Promise<ComplaintError | null> {
+  const outcome = await consumeLimits(limits, now);
+  if (outcome.allowed) {
+    return null;
+  }
+  const refusal = limitRefusal(outcome.scope);
+  if (refusal === "unavailable") {
+    logger.error("complaint.limiter_unavailable", { step });
+  } else {
+    logger.warn("complaint.rate_limited", { step, refusal });
+  }
+  return ERRORS[step][refusal];
 }
 
 async function save(draft: ComplaintDraft, locale: "ar" | "en", ip: string): Promise<Outcome> {
   const now = new Date();
-  const address = await consume([LIMITS.submitIp, LIMITS.submitIpDay], addressSubject(ip), now);
-  if (address !== "allowed") {
-    return { error: refused("submit", address) };
-  }
-  const mobile = await consume([LIMITS.submitMobile], draft.mobile, now);
-  if (mobile !== "allowed") {
-    return { error: refused("submit", mobile) };
+  const address = addressSubject(ip);
+  const limits = [
+    { rule: LIMITS.submitIp, subject: address },
+    { rule: LIMITS.submitIpDay, subject: address },
+    { rule: LIMITS.submitMobile, subject: draft.mobile },
+    { rule: LIMITS.submitMobileDay, subject: draft.mobile },
+  ];
+  const refusal = await refusalOf("submit", limits, now);
+  if (refusal !== null) {
+    return { error: refusal };
   }
   const clubId = await oldestClubId(getDb());
   if (clubId === null) {
@@ -88,7 +90,7 @@ async function save(draft: ComplaintDraft, locale: "ar" | "en", ip: string): Pro
   const reference = await submitComplaint(getDb(), { ...draft, clubId, locale, now }, cap);
   if (reference === null) {
     logger.error("complaint.daily_cap_reached", {});
-    return { error: "unsaved" };
+    return { error: "limited_daily" };
   }
   return { reference };
 }
@@ -132,9 +134,10 @@ async function progressOf(
   ip: string,
 ): Promise<ComplaintProgressView | ComplaintError> {
   const now = new Date();
-  const address = await consume([LIMITS.trackIp], addressSubject(ip), now);
-  if (address !== "allowed") {
-    return refused("track", address);
+  const limits = [{ rule: LIMITS.trackIp, subject: addressSubject(ip) }];
+  const refusal = await refusalOf("track", limits, now);
+  if (refusal !== null) {
+    return refusal;
   }
   const clubId = await oldestClubId(getDb());
   const { reference, mobile } = key;

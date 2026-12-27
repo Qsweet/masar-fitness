@@ -1,3 +1,4 @@
+import { COMPLAINT_NOTE_MAX } from "@/config/admin-complaints";
 import { addComplaintNoteAction } from "@/server/admin/actions/complaints";
 import { formatDateTime } from "@/i18n/admin/format";
 import { AdminForm } from "../admin-form";
@@ -6,7 +7,6 @@ import { Card } from "../ui/kit";
 import type { ComplaintFormProps } from "./complaint-forms";
 import styles from "./complaints.module.css";
 
-const NOTE_MAX = 2_000;
 const NOTE_ROWS = 3;
 
 /** الملاحظات الداخلية (القرار 185): للموظفين وحدهم، تُضاف ولا تُعدَّل. */
@@ -45,7 +45,7 @@ export function ComplaintNotes({
           name="note"
           label={text.field}
           rows={NOTE_ROWS}
-          maxLength={NOTE_MAX}
+          maxLength={COMPLAINT_NOTE_MAX}
           required
         />
       </AdminForm>

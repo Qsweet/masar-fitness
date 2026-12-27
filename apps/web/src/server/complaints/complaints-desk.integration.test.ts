@@ -168,9 +168,9 @@ describe("اللوحة", () => {
     for (const secret of [SECRET, "551234567", "khalid@example.test"]) {
       expect(page).not.toContain(secret);
     }
-    expect(await list({ overdue: "yes" })).toContain("لا شكاوى هنا");
+    expect(await list({ reply: "overdue" })).toContain("لا شكاوى هنا");
     await received({ now: new Date(Date.now() - 25 * HOUR_MS), description: "أقدم" });
-    expect(await list({ overdue: "yes" })).toContain("تجاوزت 24 ساعة");
+    expect(await list({ reply: "overdue" })).toContain("تجاوزت 24 ساعة");
     expect(await list({ ref: reference.toLowerCase() })).toContain("خالد المشتكي");
     expect(await list({ ref: "لا رقم" })).toContain("لا شكاوى هنا");
     expect(await list({ department: "finance" })).toContain("لا شكاوى هنا");
@@ -213,6 +213,23 @@ describe("اللوحة", () => {
     expect(await stored()).toMatchObject([
       { status: "in_review", priority: "high", assigneeId: staffId },
     ]);
+  });
+
+  it("إغلاق بلا رد: مرفوض بلا سبب، ثم معلَّم في القائمة ومعدود، والسبب ملاحظة", async () => {
+    const { id } = await received();
+    await actAs("manager");
+    const close = { complaintId: id, revision: "0", status: "closed" };
+    expect(await act(desk.moveComplaintAction, { ...close, reason: " " })).toEqual({
+      error: "complaint.reason_required",
+    });
+    expect(await detail(id)).toContain('name="reason"');
+    await expect(
+      act(desk.moveComplaintAction, { ...close, reason: "رسالة مزعجة" }),
+    ).rejects.toThrow("complaint_moved");
+    expect(await list({ reply: "unanswered" })).toContain("بلا رد مسجَّل");
+    expect(await list({ reply: "overdue" })).toContain("لا شكاوى هنا");
+    expect(await detail(id)).toContain("رسالة مزعجة");
+    expect(await summary()).toContain("انتهت بلا رد");
   });
 
   it("حقول مصنوعة تُرفض، وشكوى نادٍ آخر 404 ولا تُعدَّل", async () => {

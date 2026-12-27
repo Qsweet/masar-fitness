@@ -94,10 +94,19 @@ it("accepts the staging role and rejects production or cross-database URLs", () 
 describe("onlineLinkVisible (روابط يلا ستارت في الصفحات العامة)", () => {
   it("تتبع حالة المنصة", () => {
     vi.stubEnv("ONLINE_PREVIEW", "");
+    vi.stubEnv("ONLINE_CLUB_LINKS", "yes");
     vi.stubEnv("ONLINE_ENABLED", "");
     expect(onlineLinkVisible()).toBe(false);
     vi.stubEnv("ONLINE_ENABLED", "yes");
     expect(onlineLinkVisible()).toBe(true);
+  });
+
+  it.each(["", "true", "no"])("مخفية من موقع النادي والمنصة مفتوحة (%j)", (value) => {
+    vi.stubEnv("ONLINE_PREVIEW", "");
+    vi.stubEnv("ONLINE_ENABLED", "yes");
+    vi.stubEnv("ONLINE_CLUB_LINKS", value);
+    expect(onlineLinkVisible()).toBe(false);
+    expect(onlineEnabled()).toBe(true);
   });
 
   it("ضبط معاينة غير صالح: مغلقة ومسجَّل بدل إسقاط الصفحة، والفحص الصريح يبقى يرمي", () => {

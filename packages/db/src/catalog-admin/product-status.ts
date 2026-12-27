@@ -139,7 +139,7 @@ async function setInTransaction(
 }
 
 export async function setProductStatus(
-  db: Db,
+  db: Db | Tx,
   input: SetProductStatusInput,
 ): Promise<Result<ProductStatusResult, DomainError>> {
   try {

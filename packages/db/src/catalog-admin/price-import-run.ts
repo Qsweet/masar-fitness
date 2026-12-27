@@ -32,7 +32,7 @@ function refuse(reason: string): Result<never, DomainError> {
   return err(new DomainError("conflict", reason));
 }
 
-async function resolveClub(db: Db, slug: string | undefined) {
+export async function resolveClub(db: Db, slug: string | undefined) {
   const clubs = await db.club.findMany({ select: { id: true, slug: true } });
   const found = slug === undefined ? clubs : clubs.filter((club) => club.slug === slug);
   const [club] = found;
@@ -41,7 +41,7 @@ async function resolveClub(db: Db, slug: string | undefined) {
     : refuse("price_import.club_ambiguous");
 }
 
-async function resolveStaff(db: Db, clubId: string, email: string | undefined) {
+export async function resolveStaff(db: Db, clubId: string, email: string | undefined) {
   const staff = await db.staffUser.findMany({
     where: {
       clubId,
@@ -57,7 +57,7 @@ async function resolveStaff(db: Db, clubId: string, email: string | undefined) {
 }
 
 const MINOR_PER_SAR = 100;
-const sar = (minor: number): string => (minor / MINOR_PER_SAR).toFixed(2);
+export const sar = (minor: number): string => (minor / MINOR_PER_SAR).toFixed(2);
 
 function existingPlanText(planned: Extract<PlannedLine, { action: "reprice_plan" | "keep_plan" }>) {
   const { product, line } = planned;
@@ -99,7 +99,7 @@ function describe(planned: PlannedLine): string[] {
 
 const RIYADH_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" });
 
-function promotionText(promotion: LinePromotion): string {
+export function promotionText(promotion: LinePromotion): string {
   const { effect, code, scope, scheduled } = promotion;
   const kind = code === null ? `عرض تلقائي «${promotion.name}»` : `كوبون ${code}`;
   const where = scope === "all_products" ? "كل المنتجات" : "هذا المنتج";

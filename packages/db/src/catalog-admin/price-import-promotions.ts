@@ -37,7 +37,8 @@ export interface LinePromotions {
   readonly promotions: readonly LinePromotion[];
 }
 
-interface Repriced {
+/** سطر ومنتجه بسعره: ما تُحسب عليه العروض القائمة. */
+export interface PromotedLine {
   readonly lineId: string;
   readonly product: ListedProduct;
 }
@@ -60,7 +61,7 @@ function clubProduct(
 }
 
 /** ما يكتب له الاستيراد سعرًا: المسعَّر من جديد والمنتج الجديد. ما لا يتغير سعره لا يدخل. */
-function repriced(planned: PlannedLine, currency: CommercePolicy["currency"]): Repriced | null {
+function repriced(planned: PlannedLine, currency: CommercePolicy["currency"]): PromotedLine | null {
   const digital = (productId: string, priceMinor: number): ListedProduct => ({
     productId,
     kind: "digital_program",
@@ -107,22 +108,23 @@ async function liveCandidates(
   return ids.flatMap((id) => candidates.get(id) ?? []);
 }
 
-export async function linePromotions(
-  context: { readonly db: Db | Tx; readonly clubId: string; readonly now: Date },
-  lines: readonly PlannedLine[],
+interface PromotionContext {
+  readonly db: Db | Tx;
+  readonly clubId: string;
+  readonly now: Date;
+}
+
+/** العروض القائمة على كل منتج في القائمة، بالسعر المحصَّل من محرك التسعير. مشترك مع إطلاق الباقات. */
+export async function productPromotions(
+  { db, clubId, now }: PromotionContext,
+  targets: (currency: CommercePolicy["currency"]) => readonly PromotedLine[],
 ): Promise<readonly LinePromotions[]> {
-  const { db, clubId, now } = context;
   const candidates = await liveCandidates(db, clubId, now);
   if (candidates.length === 0) {
     return [];
   }
   const policy = await loadCommercePolicy(db, clubId);
-  return lines.flatMap((planned) => {
-    const target = repriced(planned, policy.currency);
-    if (target === null) {
-      return [];
-    }
-    const { lineId, product } = target;
+  return targets(policy.currency).flatMap(({ lineId, product }) => {
     const covering = candidates.filter(({ rule }) => isInScope(rule.scope, product.productId));
     const automatic = covering.filter(({ rule }) => rule.code === null);
     const promotions = covering.map(
@@ -138,6 +140,15 @@ export async function linePromotions(
     );
     return promotions.length === 0 ? [] : [{ lineId, promotions }];
   });
+}
+
+export function linePromotions(
+  context: PromotionContext,
+  lines: readonly PlannedLine[],
+): Promise<readonly LinePromotions[]> {
+  return productPromotions(context, (currency) =>
+    lines.map((planned) => repriced(planned, currency)).filter((target) => target !== null),
+  );
 }
 
 /** رفض التطبيق ما دام عرض قائم يغطي سطرًا يُسعَّر ولم يُقرّ به المشغّل. */

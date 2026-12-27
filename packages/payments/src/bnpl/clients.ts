@@ -14,6 +14,13 @@ export interface BnplPaidHistory {
   readonly lastPaidAt: Date | null;
 }
 
+/** المكان الذي تُستلم فيه الخدمة. */
+export interface BnplServiceAddress {
+  readonly city: string;
+  readonly address: string;
+  readonly zip: string;
+}
+
 export interface BnplCheckoutRequest {
   readonly orderReference: string;
   readonly amountMinor: number;
@@ -33,6 +40,8 @@ export interface BnplCheckoutRequest {
   readonly cancelUrl: string;
   readonly failureUrl: string;
   readonly webhookUrl: string;
+  /** لتابي. undefined: خدمة بلا مكان (يلا ستارت)، فلا يُرسل عنوان. */
+  readonly serviceAddress?: BnplServiceAddress | undefined;
 }
 
 export type BnplSessionResult =
@@ -61,7 +70,11 @@ function tabbyPayload(config: TabbyConfig, req: BnplCheckoutRequest) {
         phone: req.buyerPhoneE164,
         ...(req.buyerEmail ? { email: req.buyerEmail } : {}),
       },
-      buyer_history: { registered_since: req.registeredSince.toISOString() },
+      buyer_history: {
+        registered_since: req.registeredSince.toISOString(),
+        loyalty_level: req.paidHistory.count,
+      },
+      ...(req.serviceAddress === undefined ? {} : { shipping_address: req.serviceAddress }),
       order: {
         reference_id: req.orderReference,
         items: [

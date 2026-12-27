@@ -72,6 +72,16 @@ afterEach(() => {
 });
 
 describe("إشعار Tabby: رد غير 200 كي يعيد المزوّد الإرسال", () => {
+  it("دفعة نظام آخر على رمز المتجر نفسه: 200 بلا تحصيل ولا سطر خطأ (القرار 197)", async () => {
+    provider({ ...PAYMENT, order: { reference_id: "PR123" } });
+    const reply = await webhook();
+    expect(reply.status).toBe(200);
+    expect(await reply.json()).toEqual({ received: true, outcome: "ignored" });
+    expect(findOrder).not.toHaveBeenCalled();
+    expect(fetchCalls).toHaveLength(1);
+    expect(logs).toEqual([]);
+  });
+
   it("لا طلب عندنا يطابق مرجع الدفعة: 404 (نص وثيقة Tabby) وسطر خطأ، بلا تحصيل", async () => {
     provider(PAYMENT);
     findOrder.mockResolvedValue(null);

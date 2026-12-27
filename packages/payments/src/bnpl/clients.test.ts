@@ -64,7 +64,7 @@ describe("createTabbyCheckout", () => {
             currency: "SAR",
             description: "اشتراك 12 شهرًا",
             buyer: { name: "سارة", phone: "+966500000001", email: "buyer@example.com" },
-            buyer_history: { registered_since: "2026-11-01T09:30:00.000Z" },
+            buyer_history: { registered_since: "2026-11-01T09:30:00.000Z", loyalty_level: 0 },
             order: {
               reference_id: "MA-1001",
               items: [
@@ -87,6 +87,15 @@ describe("createTabbyCheckout", () => {
         },
       },
     ]);
+  });
+
+  it("عنوان الاستلام يُرسل حين يوجد، ولا يُخترع حين يغيب (القرار 197)", async () => {
+    const { fetcher, calls } = fakeFetcher(jsonReply(TABBY_OK));
+    const serviceAddress = { city: "بريدة", address: "طريق الاختبار", zip: "52581" };
+    await createTabbyCheckout(TABBY, { ...REQUEST, serviceAddress }, fetcher);
+    await createTabbyCheckout(TABBY, REQUEST, fetcher);
+    expect(calls[0]?.body).toMatchObject({ payment: { shipping_address: serviceAddress } });
+    expect(JSON.stringify(calls[1]?.body)).not.toContain("shipping_address");
   });
 
   it("العنوان الإقليمي المضبوط (api.tabby.sa) يُستعمل لإنشاء الجلسة", async () => {

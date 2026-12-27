@@ -40,7 +40,7 @@ Two additive migrations. `20261225100000_order_customer_email`: nullable `orders
 1. Apply the migration (part of the normal start-up).
 2. Set `PAYMENTS_MIN_PAYMENT_MINUTES`. Without it no instalment session starts.
 3. Install the reconcile and expire timers (EA-017, `sudo bash deploy/jobs/install.sh`, see `docs/OPERATIONS_JOBS.md`) **before** enabling keys. Without reconcile, an abandoned session keeps its order pending.
-4. Tabby header, in this order: register the webhook with a header, then set `TABBY_WEBHOOK_HEADER_NAME` and `TABBY_WEBHOOK_HEADER_VALUE` (32+ characters). Set before registration, genuine notifications get 401; set partially, Tabby is disabled.
+4. Tabby keys, header and webhook: `deploy/tabby-keys.sh` does all three (decision 197). By hand, in this order: register the webhook with a header, then set `TABBY_WEBHOOK_HEADER_NAME` and `TABBY_WEBHOOK_HEADER_VALUE` (32+ characters). Set before registration, genuine notifications get 401; set partially, Tabby is disabled.
 5. Webhook events. Tabby: ask the Tabby team to enable the optional `expire` event for the store. Tamara: in the partner portal, select the declined, expired and cancelled events as well as approved. Without them nothing frees an abandoned order until the customer returns, tries to pay again, or reconciliation runs.
 6. Leave `TABBY_API_BASE` empty (KSA default) and check that the server's `deploy/.env` carries no old `https://api.tabby.ai`: it would override the default.
 7. Resolve the payload gaps in section 6.1.
@@ -126,15 +126,15 @@ The old image can settle a BNPL webhook on its own path, but cannot reconcile or
 
 **Tabby base: `https://api.tabby.sa` by default** (Decision 139-A). Create, retrieve and capture all use the configured base. The CSP `form-action` origin follows it; it was fixed to `checkout.tabby.ai`, which would have blocked the redirect to the KSA page.
 
-**Tabby create session: one required object is missing.**
+**Tabby create session: complete for club orders since decision 197 (2026-12-27).** Not yet exercised against the live API.
 
-| Required field                                        | Sent now                                                                                                    |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `payment.buyer.email`                                 | `orders.customer_email` for club orders, the enrollment email for Yalla Start; omitted on older club orders |
-| `payment.buyer_history.registered_since`              | `customers.created_at`, ISO 8601 UTC. For a first purchase this is the order's own date                     |
-| `payment.shipping_address` (`city`, `address`, `zip`) | **Missing.** We hold no address. Provider: what to send for a membership or digital programme?              |
+| Required field                                        | Sent now                                                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `payment.buyer.email`                                 | `orders.customer_email` for club orders, the enrollment email for Yalla Start; omitted on older club orders         |
+| `payment.buyer_history.registered_since`              | `customers.created_at`, ISO 8601 UTC. For a first purchase this is the order's own date                             |
+| `payment.shipping_address` (`city`, `address`, `zip`) | The published club address, where the service is received. Omitted for Yalla Start (no place): ask Tabby if refused |
 
-`item.category` is sent (`Fitness & Coaching`); whether the value is accepted is not verified. Optional `order.tax_amount`, `loyalty_level` and `order_history` are not sent.
+`item.category` is sent (`Fitness & Coaching`); whether the value is accepted is not verified. `loyalty_level` is the count of paid orders here. Optional `order.tax_amount` and `order_history` are not sent.
 
 **Tamara create checkout: complete since decision 196 (2026-12-27).** Not yet exercised against the live API.
 

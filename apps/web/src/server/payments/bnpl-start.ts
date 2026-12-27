@@ -4,8 +4,10 @@ import {
   startPayment,
   type BnplBuyerDetails,
   type BnplPaidHistory,
+  type BnplServiceAddress,
 } from "@masar/payments";
 import { getDb } from "../db";
+import { getSiteContent } from "../content/site-content";
 import { getEnv } from "../env";
 import { logger } from "../logger";
 import { bnplDeps, bnplProvider, readBnplConfig, refreshBeforeStart } from "./bnpl-engine";
@@ -42,6 +44,20 @@ async function paidHistory(customerId: string): Promise<BnplPaidHistory> {
   return { count: paid._count, firstPaidAt: paid._min.paidAt, lastPaidAt: paid._max.paidAt };
 }
 
+/** عنوان النادي المنشور: الخدمة تُستلم فيه، وتابي يطلب عنوانًا (القرار 197). */
+async function serviceAddress(
+  { provider, locale }: StartBnplInput,
+  isOnline: boolean,
+): Promise<BnplServiceAddress | undefined> {
+  if (provider !== "tabby" || isOnline) return undefined;
+  const contact = (await getSiteContent(locale)).settings["club.contact"];
+  return {
+    city: contact.locality[locale],
+    address: contact.street[locale],
+    zip: contact.postalCode,
+  };
+}
+
 async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null> {
   const order = await getDb().order.findUnique({
     where: { id: input.orderId },
@@ -67,6 +83,7 @@ async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null
     isMobile: input.isMobile,
     // خدمة خاصة (القرار 173): مرجع الطلب بدل الاسم، فلا يصل مزوّد التقسيط اسم يدل على حالة صحية
     itemTitle: isPrivate ? order.reference : (order.items[0]?.nameAr ?? order.reference),
+    serviceAddress: await serviceAddress(input, order.digitalEnrollment !== null),
     webhookUrl: `${getEnv().SITE_URL}/api/payments/webhooks/${input.provider}`,
   };
 }

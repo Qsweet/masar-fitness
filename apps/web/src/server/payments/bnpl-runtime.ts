@@ -83,6 +83,11 @@ function conclusionReply(provider: BnplProvider, conclusion: BnplConclusion): Re
   return reply(HTTP_OK, { received: true, outcome: conclusion });
 }
 
+function tabbyPaymentId(raw: string): string {
+  const body = parseJsonRecord(raw);
+  return typeof body?.id === "string" ? body.id.trim() : "";
+}
+
 /**
  * جسم إشعار Tabby منبّه فقط: يؤخذ منه معرّف الدفعة، والقرار كله من رد المزوّد ومن طلبنا (الذي يُجلب
  * بالمرجع الوارد في رد المزوّد) قبل أي تحصيل.
@@ -94,17 +99,19 @@ async function processTabbyWebhook(request: Request, raw: string): Promise<Respo
     logger.warn("payment.tabby_webhook_auth_failed", {});
     return reply(HTTP_UNAUTHORIZED);
   }
-  const body = parseJsonRecord(raw);
-  const paymentId = typeof body?.id === "string" ? body.id.trim() : "";
+  const paymentId = tabbyPaymentId(raw);
   if (!paymentId) return reply(HTTP_BAD_REQUEST);
   const synced = await syncBnplNotification("tabby", paymentId);
   if (synced !== undefined) return conclusionReply("tabby", synced);
   // لا محاولة بهذا المرجع: جلسة فُتحت قبل دخول تابي المحرك، تُحسم بمسارها القائم
-  const found: { order: BnplOrder | null } = { order: null };
+  const found: { order: BnplOrder | null; foreign: boolean } = { order: null, foreign: false };
   const verified = await verifyAndCaptureTabbyPayment(cfg, paymentId, async (reference) => {
-    found.order = await findBnplOrder(reference);
+    found.foreign = !OUR_REFERENCE.test(reference);
+    found.order = found.foreign ? null : await findBnplOrder(reference);
     return found.order === null ? null : toExpectedOrder(found.order);
   });
+  // دفعة بدأت من نادارو على رمز المتجر نفسه: لا تُطلب إعادتها
+  if (found.foreign) return reply(HTTP_OK, { received: true, outcome: "ignored" });
   if (verified.ok) return conclusionReply("tabby", await settleVerifiedBnpl("tabby", verified));
   const ref: BnplEventRef = {
     provider: "tabby",

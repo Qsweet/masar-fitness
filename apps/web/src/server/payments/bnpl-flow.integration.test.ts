@@ -35,6 +35,14 @@ vi.mock("../env", () => ({
   getEnv: () => ({ SITE_URL: "https://site.example", PAYMENTS: { mode: "off" } }),
 }));
 vi.mock("../logger", () => ({ logger: sink.logger }));
+vi.mock("../content/site-content", () => ({
+  getSiteContent: () =>
+    Promise.resolve({
+      settings: {
+        "club.contact": { locality: { ar: "بريدة" }, street: { ar: "طريق" }, postalCode: "52581" },
+      },
+    }),
+}));
 vi.mock("../messaging/order-receipt", () => ({ dispatchOrderReceiptIfNeeded: dispatchReceipt }));
 vi.mock("./throttle", () => ({ allowWebhookFromIp: () => true }));
 

@@ -44,6 +44,7 @@ export type BnplBuyerDetails = Pick<
   | "isMobile"
   | "itemTitle"
   | "webhookUrl"
+  | "serviceAddress"
 >;
 
 export interface BnplAdapterOptions {

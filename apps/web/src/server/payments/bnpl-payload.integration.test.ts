@@ -94,6 +94,7 @@ describe("حمولة التقسيط من الطلب", () => {
         payment: {
           buyer: { email: EMAIL },
           buyer_history: { registered_since: order.customer.createdAt.toISOString() },
+          shipping_address: { city: "بريدة", zip: "52581" },
         },
       },
     ]);

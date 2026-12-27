@@ -26,3 +26,8 @@ export function fillNodes<T>(
       return key !== undefined && Object.hasOwn(values, key) ? (values[key] ?? part) : part;
     });
 }
+
+/** النص بمسافات لا تنكسر: عدد ومعدوده، أو تاريخ كامل، على سطر واحد داخل الجملة. */
+export function unbreakable(text: string): string {
+  return text.replaceAll(" ", "\u00a0");
+}

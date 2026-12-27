@@ -14,10 +14,13 @@ import {
   type PromotionFormLabels,
   type PromotionProductChoice,
 } from "./promotion-form-cards";
+import { PromotionPreview, type PreviewPromotion } from "./promotion-preview";
 import styles from "./sales.module.css";
 
 export interface PromotionFormProps {
   readonly action: (previous: FieldFormState, formData: FormData) => Promise<FieldFormState>;
+  /** معاينة ما سيدفعه العميل (قراءة فقط). */
+  readonly preview: PreviewPromotion;
   /** يولَّد عند رسم صفحة الإنشاء: الإرسال الثاني بالمعرّف نفسه لا ينشئ عرضًا ثانيًا. */
   readonly promotionId: string;
   /** رمز القفل المتفائل (التعديل فقط). */
@@ -66,6 +69,7 @@ export function PromotionForm(props: PromotionFormProps) {
           <Kept form={form} names={["discountKind", "percent", "amount", "finalPrice"]} />
         )}
         <ScopeCard {...section} scopeEditable={termsEditable} />
+        <PromotionPreview action={props.preview} labels={labels.preview} />
         <WindowCard {...section} startEditable={termsEditable} />
       </div>
       <FormFooter form={form}>

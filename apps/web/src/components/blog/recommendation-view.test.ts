@@ -74,10 +74,14 @@ describe("بطاقة يلا ستارت في المقال", () => {
       createElement(Recommendation, { locale: "ar", dictionary, target: { kind: "online" } }),
     );
 
-  it("المنصة مفتوحة: رابط صفحتها، ومغلقة: لا شيء", () => {
+  it("المنصة مفتوحة وظاهرة: رابط صفحتها، ومخفية أو مغلقة: لا شيء", () => {
     vi.stubEnv("ONLINE_PREVIEW", "no");
     vi.stubEnv("ONLINE_ENABLED", "yes");
+    vi.stubEnv("ONLINE_CLUB_LINKS", "yes");
     expect(render()).toContain(`href="${ONLINE_PATH}"`);
+    vi.stubEnv("ONLINE_CLUB_LINKS", "");
+    expect(render()).toBe("");
+    vi.stubEnv("ONLINE_CLUB_LINKS", "yes");
     vi.stubEnv("ONLINE_ENABLED", "no");
     expect(render()).toBe("");
   });

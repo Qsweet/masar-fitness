@@ -27,12 +27,13 @@ export function onlineEnabled(): boolean {
 }
 
 /**
- * هل تُعرض روابط يلا ستارت في الصفحات العامة. ضبط معاينة غير صالح يرمي في `onlinePreview`: صفحة المنصة
+ * هل تُعرض روابط يلا ستارت في موقع النادي وقائمة أسعاره. لا يكفي أن تكون المنصة مفتوحة: الظهور بقرار
+ * مستقل (القرار 190)، `ONLINE_CLUB_LINKS=yes`، وبدونه تبقى المنصة على مضيفها تعمل وتبيع بلا مدخل من هنا. ضبط معاينة غير صالح يرمي في `onlinePreview`: صفحة المنصة
  * تبقى ترفضه، أما بقية الموقع (ومنها 404 وllms.txt) فتعدّها مغلقة ولا تسقط.
  */
 export function onlineLinkVisible(): boolean {
   try {
-    return onlineEnabled();
+    return onlineEnabled() && process.env.ONLINE_CLUB_LINKS === "yes";
   } catch (error) {
     logger.error("online.link_check_failed", { error });
     return false;

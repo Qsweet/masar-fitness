@@ -6,7 +6,7 @@ import type { RecommendationTarget } from "@/content/blog/recommendation";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
 import { getSiteContent } from "@/server/content/site-content";
-import { onlineEnabled } from "@/server/online/config";
+import { onlineLinkVisible } from "@/server/online/config";
 import { MembershipRecommendation } from "./membership-recommendation";
 import styles from "./membership-recommendation.module.css";
 
@@ -42,9 +42,9 @@ async function ProgramRecommendation({
   );
 }
 
-/** منصة يلا ستارت: لا شيء يُعرض وهي مغلقة، فلا رابط إلى صفحة غير موجودة. صفحتها عربية بمسار واحد. */
+/** منصة يلا ستارت: لا شيء يُعرض وهي مغلقة أو مخفية من موقع النادي. صفحتها عربية بمسار واحد. */
 function OnlineRecommendation({ dictionary }: Pick<Props, "dictionary">) {
-  if (!onlineEnabled()) {
+  if (!onlineLinkVisible()) {
     return null;
   }
   const { blog } = dictionary;

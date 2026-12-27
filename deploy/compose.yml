@@ -69,6 +69,8 @@ services:
       CRM_SERVICE_EVENTS: ${CRM_SERVICE_EVENTS:-}
       # منظومة يلا ستارت الرقمية (/online): التفعيل والبيع والبريد ومفتاح التشفير (64 hex) ووضع المعاينة
       ONLINE_ENABLED: ${ONLINE_ENABLED:-}
+      # مدخل يلا ستارت في موقع النادي (القرار 190): يظهر بـ"yes" حرفيًا، وبدونه المنصة على مضيفها فقط
+      ONLINE_CLUB_LINKS: ${ONLINE_CLUB_LINKS:-}
       ONLINE_SALES_ENABLED: ${ONLINE_SALES_ENABLED:-}
       ONLINE_MAIL_URL: ${ONLINE_MAIL_URL:-}
       ONLINE_MAIL_TOKEN: ${ONLINE_MAIL_TOKEN:-}

@@ -62,8 +62,12 @@ export function mockRuntime(): void {
   }));
 }
 
+export function openProgram(): Promise<void> {
+  return openProgramFor();
+}
+
 /** `accessDays`: 180 أو 365 حين يختبر الملف التقسيط (القرار 198). */
-export async function openProgram(accessDays?: number): Promise<void> {
+export async function openProgramFor(accessDays?: number): Promise<void> {
   vi.stubEnv("ONLINE_ENABLED", "yes");
   vi.stubEnv("ONLINE_PREVIEW", "");
   vi.stubEnv("ONLINE_DATA_KEYS", "");

@@ -110,6 +110,7 @@ export const catalogAuditActionsAr = {
   product_unpublished: "أُخفي منتج",
   product_archived: "أُرشف منتج",
   product_price_imported: "استُورد سعر منتج من دفعة الأسعار",
+  service_package_imported: "أُنشئت باقة تدريب شخصي من الاستيراد",
   promotion_created: "أُنشئ عرض",
   promotion_updated: "عُدّل عرض",
   promotion_activated: "فُعّل عرض",

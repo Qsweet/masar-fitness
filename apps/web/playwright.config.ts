@@ -9,6 +9,7 @@ import {
   PAYMENTS_PORT_OFFSET,
 } from "./e2e/online-env";
 import { LAST_SPECS, lastProjects } from "./e2e/last-projects";
+import { projectsOfPart } from "./e2e/parts";
 import {
   onlineSalesEnv,
   PORTAL,
@@ -70,13 +71,12 @@ const BEFORE_QUALITY = ["public-text", ...PLAN_PICKER, "plan-picker-checkout"];
  * ثابتة أثناء الزحف. مقاسان: 390 و1440.
  */
 const QUALITY_SPEC = /[\\/]quality-[a-z]+\.spec\.ts$/;
-const QUALITY = ["quality-390", "quality-1440"];
 const INDEXABLE_SPEC = /[\\/]indexable\.spec\.ts$/;
 /**
  * `indexable` يقرأ الخريطة ثم كل رابط فيها: مع بوابات الجودة قبل المشاريع التي تنشر باقات أو تؤرشفها،
  * وإلا سبق رابطٌ أرشفتَه فرجع 404.
  */
-const FIRST = [...BEFORE_QUALITY, ...QUALITY, "indexable"];
+const FIRST = [...BEFORE_QUALITY, "quality-390", "quality-1440", "indexable"];
 /** قبول المحتوى على نادي الموقع العام نفسه: مشروع أخير بعد كل المشاريع (يغيّر نصوص الموقع ثم يعيدها). */
 const CONTENT_SITE_SPEC = /[\\/]content-site\.spec\.ts$/;
 /**
@@ -162,7 +162,7 @@ export default defineConfig({
   retries: isCi ? 1 : 0,
   reporter: isCi ? [["github"], ["list"]] : "list",
   use: { baseURL: BASE_URL },
-  projects: [
+  projects: projectsOfPart(process.env.E2E_PART, [
     {
       name: "public-text",
       testMatch: PUBLIC_TEXT_SPEC,
@@ -334,7 +334,7 @@ export default defineConfig({
     ...lastProjects(ADMIN_URL, PAYMENTS_URL),
     // بوابة المشترك على خادمها وحده، بالمقاسين (e2e/portal-env.ts)
     ...portalProjects(PORT, FIRST),
-  ],
+  ]),
   webServer: [
     // صراحةً: علم من بيئة الصدفة لا يفتح الشراء على الخادم الذي يثبت أنه مغلق
     server(PORT, BASE_URL, { CHECKOUT_ENABLED: "false", ...PAYMENTS_OFF, ...ADMIN_OFF }),

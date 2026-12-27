@@ -20,6 +20,11 @@ export const contractEn: Widen<typeof contractAr> = {
     "contract.text_changed":
       "The contract changed while you were filling in your details. Read it as it is now, then agree again.",
   },
+  existing: {
+    notice:
+      "This order already exists, so we did not create a second one. Its contract is signed as “{name}”. If the name is wrong, contact us and we will help.",
+    contact: "Contact us about the name",
+  },
   copy: {
     open: "View the signed contract",
     lead: "Your copy of the contract you signed with this order, as it was when you signed.",

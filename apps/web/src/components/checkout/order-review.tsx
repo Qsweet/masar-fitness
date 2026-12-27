@@ -23,7 +23,14 @@ interface OrderReviewProps {
   /** طلب خدمة (القرار 181): جلساتها بعد الدفع مكان بطاقة دخول الاشتراك، وقواعدها قبله. */
   readonly service?: OrderServiceView | null;
   /** نسخة العقد الموقّع مع الطلب (القرار 183)؛ غائبة لطلب بلا عقد. */
-  readonly contract?: { readonly href: string; readonly label: string } | null;
+  readonly contract?: OrderContractPart | null;
+}
+
+interface OrderContractPart {
+  readonly href: string;
+  readonly label: string;
+  /** عاد نموذج الطلب بتوقيع آخر: الطلب قائم بتوقيعه الأول. */
+  readonly notice: { readonly text: string; readonly contact: string } | null;
 }
 
 export interface OrderServiceView {
@@ -62,6 +69,19 @@ function Buyer({ view, labels, contract = null }: OrderReviewProps) {
           {contract.label}
         </ButtonLink>
       )}
+    </section>
+  );
+}
+
+/** أول ما في الصفحة: لا طلب ثانيًا، وباسم من وُقّع، وكيف يُصحَّح. */
+function SignedNotice({ view, contract }: OrderReviewProps) {
+  const notice = contract?.notice ?? null;
+  return notice === null ? null : (
+    <section role="status" className={styles.panel} data-testid="signed-notice">
+      <p>{notice.text}</p>
+      <ButtonLink href={view.whatsappHref} variant="outline" external>
+        {notice.contact}
+      </ButtonLink>
     </section>
   );
 }
@@ -179,6 +199,7 @@ export function OrderReview(props: OrderReviewProps) {
   return (
     <div className={cx("container", styles.review)}>
       <div className={styles.main}>
+        <SignedNotice {...props} />
         {view.state === "paid" ? (
           <PaidCelebrationBanner
             customerName={view.customerName}

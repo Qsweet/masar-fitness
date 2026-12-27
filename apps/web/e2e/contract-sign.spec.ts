@@ -41,7 +41,9 @@ import {
  * والنسخة لصاحب الطلب وللموظف. ينشر العقد على نادي الموقع بنص اختبار ثم يخفيه في آخره. الترتيب مقصود.
  */
 const CLUB_NEXT = "بند اختبار بعد التعديل لا قيمة قانونية له.";
-const { form, errors, copy } = contractAr;
+/** تهجئة أخرى للاسم نفسه. */
+const OTHER_SPELLING = "ساره العتيبي";
+const { form, errors, copy, existing } = contractAr;
 
 let db: Db;
 let author: LegalAuthor;
@@ -224,25 +226,57 @@ for (const size of SIZES) {
     await publishLegalPages(author, { "legal.contract": legalPage(CLUB_NEXT) });
   });
 
-  test(`${at}: توقيع صُحّح بعد الرجوع من الدفع هو المحفوظ مع الطلب المدفوع`, async ({ page }) => {
+  test(`${at}: الرجوع من صفحة الدفع: الاسم محفوظ، وتهجئة أخرى تعود إلى الطلب القائم`, async ({
+    page,
+    context,
+    browser,
+  }) => {
     await page.setViewportSize(size);
     const mobile = randomMobile();
     await page.goto("/checkout/three-months");
     await fillBuyer(page, "", mobile);
     await sign(page);
-    await signature(page).fill("سارة العتيي");
-    await payButton(page).click();
-    const typo = await orderOfDemoPage(page, db);
-    await page.goto("/checkout/three-months");
-    await fillBuyer(page, "", mobile);
-    await sign(page);
-    await payButton(page).click();
-    await expect(page.getByText("تغيّرت البيانات منذ المحاولة السابقة")).toBeVisible();
     await payButton(page).click();
     const order = await orderOfDemoPage(page, db);
-    expect(order.orderId).not.toBe(typo.orderId);
-    await page.goto(`${order.orderPath}/contract`);
-    await expect(page.getByTestId("signed-contract")).toContainText(SIGNATURE);
+    const orders = { customerPhoneE164: `+966${mobile.slice(1)}` };
+
+    const urls: string[] = [];
+    page.on("request", (request) => urls.push(decodeURIComponent(request.url())));
+    const reply = await page.goto("/checkout/three-months");
+    expect(reply?.headers()["cache-control"]).toContain("no-store");
+    await expect(signature(page)).toHaveValue(SIGNATURE);
+    await expect(consent(page)).not.toBeChecked();
+    // متصفح آخر بلا كوكي النية لا يرى الاسم
+    const other = await stranger(browser, page.url());
+    await expect(signature(other.page)).toHaveValue("");
+    await other.close();
+
+    await fillBuyer(page, "", mobile);
+    await signature(page).fill(OTHER_SPELLING);
+    await consent(page).check();
+    await payButton(page).click();
+    await expect(page.getByTestId("signed-notice")).toContainText(
+      existing.notice.replace("{name}", SIGNATURE),
+    );
+    await expect(page.getByTestId("order-reference")).toHaveText(order.reference);
+    await expect(page.getByRole("link", { name: copy.open })).toBeVisible();
+    await expectClean(page, `contract-existing-${at}`);
+    expect(await db.order.count({ where: orders })).toBe(1);
+    expect(await db.paymentAttempt.count({ where: { order: orders } })).toBe(1);
+    const cookies = decodeURIComponent(JSON.stringify(await context.cookies()));
+    for (const name of [SIGNATURE, OTHER_SPELLING]) {
+      expect(urls.filter((url) => url.includes(name))).toEqual([]);
+      expect(cookies).not.toContain(name);
+    }
+
+    // الاسم المحفوظ نفسه يكمل الجلسة المفتوحة نفسها
+    await page.goto("/checkout/three-months");
+    await fillBuyer(page, "", mobile);
+    await consent(page).check();
+    await payButton(page).click();
+    expect((await orderOfDemoPage(page, db)).orderId).toBe(order.orderId);
+    expect(await db.order.count({ where: orders })).toBe(1);
+    expect(await db.paymentAttempt.count({ where: { order: orders } })).toBe(1);
   });
 }
 

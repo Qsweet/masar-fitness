@@ -39,6 +39,8 @@ export interface PlaceOrderInput {
   readonly contract: SignedContract | null;
   readonly locale: RequestLocale;
   readonly idempotencyKey: string;
+  /** مفتاح الطلب السابق الذي صُحّح توقيعه، إن رُفضت إعادته. */
+  readonly correctsKey: string | undefined;
   readonly quotedTotalMinor: number;
 }
 
@@ -66,6 +68,7 @@ function createInput(input: PlaceOrderInput, as: CreateAs = {}): CreateOrderInpu
     ...(input.contract === null ? {} : { contract: input.contract }),
     locale: input.locale,
     idempotencyKey: input.idempotencyKey,
+    ...(input.correctsKey === undefined ? {} : { correctsKey: input.correctsKey }),
     publicToken: newPublicToken(),
     quotedTotalMinor: input.quotedTotalMinor,
     ...(service ? { allowService: true } : { membershipOnly: true }),
@@ -123,7 +126,7 @@ export function placeOrder(input: PlaceOrderInput): Promise<Result<CreatedOrder,
 /**
  * الطلب الذي أنشأه هذا النموذج نفسه من قبل (المفتاح والبيانات نفسها)، أو null. قراءة فقط: لمن أعاد
  * إرسال نموذج طلبه قائم وموافقته المعروضة لم تعد تطابق المنشور؛ يعود إلى طلبه وموافقته كما خُتمت.
- * توقيع مكتوب غير المحفوظ ليس إعادة: صاحبه يصححه.
+ * توقيع مكتوب غير المحفوظ يعيد الطلب المدفوع أو الجاري دفعه وحده؛ غيره يصححه صاحبه.
  */
 export function findPlacedOrder(
   input: PlaceOrderInput,

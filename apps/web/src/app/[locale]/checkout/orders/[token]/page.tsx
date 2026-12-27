@@ -11,9 +11,16 @@ import { orderServiceView } from "@/components/services/order-service";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { PageEvent } from "@/components/tracking/page-event";
-import { PAY_NOTICE_PARAM, orderContractPath, orderPath, parsePayNotice } from "@/config/payments";
+import {
+  PAY_NOTICE_PARAM,
+  orderContractPath,
+  orderPath,
+  hasSignedNotice,
+  parsePayNotice,
+} from "@/config/payments";
 import { parseBookingQuery, type BookingQuery } from "@/config/service-booking";
 import { defaultDictionary } from "@/i18n/dictionaries";
+import { fill } from "@/i18n/fill";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { annualPerksNotice } from "@/server/checkout/annual-notice";
 import { isCheckoutPreview, requireCheckout } from "@/server/checkout/flag";
@@ -48,14 +55,20 @@ function pendingWalletBalance(order: OrderView): Promise<number> {
     : Promise.resolve(0);
 }
 
-/** رابط نسخة العقد لطلب وُقّع معه عقد، وإلا null. */
-async function contractLink(orderId: string, token: string, locale: Locale) {
-  return (await getOrderContract(orderId)) === null
-    ? null
-    : {
-        href: localizedPath(locale, orderContractPath(token)),
-        label: defaultDictionary(locale).contract.copy.open,
-      };
+/** رابط نسخة العقد لطلب وُقّع معه عقد، وإلا null. `notice`: عاد نموذجه بتوقيع آخر، فيُقال إنه قائم وباسم من وُقّع. */
+async function contractPart(orderId: string, token: string, locale: Locale, returned: boolean) {
+  const signed = await getOrderContract(orderId);
+  if (signed === null) {
+    return null;
+  }
+  const { copy, existing } = defaultDictionary(locale).contract;
+  return {
+    href: localizedPath(locale, orderContractPath(token)),
+    label: copy.open,
+    notice: returned
+      ? { text: fill(existing.notice, { name: signed.signerName }), contact: existing.contact }
+      : null,
+  };
 }
 
 interface PaymentSection {
@@ -103,7 +116,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
     notFound();
   }
   const service = await getOrderService(order.id);
-  const query = parseBookingQuery(await searchParams);
+  const search = await searchParams;
+  const query = parseBookingQuery(search);
   const [{ dictionary, settings }, sessions, payment, purchase, walletBalanceMinor, annualNotice] =
     await Promise.all([
       getSiteContent(locale),
@@ -115,7 +129,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
     ]);
   const contact = settings["club.contact"];
   const review = toReviewView(order, locale, contact);
-  const notice = parsePayNotice((await searchParams)[PAY_NOTICE_PARAM]);
+  const notice = parsePayNotice(search[PAY_NOTICE_PARAM]);
   const view = payment === null ? review : withPaymentHeadline(review, payment.state, locale);
   const panel =
     payment === null
@@ -132,7 +146,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         payment={paymentSection({ order, panel, token, locale, walletBalanceMinor })}
         preview={isCheckoutPreview()}
         annualNotice={annualNotice}
-        contract={await contractLink(order.id, token, locale)}
+        contract={await contractPart(order.id, token, locale, hasSignedNotice(search))}
         service={orderServiceView({ order, service, sessions, locale, token, query, contact })}
       />
       {purchase === null ? null : (

@@ -47,6 +47,9 @@ function HiddenFields({ props, state }: { props: DetailsFormProps; state: Checko
   return (
     <>
       <input type="hidden" name="idempotencyKey" value={state.idempotencyKey} />
+      {state.correctsKey === null ? null : (
+        <input type="hidden" name="correctsKey" value={state.correctsKey} />
+      )}
       <input type="hidden" name="quotedTotalMinor" value={String(state.quotedTotalMinor)} />
       <input type="hidden" name="slug" value={props.slug} />
       <input type="hidden" name="locale" value={props.locale} />

@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { createDb, listDraftEntries, type Db } from "@masar/db";
+import {
+  createDb,
+  createPaymentAttempt,
+  listDraftEntries,
+  markOrderPaid,
+  type Db,
+} from "@masar/db";
 import {
   createPlan,
   createTestClub,
@@ -110,6 +116,34 @@ export function publishLegal(terms: LegalSetting, returns: LegalSetting): Promis
 /** ينشر عقد النادي (القرار 183)، أو يخفيه بنسخة غير منشورة. */
 export function publishContract(contract: LegalSetting): Promise<void> {
   return publishLegalPages(author(), { "legal.contract": contract });
+}
+
+/** محاولة دفع حيّة للطلب، كما يبدؤها زر «ادفع». */
+export async function startAttempt(orderId: string): Promise<void> {
+  const started = await createPaymentAttempt(testDb(), {
+    orderId,
+    provider: "test",
+    providerMode: "test",
+    minPaymentMinutes: 1,
+    now: new Date(),
+  });
+  if (!started.ok) throw started.error;
+}
+
+export async function payOrder(orderId: string): Promise<void> {
+  const payment = {
+    provider: "test",
+    providerPaymentId: orderId,
+    amountMinor: PRICE,
+    currency: "SAR",
+  };
+  const paid = await markOrderPaid(testDb(), {
+    orderId,
+    payment,
+    now: new Date(),
+    actor: "provider",
+  });
+  if (!paid.ok) throw paid.error;
 }
 
 /** نموذج شراء بمفتاح وجوال جديدين؛ الحالة الأولى تأتي من المستدعي بعد استيراد كود الخادم. */

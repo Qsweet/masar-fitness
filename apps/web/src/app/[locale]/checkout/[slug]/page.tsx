@@ -30,7 +30,7 @@ import { quoteReplacesAnnual } from "@/server/checkout/annual-notice";
 import { isCheckoutPreview, requireCheckout } from "@/server/checkout/flag";
 import { isSlug, parseCheckoutOptions, type CheckoutOptions } from "@/server/checkout/form-schema";
 import { initialCheckoutState } from "@/server/checkout/form-state";
-import { reusableIntentKey } from "@/server/checkout/intent";
+import { reusableIntent } from "@/server/checkout/intent";
 import { checkoutMetadata } from "@/server/checkout/metadata";
 import { getCheckoutQuote, type CheckoutQuote } from "@/server/checkout/quote";
 import { getServiceTerms, SERVICE_NOT_READY } from "@/server/services/service-order";
@@ -117,7 +117,7 @@ function payView(locale: Locale): PayView | null {
 }
 
 /**
- * الحالة الأولى للنموذج: بمفتاح الطلب المعلّق إن كان لهذا المتصفح طلب بهذه النية نفسها (رجوع من صفحة
+ * الحالة الأولى للنموذج: بمفتاح الطلب المعلّق واسم موقّعه إن كان لهذا المتصفح طلب بهذه النية نفسها (رجوع من صفحة
  * الدفع أو تحديث)، وإلا بمفتاح جديد.
  */
 async function formState({
@@ -128,9 +128,9 @@ async function formState({
   contract,
 }: BodyProps & { data: CheckoutQuote; contract: ContractDocument | null }) {
   const total = data.quote.total;
-  const [agreement, key] = await Promise.all([
+  const [agreement, intent] = await Promise.all([
     currentAgreement(locale),
-    reusableIntentKey({
+    reusableIntent({
       slug,
       addonSlugs: options.addonSlugs,
       coupon: data.couponCode,
@@ -139,7 +139,7 @@ async function formState({
       contractVersion: contract?.version ?? null,
     }),
   ]);
-  return initialCheckoutState(total, locale, agreement, key ?? undefined);
+  return initialCheckoutState(total, locale, agreement, intent);
 }
 
 /** خدمة ينقصها موعد أو تفصيل الآن: السبب بصدق وواتساب ورجوع إلى صفحة برنامجها، بلا نموذج. */

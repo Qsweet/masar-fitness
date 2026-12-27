@@ -92,7 +92,13 @@ export {
 export type { RefundEvent, RefundStatus } from "./refund-state";
 export { parseBuyer, parseBuyerName } from "./buyer";
 export type { Buyer, BuyerName } from "./buyer";
-export { CONTRACT_BRANDS, isContractBrand, isStoredSignature, signContract } from "./contract";
+export {
+  canReplaceForSignature,
+  CONTRACT_BRANDS,
+  isContractBrand,
+  isStoredSignature,
+  signContract,
+} from "./contract";
 export type {
   ContractBrand,
   ContractDocument,

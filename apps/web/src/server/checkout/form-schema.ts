@@ -29,6 +29,8 @@ const checkoutFormSchema = z.object({
   email: z.string().max(MAX_EMAIL_INPUT_LENGTH),
   coupon: z.string().max(MAX_COUPON_INPUT_LENGTH).default(""),
   idempotencyKey: z.uuid(),
+  /** مفتاح الطلب الذي صُحّح توقيعه (القرار 183): يُفحص من جديد عند الإنشاء */
+  correctsKey: z.uuid().optional(),
   quotedTotalMinor: z
     .string()
     .regex(MINOR_AMOUNT_PATTERN)
@@ -86,6 +88,7 @@ function rawForm(formData: FormData) {
     email: text(formData, "email"),
     coupon: text(formData, "coupon"),
     idempotencyKey: text(formData, "idempotencyKey"),
+    correctsKey: text(formData, "correctsKey"),
     quotedTotalMinor: text(formData, "quotedTotalMinor"),
     addons: formData.getAll("addon"),
     locale: text(formData, "locale"),

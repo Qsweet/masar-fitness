@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  canReplaceForSignature,
   isStoredSignature,
   signContract,
   type ContractDocument,
   type ContractSubmission,
 } from "./contract";
+import { ORDER_STATUSES } from "./order-state";
 
 const DOCUMENT: ContractDocument = { brand: "club", version: "v1", content: "[]" };
 const SIGNED: ContractSubmission = {
@@ -72,4 +74,11 @@ it("التوقيع المكتوب مقابل المحفوظ: المسافات ل
   expect(isStoredSignature(stored, "سارة العتيي")).toBe(false);
   expect(isStoredSignature(stored, "")).toBe(false);
   expect(isStoredSignature(null, stored)).toBe(false);
+});
+
+it("توقيع آخر لنموذج طلبه قائم: طلب جديد لما لم يُدفع ولا محاولة حيّة له وحده", () => {
+  const replaceable = (live: boolean) =>
+    ORDER_STATUSES.filter((status) => canReplaceForSignature(status, live));
+  expect(replaceable(false)).toEqual(["pending_payment", "expired", "cancelled"]);
+  expect(replaceable(true)).toEqual([]);
 });

@@ -15,6 +15,7 @@ import {
   type SignedContract,
 } from "@masar/domain";
 import { redirect } from "next/navigation";
+import { signedOrderPath } from "@/config/payments";
 import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
@@ -92,7 +93,8 @@ function readDetails(form: CheckoutForm, required: Required): ReadDetails {
 
 /**
  * الطلب الجديد يلزمه قبول النص المنشور الآن. بلا قبول مطابق لا يُنشأ شيء (null)، لكن نموذجًا أنشأ طلبه من
- * قبل (المفتاح والبيانات نفسها) يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده، ما لم يكتب توقيعًا آخر.
+ * قبل (المفتاح والبيانات نفسها) يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده، ما لم يكتب توقيعًا آخر
+ * والطلب لم يُدفع ولا يُدفع الآن.
  */
 async function placeOrReplay(
   input: PlaceOrderInput,
@@ -167,6 +169,7 @@ function orderInput({ form, terms, details, contract }: ReadyCheckout): PlaceOrd
     contract,
     locale: form.locale,
     idempotencyKey: form.idempotencyKey,
+    correctsKey: form.correctsKey,
     quotedTotalMinor: form.quotedTotalMinor,
   };
 }
@@ -216,6 +219,10 @@ export async function submitCheckout(
   }
   if (!placed.ok) {
     return stateAfterRejection(state, publicSubmitError(placed.error), form.locale);
+  }
+  if (placed.value.firstSignatureKept) {
+    // الطلب مدفوع أو يُدفع الآن بالتوقيع الأول: صفحته كما هو، بلا محاولة دفع ثانية
+    redirect(localizedPath(form.locale, signedOrderPath(placed.value.publicToken)));
   }
   await recordPlaced(form, placed.value);
   redirect(await afterOrderPath({ order: placed.value, locale: form.locale, method: form.method }));

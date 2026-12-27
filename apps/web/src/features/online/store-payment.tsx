@@ -12,9 +12,9 @@ import { readPurchaseView, type PurchaseView } from "@/server/online/purchase-vi
 import { Card, moneyLabel, Notice } from "./frame";
 import { longDate, sanitizeProgramName } from "./online-display";
 import { OrderPeriodNotice } from "./period-notice";
-import type { InactivePurchaseState, PurchaseState } from "./purchase-state";
+import { SIGNED_BEFORE, type InactivePurchaseState, type PurchaseState } from "./purchase-state";
 import { InactiveOrder } from "./store-inactive-order";
-import { SignedContractLink } from "./signed-contract";
+import { SignedBeforeNotice, SignedContractLink } from "./signed-contract";
 import { OnlineCheckoutStepper, STEP_THREE } from "./store-stepper";
 
 function ThankYouLaunchpad({
@@ -134,9 +134,12 @@ export async function Payment({
   const { purchase, state } = view;
   const { reference } = purchase.order;
   const programName = sanitizeProgramName(purchase.item.nameAr);
+  const signedBefore =
+    notice === SIGNED_BEFORE ? <SignedBeforeNotice orderId={purchase.orderId} /> : null;
   if (isInactive(state)) {
     return (
       <div className="mo-narrow">
+        {signedBefore}
         <InactiveOrder state={state} programName={programName} reference={reference} />
         <SignedContractLink orderIds={[purchase.orderId]} />
       </div>
@@ -144,6 +147,7 @@ export async function Payment({
   }
   return (
     <div className="mo-narrow">
+      {signedBefore}
       <Notice value={payNotice(state, notice)} />
       <OnlineCheckoutStepper activeStep={STEP_THREE} />
       {state === "ready" ? (

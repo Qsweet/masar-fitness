@@ -1,9 +1,11 @@
 /**
  * الأقفال الصريحة لطبقة البيع. الترتيب الثابت في `createOrder`: المفتاح ← العميل ← النسخ ← العروض
  * ← الطلبات الفائتة (SKIP LOCKED)، وفي `markOrderPaid`: الطلب ← العميل. أي ترتيب آخر يفتح باب التعانق.
+ * إعادة الإرسال بتوقيع آخر تقفل الطلب السابق بعد المفتاح وقبل العميل، كترتيب `markOrderPaid`.
  */
 import { randomUUID } from "node:crypto";
 import { DomainError } from "@masar/domain";
+import type { OrderStatus } from "../generated/prisma/client";
 import type { Tx } from "./transaction";
 
 /** يسلسل كل الطلبات بالمفتاح نفسه مهما اختلف الجوال؛ يتحرر عند نهاية المعاملة. */
@@ -28,6 +30,17 @@ export async function ensureCustomerLocked(tx: Tx, clubId: string, phone: string
     throw new DomainError("invariant", "customer.not_locked");
   }
   return id;
+}
+
+/** يقفل الطلب ويرجع حالته: القفل نفسه الذي يأخذه بدء محاولة الدفع و`markOrderPaid`. */
+export async function lockOrderStatus(tx: Tx, orderId: string): Promise<OrderStatus> {
+  const rows = await tx.$queryRaw<{ status: OrderStatus }[]>`
+    SELECT status FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+  const status = rows[0]?.status;
+  if (status === undefined) {
+    throw new DomainError("invariant", "order.not_locked");
+  }
+  return status;
 }
 
 /** يقفل صف عميل قائم (تسوية الدفع تسلسل فحص الاشتراك الحي عليه). */

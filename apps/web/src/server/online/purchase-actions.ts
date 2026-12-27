@@ -1,6 +1,12 @@
 "use server";
 
-import { createOrder, findReplayedOrder, markOrderPaid, type CreateOrderInput } from "@masar/db";
+import {
+  createOrder,
+  findReplayedOrder,
+  markOrderPaid,
+  type CreatedOrder,
+  type CreateOrderInput,
+} from "@masar/db";
 import { isDigitalEnrollmentActive, parseBuyer, parseCouponCode } from "@masar/domain";
 import { startPayment } from "@masar/payments";
 import { notFound, redirect } from "next/navigation";
@@ -10,6 +16,7 @@ import {
   MAX_NAME_INPUT_LENGTH,
   MAX_PENDING_ORDERS_PER_CUSTOMER,
 } from "@/config/checkout";
+import { SIGNED_BEFORE } from "@/features/online/purchase-state";
 import { EMAIL_LENGTH_MAX } from "@/features/online/model";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "../checkout/throttle";
 import { getDb } from "../db";
@@ -115,7 +122,8 @@ async function quoteStillApplies(data: z.infer<typeof formSchema>) {
 
 /**
  * الطلب بموافقته وتوقيعه، أو سبب طلبهما من جديد بلا كتابة. نموذج أنشأ طلبه من قبل (المفتاح والبيانات نفسها)
- * يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده، ما لم يكتب توقيعًا آخر.
+ * يعود إلى طلبه القائم وموافقته وتوقيعه كما خُتما، ولو تغيّر النص بعده، ما لم يكتب توقيعًا آخر والطلب لم يُدفع
+ * ولا يُدفع الآن.
  */
 async function placeAgreedOrder(
   data: z.infer<typeof formSchema>,
@@ -148,6 +156,14 @@ async function placeAgreedOrder(
   });
   if (!result.ok) redirect("/online?notice=conflict");
   return { ok: true as const, order: result.value };
+}
+
+/** عاد النموذج بتوقيع آخر والطلب مدفوع أو يُدفع الآن: حالته كما هي، بلا طلب ثانٍ (القرار 183). */
+async function showSignedBefore(order: CreatedOrder): Promise<void> {
+  if (order.firstSignatureKept) {
+    await setPurchase(order.publicToken);
+    redirect(`/online/payment?notice=${SIGNED_BEFORE}`);
+  }
 }
 
 export async function buyOnline(
@@ -195,6 +211,7 @@ export async function buyOnline(
     refreshContractText(placed.contractErrors.contract);
     return askAgreementAgain(form, placed);
   }
+  await showSignedBefore(placed.order);
   // وسم طلب يلا ستارت ببيانات الإسناد والموافقة لضمان وصوله الكامل إلى CAPI (Meta/Snap/TikTok/OpenAI/GA4)
   await stampOrderTracking(
     placed.order.orderId,

@@ -26,6 +26,9 @@ export type PurchaseState =
   | "ended"
   | "inactive";
 
+/** تنبيه `/online/payment`: نموذج هذا الطلب عاد بتوقيع آخر، فلا طلب ثانيًا (القرار 183). */
+export const SIGNED_BEFORE = "signed_before";
+
 /** الحالتان اللتان تعرضان زر الدفع. */
 export type PayablePurchaseState = Extract<PurchaseState, "pay" | "resume">;
 export type InactivePurchaseState = Exclude<PurchaseState, "ready" | PayablePurchaseState>;

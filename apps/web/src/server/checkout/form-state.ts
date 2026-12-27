@@ -4,6 +4,7 @@ import { money, type DomainError, type Money } from "@masar/domain";
 import { moneyParts, type MoneyParts } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { AgreementTerms } from "./agreement";
+import type { ReusableIntent } from "./intent";
 import type { CheckoutField, CheckoutFieldErrors, CheckoutTyped } from "./form-schema";
 
 export type CheckoutNotice = "price_changed" | "data_changed";
@@ -18,6 +19,8 @@ export interface CheckoutFormState {
   readonly agreement: AgreementTerms | null;
   readonly errors: CheckoutFieldErrors;
   readonly idempotencyKey: string;
+  /** مفتاح المحاولة التي رُفضت لاختلاف بياناتها أو توقيعها؛ يرسله النموذج مع مفتاحه الجديد. */
+  readonly correctsKey: string | null;
   readonly quotedTotalMinor: number;
   readonly total: MoneyParts;
   readonly notice: CheckoutNotice | null;
@@ -25,13 +28,14 @@ export interface CheckoutFormState {
 
 /**
  * الحالة الأولى عند عرض الصفحة: الإجمالي المعروض ومفتاح هذه النية. المفتاح جديد، إلا لمتصفح له طلب
- * معلّق بهذه النية نفسها (`reusableIntentKey`) فيُعاد مفتاحه ليعود الإرسال إلى طلبه القائم.
+ * معلّق بهذه النية نفسها (`reusableIntent`) فيُعاد مفتاحه واسم الموقّع ليعود الإرسال إلى طلبه القائم. علامة
+ * الموافقة لا تعود.
  */
 export function initialCheckoutState(
   total: Money,
   locale: Locale,
   agreement: AgreementTerms | null,
-  idempotencyKey: string = randomUUID(),
+  intent: ReusableIntent | null = null,
 ): CheckoutFormState {
   return {
     values: {
@@ -39,13 +43,14 @@ export function initialCheckoutState(
       mobile: "",
       email: "",
       agreed: false,
-      signature: "",
+      signature: intent?.signature ?? "",
       consentedVersion: null,
       method: "moyasar",
     },
     agreement,
     errors: {},
-    idempotencyKey,
+    idempotencyKey: intent?.idempotencyKey ?? randomUUID(),
+    correctsKey: null,
     quotedTotalMinor: total.amountMinor,
     total: moneyParts(total, locale),
     notice: null,
@@ -103,7 +108,14 @@ export function stateAfterRejection(
     };
   }
   if (error.reason === "order.idempotency_key_reused") {
-    return { ...state, errors: {}, idempotencyKey: randomUUID(), notice: "data_changed" };
+    const { idempotencyKey: correctsKey } = state;
+    return {
+      ...state,
+      errors: {},
+      idempotencyKey: randomUUID(),
+      correctsKey,
+      notice: "data_changed",
+    };
   }
   return { ...state, errors: domainFieldErrors([error]), notice: null };
 }

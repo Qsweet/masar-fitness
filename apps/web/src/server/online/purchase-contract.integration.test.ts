@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createPaymentAttempt } from "@masar/db";
 import { createTestStaff } from "@masar/db/test-support";
 import { legalTextContent, legalTextVersion } from "@masar/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -151,6 +152,45 @@ describe("عقد يلا ستارت مستقل", () => {
       content: legalTextContent(CONTRACT),
       version: legalTextVersion(CONTRACT, sha256Hex),
     });
+  });
+});
+
+describe("نموذج طلبه قائم عاد بتوقيع آخر", () => {
+  const start = (orderId: string) =>
+    createPaymentAttempt(testDb(), {
+      orderId,
+      provider: "test",
+      providerMode: "test",
+      minPaymentMinutes: 1,
+      now: new Date(),
+    });
+
+  it.each([
+    ["يُدفع الآن", start],
+    ["مدفوع", payMember],
+  ])("والطلب %s: حالته بتنبيهها، بلا طلب ثانٍ، ومن متصفح أُغلق وفُتح", async (_state, prepare) => {
+    const fields = submission(await signed());
+    expect(await target(buy(fields))).toBe(PAYMENT);
+    const orderId = (await orderOf(fields.idem))?.id ?? "";
+    await prepare(orderId);
+    const orders = await testDb().order.count();
+    jar.clear();
+    const again = { ...fields, signature: "ريم الحربى" };
+    expect(await target(buy(again))).toBe(`${PAYMENT}?notice=signed_before`);
+    expect(await target(buy({ ...again, contractVersion: "" }))).toBe(
+      `${PAYMENT}?notice=signed_before`,
+    );
+    expect(await testDb().order.count()).toBe(orders);
+    const [own] = (await readOwnContracts()) ?? [];
+    expect(own).toMatchObject({ orderId, signerName: SIGNATURE });
+  });
+
+  it("ولا دفع بدأ: يعود إلى الصفحة برسالة تغيّر البيانات كما كان", async () => {
+    const fields = submission(await signed());
+    expect(await target(buy(fields))).toBe(PAYMENT);
+    expect(await target(buy({ ...fields, signature: "ريم الحربى" }))).toBe(
+      "/online?notice=conflict",
+    );
   });
 });
 

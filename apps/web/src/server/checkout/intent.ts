@@ -31,33 +31,52 @@ async function canStillPay(orderId: string, expiresAt: Date, now: Date): Promise
  * الطلب الذي أنشأه المفتاح ما زال معلّقًا وفي مهلته ودفعه ممكن؟ غير ذلك (مدفوع، منتهٍ، مغلق، أو لم يبقَ
  * وقت لمحاولة دفع) نية جديدة بمفتاح جديد، فلا يُعاد العميل إلى طلب يرفض الدفع.
  */
-async function isAwaitingPayment(idempotencyKey: string, now: Date): Promise<boolean> {
+async function readAwaiting(idempotencyKey: string, now: Date) {
   return guardCheckout("checkout.order_read_failed", async () => {
     const order = await getDb().order.findUnique({
       where: { idempotencyKey },
-      select: { id: true, status: true, expiresAt: true },
+      select: {
+        id: true,
+        status: true,
+        expiresAt: true,
+        contract: { select: { contractVersion: true, signerName: true } },
+      },
     });
     if (order?.status !== "pending_payment" || order.expiresAt <= now) {
-      return false;
+      return null;
     }
-    return canStillPay(order.id, order.expiresAt, now);
+    return (await canStillPay(order.id, order.expiresAt, now)) ? order : null;
   });
+}
+
+export interface ReusableIntent {
+  readonly idempotencyKey: string;
+  /** الاسم الذي وُقّع به الطلب على نسخة العقد المنشورة نفسها، أو "". */
+  readonly signature: string;
 }
 
 /**
  * مفتاح الطلب المعلّق الذي أنشأه هذا المتصفح لهذا الطلب بعينه، أو null. صفحة الشراء ترسم به نموذجها،
  * فمن رجع من صفحة الدفع أو حدّث الصفحة وأرسل بياناته نفسها يعود إلى طلبه القائم ومحاولته، لا إلى طلب
- * ثانٍ. بيانات مختلفة ترفضها بصمة الطلب (`order.idempotency_key_reused`) فيُطلب تأكيدها بمفتاح جديد.
+ * ثانٍ. ومعه اسم الموقّع من القاعدة، فلا يعود الطلب بتهجئة أخرى (القرار 183)؛ لا يُحفظ في الكوكي. بيانات مختلفة
+ * ترفضها بصمة الطلب (`order.idempotency_key_reused`) فيُطلب تأكيدها بمفتاح جديد.
  */
-export async function reusableIntentKey(
+export async function reusableIntent(
   scope: IntentScope,
   now = new Date(),
-): Promise<string | null> {
+): Promise<ReusableIntent | null> {
   const stored = decodeIntent((await cookies()).get(CHECKOUT_INTENT_COOKIE)?.value);
   if (stored?.signature !== intentSignature(scope)) {
     return null;
   }
-  return (await isAwaitingPayment(stored.idempotencyKey, now)) ? stored.idempotencyKey : null;
+  const { idempotencyKey } = stored;
+  const order = await readAwaiting(idempotencyKey, now);
+  if (order === null) {
+    return null;
+  }
+  const { contract } = order;
+  const signed = contract !== null && contract.contractVersion === scope.contractVersion;
+  return { idempotencyKey, signature: signed ? contract.signerName : "" };
 }
 
 /** تُكتب بعد إنشاء الطلب (Server Action فقط). Secure إلا على عنوان الجهاز بـhttp. */

@@ -1,6 +1,7 @@
 import { DomainError } from "../../errors";
 import { err, ok, type Result } from "../../result";
 import { parseBuyerName, type BuyerName } from "./buyer";
+import type { OrderStatus } from "./order-state";
 
 /**
  * توقيع العقد قبل الدفع (القرار 183): الاسم الكامل مكتوبًا مع موافقة صريحة على النص المنشور بعينه. لكل علامة
@@ -90,4 +91,15 @@ export function isStoredSignature(stored: string | null, typed: string | undefin
   }
   const name = parseBuyerName(typed);
   return name.ok && name.value === stored;
+}
+
+/** حالات لا مال فيها ولا يُدفع بعدها إلا بطلب جديد. */
+const REPLACEABLE: ReadonlySet<OrderStatus> = new Set(["pending_payment", "expired", "cancelled"]);
+
+/**
+ * نموذج طلبه قائم عاد بتوقيع آخر، ولم يختلف غيره: هل يُسمح بطلب جديد بالتوقيع الجديد؟ لا لطلب مدفوع (ومنه المستردّ)
+ * ولا لطلب له محاولة دفع حيّة، فلا تُدفع القيمة مرتين. المستدعي يقرأ الحقيقتين تحت قفل الطلب الذي يأخذه بدء الدفع.
+ */
+export function canReplaceForSignature(status: OrderStatus, hasLiveAttempt: boolean): boolean {
+  return !hasLiveAttempt && REPLACEABLE.has(status);
 }

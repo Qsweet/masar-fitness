@@ -38,7 +38,7 @@ fi
 BACKUP="$ENV_FILE.before-tamara"
 NEW="$(mktemp "$DIR/.env.XXXXXX")"
 trap 'rm -f "$NEW"' EXIT
-grep -vE '^(TAMARA_API_TOKEN|TAMARA_NOTIFICATION_TOKEN|TAMARA_SANDBOX)=' "$ENV_FILE" > "$NEW" || true
+grep -vE '^(TAMARA_API_TOKEN|TAMARA_NOTIFICATION_TOKEN|TAMARA_SANDBOX)=' "$ENV_FILE" > "$NEW" || [ $? -eq 1 ]
 [ -z "$(tail -c1 "$NEW")" ] || echo >> "$NEW"
 if [ -n "$API" ]; then
   printf 'TAMARA_API_TOKEN=%s\nTAMARA_NOTIFICATION_TOKEN=%s\n' "$API" "$NOTIFY" >> "$NEW"
@@ -53,6 +53,7 @@ if [ -n "$API" ]; then
   echo "حُفظ: TAMARA_API_TOKEN (${#API} محرفًا)، TAMARA_NOTIFICATION_TOKEN (${#NOTIFY} محرفًا)"
 else
   echo "أُفرغ مفتاحا تمارا: ستختفي من صفحة الدفع"
+  echo "تنبيه: من بدأ الدفع بتمارا ولم يُفعَّل بعد لن يُفعَّل آليًّا وتمارا مطفأة. راجع طلباته المعلقة في اللوحة."
 fi
 docker compose --project-name masar -f "$DIR/compose.yml" --env-file "$ENV_FILE" up -d --no-build app
 echo "تم. النسخة السابقة: $BACKUP"

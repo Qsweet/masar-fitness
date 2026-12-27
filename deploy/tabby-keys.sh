@@ -50,20 +50,39 @@ if [ -n "$KEY" ]; then
   echo "تابي قبل المفتاح ورمز المتجر"
 fi
 
-# قيمة الترويسة تبقى نفسها بين مرات التشغيل، فيبقى الإشعار المسجَّل صالحًا
+# القيمة المحفوظة سُجّلت عند تابي قبل حفظها. وإن ضاعت (نسخة قديمة أو خادم جديد) اشتُقت من المفتاح نفسه،
+# فتطابق ما سُجّل به من قبل.
 HOOK_VALUE="$(sed -n 's/^TABBY_WEBHOOK_HEADER_VALUE=//p' "$ENV_FILE" | tail -n1)"
-KNOWN=yes
-if [ -z "$HOOK_VALUE" ]; then
-  KNOWN=no
-  HOOK_VALUE="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+if [ -z "$HOOK_VALUE" ] && [ -n "$KEY" ]; then
+  HOOK_VALUE="$(printf 'masar-tabby-webhook:%s' "$KEY" | sha256sum | cut -c1-64)"
+fi
+
+# الإشعار أولًا: لا يظهر تابي للعملاء إن لم يُسجَّل
+if [ -n "$KEY" ]; then
+  if [[ "$LISTED" == *"\"$HOOK_URL\""* ]]; then
+    echo "إشعار الموقع مسجَّل عند تابي من قبل"
+  else
+    # الجسم من ملف مؤقت لأن الإدخال القياسي مشغول بالرأس
+    TMP="$(mktemp)"
+    trap 'rm -f "$TMP"' EXIT
+    printf '{"url":"%s","header":{"title":"%s","value":"%s"}}' "$HOOK_URL" "$HOOK_HEADER" "$HOOK_VALUE" > "$TMP"
+    RESULT="$(tabby -X POST --data-binary "@$TMP" "$API/api/v1/webhooks" || true)"
+    STATUS="${RESULT##*$'\n'}"
+    case "$STATUS" in
+      2??) echo "سُجِّل إشعار الموقع عند تابي" ;;
+      *) echo "تابي لم يقبل تسجيل الإشعار (رمز ${STATUS:-؟}). لم يتغير شيء في الموقع. أرسل صورة هذه الشاشة." >&2; exit 1 ;;
+    esac
+    rm -f "$TMP"
+  fi
 fi
 
 BACKUP="$ENV_FILE.before-tabby"
 NEW="$(mktemp "$DIR/.env.XXXXXX")"
 trap 'rm -f "$NEW"' EXIT
-grep -vE '^TABBY_(SECRET_KEY|MERCHANT_CODE|API_BASE|WEBHOOK_HEADER_NAME|WEBHOOK_HEADER_VALUE)=' "$ENV_FILE" > "$NEW" || true
+# 1 = لا سطر باقٍ، وما فوقها عطل حقيقي (قرص ممتلئ) فلا يُستبدل الملف
+grep -vE '^TABBY_(SECRET_KEY|MERCHANT_CODE|API_BASE|WEBHOOK_HEADER_NAME|WEBHOOK_HEADER_VALUE)=' "$ENV_FILE" > "$NEW" || [ $? -eq 1 ]
 [ -z "$(tail -c1 "$NEW")" ] || echo >> "$NEW"
-printf 'TABBY_WEBHOOK_HEADER_NAME=%s\nTABBY_WEBHOOK_HEADER_VALUE=%s\n' "$HOOK_HEADER" "$HOOK_VALUE" >> "$NEW"
+[ -z "$HOOK_VALUE" ] || printf 'TABBY_WEBHOOK_HEADER_NAME=%s\nTABBY_WEBHOOK_HEADER_VALUE=%s\n' "$HOOK_HEADER" "$HOOK_VALUE" >> "$NEW"
 [ -z "$KEY" ] || printf 'TABBY_SECRET_KEY=%s\nTABBY_MERCHANT_CODE=%s\n' "$KEY" "$CODE" >> "$NEW"
 cp -p "$ENV_FILE" "$BACKUP"
 chown --reference="$ENV_FILE" "$NEW"
@@ -75,26 +94,7 @@ if [ -n "$KEY" ]; then
   echo "حُفظ: TABBY_SECRET_KEY (${#KEY} محرفًا)، TABBY_MERCHANT_CODE ($CODE)"
 else
   echo "أُفرغ مفتاح تابي: سيختفي من صفحة الدفع"
+  echo "تنبيه: من بدأ الدفع بتابي ولم يُفعَّل بعد لن يُفعَّل آليًّا وتابي مطفأ. راجع طلباته المعلقة في اللوحة."
 fi
 docker compose --project-name masar -f "$DIR/compose.yml" --env-file "$ENV_FILE" up -d --no-build app
-echo "النسخة السابقة: $BACKUP"
-[ -n "$KEY" ] || exit 0
-
-if [[ "$LISTED" == *"\"$HOOK_URL\""* ]]; then
-  if [ "$KNOWN" = yes ]; then
-    echo "تم. إشعار الموقع مسجَّل عند تابي من قبل"
-    exit 0
-  fi
-  echo "تنبيه: إشعار قديم للموقع مسجَّل عند تابي بقيمة لا نعرفها. أرسل صورة هذه الشاشة." >&2
-  exit 1
-fi
-BODY="{\"url\":\"$HOOK_URL\",\"header\":{\"title\":\"$HOOK_HEADER\",\"value\":\"$HOOK_VALUE\"}}"
-# الجسم من ملف مؤقت لأن الإدخال القياسي مشغول بالرأس
-TMP="$(mktemp)"; trap 'rm -f "$TMP"' EXIT
-printf %s "$BODY" > "$TMP"
-RESULT="$(tabby -X POST --data-binary "@$TMP" "$API/api/v1/webhooks" || true)"
-STATUS="${RESULT##*$'\n'}"
-case "$STATUS" in
-  2??) echo "تم. سُجِّل إشعار الموقع عند تابي" ;;
-  *) echo "تابي يعمل في الموقع، لكن تسجيل الإشعار لم ينجح (رمز ${STATUS:-؟}). أرسل صورة هذه الشاشة." >&2; exit 1 ;;
-esac
+echo "تم. النسخة السابقة: $BACKUP"

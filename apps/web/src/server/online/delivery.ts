@@ -14,7 +14,6 @@ import { outcomeStatus, postMessage } from "../messaging/post-message";
 import { issueActivationClaim } from "./claims";
 import { mailConfig, onlineEnabled, onlinePreview } from "./config";
 import { sendSignInMail } from "./sign-in-mail";
-import { hasSignedContract } from "./signed-contracts";
 
 /** أقصى صفوف لكل دورة: 20 × مهلة 10 ثوانٍ أقل من مهلة الوحدة. */
 const DELIVERY_BATCH = 20;
@@ -25,6 +24,14 @@ type Sender = (claim: DigitalDeliveryClaim) => Promise<MessageOutcome | null>;
 
 function deliveryRef(claim: DigitalDeliveryClaim): string {
   return `digital_delivery:${claim.orderId}:${claim.target}`;
+}
+
+/**
+ * هل لهذا الطلب عقد موقّع؟ استعلام هنا لا من `signed-contracts`: ذاك يقرأ الجلسة بوحدات Next، والعامل يعمل خارج
+ * Next فيتوقف عند تحميلها.
+ */
+async function hasSignedContract(orderId: string): Promise<boolean> {
+  return (await getDb().orderContract.count({ where: { orderId } })) > 0;
 }
 
 /** رسالة الدخول نفسها التي يطلبها العميل من صفحة الدخول: المستقبِل واحد وعقده واحد (EA-017). */
@@ -38,7 +45,7 @@ function activationSender(): Sender | null {
     if (issued === null) {
       return null;
     }
-    const contractOrderId = (await hasSignedContract([orderId])) ? orderId : null;
+    const contractOrderId = (await hasSignedContract(orderId)) ? orderId : null;
     return sendSignInMail(mail, issued.email, issued.token, contractOrderId);
   };
 }

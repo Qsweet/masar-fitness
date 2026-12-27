@@ -103,6 +103,7 @@ function saysHealth({ answers, meta }: ReturnType<typeof readMemberProfile>): bo
 /**
  * ملف الحساب بعد الضم. ملف زرعه نموذج الشراء وحده (بلا استبيان ولا مرحلة حمل) لا يقول شيئًا عن السلامة: يُتبنى إن
  * لم يكن للحساب ملف. وما عداه يُعامل كحساب ثانٍ: الأشد يغلب، والاستبيان يُعاد. وملف لا يُقرأ يغلق البوابة ولا يُمحى.
+ * وحساب لم يُجب شيئًا بعد (نموذج الشراء يزرع ملفه دائمًا) يأخذ إجابات المضاف، وما اختاره عند الشراء يبقى.
  */
 export function mergeProfile(account: ProfileRow, added: ProfileRow): MergedProfile {
   const kept = { profile: account.profile, surveyCompletedAt: account.surveyCompletedAt };
@@ -126,7 +127,7 @@ export function mergeProfile(account: ProfileRow, added: ProfileRow): MergedProf
     { answers: other.answers, femaleStage: other.meta.femaleStage },
   );
   // مفتاح قيمته undefined يسقط عند الختم، فيُسأل عنه من جديد
-  const base = account.profile === null ? incoming : current;
+  const base = hasSurveyConsent(own.answers) ? current : { ...incoming, ...current };
   return { profile: seal({ ...base, ...health }), surveyCompletedAt: null, moved: true };
 }
 

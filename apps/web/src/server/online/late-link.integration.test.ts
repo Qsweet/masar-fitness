@@ -24,6 +24,7 @@ vi.doMock("./throttle", () => ({ allowSignInClaim: () => Promise.resolve("allowe
 const { currentEnrollment, issueSessionForOrder, readPurchase, setPurchase } =
   await import("./auth");
 const { activate, openOtherEnrollment } = await import("./auth-actions");
+const { seedCheckoutProfile } = await import("./checkout-profile");
 const { issueActivationClaim, issueClaim } = await import("./claims");
 const { otherEnrollments } = await import("./email-proof");
 const { readMeasurements, readPortal } = await import("./portal");
@@ -121,6 +122,25 @@ describe("شراء بلا جلسة ببريد مشترك", () => {
         consumedAt: new Date(),
       },
     });
+
+  it("حساب لم يُجب بعد وملفه من نموذج الشراء: إجابات الاشتراك المضاف تنتقل، والسلامة والحمل يُسألان", async () => {
+    const { orderId, email } = await pendingMember();
+    await seedCheckoutProfile(orderId, form({ gender: "female", age: "46_plus" }));
+    await payMember(orderId);
+    await prove(orderId);
+    const added = await usedPurchase(email, { ...WOMAN, allergy: "نعم" });
+    await prove(added);
+    await press((await issueActivationClaim(orderId))?.token);
+    expect(await target(openOtherEnrollment(form({ order: added })))).toBe(PERIOD_ADDED);
+    const { answers, meta, clearance } = await readPortal();
+    expect(answers).toMatchObject({ goal: WOMAN.goal, foods: WOMAN.foods, allergy: "نعم" });
+    expect([answers.safety, answers.pregnancy, clearance]).toEqual([
+      undefined,
+      undefined,
+      "incomplete",
+    ]);
+    expect(meta.ageBracket).toBe("46_plus");
+  });
 
   it("رابط شراء استُعمل بكوكي قبله: تُضاف مدته، ولا يُعرض ما كُتب فيه، ويُعاد الاستبيان", async () => {
     const { orderId, email } = await provenAccount();

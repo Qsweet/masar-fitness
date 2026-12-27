@@ -158,7 +158,10 @@ for (const width of WIDTHS) {
 
     await page.goto("/");
     await expect(page.locator('[data-plan="three-months"]')).toBeAttached();
-    await expect(page.locator(`[data-plan="${MONTH.slug}"]`)).toHaveCount(0);
+    await expect(page.locator(`[data-plan="${MONTH.slug}"]`)).toBeAttached();
+    for (const { slug } of [DAY, WEEK]) {
+      await expect(page.locator(`[data-pass="${slug}"], [data-plan="${slug}"]`)).toHaveCount(0);
+    }
     await expectNoOverflow(page, `home ${String(width)}`);
   });
 }

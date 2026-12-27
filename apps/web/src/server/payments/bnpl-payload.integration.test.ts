@@ -1,4 +1,4 @@
-import { createDb, createOrder, type Db } from "@masar/db";
+import { createDb, createOrder, markOrderPaid, type Db } from "@masar/db";
 import {
   createPlan,
   createServiceProduct,
@@ -99,17 +99,54 @@ describe("حمولة التقسيط من الطلب", () => {
     ]);
   });
 
-  it("تمارا: البريد وضريبة الطلب بالهللة نفسها وشحن صفر والجهاز", async () => {
+  it("تمارا: البريد وشحن وضريبة مضافة صفر والجهاز، وسجل عميل جديد (القرار 196)", async () => {
     const order = await begin("tamara", EMAIL);
     expect(bodies).toMatchObject([
       {
         consumer: { email: EMAIL },
         shipping_amount: { amount: 0, currency: "SAR" },
-        tax_amount: { amount: Number((order.vatMinor / 100).toFixed(2)), currency: "SAR" },
+        tax_amount: { amount: 0, currency: "SAR" },
+        risk_assessment: { total_order_count: 0, date_first_paid: null, date_last_paid: null },
         ...{ platform: "web", is_mobile: true },
       },
     ]);
     expect(order.vatMinor).toBeGreaterThan(0);
+  });
+
+  it("تمارا: من دفع عندنا من قبل يُرسل عدد طلباته المدفوعة وتاريخا أولها وآخرها بتوقيت النادي", async () => {
+    phoneIndex += 1;
+    const buyer = testBuyer(testPhone(phoneIndex));
+    // 21:30 بتوقيت غرينتش هو اليوم التالي في الرياض
+    const paidDays = [new Date("2026-11-04T21:30:00Z"), new Date("2026-12-01T09:00:00Z")];
+    for (const paidAt of paidDays) {
+      const created = unwrap(
+        await createOrder(db, orderInput(plan.slug, PRICE, { buyer, now: paidAt })),
+      );
+      const payment = {
+        ...{ provider: "test_pay", providerPaymentId: created.orderId },
+        ...{ amountMinor: PRICE, currency: "SAR" },
+      } as const;
+      const { orderId } = created;
+      unwrap(await markOrderPaid(db, { orderId, payment, actor: "provider", now: paidAt }));
+    }
+    const { orderId } = unwrap(
+      await createOrder(db, orderInput(plan.slug, PRICE, { buyer, now: new Date() })),
+    );
+    await startBnplPayment({
+      ...{ orderId, provider: "tamara", locale: "ar", isMobile: true },
+      returnUrl: "https://site.example/return",
+      cancelUrl: "https://site.example/order",
+    });
+    expect(bodies).toMatchObject([
+      {
+        risk_assessment: {
+          is_premium_customer: false,
+          total_order_count: 2,
+          date_first_paid: "05-11-2026",
+          date_last_paid: "01-12-2026",
+        },
+      },
+    ]);
   });
 
   it.each(["tabby", "tamara"] as const)("طلب سابق بلا بريد يُدفع عبر %s بلا حقل", async (id) => {

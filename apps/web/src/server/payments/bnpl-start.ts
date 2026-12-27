@@ -1,5 +1,10 @@
 import "server-only";
-import { readMinPaymentMinutes, startPayment, type BnplBuyerDetails } from "@masar/payments";
+import {
+  readMinPaymentMinutes,
+  startPayment,
+  type BnplBuyerDetails,
+  type BnplPaidHistory,
+} from "@masar/payments";
 import { getDb } from "../db";
 import { getEnv } from "../env";
 import { logger } from "../logger";
@@ -26,6 +31,17 @@ function failed(provider: BnplProvider, reason: string): StartBnplResult {
   return { ok: false };
 }
 
+/** ما دفعه العميل عندنا من قبل (تطلبه تمارا). الطلب الحالي لم يُدفع بعد، فلا يُحسب. */
+async function paidHistory(customerId: string): Promise<BnplPaidHistory> {
+  const paid = await getDb().order.aggregate({
+    where: { customerId, paidAt: { not: null }, refundedAt: null },
+    _count: true,
+    _min: { paidAt: true },
+    _max: { paidAt: true },
+  });
+  return { count: paid._count, firstPaidAt: paid._min.paidAt, lastPaidAt: paid._max.paidAt };
+}
+
 async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null> {
   const order = await getDb().order.findUnique({
     where: { id: input.orderId },
@@ -47,7 +63,7 @@ async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null
     // بريد يلا ستارت على اشتراكه الرقمي. طلب نادٍ سابق للقرار 141 بلا بريد يبقى يُدفع بلا حقل
     buyerEmail: order.customerEmail ?? order.digitalEnrollment?.email,
     registeredSince: order.customer.createdAt,
-    vatMinor: order.vatMinor,
+    paidHistory: await paidHistory(order.customerId),
     isMobile: input.isMobile,
     // خدمة خاصة (القرار 173): مرجع الطلب بدل الاسم، فلا يصل مزوّد التقسيط اسم يدل على حالة صحية
     itemTitle: isPrivate ? order.reference : (order.items[0]?.nameAr ?? order.reference),

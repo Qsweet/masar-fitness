@@ -55,7 +55,11 @@ afterAll(async () => {
 async function opened() {
   const buyer = {
     ...{ locale: "ar" as const, buyerName: "عميل اختبار", buyerPhoneE164: "+966500000001" },
-    ...{ registeredSince: TEST_NOW, vatMinor: 19_559, itemTitle: "اشتراك" },
+    ...{
+      registeredSince: TEST_NOW,
+      paidHistory: { count: 0, firstPaidAt: null, lastPaidAt: null },
+      itemTitle: "اشتراك",
+    },
     webhookUrl: "https://site.example/api/payments/webhooks/tamara",
   };
   const deps: PaymentDeps = harness.withProvider(

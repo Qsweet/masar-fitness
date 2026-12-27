@@ -63,6 +63,7 @@ export type {
 } from "./bnpl/verify";
 export { createTabbyProvider, createTamaraProvider } from "./bnpl/adapter";
 export type { BnplAdapterOptions, BnplBuyerDetails } from "./bnpl/adapter";
+export type { BnplPaidHistory } from "./bnpl/clients";
 export { TABBY_PROVIDER_ID } from "./bnpl/tabby-reading";
 export { TAMARA_PROVIDER_ID } from "./bnpl/tamara-reading";
 export { checkTabbyWebhook } from "./bnpl/webhook-auth";

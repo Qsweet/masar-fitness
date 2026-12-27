@@ -40,7 +40,7 @@ export type BnplBuyerDetails = Pick<
   | "buyerPhoneE164"
   | "buyerEmail"
   | "registeredSince"
-  | "vatMinor"
+  | "paidHistory"
   | "isMobile"
   | "itemTitle"
   | "webhookUrl"

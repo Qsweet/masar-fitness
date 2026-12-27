@@ -8,11 +8,15 @@ const TAMARA_EMAIL_MAX = 128;
 /** `platform` نص حر في وثيقة تمارا، و«web» من أمثلتها. */
 const TAMARA_PLATFORM = "web";
 
+export interface BnplPaidHistory {
+  readonly count: number;
+  readonly firstPaidAt: Date | null;
+  readonly lastPaidAt: Date | null;
+}
+
 export interface BnplCheckoutRequest {
   readonly orderReference: string;
   readonly amountMinor: number;
-  /** ضريبة الطلب كما حُسبت بالهللة، وهي ضمن `amountMinor` لا فوقه. */
-  readonly vatMinor: number;
   readonly currency: "SAR";
   readonly locale: "ar" | "en";
   readonly buyerName: string;
@@ -20,6 +24,8 @@ export interface BnplCheckoutRequest {
   readonly buyerEmail?: string | undefined;
   /** تاريخ إنشاء سجل العميل عندنا. */
   readonly registeredSince: Date;
+  /** طلبات العميل المدفوعة عندنا قبل هذا الطلب. */
+  readonly paidHistory: BnplPaidHistory;
   /** نوع الجهاز من طلب المتصفح. undefined: لم يُعرف، فلا يُرسل تخمين. */
   readonly isMobile?: boolean | undefined;
   readonly itemTitle: string;
@@ -124,7 +130,30 @@ function isTamaraEmail(email: string): boolean {
   return email !== "" && email.length <= TAMARA_EMAIL_MAX;
 }
 
-/** `tax_amount` ضريبة مشمولة في الإجمالي، كما في مثال وثيقة تمارا؛ وصفه فيها يحتمل غير ذلك فيُؤكَّد معهم. */
+const TAMARA_DATE = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Riyadh",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+/** تواريخ تمارا نص `dd-mm-yyyy`، و`null` لمن لم يدفع عندنا من قبل. */
+function tamaraDate(date: Date | null): string | null {
+  return date === null ? null : TAMARA_DATE.format(date).replaceAll("/", "-");
+}
+
+/** `risk_assessment` إلزامي في وثيقتها. لا تصنيف «عميل مميز» عندنا، فيُرسل false دائمًا. */
+function tamaraRisk({ registeredSince, paidHistory }: BnplCheckoutRequest) {
+  return {
+    is_premium_customer: false,
+    account_creation_date: tamaraDate(registeredSince),
+    total_order_count: paidHistory.count,
+    date_first_paid: tamaraDate(paidHistory.firstPaidAt),
+    date_last_paid: tamaraDate(paidHistory.lastPaidAt),
+  };
+}
+
+/** `tax_amount` صفر: وثيقتها تعرّفه ضريبة تُضاف فوق الأصناف، وضريبتنا مشمولة في السعر (القرار 196). */
 function tamaraPayload(req: BnplCheckoutRequest) {
   const total = sarMoney(req.amountMinor);
   const sendEmail = req.buyerEmail !== undefined && isTamaraEmail(req.buyerEmail);
@@ -132,7 +161,7 @@ function tamaraPayload(req: BnplCheckoutRequest) {
     order_reference_id: req.orderReference,
     total_amount: total,
     shipping_amount: sarMoney(0),
-    tax_amount: sarMoney(req.vatMinor),
+    tax_amount: sarMoney(0),
     description: req.itemTitle,
     country_code: "SA",
     payment_type: "PAY_BY_INSTALMENTS",
@@ -146,6 +175,7 @@ function tamaraPayload(req: BnplCheckoutRequest) {
       phone_number: req.buyerPhoneE164,
       ...(sendEmail ? { email: req.buyerEmail } : {}),
     },
+    risk_assessment: tamaraRisk(req),
     items: [
       {
         reference_id: req.orderReference,

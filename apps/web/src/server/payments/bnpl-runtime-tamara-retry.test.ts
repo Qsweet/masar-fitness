@@ -28,7 +28,11 @@ vi.mock("@masar/db", () => ({
 }));
 vi.mock("../db", () => ({
   getDb: () => ({
-    order: { findUnique: findOrder },
+    order: {
+      findUnique: findOrder,
+      aggregate: () =>
+        Promise.resolve({ _count: 0, _min: { paidAt: null }, _max: { paidAt: null } }),
+    },
     paymentIncident: { createMany: createIncidents },
   }),
 }));
@@ -96,6 +100,15 @@ afterEach(() => {
 });
 
 describe("إشعار تمارا order_approved: 503 كي تعيد تمارا الإرسال", () => {
+  it("طلب نظام آخر على حساب تمارا نفسه: 200 بلا قراءة ولا نداء ولا سطر خطأ (القرار 196)", async () => {
+    const reply = await webhook({ ...EVENT, order_reference_id: "PR123" });
+    expect(reply.status).toBe(200);
+    expect(await reply.json()).toEqual({ received: true, outcome: "ignored" });
+    expect(findOrder).not.toHaveBeenCalled();
+    expect(providerCalls).toHaveLength(0);
+    expect(logs).toEqual([]);
+  });
+
   it("لا طلب عندنا بالمرجع: 503 وسطر خطأ، بلا نداء authorise", async () => {
     findOrder.mockResolvedValue(null);
     expect((await webhook()).status).toBe(503);

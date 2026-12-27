@@ -37,6 +37,9 @@ const HTTP_TOO_LARGE = 413;
 const HTTP_TOO_MANY = 429;
 const HTTP_UNAVAILABLE = 503;
 
+/** مرجع الطلب كما تولّده القاعدة (`orders.reference`). */
+const OUR_REFERENCE = /^MSR-\d{7,}$/;
+
 function reply(status: number, body: Readonly<Record<string, unknown>> = {}): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -169,6 +172,8 @@ async function processTamaraWebhook(request: Request, raw: string): Promise<Resp
   // كل حدث لمحاولة عندنا منبّه للقراءة (الرفض والانتهاء يحرّران الطلب فورًا)
   const synced = await syncBnplNotification("tamara", tamaraOrderId);
   if (synced !== undefined) return conclusionReply("tamara", synced);
+  // حساب تمارا واحد لنظامين: إشعار طلب بدأ من نادارو يصل هنا أيضًا، فلا يُطلب من تمارا إعادته
+  if (!OUR_REFERENCE.test(orderRef)) return reply(HTTP_OK, { received: true, outcome: "ignored" });
   if (eventType !== "order_approved") return reply(HTTP_OK, { received: true, outcome: "ignored" });
   return conclusionReply("tamara", await processTamaraApproval(cfg, tamaraOrderId, orderRef));
 }

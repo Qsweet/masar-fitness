@@ -136,19 +136,17 @@ The old image can settle a BNPL webhook on its own path, but cannot reconcile or
 
 `item.category` is sent (`Fitness & Coaching`); whether the value is accepted is not verified. Optional `order.tax_amount`, `loyalty_level` and `order_history` are not sent.
 
-**Tamara create checkout: one required object is missing.**
+**Tamara create checkout: complete since decision 196 (2026-12-27).** Not yet exercised against the live API.
 
-| Required field    | Sent now                                                                                                                                                        |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shipping_amount` | 0 SAR                                                                                                                                                           |
-| `tax_amount`      | `orders.vat_minor`, converted exactly. See the question below                                                                                                   |
-| `platform`        | `web`. The documentation types it as a string and gives "web, mobile" as examples                                                                               |
-| `is_mobile`       | From `Sec-CH-UA-Mobile`, else the user agent, when the customer presses pay. Omitted if the browser sends neither. Not stored                                   |
-| `risk_assessment` | **Missing.** Requires `is_premium_customer`, `account_creation_date`, `total_order_count`, `date_first_paid`, `date_last_paid`; first-time buyers have no dates |
+| Required field    | Sent now                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `shipping_amount` | 0 SAR                                                                                                                         |
+| `tax_amount`      | 0 SAR: our VAT is inside the price (decision 196)                                                                             |
+| `platform`        | `web`. The documentation types it as a string and gives "web, mobile" as examples                                             |
+| `is_mobile`       | From `Sec-CH-UA-Mobile`, else the user agent, when the customer presses pay. Omitted if the browser sends neither. Not stored |
+| `risk_assessment` | Sent: customer record date, paid order count, first and last paid dates (`null` for a first order), `dd-mm-yyyy`, Riyadh time |
 
 `consumer.email` is optional and sent when we hold one of 128 characters or fewer (their limit).
-
-**`tax_amount` question for Tamara.** Our prices include VAT, so this tax is inside `total_amount`, not added to it. The [documentation](https://docs.tamara.co/reference/createcheckoutsession) points both ways: the field is described as "if additionally applied" and `total_amount` as "(item amount + tax amount + shipping amount - discount amount)", while its own example has an item total of 345 including tax 45 and an order total of 345. Ours follows the example. If they validate the formula literally, the session is refused and the value should be 0. Test this first in Sandbox.
 
 Every required item field is sent, with the order reference as `sku`. `shipping_address` is optional for digital services. `consumer.last_name` is sent as `.` because we hold one name field.
 

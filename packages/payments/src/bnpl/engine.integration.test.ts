@@ -36,7 +36,7 @@ const BUYER: BnplBuyerDetails = {
   buyerName: "عميل اختبار",
   buyerPhoneE164: "+966500000001",
   registeredSince: TEST_NOW,
-  vatMinor: 19_559,
+  paidHistory: { count: 0, firstPaidAt: null, lastPaidAt: null },
   itemTitle: "اشتراك",
   webhookUrl: "https://site.example/api/payments/webhooks/x",
 };

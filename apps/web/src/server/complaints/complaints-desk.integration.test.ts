@@ -30,6 +30,7 @@ const COMPLAINT = {
 const state = vi.hoisted(() => ({
   enabled: true,
   staff: null as StaffContext | null,
+  revalidate: vi.fn(),
 }));
 let db: Db;
 let clubId = "";
@@ -48,6 +49,7 @@ vi.mock("@/server/admin/flag", () => ({ isAdminEnabled: () => true }));
 vi.mock("@/server/admin/session", () => ({
   currentStaffSession: () => Promise.resolve(state.staff),
 }));
+vi.mock("next/cache", () => ({ revalidatePath: state.revalidate }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
   notFound: () => {
@@ -226,6 +228,7 @@ describe("اللوحة", () => {
     await expect(
       act(desk.moveComplaintAction, { ...close, reason: "رسالة مزعجة" }),
     ).rejects.toThrow("complaint_moved");
+    expect(state.revalidate).toHaveBeenCalledWith("/admin", "layout");
     expect(await list({ reply: "unanswered" })).toContain("بلا رد مسجَّل");
     expect(await list({ reply: "overdue" })).toContain("لا شكاوى هنا");
     expect(await detail(id)).toContain("رسالة مزعجة");

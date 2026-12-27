@@ -8,7 +8,9 @@ import {
   recordComplaintResponse,
 } from "@masar/db";
 import { COMPLAINT_PRIORITIES, COMPLAINT_STATUSES, sanitizeFreeText } from "@masar/domain";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { ADMIN_PATH } from "@/config/admin";
 import { complaintAdminPath, COMPLAINT_NOTE_MAX } from "@/config/admin-complaints";
 import { requireComplaints } from "../../complaints/flag";
 import { getDb } from "../../db";
@@ -45,6 +47,12 @@ function readNote(formData: FormData, name: string): string | null {
   return body.length > COMPLAINT_NOTE_MAX ? null : body;
 }
 
+/** الهيكل يُعاد رسمه مع الصفحة: بدونه يبقى عدّاد القائمة على رقمه قبل الفعل. */
+function finish(id: string, notice: string): never {
+  revalidatePath(ADMIN_PATH, "layout");
+  redirect(withNotice(complaintAdminPath(id), notice));
+}
+
 export async function moveComplaintAction(
   _previous: AdminFormState,
   formData: FormData,
@@ -65,7 +73,7 @@ export async function moveComplaintAction(
   if (!moved.ok) {
     return failed(moved.error.reason);
   }
-  redirect(withNotice(complaintAdminPath(target.id), "complaint_moved"));
+  finish(target.id, "complaint_moved");
 }
 
 export async function prioritizeComplaintAction(
@@ -84,7 +92,7 @@ export async function prioritizeComplaintAction(
   if (!saved.ok) {
     return failed(saved.error.reason);
   }
-  redirect(withNotice(complaintAdminPath(target.id), "complaint_prioritized"));
+  finish(target.id, "complaint_prioritized");
 }
 
 export async function assignComplaintAction(
@@ -103,7 +111,7 @@ export async function assignComplaintAction(
   if (!saved.ok) {
     return failed(saved.error.reason);
   }
-  redirect(withNotice(complaintAdminPath(target.id), "complaint_assigned"));
+  finish(target.id, "complaint_assigned");
 }
 
 export async function respondComplaintAction(
@@ -121,7 +129,7 @@ export async function respondComplaintAction(
   if (!saved.ok) {
     return failed(saved.error.reason);
   }
-  redirect(withNotice(complaintAdminPath(target.id), "complaint_responded"));
+  finish(target.id, "complaint_responded");
 }
 
 export async function addComplaintNoteAction(
@@ -144,5 +152,5 @@ export async function addComplaintNoteAction(
   if (!saved.ok) {
     return failed(saved.error.reason);
   }
-  redirect(withNotice(complaintAdminPath(complaintId), "complaint_noted"));
+  finish(complaintId, "complaint_noted");
 }

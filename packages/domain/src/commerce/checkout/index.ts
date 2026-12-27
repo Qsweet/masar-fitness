@@ -18,3 +18,5 @@ export { buildQuote } from "./quote";
 export type { Quote, QuoteFacts } from "./quote";
 export { MAX_PAYMENT_WINDOW_MINUTES, validateSalesSettings } from "./sales-settings";
 export type { SalesSettings, SalesSettingsContext, SalesSettingsInput } from "./sales-settings";
+export { previewPromotion } from "./promotion-preview";
+export type { PromotionPreview, PromotionPreviewInput } from "./promotion-preview";

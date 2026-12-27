@@ -5,6 +5,7 @@ import { PromotionForm } from "@/components/admin/sales/promotion-form";
 import { PageHeader } from "@/components/admin/ui/kit";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
+import { previewPromotionAction } from "@/server/admin/actions/sales-promotion-preview";
 import { createPromotionAction } from "@/server/admin/actions/sales-promotions";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
@@ -45,6 +46,7 @@ export default async function NewPromotionPage(props: PageProps<"/admin/sales/pr
       />
       <PromotionForm
         action={createPromotionAction}
+        preview={previewPromotionAction}
         promotionId={randomUUID()}
         creating
         termsEditable

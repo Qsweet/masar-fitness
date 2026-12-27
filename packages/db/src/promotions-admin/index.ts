@@ -15,3 +15,5 @@ export type {
   UpdatedPromotion,
   UpdatePromotionInput,
 } from "./write-promotion";
+export { loadPromotionPreviewFacts } from "./preview";
+export type { PreviewProduct, PromotionPreviewFacts, PromotionPreviewRequest } from "./preview";

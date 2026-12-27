@@ -18,6 +18,16 @@ const TOPICS = ["choosing", "training", "swimming", "recovery", "nutrition", "on
 const ARTICLE = "/blog/training-while-fasting-ramadan-guide";
 const DRAFT_BANNER = "مسودة بانتظار مراجعة المدرب";
 const SOURCES_IN_ARTICLE = 10;
+const TOUCH_TARGET = 44;
+/** ما يظهر من القسم قبل «المزيد»، وقسم فيه ثلاثة يظهر كاملًا */
+const FIRST_SHOWN = 2;
+
+/** يفتح «المزيد» في كل قسم: بقية المقالات في `details` مطوية. */
+async function openAllTopics(page: Page): Promise<void> {
+  for (const summary of await page.locator("main summary").all()) {
+    await summary.click();
+  }
+}
 
 function articleLinks(page: Page) {
   return page.getByRole("main").getByRole("heading", { level: 3 }).getByRole("link");
@@ -27,6 +37,7 @@ test.describe("فهرس المدونة على المعاينة", () => {
   test("/blog يعرض كل المسودات بشريط المسودة، ورابط المدونة ظاهر", async ({ page }) => {
     const response = await page.goto("/blog");
     expect(response?.status()).toBe(200);
+    await openAllTopics(page);
     await expect(articleLinks(page)).toHaveCount(SLUGS.length);
     for (const slug of SLUGS) {
       await expect(page.locator(`main a[href="/blog/${slug}"]`)).toHaveCount(1);
@@ -45,6 +56,26 @@ test.describe("فهرس المدونة على المعاينة", () => {
     await expect(
       page.getByRole("contentinfo").getByRole("link", { name: "المدونة" }),
     ).toBeVisible();
+  });
+
+  test.describe("بلا JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("أول مقالات كل قسم ظاهرة، والباقي خلف «المزيد» ورابطه في HTML", async ({ page }) => {
+      await page.goto("/blog");
+      for (const slug of SLUGS) {
+        await expect(page.locator(`main a[href="/blog/${slug}"]`)).toHaveCount(1);
+      }
+      const topic = page.locator('main section[aria-labelledby="topic-training"]');
+      const shown = topic.getByRole("heading", { level: 3 });
+      await expect(shown).toHaveCount(FIRST_SHOWN);
+      const more = topic.locator("summary");
+      await expect(more).toContainText("المزيد");
+      expect((await more.boundingBox())?.height).toBeGreaterThanOrEqual(TOUCH_TARGET);
+      await more.click();
+      await expect(shown).toHaveCount(await topic.locator("li").count());
+      expect(await shown.count()).toBeGreaterThan(FIRST_SHOWN);
+    });
   });
 
   test("روابط الأقسام الستة تصل إلى أقسامها", async ({ page }) => {

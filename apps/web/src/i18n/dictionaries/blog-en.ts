@@ -34,6 +34,7 @@ export const blogEn: Widen<typeof blogAr> = {
       },
     },
     topicsNav: "Blog sections",
+    more: "More",
     draftBanner: "Draft awaiting the coach's review",
     draftNote: "Visible on the preview site only, and not published before review.",
     draftsNotice: "The articles here are drafts the coach has not reviewed yet.",

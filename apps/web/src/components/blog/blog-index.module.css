@@ -115,13 +115,6 @@
   }
 }
 
-/* على الجوال: صورة لأول مقال في القسم وحده، فلا يطول الفهرس بصور متشابهة */
-@media (width < 48rem) {
-  .card:not(:first-child) .photo {
-    display: none;
-  }
-}
-
 .photo img {
   object-fit: cover;
   object-position: center 35%;
@@ -170,6 +163,44 @@
   font-size: var(--text-secondary);
 }
 
+.rest summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: var(--target);
+  margin-top: 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+  list-style: none;
+}
+
+.rest summary::-webkit-details-marker {
+  display: none;
+}
+
+.rest summary::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline-start: 0.35rem;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -0.15rem;
+}
+
+.rest[open] summary::after {
+  rotate: 225deg;
+  translate: 0 0.1rem;
+}
+
+.rest summary:hover {
+  border-color: var(--yellow);
+}
+
 .tool {
   display: grid;
   gap: 1rem;
@@ -186,4 +217,60 @@
   font-size: clamp(1.75rem, 2vw + 1rem, 2.5rem);
   font-weight: var(--weight-heading);
   line-height: 1.15;
+}
+
+/*
+ * على الهاتف (القرار 175): البطاقة صف مضغوط، صورة مصغرة بجانب العنوان وسطرين من الوصف، ووسم القسم
+ * لا يتكرر تحت عنوانه. الوصف كاملًا في المقال نفسه.
+ */
+@media (width < 48rem) {
+  .topic {
+    padding-top: 2.25rem;
+  }
+
+  .cards {
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .card {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: start;
+  }
+
+  .card .photo {
+    aspect-ratio: 1;
+    margin-block-start: 1rem;
+    margin-inline-start: 0.875rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .chip {
+    display: none;
+  }
+
+  .body {
+    gap: 0.35rem;
+    padding: 1rem 0.875rem;
+  }
+
+  .cardTitle {
+    font-size: 1.0625rem;
+    line-height: 1.45;
+  }
+
+  .body p:not(.meta) {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: var(--text-secondary);
+    line-height: 1.65;
+  }
+
+  .tool {
+    margin-block: 2.75rem;
+  }
 }

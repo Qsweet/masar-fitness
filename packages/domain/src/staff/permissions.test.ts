@@ -40,6 +40,7 @@ const TABLE: Readonly<Record<Permission, readonly [boolean, boolean, boolean, bo
   "services.book": [true, true, false, true],
   "services.manage": [true, true, false, false],
   "services.licence": [true, false, false, false],
+  "complaints.manage": [true, true, false, false],
 };
 const COLUMNS: readonly StaffRole[] = ["owner", "manager", "editor", "sales"];
 

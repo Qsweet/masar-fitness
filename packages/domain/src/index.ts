@@ -38,6 +38,8 @@ export * from "./payments";
 export * from "./promotions-admin";
 export { toAsciiDigits } from "./digits";
 export * from "./leads/trial-pass";
+export * from "./complaints/complaint";
+export * from "./complaints/reference";
 export * from "./staff";
 export { formatZonedDateTime, parseZonedDateTime } from "./zoned-time";
 export {

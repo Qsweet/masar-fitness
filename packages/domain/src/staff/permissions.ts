@@ -22,6 +22,8 @@ import type { StaffRole } from "./roles";
  * صلاحيات الخدمات (القرار 179): `services.read` الجدول والمدربون والحجوزات، و`services.book` الحجز لعميل
  * وتسجيل الحضور، للمبيعات أيضًا؛ `services.manage` المدربون والمواعيد وساعات الحصص وإلغاء النادي للمالك
  * والمدير؛ `services.licence` تأكيد ترخيص التأهيل الرياضي للمالك وحده. الباقات وأسعارها بـ`catalog.*`.
+ * `complaints.manage` (القرار 185): قراءة الشكاوى ومعالجتها. فيها شكاوى على الموظفين والمدربين، فهي للمالك
+ * والمدير وحدهما ولا تتبع `customers.read`؛ وكل قراءة لها سطر تدقيق.
  */
 export const PERMISSIONS = [
   "staff.manage",
@@ -60,6 +62,7 @@ export const PERMISSIONS = [
   "services.book",
   "services.manage",
   "services.licence",
+  "complaints.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -116,6 +119,7 @@ const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
     "account.self",
     ...SALES_MANAGEMENT,
     "health.read",
+    "complaints.manage",
     "sales.settings",
     ...CONTENT_MANAGEMENT,
     "content.purge",
@@ -133,6 +137,7 @@ const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
     "account.self",
     ...SALES_MANAGEMENT,
     "health.read",
+    "complaints.manage",
     ...CONTENT_MANAGEMENT,
     "integrations.manage",
     ...BLOG_MANAGEMENT,

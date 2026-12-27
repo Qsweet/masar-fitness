@@ -133,6 +133,7 @@ const PUBLIC_ACTIONS: Readonly<Record<string, string>> = {
 /** مسارات HTTP خارج اللوحة. اللوحة يفحصها `guard-coverage`. */
 const ROUTES: Readonly<Record<string, string>> = {
   "app/[locale]/blog/feed.xml/route.ts": "قراءة عامة",
+  "app/api/catalog/route.ts": "قراءة عامة لأسعار معروضة",
   "app/api/health/route.ts": "قراءة عامة",
   "app/api/media/[hash]/[file]/route.ts": "قراءة عامة لصور منشورة",
   "app/api/payments/webhooks/[provider]/route.ts": "مصادقة المزوّد داخل handleWebhook",

@@ -2,7 +2,7 @@
 
 ## قياس نقرات واتساب · 27 ديسمبر 2026
 
-القرار 200: حدث `whatsapp_click` من مستمع واحد (`apps/web/src/components/tracking/whatsapp-clicks.ts`). بلا ترحيل، والتراجع إلى `05c3ce59` آمن.
+القرار 200: حدث `whatsapp_click` من مستمع واحد (`apps/web/src/components/tracking/whatsapp-clicks.ts`). على الإنتاج في `c5cf8e76`. بلا ترحيل، والتراجع إلى `05c3ce59` آمن.
 
 ## جلسة اللوحة · 27 ديسمبر 2026
 

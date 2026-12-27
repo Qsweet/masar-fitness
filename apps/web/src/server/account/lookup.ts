@@ -178,7 +178,8 @@ export async function loadMemberSnapshot(
   const today = plainDateInZone(now, customer.club.timezone);
   const shown = shownMembership(customer.memberships, customer.club.timezone, today);
   return {
-    customerName: customer.orders[0]?.customerName ?? "",
+    // من طلب مدفوع وحده: غير المدفوع قد كتبه غريب بجوال غيره
+    customerName: customer.orders.find((order) => order.paidAt !== null)?.customerName ?? "",
     maskedPhone: maskSaudiMobile(customer.phoneE164, VISIBLE_PHONE_DIGITS),
     membership:
       shown === undefined

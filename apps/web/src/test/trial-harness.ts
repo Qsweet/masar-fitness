@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createTestStaff } from "@masar/db/test-support";
 import { afterAll, beforeAll, beforeEach, expect, vi } from "vitest";
+import type * as Throttle from "@/server/online/throttle";
 import { MAN } from "./health-screening-fixtures";
 import { publishLegalPages } from "./legal-publisher";
 import {
@@ -23,7 +24,8 @@ export const DAYS = 2;
 export const DAY_MS = 86_400_000;
 export const HOME = "/online/trial";
 const deferred: Promise<void>[] = [];
-export const throttle = { value: "allowed" };
+/** `real`: المحدِّد نفسه على القاعدة، من عنوان `ip`. */
+export const throttle = { value: "allowed", ip: "127.0.0.1" };
 let staffId = "";
 
 export interface SentMail {
@@ -35,9 +37,11 @@ export interface SentMail {
 export const sent: SentMail[] = [];
 
 mockRuntime();
-vi.doMock("@/server/checkout/throttle", () => ({ requestIp: () => Promise.resolve("127.0.0.1") }));
+vi.doMock("@/server/checkout/throttle", () => ({ requestIp: () => Promise.resolve(throttle.ip) }));
+const limits = await vi.importActual<typeof Throttle>("@/server/online/throttle");
 vi.doMock("@/server/online/throttle", () => ({
-  allowSignInLink: () => Promise.resolve(throttle.value),
+  allowTrialLink: (ip: string, email: string) =>
+    throttle.value === "real" ? limits.allowTrialLink(ip, email) : Promise.resolve(throttle.value),
   allowSignInClaim: () => Promise.resolve("allowed"),
 }));
 vi.doMock("next/server", () => ({
@@ -67,13 +71,14 @@ export async function request(email: string, extra: Readonly<Record<string, stri
 export const mailsTo = (email: string) => sent.filter((mail) => mail.email === email);
 export const tokenIn = (mail: SentMail | undefined) =>
   /#([\w-]{43})"/u.exec(mail?.html ?? "")?.[1] ?? "";
-export const open = (proof: string) => target(actions.openTrial(form({ proof })));
+export const open = (proof: string, extra: Readonly<Record<string, string>> = {}) =>
+  target(actions.openTrial(form({ proof, ...extra })));
 
-/** تجربة بدأت الآن في متصفح جديد. */
+/** تجربة بدأت الآن في متصفح جديد. `extra`: ما أُشير في صفحة الفتح. */
 export async function started(email = newEmail(), extra: Readonly<Record<string, string>> = {}) {
   jar.clear();
-  await request(email, extra);
-  expect(await open(tokenIn(mailsTo(email).at(-1)))).toBe(HOME);
+  await request(email);
+  expect(await open(tokenIn(mailsTo(email).at(-1)), extra)).toBe(HOME);
   return trialOf(email);
 }
 export const trialOf = (email: string) =>
@@ -139,7 +144,7 @@ export function prepareTrials(): void {
   beforeEach(async () => {
     jar.clear();
     sent.length = 0;
-    throttle.value = "allowed";
+    Object.assign(throttle, { value: "allowed", ip: "127.0.0.1" });
     vi.stubEnv("ONLINE_MAIL_URL", MAIL_URL);
     await turnOn();
   });

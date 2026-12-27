@@ -37,7 +37,6 @@ CREATE INDEX "digital_trials_expires_at_idx" ON "digital_trials"("expires_at");
 CREATE TABLE "digital_trial_links" (
     "digest" CHAR(64) NOT NULL,
     "email" TEXT NOT NULL,
-    "offers_consent" BOOLEAN NOT NULL,
     "expires_at" TIMESTAMPTZ(3) NOT NULL,
     "consumed_at" TIMESTAMPTZ(3),
 

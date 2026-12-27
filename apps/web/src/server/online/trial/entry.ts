@@ -7,7 +7,6 @@ import { VALID_TOKEN } from "../session-store";
 import { digestToken, randomToken } from "../vault";
 import { createTrialSession, writeTrialCookie } from "./session";
 import { trialProgram } from "./settings";
-import type { TrialTerms } from "./terms";
 
 const TRIAL_LINK_SCOPE = "trial-link:";
 const MINUTE_MS = 60_000;
@@ -21,7 +20,7 @@ function linkDigest(token: string): string {
  * رابط لمرة واحدة إلى البريد، بالمدة نفسها لرابط الدخول. يُصدر لكل بريد بلا تفريق: ما يخص صاحبه (تجربة سابقة أو
  * اشتراك) يُقال بعد فتحه، فلا يعرفه من كتب بريد غيره. ومعه تُحذف الروابط التي انتهت منذ يوم.
  */
-export async function issueTrialLink(email: string, offersConsent: boolean): Promise<string> {
+export async function issueTrialLink(email: string): Promise<string> {
   const now = new Date();
   const token = randomToken();
   const expiresAt = new Date(now.getTime() + CLAIM_MINUTES * MINUTE_MS);
@@ -35,7 +34,7 @@ export async function issueTrialLink(email: string, offersConsent: boolean): Pro
       data: { expiresAt: now },
     }),
     db.digitalTrialLink.create({
-      data: { digest: linkDigest(token), email, offersConsent, expiresAt },
+      data: { digest: linkDigest(token), email, expiresAt },
     }),
   ]);
   return token;
@@ -48,7 +47,10 @@ export type TrialOpening = "opened" | "member" | "invalid" | "unavailable";
  * يفتح الرابط فيثبت البريد، ثم يبدأ التجربة أو يعود إلى القائمة بمدتها نفسها. القيد الفريد على البريد هو الحكم:
  * رابطان مختلفان في اللحظة نفسها يصلان إلى تجربة واحدة.
  */
-export async function openTrialLink(token: string, { days }: TrialTerms): Promise<TrialOpening> {
+export async function openTrialLink(
+  token: string,
+  { days, offersConsent }: { readonly days: number; readonly offersConsent: boolean },
+): Promise<TrialOpening> {
   if (!VALID_TOKEN.test(token) || !(await onYallaHost())) return "invalid";
   const program = await trialProgram();
   // قبل استهلاك الرابط: برنامج أُوقف بيعه لحظتها لا يضيّع رابط صاحبه
@@ -61,7 +63,7 @@ export async function openTrialLink(token: string, { days }: TrialTerms): Promis
       data: { consumedAt: now },
     });
     if (count !== 1) return "invalid" as const;
-    const { email, offersConsent } = await tx.digitalTrialLink.findUniqueOrThrow({
+    const { email } = await tx.digitalTrialLink.findUniqueOrThrow({
       where: { digest },
     });
     if (await hasGrantedEnrollment(tx, email)) return "member" as const;

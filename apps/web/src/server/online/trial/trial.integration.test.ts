@@ -19,7 +19,6 @@ import {
   type SentMail,
   shift,
   started,
-  throttle,
   tokenIn,
   trained,
   trialOf,
@@ -84,12 +83,19 @@ describe("طلب الرابط", () => {
     }
   });
 
-  it("بلا إقرار العمر، وبريد لا يُقرأ، وفوق الحد: مرفوض بلا رسالة", async () => {
+  it("بلا إقرار العمر، وبريد لا يُقرأ: مرفوض بلا رسالة", async () => {
     expect(await target(actions.requestTrial(form({ email: newEmail() })))).toContain("invalid");
     expect(await request("ليس بريدًا")).toContain("invalid");
-    throttle.value = "limited";
-    expect(await request(newEmail())).toContain("limited");
     expect(sent).toEqual([]);
+  });
+
+  it("موافقة العروض ممن وصله الرابط وحده: ما يُرسل مع الطلب لا يُحفظ", async () => {
+    const email = newEmail();
+    await request(email, { offers: "yes" });
+    expect(await open(tokenIn(mailsTo(email)[0]))).toBe(HOME);
+    expect((await trialOf(email)).offersConsentedAt).toBeNull();
+    const agreed = await started(undefined, { offers: "yes" });
+    expect(agreed.offersConsentedAt).not.toBeNull();
   });
 });
 

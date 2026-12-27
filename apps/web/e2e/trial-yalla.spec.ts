@@ -159,11 +159,12 @@ for (const size of SIZES) {
     await promo(page).scrollIntoViewIfNeeded();
     await shot(page, `trial-landing-${at}`, false);
     await page.goto(HOME);
-    await expect(page.getByLabel(trialText.offersConsent)).not.toBeChecked();
+    await expect(page.getByLabel(trialText.offersConsent)).toHaveCount(0);
     await expectClean(page, `trial-form-${at}`);
     const link = await requestTrial(page, email);
     await page.goto(link);
     await expect(heading(page)).toHaveText(trialText.openTitle);
+    await expect(page.getByLabel(trialText.offersConsent)).not.toBeChecked();
     await expectClean(page, `trial-open-${at}`);
     expect(await db.digitalTrial.count({ where: { email } })).toBe(0);
     await page.getByRole("button", { name: trialText.open }).click();

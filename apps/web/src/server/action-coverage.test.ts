@@ -75,7 +75,7 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
   "server/online/survey-actions.ts": { saveSurveyStage: ["requireEnrollment"] },
   // التجربة المجانية (القرار 184): `requireTrial` وأخواتها تقرأ الإعداد المنشور والجلسة
   "server/online/trial/actions.ts": {
-    requestTrial: ["trialTerms", "allowSignInLink"],
+    requestTrial: ["trialTerms", "allowTrialLink"],
     openTrial: ["trialTerms", "allowSignInClaim", "openTrialLink"],
     saveTrialSurvey: ["requireOpenTrial"],
     applyTrialAnswers: ["requireOpenTrial"],

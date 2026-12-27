@@ -71,7 +71,12 @@ function openCard() {
           join={null}
           action={openTrial}
           retry={{ href: YALLA_TRIAL_PATH, label: t.openRetry }}
-        />
+        >
+          <label className="mo-tick">
+            <input type="checkbox" name="offers" value="yes" />
+            {t.offersConsent}
+          </label>
+        </Activation>
       </Card>
     </div>
   );

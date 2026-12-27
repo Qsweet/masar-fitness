@@ -85,6 +85,20 @@ export const LINK_SEND_LIMITS = {
   emailDay: rule("online_link.send.email.day", LINK_SENDS_PER_EMAIL_PER_DAY, DAY_MS),
 } as const;
 
+/**
+ * روابط التجربة المجانية في 24 ساعة (القرار 184)، فوق حدود رابط الدخول لا بدلها: النموذج يراسل أي بريد يُكتب فيه،
+ * ورابط الدخول للمشتركين وحدهم. كلها مقترحة. حد الموقع كله يحمي سمعة البريد إن وُزِّع الإرسال على عناوين كثيرة.
+ */
+const TRIAL_LINKS_PER_MAILBOX_PER_DAY = 3;
+const TRIAL_LINKS_PER_IP_PER_DAY = 20;
+export const TRIAL_LINKS_SITE_PER_DAY = 300;
+
+export const TRIAL_LINK_LIMITS = {
+  ipDay: rule("online_trial.send.ip.day", TRIAL_LINKS_PER_IP_PER_DAY, DAY_MS),
+  mailboxDay: rule("online_trial.send.email.day", TRIAL_LINKS_PER_MAILBOX_PER_DAY, DAY_MS),
+  siteDay: rule("online_trial.send.site.day", TRIAL_LINKS_SITE_PER_DAY, DAY_MS),
+} as const;
+
 export const LINK_CLAIM_LIMIT = rule(
   "online_link.claim.ip",
   MAX_CHECKOUT_SUBMITS_PER_IP,

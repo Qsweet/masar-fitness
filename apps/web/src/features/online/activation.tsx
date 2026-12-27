@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { activate } from "@/server/online/auth-actions";
 
 const PROOF_LENGTH = 43;
@@ -21,11 +21,14 @@ export function Activation({
   join,
   action = activate,
   retry = SIGN_IN_RETRY,
+  children,
 }: {
   readonly label: string;
   readonly join: string | null;
   readonly action?: (form: FormData) => Promise<void>;
   readonly retry?: { readonly href: string; readonly label: string };
+  /** حقول قبل الزر تُرسل مع الرابط. */
+  readonly children?: ReactNode;
 }) {
   const proof = useSyncExternalStore<string | null>(
     subscribe,
@@ -44,6 +47,7 @@ export function Activation({
           <input type="hidden" name="join" value="yes" />
         </>
       )}
+      {children}
       <button className="mo-primary" disabled={!valid}>
         {label}
       </button>

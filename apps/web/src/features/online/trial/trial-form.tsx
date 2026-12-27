@@ -46,10 +46,6 @@ export function TrialForm({
                 <input type="checkbox" name="adult" value="yes" required />
                 {online.age}
               </label>
-              <label className="mo-tick">
-                <input type="checkbox" name="offers" value="yes" />
-                {t.offersConsent}
-              </label>
               <button className="mo-primary">{t.request}</button>
             </form>
           </>

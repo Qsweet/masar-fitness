@@ -1710,7 +1710,6 @@ model DigitalTrial {
 model DigitalTrialLink {
   digest        String    @id @db.Char(64)
   email         String
-  offersConsent Boolean   @map("offers_consent")
   expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
   consumedAt    DateTime? @map("consumed_at") @db.Timestamptz(3)
 

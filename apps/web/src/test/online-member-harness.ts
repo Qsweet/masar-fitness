@@ -21,6 +21,8 @@ import { demoProgram } from "@/features/online/demo-program";
 const PRICE = 49_900;
 const FIRST_PHONE = 900;
 const KEY_BYTES = 32;
+/** مفتاح بصمة الحدود، جديد لكل ملف فعدّاداته فارغة. */
+const LIMIT_KEY = new Uint8Array(randomBytes(KEY_BYTES));
 
 export class Redirected extends Error {}
 
@@ -37,7 +39,9 @@ export function testDb(): Db {
 
 export function mockRuntime(): void {
   vi.doMock("@/server/db", () => ({ getDb: testDb }));
-  vi.doMock("@/server/env", () => ({ getEnv: () => ({ SITE_URL: "http://127.0.0.1:3100" }) }));
+  vi.doMock("@/server/env", () => ({
+    getEnv: () => ({ SITE_URL: "http://127.0.0.1:3100", ADMIN_SECRET_KEY: LIMIT_KEY }),
+  }));
   vi.doMock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
   vi.doMock("next/headers", () => ({
     headers: () => Promise.resolve(new Headers({ host: "127.0.0.1:3100" })),

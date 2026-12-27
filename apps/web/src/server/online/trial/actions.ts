@@ -14,7 +14,7 @@ import { mailConfig } from "../config";
 import { readMemberProfile } from "../profile-reader";
 import { parseSet, SET_REFUSED, type InstantSetInput, type InstantSetResult } from "../set-input";
 import { afterStage, readStageSubmission } from "../survey-save";
-import { allowSignInClaim, allowSignInLink } from "../throttle";
+import { allowSignInClaim, allowTrialLink } from "../throttle";
 import { protect } from "../vault";
 import { issueTrialLink, openTrialLink } from "./entry";
 import { eraseTrialData } from "./erase";
@@ -41,11 +41,10 @@ const requestSchema = z.object({
 async function mailTrialLink(
   mail: NonNullable<ReturnType<typeof mailConfig>>,
   email: string,
-  offersConsent: boolean,
   days: number,
 ): Promise<void> {
   try {
-    const token = await issueTrialLink(email, offersConsent);
+    const token = await issueTrialLink(email);
     const outcome = await postTrialMail(mail, email, trialLinkMail(token, days), {
       template: "masar_online_trial_link",
     });
@@ -59,7 +58,10 @@ async function mailTrialLink(
   }
 }
 
-/** طلب الرابط، بحدود رابط الدخول نفسها. الرد واحد لبريد جديد أو مستعمل أو مشترك. */
+/**
+ * طلب الرابط. الرد واحد لبريد جديد أو مستعمل أو مشترك أو بلغ حدًا، ونصه يذكر الحد: فلا يُعرف أن غيره طلب لهذا
+ * البريد، ولا وعد برسالة لن تخرج.
+ */
 export async function requestTrial(form: FormData): Promise<void> {
   const terms = (await trialTerms()) ?? notFound();
   const mail = mailConfig();
@@ -70,20 +72,25 @@ export async function requestTrial(form: FormData): Promise<void> {
   const parsed = requestSchema.safeParse({ email: form.get("email"), adult: form.get("adult") });
   if (!parsed.success) back("invalid");
   const { email } = parsed.data;
-  const decision = await allowSignInLink(await requestIp(), email);
-  if (decision !== "allowed") back(decision === "limited" ? "limited" : "service_off");
-  const offersConsent = form.get("offers") === "yes";
-  after(() => mailTrialLink(mail, email, offersConsent, terms.days));
+  const decision = await allowTrialLink(await requestIp(), email);
+  if (decision === "unavailable") back("service_off");
+  if (decision === "allowed") after(() => mailTrialLink(mail, email, terms.days));
   back("sent");
 }
 
-/** زر في الصفحة لا فتح الرابط نفسه: قارئ البريد الآلي لا يبدأ تجربة أحد. */
+/**
+ * زر في الصفحة لا فتح الرابط نفسه: قارئ البريد الآلي لا يبدأ تجربة أحد. وموافقة العروض هنا وحدها: من وصل إلى الزر
+ * بيده رابط من بريده، أما نموذج الطلب فيملؤه أي أحد ببريد غيره.
+ */
 export async function openTrial(form: FormData): Promise<void> {
   const terms = (await trialTerms()) ?? notFound();
   const decision = await allowSignInClaim(await requestIp());
   if (decision !== "allowed") back(decision === "limited" ? "limited" : "service_off");
   const proof = form.get("proof");
-  const opened = await openTrialLink(typeof proof === "string" ? proof : "", terms);
+  const opened = await openTrialLink(typeof proof === "string" ? proof : "", {
+    days: terms.days,
+    offersConsent: form.get("offers") === "yes",
+  });
   // نقرة ثانية على رابط فتحته الأولى في المتصفح نفسه
   if (opened === "opened" || (opened === "invalid" && (await currentTrial()) !== null)) {
     redirect(YALLA_TRIAL_PATH);

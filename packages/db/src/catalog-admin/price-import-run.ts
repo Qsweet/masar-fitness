@@ -3,8 +3,9 @@
  * `apply` لا يكتب شيئًا. النادي: المسمّى، أو الوحيد؛ أكثر من نادٍ بلا تسمية رفض. الموظف: المسمّى ببريده، أو
  * المالك النشط الوحيد؛ وإلا رفض.
  */
-import { DomainError, err, ok, type Result } from "@masar/domain";
+import { ok, type DomainError, type Result } from "@masar/domain";
 import type { Db } from "../client";
+import { resolveImportClub, resolveImportStaff } from "./import-target";
 import { applyPriceImport } from "./price-import-apply";
 import { planPriceImport, type PlannedLine, type PriceImportPlan } from "./price-import";
 import type { PriceImportData } from "./price-import-data";
@@ -26,34 +27,6 @@ export interface PriceImportReport {
   readonly plan: PriceImportPlan;
   /** الخطة كما تُقرأ، سطرًا سطرًا. */
   readonly text: readonly string[];
-}
-
-function refuse(reason: string): Result<never, DomainError> {
-  return err(new DomainError("conflict", reason));
-}
-
-async function resolveClub(db: Db, slug: string | undefined) {
-  const clubs = await db.club.findMany({ select: { id: true, slug: true } });
-  const found = slug === undefined ? clubs : clubs.filter((club) => club.slug === slug);
-  const [club] = found;
-  return found.length === 1 && club !== undefined
-    ? ok(club)
-    : refuse("price_import.club_ambiguous");
-}
-
-async function resolveStaff(db: Db, clubId: string, email: string | undefined) {
-  const staff = await db.staffUser.findMany({
-    where: {
-      clubId,
-      status: "active",
-      ...(email === undefined ? { role: "owner" } : { email: email.toLowerCase() }),
-    },
-    select: { id: true },
-  });
-  const [only] = staff;
-  return staff.length === 1 && only !== undefined
-    ? ok(only.id)
-    : refuse("price_import.staff_ambiguous");
 }
 
 const MINOR_PER_SAR = 100;
@@ -128,7 +101,7 @@ export async function runPriceImport(
   db: Db,
   run: PriceImportRun,
 ): Promise<Result<PriceImportReport, DomainError>> {
-  const club = await resolveClub(db, run.clubSlug);
+  const club = await resolveImportClub(db, run.clubSlug);
   if (!club.ok) {
     return club;
   }
@@ -137,7 +110,7 @@ export async function runPriceImport(
     const plan = await planPriceImport({ ...context, db });
     return ok({ applied: false, clubSlug: club.value.slug, plan, text: planText(plan) });
   }
-  const staff = await resolveStaff(db, club.value.id, run.staffEmail);
+  const staff = await resolveImportStaff(db, club.value.id, run.staffEmail);
   if (!staff.ok) {
     return staff;
   }

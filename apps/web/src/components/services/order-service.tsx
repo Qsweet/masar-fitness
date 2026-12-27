@@ -1,10 +1,12 @@
 import type { OrderService, OrderView } from "@masar/db";
+import { freeSessionsOf } from "@masar/domain";
 import type { OrderServiceView } from "@/components/checkout/order-review";
 import { bookingPath, type BookingQuery } from "@/config/service-booking";
 import type { ClubContact } from "@/content/site/club-links";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
 import type { MyServices } from "@/server/services/my-services";
+import { packageText } from "./package-view";
 import { ServiceRules } from "./service-rules";
 import { ServiceSessions } from "./service-sessions";
 
@@ -26,7 +28,15 @@ function contentOf(source: OrderServiceSource, service: OrderService) {
     return <ServiceSessions data={sessions} {...access} />;
   }
   return order.effectiveStatus === "pending_payment" ? (
-    <ServiceRules terms={service} locale={locale} />
+    <>
+      {freeSessionsOf(service.package) === 0 ? null : (
+        <p data-testid="service-bought">
+          <strong>{defaultDictionary(locale).serviceSales.booking.bought}:</strong>{" "}
+          {packageText(service, locale)}
+        </p>
+      )}
+      <ServiceRules terms={service} locale={locale} />
+    </>
   ) : null;
 }
 

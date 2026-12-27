@@ -891,3 +891,12 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - **ما تغيّر:** `packages/domain/src/complaints/`، و`packages/db/src/complaints/`، وصلاحية `complaints.manage`، و`apps/web/src/server/complaints/`، وصفحتا `/complaints`، و`/admin/complaints`، وعلم `COMPLAINTS_ENABLED` في `deploy/compose.yml`.
 - **SQL:** ترحيلان إضافيان `20270109090000_complaints` و`20270109090100_complaints_staff`. **التراجع:** إغلاق العلم، أو صورة أقدم فوق الترحيلين.
 - **المتبقي:** الدمج، واعتماد المالك للنصوص وقراراته في آخر القرار 185 قبل فتح العلم.
+
+## حصص مجانية في باقات الخدمات (القرار 187) — Claude، 2026-12-27
+
+- **الحالة:** TESTED على الفرع المحلي `wip/pt-packages`. لم يُدفع ولم يُنشر. يحتاج مراجعة مستقلة قبل الدمج (ترحيل وتسعير).
+- **ما تغيّر:** `packages/domain/src/services/{offer,admin-package}.ts`، و`packages/db/src/services/`، و`packages/db/src/catalog-admin/{pt-import,pt-import-data,import-target}.ts`، و`packages/db/prisma/import-pt-packages.ts`، ونموذج الباقة وعرضها في `apps/web`.
+- **SQL:** ترحيل إضافي `20270111090000_service_free_sessions`: عمودان بقيمة صفر وقيدان، والمحفّز `protect_service_entitlement` يطابق المجانية ويثبّتها. لا صف قائم يتغير.
+- **البيانات:** لا شيء حتى يُشغَّل `pt:import --apply` بأمر المالك والخدمات مفتوحة.
+- **التراجع:** صورة أقدم فوق الترحيل، بعد إخفاء أي باقة فيها مجاني.
+- **المتبقي:** الدمج، ثم تشغيل الأمر، ووصف الباقات، والمدرب والمواعيد.

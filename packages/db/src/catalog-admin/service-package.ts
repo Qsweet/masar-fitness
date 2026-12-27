@@ -5,6 +5,7 @@
 import {
   DomainError,
   err,
+  freeSessionsOf,
   ok,
   type ProductTerms,
   type Result,
@@ -39,6 +40,7 @@ function termsAudit(priceMinor: number, terms: ServiceOfferTerms): Record<string
     category: terms.category,
     priceMinor,
     sessions: pkg.kind === "sessions" ? pkg.sessions : null,
+    freeSessions: freeSessionsOf(pkg),
     daysPerWeek: pkg.kind === "period" ? pkg.daysPerWeek : null,
     validityDays: terms.validityDays,
     sessionMinutes: terms.sessionMinutes,
@@ -52,7 +54,8 @@ async function attachOrAbort(tx: Tx, versionId: string, terms: ServiceOfferTerms
   }
 }
 
-async function createInTransaction(
+/** الإدراج داخل معاملة قائمة، لشاشة الباقات وللاستيراد. */
+export async function insertServicePackage(
   tx: Tx,
   input: CreateServicePackageInput,
 ): Promise<Result<{ productId: string }, DomainError>> {
@@ -139,7 +142,7 @@ export async function createServicePackage(
   input: CreateServicePackageInput,
 ): Promise<Result<{ productId: string }, DomainError>> {
   try {
-    return await inTransaction(db, (tx) => createInTransaction(tx, input));
+    return await inTransaction(db, (tx) => insertServicePackage(tx, input));
   } catch (error) {
     if (!isCreateCollision(error)) {
       throw error;

@@ -1,7 +1,25 @@
 import type { ServicesDictionary } from "./services-ar";
 
+/** بالإنجليزية كلمة واحدة لكل الخدمات. */
+const SESSION = {
+  count: { one: "1 session", two: "2 sessions", few: "sessions", many: "sessions" },
+  free: {
+    one: "1 free session",
+    two: "2 free sessions",
+    few: "free sessions",
+    many: "free sessions",
+  },
+  length: "Session length: {minutes}",
+  title: "Your sessions and bookings",
+  remaining: "Sessions left",
+  allBooked: "You have booked every session in this package.",
+  validityRule:
+    "The package is valid for {days} from payment. Book your sessions within that time.",
+};
+
 export const servicesEn: ServicesDictionary = {
-  sessions: { one: "1 session", two: "2 sessions", few: "sessions", many: "sessions" },
+  units: { session: SESSION, class: SESSION },
+  withFree: "{paid} + {free}, {total} in total",
   weekDays: {
     one: "1 day a week",
     two: "2 days a week",
@@ -10,7 +28,6 @@ export const servicesEn: ServicesDictionary = {
   },
   minutes: { one: "1 minute", two: "2 minutes", few: "minutes", many: "minutes" },
   seats: { one: "1 place", two: "2 places", few: "places", many: "places" },
-  sessionLength: "Session length: {minutes}",
   validity: "Valid for {days} from payment",
   offer: {
     title: "Packages and prices",
@@ -35,8 +52,6 @@ export const servicesEn: ServicesDictionary = {
     back: "Back to packages",
     rulesTitle: "Before you pay",
     rules: {
-      validity:
-        "The package is valid for {days} from payment. Book your sessions within that time.",
       capacity: "Booking depends on open slots, and a slot closes when it is full.",
       noCancel:
         "You cannot cancel a confirmed session, and it is not refunded if you miss it, subject to your legal rights.",
@@ -64,9 +79,8 @@ export const servicesEn: ServicesDictionary = {
     bookNow: "Book a session",
   },
   booking: {
-    title: "Your sessions and bookings",
     accountTitle: "My services",
-    remaining: "Sessions left",
+    bought: "Your package",
     weekly: "Days you can book",
     until: "Valid until",
     riyadh: "{date} Riyadh time",
@@ -101,7 +115,6 @@ export const servicesEn: ServicesDictionary = {
     state: {
       expired: "This package has expired, so no new bookings can be made on it.",
       closed: "This package is closed. Message us on WhatsApp if you have a question.",
-      noSessions: "You have booked every session in this package.",
       noSlots:
         "There are no open slots within your package dates right now. Message us on WhatsApp.",
       makeup:

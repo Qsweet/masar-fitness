@@ -21,6 +21,7 @@ import { formatNumber } from "@/i18n/format";
 import { closeEntitlementAction } from "@/server/admin/actions/services-bookings";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
+import { packageShape } from "@/server/admin/services/package-view";
 import { getDb } from "@/server/db";
 import { requireServices } from "@/server/services/flag";
 
@@ -41,6 +42,7 @@ function EntitlementFacts({ entitlement, dictionary }: ViewProps) {
       <Facts
         items={[
           [text.service, dictionary.services.categories[entitlement.category]],
+          [text.bought, packageShape(entitlement, dictionary.services.packages)],
           [text.state, text.states[entitlement.state]],
           [
             text.remaining,

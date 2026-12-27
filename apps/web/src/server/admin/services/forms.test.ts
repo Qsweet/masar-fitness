@@ -3,7 +3,7 @@ import { money } from "@masar/domain";
 import { describe, expect, it } from "vitest";
 import { getAdminDictionary } from "@/i18n/admin";
 import { NEW_SLOT_VALUES, readReport, readSlotRequest, reportQuery } from "./slot-form";
-import { PACKAGE_LIMITS, packageInput } from "./package-form";
+import { PACKAGE_LIMITS, packageInput, packageValues } from "./package-form";
 import { offerLine, termsLine } from "./package-view";
 
 const SLOT = {
@@ -85,8 +85,32 @@ describe("نموذج الباقة", () => {
     expect(offerLine({ ...row, current: null }, text)).toBe(text.noTerms);
   });
 
-  it("التدريب الشخصي بلا سعر مقترح في أي نص", () => {
-    const { basePrices } = getAdminDictionary().services.packages;
-    expect(basePrices.personal_training.join(" ")).not.toMatch(/\d/);
+  it("باقة قائمة فيها مجاني تملأ الخانتين، وسطرها في القائمة بكلمة الخدمة", () => {
+    const text = getAdminDictionary().services.packages;
+    const row = (category: string, freeSessions?: number) =>
+      ({
+        name: { ar: "", en: "" },
+        summary: { ar: "", en: "" },
+        current: {
+          price: money(67_500),
+          terms: {
+            category,
+            package: { kind: "sessions", sessions: 8, ...(freeSessions ? { freeSessions } : {}) },
+            validityDays: 45,
+            sessionMinutes: 60,
+          },
+        },
+      }) as unknown as ServicePackageRow;
+    expect(packageValues(row("personal_training", 2))).toMatchObject({
+      sessions: "6",
+      freeSessions: "2",
+    });
+    expect(packageValues(row("swimming"))).toMatchObject({ sessions: "8", freeSessions: "0" });
+    expect(termsLine(row("personal_training", 2), text)).toBe(
+      "6 حصص + حصتان مجانًا، الإجمالي 8، صالحة 45 يومًا، مدة الحصة 60 دقيقة",
+    );
+    expect(termsLine(row("swimming"), text)).toBe(
+      "عدد الجلسات: 8، صالحة 45 يومًا، مدة الجلسة 60 دقيقة",
+    );
   });
 });

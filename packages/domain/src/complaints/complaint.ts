@@ -112,9 +112,13 @@ export function isComplaintOverdue(complaint: ComplaintClock, now: Date): boolea
 }
 
 /** فترات الأعداد في اللوحة بالأيام. */
-export const COMPLAINT_PERIODS = [7, 30, 90, 365] as const;
+const WEEK = 7;
+const MONTH = 30;
+const QUARTER = 90;
+const YEAR = 365;
+export const COMPLAINT_PERIODS = [WEEK, MONTH, QUARTER, YEAR] as const;
 export type ComplaintPeriod = (typeof COMPLAINT_PERIODS)[number];
-export const DEFAULT_COMPLAINT_PERIOD: ComplaintPeriod = 30;
+export const DEFAULT_COMPLAINT_PERIOD: ComplaintPeriod = MONTH;
 
 export function complaintPeriodStart(period: ComplaintPeriod, now: Date): Date {
   return new Date(now.getTime() - period * DAY_MS);

@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ADMIN_ENV, backupStatusDir, mediaEnv } from "./e2e/admin-env";
+import { ADMIN_ENV, backupStatusDir, FEATURES_OPEN, mediaEnv } from "./e2e/admin-env";
 import { INDEXABLE_ENV } from "./e2e/indexable-env";
 import {
   ADMIN_PORT_OFFSET,
@@ -355,8 +355,7 @@ export default defineConfig({
     server(PREVIEW_ADMIN_PORT, PREVIEW_ADMIN_URL, {
       CHECKOUT_ENABLED: "true",
       CHECKOUT_PREVIEW: "yes",
-      SERVICES_ENABLED: "true",
-      COMPLAINTS_ENABLED: "true",
+      ...FEATURES_OPEN,
       ...PAYMENTS_OFF,
       ...ADMIN_ENV,
       // رسالة إلغاء الموعد (القرار 182) تُكتب في صندوق وهمي

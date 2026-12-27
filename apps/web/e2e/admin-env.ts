@@ -40,3 +40,6 @@ export function mediaEnv(port: number) {
 export function backupStatusDir(port: number): string {
   return join(tmpdir(), `masar-e2e-backup-${String(port)}`);
 }
+
+/** ما يُشحن مغلقًا ويُختبر مفتوحًا على خادم اللوحة مع المعاينة: الخدمات (173) والشكاوى (185). */
+export const FEATURES_OPEN = { SERVICES_ENABLED: "true", COMPLAINTS_ENABLED: "true" };

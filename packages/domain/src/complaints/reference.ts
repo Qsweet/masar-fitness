@@ -33,7 +33,8 @@ export function parseComplaintReference(typed: string): string | null {
     .toUpperCase()
     .replace(/[^0-9A-Z]/g, "");
   const full = PREFIX.length + COMPLAINT_REFERENCE_BYTES;
-  const code = compact.length === full && compact.startsWith(PREFIX) ? compact.slice(3) : compact;
+  const code =
+    compact.length === full && compact.startsWith(PREFIX) ? compact.slice(PREFIX.length) : compact;
   if (code.length !== COMPLAINT_REFERENCE_BYTES) {
     return null;
   }

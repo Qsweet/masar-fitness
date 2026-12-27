@@ -21,7 +21,7 @@ export function CheckPlan({ text, answers, open }: CheckPlanProps) {
         {plan.title}
       </h2>
       <ol className={styles.weeks}>
-        {weeklySessions(answers.days).map((sessions, index) => {
+        {weeklySessions(answers).map((sessions, index) => {
           const shown = open || index === 0;
           return (
             <li key={plan.themes[index]} data-shown={shown}>

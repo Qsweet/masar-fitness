@@ -87,9 +87,9 @@ const SESSIONS: Readonly<Record<CheckDays, FourWeeks>> = {
   many: ["four", "four", "four", "four"],
 };
 
-/** عدد الحصص لكل أسبوع يبدأ مما يفعله الآن، فلا قفزة في الأسبوع الأول. */
-export function weeklySessions(days: CheckDays): FourWeeks {
-  return SESSIONS[days];
+/** عدد الحصص يبدأ مما يفعله الآن، فلا قفزة في الأسبوع الأول. ومن يتوقف على الدرج يبدأ بأخفّها مهما تمرّن. */
+export function weeklySessions({ days, stairs }: Pick<Answers, "days" | "stairs">): FourWeeks {
+  return stairs === "stop" ? SESSIONS.zero : SESSIONS[days];
 }
 
 /** قائمة هدف التذكرة القائمة: «رفع اللياقة» يقابله «حرق الدهون واللياقة». */

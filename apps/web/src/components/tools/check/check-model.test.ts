@@ -59,8 +59,9 @@ describe("اختبر لياقتك", () => {
     expect(completeAnswers(BEST)).toEqual(BEST);
   });
 
-  it("من لا يتمرن يبدأ بحصتين لا بأربع", () => {
-    expect(weeklySessions("zero")[0]).toBe("two");
-    expect(weeklySessions("many")[0]).toBe("four");
+  it("من لا يتمرن أو يتوقف على الدرج يبدأ بحصتين لا بأربع", () => {
+    expect(weeklySessions({ days: "zero", stairs: "easy" })[0]).toBe("two");
+    expect(weeklySessions({ days: "many", stairs: "stop" })[0]).toBe("two");
+    expect(weeklySessions({ days: "many", stairs: "easy" })[0]).toBe("four");
   });
 });

@@ -94,6 +94,9 @@ export function CheckGate({ text, mobileError, pending, onSubmit }: CheckGatePro
         </label>
         <MobileField label={text.mobile} value={mobile} error={mobileError} onChange={setMobile} />
       </div>
+      <p id={PRIVACY_ID} className={styles.note}>
+        {text.privacy}
+      </p>
       <button
         type="submit"
         className={buttonClass("primary", true)}
@@ -102,9 +105,6 @@ export function CheckGate({ text, mobileError, pending, onSubmit }: CheckGatePro
       >
         {pending ? text.pending : text.submit}
       </button>
-      <p id={PRIVACY_ID} className={styles.note}>
-        {text.privacy}
-      </p>
     </form>
   );
 }

@@ -53,8 +53,8 @@ export const fitnessCheckEn: FitnessCheckDictionary = {
     some: "Good base. You are closer than you think.",
     many: "You already show up. Now we organise it.",
     easy: "Your breath keeps up.",
-    breath: "Very common, and it improves step by step.",
-    stop: "Thanks for being honest. We start light.",
+    breath: "Honest answer. We start from here.",
+    stop: "Thanks for being honest. Your plan starts with fewer sessions at a comfortable pace.",
     low: "Your day has movement in it. That helps.",
     mid: "Moderate sitting. Short breaks make a difference.",
     high: "That is a lot of sitting. There is a simple fix.",
@@ -117,7 +117,7 @@ export const fitnessCheckEn: FitnessCheckDictionary = {
     themes: ["Fix the time", "Add a little", "Raise the challenge", "Measure the difference"],
     lines: {
       fat_loss: [
-        "20 minutes of brisk walking, then light full-body machines.",
+        "Walk 20 minutes at a pace where you can still talk, then light full-body machines.",
         "Walk 5 minutes more, and do two rounds of each machine.",
         "Swap walking for the bike once, and do three rounds.",
         "Repeat week one and notice how much easier it is.",
@@ -135,7 +135,8 @@ export const fitnessCheckEn: FitnessCheckDictionary = {
         "Climb the three floors again and notice your breath.",
       ],
     },
-    safety: "If you have a health condition or an injury, ask your doctor before you start.",
+    safety:
+      "If you have a health condition or an injury, ask your doctor before you start. Stop and ask your doctor if you feel chest pain, dizziness or unusual breathlessness.",
   },
   gate: {
     title: "Unlock the rest of your plan",
@@ -145,7 +146,7 @@ export const fitnessCheckEn: FitnessCheckDictionary = {
     submit: "Unlock my plan and pass",
     pending: "Unlocking…",
     privacy:
-      "We keep your name, mobile, goal, time, training days and what stops you, to contact you about your visit. Your score and other answers never reach us.",
+      "We keep your name, mobile, goal, time, training days and what stops you, to contact you about your visit or a membership. Your score and other answers never reach us.",
     plans: "See memberships",
   },
 };

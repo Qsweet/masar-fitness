@@ -99,3 +99,25 @@ pnpm build && pnpm e2e
 - **لا تُعدّ دفعة منتهية بلا سجلها:** سطر في جدول `PROJECT_HANDOFF.md`، ومدخل في `docs/PROGRESS.md`، وقرار مرقّم في `docs/DECISIONS.md` إن وُجد قرار، وتحديث `TASK_BACKLOG.md`، و`DATABASE_SCHEMA.md` عند تغيّر المخطط، و`OPERATIONS_JOBS.md` عند تغيّر مهمة.
 - **كل جلسة تسلّم فرعًا تكتب مذكرة** في `docs/handover/`.
 - **حين يتغير موضع شيء في الكود أو حدّ بين الحزم** تُحدَّث خريطة `START_HERE.md` وقسم الحالة في `docs/ARCHITECTURE.md`.
+
+## Permanent Cost and Token Efficiency Policy
+
+- Default to targeted implementation.
+- Search before reading.
+- Read only relevant file sections.
+- Never scan the full repository unnecessarily.
+- Never spawn agents without clear justification.
+- Reuse existing project knowledge.
+- Avoid duplicate analysis.
+- Avoid verbose explanations.
+- Avoid unnecessary documentation.
+- Avoid speculative refactoring.
+- Prefer minimal, reversible changes.
+- Never print entire source files or large diffs.
+- Run focused tests before comprehensive checks.
+- Use existing dependencies whenever possible.
+- Do not repeat successful operations.
+- Keep final responses concise.
+- Preserve SEO, payments, analytics and production stability.
+- Never sacrifice correctness for token savings.
+- Report only verified outcomes.

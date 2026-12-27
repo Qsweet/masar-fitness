@@ -916,3 +916,12 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - **الترتيب:** يُنشر الموقع أولًا، ثم إصدار نادارو 3.192.0 (فرع `claude/site-prices` في مستودعه) بموافقة المالك.
 - **التراجع:** حذف المسار، ونادارو يبقى على آخر قراءة سليمة.
 - **المتبقي:** مراجعة مستقلة ثم الدمج والنشر.
+
+## مواعيد المدرب تلقائيًا (القرار 189) — Claude، 2026-12-27
+
+- **الحالة:** TESTED على الفرع المحلي `wip/coach-schedule`. لم يُدفع ولم يُنشر. يحتاج مراجعة مستقلة قبل الدمج (ترحيل ومحفّز وتزامن).
+- **ما تغيّر:** `packages/domain/src/services/auto-schedule.ts`، و`packages/db/src/services/{auto-slots,auto-slot-rows,auto-slot-setting,club-hours,coach-import,coach-import-args}.ts` وما حولها (`coaches` و`slots` و`slot-coach`)، و`packages/db/prisma/import-coaches.ts`، و`apps/web/src/server/services/auto-schedule.ts` في `digital:dispatch`، وصفحة المدرب والجدول والحجوزات واختيار الموعد.
+- **SQL:** ترحيلان إضافيان. أعمدة بقيم افتراضية وجدول `service_slot_skips`، و`protect_service_slot` يسمح بحذف موعد تلقائي لم يُحجز وحده.
+- **البيانات:** لا شيء حتى يُشغَّل إعداد مدرب أو `coaches:import --apply` بأمر المالك.
+- **التراجع:** الصورة الأقدم فوق الترحيلين. المواعيد القائمة تبقى، ولا يُفتح جديد.
+- **المتبقي:** الدمج والنشر، ثم تشغيل الأمر بأسماء المدربين، وشاشة لاستثناءات اليوم الواحد.

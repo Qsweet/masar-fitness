@@ -144,7 +144,7 @@ export function DiscountCard({ form, labels }: SectionProps) {
             {...bind(form, "amount")}
             {...LATIN}
             label={labels.amount}
-            hint={labels.amountHint}
+            hint={`${labels.amountHint} ${labels.amountTip}`}
             inputMode="decimal"
           />
         </div>

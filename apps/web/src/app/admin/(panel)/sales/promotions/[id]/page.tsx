@@ -17,6 +17,7 @@ import { Alert, ButtonLink, Notice, noticeText, PageHeader } from "@/components/
 import { SettingsStack } from "@/components/admin/ui/section";
 import { ADMIN_ROUTES, promotionStatusPath } from "@/config/admin";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
+import { previewPromotionAction } from "@/server/admin/actions/sales-promotion-preview";
 import { savePromotionAction } from "@/server/admin/actions/sales-promotions";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
@@ -125,6 +126,7 @@ export default async function PromotionPage(props: PageProps<"/admin/sales/promo
       {canWrite && policy.editable ? (
         <PromotionForm
           action={savePromotionAction}
+          preview={previewPromotionAction}
           promotionId={row.rule.id}
           lockToken={row.lockToken}
           creating={false}

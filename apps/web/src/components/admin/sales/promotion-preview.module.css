@@ -1,0 +1,29 @@
+/* معاينة ما سيدفعه العميل: جمل تلتف، والتحذير بنصه لا بلونه وحده. */
+.preview,
+.previewLines {
+  display: grid;
+  gap: var(--a-3);
+  overflow-wrap: anywhere;
+}
+
+.previewLines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview[aria-busy="true"] .previewLines {
+  opacity: 0.6;
+}
+
+.previewWarning {
+  padding: var(--a-2) var(--a-3);
+  border: 1px solid var(--a-warning);
+  border-radius: var(--a-radius-sm);
+  background: var(--a-warning-soft);
+}
+
+.previewNote {
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+}

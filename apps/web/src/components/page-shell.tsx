@@ -43,6 +43,8 @@ interface PageShellProps {
   readonly mobileAction?: MobileBarAction | null;
   /** للصفحة شريط ثابت خاص على الهاتف (إجمالي السلة): زر المحادثة العائم لا يُعرض فوقه على الهاتف. */
   readonly ownPhoneBar?: boolean;
+  /** زر واتساب العائم؛ `false` لصفحة لا يُغطّى محتواها ولها رابط واتساب ثابت. */
+  readonly floatingChat?: boolean;
   /**
    * واجهة داكنة أول الصفحة تمر الترويسة فوقها. على الهاتف تملأ ما بقي من أول شاشة تحت الأشرطة العليا
    * أيًا كان ارتفاعها (الشبكة في page-shell.module.css).
@@ -122,6 +124,24 @@ async function ShellFooter({
   );
 }
 
+/** زر واتساب العائم، إلا في صفحة أطفأته. */
+function ShellChat({
+  show = true,
+  dictionary,
+  settings,
+  phoneBar,
+  tabs,
+}: ShellContent & {
+  readonly show: boolean | undefined;
+  readonly phoneBar: PhoneBar;
+  readonly tabs: boolean;
+}) {
+  const href = whatsappUrl(settings["club.contact"], dictionary.location.whatsappMessage);
+  return show ? (
+    <ChatButton label={dictionary.chat} href={href} phoneBar={phoneBar} tabs={tabs} />
+  ) : null;
+}
+
 /** المحتوى: ومعه الواجهة صفًّا أول من شبكة أول شاشة على الهاتف. */
 function Main({ hero, children }: Pick<PageShellProps, "hero" | "children">) {
   if (hero === undefined) {
@@ -152,6 +172,7 @@ export async function PageShell({
   children,
   mobileAction,
   ownPhoneBar = false,
+  floatingChat,
   hero,
 }: PageShellProps) {
   const { dictionary, settings } = await getSiteContent(locale);
@@ -178,9 +199,9 @@ export async function PageShell({
       />
       <Main hero={hero}>{children}</Main>
       <ShellFooter {...content} showBlog={showBlog} />
-      <ChatButton
-        label={dictionary.chat}
-        href={whatsappUrl(settings["club.contact"], dictionary.location.whatsappMessage)}
+      <ShellChat
+        {...content}
+        show={floatingChat}
         phoneBar={phoneBar}
         tabs={showTabs || ownPhoneBar}
       />

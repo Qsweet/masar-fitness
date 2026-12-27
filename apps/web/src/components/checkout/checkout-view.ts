@@ -78,10 +78,13 @@ function lineDetail(line: LineSource, locale: Locale): string | undefined {
 }
 
 export function toLineView(line: LineSource, locale: Locale): LineView {
+  const name = line.name[locale];
+  const detail = lineDetail(line, locale);
   return {
     key: line.slug,
-    name: line.name[locale],
-    detail: lineDetail(line, locale),
+    name,
+    // باقة اسمها مدتها («6 أشهر»): لا يُكتب السطر مرتين
+    detail: detail === name.trim() ? undefined : detail,
     price: moneyParts(line.listPrice, locale),
   };
 }

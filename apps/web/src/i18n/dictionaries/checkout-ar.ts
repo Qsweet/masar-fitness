@@ -39,6 +39,11 @@ export const checkoutAr = {
     },
     couponNotCombinable: "كوبونك صالح، لكن العرض الحالي أوفر منه، فطُبّق العرض وحده.",
     eligibilityAtConfirm: "يُتحقق من الأهلية للعرض عند التأكيد.",
+    trust: {
+      label: "ضمانات الأمان",
+      encryption: "تشفير SSL 256-bit آمن",
+      cards: "معالجة بطاقات معتمدة PCI-DSS",
+    },
   },
   options: {
     title: "الإضافات والكوبون",

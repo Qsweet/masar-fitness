@@ -34,6 +34,11 @@ export const checkoutEn: Dictionary["checkout"] = {
     couponNotCombinable:
       "Your coupon is valid, but the current offer saves you more, so only the offer was applied.",
     eligibilityAtConfirm: "Offer eligibility is checked when you confirm.",
+    trust: {
+      label: "Payment security",
+      encryption: "Secure 256-bit SSL encryption",
+      cards: "PCI-DSS certified card processing",
+    },
   },
   options: {
     title: "Add-ons and coupon",

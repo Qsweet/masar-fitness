@@ -1,3 +1,5 @@
+// أولًا عمدًا: بعد أنماط الزر يدمجهما المُجمِّع في ملف واحد تحمّله الرئيسية (ميزانية CSS، القرار 204)
+import summaryStyles from "./quote-summary.module.css";
 import type { ReactNode } from "react";
 import { MemberQrPass } from "@/components/account/member-qr-pass";
 import { PrintReceiptButton } from "@/components/checkout/print-receipt-button";
@@ -8,7 +10,6 @@ import { cx } from "@/lib/cx";
 import type { AnnualNotice } from "@/server/checkout/annual-notice";
 import type { ReviewView } from "./review-view";
 import { LineList, Totals } from "./totals";
-import summaryStyles from "./quote-summary.module.css";
 import styles from "./order-review.module.css";
 
 interface OrderReviewProps {

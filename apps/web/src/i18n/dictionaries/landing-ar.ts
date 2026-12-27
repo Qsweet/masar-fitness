@@ -83,7 +83,6 @@ export const landingAr = {
   },
   paymentSelector: {
     title: "اختر طريقة الدفع",
-    secureNote: "دفع مشفّر وآمن 100% — لا نحفظ بيانات بطاقتك لدينا.",
     paySecurely: "ادفع الآن بأمان",
     methods: {
       tamara: "تمارا",

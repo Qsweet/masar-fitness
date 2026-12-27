@@ -18,7 +18,10 @@ vi.mock("@/server/db", () => ({ getDb: vi.fn() }));
 vi.mock("@/server/payments/throttle", () => ({ allowPaymentCheck: vi.fn() }));
 vi.mock("@/server/payments/verify", () => ({ verifyOrderPayment: vi.fn() }));
 // شعارات الصور بلا أبعاد خارج بناء Next، ولا صلة لها بالأزرار
-vi.mock("./payment-method-picker", () => ({ PaymentMethodPicker: () => null }));
+vi.mock("./payment-logos", () => ({
+  ...{ ApplePayLogo: () => null, MadaLogo: () => null },
+  ...{ TabbyLogo: () => null, TamaraLogo: () => null },
+}));
 vi.mock("@/components/ui/payment-brand-logos", () => ({ PaymentBrandLogos: () => null }));
 vi.mock("@masar/payments", () => ({ bnplAvailability: () => ({ tabby: true, tamara: true }) }));
 
@@ -29,7 +32,12 @@ afterEach(() => {
 function view(payMethod: PayMethod): PaymentPanelView {
   return {
     ...{ state: "resume", title: "الدفع", lead: "", payLabel: "أكمل الدفع", payMethod },
-    ...{ refresh: null, whatsapp: null, notice: null, demoNotice: null },
+    ...{
+      refresh: null,
+      whatsapp: { href: "/wa", label: "واتساب" },
+      notice: null,
+      demoNotice: null,
+    },
     ...{ installments: true, token: "t", locale: "ar" },
   };
 }
@@ -64,5 +72,34 @@ describe("مدة لا تُقسَّط (القرار 198)", () => {
     const props = { preview: false, method: "moyasar", accessDays: 90 } as const;
     const online = renderToStaticMarkup(createElement(PayActions, props));
     expect([methods(club), methods(online)]).toEqual([["moyasar"], ["moyasar"]]);
+  });
+});
+
+describe("بدء الدفع من صفحة الطلب (القرار 204)", () => {
+  function startForm(installments: boolean): string {
+    const start = {
+      ...view("moyasar"),
+      state: "pay",
+      payLabel: "ادفع الآن",
+      installments,
+    } as const;
+    const html = renderToStaticMarkup(createElement(PaymentPanel, { view: start }));
+    return /<form.*<\/form>/su.exec(html)?.[0] ?? "";
+  }
+
+  it("الطرق حقول اختيار داخل النموذج، والزر لا يرسل طريقة تغلب المختارة", () => {
+    const form = startForm(true);
+    const radios = form.match(/<input type="radio" name="method"[^>]*>/gu) ?? [];
+    expect(radios.map((radio) => /value="([^"]+)"/u.exec(radio)?.[1])).toEqual([
+      ...["moyasar", "tabby", "tamara"],
+    ]);
+    expect(methods(form)).toEqual([]);
+    expect(form).toContain('data-testid="pay-now"');
+  });
+
+  it("مدة لا تُقسَّط: البطاقة وحدها حقل مخفي بلا اختيار", () => {
+    const form = startForm(false);
+    expect(form).not.toContain('type="radio"');
+    expect(form).toContain('<input type="hidden" name="method" value="moyasar"/>');
   });
 });

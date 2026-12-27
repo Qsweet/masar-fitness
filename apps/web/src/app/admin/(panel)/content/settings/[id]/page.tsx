@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { publishHref } from "@/components/admin/content/publish-href";
 import { SettingBadges } from "@/components/admin/settings/setting-badges";
 import { SettingForm } from "@/components/admin/settings/setting-form";
 import { ButtonLink, Notice, noticeText, PageHeader } from "@/components/admin/ui/kit";
@@ -35,7 +36,7 @@ export default async function ContentSettingPage(props: PageProps<"/admin/conten
         <ButtonLink href={contentPreviewHref(PREVIEW_DRAFT, settingPreviewPath(view.id))}>
           {settings.form.previewLink}
         </ButtonLink>
-        <ButtonLink href={ADMIN_ROUTES.content}>{settings.form.publishLink}</ButtonLink>
+        <ButtonLink href={publishHref(staff.role)}>{settings.form.publishLink}</ButtonLink>
       </PageHeader>
       <Notice text={noticeText((await props.searchParams).done, dictionary)} />
       <SettingsStack>

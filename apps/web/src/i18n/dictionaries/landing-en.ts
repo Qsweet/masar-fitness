@@ -67,7 +67,6 @@ export const landingEn: LandingDictionary = {
   },
   paymentSelector: {
     title: "Choose payment method",
-    secureNote: "100% encrypted checkout — we never store your card details.",
     paySecurely: "Pay securely now",
     methods: {
       tamara: "Tamara",

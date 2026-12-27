@@ -3,10 +3,12 @@ import { ButtonLink, buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
 import { defaultDictionary } from "@/i18n/dictionaries";
+import { cx } from "@/lib/cx";
 import { payOrder } from "@/server/payments/actions";
-import { PaymentMethodPicker } from "./payment-method-picker";
+import { MethodChoice } from "./method-choice";
+import { toPayView } from "./pay-view";
 import type { PaymentPanelView } from "./payment-view";
-import { pickerLabels } from "./picker-labels";
+import { PendingSubmit } from "./pending-submit";
 import reviewStyles from "./order-review.module.css";
 import styles from "./payment-panel.module.css";
 
@@ -18,43 +20,63 @@ function panelBnpl({ installments }: PaymentPanelView): BnplAvailability {
   return installments ? bnplAvailability(process.env) : { tabby: false, tamara: false };
 }
 
-function PayOrderForm({ view }: PaymentPanelProps) {
-  const bnpl = panelBnpl(view);
-  const isAr = view.locale === "ar";
+/** البدء: الطريقة المختارة داخل النموذج نفسه، فالزر يفتحها هي. */
+function StartPaymentForm({ view }: PaymentPanelProps) {
+  const { paymentSelector, onlinePayment, checkout } = defaultDictionary(view.locale);
+  const pay = toPayView(panelBnpl(view), { paymentSelector, onlinePayment });
   return (
-    <form action={payOrder} className={styles.actions}>
+    <form action={payOrder} className={cx(styles.actions, styles.start)}>
       <input type="hidden" name="token" value={view.token} />
       <input type="hidden" name="locale" value={view.locale} />
-      <button
-        type="submit"
-        name="method"
-        value={view.payMethod}
+      <MethodChoice view={pay} selected="moyasar" />
+      <PendingSubmit
         className={buttonClass("primary", true)}
-        data-testid="pay-now"
+        pendingLabel={checkout.form.pay.pending}
+        testId="pay-now"
       >
         <Icon name="lock" />
         <span>{view.payLabel}</span>
         <Icon name="arrow" />
-      </button>
+      </PendingSubmit>
+    </form>
+  );
+}
+
+/** الإكمال: زر مزوّد الجلسة المفتوحة أولًا، ثم بقية الطرق لمن انتهت جلسته. */
+function ResumePaymentForm({ view }: PaymentPanelProps) {
+  const bnpl = panelBnpl(view);
+  const isAr = view.locale === "ar";
+  const { onlinePayment, checkout } = defaultDictionary(view.locale);
+  const pendingLabel = checkout.form.pay.pending;
+  const other = { className: buttonClass("outline", true), pendingLabel };
+  return (
+    <form action={payOrder} className={styles.actions}>
+      <input type="hidden" name="token" value={view.token} />
+      <input type="hidden" name="locale" value={view.locale} />
+      <PendingSubmit
+        method={view.payMethod}
+        className={buttonClass("primary", true)}
+        pendingLabel={pendingLabel}
+        testId="pay-now"
+      >
+        <Icon name="lock" />
+        <span>{view.payLabel}</span>
+        <Icon name="arrow" />
+      </PendingSubmit>
       {view.payMethod !== "moyasar" && (
-        <button
-          type="submit"
-          name="method"
-          value="moyasar"
-          className={buttonClass("outline", true)}
-        >
-          <span>{defaultDictionary(view.locale).onlinePayment.panel.payByCard}</span>
-        </button>
+        <PendingSubmit method="moyasar" {...other}>
+          <span>{onlinePayment.panel.payByCard}</span>
+        </PendingSubmit>
       )}
       {bnpl.tabby && view.payMethod !== "tabby" && (
-        <button type="submit" name="method" value="tabby" className={buttonClass("outline", true)}>
+        <PendingSubmit method="tabby" {...other}>
           <span>{isAr ? "قسّطها على 4 دفعات عبر تابي (Tabby)" : "Split in 4 with Tabby"}</span>
-        </button>
+        </PendingSubmit>
       )}
       {bnpl.tamara && view.payMethod !== "tamara" && (
-        <button type="submit" name="method" value="tamara" className={buttonClass("outline", true)}>
+        <PendingSubmit method="tamara" {...other}>
           <span>{isAr ? "قسّطها على 4 دفعات عبر تمارا (Tamara)" : "Split in 4 with Tamara"}</span>
-        </button>
+        </PendingSubmit>
       )}
       <PaymentBrandLogos showTabby={bnpl.tabby} showTamara={bnpl.tamara} />
     </form>
@@ -62,38 +84,36 @@ function PayOrderForm({ view }: PaymentPanelProps) {
 }
 
 /**
- * قسم الدفع في صفحة الطلب (يُعرض فقط حين يُضبط مزوّد والشراء مفتوح). الزر نموذج POST عادي يعمل بلا
+ * قسم الدفع في صفحة الطلب (يُعرض فقط حين يُضبط مزوّد والشراء مفتوح). نموذج POST عادي يعمل بلا
  * JavaScript: الخادم ينشئ المحاولة ويوجّه إلى صفحة المزوّد المستضافة. لا حقل بطاقة في صفحاتنا.
  */
 export function PaymentPanel({ view }: PaymentPanelProps) {
-  const selectorLabels = pickerLabels(defaultDictionary(view.locale).paymentSelector);
+  const starting = view.state === "pay";
   return (
-    <section aria-labelledby="payment-title" className={reviewStyles.panel}>
-      <h2 id="payment-title" className={reviewStyles.panelTitle}>
-        {view.title}
-      </h2>
+    <section aria-label={view.title} className={reviewStyles.panel}>
+      {starting ? null : <h2 className={reviewStyles.panelTitle}>{view.title}</h2>}
       {view.demoNotice !== null && <p className={styles.demo}>{view.demoNotice}</p>}
       {view.notice !== null && (
         <p role="status" className={styles.notice}>
           {view.notice}
         </p>
       )}
-      <p>{view.lead}</p>
-      {view.payLabel !== null && (
-        <PaymentMethodPicker labels={selectorLabels} bnpl={panelBnpl(view)} />
-      )}
+      {starting ? <StartPaymentForm view={view} /> : <p>{view.lead}</p>}
       <div className={styles.actions}>
-        {view.payLabel !== null && <PayOrderForm view={view} />}
+        {!starting && view.payLabel !== null && <ResumePaymentForm view={view} />}
         {view.refresh !== null && (
           <ButtonLink href={view.refresh.href} variant="outline" external block>
             {view.refresh.label}
           </ButtonLink>
         )}
-        {view.whatsapp !== null && (
-          <ButtonLink href={view.whatsapp.href} external block>
-            {view.whatsapp.label}
-          </ButtonLink>
-        )}
+        <ButtonLink
+          href={view.whatsapp.href}
+          variant={view.state === "review" ? "primary" : "outline"}
+          external
+          block
+        >
+          {view.whatsapp.label}
+        </ButtonLink>
       </div>
     </section>
   );

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { publishHref } from "@/components/admin/content/publish-href";
 import { SettingsTable } from "@/components/admin/settings/settings-table";
 import { TableCard } from "@/components/admin/ui/data-table";
 import { ButtonLink, PageHeader } from "@/components/admin/ui/kit";
-import { ADMIN_ROUTES, contentPreviewHref, PREVIEW_DRAFT } from "@/config/admin";
+import { contentPreviewHref, PREVIEW_DRAFT } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
 import { loadSettingViews, SETTING_GROUPS } from "@/server/admin/content/setting-view";
 import { requireStaff } from "@/server/admin/guard";
@@ -26,7 +27,7 @@ export default async function ContentSettingsPage() {
     <>
       <PageHeader title={text.title} description={text.lead}>
         <ButtonLink href={contentPreviewHref(PREVIEW_DRAFT)}>{text.form.previewLink}</ButtonLink>
-        <ButtonLink href={ADMIN_ROUTES.content}>{text.form.publishLink}</ButtonLink>
+        <ButtonLink href={publishHref(staff.role)}>{text.form.publishLink}</ButtonLink>
       </PageHeader>
       {GROUP_ORDER.map((group) => (
         <TableCard key={group} title={text.groups[group]}>

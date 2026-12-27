@@ -33,14 +33,14 @@ function input(overrides: Partial<PaymentPanelInput>): PaymentPanelInput {
 }
 
 describe("toPaymentPanelView", () => {
-  it("pay: زر «ادفع الآن» بلا رابط تحديث ولا واتساب", () => {
+  it("pay: زر «ادفع الآن» بلا رابط تحديث، وواتساب ثابت برقم الطلب", () => {
     const view = toPaymentPanelView(ORDER, input({}), "ar", TOKEN, CONTACT_DEFAULT);
     expect(view).toMatchObject({
       state: "pay",
       title: "الدفع",
       payLabel: "ادفع الآن",
       refresh: null,
-      whatsapp: null,
+      whatsapp: { label: "أرسل رقم الطلب عبر واتساب" },
       notice: null,
       demoNotice: null,
       token: TOKEN,
@@ -62,7 +62,7 @@ describe("toPaymentPanelView", () => {
     });
   });
 
-  it("verifying: لا زر دفع، ورابط تحديث الحالة فقط", () => {
+  it("verifying: لا زر دفع، ورابط تحديث الحالة وواتساب", () => {
     const view = toPaymentPanelView(
       ORDER,
       input({ state: "verifying" }),
@@ -73,7 +73,7 @@ describe("toPaymentPanelView", () => {
     expect(view).toMatchObject({
       payLabel: null,
       refresh: { href: `/checkout/orders/${TOKEN}/return` },
-      whatsapp: null,
+      whatsapp: { label: "أرسل رقم الطلب عبر واتساب" },
     });
   });
 
@@ -86,7 +86,7 @@ describe("toPaymentPanelView", () => {
       CONTACT_DEFAULT,
     );
     expect(view).toMatchObject({ payLabel: null, refresh: null });
-    const href = decodeURIComponent(view?.whatsapp?.href ?? "");
+    const href = decodeURIComponent(view?.whatsapp.href ?? "");
     expect(href).toContain("MSR-0000042");
     expect(href).not.toContain("محمد");
     expect(href).not.toContain("966•");

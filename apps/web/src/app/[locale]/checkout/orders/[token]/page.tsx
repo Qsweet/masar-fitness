@@ -136,7 +136,13 @@ export default async function OrderPage({ params, searchParams }: Props) {
       ? null
       : toPaymentPanelView(order, { ...payment, notice }, locale, token, contact);
   return (
-    <PageShell locale={locale} path={orderPath(token)} mobileAction={null}>
+    <PageShell
+      locale={locale}
+      path={orderPath(token)}
+      mobileAction={null}
+      // العائم يغطي حالة الطلب ومهلته وزر الدفع؛ وواتساب برقم الطلب داخل قسم الدفع
+      floatingChat={panel === null}
+    >
       <PageIntro title={view.title} lead={view.lead}>
         <CheckoutSteps current="payment" labels={dictionary.steps} />
       </PageIntro>

@@ -30,6 +30,9 @@ ENV APP_VERSION=$APP_VERSION \
 # مجلد مكتبة الصور مملوك لـnode قبل التبديل إليه: الوحدة المسمّاة تأخذ مالكه عند أول تركيب
 RUN mkdir -p /var/lib/masar/media && chown node:node /var/lib/masar/media
 
+# البناء بـroot والتشغيل بـnode: بلا هذا لا تُحفظ الصور المصغّرة فيُعاد ترميز كل صورة في كل طلب
+RUN mkdir -p apps/web/.next/cache/images && chown node:node apps/web/.next/cache/images
+
 USER node
 EXPOSE 3000
 CMD ["sh", "deploy/start.sh"]

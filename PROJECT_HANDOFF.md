@@ -2,6 +2,8 @@
 
 ## أسئلة ما قبل الاشتراك · 28 ديسمبر 2026
 
+القراران 204 و205: `components/checkout/payment-panel.tsx` و`pending-submit.tsx`، و`deploy/Dockerfile`. بلا ترحيل، والتراجع إلى `972cb30a` آمن.
+
 القرار 203: `components/home/policy-faq.ts` ونصوص `faq.policy` في القاموسين. بلا ترحيل، والتراجع إلى `ac641a2f` آمن.
 
 ## واجهة الرئيسية: المزايا وفعلان وسعر السنوي · 28 ديسمبر 2026

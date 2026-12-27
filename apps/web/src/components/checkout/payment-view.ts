@@ -31,7 +31,8 @@ export interface PaymentPanelView {
   readonly payMethod: PayMethod;
   /** رابط صفحة العودة التي تتحقق من الدفع ثم تعرض الحالة. */
   readonly refresh: { readonly href: string; readonly label: string } | null;
-  readonly whatsapp: { readonly href: string; readonly label: string } | null;
+  /** في كل حالة: طلب لم يُدفع بلا زر محادثة عائم. */
+  readonly whatsapp: { readonly href: string; readonly label: string };
   /** تنبيه بعد محاولة بدء لم تنجح، أو أن المحاولة السابقة لم تكتمل. */
   readonly notice: string | null;
   readonly demoNotice: string | null;
@@ -49,16 +50,15 @@ interface StateTexts {
   readonly lead: string;
   readonly payLabel: string | null;
   readonly refreshable: boolean;
-  readonly whatsapp: boolean;
 }
 
 function stateTexts(state: PanelState, locale: Locale): StateTexts {
   const { panel } = defaultDictionary(locale).onlinePayment;
   const texts: Record<PanelState, StateTexts> = {
-    pay: { lead: panel.payLead, payLabel: panel.pay, refreshable: false, whatsapp: false },
-    resume: { lead: panel.resumeLead, payLabel: panel.resume, refreshable: true, whatsapp: false },
-    verifying: { lead: panel.verifyingLead, payLabel: null, refreshable: true, whatsapp: false },
-    review: { lead: panel.reviewLead, payLabel: null, refreshable: false, whatsapp: true },
+    pay: { lead: panel.payLead, payLabel: panel.pay, refreshable: false },
+    resume: { lead: panel.resumeLead, payLabel: panel.resume, refreshable: true },
+    verifying: { lead: panel.verifyingLead, payLabel: null, refreshable: true },
+    review: { lead: panel.reviewLead, payLabel: null, refreshable: false },
   };
   return texts[state];
 }
@@ -117,7 +117,7 @@ export function toPaymentPanelView(
     payLabel: payLabelOf(texts.payLabel, payMethod, locale),
     payMethod,
     refresh: texts.refreshable ? { href: refreshHref, label: panel.refresh } : null,
-    whatsapp: texts.whatsapp ? { href: whatsappHref, label: panel.whatsapp } : null,
+    whatsapp: { href: whatsappHref, label: panel.whatsapp },
     notice: noticeText(input, state, locale),
     demoNotice: input.demo ? panel.demoNotice : null,
     installments: allowsInstallments(order.items),

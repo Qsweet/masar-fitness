@@ -16,3 +16,9 @@
   color: var(--yellow);
   font-weight: var(--weight-strong);
 }
+
+/* قسم الاختيار أول ما في اللوحة، فلا خط فوقه كما في نموذج الشراء */
+.start fieldset {
+  padding-top: 0;
+  border-top: 0;
+}

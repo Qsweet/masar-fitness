@@ -41,14 +41,14 @@ export function QuoteSummary({ view, labels }: QuoteSummaryProps) {
           ))}
         </ul>
       )}
-      <ul className={styles.trustList} aria-label="ضمانات الأمان">
+      <ul className={styles.trustList} aria-label={labels.trust.label}>
         <li>
           <Icon name="lock" />
-          <span>تشفير SSL 256-bit آمن</span>
+          <span>{labels.trust.encryption}</span>
         </li>
         <li>
           <Icon name="shield" />
-          <span>معالجة بطاقات معتمدة PCI-DSS</span>
+          <span>{labels.trust.cards}</span>
         </li>
       </ul>
     </section>

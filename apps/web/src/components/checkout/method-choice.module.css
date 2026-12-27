@@ -28,8 +28,14 @@
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
+/* اسم الطريقة لا ينكسر: الشعارات تنزل تحته حين يضيق السطر، ولا تخرج عن الإطار */
 .group label {
+  flex-wrap: wrap;
   clear: both;
+}
+
+.group label > span:first-of-type {
+  white-space: nowrap;
 }
 
 .logos {

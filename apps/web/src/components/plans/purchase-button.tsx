@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { addToCart } from "@/server/cart/actions";
 import type { PurchaseLink } from "./plan-view";
+import { PurchaseSubmit } from "./purchase-submit";
 import styles from "./purchase-button.module.css";
 
 interface PurchaseButtonProps {
@@ -25,9 +26,7 @@ export function PurchaseButton({ purchase, className, children }: PurchaseButton
     <form action={addToCart} className={styles.form}>
       <input type="hidden" name="slug" value={purchase.slug} />
       <input type="hidden" name="locale" value={purchase.locale} />
-      <button type="submit" className={className}>
-        {children}
-      </button>
+      <PurchaseSubmit className={className}>{children}</PurchaseSubmit>
     </form>
   );
 }

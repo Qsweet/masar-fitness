@@ -1,8 +1,9 @@
-import { landing } from "@/i18n/dictionaries/online-landing-ar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { daysText } from "@/i18n/dictionaries/online-days-ar";
+import { landing, landingPricing } from "@/i18n/dictionaries/online-landing-ar";
+import { fill } from "@/i18n/fill";
 import { onlineLegal } from "@/i18n/dictionaries/online-legal-ar";
 import { sendSignIn } from "@/server/online/auth-actions";
 import { DEFAULT_YALLA_CMS, readYallaCms } from "@/server/online/cms";
@@ -95,6 +96,10 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
       name={sanitizeProgramName(offer.version.product.nameAr)}
       accessDays={offer.accessDays}
       {...labels}
+      stickyPrice={fill(landingPricing.sticky, {
+        duration: daysText(offer.accessDays),
+        price: labels.priceLabel,
+      })}
       offerHref={`/online/program/${slug}`}
       questionsTitle={landing.questions}
       preview={preview}

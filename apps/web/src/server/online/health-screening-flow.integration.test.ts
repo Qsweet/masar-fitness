@@ -26,6 +26,7 @@ vi.doMock("@/server/online/offers", () => ({
   featuredOffer: () => Promise.resolve(publicOffer),
   onlineOffer: () => Promise.resolve(publicOffer),
   onlineListingPrices: () => Promise.resolve(new Map()),
+  onlineContentShared: () => Promise.resolve(true),
 }));
 
 const product = { slug: "be-strong", nameAr: "برنامج", summaryAr: "ملخص" };

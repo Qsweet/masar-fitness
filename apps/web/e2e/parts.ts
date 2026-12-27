@@ -1,3 +1,5 @@
+import type { ReporterDescription } from "@playwright/test";
+
 /**
  * أجزاء اختبارات المتصفح في CI: كل جزء على جهاز مستقل بقاعدة مستقلة، فلا ينتظر جزءٌ جزءًا. الترتيب داخل
  * الجزء يبقى بـ`dependencies` كما هو، وما خرج منها إلى جهاز آخر يسقط: كان ترتيبًا على قاعدة مشتركة لا غير.
@@ -70,6 +72,13 @@ function machineOf(name: string): { part: string; shard: Shard | null } {
 /** قسم الجهاز من جزئه، أو null: الجزء كله على جهاز واحد. */
 export function shardOfPart(name: string | undefined): Shard | null {
   return name === undefined ? null : machineOf(name).shard;
+}
+
+/** إعداد التشغيل في CI (إعادة واحدة وتقرير GitHub وقسم الجهاز)، ومحليًا بلا شيء منه. */
+export function runnerOptions(env: Readonly<Record<string, string | undefined>>) {
+  const isCi = env.CI !== undefined;
+  const reporter: ReporterDescription[] = isCi ? [["github"], ["list"]] : [["list"]];
+  return { forbidOnly: isCi, retries: isCi ? 1 : 0, shard: shardOfPart(env.E2E_PART), reporter };
 }
 
 interface NamedProject {

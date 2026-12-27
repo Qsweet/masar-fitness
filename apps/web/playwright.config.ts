@@ -9,7 +9,7 @@ import {
   PAYMENTS_PORT_OFFSET,
 } from "./e2e/online-env";
 import { LAST_SPECS, lastProjects } from "./e2e/last-projects";
-import { projectsOfPart, shardOfPart } from "./e2e/parts";
+import { projectsOfPart, runnerOptions } from "./e2e/parts";
 import {
   onlineSalesEnv,
   PORTAL,
@@ -46,7 +46,6 @@ const INDEXABLE_URL = `http://127.0.0.1:${String(INDEXABLE_PORT)}`;
 /** خادم سابع ويلا ستارت مفتوحة: رابطها يطيل الترويسة، وتبويبها يبرز فوق أول شاشة على الهاتف. */
 const ONLINE_PORT = PORT + ONLINE_PORT_OFFSET;
 const ONLINE_URL = `http://127.0.0.1:${String(ONLINE_PORT)}`;
-const isCi = process.env.CI !== undefined;
 const SCREENS_SPEC = /screens\.spec\.ts/;
 const CHECKOUT_SPEC = /[\\/]checkout(?:-no-provider)?\.spec\.ts$/;
 const PAYMENTS_SPEC = /[\\/]payments(?:-[a-z]+)?\.spec\.ts$/;
@@ -146,7 +145,7 @@ function server(port: number, url: string, env: Record<string, string>) {
   return {
     command: `pnpm exec next start --port ${String(port)} --hostname 127.0.0.1`,
     url: `${url}/api/health`,
-    reuseExistingServer: !isCi,
+    reuseExistingServer: process.env.CI === undefined,
     env: { SITE_URL: url, APP_VERSION: "e2e", TRACKING_TRANSPORT: "fake", ...env },
   };
 }
@@ -155,10 +154,7 @@ function server(port: number, url: string, env: Record<string, string>) {
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
-  forbidOnly: isCi,
-  retries: isCi ? 1 : 0,
-  shard: shardOfPart(process.env.E2E_PART),
-  reporter: isCi ? [["github"], ["list"]] : "list",
+  ...runnerOptions(process.env),
   use: { baseURL: BASE_URL },
   projects: projectsOfPart(process.env.E2E_PART, [
     {

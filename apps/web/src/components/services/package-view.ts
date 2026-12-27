@@ -1,5 +1,5 @@
 import type { ServiceOffering } from "@masar/db";
-import type { ServiceOfferTerms, ServicePackage } from "@masar/domain";
+import { freeSessionsOf, type ServiceCategory, type ServiceOfferTerms } from "@masar/domain";
 import { planOfferView, type PlanOfferView } from "@/components/plans/plan-offer";
 import { countText } from "@/i18n/count";
 import { defaultDictionary } from "@/i18n/dictionaries";
@@ -8,20 +8,40 @@ import { moneyParts, type MoneyParts } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { OfferViewer } from "@/server/services/offerings";
 
-/** «6 جلسات» أو «5 أيام في الأسبوع». */
-export function packageText(pkg: ServicePackage, locale: Locale): string {
-  const { sessions, weekDays } = defaultDictionary(locale).serviceSales;
+/** كلمات الخدمة: «حصة» للتدريب الشخصي و«جلسة» لغيره. */
+export function serviceUnit(category: ServiceCategory, locale: Locale) {
+  const { units } = defaultDictionary(locale).serviceSales;
+  return category === "personal_training" ? units.class : units.session;
+}
+
+type PackageShape = Pick<ServiceOfferTerms, "category" | "package">;
+
+function sessionsText(category: ServiceCategory, total: number, free: number, locale: Locale) {
+  const unit = serviceUnit(category, locale);
+  return free === 0
+    ? countText(total, unit.count)
+    : fill(defaultDictionary(locale).serviceSales.withFree, {
+        paid: countText(total - free, unit.count),
+        free: countText(free, unit.free),
+        total: String(total),
+      });
+}
+
+/** «6 جلسات» أو «6 حصص + حصتان مجانًا، الإجمالي 8» أو «5 أيام في الأسبوع». */
+export function packageText({ category, package: pkg }: PackageShape, locale: Locale): string {
   return pkg.kind === "sessions"
-    ? countText(pkg.sessions, sessions)
-    : countText(pkg.daysPerWeek, weekDays);
+    ? sessionsText(category, pkg.sessions, freeSessionsOf(pkg), locale)
+    : countText(pkg.daysPerWeek, defaultDictionary(locale).serviceSales.weekDays);
 }
 
 /** ما تشمله الباقة بأرقامها كما أدخلها المالك: الجلسات أو الأيام، ومدة الجلسة، والصلاحية. */
 export function packageTerms(terms: ServiceOfferTerms, locale: Locale): readonly string[] {
   const { serviceSales: services, days } = defaultDictionary(locale);
   return [
-    packageText(terms.package, locale),
-    fill(services.sessionLength, { minutes: countText(terms.sessionMinutes, services.minutes) }),
+    packageText(terms, locale),
+    fill(serviceUnit(terms.category, locale).length, {
+      minutes: countText(terms.sessionMinutes, services.minutes),
+    }),
     fill(services.validity, { days: countText(terms.validityDays, days) }),
   ];
 }

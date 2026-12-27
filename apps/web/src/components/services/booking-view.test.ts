@@ -90,13 +90,27 @@ describe("عرض الحجز", () => {
     const cases = [
       [view({}, { state: "expired" }), text.state.expired],
       [view({}, { state: "closed" }), text.state.closed],
-      [view({}, { sessionsRemaining: 0 }), text.state.noSessions],
+      [view({}, { sessionsRemaining: 0 }), servicesAr.units.session.allBooked],
       [view({}, {}, []), text.state.noSlots],
       [view({}, {}, review), text.problems.payment_under_review],
     ] as const;
     for (const [shown, state] of cases) {
       expect(shown.services[0]).toMatchObject({ state, picker: null, confirm: null });
     }
+  });
+
+  it("باقة تدريب شخصي فيها مجاني: ما اشتُري مفصّلًا، والرصيد من الإجمالي بكلمة «حصة»", () => {
+    const pkg = { kind: "sessions", sessions: 8, freeSessions: 2 } as const;
+    const shown = view(
+      {},
+      { category: "personal_training", package: pkg, sessionsTotal: 8, sessionsRemaining: 7 },
+    );
+    expect(shown.title).toBe("حصصك ومواعيدك");
+    expect(shown.services[0]).toMatchObject({
+      bought: "6 حصص + حصتان مجانًا، الإجمالي 8",
+      allowance: { label: "الحصص المتبقية", value: "7 من 8" },
+    });
+    expect(view({}).services[0]?.bought).toBeNull();
   });
 
   it("بعد نهاية المدة المشتراة: التعويض وحده", () => {

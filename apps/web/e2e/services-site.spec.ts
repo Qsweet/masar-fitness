@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Db } from "@masar/db";
+import { placeServiceOrder } from "@masar/db/test-support";
 import { expect, test, type Page } from "@playwright/test";
 import { servicesAr } from "../src/i18n/dictionaries/services-ar";
 import { servicesEn } from "../src/i18n/dictionaries/services-en";
@@ -169,17 +170,21 @@ for (const { lastDay, ...viewport } of SIZES) {
     test("EN بلوحة المفاتيح: التدريب الشخصي من البطاقة إلى الحجز", async ({ page }) => {
       test.slow();
       await page.goto("/en/programs/personal-training");
-      const choose = page
-        .locator(`[data-package="${club.training.slug}"]`)
-        .getByRole("button", { name: servicesEn.offer.choose });
+      const bought = "6 sessions + 2 free sessions, 8 in total";
+      const card = page.locator(`[data-package="${club.training.slug}"]`);
+      await expect(card).toContainText(bought);
+      const choose = card.getByRole("button", { name: servicesEn.offer.choose });
       await choose.focus();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/en\/checkout\/personal-training-/);
       await expect(page.getByTestId("service-rules")).toContainText(
         servicesEn.checkout.rules.noCancel,
       );
+      await expect(page.getByTestId("package-terms")).toContainText(bought);
       await expectClean(page, `services-en-checkout-${size}`);
       await pay(page, "/en", randomMobile());
+      await expect(allowance(page)).toHaveText("8 of 8");
+      await expect(page.getByTestId("service-bought")).toHaveText(bought);
       const slot = page.getByTestId("slot-picker").getByRole("link", { name: /^Book/ }).first();
       await slot.focus();
       await page.keyboard.press("Enter");
@@ -187,7 +192,35 @@ for (const { lastDay, ...viewport } of SIZES) {
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       await expect(page.getByTestId("booking-result")).toContainText("Your session is booked");
+      await expect(allowance(page)).toHaveText("7 of 8");
       await expectClean(page, `services-en-booked-${size}`);
+    });
+
+    test("التدريب الشخصي بالعربية: المدفوعة والمجانية والإجمالي في البطاقة والشراء والطلب", async ({
+      page,
+    }) => {
+      const bought = "6 حصص + حصتان مجانًا، الإجمالي 8";
+      await page.goto("/programs/personal-training");
+      const card = page.locator(`[data-package="${club.training.slug}"]`);
+      await expect(card).toContainText(bought);
+      await expect(card).toContainText("مدة الحصة: 45 دقيقة");
+      await expectClean(page, `services-pt-program-${size}`);
+      await card.getByRole("button", { name: offer.choose }).click();
+      await expect(page.getByTestId("package-terms")).toContainText(bought);
+      await expect(page.getByTestId("service-rules")).toContainText("احجز حصصك خلالها");
+      await expectClean(page, `services-pt-checkout-${size}`);
+
+      const pending = await placeServiceOrder(db, club.training, randomMobile(), new Date());
+      await page.goto(await orderPath(db, pending));
+      await expect(page.getByTestId("service-bought")).toContainText(bought);
+      await expectClean(page, `services-pt-pending-${size}`);
+
+      const owner = await buy(club, club.training);
+      await page.goto(await orderPath(db, owner.orderId));
+      await expect(page.getByRole("heading", { name: "حصصك ومواعيدك" })).toBeVisible();
+      await expect(page.getByTestId("service-bought")).toHaveText(bought);
+      await expect(allowance(page)).toHaveText("8 من 8");
+      await expectClean(page, `services-pt-order-${size}`);
     });
 
     test("التأهيل: ليس علاجًا، ولا سؤال صحي، ولا وسوم ولا مسار في المرجع", async ({ page }) => {

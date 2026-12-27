@@ -50,6 +50,7 @@ export async function attachServiceEntitlement(
       versionId: offer.versionId,
       category: offer.category,
       sessionsTotal: offer.sessions,
+      sessionsFree: offer.freeSessions,
       daysPerWeek: offer.daysPerWeek,
       validityDays: offer.validityDays,
       sessionMinutes: offer.sessionMinutes,

@@ -12,7 +12,7 @@ import {
   type ServiceSaleGap,
 } from "@masar/domain";
 import type { Db } from "../client";
-import { categoryOf, packageOf } from "./entitlement-read";
+import { categoryOf, packageOfOffer } from "./entitlement-read";
 import { getRehabLicence, loadVenueRules } from "./settings";
 
 export interface SaleReadinessQuery {
@@ -60,6 +60,7 @@ async function bookableSeats(
 interface OfferRow {
   category: string;
   sessions: number | null;
+  freeSessions: number;
   daysPerWeek: number | null;
   sessionMinutes: number;
   validityDays: number;
@@ -80,7 +81,7 @@ async function offerFacts(
   return {
     offer: {
       category,
-      package: packageOf({ sessionsTotal: row.sessions, daysPerWeek: row.daysPerWeek }),
+      package: packageOfOffer(row),
       sessionMinutes: row.sessionMinutes,
       validityDays,
     },

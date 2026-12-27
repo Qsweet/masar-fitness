@@ -2,12 +2,13 @@
  * تشغيل إطلاق الباقات من سطر الأوامر (القرار 186): النادي والموظف بلا تخمين كاستيراد الأسعار، والخطة سطورًا
  * عربية فيها كل نص يُكتب. بلا `apply` لا كتابة.
  */
-import { ok, type DomainError, type Result } from "@masar/domain";
+import { ok, type DomainError, type LocalizedText, type Result } from "@masar/domain";
 import type { Db } from "../client";
 import { planPlansLaunch, type LaunchStep, type PlansLaunchPlan } from "./plans-launch";
 import { applyPlansLaunch } from "./plans-launch-apply";
 import type { PlansLaunchData } from "./plans-launch-data";
-import { promotionText, resolveClub, resolveStaff, sar } from "./price-import-run";
+import { resolveImportClub, resolveImportStaff } from "./import-target";
+import { promotionText, sar } from "./price-import-run";
 
 export interface PlansLaunchRun {
   readonly apply: boolean;
@@ -25,6 +26,9 @@ export interface PlansLaunchReport {
   readonly text: readonly string[];
 }
 
+const benefitsText = (benefits: readonly LocalizedText[]): string =>
+  `    المزايا: ${benefits.map((benefit) => benefit.ar).join("، ")}`;
+
 function publishText({
   product,
   line,
@@ -36,9 +40,7 @@ function publishText({
     `نشر ${product.slug} «${product.name.ar}» بسعر ${sar(line.priceMinor)}`,
     ...written.map((lang) => `    الملخص (${lang}): ${summary[lang]}`),
     ...(written.length === 0 ? ["    الملخص: كما كتبه المالك"] : []),
-    ...(benefits === null
-      ? []
-      : [`    المزايا: ${benefits.map((benefit) => benefit.ar).join("، ")}`]),
+    ...(benefits === null ? [] : [benefitsText(benefits)]),
   ];
 }
 
@@ -50,6 +52,11 @@ function stepText(step: LaunchStep): string[] {
       return [`${step.id}: ${step.reason}`];
     case "publish":
       return publishText(step);
+    case "benefits":
+      return [
+        `${step.product.slug}: منشورة من قبل، وتُملأ مزاياها الفارغة وحدها`,
+        benefitsText(step.benefits),
+      ];
     case "hide":
       return [
         `إخفاء ${step.product.slug} «${step.product.name.ar}» من البيع، بلا أرشفة. طلبات معلّقة عليه: ${String(step.product.pendingOrders)}`,
@@ -84,7 +91,7 @@ export async function runPlansLaunch(
   db: Db,
   run: PlansLaunchRun,
 ): Promise<Result<PlansLaunchReport, DomainError>> {
-  const club = await resolveClub(db, run.clubSlug);
+  const club = await resolveImportClub(db, run.clubSlug);
   if (!club.ok) {
     return club;
   }
@@ -98,7 +105,7 @@ export async function runPlansLaunch(
   if (!run.apply) {
     return ok(report(false, await planPlansLaunch({ ...context, db })));
   }
-  const staff = await resolveStaff(db, club.value.id, run.staffEmail);
+  const staff = await resolveImportStaff(db, club.value.id, run.staffEmail);
   if (!staff.ok) {
     return staff;
   }

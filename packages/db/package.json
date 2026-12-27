@@ -30,7 +30,8 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "blog:import": "tsx prisma/import-blog.ts",
     "prices:import": "tsx prisma/import-prices.ts",
-    "plans:launch": "tsx prisma/launch-plans.ts"
+    "plans:launch": "tsx prisma/launch-plans.ts",
+    "pt:import": "tsx prisma/import-pt-packages.ts"
   },
   "dependencies": {
     "@masar/domain": "workspace:*",

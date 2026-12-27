@@ -16,13 +16,19 @@ import type { Tx } from "../commerce/transaction";
 
 interface PackageColumns {
   readonly sessionsTotal: number | null;
+  readonly sessionsFree: number;
   readonly daysPerWeek: number | null;
 }
 
 /** شكل الباقة من عموديها؛ القيد `service_offers_package_shape` يضمن واحدًا منهما. */
 export function packageOf(row: PackageColumns): ServicePackage {
   if (row.sessionsTotal !== null) {
-    return { kind: "sessions", sessions: row.sessionsTotal };
+    const free = row.sessionsFree;
+    return {
+      kind: "sessions",
+      sessions: row.sessionsTotal,
+      ...(free > 0 ? { freeSessions: free } : {}),
+    };
   }
   if (row.daysPerWeek !== null) {
     return { kind: "period", daysPerWeek: row.daysPerWeek };
@@ -40,17 +46,26 @@ export function categoryOf(value: string): ServiceCategory {
 interface OfferColumns {
   readonly category: string;
   readonly sessions: number | null;
+  readonly freeSessions: number;
   readonly daysPerWeek: number | null;
   readonly validityDays: number;
   readonly sessionMinutes: number;
   readonly private: boolean;
 }
 
+/** شكل الباقة من صف `service_offers`. */
+export function packageOfOffer(
+  row: Pick<OfferColumns, "sessions" | "freeSessions" | "daysPerWeek">,
+): ServicePackage {
+  const { sessions, freeSessions, daysPerWeek } = row;
+  return packageOf({ sessionsTotal: sessions, sessionsFree: freeSessions, daysPerWeek });
+}
+
 /** صف `service_offers` شروطًا كما أدخلها المالك. */
 export function offerTermsOf(row: OfferColumns): ServiceOfferTerms {
   return {
     category: categoryOf(row.category),
-    package: packageOf({ sessionsTotal: row.sessions, daysPerWeek: row.daysPerWeek }),
+    package: packageOfOffer(row),
     validityDays: row.validityDays,
     sessionMinutes: row.sessionMinutes,
     private: row.private,

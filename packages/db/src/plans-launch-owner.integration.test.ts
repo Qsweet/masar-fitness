@@ -108,6 +108,36 @@ describe("ما فعله المالك من اللوحة قبل الأمر", () =>
     expect((await bySlug("pi-day-pass")).status).toBe("active");
   });
 
+  it("الشهر منشور بلا مزايا: تُملأ مزاياه ويُضبط الترتيب، ونصه وسعره كما هما", async () => {
+    await setProduct("pi-one-month", {
+      status: "active",
+      summaryAr: "نص المالك",
+      summaryEn: "Mine",
+    });
+    const before = await bySlug("pi-one-month");
+    const { text } = unwrap(await run());
+    expect(text).toContain("pi-one-month: منشورة من قبل، وتُملأ مزاياها الفارغة وحدها");
+    const after = await bySlug("pi-one-month");
+    expect(after).toMatchObject({
+      nameAr: before.nameAr,
+      summaryAr: "نص المالك",
+      summaryEn: "Mine",
+      status: "active",
+      sortOrder: 2,
+    });
+    expect(after.versions.map((version) => version.priceMinor)).toEqual([43_000]);
+    expect(after.versions[0]?.benefits).toHaveLength(7);
+    const orders = [world.quarter, world.half, world.year].map(
+      async (plan) => (await bySlug(plan.slug)).sortOrder,
+    );
+    expect(await Promise.all(orders)).toEqual([3, 4, 5]);
+
+    // حذفها المالك بعد الإطلاق: لا تعود
+    await db.productBenefit.deleteMany({ where: { versionId: after.versions[0]?.id ?? "" } });
+    unwrap(await run());
+    expect((await bySlug("pi-one-month")).versions[0]?.benefits).toHaveLength(0);
+  });
+
   it("شهر نشره المالك بمعرّف آخر: لا يُنشر شهر ثانٍ بجانبه", async () => {
     const own = await createPlan(db, world.clubId, { durationMonths: 1, priceMinor: 43_000 });
     const { text } = unwrap(await run());

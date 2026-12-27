@@ -6,7 +6,7 @@ import {
   unwrap,
   type PaidService,
 } from "@masar/db/test-support";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { SERVICE_ROUTES } from "../src/config/admin-services";
 import { TEXT } from "./admin-support";
 import { randomMobile } from "./payments-support";
@@ -50,13 +50,16 @@ export async function enterPackage(page: Page, name: string): Promise<string> {
   await page.getByLabel(form.summaryAr).fill("وصف تجربة");
   await page.getByLabel(form.summaryEn).fill("Test summary");
   await page.getByLabel(form.packageKind).selectOption("sessions");
-  await page.getByLabel(form.sessions, { exact: true }).fill("4");
+  await page.getByLabel(packages.units.session.paid).fill("3");
+  await page.getByLabel(packages.units.session.free).fill("1");
   await page.getByLabel(form.validityDays).fill("30");
-  await page.getByLabel(form.sessionMinutes).fill("60");
+  await page.getByLabel(packages.units.session.length).fill("60");
   await page.getByLabel(form.price).fill(String(PRICE_RIYALS));
   await page.getByRole("button", { name: form.create }).click();
   await page.getByText(TEXT.notices.service_package_created).waitFor();
   const id = idFromUrl(page);
+  await expect(page.getByLabel(packages.units.session.paid)).toHaveValue("3");
+  await expect(page.getByLabel(packages.units.session.free)).toHaveValue("1");
   await page.getByRole("link", { name: packages.actions.publish }).click();
   await page.getByRole("button", { name: packages.actions.publish }).click();
   await page.getByText(TEXT.notices.service_package_published).waitFor();

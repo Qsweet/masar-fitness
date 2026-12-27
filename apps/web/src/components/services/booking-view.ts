@@ -1,5 +1,5 @@
 import type { CustomerService, CustomerServiceBooking, EntitlementSlot } from "@masar/db";
-import { clubMoment, SERVICE_TIME_ZONE } from "@masar/domain";
+import { clubMoment, freeSessionsOf, SERVICE_TIME_ZONE } from "@masar/domain";
 import {
   bookingHref,
   bookingProblem,
@@ -9,12 +9,11 @@ import {
 } from "@/config/service-booking";
 import { countText } from "@/i18n/count";
 import { formatDateTime, formatTime, formatWeekday } from "@/i18n/dates";
-import { defaultDictionary, type Dictionary } from "@/i18n/dictionaries";
+import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import type { Locale } from "@/i18n/locales";
 import type { MyServices } from "@/server/services/my-services";
-
-type BookingText = Dictionary["serviceSales"]["booking"];
+import { packageText, serviceUnit } from "./package-view";
 
 /** أين يُحجز وبأي رابط: المسار من الخادم، والمعاملات من الرابط بعد فحصها. */
 export interface BookingContext {
@@ -66,6 +65,8 @@ export interface ServiceView {
   readonly name: string;
   readonly reference: string;
   readonly allowance: { readonly label: string; readonly value: string };
+  /** ما اشتُري مفصّلًا حين فيه مجاني، وإلا null: الإجمالي في الرصيد يكفي. */
+  readonly bought: string | null;
   readonly until: string | null;
   /** حالة الباقة حين لا حجز عليها، أو تنبيه التعويض. */
   readonly state: string | null;
@@ -189,15 +190,15 @@ interface Standing {
 function standingOf(
   service: CustomerService,
   slots: readonly EntitlementSlot[] | null,
-  text: BookingText,
-  now: Date,
+  { locale, now }: BookingContext,
 ): Standing {
+  const { booking: text } = defaultDictionary(locale).serviceSales;
   if (service.state !== "active") {
     const { expired, closed } = text.state;
     return { text: service.state === "expired" ? expired : closed, bookable: false };
   }
   if (service.sessionsRemaining === 0) {
-    return { text: text.state.noSessions, bookable: false };
+    return { text: serviceUnit(service.category, locale).allBooked, bookable: false };
   }
   const refusal = wholeRefusal(slots ?? []);
   if (refusal !== null) {
@@ -214,7 +215,7 @@ function allowanceOf(service: CustomerService, locale: Locale): ServiceView["all
   const { booking: text, weekDays } = defaultDictionary(locale).serviceSales;
   return service.package.kind === "sessions"
     ? {
-        label: text.remaining,
+        label: serviceUnit(service.category, locale).remaining,
         value: fill(text.ofTotal, {
           left: String(service.sessionsRemaining ?? 0),
           total: String(service.sessionsTotal ?? 0),
@@ -228,10 +229,10 @@ function serviceView(
   open: MyServices["open"],
   context: BookingContext,
 ): ServiceView {
-  const { locale, now, path } = context;
+  const { locale, path } = context;
   const { booking: text } = defaultDictionary(locale).serviceSales;
   const slots = open?.id === service.id ? open.slots : null;
-  const standing = standingOf(service, slots, text, now);
+  const standing = standingOf(service, slots, context);
   const usable = standing.bookable ? slots : null;
   const until = service.validUntil;
   return {
@@ -239,6 +240,7 @@ function serviceView(
     name: service.name[locale],
     reference: service.reference,
     allowance: allowanceOf(service, locale),
+    bought: freeSessionsOf(service.package) > 0 ? packageText(service, locale) : null,
     until:
       until === null
         ? null
@@ -286,12 +288,16 @@ function resultOf(
 }
 
 export interface ServicesView {
+  /** عنوان القسم بكلمة الخدمة في صفحة الطلب: طلب واحد وخدمة واحدة. */
+  readonly title: string;
   readonly result: BookingResultView | null;
   readonly services: readonly ServiceView[];
 }
 
 export function toServicesView(data: MyServices, context: BookingContext): ServicesView {
+  const category = data.services[0]?.category ?? "swimming";
   return {
+    title: serviceUnit(category, context.locale).title,
     result: resultOf(data, context),
     services: data.services.map((service) => serviceView(service, data.open, context)),
   };

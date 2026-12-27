@@ -35,6 +35,13 @@ export type LaunchStep =
       /** المزايا التي تُكتب، أو null إن لم يُكتب شيء. */
       readonly benefits: readonly LocalizedText[] | null;
     }
+  | {
+      /** منشورة بلا مزايا: تُملأ وحدها، ولا شيء غيرها يُكتب. */
+      readonly id: string;
+      readonly action: "benefits";
+      readonly product: CatalogProductDetail;
+      readonly benefits: readonly LocalizedText[];
+    }
   | { readonly id: string; readonly action: "hide"; readonly product: CatalogProductDetail }
   | {
       readonly id: string;
@@ -203,6 +210,12 @@ function planDraft(line: LaunchProduct, data: PlansLaunchData, catalog: LaunchCa
   const id = `publish:${line.slug}`;
   const product = catalog.products.get(line.slug);
   const reason = keepReason(line, catalog);
+  if (product?.status === "active") {
+    const benefits = benefitsFor(line, product, data, catalog);
+    return benefits === null
+      ? { id, action: "keep", reason: reason ?? "" }
+      : { id, action: "benefits", product, benefits };
+  }
   if (product === undefined || reason !== null) {
     return { id, action: "keep", reason: reason ?? "" };
   }

@@ -146,6 +146,8 @@ export async function listCustomerServices(
 
 export interface OrderService {
   readonly category: ServiceCategory;
+  /** ما اشتُري بلقطته. */
+  readonly package: ServicePackage;
   readonly validityDays: number;
   /** لا يُذكر لأي منصة قياس. */
   readonly private: boolean;
@@ -155,12 +157,20 @@ export interface OrderService {
 export async function findOrderService(db: Db, orderId: string): Promise<OrderService | null> {
   const row = await db.serviceEntitlement.findFirst({
     where: { orderId },
-    select: { category: true, validityDays: true, private: true },
+    select: {
+      category: true,
+      sessionsTotal: true,
+      sessionsFree: true,
+      daysPerWeek: true,
+      validityDays: true,
+      private: true,
+    },
   });
   return row === null
     ? null
     : {
         category: categoryOf(row.category),
+        package: packageOf(row),
         validityDays: row.validityDays,
         private: row.private,
       };

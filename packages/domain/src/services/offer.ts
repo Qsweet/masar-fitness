@@ -21,10 +21,18 @@ export const SERVICE_OFFER_LIMITS = {
   sessionMinutesMax: 480,
 } as const;
 
-/** باقة جلسات معدودة، أو باقة مدة بعدد أيام في الأسبوع. */
+/**
+ * باقة جلسات معدودة، أو باقة مدة بعدد أيام في الأسبوع. `sessions` هو الإجمالي دائمًا: به وحده يُحسب الحجز
+ * والمتبقي. `freeSessions` جزء منه للعرض وللقطة ما اشتُري، وغيابه يعني لا جلسات مجانية (القرار 187).
+ */
 export type ServicePackage =
-  | { readonly kind: "sessions"; readonly sessions: number }
+  | { readonly kind: "sessions"; readonly sessions: number; readonly freeSessions?: number }
   | { readonly kind: "period"; readonly daysPerWeek: number };
+
+/** الجلسات المجانية ضمن الإجمالي؛ صفر لباقة الأيام. */
+export function freeSessionsOf(pkg: ServicePackage): number {
+  return pkg.kind === "sessions" ? (pkg.freeSessions ?? 0) : 0;
+}
 
 export interface ServiceOfferTerms {
   readonly category: ServiceCategory;
@@ -46,9 +54,13 @@ function invalid(reason: string, field: string): Result<never, DomainError> {
 
 function checkPackage(pkg: ServicePackage): Result<true, DomainError> {
   if (pkg.kind === "sessions") {
-    return inRange(pkg.sessions, 1, SERVICE_OFFER_LIMITS.sessionsMax)
+    if (!inRange(pkg.sessions, 1, SERVICE_OFFER_LIMITS.sessionsMax)) {
+      return invalid("service_offer.sessions_invalid", "sessions");
+    }
+    // جلسة مدفوعة واحدة على الأقل
+    return inRange(freeSessionsOf(pkg), 0, pkg.sessions - 1)
       ? ok(true)
-      : invalid("service_offer.sessions_invalid", "sessions");
+      : invalid("service_offer.free_sessions_invalid", "freeSessions");
   }
   return inRange(pkg.daysPerWeek, 1, SERVICE_OFFER_LIMITS.daysPerWeekMax)
     ? ok(true)

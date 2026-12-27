@@ -2,7 +2,13 @@
  * تطبيق إطلاق الباقات في معاملة واحدة (القرار 186) بدوال إدارة الكتالوج نفسها: كل كتابة بقفلها وسطر تدقيقها،
  * والنشر بحواجزه. ثم سطر `plans_launch_step` يختم الخطوة فلا تتكرر. أي رفض يتراجع عن الكل.
  */
-import { DomainError, ok, type ProductIdentity, type Result } from "@masar/domain";
+import {
+  DomainError,
+  ok,
+  type LocalizedText,
+  type ProductIdentity,
+  type Result,
+} from "@masar/domain";
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
@@ -65,23 +71,36 @@ async function writeIdentity(
   unwrapOrAbort(await applyIdentity(run.tx, locked.product, input));
 }
 
+/** المزايا وحدها بالشروط نفسها: على نسخة لم تُبع تُكتب مكانها، وعلى نسخة بيعت تصير نسخة جديدة بالسعر نفسه. */
+async function writeBenefits(
+  run: Applying,
+  product: CatalogProductDetail,
+  benefits: readonly LocalizedText[],
+): Promise<void> {
+  const version = product.currentVersion;
+  if (version === null) {
+    return;
+  }
+  unwrapOrAbort(
+    await changeProductVersion(run.tx, {
+      ...(await target(run, product.id)),
+      terms: {
+        priceMinor: version.price.amountMinor,
+        durationMonths: version.durationMonths,
+        durationDays: version.durationDays,
+        bonusMonths: version.bonusMonths,
+        benefits,
+      },
+      canChangePublished: true,
+    }),
+  );
+}
+
 async function publish(run: Applying, step: Extract<LaunchStep, { action: "publish" }>) {
-  const { id: productId, currentVersion } = step.product;
+  const { id: productId } = step.product;
   await writeIdentity(run, productId, { summary: step.summary });
-  if (step.benefits !== null && currentVersion !== null) {
-    unwrapOrAbort(
-      await changeProductVersion(run.tx, {
-        ...(await target(run, productId)),
-        terms: {
-          priceMinor: currentVersion.price.amountMinor,
-          durationMonths: currentVersion.durationMonths,
-          durationDays: currentVersion.durationDays,
-          bonusMonths: currentVersion.bonusMonths,
-          benefits: step.benefits,
-        },
-        canChangePublished: true,
-      }),
-    );
+  if (step.benefits !== null) {
+    await writeBenefits(run, step.product, step.benefits);
   }
   const status = {
     ...(await target(run, productId)),
@@ -98,6 +117,8 @@ async function writeStep(run: Applying, step: LaunchStep): Promise<void> {
       return;
     case "publish":
       return publish(run, step);
+    case "benefits":
+      return writeBenefits(run, step.product, step.benefits);
     case "hide": {
       const input = await target(run, step.product.id);
       unwrapOrAbort(

@@ -45,3 +45,7 @@ export type { LaunchProduct, PlansLaunchData } from "./plans-launch-data";
 export type { LaunchStep, PlansLaunchPlan } from "./plans-launch";
 export { runPlansLaunch } from "./plans-launch-run";
 export type { PlansLaunchReport, PlansLaunchRun } from "./plans-launch-run";
+export { PT_IMPORT_ACTION, runPtImport } from "./pt-import";
+export type { PtImportReport, PtImportRun, PtPlannedLine } from "./pt-import";
+export { PT_PACKAGES_2027 } from "./pt-import-data";
+export type { PtImportData, PtPackageLine } from "./pt-import-data";

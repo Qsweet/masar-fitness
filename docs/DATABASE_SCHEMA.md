@@ -584,3 +584,13 @@ Refund:     requested → approved → processing → completed
 - لا صف = الطلب بلا عقد: لم يكن عقد علامته منشورًا، أو سبق الترحيل، أو أنشأه غير العميل.
 - `contract_texts_forbid_mutation` و`order_contracts_forbid_mutation`: لا تعديل ولا حذف.
 - لا عنوان IP ولا نوع متصفح (السبب في القرار 183).
+
+## 32. التجربة المجانية ليلا ستارت (ترحيل `20270108090000_digital_trials`، القرار 184)
+
+- **`digital_trials`**: صف لكل بريد إلى الأبد. `email` فريد ومطبّع، و`version_id` (FK إلى `digital_offers`، `RESTRICT`)، و`days` (1 إلى 7)، و`started_at` و`expires_at`، و`sealed_profile` (مختوم بغرض `profile:<id>`) و`profile_revision` و`survey_completed_at`، و`offers_consented_at` (موافقة ذكر الباقات)، و`first_completed_at`، و`erased_at`، و`merged_at` (انتقلت بياناته إلى اشتراك).
+- **`digital_trial_links`**: `digest` (PK)، و`email`، و`offers_consent`، و`expires_at`، و`consumed_at`. لا ترتبط بتجربة: تُصدر قبلها. ما انتهى منذ يوم يُحذف مع الإصدار التالي.
+- **`digital_trial_sessions`**: `digest` (PK)، و`trial_id`، و`expires_at`.
+- **`digital_trial_activity`** و**`digital_trial_sets`**: نظيرا `digital_activity` و`digital_workout_sets`، بمفتاح التجربة. يُحذفان بعد الانتقال أو الحذف.
+- **`digital_trial_mails`**: PK `trial_id` و`kind` (`welcome` أو `ending`)، فلا رسالة ثالثة. الحالات والحجز كطابور الإيصالات، و`sending` ⇔ `claim_token`.
+- `digital_trials_protect`: البريد والنسخة والمدة والوقتان لا تتغير، و`erased_at` و`merged_at` لا يُمحيان.
+- لا علاقة بالطلبات ولا الاشتراكات: الربط بالبريد وقت القراءة.

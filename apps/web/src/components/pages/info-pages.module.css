@@ -57,6 +57,18 @@
   gap: 0.75rem;
 }
 
+.introActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+/* لا بطاقة فيها: لا فراغ مكانها */
+.cards:empty {
+  display: none;
+}
+
 .textLink {
   display: inline-flex;
   align-items: center;
@@ -159,6 +171,8 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.15rem 1rem;
   align-items: start;
+  align-content: start;
+  grid-template-rows: auto 1fr;
   padding: 1.25rem;
   border-radius: var(--radius-lg);
   background: var(--card);

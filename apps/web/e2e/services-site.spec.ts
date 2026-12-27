@@ -117,6 +117,7 @@ for (const { lastDay, ...viewport } of SIZES) {
       // سعر الأعضاء لا يُذكر رقمه لمن لم يثبت عضويته
       await expect(page.getByRole("main")).not.toContainText(String(MEMBER_RIYALS));
       await expect(page.getByTestId("service-coaches")).toContainText("مدرب اختبار");
+      await expect(page.getByTestId("service-coaches")).toContainText(offer.nextSlot);
       await expectClean(page, `services-1-program-${size}`);
 
       await card.getByRole("button", { name: offer.choose }).click();

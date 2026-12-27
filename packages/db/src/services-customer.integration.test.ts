@@ -6,6 +6,7 @@ import {
   listCustomerServices,
   listEntitlementSlots,
   listPublicCoaches,
+  nextSlotByCoach,
   listServiceOfferings,
   type Db,
   type ServiceAccess,
@@ -135,6 +136,19 @@ describe("صفحة الخدمة", () => {
     const [offered] = await listServiceOfferings(db, query);
     expect(offered?.price.amountMinor).toBe(PRICE - 10_000);
     expect(offered?.discount?.listPrice.amountMinor).toBe(PRICE);
+  });
+
+  it("أقرب موعد لكل مدرب بقواعد الحجز: المبكر وحده، ولا شيء لفئة أخرى", async () => {
+    expect((await nextSlotByCoach(db, query)).size).toBe(0);
+    await slotIn(5);
+    await slotIn(3);
+    const next = await nextSlotByCoach(db, query);
+    const first = await db.serviceSlot.findFirstOrThrow({
+      where: { coachId },
+      orderBy: { startsAt: "asc" },
+    });
+    expect([...next]).toEqual([[coachId, first.startsAt]]);
+    expect((await nextSlotByCoach(db, { ...query, category: "rehab" })).size).toBe(0);
   });
 
   it("المدربون المفعّلون وحدهم", async () => {

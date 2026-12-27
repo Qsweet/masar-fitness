@@ -11,7 +11,8 @@ import { fillNodes } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import type { PackageCardView } from "./package-view";
-import styles from "./services.module.css";
+import { SessionTrack } from "./session-track";
+import styles from "./packages.module.css";
 
 type OfferText = Dictionary["serviceSales"]["offer"];
 
@@ -50,23 +51,35 @@ function MemberLine({ card, text, locale }: CardProps) {
 function PackageCard(props: CardProps) {
   const { card, text, locale } = props;
   const titleId = `package-${card.slug}`;
+  const [amountText, lengthText, validityText] = card.terms;
   return (
     <article
       className={cx(styles.card, card.offer !== undefined && offerScope)}
       aria-labelledby={titleId}
       data-package={card.slug}
     >
-      <h3 id={titleId} className={styles.name}>
-        {card.name}
-      </h3>
-      {card.summary === "" ? null : <p className={styles.muted}>{card.summary}</p>}
+      <div className={styles.head}>
+        <h3 id={titleId} className={styles.name}>
+          {card.name}
+        </h3>
+        {card.summary === "" ? null : <p className={styles.muted}>{card.summary}</p>}
+      </div>
+      <div className={styles.amount}>
+        <p className="sr-only">{amountText}</p>
+        <p className={styles.headline} aria-hidden="true">
+          {card.amount.headline}
+        </p>
+        {card.amount.track === null ? null : <SessionTrack {...card.amount.track} />}
+      </div>
       <ul className={styles.terms}>
-        {card.terms.map((term) => (
-          <li key={term}>
-            <Icon name="check" />
-            <span>{term}</span>
-          </li>
-        ))}
+        <li>
+          <Icon name="clock" />
+          <span>{lengthText}</span>
+        </li>
+        <li>
+          <Icon name="calendar" />
+          <span>{validityText}</span>
+        </li>
       </ul>
       <div className={styles.deal}>
         {card.offer === undefined ? null : <WasPrice offer={card.offer} />}
@@ -77,7 +90,7 @@ function PackageCard(props: CardProps) {
         {card.offer === undefined ? null : (
           <BasePrice offer={card.offer} className={styles.price} />
         )}
-        <p className={styles.muted}>{text.vat}</p>
+        <p className={styles.vat}>{text.vat}</p>
         {card.offer?.timer === undefined ? null : <OfferExpiry view={card.offer.timer} />}
         <MemberLine {...props} />
         <PurchaseButton
@@ -86,7 +99,6 @@ function PackageCard(props: CardProps) {
         >
           {text.choose}
           <span className="sr-only"> {card.name}</span>
-          <Icon name="arrow" />
         </PurchaseButton>
       </div>
     </article>

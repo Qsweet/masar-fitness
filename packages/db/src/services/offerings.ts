@@ -23,6 +23,7 @@ import { sellableVersion, versionsAt } from "../commerce/load-catalog";
 import { assetOf } from "../content/media";
 import { offerTermsOf } from "./entitlement-read";
 import { loadServiceSaleReadiness } from "./sale-readiness";
+import { listBookableSlots } from "./slots";
 
 export interface OfferingsQuery {
   readonly category: ServiceCategory;
@@ -178,6 +179,37 @@ export async function listPublicCoaches(
     certificates: row.certificates,
     photo: row.photo === null ? null : assetOf(row.photo),
   }));
+}
+
+const NEXT_SLOT_WINDOW_MS = 1_209_600_000; // 14 يومًا
+
+/** أقرب موعد يُحجز الآن لكل مدرب، بقواعد الحجز نفسها. مدرب بلا موعد قريب لا يُذكر. */
+export async function nextSlotByCoach(
+  db: Db,
+  query: Pick<OfferingsQuery, "category" | "facilityHours" | "now">,
+): Promise<ReadonlyMap<string, Date>> {
+  const { category, facilityHours, now } = query;
+  const coach = await db.serviceCoach.findFirst({
+    where: { category, active: true },
+    select: { clubId: true },
+  });
+  const slots =
+    coach === null
+      ? []
+      : await listBookableSlots(db, {
+          clubId: coach.clubId,
+          category,
+          facilityHours,
+          from: now,
+          until: new Date(now.getTime() + NEXT_SLOT_WINDOW_MS),
+        });
+  const next = new Map<string, Date>();
+  for (const slot of slots) {
+    if (!next.has(slot.coach.id)) {
+      next.set(slot.coach.id, slot.startsAt);
+    }
+  }
+  return next;
 }
 
 /** شروط باقة خدمة بمعرّفها النصي من نسختها السارية، أو null لغير الخدمة. لصفحة الشراء قبل الدفع. */

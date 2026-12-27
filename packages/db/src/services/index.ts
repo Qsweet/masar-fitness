@@ -55,7 +55,12 @@ export { findServiceEntitlement, isPrivateServiceOrder } from "./entitlement-rea
 export type { ServiceEntitlementView } from "./entitlement-read";
 export { loadClubHours } from "./club-hours";
 export { attachServiceOffer } from "./offers";
-export { findServicePackage, listPublicCoaches, listServiceOfferings } from "./offerings";
+export {
+  findServicePackage,
+  listPublicCoaches,
+  listServiceOfferings,
+  nextSlotByCoach,
+} from "./offerings";
 export type { OfferingsQuery, PublicCoach, ServiceOffering } from "./offerings";
 export { loadServiceSaleReadiness } from "./sale-readiness";
 export type { ServiceSaleReadiness, SaleReadinessQuery } from "./sale-readiness";

@@ -3,8 +3,12 @@ import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/page-intro";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { PageShell } from "@/components/page-shell";
+import { PROGRAM_LOOK } from "@/components/home/services";
 import { ProgramBody } from "@/components/pages/program-body";
 import { programFromSlug, programPageView } from "@/components/pages/program-view";
+import { ButtonLink } from "@/components/ui/button-link";
+import { Icon } from "@/components/ui/icon";
+import { PHOTOS } from "@/config/photos";
 import { PROGRAM_ROUTES } from "@/config/routes";
 import { isLocale } from "@/i18n/locales";
 import { getProgramGuides } from "@/server/blog";
@@ -13,6 +17,7 @@ import { pageMetadata } from "@/server/metadata";
 import { getProgramOffer } from "@/server/services/offerings";
 import { siteIdentity } from "@/server/site-identity";
 import { serviceNode } from "@/server/structured-data-pages";
+import styles from "@/components/pages/info-pages.module.css";
 
 type Props = PageProps<"/[locale]/programs/[program]">;
 
@@ -55,7 +60,24 @@ export default async function ProgramPage({ params }: Props) {
         label: dictionary.programs.ask,
       }}
     >
-      <PageIntro title={view.name} lead={view.line} />
+      {offer === null ? (
+        <PageIntro title={view.name} lead={view.line} />
+      ) : (
+        <PageIntro
+          title={view.name}
+          lead={view.line}
+          photo={PHOTOS[PROGRAM_LOOK[id].photo]}
+          photoFocus="top"
+        >
+          <div className={styles.introActions}>
+            <ButtonLink href="#packages">{dictionary.serviceSales.offer.see}</ButtonLink>
+            <ButtonLink href={view.askHref} variant="outline" external>
+              <Icon name="chat" />
+              {dictionary.programs.ask}
+            </ButtonLink>
+          </div>
+        </PageIntro>
+      )}
       <ProgramBody
         view={view}
         guides={await getProgramGuides(id, locale)}

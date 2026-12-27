@@ -102,7 +102,13 @@ function Offer({ offer, locale, dictionary }: ProgramBodyProps & { readonly offe
         text={text}
         locale={locale}
       />
-      <CoachCards coaches={offer.coaches} text={text} locale={locale} />
+      <CoachCards
+        coaches={offer.coaches}
+        nextSlots={offer.nextSlots}
+        dayTime={dictionary.serviceSales.booking.dayTime}
+        text={text}
+        locale={locale}
+      />
     </>
   );
 }
@@ -164,20 +170,24 @@ export function ProgramBody(props: ProgramBodyProps) {
           {view.note}
         </p>
       )}
+      {offer === null ? null : <Offer {...props} offer={offer} />}
       <div className={styles.cards} {...revealProps("stagger")}>
-        <div className={styles.media}>
-          <Image
-            src={PHOTOS[look.photo]}
-            alt={dictionary.photos[look.photo]}
-            fill
-            placeholder={softPlaceholder(PHOTOS[look.photo])}
-            sizes="(min-width: 64rem) 40vw, 100vw"
-          />
-        </div>
-        {offer === null ? <Booking {...props} /> : null}
+        {offer === null ? (
+          <>
+            <div className={styles.media}>
+              <Image
+                src={PHOTOS[look.photo]}
+                alt={dictionary.photos[look.photo]}
+                fill
+                placeholder={softPlaceholder(PHOTOS[look.photo])}
+                sizes="(min-width: 64rem) 40vw, 100vw"
+              />
+            </div>
+            <Booking {...props} />
+          </>
+        ) : null}
         <Includes {...props} />
       </div>
-      {offer === null ? null : <Offer {...props} offer={offer} />}
       <Steps dictionary={dictionary} offer={offer} />
       <Questions {...props} />
       <Guides {...props} />

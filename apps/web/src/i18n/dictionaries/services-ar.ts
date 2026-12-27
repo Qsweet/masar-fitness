@@ -48,9 +48,12 @@ export const servicesAr = {
   validity: "الصلاحية: {days} من وقت الدفع",
   offer: {
     title: "الباقات والأسعار",
-    choose: "اختر",
+    see: "شاهد الباقات والأسعار",
+    choose: "اختر الباقة",
     vat: "شامل الضريبة",
     coachesTitle: "المدربون",
+    coachesLead: "تختار مدربك وموعدك بعد الدفع من المواعيد المفتوحة.",
+    nextSlot: "أقرب موعد متاح",
     certificates: "الشهادات",
     /** {name}: اسم المدرب. */
     photoAlt: "صورة {name}",

@@ -31,9 +31,12 @@ export const servicesEn: ServicesDictionary = {
   validity: "Valid for {days} from payment",
   offer: {
     title: "Packages and prices",
-    choose: "Choose",
+    see: "See packages and prices",
+    choose: "Choose package",
     vat: "VAT included",
     coachesTitle: "Coaches",
+    coachesLead: "You pick your coach and time after payment, from the open slots.",
+    nextSlot: "Next open slot",
     certificates: "Certificates",
     photoAlt: "Photo of {name}",
     member: {

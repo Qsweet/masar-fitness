@@ -46,11 +46,43 @@ export function packageTerms(terms: ServiceOfferTerms, locale: Locale): readonly
   ];
 }
 
+/** عدد الباقة للعين: العنوان الكبير، وشرطة لكل حصة حين تكون بالعدد. */
+export interface PackageAmount {
+  readonly headline: string;
+  readonly track: {
+    readonly paid: number;
+    readonly free: number;
+    readonly paidText: string;
+    readonly freeText: string;
+  } | null;
+}
+
+export function packageAmount(terms: PackageShape, locale: Locale): PackageAmount {
+  const { category, package: pkg } = terms;
+  if (pkg.kind !== "sessions") {
+    return { headline: packageText(terms, locale), track: null };
+  }
+  const unit = serviceUnit(category, locale);
+  const free = freeSessionsOf(pkg);
+  const paid = pkg.sessions - free;
+  return {
+    headline: countText(pkg.sessions, unit.count),
+    track: {
+      paid,
+      free,
+      paidText: countText(paid, unit.count),
+      freeText: free === 0 ? "" : countText(free, unit.free),
+    },
+  };
+}
+
 export interface PackageCardView {
   readonly slug: string;
   readonly name: string;
   readonly summary: string;
+  /** النص الكامل للعدد أولًا («6 حصص + حصتان مجانًا، الإجمالي 8»)، ثم مدة الحصة والصلاحية. */
   readonly terms: readonly string[];
+  readonly amount: PackageAmount;
   readonly price: MoneyParts;
   readonly offer: PlanOfferView | undefined;
   /** `sign_in`: رابط الدخول. `condition`: من سجّل دخوله ولا اشتراك ساري له. `yours`: سعره هو. */
@@ -86,6 +118,7 @@ export function toPackageCards(
     name: offering.name[locale],
     summary: offering.summary[locale],
     terms: packageTerms(offering.terms, locale),
+    amount: packageAmount(offering.terms, locale),
     price: moneyParts(offering.price, locale),
     offer: planOfferView(
       offering.discount === null ? {} : { discount: offering.discount },

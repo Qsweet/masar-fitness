@@ -3,6 +3,7 @@ import {
   hasActiveMembership,
   listPublicCoaches,
   listServiceOfferings,
+  nextSlotByCoach,
   type PublicCoach,
   type ServiceOffering,
 } from "@masar/db";
@@ -27,6 +28,8 @@ export interface ProgramOffer {
   readonly offerings: readonly ServiceOffering[];
   readonly coaches: readonly PublicCoach[];
   readonly viewer: OfferViewer;
+  /** أقرب موعد يُحجز لكل مدرب بمعرّفه. */
+  readonly nextSlots: ReadonlyMap<string, Date>;
 }
 
 /** لا يُسأل عن الجلسة إلا حين يوجد سعر أعضاء يُعرض. */
@@ -45,17 +48,20 @@ async function loadOffer(id: ProgramId): Promise<ProgramOffer | null> {
   const now = new Date();
   const category = PROGRAM_CATEGORIES[id];
   const { settings } = await getPublishedContent("ar");
+  const query = { category, facilityHours: settings["club.hours"], now };
   const offerings = await listServiceOfferings(getDb(), {
-    category,
-    facilityHours: settings["club.hours"],
+    ...query,
     termsPublished: agreementLinks(settings, "ar") !== null,
-    now,
   });
   if (offerings.length === 0) {
     return null;
   }
-  const coaches = await listPublicCoaches(getDb(), category);
-  return { offerings, coaches, viewer: await viewerOf(offerings, now) };
+  const [coaches, nextSlots, viewer] = await Promise.all([
+    listPublicCoaches(getDb(), category),
+    nextSlotByCoach(getDb(), query),
+    viewerOf(offerings, now),
+  ]);
+  return { offerings, coaches, nextSlots, viewer };
 }
 
 /**

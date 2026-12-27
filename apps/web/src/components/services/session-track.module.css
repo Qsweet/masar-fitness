@@ -1,0 +1,40 @@
+.wrap {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.4375rem 0.3125rem;
+}
+
+/* شرطة مائلة كميل كلمة الشعار */
+.track span {
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--grey-on-ink);
+  transform: skewX(-18deg);
+}
+
+.track [data-free] {
+  background: var(--yellow);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.5rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.key strong {
+  color: var(--accent-fg);
+  font-weight: var(--weight-strong);
+}
+
+:root[data-theme="light"] .key strong {
+  color: var(--fg);
+}

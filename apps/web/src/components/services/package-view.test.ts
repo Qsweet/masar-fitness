@@ -1,7 +1,7 @@
 import { PT_PACKAGES_2027 } from "@masar/db";
 import type { ServiceCategory } from "@masar/domain";
 import { describe, expect, it } from "vitest";
-import { packageText, packageTerms } from "./package-view";
+import { packageAmount, packageText, packageTerms } from "./package-view";
 
 /** نص الباقة للعميل (القرار 187): المفرد والمثنى والجمع، وكلمة كل خدمة. */
 const text = (category: ServiceCategory, paid: number, free: number, locale: "ar" | "en" = "ar") =>
@@ -54,5 +54,26 @@ describe("نص عدد الباقة", () => {
       "ar",
     );
     expect(terms.slice(0, 2)).toEqual(["5 أيام في الأسبوع", "مدة الجلسة: 45 دقيقة"]);
+  });
+});
+
+describe("عدد الباقة للعين", () => {
+  it("شرطات بعدد الحصص، والمجاني منها بنصه؛ وبلا شرطات لباقة بالأيام", () => {
+    const sessions = { kind: "sessions", sessions: 8, freeSessions: 2 } as const;
+    expect(packageAmount({ category: "personal_training", package: sessions }, "ar")).toEqual({
+      headline: "8 حصص",
+      track: { paid: 6, free: 2, paidText: "6 حصص", freeText: "حصتان مجانًا" },
+    });
+    const swim = { kind: "sessions", sessions: 6 } as const;
+    expect(packageAmount({ category: "swimming", package: swim }, "ar").track).toMatchObject({
+      paid: 6,
+      free: 0,
+      freeText: "",
+    });
+    const month = { kind: "period", daysPerWeek: 5 } as const;
+    expect(packageAmount({ category: "rehab", package: month }, "ar")).toEqual({
+      headline: "5 أيام في الأسبوع",
+      track: null,
+    });
   });
 });

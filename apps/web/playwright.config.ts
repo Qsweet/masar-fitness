@@ -71,13 +71,12 @@ const BEFORE_QUALITY = ["public-text", ...PLAN_PICKER, "plan-picker-checkout"];
  * ثابتة أثناء الزحف. مقاسان: 390 و1440.
  */
 const QUALITY_SPEC = /[\\/]quality-[a-z]+\.spec\.ts$/;
-const QUALITY = ["quality-390", "quality-1440"];
 const INDEXABLE_SPEC = /[\\/]indexable\.spec\.ts$/;
 /**
  * `indexable` يقرأ الخريطة ثم كل رابط فيها: مع بوابات الجودة قبل المشاريع التي تنشر باقات أو تؤرشفها،
  * وإلا سبق رابطٌ أرشفتَه فرجع 404.
  */
-const FIRST = [...BEFORE_QUALITY, ...QUALITY, "indexable"];
+const FIRST = [...BEFORE_QUALITY, "quality-390", "quality-1440", "indexable"];
 /** قبول المحتوى على نادي الموقع العام نفسه: مشروع أخير بعد كل المشاريع (يغيّر نصوص الموقع ثم يعيدها). */
 const CONTENT_SITE_SPEC = /[\\/]content-site\.spec\.ts$/;
 /**

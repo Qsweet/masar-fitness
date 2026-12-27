@@ -16,13 +16,14 @@ export async function resolveImportClub(db: Db, slug: string | undefined) {
     : refuse("price_import.club_ambiguous");
 }
 
-/** الموظف النشط المسمّى ببريده، أو المالك النشط الوحيد. */
+/** المالك النشط المسمّى ببريده، أو الوحيد. دور آخر مرفوض: نشر الأسعار قرار المالك. */
 export async function resolveImportStaff(db: Db, clubId: string, email: string | undefined) {
   const staff = await db.staffUser.findMany({
     where: {
       clubId,
       status: "active",
-      ...(email === undefined ? { role: "owner" } : { email: email.toLowerCase() }),
+      role: "owner",
+      ...(email === undefined ? {} : { email: email.toLowerCase() }),
     },
     select: { id: true },
   });

@@ -4,22 +4,18 @@ import type { LandingGoalId } from "./landing-v6-sections";
 import Image from "next/image";
 import { cx } from "@/lib/cx";
 import type { YallaCmsConfig } from "@/server/online/cms";
+import { daysText } from "@/i18n/dictionaries/online-days-ar";
+import { landingPricing as t } from "@/i18n/dictionaries/online-landing-ar";
+import { fill } from "@/i18n/fill";
+import durations from "./landing-durations.module.css";
+import type { LandingTierOffer, TierHighlight } from "./landing-tiers";
 import styles from "./landing-v6.module.css";
-
-export interface LandingTierOffer {
-  readonly slug: string;
-  readonly name: string;
-  readonly summary: string;
-  readonly priceLabel: string;
-  readonly perDayLabel: string | null;
-  /** سعر الكتالوج مشطوبًا حين يسري عرض حقيقي (القرار 167)، وإلا null. */
-  readonly wasPriceLabel: string | null;
-  readonly accessDays: number;
-  readonly offerHref: string;
-}
 
 interface PricingProps {
   readonly catalogTiers: readonly LandingTierOffer[];
+  /** كل المدد بالمحتوى نفسه: قائمة مزايا واحدة، والبطاقات بلا مزايا. */
+  readonly sharedContent: boolean;
+  readonly highlight: TierHighlight | null;
   readonly preview: boolean;
   readonly gender: OnlineGender;
   readonly goal: LandingGoalId;
@@ -45,86 +41,93 @@ const TRUST_PILLARS = [
   },
 ] as const;
 
-const THREE_TIERS = 3;
-
-function buildDbTiers({ catalogTiers, preview, gender, goal, cmsPricing }: PricingProps) {
-  const isF = gender === "female";
+function buildDbTiers(props: PricingProps) {
+  const { catalogTiers, preview, gender, goal, cmsPricing, sharedContent, highlight } = props;
   const tierFeatures = [
     cmsPricing.tier1Features,
     cmsPricing.tier2Features,
     cmsPricing.tier3Features,
   ] as const;
-  const featuredIdx = catalogTiers.length >= THREE_TIERS ? 1 : 0;
+  const listed = catalogTiers.length > 1 && !sharedContent;
   return catalogTiers.map((offer, idx) => {
-    const featured = catalogTiers.length > 1 && idx === featuredIdx;
-    const period = offer.perDayLabel
-      ? `· ${offer.perDayLabel} يومياً`
-      : `/ ${String(offer.accessDays)} يوماً`;
-    const cta = preview
-      ? "جرّب الباقة ←"
-      : featured
-        ? isF
-          ? "ابدئي رحلتك الآن ←"
-          : "ابدأ رحلتك الآن ←"
-        : "اشترك الآن ←";
+    const featured = offer.slug === highlight?.slug;
+    const duration = daysText(offer.accessDays);
+    const cta = (featured ? t.start : t.subscribe)[gender];
     return {
       id: offer.slug,
       name: offer.name,
-      sub: offer.summary || `وصول كامل لمدة ${String(offer.accessDays)} يوماً`,
+      sub: sharedContent ? duration : offer.summary || fill(t.fullAccess, { duration }),
       price: offer.priceLabel,
       was: offer.wasPriceLabel,
-      period,
+      period: offer.perDayLabel
+        ? `· ${fill(t.perDay, { price: offer.perDayLabel })}`
+        : `/ ${duration}`,
       featured,
-      cta,
+      badge: featured ? highlight.badge : null,
+      cta: preview ? t.tryTier : cta,
       href: buildOfferHref(offer.offerHref, gender, goal),
-      items: catalogTiers.length === 1 ? [] : (tierFeatures[idx] ?? []),
+      items: listed ? (tierFeatures[idx] ?? []) : [],
     };
   });
 }
 
+function TierCard({ tier }: { readonly tier: ReturnType<typeof buildDbTiers>[number] }) {
+  return (
+    <article className={cx(styles.tierCard, tier.featured && styles.tierFeatured)}>
+      {tier.badge !== null && <span className={styles.popularBadge}>{tier.badge}</span>}
+      <div className={styles.tierHead}>
+        <h3>{tier.name}</h3>
+        <p>{tier.sub}</p>
+      </div>
+      <div className={styles.tierPrice}>
+        {tier.was !== null && <s className={styles.tierWas}>{tier.was}</s>}
+        <strong>{tier.price}</strong>
+        <span>{tier.period}</span>
+      </div>
+      {tier.items.length > 0 && <FeatureList items={tier.items} className={styles.tierList} />}
+      <a href={tier.href} className={cx(styles.tierBtn, tier.featured && styles.tierBtnFeatured)}>
+        {tier.cta}
+      </a>
+    </article>
+  );
+}
+
+function FeatureList({
+  items,
+  className,
+}: {
+  readonly items: readonly string[];
+  readonly className: string | undefined;
+}) {
+  return (
+    <ul className={className}>
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function PricingTiersSection(props: PricingProps) {
-  const tiers = buildDbTiers(props);
+  const { cmsPricing, sharedContent } = props;
   return (
     <section id="subscribe" aria-labelledby="pricing-title">
       <div className={styles.sectionHead}>
         <h2 id="pricing-title" className={styles.sectionTitle}>
-          {props.cmsPricing.title}
+          {cmsPricing.title}
         </h2>
         <span className={styles.sectionTitleBar} aria-hidden="true" />
-        <p className={styles.sectionSub}>{props.cmsPricing.subtitle}</p>
+        <p className={styles.sectionSub}>{cmsPricing.subtitle}</p>
       </div>
-      <div className={styles.pricingGrid}>
-        {tiers.map((tier) => (
-          <article
-            key={tier.id}
-            className={cx(styles.tierCard, tier.featured && styles.tierFeatured)}
-          >
-            {tier.featured && (
-              <span className={styles.popularBadge}>{props.cmsPricing.popularBadge}</span>
-            )}
-            <div className={styles.tierHead}>
-              <h3>{tier.name}</h3>
-              <p>{tier.sub}</p>
-            </div>
-            <div className={styles.tierPrice}>
-              {tier.was !== null && <s className={styles.tierWas}>{tier.was}</s>}
-              <strong>{tier.price}</strong>
-              <span>{tier.period}</span>
-            </div>
-            {tier.items.length > 0 && (
-              <ul className={styles.tierList}>
-                {tier.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
-            <a
-              href={tier.href}
-              className={cx(styles.tierBtn, tier.featured && styles.tierBtnFeatured)}
-            >
-              {tier.cta}
-            </a>
-          </article>
+      {sharedContent && (
+        <div className={durations.shared} data-testid="shared-features">
+          <h3>{t.sharedTitle}</h3>
+          <FeatureList items={cmsPricing.tier2Features} className={durations.sharedList} />
+        </div>
+      )}
+      <div className={sharedContent ? durations.grid : styles.pricingGrid}>
+        {buildDbTiers(props).map((tier) => (
+          <TierCard key={tier.id} tier={tier} />
         ))}
       </div>
     </section>

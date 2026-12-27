@@ -30,7 +30,7 @@ export interface PriceImportReport {
 }
 
 const MINOR_PER_SAR = 100;
-const sar = (minor: number): string => (minor / MINOR_PER_SAR).toFixed(2);
+export const sar = (minor: number): string => (minor / MINOR_PER_SAR).toFixed(2);
 
 function existingPlanText(planned: Extract<PlannedLine, { action: "reprice_plan" | "keep_plan" }>) {
   const { product, line } = planned;
@@ -72,7 +72,7 @@ function describe(planned: PlannedLine): string[] {
 
 const RIYADH_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" });
 
-function promotionText(promotion: LinePromotion): string {
+export function promotionText(promotion: LinePromotion): string {
   const { effect, code, scope, scheduled } = promotion;
   const kind = code === null ? `عرض تلقائي «${promotion.name}»` : `كوبون ${code}`;
   const where = scope === "all_products" ? "كل المنتجات" : "هذا المنتج";

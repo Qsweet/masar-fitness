@@ -82,6 +82,19 @@ export async function touchProduct(tx: Tx, product: LockedProduct, now: Date): P
   await tx.$executeRaw`UPDATE products SET updated_at = ${next} WHERE id = ${product.id}::uuid`;
 }
 
+/**
+ * يقفل عضويات النادي وبرامجه الرقمية كلها قبل قراءة خطة تُبنى عليها كتابات كثيرة: تعديل السعر والنصوص من اللوحة
+ * لا يأخذ قفل النادي، فبدونه يسبق حفظُ موظف كتابةَ الخطة وتُكتب فوقه. يُستدعى بعد `lockClubCatalogStatus`.
+ * الترتيب بالمعرّف، وكل كاتب في اللوحة يقفل منتجًا واحدًا ثم نسخته، فلا حلقة انتظار. وإدراج سطر طلب يأخذ
+ * `FOR KEY SHARE` فلا يمنعه هذا القفل.
+ */
+export async function lockSellableProducts(tx: Tx, clubId: string): Promise<void> {
+  await tx.$queryRaw`
+    SELECT id::text AS id FROM products
+    WHERE club_id = ${clubId}::uuid AND kind IN ('membership', 'digital_program')
+    ORDER BY id FOR NO KEY UPDATE`;
+}
+
 /** يسلسل تغييرات حالة منتجات النادي: عدّ «الباقات القابلة للبيع الأخرى» لا يسبقه تغيير متزامن. */
 export async function lockClubCatalogStatus(tx: Tx, clubId: string): Promise<void> {
   const key = `catalog-status:${clubId}`;

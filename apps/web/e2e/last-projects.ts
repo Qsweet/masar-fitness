@@ -31,6 +31,11 @@ const CONTRACT_YALLA_SPEC = /[\\/]contract-yalla\.spec\.ts$/;
  * خادم اللوحة؛ الاختبار يضبط مقاسيه بنفسه.
  */
 const TRIAL_YALLA_SPEC = /[\\/]trial-yalla\.spec\.ts$/;
+/**
+ * باقات 2027 كما يراها الزائر بعد الإطلاق (القرار 186): آخر مشروع، ينشر مددًا وتذكرتين وشهرًا على نادي الموقع ثم
+ * يؤرشفها. على خادم الدفع؛ الاختبار يضبط مقاسيه بنفسه.
+ */
+const PLANS_LAUNCH_SPEC = /[\\/]plans-launch\.spec\.ts$/;
 /** ملفات هذه المشاريع: خارج المشروعين العامّين. */
 export const LAST_SPECS = [
   ANNOUNCEMENT_SPEC,
@@ -41,6 +46,7 @@ export const LAST_SPECS = [
   CONTRACT_SIGN_SPEC,
   CONTRACT_YALLA_SPEC,
   TRIAL_YALLA_SPEC,
+  PLANS_LAUNCH_SPEC,
 ];
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -84,6 +90,12 @@ export function lastProjects(baseURL: string, paymentsURL: string) {
       name: "trial-yalla",
       testMatch: TRIAL_YALLA_SPEC,
       dependencies: ["contract-yalla"],
+      use: { ...use, baseURL: paymentsURL },
+    },
+    {
+      name: "plans-launch",
+      testMatch: PLANS_LAUNCH_SPEC,
+      dependencies: ["trial-yalla"],
       use: { ...use, baseURL: paymentsURL },
     },
   ];

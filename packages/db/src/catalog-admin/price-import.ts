@@ -138,7 +138,12 @@ async function planClubLine(
     : { id, action: "reprice_plan", line, product, notes };
 }
 
-async function currentOffers({ db, clubId, data, now }: PlanContext) {
+export async function currentOffers({
+  db,
+  clubId,
+  data,
+  now,
+}: Omit<PlanContext, "data"> & { readonly data: Pick<PriceImportData, "ignoredDigitalSlugs"> }) {
   const rows = await db.digitalOffer.findMany({
     where: {
       version: {

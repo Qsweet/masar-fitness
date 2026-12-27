@@ -113,12 +113,15 @@ export function toTotalsView(totals: TotalsSource, locale: Locale): TotalsView {
   };
 }
 
-/** نص قاعدة بدء الاشتراك من القاموس، أو غائب لغير الاشتراك. */
+/** نص قاعدة البدء من القاموس، بلفظ التذكرة لما يُباع بالأيام، أو غائب لغير الاشتراك. */
 export function startRuleText(
+  line: Pick<LineSource, "paidDays"> | undefined,
   rule: MembershipStartRule | null,
   locale: Locale,
 ): string | undefined {
-  return rule === null ? undefined : defaultDictionary(locale).checkout.summary.startRule[rule];
+  const { startRule, passStartRule } = defaultDictionary(locale).checkout.summary;
+  const isPass = line !== undefined && line.paidDays !== null;
+  return rule === null ? undefined : (isPass ? passStartRule : startRule)[rule];
 }
 
 /** آخر يوم صالح لتذكرة السطر قبل دفعها، أو غائب لغير التذكرة ولقاعدة لا تحسمه عند الشراء. */

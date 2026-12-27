@@ -70,7 +70,7 @@ export function toQuoteView(quote: Quote, locale: Locale, now = new Date()): Quo
     lines: quote.lines.map((line) => toLineView(line, locale)),
     discounts: quote.discounts.map((discount) => toDiscountView(discount, locale)),
     totals: toTotalsView({ ...quote, vatRateBps: quote.vatRate }, locale),
-    startRule: startRuleText(quote.membershipStartRule, locale),
+    startRule: startRuleText(primary, quote.membershipStartRule, locale),
     passValidity:
       primary === undefined
         ? undefined

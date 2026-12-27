@@ -23,13 +23,16 @@ export function offerView(
   return { title: best.bonusText, line: fill(dictionary.hero.offerWith, { term: best.term }) };
 }
 
-/** أقصر مدة مدفوعة تُعرض في الرئيسية حين تكثر العضويات؛ الأقصر منها في صفحة العضويات. */
-const HOME_MIN_PAID_MONTHS = 3;
+/** مدد الرئيسية: الشهر (طلب المالك 2026-12-27) وثلاثة أشهر فأكثر، أربع بطاقات على الأكثر. */
+const HOME_MONTH = 1;
+const HOME_MIN_LONG_MONTHS = 3;
 const HOME_MAX_PLANS = 4;
+/** ما زاد يسقط من الوسط: تبقى أقصر مدتين وأطولها. */
+const HOME_KEPT_SHORTEST = 2;
 
 /**
- * عضويات الرئيسية (القرار 175): كلها حتى أربع (منها الشهر، طلب المالك 2026-12-27)، وبعدها مدد ثلاثة أشهر فأكثر وحدها. تُختار قبل حساب النصوص:
- * المقارنة و«تبدأ العضويات من» لا تشيران إلى اشتراك لا يراه الزائر في الصفحة.
+ * عضويات الرئيسية (القراران 175 و186)، بترتيبها من الأقصر. اليوم والأسبوع وما بين الشهر والثلاثة في صفحة العضويات.
+ * تُختار قبل حساب النصوص: المقارنة و«تبدأ العضويات من» لا تشيران إلى اشتراك لا يراه الزائر في الصفحة.
  */
 export function homePlans<Plan extends Pick<MembershipPlan, "paidMonths">>(
   plans: readonly Plan[],
@@ -37,8 +40,13 @@ export function homePlans<Plan extends Pick<MembershipPlan, "paidMonths">>(
   if (plans.length <= HOME_MAX_PLANS) {
     return plans;
   }
-  const long = plans.filter((plan) => plan.paidMonths >= HOME_MIN_PAID_MONTHS);
-  return long.length === 0 ? plans : long;
+  const shown = plans.filter(
+    ({ paidMonths }) => paidMonths === HOME_MONTH || paidMonths >= HOME_MIN_LONG_MONTHS,
+  );
+  const extra = Math.max(shown.length - HOME_MAX_PLANS, 0);
+  return shown.length === 0
+    ? plans
+    : shown.filter((_, index) => index < HOME_KEPT_SHORTEST || index >= HOME_KEPT_SHORTEST + extra);
 }
 
 /** «الأكثر قيمة» وعد عن كل العضويات: لا يوضع على بطاقة في الرئيسية وفي صفحة العضويات أوفر منها. */

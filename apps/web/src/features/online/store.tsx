@@ -2,14 +2,16 @@ import { landing } from "@/i18n/dictionaries/online-landing-ar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { online as t } from "@/i18n/dictionaries/online-ar";
+import { daysText } from "@/i18n/dictionaries/online-days-ar";
 import { onlineLegal } from "@/i18n/dictionaries/online-legal-ar";
 import { sendSignIn } from "@/server/online/auth-actions";
-import { readYallaCms } from "@/server/online/cms";
+import { DEFAULT_YALLA_CMS, readYallaCms } from "@/server/online/cms";
 import { renewalOffer } from "@/server/online/renewal-account";
 import { onlineSalesOpen } from "@/server/online/config";
 import { currentYallaAgreement } from "@/server/online/legal";
 import {
   featuredOffer,
+  onlineContentShared,
   onlineListingPrices,
   onlineOffer,
   onlineOffers,
@@ -23,6 +25,7 @@ import {
 import { Card, moneyLabel } from "./frame";
 import { ProgramLanding } from "./landing";
 import { landingPriceLabels, landingTierPrice } from "./landing-price";
+import { tierHighlight } from "./landing-tiers";
 import { sanitizeProgramName } from "./online-display";
 import { OfferCheckoutForm, PresetRecap } from "./store-checkout";
 import { PeriodNotice } from "./period-notice";
@@ -43,6 +46,30 @@ function SoldOutCard() {
   );
 }
 
+/** المدد بسعر قائمتها من الأقل، وما يُحصَّل من كل واحدة لحساب تكلفة اليوم. */
+function catalogTiers(
+  offers: Awaited<ReturnType<typeof onlineOffers>>,
+  listings: Awaited<ReturnType<typeof onlineListingPrices>>,
+) {
+  return [...offers]
+    .sort((a, b) => a.version.priceMinor - b.version.priceMinor)
+    .map(({ version, accessDays }) => {
+      const { slug, id, nameAr, summaryAr } = version.product;
+      const listing = listings.get(id);
+      return {
+        cost: { slug, accessDays, payableMinor: listing?.price.amountMinor ?? version.priceMinor },
+        view: {
+          slug,
+          name: sanitizeProgramName(nameAr),
+          summary: summaryAr,
+          ...landingTierPrice({ ...version, accessDays }, listing),
+          accessDays,
+          offerHref: `/online/program/${slug}`,
+        },
+      };
+    });
+}
+
 export async function Store({ preview, search = {} }: { preview: boolean; search?: SearchRecord }) {
   const [offers, featured, initialGender, cms, listings] = await Promise.all([
     onlineOffers(),
@@ -56,24 +83,8 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
   const offer = await onlineOffer(slug);
   const firstSession = offer?.program.sessions[0];
   if (!offer || !firstSession) return <SoldOutCard />;
-  const catalogTiers = [...offers]
-    .sort((a, b) => a.version.priceMinor - b.version.priceMinor)
-    .map((entry) => {
-      const tierLabels = landingTierPrice(
-        { ...entry.version, accessDays: entry.accessDays },
-        listings.get(entry.version.product.id),
-      );
-      return {
-        slug: entry.version.product.slug,
-        name: sanitizeProgramName(entry.version.product.nameAr),
-        summary: entry.version.product.summaryAr,
-        priceLabel: tierLabels.priceLabel,
-        perDayLabel: tierLabels.perDayLabel,
-        wasPriceLabel: tierLabels.wasPriceLabel,
-        accessDays: entry.accessDays,
-        offerHref: `/online/program/${entry.version.product.slug}`,
-      };
-    });
+  const sharedContent = await onlineContentShared(offers.map((entry) => entry.versionId));
+  const tiers = catalogTiers(offers, listings);
   const labels = landingPriceLabels(
     offer.quote.total.amountMinor,
     offer.quote.total.currency,
@@ -88,7 +99,14 @@ export async function Store({ preview, search = {} }: { preview: boolean; search
       questionsTitle={landing.questions}
       preview={preview}
       initialGender={initialGender}
-      catalogTiers={catalogTiers}
+      catalogTiers={tiers.map((tier) => tier.view)}
+      sharedContent={sharedContent}
+      highlight={tierHighlight({
+        tiers: tiers.map((tier) => tier.cost),
+        sharedContent,
+        cmsBadge: cms.pricing.popularBadge,
+        defaultBadge: DEFAULT_YALLA_CMS.pricing.popularBadge,
+      })}
       cms={cms}
       trial={<TrialPromo />}
     />
@@ -119,9 +137,7 @@ function OfferProgramCard({
         ))}
       </ul>
       <ul className="mo-pills">
-        <li>
-          {accessDays} {t.days}
-        </li>
+        <li>{daysText(accessDays)}</li>
         <li>{gender === "female" ? "مخصّص للنساء" : "مخصّص للرجال"}</li>
         <li>{t.gear}</li>
       </ul>

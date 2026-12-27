@@ -135,21 +135,30 @@ describe("عضويات الرئيسية بأسعار 2027", () => {
   const four = [plan("m1", 430, 1), plan("m3", 649, 3), plan("m6", 2249, 6), plan("m12", 3999, 12)];
   const all = [...four, plan("m2", 860, 2)];
 
-  it("حتى أربع تُعرض كلها ومنها الشهر، ومع أكثر منها مدد ثلاثة أشهر فأكثر وحدها", () => {
+  it("حتى أربع تُعرض كلها، ومع أكثر منها الشهر وثلاثة أشهر فأكثر، وأربع على الأكثر", () => {
     expect(homePlans(four).map((item) => item.slug)).toEqual(["m1", "m3", "m6", "m12"]);
-    expect(homePlans(all).map((item) => item.slug)).toEqual(["m3", "m6", "m12"]);
+    expect(homePlans(all).map((item) => item.slug)).toEqual(["m1", "m3", "m6", "m12"]);
+    const nine = [...four.slice(0, 3), plan("m9", 3000, 9), ...four.slice(3)];
+    expect(homePlans(nine).map((item) => item.slug)).toEqual(["m1", "m3", "m9", "m12"]);
+    const noMonth = [...all.slice(1), plan("m2b", 870, 2)];
+    expect(homePlans(noMonth).map((item) => item.slug)).toEqual(["m3", "m6", "m12"]);
   });
 
-  it("«تبدأ العضويات من» بأقصر مدة ظاهرة لا بسعر شهر لا يراه الزائر، ولا سطر توفير كاذب", () => {
-    expect(lowestPrice(homePlans(all), "ar")?.amount).toBe("649");
+  it("«تبدأ العضويات من» بأقل سعر ظاهر، والتوفير مقارنة بالشهر الظاهر معها", () => {
+    expect(lowestPrice(homePlans(all), "ar")?.amount).toBe("430");
     const views = honestBestValue(toPlanViews(homePlans(all), "ar", true, D["club.contact"]), all);
     expect(views.filter((view) => view.isBestValue).map((view) => view.slug)).toEqual(["m3"]);
-    expect(views.map((view) => view.savingsText)).toEqual([undefined, undefined, undefined]);
-    expect(views[1]?.monthlyText).toContain("375");
+    expect(views.map((view) => view.savingsText !== undefined)).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(views[2]?.monthlyText).toContain("375");
   });
 
   it("«الأكثر قيمة» لا توضع في الرئيسية وفي صفحة العضويات أوفر منها", () => {
-    const cheapMonth = [plan("m1", 100, 1), ...all.slice(1)];
+    const cheapMonth = [...four, plan("m2", 200, 2)];
     const shown = toPlanViews(homePlans(cheapMonth), "ar", true, D["club.contact"]);
     expect(honestBestValue(shown, cheapMonth).some((view) => view.isBestValue)).toBe(false);
   });

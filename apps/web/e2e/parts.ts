@@ -45,6 +45,7 @@ export const E2E_PARTS: Readonly<Record<string, readonly string[]>> = {
     "contract-sign",
     "contract-yalla",
     "trial-yalla",
+    "plans-launch",
   ],
 };
 

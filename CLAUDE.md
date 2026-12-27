@@ -121,3 +121,28 @@ pnpm build && pnpm e2e
 - Preserve SEO, payments, analytics and production stability.
 - Never sacrifice correctness for token savings.
 - Report only verified outcomes.
+
+## Production Engineering & Token Efficiency
+
+This is an existing production website: mastersway.co. These rules add to the policy above.
+
+- Do not spawn subagents by default.
+- Do not run parallel audits.
+- Reuse existing components.
+- Do not rewrite working architecture.
+- Never modify unrelated functionality.
+
+Always preserve:
+
+- Existing SEO rankings and URL structure.
+- Arabic RTL and English LTR.
+- Brand identity and design system.
+- Payment integrations.
+- Analytics and attribution.
+- CRM integrations.
+- Database integrity.
+- Existing user modifications.
+
+Never deploy, push, or perform destructive operations without explicit authorization.
+
+Default final response: Arabic, maximum 120 words. Report changes, tests and remaining issues only.

@@ -30,6 +30,7 @@ import {
   blogReviewPath,
   blogStatusPath,
 } from "@/config/admin-blog";
+import { complaintAdminPath, COMPLAINT_ADMIN_ROUTES } from "@/config/admin-complaints";
 import { PARTNER_ROUTES } from "@/config/admin-partners";
 import {
   SERVICE_ROUTES,
@@ -141,6 +142,9 @@ export function crumbLabels(dictionary: AdminDictionary): Record<string, string>
     [ADMIN_ROUTES.staffNew]: staffNew.title,
     [staffMemberPath("*")]: breadcrumbs.staffMember,
     [ADMIN_ROUTES.audit]: nav.audit,
+    [COMPLAINT_ADMIN_ROUTES.list]: nav.complaints,
+    [COMPLAINT_ADMIN_ROUTES.summary]: dictionary.complaints.summary.title,
+    [complaintAdminPath("*")]: dictionary.complaints.detail.crumb,
     [ADMIN_ROUTES.integrations]: nav.integrations,
     ...Object.fromEntries(
       Object.entries(dictionary.integrations.providers).map(([provider, item]) => [

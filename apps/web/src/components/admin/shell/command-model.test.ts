@@ -14,7 +14,9 @@ import {
 
 const dictionary = getAdminDictionary();
 const hrefs = (role: (typeof STAFF_ROLES)[number]) =>
-  commandEntriesFor(role, dictionary, { services: true }).map((entry) => entry.href);
+  commandEntriesFor(role, dictionary, { services: true, complaints: true }).map(
+    (entry) => entry.href,
+  );
 
 describe("مدخلات لوحة الأوامر بصلاحيات الموظف (تُحسب على الخادم)", () => {
   it("المحرر لا يرى الطلبات ولا الموظفين ولا «راجع وانشر»، ويرى المسودة والشرائح", () => {
@@ -36,7 +38,7 @@ describe("مدخلات لوحة الأوامر بصلاحيات الموظف (ت
   });
 
   it("المالك يرى كل الصفحات والإجراءات، والمعاينة تُفتح بتحميل كامل", () => {
-    const owner = commandEntriesFor("owner", dictionary, { services: true });
+    const owner = commandEntriesFor("owner", dictionary, { services: true, complaints: true });
     expect(owner.filter((entry) => entry.kind === "action")).toHaveLength(8);
     expect(owner.find((entry) => entry.id === "action:previewDraft")?.fullLoad).toBe(true);
     expect(owner.filter((entry) => entry.fullLoad)).toHaveLength(1);
@@ -58,7 +60,7 @@ describe("مدخلات لوحة الأوامر بصلاحيات الموظف (ت
 });
 
 describe("الترشيح النصي", () => {
-  const entries = commandEntriesFor("owner", dictionary, { services: true });
+  const entries = commandEntriesFor("owner", dictionary, { services: true, complaints: true });
 
   it("يوحّد التشكيل والتطويل وصور الألف والتاء المربوطة", () => {
     expect(normalizeQuery("  الإضـافاتُ  ")).toBe("الاضافات");
@@ -88,7 +90,7 @@ describe("الترشيح النصي", () => {
 });
 
 describe("مجموعات اللوحة و«الأخيرة»", () => {
-  const entries = commandEntriesFor("owner", dictionary, { services: true });
+  const entries = commandEntriesFor("owner", dictionary, { services: true, complaints: true });
 
   it("البحث الفارغ: الأخيرة أولًا بلا تكرار تحتها، ثم الصفحات ثم الإجراءات", () => {
     const groups = paletteGroups(entries, "", "all", ["/admin/audit", "/admin/unknown"]);

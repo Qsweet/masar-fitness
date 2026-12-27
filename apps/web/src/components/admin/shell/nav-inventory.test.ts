@@ -36,6 +36,7 @@ const OUTSIDE_NAV: Readonly<Record<string, string>> = {
   "/admin/services/packages/new": "نموذج إنشاء: زره في كل خدمة من «الباقات والأسعار»",
   "/admin/services/coaches/new": "نموذج إنشاء: زره في قائمة المدربين",
   "/admin/services/schedule/new": "نموذج إنشاء: زره في جدول المواعيد",
+  "/admin/complaints/summary": "أعداد الشكاوى: زرها في قائمة الشكاوى",
   "/admin/partners/codes": "نموذج رفع رموز: زره في عرض الشريك",
 };
 
@@ -81,7 +82,7 @@ const STATIC_PAGES: readonly PanelPage[] = pageFiles(PANEL)
 
 const dictionary = getAdminDictionary();
 const linksOf = (role: (typeof STAFF_ROLES)[number]): string[] =>
-  navGroupsFor(role, dictionary, { services: true }).flatMap((group) =>
+  navGroupsFor(role, dictionary, { services: true, complaints: true }).flatMap((group) =>
     group.items.map((item) => item.href),
   );
 const routes = STATIC_PAGES.map((page) => page.route);

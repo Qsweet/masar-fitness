@@ -1,5 +1,6 @@
 import { hasPermission, type Permission, type StaffRole } from "@masar/domain";
 import { ADMIN_ROUTES } from "@/config/admin";
+import { COMPLAINT_ADMIN_ROUTES } from "@/config/admin-complaints";
 import type { AdminDictionary } from "@/i18n/admin";
 import type { AdminIconName } from "../admin-icon";
 import { SERVICE_SECTIONS, type ServiceNavKey } from "./nav-services";
@@ -51,6 +52,7 @@ export type NavKey =
   | "audit"
   | "integrations"
   | "account"
+  | "complaints"
   | ServiceNavKey;
 type GroupKey = keyof AdminDictionary["nav"]["groups"];
 
@@ -205,6 +207,12 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
   {
     id: "management",
     sections: [
+      {
+        key: "complaints",
+        href: COMPLAINT_ADMIN_ROUTES.list,
+        icon: "chat",
+        permission: "complaints.manage",
+      },
       { key: "staff", href: ADMIN_ROUTES.staff, icon: "staff", permission: "staff.manage" },
       { key: "audit", href: ADMIN_ROUTES.audit, icon: "audit", permission: "audit.read" },
       {
@@ -226,9 +234,10 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
 /** مجموعة «الحساب»: في الدرج على الهاتف، وفي قائمة الحساب على الشاشة الواسعة (§4.1). */
 export const PERSONAL_GROUP: GroupKey = "personal";
 
-/** أقسام مغلقة بعلم في هذا النشر: غيابها يخفي مجموعتها كلها. */
+/** أقسام مغلقة بعلم في هذا النشر: مجموعة الخدمات كلها، وقسم الشكاوى وحده (القرار 185). */
 export interface NavFlags {
   readonly services: boolean;
+  readonly complaints: boolean;
 }
 
 export function navGroupsFor(
@@ -241,6 +250,7 @@ export function navGroupsFor(
       id: group.id,
       label: dictionary.nav.groups[group.id],
       items: group.sections
+        .filter((section) => section.key !== "complaints" || flags.complaints)
         .filter((section) => hasPermission(role, section.permission))
         .map(({ key, href, icon }) => ({ key, href, icon, label: dictionary.nav[key] })),
     }))

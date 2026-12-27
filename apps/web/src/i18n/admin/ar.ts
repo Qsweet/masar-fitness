@@ -2,6 +2,7 @@ import { auditAr } from "./audit-ar";
 import { blogAr } from "./blog-ar";
 import { blogErrorsAr, blogNoticesAr, blogReviewAr } from "./blog-review-ar";
 import { backupAr } from "./backup-ar";
+import { complaintsAdminAr, complaintsErrorsAr, complaintsNoticesAr } from "./complaints-ar";
 import { contentAr, contentErrorsAr, contentNoticesAr } from "./content-ar";
 import { mediaAr, sliderErrorsAr, sliderNoticesAr } from "./media-ar";
 import { errorPageAr } from "./error-ar";
@@ -48,6 +49,7 @@ export const adminAr = {
     onlineContent: onlineAr.home.sections.content.title,
     partners: partnersAr.title,
     ...servicesAr.nav,
+    complaints: complaintsAdminAr.title,
     staff: "الموظفون",
     audit: "سجل التدقيق",
     integrations: integrationsAr.nav,
@@ -124,6 +126,7 @@ export const adminAr = {
     ...partnersErrorsAr,
     ...onlineErrorsAr,
     ...servicesErrorsAr,
+    ...complaintsErrorsAr,
   },
   notices: {
     password_changed: "غُيّرت كلمة المرور، وأُلغيت جلساتك الأخرى.",
@@ -142,6 +145,7 @@ export const adminAr = {
     ...partnersNoticesAr,
     ...onlineNoticesAr,
     ...servicesNoticesAr,
+    ...complaintsNoticesAr,
   },
   login: {
     title: "دخول الموظفين",
@@ -196,6 +200,7 @@ export const adminAr = {
   services: servicesAr,
   serviceDesk: servicesScheduleAr,
   sales: salesAr,
+  complaints: complaintsAdminAr,
   content: contentAr,
   slider: sliderAr,
   settings: settingsAr,

@@ -5,9 +5,9 @@ import { navGroupsFor } from "./nav-model";
 import { breadcrumbTrail, isCurrentSection } from "./nav-paths";
 
 const dictionary = getAdminDictionary();
-/** `SERVICES_ENABLED` مغلق افتراضيًا. */
-const CLOSED = { services: false };
-const OPEN = { services: true };
+/** `SERVICES_ENABLED` و`COMPLAINTS_ENABLED` مغلقان افتراضيًا. */
+const CLOSED = { services: false, complaints: false };
+const OPEN = { services: true, complaints: true };
 
 function labels(role: (typeof STAFF_ROLES)[number]): [string, string[]][] {
   return navGroupsFor(role, dictionary, CLOSED).map((group) => [
@@ -167,6 +167,18 @@ describe("«الخدمات والحجوزات» خلف علمها (القرار 
     expect(isCurrentSection("/admin/services", "/admin/services")).toBe(true);
     expect(isCurrentSection("/admin/services/coaches", "/admin/services")).toBe(false);
     expect(isCurrentSection("/admin/services/coaches/new", "/admin/services/coaches")).toBe(true);
+  });
+});
+
+describe("«الشكاوى والاقتراحات» خلف علمها (القرار 185)", () => {
+  const shown = (role: (typeof STAFF_ROLES)[number], flags: typeof CLOSED) =>
+    navGroupsFor(role, dictionary, flags).some((group) =>
+      group.items.some((item) => item.key === "complaints"),
+    );
+
+  it("للمالك والمدير وحدهما، والعلم مفتوح وحده", () => {
+    expect(STAFF_ROLES.filter((role) => shown(role, OPEN))).toEqual(["owner", "manager"]);
+    expect(STAFF_ROLES.filter((role) => shown(role, CLOSED))).toEqual([]);
   });
 });
 

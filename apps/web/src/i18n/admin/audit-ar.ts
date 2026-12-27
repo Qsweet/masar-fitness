@@ -1,4 +1,5 @@
 import { blogAuditActionsAr } from "./blog-review-ar";
+import { complaintsAuditAr } from "./complaints-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
 import { healthAuditActionsAr, healthAuditDetailsAr } from "./health-ar";
 import { integrationsAuditAr } from "./integrations-ar";
@@ -100,6 +101,7 @@ export const auditAr = {
     ...blogAuditActionsAr,
     ...partnerAuditActionsAr,
     ...servicesAuditAr.actions,
+    ...complaintsAuditAr.actions,
     ...onlineAuditActionsAr,
     ...walletAuditActionsAr,
     ...healthAuditActionsAr,
@@ -107,6 +109,7 @@ export const auditAr = {
   },
   details: {
     ...servicesAuditAr.details,
+    ...complaintsAuditAr.details,
     ip: "العنوان",
     reason: "السبب",
     method: "الطريقة",

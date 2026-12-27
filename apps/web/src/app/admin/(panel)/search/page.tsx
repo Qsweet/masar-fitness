@@ -13,6 +13,7 @@ import { buttonClass, Card, EmptyState, PageHeader } from "@/components/admin/ui
 import { ADMIN_ROUTES } from "@/config/admin";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { requireStaff } from "@/server/admin/guard";
+import { isComplaintsEnabled } from "@/server/complaints/flag";
 import { isServicesEnabled } from "@/server/services/flag";
 
 export function generateMetadata(): Metadata {
@@ -85,7 +86,10 @@ export default async function AdminSearchPage(props: PageProps<"/admin/search">)
   const dictionary = getAdminDictionary();
   const { shell } = dictionary;
   const results = filterCommands(
-    commandEntriesFor(staff.role, dictionary, { services: isServicesEnabled() }),
+    commandEntriesFor(staff.role, dictionary, {
+      services: isServicesEnabled(),
+      complaints: isComplaintsEnabled(),
+    }),
     query,
   );
   return (

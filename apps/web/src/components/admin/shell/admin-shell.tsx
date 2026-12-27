@@ -4,6 +4,7 @@ import type { AdminDictionary } from "@/i18n/admin";
 import { cx } from "@/lib/cx";
 import type { StaffContext } from "@/server/admin/session";
 import type { EnvironmentBadge } from "@/server/admin/system-status";
+import { isComplaintsEnabled } from "@/server/complaints/flag";
 import { isServicesEnabled } from "@/server/services/flag";
 import { AdminIcon } from "../admin-icon";
 import { ADMIN_MAIN_ID } from "../main-id";
@@ -104,7 +105,7 @@ export function AdminShell(props: AdminShellProps) {
   const { context, clubName, dictionary, collapsed, preferences, children } = props;
   const { role, clubId } = context.staff;
   const { nav, shell } = dictionary;
-  const flags = { services: isServicesEnabled() };
+  const flags = { services: isServicesEnabled(), complaints: isComplaintsEnabled() };
   const groups = navGroupsFor(role, dictionary, flags);
   const sidebarGroups = groups.filter((group) => group.id !== PERSONAL_GROUP);
   const counts = navCounts(role, clubId, shell.counts);

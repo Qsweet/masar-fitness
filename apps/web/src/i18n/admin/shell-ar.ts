@@ -76,6 +76,7 @@ export const shellAr = {
     serviceSchedule: "schedule slots موعد مواعيد جدول",
     serviceBookings: "bookings attendance حجز حضور غياب",
     serviceSettings: "service settings licence ترخيص ساعات الحصص",
+    complaints: "complaints suggestions شكوى شكاوى اقتراح اقتراحات",
     abandoned: "abandoned cart pending recovery whatsapp سلات متروكة طلبات معلقة استرداد واتساب",
     staff: "staff team users موظف فريق",
     audit: "audit log سجل تدقيق",

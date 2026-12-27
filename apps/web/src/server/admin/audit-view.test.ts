@@ -101,6 +101,22 @@ describe("صف سجل التدقيق", () => {
     expect(expired("payment_attempt")).toEqual(["انتهت جلستها"]);
   });
 
+  it("أحداث الشكاوى على النادي: حالتها بنص الشكوى، والمسؤول باسمه، والأولوية بنصها", () => {
+    const view = (action: string, change: Partial<AuditRow>) =>
+      auditRowView(row({ entityType: "club", action, ...change }), names, dictionary);
+    expect(view("complaint_moved", { fromState: "new", toState: "in_review" })).toMatchObject({
+      action: "غُيّرت حالة شكوى",
+      details: ["جديدة ← قيد المراجعة"],
+    });
+    const [id, name] = [...names][0] ?? ["", ""];
+    expect(
+      view("complaint_assigned", { data: { assigneeBefore: null, assigneeAfter: id } }).details,
+    ).toEqual(["المسؤول قبل: —", `المسؤول بعد: ${name}`]);
+    expect(view("complaint_prioritized", { data: { priorityAfter: "urgent" } }).details).toEqual([
+      "الأولوية بعد: عاجلة",
+    ]);
+  });
+
   it("حدث وحالة بلا ترجمة يُعرضان برمزيهما", () => {
     const view = auditRowView(
       row({ entityType: "refund", action: "refund_probe", fromState: "a", toState: "b" }),

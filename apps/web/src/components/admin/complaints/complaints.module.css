@@ -1,0 +1,26 @@
+/* نص الشكوى والملاحظة كما كُتبا: الأسطر محفوظة، والكلمة الطويلة لا تدفع البطاقة. */
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+
+.notes {
+  display: grid;
+  gap: var(--a-3);
+  margin: 0 0 var(--a-4);
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  padding-block-end: var(--a-3);
+  border-block-end: 1px solid var(--a-border);
+}
+
+.meta {
+  margin: 0 0 var(--a-1);
+  color: var(--a-muted);
+  font-size: 0.8125rem;
+}

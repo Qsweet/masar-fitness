@@ -25,6 +25,8 @@ export interface AuditRowView {
 const STAFF_ACTOR_PREFIX = "staff:";
 /** أحداث الخدمات تُسجَّل على النادي أو الطلب وحالاتها حالات موعد أو حجز (القرار 179). */
 const SERVICE_ACTION_PREFIX = "service_";
+/** أحداث الشكاوى تُسجَّل على النادي وحالاتها حالات الشكوى (القرار 185). */
+const COMPLAINT_ACTION_PREFIX = "complaint_";
 const SHORT_ID_LENGTH = 8;
 
 type Names = ReadonlyMap<string, string>;
@@ -58,6 +60,9 @@ function stateText(
 ): string {
   if (action.startsWith(SERVICE_ACTION_PREFIX)) {
     return lookup(dictionary.audit.serviceStates, state, state);
+  }
+  if (action.startsWith(COMPLAINT_ACTION_PREFIX)) {
+    return lookup(dictionary.complaints.statuses, state, state);
   }
   const { order, membership, attempt, product, promotion } = dictionary.sales.statuses;
   const maps: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -111,6 +116,8 @@ function codeMaps(
     incidentKind: statuses.incident,
     incidentOutcome: orders.incident.outcomes,
     category: dictionary.services.categories,
+    priorityBefore: dictionary.complaints.priorities,
+    priorityAfter: dictionary.complaints.priorities,
   };
 }
 
@@ -166,11 +173,18 @@ function valueText(key: string, value: unknown, dictionary: AdminDictionary): st
   return Object.hasOwn(maps, key) ? lookup(maps[key] ?? {}, raw, raw) : raw;
 }
 
-function dataLines(row: AuditRow, dictionary: AdminDictionary): string[] {
-  return Object.entries(row.data).map(
-    ([key, value]) =>
-      `${lookup(dictionary.audit.details, key, key)}: ${valueText(key, value, dictionary)}`,
-  );
+/** مفاتيح قيمها معرّف موظف: تُعرض باسمه. */
+const STAFF_KEYS = ["assigneeBefore", "assigneeAfter"];
+
+function dataLines(row: AuditRow, names: Names, dictionary: AdminDictionary): string[] {
+  const { details, unknownStaff } = dictionary.audit;
+  return Object.entries(row.data).map(([key, value]) => {
+    const text =
+      STAFF_KEYS.includes(key) && typeof value === "string"
+        ? (names.get(value) ?? unknownStaff)
+        : valueText(key, value, dictionary);
+    return `${lookup(details, key, key)}: ${text}`;
+  });
 }
 
 export function auditRowView(
@@ -185,6 +199,6 @@ export function auditRowView(
     actor: actorText(row.actor, names, text),
     action: lookup({ ...text.salesActions, ...text.actions }, row.action, row.action),
     subject: subjectText(row, names, text),
-    details: [...transition(row, dictionary), ...dataLines(row, dictionary)],
+    details: [...transition(row, dictionary), ...dataLines(row, names, dictionary)],
   };
 }

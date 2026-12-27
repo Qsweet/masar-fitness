@@ -1,13 +1,14 @@
 import type { SendOutcome, ServerProvider } from "@masar/domain";
 import type { TransportResult } from "../transport";
 import type { Built, PurchaseInput, TestInput } from "./common";
-import { buildGa4Purchase, buildGa4Test, ga4ValidationError } from "./ga4";
+import { buildGa4Purchase, buildGa4Refund, buildGa4Test, ga4ValidationError } from "./ga4";
 import { buildMetaPurchase, buildMetaTest } from "./meta";
 import { buildOpenaiPurchase, buildOpenaiTest } from "./openai";
 import { buildSnapPurchase, buildSnapTest, snapStatusError } from "./snap";
 import { buildTiktokPurchase, buildTiktokTest, tiktokCodeError } from "./tiktok";
 
 export type { Built, PurchaseInput, TestInput } from "./common";
+export { buildGa4Refund };
 
 const PURCHASE: Readonly<Record<ServerProvider, (input: PurchaseInput) => Built>> = {
   ga4: buildGa4Purchase,

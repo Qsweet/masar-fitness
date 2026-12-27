@@ -63,6 +63,34 @@ export function buildGa4Purchase(input: PurchaseInput): Built {
   return jsonRequest(endpoint("/mp/collect", config.measurementId, secret), body, "purchase");
 }
 
+/** استرداد كلي أو جزئي بقيمته، ورقم الطلب نفسه الذي أُرسل به شراؤه (القرار 206). */
+export function buildGa4Refund(input: PurchaseInput, refundedMinor: number): Built {
+  const { purchase, config, secret, now } = input;
+  if (config.measurementId === undefined) {
+    return skip("config_incomplete");
+  }
+  if (purchase.gaClientId === null) {
+    return skip("no_client_id");
+  }
+  const ads = purchase.consentAds ? "GRANTED" : "DENIED";
+  const body = {
+    client_id: purchase.gaClientId,
+    timestamp_micros: now.getTime() * MICROS_PER_MS,
+    consent: { ad_user_data: ads, ad_personalization: ads },
+    events: [
+      {
+        name: "refund",
+        params: {
+          transaction_id: purchase.reference,
+          value: majorNumber(refundedMinor),
+          currency: purchase.currency,
+        },
+      },
+    ],
+  };
+  return jsonRequest(endpoint("/mp/collect", config.measurementId, secret), body, "refund");
+}
+
 /** نقطة التحقق (`/debug/mp/collect`) لا تسجّل في التقارير وترد برسائل التحقق. */
 export function buildGa4Test(input: TestInput): Built {
   if (input.config.measurementId === undefined) {

@@ -6,11 +6,18 @@
  * `user` من المتصفح: الجوال المجزّأ يصل OpenAI من الخادم وحده. المبالغ بالهللة عددًا صحيحًا كما يكتبها
  * الخادم، والشراء بـ`event_id` = ‎purchase.<order_id>‎ فيطابق Conversions API ويُسقط المكرر.
  */
-import { pixelEventName, type Consent, type IntegrationConfig } from "@masar/domain";
+import {
+  pixelEventName,
+  type Consent,
+  type IntegrationConfig,
+  type TrackEvent,
+} from "@masar/domain";
 import type { Sink, TrackCall } from "../types";
 import { injectScript } from "./globals";
 
 const SCRIPT = "https://bzrcdn.openai.com/sdk/oaiq.min.js";
+
+const CUSTOMER_ACTIONS: readonly TrackEvent[] = ["generate_lead", "whatsapp_click", "phone_click"];
 
 let injected = false;
 
@@ -32,7 +39,7 @@ function contents(call: TrackCall) {
 
 /** بيانات الحدث بشكله الموثَّق: `contents` للصفحة والمنتج والسلة والشراء، و`customer_action` للاستفسار والتواصل. */
 function eventData(call: TrackCall) {
-  if (call.event === "generate_lead" || call.event === "whatsapp_click") {
+  if (CUSTOMER_ACTIONS.includes(call.event)) {
     return { type: "customer_action" };
   }
   if (call.event === "page_view") {
@@ -62,8 +69,12 @@ export function loadOpenai(config: IntegrationConfig, nonce: string | undefined)
     send: (call) => {
       // `oaiq.min.js` يستبدل `window.oaiq` بدالته ويفرّغ طابور الشيفرة مرة واحدة: كل حدث بعد التحميل
       // يُرسل إلى الدالة الحالية لا إلى الطابور الذي أُنشئت به هذه الوجهة
+      const name = pixelEventName("openai", call.event);
+      if (name === null) {
+        return;
+      }
       const options = { event_id: call.payload.eventId };
-      oaiqOf()?.("measure", pixelEventName("openai", call.event), eventData(call), options);
+      oaiqOf()?.("measure", name, eventData(call), options);
     },
   };
 }

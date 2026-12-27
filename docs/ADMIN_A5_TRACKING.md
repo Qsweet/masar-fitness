@@ -82,6 +82,8 @@ OpenAI في عمود مستقل لا يتسع له الجدول: `page_viewed`،
 | `purchase`       | **طلب حالته مدفوع في القاعدة**                        | `purchase`       | `Purchase`         | `PURCHASE`       | `Purchase`         | معرّف حدث الشراء (مطلوب)      | **خادم** + نسخة متصفح |
 
 - **`whatsapp_click` (القرار 200):** نقرة أي رابط محادثة برقم في صفحات الموقع العامة، من المتصفح: GA4 وGTM `whatsapp_click`، وMeta `Contact`، وSnap `CUSTOM_EVENT_1` (لا حدث تواصل قياسي عندها)، وTikTok `Contact`، وOpenAI `lead_created`. X لا يستقبله. اسم الحدث وحده، ولا يصل نص الرسالة ولا الرابط. الصفحات الخاصة (الحساب والتأهيل والشراء الخاص) لا تُقاس.
+- **`phone_click` و`directions_click` (القرار 206):** نقرة رابط `tel:` أو خرائط Google. GA4 وGTM بالاسمين، وMeta وTikTok `Contact` و`FindLocation`، وSnap `CUSTOM_EVENT_2` و`CUSTOM_EVENT_3`، وOpenAI `lead_created` للهاتف وحده.
+- **`refund` (القرار 206):** من الخادم إلى GA4 وحده، بمبلغ ما عاد وبرقم الطلب.
 - **لا حجز تقييم في الموقع اليوم** (جدول `assessment_requests` بلا واجهة)، فلا `generate_lead` له؛ يُضاف مع صفحته.
 - **`generate_lead` لا يحمل شيئًا مما كُتب في النموذج:** اسم الحدث ونوع الاهتمام (`interest`، قائمة مغلقة) فقط، فيبقى نص النموذج «لا يُرسل لطرف ثالث» صادقًا.
 - **Snap بلا حدث «Lead» في قائمة القالب الرسمي**؛ `SIGN_UP` أقرب حدث قياسي (البديلان `SUBSCRIBE` و`RESERVE` يخلطان بالشراء والحجز). اعتمده المالك («الأكثر احترافية»)، القرار 90-5.

@@ -187,7 +187,7 @@ test("نقرة واتساب: قبل الموافقة لا شيء، وبعدها 
   await chat.click();
   const { meta, google } = await sent();
   expect(meta).toHaveLength(1);
-  expect(google).toEqual([["event", "whatsapp_click", { items: [] }]]);
+  expect(google).toEqual([["event", "whatsapp_click", { items: [], interest: "membership" }]]);
   expect(JSON.stringify(meta)).not.toContain("wa.me");
   await context.close();
 });

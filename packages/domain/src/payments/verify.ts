@@ -85,6 +85,7 @@ export function paymentData(payment: ProviderPaymentSnapshot): IncidentNote["dat
     providerStatus: payment.rawStatus,
     amountMinor: payment.amountMinor,
     currency: payment.currency,
+    ...(payment.refundedMinor === undefined ? {} : { refundedMinor: payment.refundedMinor }),
   };
 }
 

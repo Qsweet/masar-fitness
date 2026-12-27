@@ -2,7 +2,9 @@
  * ما يُرسل إلى نظام علاقات العملاء لكل حدث (docs/CRM_LINK.md). يُقرأ لحظة الإرسال ولا يُخزَّن. المال بالهللات،
  * والأيام `YYYY-MM-DD`. لا يخرج رمز الطلب العام ولا معرّف دفعة ولا بيانات بطاقة.
  */
+import { CLICK_ID_PARAMS } from "@masar/domain";
 import type { Db } from "../client";
+import { decodeTouch } from "../tracking/touch";
 import type { CrmQueueRow } from "./queue";
 
 const DATE_LENGTH = 10;
@@ -55,6 +57,42 @@ function contractPart(
       };
 }
 
+/** معرّف النقر يدل على منصة الإعلان. المعرّف نفسه لا يخرج. */
+const NETWORK_BY_CLICK_ID: Readonly<Record<(typeof CLICK_ID_PARAMS)[number], string>> = {
+  gclid: "google",
+  gbraid: "google",
+  wbraid: "google",
+  fbclid: "meta",
+  ScCid: "snapchat",
+  ttclid: "tiktok",
+  twclid: "x",
+  oppref: "chatgpt",
+};
+
+function touchPart(value: unknown) {
+  const touch = decodeTouch(value);
+  if (touch === null) {
+    return null;
+  }
+  const { values } = touch;
+  const click = CLICK_ID_PARAMS.find((name) => values[name] !== undefined);
+  return {
+    network: click === undefined ? null : NETWORK_BY_CLICK_ID[click],
+    source: values.utm_source ?? null,
+    medium: values.utm_medium ?? null,
+    campaign: values.utm_campaign ?? null,
+    content: values.utm_content ?? null,
+    term: values.utm_term ?? null,
+    landing: touch.landing ?? null,
+  };
+}
+
+/** مصدر الحملة (القرار 206): أول لمسة وآخرها كما خُتمتا مع الطلب. بلا حملة لا يُضاف الحقل. */
+function attributionPart(tracking: { firstTouch: unknown; lastTouch: unknown } | null) {
+  const last = touchPart(tracking?.lastTouch);
+  return last === null ? {} : { attribution: { first: touchPart(tracking?.firstTouch), last } };
+}
+
 async function orderPayload(db: Db, id: string) {
   const order = await db.order.findUnique({
     where: { id },
@@ -62,6 +100,7 @@ async function orderPayload(db: Db, id: string) {
       items: { orderBy: { position: "asc" } },
       memberships: true,
       serviceEntitlements: { select: { private: true } },
+      tracking: { select: { firstTouch: true, lastTouch: true } },
       contract: { select: { contractVersion: true, signerName: true, signedAt: true } },
     },
   });
@@ -100,6 +139,8 @@ async function orderPayload(db: Db, id: string) {
             carriedDays: membership.carriedDays,
           },
     ...contractPart(order.contract),
+    // حملة الخدمة الخاصة قد تحمل اسمها (القرار 173)
+    ...(isPrivate ? {} : attributionPart(order.tracking)),
   };
 }
 

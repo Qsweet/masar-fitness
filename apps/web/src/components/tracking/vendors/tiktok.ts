@@ -86,7 +86,11 @@ export function loadTiktok(config: IntegrationConfig, nonce: string | undefined)
       if (call.payload.sha256Phone !== undefined && sendsHashedPhone("tiktok", config)) {
         ttq.identify({ sha256_phone_number: call.payload.sha256Phone });
       }
-      ttq.track(pixelEventName("tiktok", call.event), eventData(call), {
+      const name = pixelEventName("tiktok", call.event);
+      if (name === null) {
+        return;
+      }
+      ttq.track(name, eventData(call), {
         event_id: call.payload.eventId,
       });
     },

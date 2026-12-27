@@ -107,6 +107,7 @@ function toSnapshotPayment(payment: MoyasarPayment): ProviderPaymentSnapshot {
     sessionId: payment.invoiceId,
     method: payment.method,
     couponApplied: payment.couponApplied,
+    ...(payment.refunded > 0 ? { refundedMinor: payment.refunded } : {}),
   };
 }
 

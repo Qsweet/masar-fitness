@@ -32,6 +32,10 @@ function eventData(call: TrackCall) {
     content_type: "product",
     content_ids: lines.map((line) => line.id),
     contents: lines.map((line) => ({ id: line.id, quantity: 1 })),
+    // الخدمة من صفحتها لنقرة واتساب وحدها: اختيار الزائر في نموذج الاستفسار قد يدل على حالة صحية فلا يصل ميتا
+    ...(call.event === "whatsapp_click" && call.payload.interest !== undefined
+      ? { content_category: call.payload.interest }
+      : {}),
   };
 }
 
@@ -54,9 +58,13 @@ export function loadMeta(config: IntegrationConfig, nonce: string | undefined): 
   fbq("init", pixelId);
   return {
     send: (call) => {
+      const name = pixelEventName("meta", call.event);
+      if (name === null) {
+        return;
+      }
       const options = { eventID: call.payload.eventId };
       // الدالة تُقرأ من window عند كل حدث: سكربت المنصة قد يستبدل الطابور بعد تحميله
-      (window.fbq ?? fbq)("track", pixelEventName("meta", call.event), eventData(call), options);
+      (window.fbq ?? fbq)("track", name, eventData(call), options);
     },
   };
 }

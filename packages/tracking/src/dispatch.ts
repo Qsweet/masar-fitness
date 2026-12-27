@@ -4,15 +4,24 @@
  */
 import {
   claimDueEvents,
+  enqueueRefundConversions,
   loadPurchaseContext,
+  loadRefundedMinor,
   loadSendableIntegration,
   PURGE_REASON,
   recordAttempt,
+  REFUND_EVENT,
   type ClaimedEvent,
   type Db,
 } from "@masar/db";
 import { decideDelivery, isTooOld, providerCategories, type DeliveryDecision } from "@masar/domain";
-import { buildPurchase, interpret, type Built } from "./payloads";
+import {
+  buildGa4Refund,
+  buildPurchase,
+  interpret,
+  type Built,
+  type PurchaseInput,
+} from "./payloads";
 import { openTrackingSecret } from "./secret";
 import { TRANSPORT_TIMEOUT_MS, type TrackingTransport } from "./transport";
 
@@ -42,6 +51,16 @@ type Prepared =
 
 function final(outcome: "skipped" | "dead", reason: string): Prepared {
   return { kind: "final", outcome, reason };
+}
+
+async function buildEvent(db: Db, event: ClaimedEvent, input: PurchaseInput): Promise<Built> {
+  if (event.eventName !== REFUND_EVENT) {
+    return buildPurchase(event.provider, input);
+  }
+  const refunded = await loadRefundedMinor(db, event.orderId);
+  return refunded === null
+    ? { kind: "skip", reason: "refund_amount_unknown" }
+    : buildGa4Refund(input, refunded);
 }
 
 /** كل ما يمنع الإرسال قبل الشبكة: المنصة، المفتاح، الطلب، العمر، الموافقة. */
@@ -85,7 +104,7 @@ async function prepare(deps: DispatchDeps, event: ClaimedEvent, now: Date): Prom
     siteUrl: deps.siteUrl,
     now,
   };
-  return { kind: "built", built: buildPurchase(event.provider, input) };
+  return { kind: "built", built: await buildEvent(deps.db, event, input) };
 }
 
 async function deliver(
@@ -170,6 +189,8 @@ export async function runDispatch(deps: DispatchDeps): Promise<DispatchSummary> 
   for (const event of events) {
     counts[await deliverSafely(deps, event, now)] += 1;
   }
+  // بعد إرسال المشتريات: عطل هنا يظهر في سجل المرسِل ولا يؤخر شراءً. ما أُدرج يُرسل في الدورة التالية
+  await enqueueRefundConversions(deps.db, now);
   return {
     claimed: events.length,
     sent: counts.sent,

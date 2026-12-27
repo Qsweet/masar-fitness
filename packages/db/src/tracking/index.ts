@@ -23,6 +23,7 @@ export { loadPurchaseContext } from "./purchase-context";
 export type { PurchaseContext, PurchaseItem } from "./purchase-context";
 export { listRecentTrackingEvents } from "./read-events";
 export type { TrackingEventRow } from "./read-events";
+export { enqueueRefundConversions, loadRefundedMinor, REFUND_EVENT } from "./refunds";
 export { purgeExpiredTracking, PURGE_REASON } from "./retention";
 export type { PurgeOptions, PurgeSummary } from "./retention";
 export { saveIntegration } from "./save-integration";

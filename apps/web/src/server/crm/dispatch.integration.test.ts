@@ -2,6 +2,7 @@ import {
   createDb,
   createOrder,
   markOrderPaid,
+  recordOrderTracking,
   requeueCrmReview,
   storeContactLead,
   type Db,
@@ -109,6 +110,53 @@ describe("إرسال الأحداث إلى نظام علاقات العملاء"
       name: "سارة",
       message: "متى يفتح النادي؟",
     });
+  });
+
+  it("مصدر الحملة يصل مع الطلب بلا معرّف النقر، وطلب بلا حملة بلا الحقل (القرار 206)", async () => {
+    const orderId = await paidOrder();
+    const touch = (campaign: string) => ({
+      values: {
+        utm_source: "ig",
+        utm_medium: "paid",
+        utm_campaign: campaign,
+        fbclid: "IwAR_secret",
+      },
+      at: 1_800_000_000,
+      landing: "/memberships",
+    });
+    await recordOrderTracking(db, {
+      orderId,
+      consent: { analytics: true, ads: true, version: null, at: null },
+      firstTouch: touch("awareness"),
+      lastTouch: touch("white-friday"),
+      gaClientId: null,
+      gaSessionId: null,
+      fbp: null,
+      fbc: null,
+      scid: null,
+      ttp: null,
+      obref: null,
+      oppref: null,
+      clientIp: null,
+      userAgent: null,
+      pageUrl: null,
+      now,
+    });
+    await run();
+    const data = received.find((item) => item.event === "order.paid")?.data;
+    expect(data?.attribution).toEqual({
+      first: expect.objectContaining({ campaign: "awareness" }) as unknown,
+      last: {
+        network: "meta",
+        source: "ig",
+        medium: "paid",
+        campaign: "white-friday",
+        content: null,
+        term: null,
+        landing: "/memberships",
+      },
+    });
+    expect(JSON.stringify(data)).not.toContain("IwAR_secret");
   });
 
   it("الفشل يُعاد بمعرّف الحدث نفسه، والمرفوض ينتظر أمرًا يدويًا", async () => {

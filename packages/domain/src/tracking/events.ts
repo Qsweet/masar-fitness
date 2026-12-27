@@ -11,6 +11,8 @@ export const TRACK_EVENTS = [
   "begin_checkout",
   "generate_lead",
   "whatsapp_click",
+  "phone_click",
+  "directions_click",
   "purchase",
 ] as const;
 export type TrackEvent = (typeof TRACK_EVENTS)[number];
@@ -18,7 +20,7 @@ export type TrackEvent = (typeof TRACK_EVENTS)[number];
 /** منصات بأسماء أحداث قياسية ثابتة. X بلا أسماء: لكل حدث معرّف يُنشأ في Ads Manager (`ids.ts`). */
 export type PixelProvider = Exclude<TrackingProvider, "gtm" | "ga4" | "google_ads" | "x">;
 
-const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, string>>>> = {
+const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, string | null>>>> = {
   meta: {
     page_view: "PageView",
     view_item: "ViewContent",
@@ -26,6 +28,8 @@ const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, st
     begin_checkout: "InitiateCheckout",
     generate_lead: "Lead",
     whatsapp_click: "Contact",
+    phone_click: "Contact",
+    directions_click: "FindLocation",
     purchase: "Purchase",
   },
   snap: {
@@ -36,6 +40,8 @@ const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, st
     generate_lead: "SIGN_UP",
     // لا حدث تواصل قياسي عند Snap، و`SIGN_UP` للنماذج وحدها: يظهر في Ads Manager باسم Custom Event 1
     whatsapp_click: "CUSTOM_EVENT_1",
+    phone_click: "CUSTOM_EVENT_2",
+    directions_click: "CUSTOM_EVENT_3",
     purchase: "PURCHASE",
   },
   /** الاسمان الجديدان لحدثي `SubmitForm` و`CompletePayment` (مركز مساعدة TikTok، مايو 2025). */
@@ -46,6 +52,8 @@ const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, st
     begin_checkout: "InitiateCheckout",
     generate_lead: "Lead",
     whatsapp_click: "Contact",
+    phone_click: "Contact",
+    directions_click: "FindLocation",
     purchase: "Purchase",
   },
   /** أسماء OpenAI القياسية (https://developers.openai.com/ads/supported-events). */
@@ -56,12 +64,14 @@ const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, st
     begin_checkout: "checkout_started",
     generate_lead: "lead_created",
     whatsapp_click: "lead_created",
+    phone_click: "lead_created",
+    directions_click: null,
     purchase: "order_created",
   },
 };
 
-/** اسم الحدث في بكسل المنصة وواجهتها الخادمية (الاسم نفسه شرط إزالة التكرار). */
-export function pixelEventName(provider: PixelProvider, event: TrackEvent): string {
+/** اسم الحدث في بكسل المنصة وواجهتها الخادمية (الاسم نفسه شرط إزالة التكرار). null: لا مقابل له عندها، فلا يُرسل. */
+export function pixelEventName(provider: PixelProvider, event: TrackEvent): string | null {
   return PIXEL_NAMES[provider][event];
 }
 

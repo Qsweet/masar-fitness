@@ -2,8 +2,13 @@
 .wrap {
   display: grid;
   gap: 1.5rem;
-  max-width: 46rem;
   padding-block: 2.5rem var(--section-space);
+}
+
+/* العمود يبدأ من حافة عنوان الصفحة، لا في وسطها */
+.wrap > * {
+  width: 100%;
+  max-width: 46rem;
 }
 
 .privacy {

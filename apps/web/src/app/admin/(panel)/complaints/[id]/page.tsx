@@ -8,6 +8,7 @@ import { ComplaintNotes } from "@/components/admin/complaints/complaint-notes";
 import styles from "@/components/admin/complaints/complaints.module.css";
 import {
   Card,
+  CardGrid,
   DetailLayout,
   Facts,
   Ltr,
@@ -121,6 +122,9 @@ export default async function ComplaintPage(props: PageProps<"/admin/complaints/
                 {complaint.description}
               </p>
             </Card>
+            <CardGrid>
+              <ComplaintForms complaint={complaint} assignees={assignees} dictionary={dictionary} />
+            </CardGrid>
             <ComplaintNotes
               complaint={complaint}
               dictionary={dictionary}
@@ -132,7 +136,6 @@ export default async function ComplaintPage(props: PageProps<"/admin/complaints/
           <>
             <StateFacts {...view} now={now} />
             <ContactFacts {...view} />
-            <ComplaintForms complaint={complaint} assignees={assignees} dictionary={dictionary} />
           </>
         }
       />

@@ -356,6 +356,7 @@ export default defineConfig({
       CHECKOUT_ENABLED: "true",
       CHECKOUT_PREVIEW: "yes",
       SERVICES_ENABLED: "true",
+      COMPLAINTS_ENABLED: "true",
       ...PAYMENTS_OFF,
       ...ADMIN_ENV,
       // رسالة إلغاء الموعد (القرار 182) تُكتب في صندوق وهمي

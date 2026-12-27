@@ -6,6 +6,9 @@
   display: flex;
   gap: var(--a-5);
   overflow-x: auto;
+  /* هامش التبويب السالب يفيض بكسلًا، فيظهر على ويندوز شريط تمرير رأسي بلا هذين */
+  overflow-y: hidden;
+  padding-bottom: 1px;
   border-bottom: 1px solid var(--a-border);
 }
 
@@ -15,7 +18,7 @@
     flex-wrap: wrap;
     column-gap: var(--a-4);
     row-gap: var(--a-1);
-    overflow-x: visible;
+    overflow: visible;
   }
 }
 

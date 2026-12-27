@@ -132,10 +132,11 @@ describe("عضويات الرئيسية بأسعار 2027", () => {
       paidMonths,
       bonusMonths: 0,
     });
-  const all = [plan("m1", 430, 1), plan("m3", 649, 3), plan("m6", 2249, 6), plan("m12", 3999, 12)];
+  const four = [plan("m1", 430, 1), plan("m3", 649, 3), plan("m6", 2249, 6), plan("m12", 3999, 12)];
+  const all = [...four, plan("m2", 860, 2)];
 
-  it("حتى ثلاث تُعرض كلها، ومع أكثر منها مدد ثلاثة أشهر فأكثر وحدها", () => {
-    expect(homePlans(all.slice(0, 3))).toHaveLength(3);
+  it("حتى أربع تُعرض كلها ومنها الشهر، ومع أكثر منها مدد ثلاثة أشهر فأكثر وحدها", () => {
+    expect(homePlans(four).map((item) => item.slug)).toEqual(["m1", "m3", "m6", "m12"]);
     expect(homePlans(all).map((item) => item.slug)).toEqual(["m3", "m6", "m12"]);
   });
 

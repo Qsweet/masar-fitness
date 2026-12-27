@@ -891,3 +891,11 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 - **ما تغيّر:** `packages/domain/src/complaints/`، و`packages/db/src/complaints/`، وصلاحية `complaints.manage`، و`apps/web/src/server/complaints/`، وصفحتا `/complaints`، و`/admin/complaints`، وعلم `COMPLAINTS_ENABLED` في `deploy/compose.yml`.
 - **SQL:** ترحيلان إضافيان `20270109090000_complaints` و`20270109090100_complaints_staff`. **التراجع:** إغلاق العلم، أو صورة أقدم فوق الترحيلين.
 - **المتبقي:** الدمج، واعتماد المالك للنصوص وقراراته في آخر القرار 185 قبل فتح العلم.
+
+## إطلاق باقات 2027 (القرار 186) — Claude، 2026-12-27
+
+- **الحالة:** TESTED على الفرع المحلي `wip/launch-plans`. لم يُدفع ولم يُنشر. بلا SQL.
+- **ما تغيّر:** `packages/db/src/catalog-admin/plans-launch*.ts` و`packages/db/prisma/launch-plans.ts`، وبطاقات المدد في `apps/web/src/features/online/landing-tiers.ts` و`landing-v6-pricing.tsx`، و`apps/web/src/server/online/offers.ts`، ولفظ التذكرة في صفحة الدفع.
+- **الترتيب:** انشر الصورة أولًا ثم شغّل الأمر: الصورة الحالية توزع مزايا يلا ستارت بموضع البطاقة. الأمر في `docs/DEPLOYMENT.md`.
+- **التراجع:** إخفاء الباقة من اللوحة.
+- **المتبقي:** الدمج، ومراجعة المالك للنصوص وأسئلته في آخر القرار 186.

@@ -46,13 +46,13 @@ export function mailboxSubject(email: string): string {
 }
 
 /**
- * طلب رابط تجربة: حدود رابط الدخول نفسها ثم حدود التجربة الأضيق، وكلها على صندوق البريد لا نصه. حد الموقع آخرها،
- * فلا يستهلكه طلب مرفوض، وبلوغه يُسجَّل مرة: بعده لا تخرج رسالة تجربة حتى تنتهي نافذته.
+ * طلب رابط تجربة: حدوده وحدها، على صندوق البريد لا نصه. هي أضيق من حدود رابط الدخول، ومنفصلة عنها فلا يستهلك طلب
+ * تجربة من حصة دخول المشترك. حد الموقع آخرها، فلا يستهلكه طلب مرفوض، وبلوغه يُسجَّل مرة: بعده لا تخرج رسالة تجربة
+ * حتى تنتهي نافذته.
  */
 export async function allowTrialLink(ip: string, email: string): Promise<SignInDecision> {
   const [address, mailbox] = [addressSubject(ip), mailboxSubject(email)];
   const outcome = await consumeLimits([
-    ...linkSteps(address, mailbox),
     { rule: TRIAL_LINK_LIMITS.ipDay, subject: address },
     { rule: TRIAL_LINK_LIMITS.mailboxDay, subject: mailbox },
     { rule: TRIAL_LINK_LIMITS.siteDay, subject: "site" },

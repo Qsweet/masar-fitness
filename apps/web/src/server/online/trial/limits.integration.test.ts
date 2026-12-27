@@ -1,13 +1,15 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TRIAL_LINK_LIMITS, type AuthLimitRule } from "@/config/auth-limits";
+import { LINK_SEND_LIMITS, TRIAL_LINK_LIMITS, type AuthLimitRule } from "@/config/auth-limits";
 import { testDb } from "@/test/online-member-harness";
+import type * as Throttle from "@/server/online/throttle";
 import { HOME, newEmail, prepareTrials, request, sent, throttle } from "@/test/trial-harness";
 
 /** حدود رابط التجربة بالمحدِّد نفسه على القاعدة: النموذج يراسل أي بريد، فالحد على صندوقه لا على نصه (القرار 184). */
 const { addressSubject } = await import("../../http/client-ip");
 const { logger } = await import("../../logger");
 const { consumeLimits } = await import("../../rate-limit/shared");
+const { allowSignInLink } = await vi.importActual<typeof Throttle>("../throttle");
 const SENT = `${HOME}?notice=sent`;
 
 prepareTrials();
@@ -56,6 +58,13 @@ describe("حدود رابط التجربة", () => {
     await drain(TRIAL_LINK_LIMITS.ipDay, addressSubject(throttle.ip), 1);
     expect([await request(newEmail()), await request(newEmail())]).toEqual([SENT, SENT]);
     expect(sent).toHaveLength(1);
+  });
+
+  it("طلبات التجربة لا تنقص حصة رابط الدخول للبريد نفسه من العنوان نفسه", async () => {
+    const email = newEmail();
+    for (let ask = 0; ask < TRIAL_LINK_LIMITS.mailboxDay.limit; ask += 1) await request(email);
+    for (let ask = 0; ask < LINK_SEND_LIMITS.emailWindow.limit; ask += 1)
+      expect(await allowSignInLink(throttle.ip, email)).toBe("allowed");
   });
 
   it("حد الموقع اليومي: تتوقف رسائل التجربة كلها، ويُسجَّل بلوغه مرة", async () => {

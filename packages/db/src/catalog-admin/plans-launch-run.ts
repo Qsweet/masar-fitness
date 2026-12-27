@@ -72,6 +72,10 @@ function planText(plan: PlansLaunchPlan): string[] {
       ...stepText(step),
       ...(promotions.get(step.id) ?? []).map(promotionText),
     ]),
+    ...plan.otherPromotions.flatMap((line) => [
+      `عروض المالك على ${line.lineId}، للعلم وتبقى كما هي:`,
+      ...line.promotions.map(promotionText),
+    ]),
     ...plan.refusals.map((reason) => `مانع: ${reason}`),
   ];
 }

@@ -4,13 +4,14 @@
  * - لا يُكتب إلا الفارغ أو ما بقي على قيمته الأولى. ما كتبه المالك يُذكر ولا يُمس.
  * - سعر غير سعر القائمة، أو منتج ناقص، أو محتوى مختلف: رفض للتشغيل كله قبل أي كتابة.
  */
-import { money, type LocalizedText, type ProductIdentity } from "@masar/domain";
+import type { LocalizedText, ProductIdentity } from "@masar/domain";
 import type { Db } from "../client";
 import type { Tx } from "../commerce/transaction";
 import type { LaunchProduct, PlansLaunchData } from "./plans-launch-data";
 import { planOrder } from "./plans-launch-order";
+import { launchPromotions } from "./plans-launch-promotions";
 import { currentOffers, type DigitalOfferState } from "./price-import";
-import { productPromotions, type LinePromotions } from "./price-import-promotions";
+import type { LinePromotions } from "./price-import-promotions";
 import { getCatalogProduct, type CatalogProductDetail } from "./product-detail";
 import { listCatalogProducts } from "./read-products";
 
@@ -47,8 +48,10 @@ export interface PlansLaunchPlan {
   readonly steps: readonly LaunchStep[];
   /** أسباب الرفض بالعربية؛ ما دام أحدها قائمًا لا يُكتب شيء. */
   readonly refusals: readonly string[];
-  /** العروض القائمة على ما يُنشر، بالسعر المحصَّل معها. */
+  /** العروض القائمة على ما يُنشر، بالسعر المحصَّل معها: تُراجع قبل التنفيذ. */
   readonly promotions: readonly LinePromotions[];
+  /** عروض المالك على المنشور من قبل: تُذكر بمعرّف المنتج النصي ولا توقف شيئًا. */
+  readonly otherPromotions: readonly LinePromotions[];
 }
 
 export interface LaunchContext {
@@ -118,7 +121,7 @@ function draftRefusal(line: LaunchProduct, catalog: LaunchCatalog): string | nul
   if (product?.kind !== line.kind) {
     return `${line.slug}: غير موجود في كتالوج النادي. شغّل prices:import أولًا.`;
   }
-  if (product.status !== "draft") {
+  if (keepReason(line, catalog) !== null) {
     return null;
   }
   if (!sameDuration(line, product, catalog.offers.get(line.slug))) {
@@ -164,12 +167,44 @@ function benefitsFor(
   return benefits.length === 0 ? null : benefits;
 }
 
+/** لا تُنشر مدة ثانية بجانب مدة مثلها نشرها المالك بمعرّف آخر. */
+function publishedTwin(line: LaunchProduct, catalog: LaunchCatalog): string | undefined {
+  return [...catalog.products.values()].find(
+    (product) =>
+      product.kind === line.kind &&
+      product.status === "active" &&
+      product.slug !== line.slug &&
+      sameDuration(line, product, catalog.offers.get(product.slug)),
+  )?.slug;
+}
+
+/** لماذا تبقى الباقة كما هي؛ null = مسودة تُنشر. */
+function keepReason(line: LaunchProduct, catalog: LaunchCatalog): string | null {
+  const product = catalog.products.get(line.slug);
+  if (product === undefined) {
+    return "غير موجودة";
+  }
+  if (product.status === "archived") {
+    return "مؤرشفة بقرار من اللوحة: لا تغيير";
+  }
+  if (product.status === "active") {
+    const price = product.currentVersion?.price.amountMinor ?? 0;
+    const differs =
+      price === line.priceMinor
+        ? ""
+        : `، وسعرها ${sar(price)} غير سعر قائمة 2027 (${sar(line.priceMinor)})`;
+    return `منشورة من قبل: لا تغيير${differs}`;
+  }
+  const twin = publishedTwin(line, catalog);
+  return twin === undefined ? null : `المدة نفسها منشورة في ${twin}: لم تُنشر`;
+}
+
 function planDraft(line: LaunchProduct, data: PlansLaunchData, catalog: LaunchCatalog): LaunchStep {
   const id = `publish:${line.slug}`;
   const product = catalog.products.get(line.slug);
-  if (product?.status !== "draft") {
-    const state = product?.status === "active" ? "منشور من قبل" : "مؤرشف بقرار من اللوحة";
-    return { id, action: "keep", reason: `${state}: لا تغيير` };
+  const reason = keepReason(line, catalog);
+  if (product === undefined || reason !== null) {
+    return { id, action: "keep", reason: reason ?? "" };
   }
   const summary = {
     ar: product.summary.ar.trim() === "" ? line.summary.ar : product.summary.ar,
@@ -222,30 +257,6 @@ function planRenames(data: PlansLaunchData, catalog: LaunchCatalog): LaunchStep[
   return [program, ...club];
 }
 
-function launchPromotions(context: LaunchContext, steps: readonly LaunchStep[]) {
-  return productPromotions(context, (currency) =>
-    steps.flatMap((step) => {
-      if (step.action !== "publish") {
-        return [];
-      }
-      const { line, product } = step;
-      const club = line.kind === "membership";
-      return [
-        {
-          lineId: step.id,
-          product: {
-            productId: product.id,
-            kind: line.kind,
-            listPrice: money(line.priceMinor, currency),
-            paidMonths: club && line.unit === "months" ? line.count : null,
-            paidDays: club && line.unit === "days" ? line.count : null,
-          },
-        },
-      ];
-    }),
-  );
-}
-
 /** هوية المنتج كما هي مع ما يتغير منها. */
 export function identityWith(
   product: CatalogProductDetail,
@@ -274,6 +285,6 @@ export async function planPlansLaunch(context: LaunchContext): Promise<PlansLaun
       ...pending.map((line) => draftRefusal(line, catalog)).filter((reason) => reason !== null),
       ...(pending.length === 0 ? [] : contentRefusal(data, catalog)),
     ],
-    promotions: await launchPromotions(context, steps),
+    ...(await launchPromotions(context, catalog, steps)),
   };
 }

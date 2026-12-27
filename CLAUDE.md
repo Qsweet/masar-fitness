@@ -145,4 +145,6 @@ Always preserve:
 
 Never deploy, push, or perform destructive operations without explicit authorization.
 
+Standing authorization (المالك، 2026-12-28: «ابقي تفويض بالرفع والنشر دون انتظار»): push and deploy of the two sites are authorized under the conditions and exclusions in `docs/POLICIES_2027.md`. Destructive operations and the CRM still need approval each time.
+
 Default final response: Arabic, maximum 120 words. Report changes, tests and remaining issues only.

@@ -62,7 +62,8 @@ export function mockRuntime(): void {
   }));
 }
 
-export async function openProgram(): Promise<void> {
+/** `accessDays`: 180 أو 365 حين يختبر الملف التقسيط (القرار 198). */
+export async function openProgram(accessDays?: number): Promise<void> {
   vi.stubEnv("ONLINE_ENABLED", "yes");
   vi.stubEnv("ONLINE_PREVIEW", "");
   vi.stubEnv("ONLINE_DATA_KEYS", "");
@@ -70,7 +71,7 @@ export async function openProgram(): Promise<void> {
   connection = createDb(testDatabaseUrl());
   await resetCommerceTables(connection);
   clubId = await createTestClub(connection, { membershipStartRule: null });
-  offer = await createApprovedDigitalProgram(connection, clubId, PRICE, demoProgram);
+  offer = await createApprovedDigitalProgram(connection, clubId, PRICE, demoProgram, accessDays);
 }
 
 export async function closeProgram(): Promise<void> {

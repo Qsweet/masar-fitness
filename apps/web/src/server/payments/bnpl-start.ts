@@ -136,6 +136,10 @@ export async function startBnplPayment(input: StartBnplInput): Promise<StartBnpl
     return failed(input.provider, "min_payment_minutes_missing");
   }
   await refreshBeforeStart(input.orderId, input.provider);
+  // التحديث قد يجد الطلب مدفوعًا، أو جلسة قديمة انتهت فلا تُفتح بدلها جلسة لمدة لا تُقسَّط
+  if ((await loadBuyer(input)) === null) {
+    return { ok: false, blocked: "order_changed" };
+  }
   const started = await startPayment(
     { ...bnplDeps(provider), minPaymentMinutes },
     {

@@ -40,6 +40,7 @@ const { startBnplPayment } = await import("./bnpl-start");
 let plan: TestProduct;
 let clubId: string;
 let bodies: unknown[];
+let sim: BnplSimulator;
 let phoneIndex = 0;
 
 beforeAll(async () => {
@@ -49,7 +50,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  const sim = new BnplSimulator();
+  sim = new BnplSimulator();
   bodies = [];
   vi.stubGlobal("fetch", ((input, init) => {
     if (typeof init?.body === "string") bodies.push(JSON.parse(init.body));
@@ -214,9 +215,22 @@ describe("حمولة التقسيط من الطلب", () => {
     const { id: orderId } = await begin("tamara", EMAIL);
     const urls = { returnUrl: "https://site.example/r", cancelUrl: "https://site.example/c" };
     const start = { orderId, locale: "ar", isMobile: true, ...urls } as const;
-    vi.mocked(allowsInstallments).mockReturnValueOnce(false).mockReturnValueOnce(false);
+    vi.mocked(allowsInstallments)
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(false);
     expect(await startBnplPayment({ ...start, provider: "tamara" })).toMatchObject({ ok: true });
     expect(await startBnplPayment({ ...start, provider: "tabby" })).toEqual({ ok: false });
+    expect(await db.paymentAttempt.count({ where: { orderId } })).toBe(1);
+  });
+
+  it("جلسة قديمة انتهت عند المزوّد لمدة لا تُقسَّط: لا تُفتح بدلها جديدة", async () => {
+    const { id: orderId } = await begin("tamara", EMAIL);
+    sim.end(sim.only("tamara"), "expired");
+    const urls = { returnUrl: "https://site.example/r", cancelUrl: "https://site.example/c" };
+    const start = { orderId, provider: "tamara", locale: "ar", isMobile: true, ...urls } as const;
+    vi.mocked(allowsInstallments).mockReturnValueOnce(false).mockReturnValueOnce(false);
+    expect(await startBnplPayment(start)).toEqual({ ok: false, blocked: "order_changed" });
     expect(await db.paymentAttempt.count({ where: { orderId } })).toBe(1);
   });
 

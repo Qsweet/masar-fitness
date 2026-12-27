@@ -72,7 +72,7 @@ const { setPurchase } = await import("./auth");
 const { getPayments } = await import("../payments/runtime");
 
 beforeAll(async () => {
-  await openProgram();
+  await openProgram(365);
   vi.stubEnv("ONLINE_SALES_ENABLED", "yes");
   vi.stubEnv("ONLINE_DATA_KEYS", "");
   vi.stubEnv("ONLINE_DATA_KEY", "ab".repeat(32));

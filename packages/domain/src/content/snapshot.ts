@@ -8,6 +8,7 @@ import {
   NO_SETTINGS,
   parseSettings,
   settingsJson,
+  UNREADABLE_SETTINGS,
   type ParsedSettings,
   type SettingOverrides,
 } from "./settings/state";
@@ -117,10 +118,10 @@ export function snapshotSlider(json: unknown): ParsedSlider {
   return parseSliderSnapshot(json.slider);
 }
 
-/** إعدادات لقطة إصدار: لا تجاوزات للقطة بلا إعدادات أو بشكل غير معروف. */
+/** إعدادات لقطة إصدار: لا تجاوزات للقطة بلا إعدادات، ولقطة بشكل غير معروف لا تُقرأ إعداداتها. */
 export function snapshotSettings(json: unknown): ParsedSettings {
   if (!isRecord(json) || json.v !== SNAPSHOT_VERSION) {
-    return { settings: NO_SETTINGS, dropped: [] };
+    return UNREADABLE_SETTINGS;
   }
   return parseSettings(json.settings);
 }

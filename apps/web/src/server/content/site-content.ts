@@ -27,6 +27,8 @@ export interface SiteContent {
   readonly slider: SliderState;
   /** الإعدادات المنظَّمة (§5): التواصل والأوقات والأسئلة وأقسام الرئيسية وما معها، بقيمها الفعلية. */
   readonly settings: SettingValues;
+  /** إعدادات نُشرت ولم تُقرأ (`PublishedContent.lostSettings`): افتراضيها المعروض ليس ما نُشر. */
+  readonly lostSettings: readonly string[];
   readonly releaseId: string | null;
   readonly mode: "published" | "preview" | "defaults";
   /** ما يُعاين (لشريط المعاينة)، أو null للمنشور. */
@@ -80,6 +82,7 @@ export const getPublishedContent = cache(async (locale: Locale): Promise<SiteCon
     dictionary: dictionaryWith(published.overrides, locale),
     slider: published.slider,
     settings: siteSettings(published.settings),
+    lostSettings: published.lostSettings,
     releaseId: published.releaseId,
     mode: published.mode,
     preview: null,
@@ -96,6 +99,7 @@ export const getSiteContent = cache(async (locale: Locale): Promise<SiteContent>
     dictionary: dictionaryWith(preview.overrides, locale),
     slider: preview.slider,
     settings: siteSettings(preview.settings),
+    lostSettings: [],
     releaseId: preview.releaseId,
     mode: "preview",
     preview: preview.target,

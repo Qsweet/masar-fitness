@@ -106,6 +106,17 @@ describe("قراءة الإصدار المنشور", () => {
     });
   });
 
+  it.each([
+    ["سليمة بلا إعدادات", SNAPSHOT, []],
+    ["بإصدار مجهول", { ...SNAPSHOT, v: 2 }, ["setting:*"]],
+    ["بعقد تالف", { ...SNAPSHOT, settings: { "legal.contract": 5 } }, ["setting:legal.contract"]],
+  ])("لقطة %s: ما نُشر ولم يُقرأ يُذكر", async (_name, snapshot, lost) => {
+    const db = source({ releaseSnapshot: vi.fn(() => Promise.resolve(snapshot)) });
+    const read = createPublishedReader(db, textRegistry, log());
+    expect((await read()).lostSettings).toEqual(lost);
+    expect((await read()).lostSettings).toEqual(lost);
+  });
+
   it("القاعدة معطلة قبل أي قراءة ⇒ لا شريط", async () => {
     const db = source({ latestReleaseId: vi.fn(() => Promise.reject(new Error("down"))) });
     const result = await createPublishedReader(db, textRegistry, log())();

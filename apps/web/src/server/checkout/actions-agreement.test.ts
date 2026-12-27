@@ -60,7 +60,7 @@ vi.mock("../content/site-content", () => ({
       "legal.returns": page("returns"),
       "legal.contract": { ...page(contract.text), published: contract.live },
     };
-    return Promise.resolve({ settings });
+    return Promise.resolve({ settings, lostSettings: [] });
   },
 }));
 

@@ -12,12 +12,15 @@ export const SETTING_KEY_PREFIX = "setting:";
 /** لغة صف الإعداد في المسودة: الإعداد كله صف واحد بلغتيه. */
 export const SETTING_LOCALE = "*";
 
+/** يدخل `dropped` حين لا تُقرأ الإعدادات كلها: لا يُعرف ما كان فيها. */
+export const ALL_SETTINGS_KEY = `${SETTING_KEY_PREFIX}*`;
+
 export type SettingOverrides = ReadonlyMap<SettingId, SettingObject>;
 export const NO_SETTINGS: SettingOverrides = new Map();
 
 export interface ParsedSettings {
   readonly settings: SettingOverrides;
-  /** معرّف كل إعداد أُسقط. */
+  /** مفتاح كل إعداد أُسقط، أو `ALL_SETTINGS_KEY`. */
   readonly dropped: readonly string[];
 }
 
@@ -43,9 +46,17 @@ function parseEntries(entries: readonly (readonly [string, unknown])[]): ParsedS
   return { settings, dropped };
 }
 
-/** إعدادات لقطة إصدار (`snapshot.settings`)؛ الغائب أو غير الكائن = لا تجاوزات. */
+export const UNREADABLE_SETTINGS: ParsedSettings = {
+  settings: NO_SETTINGS,
+  dropped: [ALL_SETTINGS_KEY],
+};
+
+/** إعدادات لقطة إصدار (`snapshot.settings`)؛ الغائب = لا تجاوزات، وغير الكائن لا يُقرأ. */
 export function parseSettings(json: unknown): ParsedSettings {
-  return parseEntries(isRecord(json) ? Object.entries(json) : []);
+  if (json !== undefined && !isRecord(json)) {
+    return UNREADABLE_SETTINGS;
+  }
+  return parseEntries(json === undefined ? [] : Object.entries(json));
 }
 
 /** إعدادات المسودة من صفوفها (`setting:<معرّف>`)؛ القيمة الفارغة عودة إلى الافتراضي. */

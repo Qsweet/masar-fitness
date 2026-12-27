@@ -116,6 +116,12 @@ export function plannedAutoSlots(
   return planned.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 }
 
+/** هل ما زال هذا الوقت داخل ساعات المدرب واستثناءاته وساعات الخدمة والنادي؟ لا يشترط أن يقع على بداية موعد مخطط. */
+export function isInsideHours(rules: AutoSlotRules, slot: SlotTimes, now: Date): boolean {
+  const { startsAt, endsAt } = slot;
+  return decideSlot({ ...rules, startsAt, endsAt }, now).ok;
+}
+
 /** موعد قادم مفتوح للمدرب. */
 export interface StandingSlot extends SlotTimes {
   readonly id: string;
@@ -130,9 +136,9 @@ export interface AutoSlotDiff {
   readonly create: readonly SlotTimes[];
   /** معرّفات مواعيد تلقائية بلا حجز لم تعد الساعات أو المدة أو الأماكن تشملها. */
   readonly remove: readonly string[];
-  /** تلقائية محجوزة خرجت من الخطة: تبقى لمن حجزها ولا تقبل غيره. */
+  /** تلقائية محجوزة خرجت من الساعات: تبقى لمن حجزها ولا تقبل غيره. */
   readonly close: readonly string[];
-  /** أُغلقت كذلك ثم عادت إلى الخطة: تعود طاقتها الأصلية. */
+  /** أُغلقت كذلك ثم عادت داخل الساعات: تعود طاقتها الأصلية. */
   readonly reopen: readonly string[];
 }
 
@@ -141,13 +147,16 @@ const keyOf = (slot: SlotTimes): string =>
 
 /**
  * الفرق بين المطلوب والقائم. لا يُزال إلا تلقائي بلا حجز، ولا يُنشأ موعد فوق موعد باقٍ (يدوي أو محجوز) ولا فوق وقت
- * في `skips` (ألغاه موظف أو نقله). المحجوز يبقى، ومقاعده الشاغرة تُغلق وتعود مع الخطة. إعادته على نتيجته فارغة.
+ * في `skips` (ألغاه موظف أو نقله). المحجوز يبقى، وتُغلق مقاعده الشاغرة
+ * حين يخرج من الساعات لا حين تتحرك بداياتها، وتعود معها. إعادته على نتيجته فارغة.
  */
 export function diffAutoSlots(input: {
   readonly planned: readonly SlotTimes[];
   readonly capacity: number;
   readonly standing: readonly StandingSlot[];
   readonly skips: readonly SlotTimes[];
+  /** `isInsideHours` بقواعد المدرب؛ ودائمًا false لمن أُطفئ إعداده أو أُوقف. */
+  readonly isInside: (slot: SlotTimes) => boolean;
 }): AutoSlotDiff {
   const wanted = new Set(input.planned.map(keyOf));
   const isWanted = (slot: StandingSlot): boolean => wanted.has(keyOf(slot));
@@ -161,7 +170,7 @@ export function diffAutoSlots(input: {
   return {
     create: input.planned.filter((slot) => !taken.some((other) => slotsOverlap(other, slot))),
     remove: idsOf(input.standing.filter((slot) => !stays(slot))),
-    close: idsOf(booked.filter((slot) => !isWanted(slot) && slot.fullCapacity === null)),
-    reopen: idsOf(booked.filter((slot) => isWanted(slot) && slot.fullCapacity !== null)),
+    close: idsOf(booked.filter((slot) => !input.isInside(slot) && slot.fullCapacity === null)),
+    reopen: idsOf(booked.filter((slot) => input.isInside(slot) && slot.fullCapacity !== null)),
   };
 }

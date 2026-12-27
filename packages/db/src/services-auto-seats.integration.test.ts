@@ -73,6 +73,15 @@ describe("يوم إجازة جديد وعليه حجز", () => {
     unwrap(await book(slotId));
   });
 
+  it("وردية تبدأ بعد نصف ساعة: الموعد داخلها فيبقى مفتوحًا، والإعادة بلا أثر", async () => {
+    const { slotId } = await sharedSlot();
+    await hoursOf(coachId, { startMinute: 510, endMinute: 1050 });
+    expect((await sync()).resized).toBe(0);
+    expect(await row(slotId)).toMatchObject({ capacity: SEATS, fullCapacity: null });
+    unwrap(await book(slotId));
+    expect(await sync()).toEqual({ created: 0, removed: 0, resized: 0 });
+  });
+
   it("إلغاء حجز في الموعد المغلق لا يفتح مقعده، وإلغاء آخرها يزيل الموعد", async () => {
     const { slotId, bookingId } = await sharedSlot();
     const second = unwrap(await book(slotId));

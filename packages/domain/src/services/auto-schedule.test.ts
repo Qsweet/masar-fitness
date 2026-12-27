@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkAutoSlots,
   diffAutoSlots,
+  isInsideHours,
   plannedAutoSlots,
   type AutoSlotRules,
   type StandingSlot,
@@ -141,6 +142,8 @@ describe("الفرق بين المطلوب والقائم", () => {
       capacity: 1,
       standing: rows,
       skips: skips.map((hour) => at(hour)),
+      isInside: (slot) =>
+        hours.some((hour) => at(hour).startsAt.getTime() === slot.startsAt.getTime()),
     });
 
   const NONE = { create: [], remove: [], close: [], reopen: [] };
@@ -187,6 +190,74 @@ describe("الفرق بين المطلوب والقائم", () => {
 
   it("ما ألغاه موظف لا يعود", () => {
     expect(diff([], [1, 2], [2]).create).toEqual([at(1)]);
+  });
+});
+
+describe("المحجوز متعدد الأماكن حين تتغير الساعات", () => {
+  const SEATS = 3;
+  const hour = (text: string) => new Date(`2027-01-13T${text}:00+03:00`);
+  const nine: StandingSlot = {
+    id: "nine",
+    startsAt: hour("09:00"),
+    endsAt: hour("10:00"),
+    capacity: SEATS,
+    bookedCount: 1,
+    auto: true,
+    fullCapacity: null,
+  };
+  const closed: StandingSlot = { ...nine, capacity: 1, fullCapacity: SEATS };
+  const sync = (input: AutoSlotRules, slot: StandingSlot) =>
+    diffAutoSlots({
+      planned: plannedAutoSlots(input, NOW),
+      capacity: SEATS,
+      standing: [slot],
+      skips: [],
+      isInside: (times) => isInsideHours(input, times, NOW),
+    });
+  const shared = (
+    hours: readonly WeeklyWindow[],
+    exceptions?: CoachAvailability["exceptions"],
+    minutes = 60,
+  ) => rules(hours, exceptions, { capacity: SEATS, minutes });
+  const NO_WEDNESDAY = MORNING.filter(({ weekday }) => weekday !== 3);
+
+  it("وردية تبدأ 08:30 بدل 08:00: موعد التاسعة يبقى مفتوحًا، ولا موعد يتقاطع معه", () => {
+    const moved = shared(week(510, 1050));
+    const { create, remove, close, reopen } = sync(moved, nine);
+    expect({ remove, close, reopen }).toEqual({ remove: [], close: [], reopen: [] });
+    const starts = create.map(({ startsAt }) => startsAt.getTime());
+    expect(starts).not.toContain(hour("08:30").getTime());
+    expect(starts).not.toContain(hour("09:30").getTime());
+    expect(starts).toContain(hour("10:30").getTime());
+    expect(sync(moved, closed).reopen).toEqual(["nine"]);
+  });
+
+  it("تغيّر المدة لا يغلقه، ولا يُنشأ فوقه", () => {
+    const longer = shared(MORNING, [], 90);
+    const { create, close } = sync(longer, nine);
+    expect(close).toEqual([]);
+    expect(create.some((slot) => slot.startsAt < nine.endsAt && slot.endsAt > nine.startsAt)).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    ["يوم إجازة", shared(NO_WEDNESDAY)],
+    ["ساعات تبدأ بعده", shared(week(600, 1140))],
+    ["ساعات تقطعه", shared(week(570, 1050))],
+    ["غياب اليوم", shared(MORNING, [{ date: "2027-01-13", kind: "unavailable", window: null }])],
+    [
+      "غياب ساعته",
+      shared(MORNING, [
+        { date: "2027-01-13", kind: "unavailable", window: { startMinute: 540, endMinute: 600 } },
+      ]),
+    ],
+    ["خارج ساعات الخدمة", { ...shared(MORNING), category: "swimming" as const }],
+  ])("%s: يُغلق مرة، ويعود حين تعود الساعات", (_, outside) => {
+    expect(sync(outside, nine).close).toEqual(["nine"]);
+    expect(sync(outside, closed)).toMatchObject({ close: [], reopen: [], remove: [] });
+    expect(sync(shared(MORNING), closed)).toMatchObject({ close: [], reopen: ["nine"] });
+    expect(sync(shared(MORNING), nine)).toMatchObject({ close: [], reopen: [], remove: [] });
   });
 });
 

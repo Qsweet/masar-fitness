@@ -7,6 +7,7 @@ import {
   DomainError,
   diffAutoSlots,
   err,
+  isInsideHours,
   isWithinAvailability,
   isWithinVenueHours,
   ok,
@@ -76,21 +77,24 @@ async function planSync(
   { facilityHours, now }: Pick<SyncCoachInput, "facilityHours" | "now">,
 ): Promise<AutoSlotDiff> {
   const capacity = coach.autoSlotCapacity;
-  const planned =
-    coach.autoSlots && coach.active
-      ? plannedAutoSlots(
-          {
-            category: categoryOf(coach.category),
-            minutes: coach.autoSlotMinutes,
-            capacity,
-            coachActive: coach.active,
-            venue: await loadVenueRules(db, coach.clubId, facilityHours),
-            availability: await loadCoachAvailability(db, coach.id),
-          },
-          now,
-        )
-      : [];
-  return diffAutoSlots({ planned, capacity, ...(await loadStanding(db, coach.id, now)) });
+  const standing = await loadStanding(db, coach.id, now);
+  if (!coach.autoSlots || !coach.active) {
+    return diffAutoSlots({ planned: [], capacity, ...standing, isInside: () => false });
+  }
+  const rules = {
+    category: categoryOf(coach.category),
+    minutes: coach.autoSlotMinutes,
+    capacity,
+    coachActive: coach.active,
+    venue: await loadVenueRules(db, coach.clubId, facilityHours),
+    availability: await loadCoachAvailability(db, coach.id),
+  };
+  return diffAutoSlots({
+    planned: plannedAutoSlots(rules, now),
+    capacity,
+    ...standing,
+    isInside: (slot) => isInsideHours(rules, slot, now),
+  });
 }
 
 const isEmpty = (diff: AutoSlotDiff): boolean =>
@@ -139,7 +143,7 @@ async function applySync(
 
 /**
  * يجعل مواعيد المدرب التلقائية كما تقول ساعاته الآن. لا يمس حجزًا ولا موعدًا يدويًا، ولا يعيد ما ألغاه موظف. موعد
- * محجوز خرج من الخطة تُغلق مقاعده الشاغرة، وتعود إن عادت الساعات. إعادته بلا أثر.
+ * محجوز خرج من الساعات تُغلق مقاعده الشاغرة، وتعود إن عادت الساعات. إعادته بلا أثر.
  */
 export async function syncCoachSlots(
   db: Db,

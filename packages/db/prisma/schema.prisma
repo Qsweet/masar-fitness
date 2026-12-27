@@ -2208,7 +2208,7 @@ model ServiceSlot {
   endsAt      DateTime  @map("ends_at") @db.Timestamptz(3)
   capacity    Int       @db.SmallInt
   bookedCount Int       @default(0) @map("booked_count") @db.SmallInt
-  /// الطاقة الأصلية لموعد محجوز خرج من خطة المدرب فلا يقبل حجزًا آخر؛ فارغ لغيره
+  /// الطاقة الأصلية لموعد محجوز خرج من ساعات المدرب فلا يقبل حجزًا آخر؛ فارغ لغيره
   fullCapacity Int?     @map("full_capacity") @db.SmallInt
   /// open | cancelled
   status      String    @default("open")

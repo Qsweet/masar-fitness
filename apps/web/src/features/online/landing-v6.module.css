@@ -623,10 +623,14 @@
 .tierPrice {
   flex-wrap: wrap;
 }
+/* السعر السابق أحمر كما في موقع النادي (قرار المالك)، بتباين AA على البطاقتين الفاتحة والداكنة */
 .tierWas {
-  opacity: 0.7;
+  color: #b91c1c;
   font-size: 0.95rem;
   text-decoration: line-through;
+}
+.tierFeatured .tierWas {
+  color: #ff9e95;
 }
 
 .tierCard {

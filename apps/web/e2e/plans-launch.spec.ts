@@ -15,11 +15,13 @@ const RUN = randomUUID().slice(0, 8);
 const WIDTHS = [390, 768, 1440] as const;
 const HEIGHT = 900;
 const HOUR_MS = 3_600_000;
-const DISCOUNTED_DAYS = 90;
+/** بطاقة فاتحة، والبطاقة البارزة الداكنة. */
+const DISCOUNTED_DAYS = [90, 365];
+const WAS_RED = ["rgb(185, 28, 28)", "rgb(255, 158, 149)"];
 const TIERS = [
   { days: 7, name: "أسبوع واحد", priceMinor: 19_900, duration: "7 أيام" },
   { days: 30, name: "شهر واحد", priceMinor: 49_900, duration: "30 يومًا" },
-  { days: DISCOUNTED_DAYS, name: "3 أشهر", priceMinor: 129_900, duration: "90 يومًا" },
+  { days: 90, name: "3 أشهر", priceMinor: 129_900, duration: "90 يومًا" },
   { days: 180, name: "6 أشهر", priceMinor: 229_900, duration: "180 يومًا" },
   { days: 365, name: "12 شهرًا", priceMinor: 399_900, duration: "365 يومًا" },
 ];
@@ -31,7 +33,7 @@ const CLUB = [
 const [DAY, WEEK, MONTH] = CLUB;
 
 let db: Db;
-let promotionId = "";
+const promotions: string[] = [];
 const created: string[] = [];
 
 test.describe.configure({ mode: "serial" });
@@ -47,8 +49,8 @@ async function publishTiers(clubId: string) {
     );
     created.push(program.productId);
     await db.product.update({ where: { id: program.productId }, data: { nameAr: name } });
-    if (days === DISCOUNTED_DAYS) {
-      promotionId = await createPromotion(db, clubId, {
+    if (DISCOUNTED_DAYS.includes(days)) {
+      const id = await createPromotion(db, clubId, {
         discountKind: "fixed_amount",
         percentBps: null,
         amountMinor: 30_000,
@@ -56,6 +58,7 @@ async function publishTiers(clubId: string) {
         scope: "listed_products",
         products: { create: { productId: program.productId } },
       });
+      promotions.push(id);
     }
   }
 }
@@ -101,9 +104,10 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await db.product.updateMany({ where: { id: { in: created } }, data: { status: "archived" } });
-  if (promotionId !== "") {
-    await db.promotion.update({ where: { id: promotionId }, data: { status: "archived" } });
-  }
+  await db.promotion.updateMany({
+    where: { id: { in: promotions } },
+    data: { status: "archived" },
+  });
   await db.$disconnect();
 });
 
@@ -127,8 +131,17 @@ async function expectTiers(page: Page, gender: "male" | "female") {
     await expect(card.getByRole("link")).toHaveText(label);
   }
   await expect(section.getByText("الأكثر طلب")).toHaveCount(0);
-  await expect(section.locator("s")).toHaveCount(1);
-  const discounted = cards.filter({ has: page.locator("s") });
+  await expect(section.locator("s")).toHaveCount(DISCOUNTED_DAYS.length);
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    for (const [index, color] of WAS_RED.entries()) {
+      await expect(section.locator("s").nth(index)).toHaveCSS("color", color);
+      await expect(section.locator("s").nth(index)).toHaveCSS("opacity", "1");
+    }
+  }
+  const discounted = cards.filter({ has: page.locator("s") }).first();
   await expect(discounted.locator("s")).toContainText("1,299");
   await expect(discounted.locator("strong")).toContainText("999");
 }

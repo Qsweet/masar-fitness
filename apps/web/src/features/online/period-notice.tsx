@@ -48,7 +48,7 @@ export function OrderPeriodNotice({
   readonly endsAt: Date | null;
 }) {
   if (endsAt === null) return <PeriodNotice accessDays={accessDays} renewal={null} />;
-  const values = { days: String(accessDays), date: longDate(endsAt) };
+  const values = { days: daysText(accessDays), date: longDate(endsAt) };
   return (
     <p className="mo-meta" data-testid="period-notice">
       <strong>{fill(periodText.renews, values)}</strong> {periodText.renewsFreeze}

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Db } from "@masar/db";
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./admin-axe";
@@ -25,6 +26,8 @@ test("المدير يسجّل الاسترداد مرة واحدة فيُغلق 
   test.slow();
   const club = await newClub(db);
   const { orderId } = await seedEnrollment(db, await seedProgram(db, club), "saad@example.test");
+  // الرقم فريد في القاعدة، والاختبار يعمل بمقاسين عليها نفسها
+  const reference = `RF-${randomUUID()}`;
   const url = `/admin/sales/orders/${orderId}`;
   await signIn(page, await newStaff(db, club, { role: "manager", withTotp: true }));
   await page.goto(url);
@@ -38,12 +41,12 @@ test("المدير يسجّل الاسترداد مرة واحدة فيُغلق 
     await expectNoAxeViolations(page, `${theme} refund form`);
   }
   const submit = page.getByRole("button", { name: text.submit });
-  await page.getByLabel(text.reference).fill("RF-8841");
+  await page.getByLabel(text.reference).fill(reference);
   await page.getByLabel(text.reason).fill("     ");
   await page.getByLabel(text.confirm).check();
   await submit.click();
   await expect(formAlert(page)).toHaveText(TEXT.errors["refund.reason_invalid"]);
-  await page.getByLabel(text.reference).fill("RF-8841");
+  await page.getByLabel(text.reference).fill(reference);
   await page.getByLabel(text.reason).fill(REASON);
   await page.getByLabel(text.confirm).check();
   await submit.click();
@@ -59,7 +62,7 @@ test("المدير يسجّل الاسترداد مرة واحدة فيُغلق 
     include: { refunds: true, digitalEnrollment: true },
   });
   expect(order.status).toBe("refunded");
-  expect(order.refunds).toMatchObject([{ status: "completed", providerRefundId: "RF-8841" }]);
+  expect(order.refunds).toMatchObject([{ status: "completed", providerRefundId: reference }]);
   expect(order.digitalEnrollment?.expiresAt?.getTime()).toBeLessThanOrEqual(Date.now());
   await page.goto(`${url}/refund`);
   await expect(page.getByText(text.unavailable)).toBeVisible();

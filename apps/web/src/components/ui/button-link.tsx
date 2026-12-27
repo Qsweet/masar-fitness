@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import styles from "./button.module.css";
-import { Icon } from "./icon";
+import { WhatsappMark } from "./whatsapp-mark";
 
 export type ButtonVariant = "primary" | "outline" | "ink" | "whatsapp";
 
@@ -41,7 +41,7 @@ export function ButtonLink({
     const isWeb = href.startsWith("https://");
     return (
       <a href={href} rel={isWeb ? "noopener noreferrer" : undefined} className={className}>
-        {whatsapp ? <Icon name="whatsapp" /> : null}
+        {whatsapp ? <WhatsappMark /> : null}
         {children}
       </a>
     );

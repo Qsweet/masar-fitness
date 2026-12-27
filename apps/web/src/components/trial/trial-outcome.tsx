@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui/icon";
+import { WhatsappMark } from "@/components/ui/whatsapp-mark";
 import { buttonClass } from "@/components/ui/button-link";
 import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -79,7 +79,7 @@ function IssuedPassView({
           rel="noreferrer"
           className={buttonClass("whatsapp", true)}
         >
-          <Icon name="whatsapp" />
+          <WhatsappMark />
           {isAr ? "تأكيد الموعد عبر واتساب" : "Confirm Visit on WhatsApp"}
         </a>
       </div>
@@ -111,7 +111,7 @@ function NoPassView({
       <p>{reason === "unsaved" ? labels.pass.unsaved : labels.pass.expired}</p>
       <div className={styles.actions}>
         <a href={href} target="_blank" rel="noreferrer" className={buttonClass("whatsapp", true)}>
-          <Icon name="whatsapp" />
+          <WhatsappMark />
           {labels.direct}
         </a>
       </div>

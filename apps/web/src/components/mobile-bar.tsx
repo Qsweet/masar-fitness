@@ -1,7 +1,7 @@
 import { INTRO_ID } from "@/components/page-intro";
 import type { PurchaseLink } from "@/components/plans/plan-view";
 import { PurchaseButton } from "@/components/plans/purchase-button";
-import { Icon } from "@/components/ui/icon";
+import { WhatsappMark } from "@/components/ui/whatsapp-mark";
 import { StickyReveal } from "@/components/ui/sticky-reveal";
 import styles from "./mobile-bar.module.css";
 
@@ -25,7 +25,7 @@ export function MobileBar({ label, action }: MobileBarProps) {
   return (
     <StickyReveal afterId={INTRO_ID} label={label} className={styles.bar}>
       <PurchaseButton purchase={action.purchase} className={styles.action}>
-        {action.purchase.kind === "whatsapp" ? <Icon name="whatsapp" /> : null}
+        {action.purchase.kind === "whatsapp" ? <WhatsappMark /> : null}
         {action.label}
       </PurchaseButton>
     </StickyReveal>

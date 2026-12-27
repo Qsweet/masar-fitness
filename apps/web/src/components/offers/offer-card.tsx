@@ -130,7 +130,7 @@ export function OfferCard({ offer, labels, featured = false }: OfferCardProps) {
               purchase={offer.action.purchase}
               className={buttonClass(whatsapp ? "whatsapp" : "primary", true)}
             >
-              <Icon name={whatsapp ? "whatsapp" : "arrow"} />
+              {whatsapp ? <Icon name="whatsapp" /> : <Icon name="arrow" />}
               {offer.action.label}
             </PurchaseButton>
           </div>

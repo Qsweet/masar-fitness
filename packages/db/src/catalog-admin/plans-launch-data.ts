@@ -51,15 +51,15 @@ const CLUB_TEXTS: Readonly<
 > = {
   "day-pass": {
     summary: {
-      ar: "دخول ليوم واحد يشمل مرافق النادي كاملة.",
-      en: "One day of access to all club facilities.",
+      ar: "دخول ليوم واحد يشمل صالة الحديد والمسبح والجاكوزي والساونا والبخار.",
+      en: "One day of access to the strength floor, pool, jacuzzi, sauna and steam room.",
     },
     benefits: FACILITIES,
   },
   "week-pass": {
     summary: {
-      ar: "دخول لأسبوع واحد يشمل مرافق النادي كاملة.",
-      en: "One week of access to all club facilities.",
+      ar: "دخول لأسبوع واحد يشمل صالة الحديد والمسبح والجاكوزي والساونا والبخار.",
+      en: "One week of access to the strength floor, pool, jacuzzi, sauna and steam room.",
     },
     benefits: FACILITIES,
   },

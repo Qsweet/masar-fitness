@@ -16,7 +16,7 @@ export interface PlansLaunchRun {
   readonly clubSlug?: string | undefined;
   readonly staffEmail?: string | undefined;
   readonly data: PlansLaunchData;
-  readonly now: Date;
+  readonly clock: () => Date;
 }
 
 export interface PlansLaunchReport {
@@ -95,7 +95,7 @@ export async function runPlansLaunch(
   if (!club.ok) {
     return club;
   }
-  const context = { clubId: club.value.id, data: run.data, now: run.now };
+  const context = { clubId: club.value.id, data: run.data };
   const report = (applied: boolean, plan: PlansLaunchPlan): PlansLaunchReport => ({
     applied,
     clubSlug: club.value.slug,
@@ -103,7 +103,7 @@ export async function runPlansLaunch(
     text: planText(plan),
   });
   if (!run.apply) {
-    return ok(report(false, await planPlansLaunch({ ...context, db })));
+    return ok(report(false, await planPlansLaunch({ ...context, now: run.clock(), db })));
   }
   const staff = await resolveImportStaff(db, club.value.id, run.staffEmail);
   if (!staff.ok) {
@@ -111,6 +111,7 @@ export async function runPlansLaunch(
   }
   const applied = await applyPlansLaunch(db, {
     ...context,
+    clock: run.clock,
     staffId: staff.value,
     acknowledgePromotions: run.acknowledgePromotions ?? false,
   });

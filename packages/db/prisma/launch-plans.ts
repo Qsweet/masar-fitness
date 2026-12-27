@@ -41,7 +41,7 @@ async function main(): Promise<void> {
       clubSlug: option("--club"),
       staffEmail: option("--staff-email"),
       data: PLANS_LAUNCH_2027,
-      now: new Date(),
+      clock: () => new Date(),
     };
     const report = await runPlansLaunch(db, run);
     if (report.ok) {

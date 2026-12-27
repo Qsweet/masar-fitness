@@ -37,7 +37,7 @@ const run = (overrides: Partial<PlansLaunchRun> = {}) =>
     clubSlug: world.clubSlug,
     staffEmail: world.staffEmail,
     data: world.data,
-    now: LATER,
+    clock: () => LATER,
     ...overrides,
   });
 
@@ -73,6 +73,32 @@ describe("ما فعله المالك من اللوحة قبل الأمر", () =>
     expect(text.join("\n")).toContain("ساري: يُحصَّل 399.00");
     expect(unwrap(await run()).applied).toBe(true);
     expect(await db.promotion.findMany({ orderBy: { id: "asc" } })).toEqual(before);
+  });
+
+  it("المالك غيّر أسعار المنشور وعليها عروضه والشهر معها: لا رفض، ولا سعر ولا عرض يتغير", async () => {
+    await setProduct("pi-one-month", { status: "active", summaryAr: "نص", summaryEn: "Mine" });
+    const month = await bySlug("pi-one-month");
+    const products = [world.half.productId, world.year.productId, month.id];
+    await db.$transaction([
+      db.$executeRaw`SET LOCAL session_replication_role = replica`,
+      db.$executeRaw`UPDATE product_versions SET price_minor = 111000
+        WHERE product_id = ANY(${products}::uuid[])`,
+    ]);
+    await finalPrice(month.id, 111_000, 29_900);
+    await finalPrice(world.half.productId, 111_000, 74_900);
+    const promotions = () => db.promotion.findMany({ orderBy: { id: "asc" } });
+    const prices = () =>
+      db.productVersion.findMany({
+        where: { productId: { in: products } },
+        orderBy: { id: "asc" },
+        select: { id: true, priceMinor: true, validUntil: true },
+      });
+    const [before, pricesBefore] = [await promotions(), await prices()];
+    const { plan } = unwrap(await run());
+    expect(plan.promotions).toEqual([]);
+    expect(await promotions()).toEqual(before);
+    expect(await prices()).toEqual(pricesBefore);
+    expect((await bySlug("pi-week-pass")).status).toBe("active");
   });
 
   it("الشهر منشور بنصوصه وعرضه و42 يومًا مخفي: سطر «منشورة من قبل»، ولا حرف يتغير", async () => {

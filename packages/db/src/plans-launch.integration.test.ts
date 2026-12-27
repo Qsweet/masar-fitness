@@ -14,6 +14,7 @@ import {
   createDbClients,
   createPromotion,
   createTestClub,
+  createTestStaff,
   digitalPurchases,
   disconnectAll,
   orderInput,
@@ -58,7 +59,7 @@ const run = (overrides: Partial<PlansLaunchRun> = {}, client: Db = db) =>
     clubSlug: world.clubSlug,
     staffEmail: world.staffEmail,
     data: world.data,
-    now: later(10),
+    clock: () => later(10),
     ...overrides,
   });
 
@@ -91,7 +92,9 @@ describe("الخطة والرفض", () => {
     expect(report.plan.steps.filter((step) => step.action === "publish")).toHaveLength(DRAFTS);
     const text = report.text.join("\n");
     expect(text).toContain("نشر pi-day-pass «يوم واحد» بسعر 115.00");
-    expect(text).toContain("الملخص (ar): دخول ليوم واحد يشمل مرافق النادي كاملة.");
+    expect(text).toContain(
+      "الملخص (ar): دخول ليوم واحد يشمل صالة الحديد والمسبح والجاكوزي والساونا والبخار.",
+    );
     expect(text).toContain(`إخفاء ${world.hidden.program.slug}`);
     expect(text).toContain("«الباقة الأساسية — يلا ستارت» ← «شهر واحد»");
     expect(text).toContain("«12 شهرا» ← «12 شهرًا»");
@@ -116,6 +119,11 @@ describe("الخطة والرفض", () => {
     await createTestClub(db);
     expect(await run({ clubSlug: undefined })).toMatchObject({ ok: false });
     expect(await run({ staffEmail: undefined })).toMatchObject({ ok: false });
+    const manager = await createTestStaff(db, world.clubId, { role: "manager" });
+    expect(await run({ staffEmail: manager.email })).toMatchObject({
+      ok: false,
+      error: { reason: "price_import.staff_ambiguous" },
+    });
     const [first, ...rest] = world.data.products;
     const missing = {
       ...world.data,
@@ -198,13 +206,13 @@ describe("التنفيذ", () => {
   it("الإعادة بلا أثر، وما أخفاه المالك أو أظهره بعد الإطلاق يبقى", async () => {
     unwrap(await run());
     const after = await snapshot();
-    const again = unwrap(await run({ now: later(12) }));
+    const again = unwrap(await run({ clock: () => later(12) }));
     expect(new Set(again.plan.steps.map((step) => step.action))).toEqual(new Set(["done"]));
     expect(await snapshot()).toEqual(after);
 
     await setProduct("pi-day-pass", { status: "draft" });
     await setProduct(world.hidden.program.slug, { status: "active" });
-    unwrap(await run({ now: later(13) }));
+    unwrap(await run({ clock: () => later(13) }));
     expect((await bySlug("pi-day-pass")).status).toBe("draft");
     expect((await bySlug(world.hidden.program.slug)).status).toBe("active");
   });
@@ -225,7 +233,7 @@ describe("التنفيذ", () => {
     unwrap(await run());
     expect(await bySlug("pi-day-pass")).toMatchObject({
       summaryAr: "نص المالك",
-      summaryEn: "One day of access to all club facilities.",
+      summaryEn: "One day of access to the strength floor, pool, jacuzzi, sauna and steam room.",
       sortOrder: 50,
       status: "active",
     });
@@ -259,7 +267,7 @@ it("إخفاء 42 يومًا: المشترك كما هو، والمعلّق يُ
   });
   const read = () => db.digitalEnrollment.findUniqueOrThrow({ where: { orderId: account } });
   const before = await read();
-  unwrap(await run({ now: later(5) }));
+  unwrap(await run({ clock: () => later(5) }));
   expect(await read()).toEqual(before);
 
   const paid = {

@@ -13,7 +13,7 @@ import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
 import { changeProductVersion } from "./change-version";
-import { lockClubCatalogStatus } from "./locks";
+import { lockClubCatalogStatus, lockSellableProducts } from "./locks";
 import {
   identityWith,
   planPlansLaunch,
@@ -29,7 +29,9 @@ import { applyIdentity, lockEditableProduct } from "./write-product";
 
 export const PLANS_LAUNCH_REFUSED = "plans_launch.refused";
 
-export interface ApplyPlansLaunchInput extends Omit<LaunchContext, "db"> {
+export interface ApplyPlansLaunchInput extends Omit<LaunchContext, "db" | "now"> {
+  /** تُقرأ بعد أخذ الأقفال: نسخة فتحها موظف أثناء الانتظار سارية عندها فتُرى. */
+  readonly clock: () => Date;
   readonly staffId: string;
   readonly acknowledgePromotions: boolean;
 }
@@ -37,6 +39,7 @@ export interface ApplyPlansLaunchInput extends Omit<LaunchContext, "db"> {
 interface Applying extends ApplyPlansLaunchInput {
   readonly tx: Tx;
   readonly actor: StaffAuditActor;
+  readonly now: Date;
 }
 
 function unwrapOrAbort<T>(result: Result<T, DomainError>): T {
@@ -151,14 +154,16 @@ async function sealStep(run: Applying, step: LaunchStep): Promise<void> {
   });
 }
 
-/** يبني الخطة ويطبّقها تحت قفل كتالوج النادي: تشغيلان متزامنان يتسلسلان والثاني يجد خطواته مختومة. */
+/** يبني الخطة ويطبّقها تحت قفل كتالوج النادي وأقفال منتجاته، فلا يتغير ما قُرئ حتى يُكتب: تشغيلان متزامنان يتسلسلان والثاني يجد خطواته مختومة. */
 export async function applyPlansLaunch(
   db: Db,
   input: ApplyPlansLaunchInput,
 ): Promise<Result<PlansLaunchPlan, DomainError>> {
   return inTransaction(db, async (tx) => {
     await lockClubCatalogStatus(tx, input.clubId);
-    const plan = await planPlansLaunch({ ...input, db: tx });
+    await lockSellableProducts(tx, input.clubId);
+    const now = input.clock();
+    const plan = await planPlansLaunch({ ...input, now, db: tx });
     if (plan.refusals.length > 0) {
       return abort(new DomainError("conflict", PLANS_LAUNCH_REFUSED));
     }
@@ -166,7 +171,7 @@ export async function applyPlansLaunch(
     if (refusal !== null) {
       return abort(refusal);
     }
-    const run: Applying = { ...input, tx, actor: `staff:${input.staffId}` };
+    const run: Applying = { ...input, tx, now, actor: `staff:${input.staffId}` };
     for (const step of plan.steps) {
       if (step.action !== "done") {
         await writeStep(run, step);

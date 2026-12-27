@@ -1,8 +1,11 @@
 import "server-only";
 import type { Permission } from "@masar/domain";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { ADMIN_PATH_HEADER } from "@/config/admin";
 import { decideAccess, type StageRequirement } from "./access";
 import { isAdminEnabled } from "./flag";
+import { withReturnPath } from "./return-path";
 import { currentStaffSession, type StaffContext } from "./session";
 
 /**
@@ -12,7 +15,7 @@ import { currentStaffSession, type StaffContext } from "./session";
  *
  * `stage` يحدد المرحلة التي تخدمها الصفحة: `full` (الافتراضي) لكل ما في اللوحة، وغيرها لصفحات
  * التحقق والتسجيل وتغيير كلمة المرور الإلزامي، فلا تفتح جلسة قبل الخطوة الثانية أي شيء آخر.
- * `any` للخروج وحده.
+ * `any` للخروج وحده. التحويل يحمل الصفحة المطلوبة، فيعود إليها الموظف بعد الدخول (القرار 199).
  */
 export async function requireStaff(
   permission: Permission,
@@ -27,7 +30,7 @@ export async function requireStaff(
     stage,
   });
   if (decision.kind === "redirect") {
-    redirect(decision.to);
+    redirect(withReturnPath(decision.to, (await headers()).get(ADMIN_PATH_HEADER)));
   }
   if (decision.kind === "not_found" || current === null) {
     notFound();

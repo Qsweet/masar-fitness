@@ -181,6 +181,10 @@ export function isAdminConfigured(rawKey: string | undefined): boolean {
  */
 export const ADMIN_OPEN_HEADER = "x-masar-admin-open";
 export const ADMIN_OPEN_VALUE = "1";
+/** ترويسة داخلية ثانية بالشروط نفسها: مسار الطلب داخل اللوحة، ليعود إليه الموظف بعد الدخول. */
+export const ADMIN_PATH_HEADER = "x-masar-admin-path";
+/** معامل العودة في رابطي الدخول والتحقق، واسم الحقل المخفي في نموذجيهما. */
+export const ADMIN_RETURN_PARAM = "next";
 
 const HEX = 16;
 

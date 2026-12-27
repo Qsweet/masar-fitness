@@ -81,7 +81,7 @@ test("ترويسات اللوحة: لا فهرسة، لا تخزين، سياس�
   await submitLogin(page, staff.email, staff.password);
   await expect(page).toHaveURL(/\/admin\/verify$/);
   const cookie = (await page.context().cookies()).find((entry) => entry.name === SESSION_COOKIE);
-  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Strict", path: "/" });
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
   expect(cookie?.value).toMatch(/^[A-Za-z0-9_-]{43}$/);
 });
 
@@ -223,7 +223,7 @@ test("جلسة قبل الخطوة الثانية لا تفتح إلا صفحة 
   await expect(page).toHaveURL(/\/admin\/verify$/);
   for (const path of ["/admin", "/admin/staff", "/admin/audit", "/admin/account", "/admin/enrol"]) {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/admin\/verify$/);
+    await expect(page).toHaveURL(/\/admin\/verify(?:\?next=|$)/);
   }
   // الخروج متاح قبل إتمام الخطوة
   await signOut(page);
@@ -238,10 +238,10 @@ test("الخروج يلغي الجلسة: الكوكي القديم لا يعم�
 
   await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL ?? "" }]);
   await page.goto("/admin/account");
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page).toHaveURL(/\/admin\/login(?:\?next=|$)/);
 });
 
-test("الجلسة تنتهي بالخمول 30 دقيقة وبالحد المطلق 12 ساعة", async ({ page, baseURL }) => {
+test("الجلسة تنتهي بالخمول أربع ساعات وبالحد المطلق 12 ساعة", async ({ page, baseURL }) => {
   const staff = await newStaff(db, await newClub(db), { withTotp: true });
   const open = async (startedAgoMs: number, seenNow: boolean) => {
     const issued = issueSessionToken();
@@ -268,18 +268,48 @@ test("الجلسة تنتهي بالخمول 30 دقيقة وبالحد المط
   await open(SESSION_IDLE_MS - 5 * MINUTE_MS, false);
   await expect(page.getByRole("heading", { level: 1, name: TEXT.account.title })).toBeVisible();
   await open(SESSION_IDLE_MS + MINUTE_MS, false);
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page).toHaveURL(/\/admin\/login(?:\?next=|$)/);
   await open(SESSION_ABSOLUTE_MS + MINUTE_MS, true);
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page).toHaveURL(/\/admin\/login(?:\?next=|$)/);
 });
 
 test("صفحة مجهولة داخل اللوحة: 404 داخل الهيكل، وبلا جلسة تحويل إلى الدخول", async ({ page }) => {
   await page.goto("/admin/no-such-page");
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page).toHaveURL(/\/admin\/login(?:\?next=|$)/);
   const staff = await newStaff(db, await newClub(db), { withTotp: true });
   await signIn(page, staff);
   const response = await page.goto("/admin/no-such-page");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(TEXT.notFound.title);
   await expect(shell(page)).toBeVisible();
+});
+
+test("انتهت الجلسة أثناء العمل: الدخول يعيد إلى الصفحة نفسها، ورابط من موقع آخر لا يُخرج", async ({
+  page,
+}) => {
+  const target = "/admin/content/settings/site.announcement";
+  const staff = await newStaff(db, await newClub(db), { withTotp: true });
+  await signIn(page, staff);
+  await page.goto(target);
+  await db.staffSession.updateMany({
+    where: { staffUserId: staff.id, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  // الحفظ بعد انتهاء الجلسة: يُرفض، ويحمل الصفحة إلى الدخول ثم التحقق ثم يعود إليها
+  await page.getByRole("button", { name: TEXT.settings.form.save }).click();
+  await expect(page).toHaveURL(/\/admin\/login\?next=/);
+  await page.getByLabel(TEXT.login.email).fill(staff.email);
+  await page.getByLabel(TEXT.login.password).fill(staff.password);
+  await page.getByRole("button", { name: TEXT.login.submit }).click();
+  await expect(page).toHaveURL(/\/admin\/verify\?next=/);
+  await submitTotp(page, codeFor(staff, 1));
+  await expect(page).toHaveURL(new RegExp(`${target}$`));
+
+  const { origin } = new URL(page.url());
+  await page.route("http://chat.example/", (route) =>
+    route.fulfill({ contentType: "text/html", body: `<a href="${origin}${target}">افتح</a>` }),
+  );
+  await page.goto("http://chat.example/");
+  await page.getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`${target}$`));
 });

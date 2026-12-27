@@ -544,7 +544,7 @@ sequenceDiagram
 
 Files: `db/orders-admin/*`, `web/server/admin/actions/sales-*.ts`, `web/server/admin/guard.ts`.
 
-1. Staff sign in with email + password, then TOTP or a recovery code; lockout after 5 wrong passwords; sessions expire on 30 minutes idle and 12 hours absolute (decisions 62, 63).
+1. Staff sign in with email + password, then TOTP or a recovery code; lockout after 5 wrong passwords; sessions expire on 4 hours idle and 12 hours absolute (decisions 62, 63).
 2. Every action starts with `requireStaff(<permission>)`; queries are scoped by `staff.clubId`.
 3. Order list and detail read from the order snapshot; revealing a full mobile number writes an audit row.
 4. **Cancel:** only a `pending_payment` order, with a reason; refused by trigger if a live payment attempt exists (`orders_forbid_cancel_with_live_attempt`); audited.

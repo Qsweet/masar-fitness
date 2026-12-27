@@ -11,6 +11,13 @@ vi.mock("next/navigation", () => ({
     throw new Error(`${REDIRECT} ${path}`);
   },
 }));
+const request = { path: null as string | null };
+vi.mock("next/headers", () => ({
+  headers: () =>
+    Promise.resolve(
+      new Headers(request.path === null ? {} : { "x-masar-admin-path": request.path }),
+    ),
+}));
 const state: { enabled: boolean; current: StaffContext | null } = { enabled: true, current: null };
 vi.mock("./flag", () => ({ isAdminEnabled: () => state.enabled }));
 const currentStaffSession = vi.fn(() => Promise.resolve(state.current));
@@ -52,6 +59,7 @@ function context(role: StaffContext["staff"]["role"], stage: StaffContext["stage
 afterEach(() => {
   state.enabled = true;
   state.current = null;
+  request.path = null;
   currentStaffSession.mockClear();
 });
 
@@ -65,6 +73,17 @@ describe("requireStaff", () => {
 
   it("بلا جلسة ⇒ تحويل إلى الدخول", async () => {
     await expect(requireStaff("account.self")).rejects.toThrow(`${REDIRECT} /admin/login`);
+  });
+
+  it("التحويل إلى الدخول والتحقق يحمل الصفحة المطلوبة، ولا يحمل ما ليس صفحة", async () => {
+    request.path = "/admin/sales/leads?q=a&done=x";
+    const next = "?next=%2Fadmin%2Fsales%2Fleads%3Fq%3Da";
+    await expect(requireStaff("account.self")).rejects.toThrow(`${REDIRECT} /admin/login${next}`);
+    state.current = context("owner", "mfa_verify");
+    await expect(requireStaff("account.self")).rejects.toThrow(`${REDIRECT} /admin/verify${next}`);
+    request.path = "/admin/sales/orders/export";
+    const bare = await requireStaff("account.self").catch((error: unknown) => String(error));
+    expect(bare).toMatch(/\/admin\/verify$/);
   });
 
   it("جلسة قبل الخطوة الثانية ⇒ تحويل إلى التحقق، لا إلى الصفحة المطلوبة", async () => {

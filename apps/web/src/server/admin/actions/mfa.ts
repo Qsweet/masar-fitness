@@ -1,13 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { ADMIN_ROUTES, MAX_CODE_INPUT_LENGTH } from "@/config/admin";
+import { ADMIN_RETURN_PARAM, ADMIN_ROUTES, MAX_CODE_INPUT_LENGTH } from "@/config/admin";
 import { writeSessionCookie } from "../cookie";
 import { clearFlash, writeFlash } from "../flash";
 import { failed, textField, type AdminFormState } from "../form";
 import { requireStaff } from "../guard";
 import { confirmEnrolment, verifySecondStep, type MfaMethod } from "../mfa";
 import { requestMeta } from "../request-meta";
+import { safeReturnPath } from "../return-path";
 import type { StaffContext } from "../session";
 
 async function verify(
@@ -26,7 +27,7 @@ async function verify(
     return failed("staff.mfa_failed");
   }
   await writeSessionCookie(session.token, session.expiresAt);
-  redirect(ADMIN_ROUTES.home);
+  redirect(safeReturnPath(formData.get(ADMIN_RETURN_PARAM)) ?? ADMIN_ROUTES.home);
 }
 
 /** الخطوة الثانية برمز التطبيق. */

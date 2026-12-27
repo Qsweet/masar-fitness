@@ -168,6 +168,17 @@ describe("لوحة التحكم في الوسيط", () => {
     expect(forwardedNames(outside)).not.toContain("x-masar-admin-open");
   });
 
+  it("مسار الطلب داخل اللوحة يضعه الوسيط وحده، وما يرسله العميل يُحذف", async () => {
+    const PATH_MARK = "x-middleware-request-x-masar-admin-path";
+    const spoof = { "x-masar-admin-path": "/admin/spoofed" };
+    vi.stubEnv("ADMIN_SECRET_KEY", KEY);
+    const inside = await respond("/admin/sales/leads?q=a", spoof);
+    expect(inside.headers.get(PATH_MARK)).toBe("/admin/sales/leads?q=a");
+    expect(forwardedNames(await respond("/memberships", spoof))).not.toContain(
+      "x-masar-admin-path",
+    );
+  });
+
   it("بالمفتاح: يُعلَّم الطلب، ولا يُفهرس الرد ولا يُخزَّن حتى على النطاق المفهرس", async () => {
     vi.stubEnv("ADMIN_SECRET_KEY", KEY);
     vi.stubEnv("SITE_INDEXABLE", "true");

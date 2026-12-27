@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isHealthPage, isSensitiveUserPath } from "@/config/sensitive-paths";
 import {
   ADMIN_OPEN_HEADER,
+  ADMIN_PATH_HEADER,
   ADMIN_OPEN_VALUE,
   isAdminConfigured,
   isAdminPath,
@@ -225,10 +226,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   requestHeaders.set(CSP_HEADER, csp);
   // ما يرسله العميل بهذا الاسم يُحذف دائمًا: الوسيط وحده يقرر أن اللوحة مفتوحة
   requestHeaders.delete(ADMIN_OPEN_HEADER);
+  requestHeaders.delete(ADMIN_PATH_HEADER);
   requestHeaders.set(TRACKING_HEADER, tracking.names);
   const openAdmin = isOpenAdminPath(request.nextUrl.pathname);
   if (openAdmin) {
     requestHeaders.set(ADMIN_OPEN_HEADER, ADMIN_OPEN_VALUE);
+    requestHeaders.set(ADMIN_PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search);
   }
   const response = forward(request, requestHeaders, yallaHome);
   response.headers.set(CSP_HEADER, csp);

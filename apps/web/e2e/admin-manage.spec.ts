@@ -177,7 +177,7 @@ test("تغيير الدور والتعطيل وإعادة الضبط تلغي ج
   await expect(page.getByRole("status")).toHaveText(TEXT.notices.role_changed);
   // جلسة الموظف المفتوحة أُلغيت فورًا
   await memberPage.goto("/admin/account");
-  await expect(memberPage).toHaveURL(/\/admin\/login$/);
+  await expect(memberPage).toHaveURL(/\/admin\/login(?:\?next=|$)/);
   await memberPage.context().close();
 
   await page.getByRole("button", { name: TEXT.staffMember.mfaSubmit }).click();
@@ -241,7 +241,7 @@ test("حسابي: تغيير كلمة المرور بالحالية، وإلغا
   await expect(page.getByRole("status")).toHaveText(TEXT.notices.session_revoked);
   await expect(rows).toHaveCount(1);
   await other.goto("/admin/account");
-  await expect(other).toHaveURL(/\/admin\/login$/);
+  await expect(other).toHaveURL(/\/admin\/login(?:\?next=|$)/);
   await other.context().close();
 
   await page.getByRole("link", { name: TEXT.account.tabs.password }).click();

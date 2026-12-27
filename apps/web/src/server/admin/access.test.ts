@@ -113,7 +113,7 @@ describe("الجلسة الحيّة", () => {
   });
 
   it.each([
-    ["خاملة 30 دقيقة", session({ lastSeenAt: new Date(NOW.getTime() - 30 * MINUTE_MS) })],
+    ["خاملة أربع ساعات", session({ lastSeenAt: new Date(NOW.getTime() - 240 * MINUTE_MS) })],
     ["بلغت الحد المطلق", session({ expiresAt: NOW })],
     ["ملغاة", session({ revokedAt: NOW })],
   ])("%s ليست جلسة", (_name, dead) => {

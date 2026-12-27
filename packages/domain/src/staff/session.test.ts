@@ -22,12 +22,12 @@ describe("عمر الجلسة", () => {
     expect(sessionExpiry(LOGIN)).toEqual(new Date("2026-11-26T20:00:00Z"));
   });
 
-  it("نشطة قبل 30 دقيقة من آخر نشاط", () => {
+  it("نشطة قبل أربع ساعات من آخر نشاط", () => {
     const now = new Date(LOGIN.getTime() + SESSION_IDLE_MS - 1);
     expect(sessionStatus(session(0), now)).toBe("active");
   });
 
-  it("خاملة عند 30 دقيقة تمامًا", () => {
+  it("خاملة عند أربع ساعات تمامًا", () => {
     const now = new Date(LOGIN.getTime() + SESSION_IDLE_MS);
     expect(sessionStatus(session(0), now)).toBe("idle");
   });

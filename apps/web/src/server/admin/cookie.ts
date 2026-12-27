@@ -9,21 +9,22 @@ export interface AdminCookie {
   readonly options: {
     readonly httpOnly: true;
     readonly secure: boolean;
-    readonly sameSite: "strict";
+    readonly sameSite: "lax";
     readonly path: "/";
   };
 }
 
 /**
  * كوكي جلسة الموظف (docs/ADMIN_DESIGN.md §4.5): ‎__Host-masar_admin‎ بـHttpOnly و Secure و
- * SameSite=Strict و Path=/ وبلا Domain. على http (عنوان الجهاز فقط، يفرضه الإقلاع) المتصفح يرفض
+ * SameSite=Lax و Path=/ وبلا Domain. ‏Lax لا Strict (القرار 199): Strict كان يُظهر الموظف خارجًا حين
+ * يفتح اللوحة من رابط في محادثة أو بريد. كل تغيير طلب POST يفحص Next أصله، وLax لا يرسل الكوكي معه. على http (عنوان الجهاز فقط، يفرضه الإقلاع) المتصفح يرفض
  * البادئة و Secure، فالاسم بلا بادئة.
  */
 export function adminCookie(siteUrl: string): AdminCookie {
   const secure = new URL(siteUrl).protocol === "https:";
   return {
     name: secure ? ADMIN_COOKIE_SECURE : ADMIN_COOKIE_LOCAL,
-    options: { httpOnly: true, secure, sameSite: "strict", path: "/" },
+    options: { httpOnly: true, secure, sameSite: "lax", path: "/" },
   };
 }
 

@@ -2,13 +2,19 @@
 
 import { revokeStaffSession } from "@masar/db";
 import { redirect } from "next/navigation";
-import { ADMIN_ROUTES, MAX_EMAIL_INPUT_LENGTH, MAX_PASSWORD_INPUT_LENGTH } from "@/config/admin";
+import {
+  ADMIN_RETURN_PARAM,
+  ADMIN_ROUTES,
+  MAX_EMAIL_INPUT_LENGTH,
+  MAX_PASSWORD_INPUT_LENGTH,
+} from "@/config/admin";
 import { getDb } from "../../db";
 import { writeSessionCookie } from "../cookie";
 import { requireAdminOpen } from "../flag";
 import { failed, textField, type AdminFormState } from "../form";
 import { attemptLogin } from "../login";
 import { requestMeta } from "../request-meta";
+import { safeReturnPath } from "../return-path";
 import { currentStaffSession } from "../session";
 
 /** جلسة سابقة على المتصفح نفسه تُلغى عند دخول جديد: رمز جديد لكل دخول، ولا جلسة يتيمة. */
@@ -46,5 +52,5 @@ export async function loginAction(
   }
   await revokeReplacedSession(now);
   await writeSessionCookie(session.token, session.expiresAt);
-  redirect(ADMIN_ROUTES.home);
+  redirect(safeReturnPath(formData.get(ADMIN_RETURN_PARAM)) ?? ADMIN_ROUTES.home);
 }

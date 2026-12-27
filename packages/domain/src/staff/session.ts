@@ -1,5 +1,6 @@
 /** عمر جلسة الموظف ومرحلتها (ADMIN_DESIGN §4.5). منطق صرف: الوقت يُمرَّر ولا يُقرأ. */
-export const SESSION_IDLE_MINUTES = 30;
+/** أربع ساعات (القرار 199): نصف الساعة كانت تُخرج الموظف في منتصف عمله وتضيع ما كتبه. */
+export const SESSION_IDLE_MINUTES = 240;
 export const SESSION_ABSOLUTE_HOURS = 12;
 
 const MS_PER_MINUTE = 60_000;

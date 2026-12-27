@@ -44,6 +44,11 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   db = testDb();
   author = await contractAuthor(db);
+  // الصفحة الأولى تعرض أحدث برنامج موافَق عليه في القاعدة كلها، واختبارات اللوحة تترك برامجها مفعّلة
+  await db.product.updateMany({
+    where: { kind: "digital_program", status: "active" },
+    data: { status: "archived" },
+  });
   ({ program } = await createApprovedDigitalProgram(db, author.clubId, PRICE_MINOR, demoProgram));
 });
 

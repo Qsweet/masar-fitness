@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./plan-picker-support";
 
 /**
  * الشريط الثابت على الهاتف والتركيز تحته. شبكة الاشتراكات (القرار 137) بلا شريط «ملخص الاشتراك»: كل
@@ -29,6 +30,7 @@ test.describe("قسم الاشتراكات بلا شريط شراء ثابت", (
       const count = await controls.count();
       expect(count).toBeGreaterThan(0);
       for (let index = 0; index < count; index++) {
+        await choose(page, (await controls.nth(index).getAttribute("data-plan")) ?? "");
         const control = controls.nth(index).locator("a, button").first();
         await control.scrollIntoViewIfNeeded();
         const onTop = await control.evaluate((node) => {

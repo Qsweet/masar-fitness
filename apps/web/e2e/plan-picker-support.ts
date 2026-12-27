@@ -50,6 +50,13 @@ export async function archiveLeftoverPlans(): Promise<void> {
   }
 }
 
+const GRID_MIN_WIDTH = 768;
+
+/** تحت هذا العرض تظهر البطاقة المختارة وحدها (القرار 201). */
+export function isPhone(page: Page): boolean {
+  return (page.viewportSize()?.width ?? GRID_MIN_WIDTH) < GRID_MIN_WIDTH;
+}
+
 /** بطاقة اشتراك بعينه في الشبكة. */
 export function card(page: Page, slug: string) {
   return page.locator(`#plans article[data-plan="${slug}"]`);
@@ -71,6 +78,12 @@ export async function choose(page: Page, slug: string): Promise<void> {
   await expect(radio(page, slug)).toBeChecked();
   // قد يستقر المؤشر فوق بطاقة بعد تحرك الصفحة، وحدّ البطاقة تحته بلون التحويم لا بلون الإبراز
   await page.mouse.move(0, 0);
+}
+
+/** يفتح صفحة ويختار المدة فيها: بطاقتها ظاهرة على كل عرض. */
+export async function openAndChoose(page: Page, path: string, slug: string): Promise<void> {
+  await page.goto(path);
+  await choose(page, slug);
 }
 
 /**
@@ -140,5 +153,8 @@ export async function expectSelected(page: Page, plan: SeedPlan) {
   await expect(radio(page, plan.slug)).toBeChecked();
   await expect(page.locator('#plans input[name="plan"]:checked')).toHaveCount(1);
   await expectHighlighted(page, plan.slug);
+  const visible = page.locator("#plans article[data-plan]").filter({ visible: true });
+  await expect(visible).toHaveCount(isPhone(page) ? 1 : PLANS.length);
+  await expect(card(page, plan.slug)).toBeVisible();
   expect(await ctaMessage(page, plan.slug)).toContain(plan.nameAr);
 }

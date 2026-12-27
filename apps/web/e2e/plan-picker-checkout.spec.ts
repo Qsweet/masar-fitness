@@ -21,7 +21,13 @@ async function buyFromCard(
   javaScriptEnabled: boolean,
   options: { readonly select?: string; readonly buy: string },
 ) {
-  const context = await browser.newContext({ javaScriptEnabled, reducedMotion: "reduce" });
+  // زر غير المختارة: الشبكة كلها ظاهرة على الشاشة العريضة وحدها (القرار 201)
+  const viewport = { width: options.select === undefined ? 1440 : 390, height: 844 };
+  const context = await browser.newContext({
+    javaScriptEnabled,
+    reducedMotion: "reduce",
+    viewport,
+  });
   const page = await context.newPage();
   await page.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
   await page.goto("/");

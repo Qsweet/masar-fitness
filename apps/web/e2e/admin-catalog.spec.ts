@@ -13,6 +13,7 @@ import {
 } from "./admin-catalog-support";
 import { formAlert, newClub, newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
+import { openAndChoose } from "./plan-picker-support";
 import { allSitemapsXml } from "./quality-support";
 
 /**
@@ -215,22 +216,19 @@ test("النشر وتغيير السعر والإخفاء تظهر فورًا ف
   const planPage = `/memberships/${plan.slug}`;
   const shop = (path: string): string => `${CHECKOUT_ORIGIN}${path}`;
   await signIn(page, owner);
-
   // مسودة: لا صفحة ولا خريطة
   expect(await statusOf(page, planPage)).toBe(404);
   expect(await sitemap(page)).not.toContain(planPage);
 
   await confirmStatus(page, plan, "publish");
-  // في شبكة الاشتراكات (القرار 137): مقطع للباقة وبطاقة لها باسم فئتها من القاعدة باللغتين، واسمها في
-  // رابط تفاصيلها وزر شرائها
+  // في شبكة الاشتراكات (القرار 137): مقطع وبطاقة باسم فئة الباقة باللغتين، واسمها في رابط تفاصيلها
   const tile = page.locator(`#plans article[data-plan="${plan.slug}"]`);
-  await page.goto("/memberships");
-  await expect(page.locator(`#plans input[name="plan"][value="${plan.slug}"]`)).toHaveCount(1);
+  await openAndChoose(page, "/memberships", plan.slug);
   await expect(tile.getByRole("heading", { name: names.tierAr, exact: true })).toBeVisible();
   const details = tile.getByRole("link", { name: /^تفاصيل الاشتراك/ });
   await expect(details).toHaveAttribute("href", planPage);
   await expect(details).toContainText(names.nameAr);
-  await page.goto("/en/memberships");
+  await openAndChoose(page, "/en/memberships", plan.slug);
   await expect(tile.getByRole("heading", { name: names.tierEn, exact: true })).toBeVisible();
   expect(await sitemap(page)).toContain(planPage);
 

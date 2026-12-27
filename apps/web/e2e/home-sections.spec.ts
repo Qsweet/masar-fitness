@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./plan-picker-support";
 
 /** أقسام الرئيسية بلغة قالب «نبض» (القرار 49): الواجهة والمرافق والأسعار. البيانات من بذرة المعاينة. */
 const ANNUAL = { slug: "one-year" };
@@ -24,7 +25,7 @@ function durations(page: Page) {
   return page.getByRole("group", { name: "مدد الاشتراك" });
 }
 
-/** بطاقات شبكة الاشتراكات (القرار 137): بطاقة ظاهرة لكل اشتراك. */
+/** بطاقات شبكة الاشتراكات (القرار 137): بطاقة لكل اشتراك، وعلى الهاتف تظهر المختارة وحدها (القرار 201). */
 function cards(page: Page) {
   return page.locator("#plans article[data-plan]");
 }
@@ -107,7 +108,7 @@ test.describe("المرافق", () => {
     for (const card of await cards(page).all()) {
       await expect(card.getByRole("list")).toHaveCount(0);
       // زر واحد لكل بطاقة في الرئيسية: لا رابط «تفاصيل» ينافسه
-      await expect(card.getByRole("link")).toHaveCount(1);
+      await expect(card.getByRole("link", { includeHidden: true })).toHaveCount(1);
     }
     await expect(page.locator("#plans #compare").getByRole("listitem")).toHaveText([
       "يشمل جميع مرافق النادي",
@@ -141,7 +142,7 @@ test.describe("بطاقات الأسعار", () => {
       // لا زر سلة ولا «اختر» يوهم بشراء إلكتروني: زر كل بطاقة رابط واتساب باسمه
       await expect(page.locator("#plans form"), path).toHaveCount(0);
       for (const card of await cards(page).all()) {
-        await expect(card.getByRole("link", { name: "اشترك عبر واتساب" }), path).toHaveAttribute(
+        await expect(card.locator("a", { hasText: "اشترك عبر واتساب" }), path).toHaveAttribute(
           "href",
           /^https:\/\/wa\.me\//,
         );
@@ -168,6 +169,7 @@ test.describe("بطاقات الأسعار", () => {
     await expect(cards(page)).toHaveCount(expected.length);
     for (const [index, [duration, price, monthly]] of expected.entries()) {
       const card = cards(page).nth(index);
+      await choose(page, (await card.getAttribute("data-plan")) ?? "");
       await expect(card).toBeVisible();
       await expect(card.getByRole("img", { name: duration })).toBeVisible();
       await expect(card).toContainText(`${price} ⃁`);

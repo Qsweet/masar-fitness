@@ -5,6 +5,7 @@ import { ar } from "../src/i18n/dictionaries/ar";
 import { CHECKOUT_ORIGIN, seedProduct } from "./admin-catalog-support";
 import { newClub, newStaff } from "./admin-support";
 import { testDb } from "./payments-support";
+import { choose } from "./plan-picker-support";
 
 /**
  * نهاية العرض بساعة الخادم على كل سطح يعرض سعرًا مشطوبًا (القرار 167): ساعة جهاز متأخرة لا تمدّ العرض،
@@ -124,6 +125,7 @@ test("السلة وصفحة الاشتراكات مفتوحتان عند نها�
 
   const grid = await page.context().newPage();
   await grid.goto(`${CHECKOUT_ORIGIN}/memberships`);
+  await choose(grid, offer.slug);
   const struck = grid
     .locator("#plans del")
     .filter({ hasText: offer.list })

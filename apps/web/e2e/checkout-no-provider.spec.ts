@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { choose } from "./plan-picker-support";
 
 /**
  * الخادم الثاني: الشراء مفتوح وبلا مزوّد دفع (`PAYMENTS_MODE=off`). لا رابط إشعار ولا صفحة دفع، وصفحة
@@ -104,6 +105,7 @@ test("بلا مفاتيح تقسيط: شريط وسائل الدفع في سلة
   page,
 }) => {
   await page.goto("/");
+  await choose(page, "three-months");
   await page
     .locator('#plans article[data-plan="three-months"]')
     .getByRole("button", { name: "اختر" })

@@ -8,6 +8,7 @@ import {
   DEFAULT_PLAN,
   expectSelected,
   highlighted,
+  isPhone,
   PLANS,
   radio,
 } from "./plan-picker-support";
@@ -47,8 +48,8 @@ test.describe("شبكة الاشتراكات والتحميل", () => {
       await page.waitForLoadState("load");
       await expect(radio(page, PLANS[0].slug)).toBeChecked();
       expect(await highlighted(page)).toEqual([PLANS[0].slug]);
-      // بعد الترطيب الاختيار ما زال للزائر، والشبكة تعمل: بطاقة أخرى تُختار بالنقر عليها
-      await chooseByCard(page, PLANS[1].slug);
+      // بعد الترطيب الاختيار ما زال للزائر، والشبكة تعمل: بطاقة أخرى تُختار (بالنقر عليها حيث تظهر)
+      await (isPhone(page) ? choose : chooseByCard)(page, PLANS[1].slug);
       await expect.poll(() => highlighted(page)).toEqual([PLANS[1].slug]);
       await expect(radio(page, PLANS[0].slug)).not.toBeChecked();
     });
@@ -81,7 +82,7 @@ test.describe("شبكة الاشتراكات بلا JavaScript", () => {
         await choose(page, plan.slug);
         await expect(page.locator('#plans input[name="plan"]:checked')).toHaveCount(1);
         await expectHighlighted(page, plan.slug);
-        // كل بطاقة ظاهرة بسعرها وزرها الخاص مهما كان المختار
+        await expect(card(page, plan.slug)).toBeVisible();
         await expect(card(page, plan.slug)).toContainText(plan.price);
         await expect(card(page, plan.slug).locator('a[href^="https://wa.me/"]')).toHaveCount(1);
       }

@@ -30,6 +30,11 @@
   .tabs:has(> .tab:nth-of-type(4)) .tab {
     padding-inline: 0.25rem;
   }
+
+  /* أربع مدد بالضبط: صفان متساويان، لا مدة يتيمة في صف */
+  .tabs:has(> .tab:nth-of-type(4):last-of-type) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .sub {
@@ -107,6 +112,18 @@
 }
 
 /*
+ * الهاتف (القرار 201): البطاقة المختارة وحدها تحت المبدّل. البطاقات كلها في خلية واحدة بارتفاع أطولها،
+ * فلا يقفز ما تحتها عند التبديل. المخفية تبقى في HTML، وخارج التنقل وقارئ الشاشة. محدِّد الإظهار أخص
+ * (selected-card)، وفوق 12 اشتراكًا لا إظهار له فتبقى البطاقات متتالية.
+ */
+@media (width < 48rem) {
+  .wrap:has(.tab):not(:has(.tab:nth-of-type(13))) .card {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+}
+
+/*
  * الإبراز كله من الراديو المختار (القرار 137)، لا من صنف يضعه React: البطاقة رقم k وزر شرائها
  * بارزان حين يُختار المقطع رقم k، فيصدق ذلك قبل الترطيب وبعده وبلا JavaScript وعند استعادة
  * المتصفح للنموذج. القيم متغيرات على البطاقة يرثها زرها، فقائمة محدِّدات واحدة تكفي الاثنين.
@@ -161,6 +178,7 @@
 .wrap:has(.tab:nth-of-type(11) :checked) .card:nth-of-type(11),
 .wrap:has(.tab:nth-of-type(12) :checked) .card:nth-of-type(12),
 .solo .card {
+  visibility: visible;
   --edge: var(--yellow);
   --edge-hover: var(--yellow-hover);
   --wash: var(--yellow-glow);

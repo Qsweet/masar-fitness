@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Db } from "@masar/db";
 import { expect, test } from "@playwright/test";
+import { choose } from "./plan-picker-support";
 import {
   DEMO_URL,
   ORDER_URL,
@@ -46,6 +47,7 @@ test("«اختر» ← صفحة واحدة مغلقة ← «ادفع» ← صف�
 }) => {
   const mobile = randomMobile();
   await page.goto("/");
+  await choose(page, "three-months");
   await page
     .locator('#plans article[data-plan="three-months"]')
     .getByRole("button", { name: "اختر" })
@@ -319,6 +321,7 @@ test.describe("صفحة الدفع الواحدة وJavaScript معطَّل", ()
   test("«اختر» ثم الكوبون ثم «ادفع» بنماذج HTML عادية", async ({ page }) => {
     const mobile = randomMobile();
     await page.goto("/");
+    await choose(page, "six-months");
     await page
       .locator('#plans article[data-plan="six-months"]')
       .getByRole("button", { name: "اختر" })

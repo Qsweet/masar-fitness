@@ -13,7 +13,7 @@ function durations(page: Page) {
   return page.getByRole("group", { name: "مدد الاشتراك" });
 }
 
-/** بطاقة اشتراك بعينه في شبكة الاشتراكات (القرار 137): كل البطاقات ظاهرة معًا. */
+/** بطاقة اشتراك بعينه في شبكة الاشتراكات (القرار 137): كلها ظاهرة معًا، وعلى الهاتف المختارة وحدها (القرار 201). */
 function card(page: Page, slug: string) {
   return page.locator(`#plans article[data-plan="${slug}"]`);
 }
@@ -57,6 +57,7 @@ test.describe("الرئيسية", () => {
 
   test("اختيار مدة يبقي الصفحة، وبطاقتها بسعرها ورابط صفحتها بجانب بقية البطاقات", async ({
     page,
+    viewport,
   }) => {
     await page.goto("/memberships");
     // الراديو مخفي بصريًا داخل تسميته: الزائر ينقر المقطع نفسه
@@ -73,8 +74,8 @@ test.describe("الرئيسية", () => {
     await expect(quarter.getByRole("img", { name: "4 أشهر، منها شهر مجانًا" })).toBeVisible();
     // الأقصر مدة هو المرجع: لا سطر مقارنة له
     await expect(quarter).not.toContainText("ما يعادل");
-    // البطاقات الأخرى باقية ظاهرة بأسعارها
-    await expect(card(page, ANNUAL.slug)).toBeVisible();
+    // البطاقات الأخرى باقية بأسعارها في الصفحة، وظاهرة إلا على الهاتف
+    await expect(card(page, ANNUAL.slug)).toBeVisible({ visible: (viewport?.width ?? 0) >= 768 });
     await expect(card(page, ANNUAL.slug)).toContainText(`${ANNUAL.price} ⃁`);
     await quarter.getByRole("link", { name: /تفاصيل الاشتراك/ }).click();
     await expect(page).toHaveURL(/\/memberships\/three-months$/);

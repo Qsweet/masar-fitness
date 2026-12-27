@@ -4,7 +4,9 @@ import { createApprovedDigitalProgram, createPromotion } from "@masar/db/test-su
 import { expect, test, type Page } from "@playwright/test";
 import { demoProgram } from "../src/features/online/demo-program";
 import { landingPricing } from "../src/i18n/dictionaries/online-landing-ar";
+import { CHECKOUT_ORIGIN } from "./admin-catalog-support";
 import { randomIp, testDb } from "./payments-support";
+import { choose } from "./plan-picker-support";
 import { expectNoOverflow, shot } from "./settings-support";
 
 /**
@@ -176,6 +178,69 @@ for (const width of WIDTHS) {
       await expect(page.locator(`[data-pass="${slug}"], [data-plan="${slug}"]`)).toHaveCount(0);
     }
     await expectNoOverflow(page, `home ${String(width)}`);
+  });
+}
+
+/** ما في المبدّل والبطاقات الظاهرة وموضعها، وما يلي الشبكة: يثبت عند التبديل على الهاتف. */
+function pickerLayout(page: Page) {
+  return page.locator("#plans").evaluate((section) => {
+    const box = (node: Element) => node.getBoundingClientRect();
+    const tabs = [...section.querySelectorAll("fieldset label")].map(box);
+    const shown = [...section.querySelectorAll<HTMLElement>("article[data-plan]")].filter(
+      (item) => getComputedStyle(item).visibility === "visible",
+    );
+    const [first] = shown;
+    const fieldset = section.querySelector("fieldset");
+    const after = section.querySelector("#compare");
+    if (first === undefined || fieldset === null || after === null) {
+      throw new Error("plans section is incomplete");
+    }
+    return {
+      rows: new Set(tabs.map(({ top }) => Math.round(top))).size,
+      widths: new Set(tabs.map(({ width }) => Math.round(width))).size,
+      shown: shown.map((item) => item.dataset.plan),
+      gap: Math.round(box(first).top - box(fieldset).bottom),
+      after: Math.round(box(after).top - box(fieldset).top),
+    };
+  });
+}
+
+const PICKER_WIDTHS = [320, 360, 390, 430, 768, 1440];
+const PHONE_BELOW = 768;
+const CARD_GAP_MAX = 40;
+
+for (const width of PICKER_WIDTHS) {
+  test(`المدد الأربع بعرض ${String(width)}: المختارة هي الظاهرة، وزرها يشتريها`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: HEIGHT });
+    const slugs = [MONTH.slug, "three-months", "six-months", "one-year"];
+    const phone = width < PHONE_BELOW;
+    for (const path of ["/memberships", "/", "/en/memberships"]) {
+      await page.goto(path);
+      const { after } = await pickerLayout(page);
+      for (const slug of slugs) {
+        await choose(page, slug);
+        const layout = await pickerLayout(page);
+        expect(layout.shown).toEqual(phone ? [slug] : slugs);
+        expect(layout.after, `${path} ${slug}`).toBe(after);
+        if (phone) {
+          expect(layout).toMatchObject({ rows: 2, widths: 1 });
+          expect(layout.gap).toBeLessThanOrEqual(CARD_GAP_MAX);
+        }
+      }
+      await expectNoOverflow(page, `${path} ${String(width)}`);
+    }
+    await shot(page, `plan-picker-${String(width)}`);
+    for (const slug of slugs) {
+      await page.goto(`${CHECKOUT_ORIGIN}/memberships`);
+      await choose(page, slug);
+      const tile = page.locator(`#plans article[data-plan="${slug}"]`);
+      const price = (await tile.innerText()).match(/[\d,]+(?= ?⃁)/gu)?.at(0) ?? "missing";
+      await tile.getByRole("button", { name: "اختر" }).click();
+      await expect(page).toHaveURL(new RegExp(`/checkout/${slug}\\?added=`, "u"));
+      await expect(page.getByTestId("order-total")).toContainText(price);
+    }
   });
 }
 

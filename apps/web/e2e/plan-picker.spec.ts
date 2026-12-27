@@ -10,6 +10,7 @@ import {
   ctaMessage,
   DEFAULT_PLAN,
   expectSelected,
+  isPhone,
   PLANS,
   radio,
   WCAG_22_AA,
@@ -37,6 +38,7 @@ test.describe("شبكة الاشتراكات", () => {
     await expect(page.locator("#plans article[data-plan]")).toHaveCount(PLANS.length);
     for (const plan of PLANS) {
       const tile = card(page, plan.slug);
+      await choose(page, plan.slug);
       await expect(tile).toBeVisible();
       await expect(tile).toContainText(`${plan.price} ⃁`);
       await expect(tile.getByRole("img", { name: plan.duration })).toBeVisible();
@@ -72,7 +74,7 @@ test.describe("شبكة الاشتراكات", () => {
         );
     const before = await boxes();
     // النقر على عنوان البطاقة (لا زرها) بعد الترطيب: راديوها يُختار وإبرازها يتبعه
-    await chooseByCard(page, PLANS[0].slug);
+    await (isPhone(page) ? choose : chooseByCard)(page, PLANS[0].slug);
     await expectSelected(page, PLANS[0]);
     expect(await boxes()).toEqual(before);
     await choose(page, PLANS[1].slug);
@@ -117,9 +119,10 @@ test.describe("شبكة الاشتراكات", () => {
     await page.keyboard.press("ArrowRight");
     await expect(radio(page, "one-year")).toBeChecked();
     await expectHighlighted(page, "one-year");
-    // Tab يغادر المجموعة كلها (نقطة توقف واحدة) إلى زر شراء أول بطاقة، وكل البطاقات في ترتيب التنقل
+    // Tab يغادر المجموعة كلها (نقطة توقف واحدة) إلى زر شراء أول بطاقة ظاهرة
     await page.keyboard.press("Tab");
-    await expect(buyControl(page, (await order())[0] ?? "")).toBeFocused();
+    const first = isPhone(page) ? "one-year" : ((await order())[0] ?? "");
+    await expect(buyControl(page, first)).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(radio(page, "one-year")).toBeFocused();
 

@@ -40,7 +40,8 @@ interface AnnouncementBarProps {
 }
 
 /**
- * شريط الإعلان أعلى الصفحة (ADMIN_A3_CONTENT §5.3): نص ورابط اختياري من اللوحة، يُرسم على الخادم فيظهر
+ * شريط الإعلان أعلى الصفحة (ADMIN_A3_CONTENT §5.3): نص ورابط اختياري من اللوحة (نص الرابط المطابق للإعلان
+ * يُكتب مرة واحدة، رابطًا)، يُرسم على الخادم فيظهر
  * بلا JavaScript، ومعها زر إخفاء يحفظ الاختيار في جلسة المتصفح. ليس ثابتًا: لا يغطي الترويسة.
  */
 export function AnnouncementBar({ view, labels }: AnnouncementBarProps) {
@@ -52,7 +53,7 @@ export function AnnouncementBar({ view, labels }: AnnouncementBarProps) {
   return (
     <aside className={styles.bar} aria-label={labels.label} data-testid="announcement-bar">
       <p className={styles.text}>
-        <span>{view.text}</span>
+        {link?.label === view.text ? null : <span>{view.text}</span>}
         {link === null ? null : link.external ? (
           <a href={link.href} rel="noopener noreferrer" className={styles.link}>
             {link.label}

@@ -887,7 +887,7 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 
 ## الشكاوى والاقتراحات (القرار 185) — Claude، 2026-12-27
 
-- **الحالة:** TESTED على الفرع المحلي `wip/complaints` فوق `0376144d`. لم يُدفع ولم يُنشر ولم يُراجَع مراجعة مستقلة.
+- **الحالة:** TESTED على الفرع المحلي `wip/complaints` فوق `0376144d`. لم يُدفع ولم يُنشر. المراجعة المستقلة: يُنشر مغلقًا بعد أربعة إصلاحات، ونُفّذت.
 - **ما تغيّر:** `packages/domain/src/complaints/`، و`packages/db/src/complaints/`، وصلاحية `complaints.manage`، و`apps/web/src/server/complaints/`، وصفحتا `/complaints`، و`/admin/complaints`، وعلم `COMPLAINTS_ENABLED` في `deploy/compose.yml`.
 - **SQL:** ترحيلان إضافيان `20270109090000_complaints` و`20270109090100_complaints_staff`. **التراجع:** إغلاق العلم، أو صورة أقدم فوق الترحيلين.
-- **المتبقي:** مراجعة مستقلة ثم الدمج، واعتماد المالك للنصوص وقراراته في آخر القرار 185 قبل فتح العلم.
+- **المتبقي:** الدمج، واعتماد المالك للنصوص وقراراته في آخر القرار 185 قبل فتح العلم.

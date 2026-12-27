@@ -26,6 +26,11 @@ const TRACKING_PRIVATE_SPEC = /[\\/]tracking-private\.spec\.ts$/;
 const CONTRACT_SIGN_SPEC = /[\\/]contract-sign\.spec\.ts$/;
 /** وعقد يلا ستارت المستقل بعده، على الخادم نفسه. */
 const CONTRACT_YALLA_SPEC = /[\\/]contract-yalla\.spec\.ts$/;
+/**
+ * التجربة المجانية (القرار 184): آخر مشروع، يفعّلها على نادي الموقع من اللوحة ثم يطفئها. على خادم الدفع، ويحرر من
+ * خادم اللوحة؛ الاختبار يضبط مقاسيه بنفسه.
+ */
+const TRIAL_YALLA_SPEC = /[\\/]trial-yalla\.spec\.ts$/;
 /** ملفات هذه المشاريع: خارج المشروعين العامّين. */
 export const LAST_SPECS = [
   ANNOUNCEMENT_SPEC,
@@ -35,6 +40,7 @@ export const LAST_SPECS = [
   TRACKING_PRIVATE_SPEC,
   CONTRACT_SIGN_SPEC,
   CONTRACT_YALLA_SPEC,
+  TRIAL_YALLA_SPEC,
 ];
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -72,6 +78,12 @@ export function lastProjects(baseURL: string, paymentsURL: string) {
       name: "contract-yalla",
       testMatch: CONTRACT_YALLA_SPEC,
       dependencies: ["contract-sign"],
+      use: { ...use, baseURL: paymentsURL },
+    },
+    {
+      name: "trial-yalla",
+      testMatch: TRIAL_YALLA_SPEC,
+      dependencies: ["contract-yalla"],
       use: { ...use, baseURL: paymentsURL },
     },
   ];

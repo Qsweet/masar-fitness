@@ -6,8 +6,7 @@ import {
   SEX_ANSWERS,
 } from "../src/i18n/dictionaries/health-screening-ar";
 import { nutritionText } from "../src/i18n/dictionaries/nutrition-ar";
-import { online as t, surveyText } from "../src/i18n/dictionaries/online-ar";
-import { surveyFlowCopy } from "../src/i18n/dictionaries/survey-flow-ar";
+import { online as t } from "../src/i18n/dictionaries/online-ar";
 import { MAN, WOMAN, womanUnasked } from "../src/test/health-screening-fixtures";
 import {
   expectNoTargets,
@@ -17,6 +16,7 @@ import {
   test,
   type NutritionScreen,
 } from "./portal-checks";
+import { answerSurvey, choose, toReview } from "./portal-survey";
 import { signedInMember, type MemberSeed } from "./portal-support";
 
 /**
@@ -102,47 +102,12 @@ test("بلا وزن مسجَّل: يُذكر الناقص ورابطه بلا ر
   }
 });
 
-type Question = keyof typeof surveyText;
-
-async function choose(page: Page, question: Question, option: string): Promise<void> {
-  const group = page.getByRole("group", { name: surveyText[question][0], exact: true });
-  await group.getByText(option, { exact: true }).click();
-  await expect(group.getByLabel(option, { exact: true })).toBeChecked();
-}
-
-async function next(page: Page, stage: string): Promise<void> {
-  await page.getByRole("button", { name: t.next }).click();
-  await expect(page).toHaveURL(new RegExp(`/online/survey/${stage}$`, "u"));
-}
-
 /** الاستبيان كله بالواجهة حتى سؤال الجنس في المرحلة الأخيرة. */
 async function fillSurvey(page: Page): Promise<void> {
   await page.goto("/online/today");
   await page.getByRole("link", { name: healthGateText.incompleteAction }).click();
   await expect(page).toHaveURL(/\/online\/survey\/start$/);
-  await choose(page, "goal", "بناء العضل");
-  await choose(page, "routine", "عمل");
-  await page.getByLabel(t.profileConsent).check();
-  await next(page, "rhythm");
-  await next(page, "meal-times");
-  await choose(page, "snacks", "لا");
-  await choose(page, "cooking", "30 دقيقة");
-  await next(page, "favorites");
-  await next(page, "exclude");
-  await next(page, "food-safety");
-  await choose(page, "allergy", "لا");
-  await choose(page, "intolerance", "لا");
-  await next(page, "training");
-  await choose(page, "days", "أحد");
-  await choose(page, "days", "ثلاثاء");
-  await next(page, "finish");
-  await choose(page, "equipment", "بدون أدوات");
-  await choose(page, "experience", "مبتدئ");
-  await choose(page, "safety", "لا");
-}
-
-async function toReview(page: Page): Promise<void> {
-  await page.getByRole("button", { name: surveyFlowCopy.finish }).click();
+  await answerSurvey(page);
 }
 
 test("مشترك جديد يكمل كل شيء بالواجهة حتى يرى رقمه", async ({ page, db, origin }) => {

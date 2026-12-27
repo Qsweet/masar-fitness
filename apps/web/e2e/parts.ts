@@ -41,6 +41,7 @@ export const E2E_PARTS: Readonly<Record<string, readonly string[]>> = {
     "rating-site",
     "online-purchase",
     "services-site",
+    "services-month",
     "tracking-private",
     "contract-sign",
     "contract-yalla",

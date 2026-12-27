@@ -176,6 +176,9 @@ describe("المدرب وساعاته ومواعيده", () => {
       SELECT column_name FROM information_schema.columns WHERE table_name = 'service_coaches'`;
     expect(columns.map((row) => row.column_name).sort()).toEqual([
       "active",
+      "auto_slot_capacity",
+      "auto_slot_minutes",
+      "auto_slots",
       "bio_ar",
       "bio_en",
       "category",

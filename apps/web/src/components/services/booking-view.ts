@@ -1,50 +1,28 @@
 import type { CustomerService, CustomerServiceBooking, EntitlementSlot } from "@masar/db";
-import { clubMoment, freeSessionsOf, SERVICE_TIME_ZONE } from "@masar/domain";
+import { freeSessionsOf, SERVICE_TIME_ZONE } from "@masar/domain";
 import {
   bookingHref,
   bookingProblem,
   parseBookingProblem,
   type BookingProblem,
-  type BookingQuery,
 } from "@/config/service-booking";
 import { countText } from "@/i18n/count";
-import { formatDateTime, formatTime, formatWeekday } from "@/i18n/dates";
+import { formatDateTime } from "@/i18n/dates";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import type { Locale } from "@/i18n/locales";
 import type { MyServices } from "@/server/services/my-services";
 import { packageText, serviceUnit } from "./package-view";
+import {
+  backOf,
+  dateOf,
+  pickerView,
+  whenOf,
+  type BookingContext,
+  type PickerView,
+} from "./picker-view";
 
-/** أين يُحجز وبأي رابط: المسار من الخادم، والمعاملات من الرابط بعد فحصها. */
-export interface BookingContext {
-  readonly locale: Locale;
-  readonly path: string;
-  readonly query: BookingQuery;
-  readonly now: Date;
-}
-
-export interface SlotView {
-  readonly id: string;
-  readonly time: string;
-  readonly coach: string;
-  /** «بقي 3 مقاعد»، أو «اكتمل»، أو سبب المنع. */
-  readonly note: string;
-  /** null: لا يُحجز. */
-  readonly href: string | null;
-}
-
-export interface DayView {
-  readonly date: string;
-  readonly label: string;
-  readonly href: string;
-  readonly current: boolean;
-}
-
-export interface PickerView {
-  readonly days: readonly DayView[];
-  readonly dayLabel: string;
-  readonly slots: readonly SlotView[];
-}
+export type { BookingContext } from "./picker-view";
 
 export interface ConfirmView {
   readonly slotId: string;
@@ -78,13 +56,6 @@ export interface ServiceView {
   readonly openHref: string | null;
 }
 
-function whenOf(startsAt: Date, locale: Locale): { day: string; time: string } {
-  return {
-    day: formatWeekday(startsAt, SERVICE_TIME_ZONE, locale),
-    time: formatTime(startsAt, SERVICE_TIME_ZONE, locale),
-  };
-}
-
 function bookedView(booking: CustomerServiceBooking, past: boolean, locale: Locale): BookedView {
   const { booking: text } = defaultDictionary(locale).serviceSales;
   const { day, time } = whenOf(booking.startsAt, locale);
@@ -93,57 +64,6 @@ function bookedView(booking: CustomerServiceBooking, past: boolean, locale: Loca
     when: fill(text.dayTime, { day, time }),
     coach: fill(text.withCoach, { coach: booking.coach[locale] }),
     status: past ? text.status[booking.status] : null,
-  };
-}
-
-/** حجزه هو على هذا الموعد يُقال صراحةً، لا «لك حجز آخر في الوقت نفسه». */
-function slotNote(slot: EntitlementSlot, service: CustomerService, locale: Locale): string {
-  const { booking: text, seats } = defaultDictionary(locale).serviceSales;
-  if (slot.refusal === null) {
-    return fill(text.seatsLeft, { seats: countText(slot.seatsLeft, seats) });
-  }
-  const start = slot.startsAt.getTime();
-  if (service.upcoming.some((booking) => booking.startsAt.getTime() === start)) {
-    return text.yours;
-  }
-  const problem = bookingProblem(slot.refusal);
-  return problem === "slot_full" ? text.full : text.problems[problem];
-}
-
-const dateOf = (slot: EntitlementSlot) => clubMoment(slot.startsAt).date;
-
-function pickerView(
-  service: CustomerService,
-  slots: readonly EntitlementSlot[],
-  { locale, path, query }: BookingContext,
-): PickerView | null {
-  const dates = [...new Set(slots.map(dateOf))];
-  const firstFree = slots.find((slot) => slot.refusal === null) ?? slots[0];
-  if (firstFree === undefined) {
-    return null;
-  }
-  const chosen = dates.find((date) => date === query.day) ?? dateOf(firstFree);
-  const ofDay = slots.filter((slot) => dateOf(slot) === chosen);
-  const label = (date: string) =>
-    whenOf(slots.find((slot) => dateOf(slot) === date)?.startsAt ?? firstFree.startsAt, locale).day;
-  return {
-    days: dates.map((date) => ({
-      date,
-      label: label(date),
-      href: bookingHref(path, { service: service.id, day: date }),
-      current: date === chosen,
-    })),
-    dayLabel: label(chosen),
-    slots: ofDay.map((slot) => ({
-      id: slot.id,
-      time: whenOf(slot.startsAt, locale).time,
-      coach: slot.coach[locale],
-      note: slotNote(slot, service, locale),
-      href:
-        slot.refusal === null
-          ? bookingHref(path, { service: service.id, day: chosen, slot: slot.id })
-          : null,
-    })),
   };
 }
 
@@ -166,7 +86,7 @@ function confirmView(
       ...whenOf(slot.startsAt, locale),
       coach: slot.coach[locale],
     }),
-    backHref: bookingHref(path, { service: serviceId, day }),
+    backHref: bookingHref(path, { ...backOf(serviceId, slots, query), day }),
   };
 }
 

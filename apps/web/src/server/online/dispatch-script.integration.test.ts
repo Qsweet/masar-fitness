@@ -13,7 +13,7 @@ const TIMEOUT_MS = 60_000;
 const run = promisify(execFile);
 
 it(
-  "digital:dispatch يقلع ويطبع نتيجة الطوابير الثلاثة",
+  "digital:dispatch يقلع ويطبع نتيجة الطوابير الثلاثة والمواعيد التلقائية",
   async () => {
     const { PATH, HOME } = process.env;
     const { stdout } = await run("pnpm", ["--silent", "digital:dispatch"], {
@@ -36,6 +36,7 @@ it(
       { event: "digital.dispatch", sent: 0 },
       { event: "cancellation.dispatch", sent: 0 },
       { event: "trial.dispatch", sent: 0 },
+      { event: "schedule.sync", enabled: false },
     ]);
   },
   TIMEOUT_MS,

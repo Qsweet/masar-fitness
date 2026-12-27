@@ -3,8 +3,10 @@
 import { confirmRehabLicence, setServiceLessonWindow, staffActor } from "@masar/db";
 import { isServiceCategory } from "@masar/domain";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { SERVICE_ROUTES } from "@/config/admin-services";
 import { getDb } from "../../db";
+import { runAutoSchedule } from "../../services/auto-schedule";
 import { requireServices } from "../../services/flag";
 import { withNotice } from "../blog/notice-path";
 import { failed, textField, type AdminFormState } from "../form";
@@ -43,6 +45,8 @@ export async function saveLessonWindowAction(
   if (!saved.ok) {
     return failed(saved.error.reason);
   }
+  // المواعيد التلقائية تتبع ساعات الخدمة؛ والعامل المجدول يكمل ما تعثّر هنا
+  after(runAutoSchedule);
   redirect(withNotice(SERVICE_ROUTES.settings, "service_window_saved"));
 }
 

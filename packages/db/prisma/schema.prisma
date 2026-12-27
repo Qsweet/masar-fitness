@@ -2136,27 +2136,32 @@ model ServiceEntitlement {
 
 /// الملف العام للمدرب: الاسم والفئة والتفعيل فقط. لا راتب ولا جوال ولا هوية.
 model ServiceCoach {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  clubId    String   @map("club_id") @db.Uuid
+  id               String   @id @default(uuid(7)) @db.Uuid
+  clubId           String   @map("club_id") @db.Uuid
   /// معرّف المستخدم في نظام علاقات العملاء حين يُربط
-  crmUserId Int?     @map("crm_user_id")
-  nameAr    String   @map("name_ar")
-  nameEn    String   @map("name_en")
-  category  String
-  active    Boolean  @default(false)
+  crmUserId        Int?     @map("crm_user_id")
+  nameAr           String   @map("name_ar")
+  nameEn           String   @map("name_en")
+  category         String
+  active           Boolean  @default(false)
+  /// مواعيده تُنشأ تلقائيًا من ساعات عمله (القرار 189)
+  autoSlots        Boolean  @default(false) @map("auto_slots")
+  autoSlotMinutes  Int      @default(60) @map("auto_slot_minutes") @db.SmallInt
+  autoSlotCapacity Int      @default(1) @map("auto_slot_capacity") @db.SmallInt
   /// ملفه العام (القرار 179): صورة من مكتبة الصور ونبذة وشهادات، بموافقته
-  photoAssetId String?  @map("photo_asset_id") @db.Uuid
-  bioAr        String   @default("") @map("bio_ar")
-  bioEn        String   @default("") @map("bio_en")
-  certificates String[] @default([])
-  createdAt DateTime @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+  photoAssetId     String?  @map("photo_asset_id") @db.Uuid
+  bioAr            String   @default("") @map("bio_ar")
+  bioEn            String   @default("") @map("bio_en")
+  certificates     String[] @default([])
+  createdAt        DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @map("updated_at") @db.Timestamptz(3)
 
   club       Club                    @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   photo      MediaAsset?             @relation(fields: [photoAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   hours      ServiceCoachHours[]
   exceptions ServiceCoachException[]
   slots      ServiceSlot[]
+  slotSkips  ServiceSlotSkip[]
 
   @@unique([clubId, crmUserId], map: "service_coaches_club_crm_user_key")
   @@unique([id, clubId, category], map: "service_coaches_id_club_category_key")
@@ -2206,6 +2211,10 @@ model ServiceSlot {
   /// open | cancelled
   status      String    @default("open")
   cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  /// أنشأه النظام من ساعات المدرب (القرار 189)
+  auto        Boolean   @default(false)
+  /// أغلقه النظام حين تغيّرت الساعات، لا موظف
+  closedAuto  Boolean   @default(false) @map("closed_auto")
   createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @map("updated_at") @db.Timestamptz(3)
 
@@ -2216,6 +2225,18 @@ model ServiceSlot {
   @@index([clubId, category, startsAt], map: "service_slots_club_category_starts_idx")
   @@index([coachId, startsAt], map: "service_slots_coach_starts_idx")
   @@map("service_slots")
+}
+
+/// وقت لا يُعاد فيه موعد تلقائي لهذا المدرب (القرار 189).
+model ServiceSlotSkip {
+  coachId  String   @map("coach_id") @db.Uuid
+  startsAt DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt   DateTime @map("ends_at") @db.Timestamptz(3)
+
+  coach ServiceCoach @relation(fields: [coachId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([coachId, startsAt])
+  @@map("service_slot_skips")
 }
 
 /// حجز موعد على حق: booked | attended | no_show | cancelled. الملغى نهائي ويعيد الجلسة والمقعد (محفّز).

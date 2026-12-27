@@ -1,19 +1,24 @@
-import { getServiceCoach, type AdminCoach } from "@masar/db";
-import { hasPermission } from "@masar/domain";
+import { getCoachSchedule, getServiceCoach, type AdminCoach, type CoachSchedule } from "@masar/db";
+import { AUTO_SLOT_DAYS, hasPermission } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AutoSlotsForm } from "@/components/admin/services/auto-slots-form";
+import { BookedOutside } from "@/components/admin/services/booked-outside";
 import { CoachForm } from "@/components/admin/services/coach-form";
 import { HoursForm } from "@/components/admin/services/hours-form";
 import { Badge, Card, Facts, Notice, noticeText, PageHeader } from "@/components/admin/ui/kit";
 import { SERVICE_ROUTES } from "@/config/admin-services";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
+import { fill } from "@/i18n/fill";
+import { formatNumber } from "@/i18n/format";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
-import { coachValues } from "@/server/admin/services/coach-form";
+import { autoSlotsValues, coachValues } from "@/server/admin/services/coach-form";
 import { hoursValues, periodsOf, timeText } from "@/server/admin/services/time-fields";
 import { assetOptions } from "@/server/admin/slider/slider-view";
 import { getDb } from "@/server/db";
 import { requireServices } from "@/server/services/flag";
+import { publishedFacilityHours } from "@/server/services/sale-gate";
 
 export function generateMetadata(): Metadata {
   return { title: getAdminDictionary().services.crumbs.coach };
@@ -52,10 +57,19 @@ function CoachFacts({ coach, dictionary }: ViewProps) {
   );
 }
 
-async function CoachForms({ coach, dictionary, clubId }: ViewProps & { readonly clubId: string }) {
+interface FormsProps extends ViewProps {
+  readonly clubId: string;
+  readonly schedule: CoachSchedule;
+}
+
+async function CoachForms({ coach, dictionary, clubId, schedule }: FormsProps) {
   const { services, errors } = dictionary;
   const target = { id: coach.id, updatedAt: coach.updatedAt.toISOString() };
   const values = coachValues(coach);
+  const autoValues = autoSlotsValues(coach);
+  const { auto } = services.coaches;
+  const count = formatNumber(schedule.upcomingAuto);
+  const status = fill(auto.status, { count, days: formatNumber(AUTO_SLOT_DAYS) });
   return (
     <>
       <CoachForm
@@ -75,6 +89,14 @@ async function CoachForms({ coach, dictionary, clubId }: ViewProps & { readonly 
         days={services.days}
         errors={errors}
       />
+      <AutoSlotsForm
+        key={JSON.stringify(autoValues)}
+        target={target}
+        values={autoValues}
+        text={auto}
+        status={coach.autoSlots.enabled ? status : null}
+        errors={errors}
+      />
     </>
   );
 }
@@ -87,6 +109,12 @@ export default async function ServiceCoachPage(props: PageProps<"/admin/services
   if (coach === null) {
     notFound();
   }
+  const schedule = await getCoachSchedule(getDb(), {
+    clubId: staff.clubId,
+    coachId: coach.id,
+    facilityHours: await publishedFacilityHours(),
+    now: new Date(),
+  });
   const dictionary = getAdminDictionary();
   const text = dictionary.services.coaches;
   return (
@@ -101,8 +129,14 @@ export default async function ServiceCoachPage(props: PageProps<"/admin/services
         }
       />
       <Notice text={noticeText(query.done, dictionary)} />
+      <BookedOutside slots={schedule.bookedOutside} text={text.outside} />
       {hasPermission(staff.role, "services.manage") ? (
-        <CoachForms coach={coach} dictionary={dictionary} clubId={staff.clubId} />
+        <CoachForms
+          coach={coach}
+          dictionary={dictionary}
+          clubId={staff.clubId}
+          schedule={schedule}
+        />
       ) : (
         <CoachFacts coach={coach} dictionary={dictionary} />
       )}

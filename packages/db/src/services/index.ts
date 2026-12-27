@@ -13,6 +13,16 @@ export type {
   BookableCustomer,
   SlotRange,
 } from "./admin-slots";
+export { setCoachAutoSlots } from "./auto-slot-setting";
+export type { CoachAutoSlotsInput } from "./auto-slot-setting";
+export { getCoachSchedule, syncAutoSlots, syncCoachSlots } from "./auto-slots";
+export type {
+  AutoScheduleRun,
+  BookedOutside,
+  CoachSchedule,
+  SyncCoachInput,
+  SyncedSlots,
+} from "./auto-slots";
 export { cancelServiceBooking, markServiceAttendance } from "./booking-changes";
 export type { CancelBookingInput, CancelledBooking, MarkAttendanceInput } from "./booking-changes";
 export { bookServiceSlot } from "./bookings";
@@ -35,10 +45,15 @@ export { closeServiceEntitlement } from "./close-entitlement";
 export type { CloseEntitlementInput, ClosedEntitlement } from "./close-entitlement";
 export { addCoachException, setCoachWeeklyHours } from "./coach-hours";
 export type { CoachExceptionInput, CoachHoursInput } from "./coach-hours";
+export { COACH_IMPORT_ACTION, runCoachImport } from "./coach-import";
+export type { CoachImportReport, CoachImportRun, PlannedCoach } from "./coach-import";
+export { parseCoachArgs } from "./coach-import-args";
+export type { CoachImportArgs, CoachLine } from "./coach-import-args";
 export { saveServiceCoach } from "./coaches";
 export type { SaveCoachInput } from "./coaches";
 export { findServiceEntitlement, isPrivateServiceOrder } from "./entitlement-read";
 export type { ServiceEntitlementView } from "./entitlement-read";
+export { loadClubHours } from "./club-hours";
 export { attachServiceOffer } from "./offers";
 export { findServicePackage, listPublicCoaches, listServiceOfferings } from "./offerings";
 export type { OfferingsQuery, PublicCoach, ServiceOffering } from "./offerings";

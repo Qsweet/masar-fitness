@@ -1,17 +1,17 @@
 import { listServiceSlots, type AdminSlot } from "@masar/db";
 import { hasPermission } from "@masar/domain";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { DayPicker } from "@/components/admin/services/day-picker";
+import { FreeSlots, SlotList } from "@/components/admin/services/slot-list";
 import styles from "@/components/admin/services/services.module.css";
-import { Alert, Badge, ButtonLink, Card, PageHeader } from "@/components/admin/ui/kit";
-import { SERVICE_ROUTES, serviceSlotPath, serviceWeekPath } from "@/config/admin-services";
+import { Alert, ButtonLink, Card, PageHeader } from "@/components/admin/ui/kit";
+import { SERVICE_ROUTES, serviceWeekPath } from "@/config/admin-services";
 import { getAdminDictionary, type AdminDictionary } from "@/i18n/admin";
 import { formatCalendarDay } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
 import { requireStaff } from "@/server/admin/guard";
-import { clockText, isFull, seatsText, slotsByDay } from "@/server/admin/services/schedule-view";
+import { foldFree, slotsByDay } from "@/server/admin/services/schedule-view";
 import { readReport, type SlotReport } from "@/server/admin/services/slot-form";
 import {
   addDays,
@@ -28,45 +28,32 @@ export function generateMetadata(): Metadata {
   return { title: getAdminDictionary().serviceDesk.schedule.title };
 }
 
-function SlotBadge({
-  slot,
-  text,
-}: {
-  readonly slot: AdminSlot;
-  readonly text: AdminDictionary["serviceDesk"]["schedule"];
-}) {
-  if (!slot.open) {
-    return <Badge tone="danger">{text.cancelled}</Badge>;
-  }
-  return isFull(slot) ? <Badge tone="warning">{text.full}</Badge> : null;
+interface DayCardProps {
+  readonly title: string;
+  readonly slots: readonly AdminSlot[];
+  readonly dictionary: AdminDictionary;
 }
 
-function SlotRow({
-  slot,
-  dictionary,
-}: {
-  readonly slot: AdminSlot;
-  readonly dictionary: AdminDictionary;
-}) {
+function DayCard({ title, slots, dictionary }: DayCardProps) {
   const text = dictionary.serviceDesk.schedule;
-  const time = clockText(slot.startsAt);
+  if (slots.length === 0) {
+    return (
+      <Card title={title}>
+        <p className={styles.note}>{text.emptyDay}</p>
+      </Card>
+    );
+  }
+  const open = slots.filter((slot) => slot.open);
+  const summary = fill(text.daySummary, {
+    count: formatNumber(open.length),
+    booked: formatNumber(open.filter((slot) => slot.bookedCount > 0).length),
+  });
+  const { shown, folded } = foldFree(slots);
   return (
-    <li className={styles.row}>
-      <span className={styles.main}>
-        <Link
-          href={serviceSlotPath(slot.id)}
-          prefetch={false}
-          className={styles.name}
-          aria-label={fill(text.openLabel, { time, coach: slot.coach.name.ar })}
-        >
-          {time}، {dictionary.services.categories[slot.category]}
-        </Link>
-        <span className={styles.note}>
-          {slot.coach.name.ar}، {seatsText(slot, text)}
-        </span>
-      </span>
-      <SlotBadge slot={slot} text={text} />
-    </li>
+    <Card title={title} description={summary}>
+      <SlotList slots={shown} dictionary={dictionary} />
+      <FreeSlots slots={folded} dictionary={dictionary} />
+    </Card>
   );
 }
 
@@ -136,20 +123,12 @@ export default async function ServiceSchedulePage(props: PageProps<"/admin/servi
       />
       <div className={styles.stack}>
         {slotsByDay(days, slots).map((group, weekday) => (
-          <Card
+          <DayCard
             key={group.day}
             title={`${dictionary.services.days[weekday] ?? ""} ${formatCalendarDay(group.day)}`}
-          >
-            {group.slots.length === 0 ? (
-              <p className={styles.note}>{text.emptyDay}</p>
-            ) : (
-              <ul className={styles.list}>
-                {group.slots.map((slot) => (
-                  <SlotRow key={slot.id} slot={slot} dictionary={dictionary} />
-                ))}
-              </ul>
-            )}
-          </Card>
+            slots={group.slots}
+            dictionary={dictionary}
+          />
         ))}
       </div>
     </>

@@ -1,17 +1,26 @@
 import "server-only";
-import { saveServiceCoach, setCoachWeeklyHours, staffActor } from "@masar/db";
+import {
+  saveServiceCoach,
+  setCoachAutoSlots,
+  setCoachWeeklyHours,
+  staffActor,
+  syncCoachSlots,
+} from "@masar/db";
 import {
   err,
   isServiceCategory,
   ok,
+  parseWholeNumber,
   validateCoachProfile,
   type FieldIssue,
   type Result,
 } from "@masar/domain";
 import { getDb } from "../../db";
+import { logger } from "../../logger";
+import { publishedFacilityHours } from "../../services/sale-gate";
 import { failureOf, type FormFailure, type FormValues } from "../field-form";
 import type { StaffContext } from "../session";
-import { COACH_ACTIVE, type COACH_LIMITS } from "./coach-form";
+import { AUTO_SLOTS_ON, COACH_ACTIVE, type COACH_LIMITS } from "./coach-form";
 import { parseWeeklyHours } from "./time-fields";
 
 /** كتابات المدربين باسم الموظف وداخل ناديه (القرار 179). */
@@ -50,8 +59,28 @@ function readCoach(values: FormValues) {
   });
 }
 
+/**
+ * المواعيد التلقائية بعد الحفظ (القرار 189). تعثّرها لا يُسقط ما حُفظ: العامل المجدول يعيدها خلال دقائق.
+ */
+async function refreshSlots({ staff }: StaffContext, coachId: string): Promise<void> {
+  try {
+    const synced = await syncCoachSlots(getDb(), {
+      clubId: staff.clubId,
+      coachId,
+      facilityHours: await publishedFacilityHours(),
+      actor: staffActor(staff.id),
+      now: new Date(),
+    });
+    if (!synced.ok) {
+      throw synced.error;
+    }
+  } catch (error) {
+    logger.error("services.auto_schedule_failed", { coachId, error });
+  }
+}
+
 export async function saveCoach(
-  { staff }: StaffContext,
+  context: StaffContext,
   values: FormValues,
   existing: { readonly coachId: string; readonly expectedUpdatedAt: Date } | null,
 ): Promise<Result<string, FormFailure>> {
@@ -59,6 +88,7 @@ export async function saveCoach(
   if (!draft.ok) {
     return draft;
   }
+  const { staff } = context;
   const saved = await saveServiceCoach(getDb(), {
     ...draft.value,
     ...existing,
@@ -66,12 +96,21 @@ export async function saveCoach(
     actor: staffActor(staff.id),
     now: new Date(),
   });
-  return saved.ok ? ok(saved.value.coachId) : err(shownFailure(failureOf(saved.error)));
+  if (!saved.ok) {
+    return err(shownFailure(failureOf(saved.error)));
+  }
+  await refreshSlots(context, saved.value.coachId);
+  return ok(saved.value.coachId);
+}
+
+interface CoachTarget {
+  readonly coachId: string;
+  readonly expectedUpdatedAt: Date;
 }
 
 export async function saveCoachHours(
-  { staff }: StaffContext,
-  target: { readonly coachId: string; readonly expectedUpdatedAt: Date },
+  context: StaffContext,
+  target: CoachTarget,
   values: FormValues,
 ): Promise<Result<true, FormFailure>> {
   const { windows, invalid } = parseWeeklyHours(values);
@@ -80,10 +119,38 @@ export async function saveCoachHours(
   }
   const saved = await setCoachWeeklyHours(getDb(), {
     ...target,
-    clubId: staff.clubId,
+    clubId: context.staff.clubId,
     windows,
-    actor: staffActor(staff.id),
+    actor: staffActor(context.staff.id),
     now: new Date(),
   });
-  return saved.ok ? ok(true) : err(failureOf(saved.error));
+  if (!saved.ok) {
+    return err(failureOf(saved.error));
+  }
+  await refreshSlots(context, target.coachId);
+  return ok(true);
+}
+
+export async function saveCoachAutoSlots(
+  context: StaffContext,
+  target: CoachTarget,
+  values: FormValues,
+): Promise<Result<true, FormFailure>> {
+  // غير الرقم يصير صفرًا فيرفضه المجال بسببه
+  const saved = await setCoachAutoSlots(getDb(), {
+    ...target,
+    clubId: context.staff.clubId,
+    setting: {
+      enabled: values.enabled === AUTO_SLOTS_ON,
+      minutes: parseWholeNumber(values.minutes ?? "") ?? 0,
+      capacity: parseWholeNumber(values.capacity ?? "") ?? 0,
+    },
+    actor: staffActor(context.staff.id),
+    now: new Date(),
+  });
+  if (!saved.ok) {
+    return err(failureOf(saved.error));
+  }
+  await refreshSlots(context, target.coachId);
+  return ok(true);
 }

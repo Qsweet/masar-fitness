@@ -181,6 +181,7 @@ export interface EntitlementSlot {
   readonly startsAt: Date;
   readonly endsAt: Date;
   readonly seatsLeft: number;
+  readonly coachId: string;
   readonly coach: LocalizedText;
   /** سبب منع الحجز على هذا الحق الآن، أو null حين يُحجز. */
   readonly refusal: string | null;
@@ -193,7 +194,8 @@ export interface EntitlementSlotsQuery {
   readonly now: Date;
 }
 
-const MAX_SLOTS = 200;
+/** شهر كامل لعشرة مدربين بمواعيد تلقائية ساعةً ساعة، وأكثر من حاجة نادٍ واحد: حد يمنع قراءة بلا نهاية. */
+const MAX_SLOTS = 3000;
 
 /** تعارض مع حجز على شراء آخر لا يُذكر لحامل رابط طلب: الرابط يفتح طلبه وحده. */
 const HIDDEN_OVERLAP = "booking.not_bookable";
@@ -248,6 +250,7 @@ export async function listEntitlementSlots(
             startsAt: slot.startsAt,
             endsAt: slot.endsAt,
             seatsLeft: Math.max(slot.capacity - slot.bookedCount, 0),
+            coachId: slot.coachId,
             coach: { ar: slot.coach.nameAr, en: slot.coach.nameEn },
             refusal: decision.ok ? null : visibleReason(decision.error.reason, access),
           },

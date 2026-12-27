@@ -16,6 +16,7 @@ import {
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
+import { clearUpcomingAuto } from "./auto-slot-rows";
 import { loadCoachAvailability } from "./coach-hours";
 import { lockCoach } from "./coaches";
 import { categoryOf } from "./entitlement-read";
@@ -59,6 +60,8 @@ export async function createSlotInTransaction(
   if (!decision.ok) {
     return decision;
   }
+  // ما يدخله الموظف بيده يغلب التلقائي الخالي؛ والمحجوز يبقى فيرفض المحفّز التداخل
+  await clearUpcomingAuto(tx, coach.id, input.now, input);
   const slot = await tx.serviceSlot.create({
     data: {
       clubId: input.clubId,

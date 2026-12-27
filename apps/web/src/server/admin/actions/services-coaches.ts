@@ -7,8 +7,8 @@ import { withNotice } from "../blog/notice-path";
 import { formFailure, readFormValues, rejectedForm, type FieldFormState } from "../field-form";
 import { idField, isUuid, textField } from "../form";
 import { requireStaff } from "../guard";
-import { COACH_LIMITS } from "../services/coach-form";
-import { saveCoach, saveCoachHours } from "../services/coaches";
+import { AUTO_SLOTS_LIMITS, COACH_LIMITS } from "../services/coach-form";
+import { saveCoach, saveCoachAutoSlots, saveCoachHours } from "../services/coaches";
 import { HOURS_LIMITS } from "../services/time-fields";
 
 /** ملف المدرب وساعاته (القرار 179). */
@@ -62,4 +62,23 @@ export async function saveCoachHoursAction(
     return rejectedForm(values, saved.error);
   }
   redirect(withNotice(serviceCoachPath(target.coachId), "service_hours_saved"));
+}
+
+/** المواعيد تلقائيًا من ساعات العمل (القرار 189). */
+export async function saveCoachAutoSlotsAction(
+  _previous: FieldFormState,
+  formData: FormData,
+): Promise<FieldFormState> {
+  const context = await requireStaff("services.manage");
+  requireServices();
+  const values = readFormValues(formData, AUTO_SLOTS_LIMITS);
+  const target = readTarget(formData);
+  if (target === undefined || target === null) {
+    return rejectedForm(values, formFailure(INVALID));
+  }
+  const saved = await saveCoachAutoSlots(context, target, values);
+  if (!saved.ok) {
+    return rejectedForm(values, saved.error);
+  }
+  redirect(withNotice(serviceCoachPath(target.coachId), "service_auto_slots_saved"));
 }

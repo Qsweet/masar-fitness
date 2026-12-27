@@ -14,7 +14,8 @@ import {
 } from "@masar/domain";
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
-import { inTransaction, type Tx } from "../commerce/transaction";
+import { abort, inTransaction, type Tx } from "../commerce/transaction";
+import { clearUpcomingAuto, dropNeverBookedAuto } from "./auto-slot-rows";
 import { mapServiceDbError } from "./sql-errors";
 
 const NAME_MIN = 2;
@@ -70,6 +71,8 @@ export async function lockCoach(tx: Tx, coachId: string, clubId: string) {
   return rows[0];
 }
 
+export type LockedCoach = NonNullable<Awaited<ReturnType<typeof lockCoach>>>;
+
 /** المدرب مقفولًا بعد فحص وقت تعديله كما رُسم في النموذج. مشترك بين الملف والساعات. */
 export async function lockEditableCoach(
   tx: Tx,
@@ -78,14 +81,14 @@ export async function lockEditableCoach(
     readonly clubId: string;
     readonly expectedUpdatedAt?: Date | undefined;
   },
-): Promise<Result<true, DomainError>> {
+): Promise<Result<LockedCoach, DomainError>> {
   const coach = await lockCoach(tx, input.coachId, input.clubId);
   if (coach === undefined) {
     return err(new DomainError("not_found", "coach.not_found"));
   }
   const expected = input.expectedUpdatedAt;
   return expected === undefined || expected.getTime() === coach.updated_at.getTime()
-    ? ok(true)
+    ? ok(coach)
     : err(new DomainError("conflict", "coach.stale_edit"));
 }
 
@@ -114,7 +117,10 @@ function profileData(profile: CoachProfile | undefined) {
       };
 }
 
-/** المدرب القائم مقفولًا، أو سبب رفض تعديله. */
+/**
+ * المدرب القائم مقفولًا، أو سبب رفض تعديله. مواعيده التلقائية التي لا حجز عليها لا تمنع إيقافه ولا تغيير خدمته:
+ * تُزال هنا، وتُنشأ من جديد بخدمته الجديدة بعد الحفظ (القرار 189).
+ */
 async function checkExisting(
   tx: Tx,
   coachId: string,
@@ -124,9 +130,14 @@ async function checkExisting(
   if (!editable.ok) {
     return editable;
   }
+  if (editable.value.category !== input.category) {
+    await dropNeverBookedAuto(tx, coachId, input.now);
+  } else if (!input.active) {
+    await clearUpcomingAuto(tx, coachId, input.now);
+  }
   // إيقاف مدرب عليه مواعيد قادمة مفتوحة يتركها تُحجز بلا مدرب: تُلغى مواعيده أو يُبدَّل مدربها أولًا
   if (!input.active && (await hasUpcomingOpenSlot(tx, coachId, input.now))) {
-    return err(new DomainError("conflict", "coach.has_open_slots"));
+    abort(new DomainError("conflict", "coach.has_open_slots"));
   }
   return ok(true);
 }
@@ -189,7 +200,7 @@ async function saveInTransaction(
 
 /** ينشئ ملف مدرب أو يعدّله. معرّف نظام علاقات العملاء لا يتكرر في النادي. */
 export async function saveServiceCoach(
-  db: Db,
+  db: Db | Tx,
   input: SaveCoachInput,
 ): Promise<Result<{ coachId: string }, DomainError>> {
   const names = checkCoach(input);

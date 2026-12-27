@@ -34,6 +34,8 @@ async function hasOverlap(tx: Tx, coachId: string, slot: SlotTimes): Promise<boo
       status: "open",
       startsAt: { lt: slot.endsAt },
       endsAt: { gt: slot.startsAt },
+      // التلقائي الخالي يُخلي مكانه للموعد اليدوي (القرار 189)
+      NOT: { auto: true, bookedCount: 0 },
     },
     select: { id: true },
   });

@@ -38,6 +38,7 @@ function slot(id: string, startsAt: string, over: Partial<EntitlementSlot> = {})
     startsAt: start,
     endsAt: new Date(start.getTime() + 45 * 60_000),
     seatsLeft: 2,
+    coachId: "c1",
     coach: COACH,
     refusal: null,
     ...over,
@@ -61,13 +62,34 @@ function view(query: Record<string, string>, over?: Partial<CustomerService>, sl
 describe("عرض الحجز", () => {
   it("الأيام والأوقات بتوقيت الرياض، والمكتمل بلا رابط، والرصيد من الحق", () => {
     const [shown] = view({}).services;
-    expect(shown?.picker?.days.map((day) => day.date)).toEqual(["2027-03-08", "2027-03-09"]);
+    expect(shown?.picker?.days.map((day) => day.key)).toEqual(["2027-03-08", "2027-03-09"]);
     expect(shown?.picker?.slots).toMatchObject([
       { id: "s1", note: text.full, href: null },
       { id: "s2", time: "6:00 م", note: "بقي مقعدان" },
     ]);
     expect(shown?.allowance.value).toBe("4 من 6");
     expect(shown?.until).toContain("بتوقيت الرياض");
+  });
+
+  it("عدة مدربين: «كل المدربين» ثم أسماؤهم، والاختيار يصفّي ويبقى في الروابط", () => {
+    const other = { coachId: "c2", coach: { ar: "مدرب ثانٍ", en: "Second coach" } };
+    const slots = [...SLOTS, slot("s4", "2027-03-09T15:00:00Z", other)];
+    const shown = view({ coach: "c2", slot: "s4" }, {}, slots).services[0];
+    const picker = shown?.picker;
+    expect(picker?.coaches.map((coach) => [coach.label, coach.current])).toEqual([
+      [text.allCoaches, false],
+      [COACH.ar, false],
+      [other.coach.ar, true],
+    ]);
+    expect(picker?.days.map((day) => day.key)).toEqual(["2027-03-09"]);
+    expect(picker?.slots.map((item) => item.id)).toEqual(["s4"]);
+    expect(picker?.slots[0]?.href).toContain("coach=c2");
+    expect(shown?.confirm?.backHref).toContain("coach=c2");
+  });
+
+  it("مدرب واحد: لا اختيار، ومعرّف غريب لا يخفي المواعيد", () => {
+    expect(view({}).services[0]?.picker?.coaches).toEqual([]);
+    expect(view({ coach: "x" }).services[0]?.picker?.days).toHaveLength(2);
   });
 
   it("الموعد المختار يفتح التأكيد، والمكتمل أو المختفي يقول السبب بلا تأكيد", () => {

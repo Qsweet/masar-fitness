@@ -1,4 +1,4 @@
-import type { SettingValues } from "@masar/domain";
+import { CLUB_HOURS_DEFAULT, type SettingValues } from "@masar/domain";
 
 /**
  * افتراضيات بيانات النادي (ADMIN_A3_CONTENT §5): المصدر الواحد للتواصل والعنوان والأوقات، وتُعدَّل من
@@ -61,17 +61,8 @@ export const PAYMENT_MARKS_DEFAULT: SettingValues["club.paymentMarks"] = {
   bank: true,
 };
 
-const GYM = {
-  satThu: { opens: "06:00", closes: "02:00" },
-  fri: { opens: "13:00", closes: "00:00" },
-};
-const POOL = {
-  satThu: { opens: "08:00", closes: "23:30" },
-  fri: { opens: "15:00", closes: "21:00" },
-};
-
-/** أوقات رمضان والأعياد يدخلها المالك من اللوحة: القائمة فارغة ولا وقت يُخترع. */
-export const HOURS_DEFAULT: SettingValues["club.hours"] = { gym: GYM, pool: POOL, specials: [] };
+/** في المجال لأن مولّد مواعيد المدربين وأمر إدخالهم يقرآنه خارج الويب (القرار 189). */
+export const HOURS_DEFAULT: SettingValues["club.hours"] = CLUB_HOURS_DEFAULT;
 
 /** تقويم النادي: اليوم الذي تُحسب به الفترة الخاصة السارية ونافذة شريط الإعلان. */
 export const CLUB_TIME_ZONE = "Asia/Riyadh";

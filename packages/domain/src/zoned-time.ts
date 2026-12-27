@@ -6,9 +6,16 @@ const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 const PART_WIDTH = 2;
 const YEAR_WIDTH = 4;
 
+/** منسّق لكل منطقة: إنشاؤه أغلى من استعماله بكثير، وشهر مواعيد يُقرأ بمئات الاستدعاءات. */
+const formats = new Map<string, Intl.DateTimeFormat>();
+
 function zoneFormat(timeZone: string): Intl.DateTimeFormat {
+  const known = formats.get(timeZone);
+  if (known !== undefined) {
+    return known;
+  }
   try {
-    return new Intl.DateTimeFormat("en-CA", {
+    const format = new Intl.DateTimeFormat("en-CA", {
       timeZone,
       hourCycle: "h23",
       year: "numeric",
@@ -17,6 +24,8 @@ function zoneFormat(timeZone: string): Intl.DateTimeFormat {
       hour: "2-digit",
       minute: "2-digit",
     });
+    formats.set(timeZone, format);
+    return format;
   } catch (cause) {
     throw new DomainError("invariant", "date.invalid_time_zone", { cause });
   }

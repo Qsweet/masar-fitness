@@ -37,6 +37,15 @@ export const HOURS_SHAPE = {
   ),
 };
 export type HoursSetting = ShapeValue<typeof HOURS_SHAPE>;
+/**
+ * ساعات النادي والمسبح ما لم ينشر المالك غيرها من اللوحة. أوقات رمضان والأعياد يدخلها هو: القائمة فارغة ولا وقت
+ * يُخترع.
+ */
+export const CLUB_HOURS_DEFAULT: HoursSetting = {
+  gym: { satThu: { opens: "06:00", closes: "02:00" }, fri: { opens: "13:00", closes: "00:00" } },
+  pool: { satThu: { opens: "08:00", closes: "23:30" }, fri: { opens: "15:00", closes: "21:00" } },
+  specials: [],
+};
 export type AreaHours = HoursSetting["gym"];
 export type DaySlot = AreaHours["satThu"];
 export type SpecialPeriod = HoursSetting["specials"][number];

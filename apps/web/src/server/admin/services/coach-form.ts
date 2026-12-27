@@ -18,6 +18,22 @@ export const COACH_LIMITS = {
 
 export const COACH_ACTIVE = "yes";
 
+/** إعداد المواعيد التلقائية (القرار 189). */
+export const AUTO_SLOTS_ON = "yes";
+export const AUTO_SLOTS_LIMITS = {
+  enabled: CODE_LENGTH,
+  minutes: CODE_LENGTH,
+  capacity: CODE_LENGTH,
+} as const;
+
+export function autoSlotsValues({ autoSlots }: AdminCoach): Record<string, string> {
+  return {
+    enabled: autoSlots.enabled ? AUTO_SLOTS_ON : "",
+    minutes: String(autoSlots.minutes),
+    capacity: String(autoSlots.capacity),
+  };
+}
+
 export function coachValues(coach: AdminCoach): Record<string, string> {
   return {
     nameAr: coach.name.ar,

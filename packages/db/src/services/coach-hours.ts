@@ -30,7 +30,7 @@ export interface CoachHoursInput {
 
 /** يستبدل الساعات الأسبوعية كلها تحت قفل المدرب، ويحدّث وقت تعديله فلا يكتب مدير فوق مدير. المواعيد القائمة لا تتغير. */
 export async function setCoachWeeklyHours(
-  db: Db,
+  db: Db | Tx,
   input: CoachHoursInput,
 ): Promise<Result<{ windows: number }, DomainError>> {
   const checked = checkWeeklyHours(input.windows);
@@ -110,7 +110,10 @@ export async function addCoachException(
 }
 
 /** توفر المدرب كما يقرؤه قرار إنشاء الموعد. */
-export async function loadCoachAvailability(tx: Tx, coachId: string): Promise<CoachAvailability> {
+export async function loadCoachAvailability(
+  tx: Db | Tx,
+  coachId: string,
+): Promise<CoachAvailability> {
   const [hours, exceptions] = [
     await tx.serviceCoachHours.findMany({ where: { coachId } }),
     await tx.serviceCoachException.findMany({ where: { coachId } }),

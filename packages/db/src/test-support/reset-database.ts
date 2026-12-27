@@ -32,7 +32,7 @@ export async function resetCommerceTables(db: Db): Promise<void> {
   try {
     await db.$executeRaw`
       TRUNCATE digital_trials, digital_trial_links, service_cancellation_emails, service_bookings, service_slots, service_coach_exceptions, service_coach_hours, service_coaches,
-        service_lesson_windows,
+        service_lesson_windows, service_slot_skips,
         service_entitlements, service_offers, service_settings, crm_outbox, complaint_notes, complaints, lead_requests, content_generation_runs, content_generation_settings, article_reviews,
         blog_version_media, blog_references, blog_articles, blog_article_versions, people,
         showcase_offers, tracking_browser_purchases, tracking_outbox, order_tracking, tracking_integrations, manual_payments, staff_recovery_codes, staff_sessions, staff_users, payment_incidents, payment_attempts, audit_logs, refunds, memberships, order_discounts, order_items, orders, assessment_requests,

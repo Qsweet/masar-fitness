@@ -1,5 +1,6 @@
 export * from "./admin-package";
 export * from "./admin-schedule";
+export * from "./auto-schedule";
 export * from "./availability";
 export * from "./booking";
 export * from "./club-time";

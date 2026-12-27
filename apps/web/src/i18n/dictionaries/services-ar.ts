@@ -117,6 +117,9 @@ export const servicesAr = {
     choose: "اختر موعدًا",
     chooseLead: "الأوقات بتوقيت الرياض. اختر اليوم ثم الموعد.",
     days: "أيام فيها مواعيد",
+    laterDays: "أيام أخرى",
+    coaches: "المدربون",
+    allCoaches: "كل المدربين",
     /** {coach}: اسم المدرب. */
     withCoach: "مع {coach}",
     /** {seats}: «3 مقاعد». */

@@ -4,9 +4,10 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { bookSlotAction } from "@/server/services/booking-actions";
-import type { ConfirmView, PickerView, SlotView } from "./booking-view";
+import type { ConfirmView } from "./booking-view";
 import { ConfirmButton } from "./confirm-button";
 import { FocusOnMount } from "./focus-on-mount";
+import type { ChoiceView, PickerView, SlotView } from "./picker-view";
 import styles from "./booking.module.css";
 
 type BookingText = Dictionary["serviceSales"]["booking"];
@@ -32,7 +33,51 @@ function Slot({ slot, text }: { readonly slot: SlotView; readonly text: BookingT
   );
 }
 
-/** الأيام التي فيها مواعيد ثم مواعيد اليوم المختار. روابط عادية، فتعمل بلا JavaScript. */
+/** أسبوع ظاهر، وبقية الشهر تحت سطر واحد: القائمة تبقى قريبة من المواعيد على الهاتف. */
+const DAYS_SHOWN = 7;
+
+function Choices({ items }: { readonly items: readonly ChoiceView[] }) {
+  return (
+    <ul className={styles.days}>
+      {items.map((item) => (
+        <li key={item.key}>
+          <Link
+            href={item.href}
+            prefetch={false}
+            scroll={false}
+            className={cx(styles.day, item.current && styles.dayCurrent)}
+            aria-current={item.current ? "true" : undefined}
+          >
+            {item.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Days({
+  days,
+  text,
+}: {
+  readonly days: readonly ChoiceView[];
+  readonly text: BookingText;
+}) {
+  const later = days.slice(DAYS_SHOWN);
+  return (
+    <nav aria-label={text.days} className={styles.choices}>
+      <Choices items={days.slice(0, DAYS_SHOWN)} />
+      {later.length === 0 ? null : (
+        <details className={styles.past} open={later.some((day) => day.current)}>
+          <summary>{text.laterDays}</summary>
+          <Choices items={later} />
+        </details>
+      )}
+    </nav>
+  );
+}
+
+/** المدرب حين يتعدد، ثم الأيام التي فيها مواعيد، ثم مواعيد اليوم المختار. روابط عادية، فتعمل بلا JavaScript. */
 export function SlotPicker({
   picker,
   text,
@@ -44,23 +89,12 @@ export function SlotPicker({
     <div className={styles.picker} data-testid="slot-picker">
       <h4>{text.choose}</h4>
       <p className={styles.muted}>{text.chooseLead}</p>
-      <nav aria-label={text.days}>
-        <ul className={styles.days}>
-          {picker.days.map((day) => (
-            <li key={day.date}>
-              <Link
-                href={day.href}
-                prefetch={false}
-                scroll={false}
-                className={cx(styles.day, day.current && styles.dayCurrent)}
-                aria-current={day.current ? "true" : undefined}
-              >
-                {day.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {picker.coaches.length === 0 ? null : (
+        <nav aria-label={text.coaches}>
+          <Choices items={picker.coaches} />
+        </nav>
+      )}
+      <Days days={picker.days} text={text} />
       <h5 aria-live="polite">{picker.dayLabel}</h5>
       <ul className={styles.slots}>
         {picker.slots.map((slot) => (

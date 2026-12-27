@@ -10,16 +10,17 @@ export const MAX_SERVICE_BOOKINGS_PER_IP = 40;
 /** موضع قسم الخدمات في الصفحة: الروابط والتحويل بعد الحجز يعودان إليه. */
 export const SERVICES_ANCHOR = "services";
 
-/** الحق المفتوح، واليوم، والموعد المطلوب تأكيده، والحجز الذي تم، وسبب التعذّر. */
+/** الحق المفتوح، والمدرب، واليوم، والموعد المطلوب تأكيده، والحجز الذي تم، وسبب التعذّر. */
 export interface BookingQuery {
   readonly service?: string;
+  readonly coach?: string;
   readonly day?: string;
   readonly slot?: string;
   readonly booked?: string;
   readonly problem?: string;
 }
 
-const QUERY_NAMES = ["service", "day", "slot", "booked", "problem"] as const;
+const QUERY_NAMES = ["service", "coach", "day", "slot", "booked", "problem"] as const;
 
 export function parseBookingQuery(
   params: Readonly<Record<string, string | string[] | undefined>>,

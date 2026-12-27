@@ -222,6 +222,7 @@ const GUARDED: readonly (readonly [string, AnyAction, readonly StaffRole[]])[] =
   ["setServicePackageStatus", packages.setServicePackageStatusAction, ["sales", "editor"]],
   ["saveServiceCoach", coaches.saveServiceCoachAction, ["sales", "editor"]],
   ["saveCoachHours", coaches.saveCoachHoursAction, ["sales", "editor"]],
+  ["saveCoachAutoSlots", coaches.saveCoachAutoSlotsAction, ["sales", "editor"]],
   ["createServiceSlots", schedule.createServiceSlotsAction, ["sales", "editor"]],
   ["replaceSlotCoach", schedule.replaceSlotCoachAction, ["sales", "editor"]],
   ["cancelServiceSlot", schedule.cancelServiceSlotAction, ["sales", "editor"]],

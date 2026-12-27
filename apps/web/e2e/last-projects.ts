@@ -17,6 +17,8 @@ const ONLINE_PURCHASE_SPEC = /[\\/]online-purchase\.spec\.ts$/;
  * يخفيهما، وباقاته تُؤرشف. على خادم الدفع وحده، وفيه علم الخدمات مفتوح؛ الاختبار يضبط مقاسيه بنفسه.
  */
 const SERVICES_SITE_SPEC = /[\\/]services-site\.spec\.ts$/;
+/** أربعة مدربين وشهر مواعيد تلقائية (القرار 189) كما يراها العميل، بعد شراء الخدمات وعلى خادمه. */
+const SERVICES_MONTH_SPEC = /[\\/]services-month\.spec\.ts$/;
 /** خصوصية التأهيل (القرار 182): آخر مشروع، يفعّل وسمين على نادي الموقع ثم يطفئهما. على خادم اللوحة. */
 const TRACKING_PRIVATE_SPEC = /[\\/]tracking-private\.spec\.ts$/;
 /**
@@ -42,6 +44,7 @@ export const LAST_SPECS = [
   RATING_SITE_SPEC,
   ONLINE_PURCHASE_SPEC,
   SERVICES_SITE_SPEC,
+  SERVICES_MONTH_SPEC,
   TRACKING_PRIVATE_SPEC,
   CONTRACT_SIGN_SPEC,
   CONTRACT_YALLA_SPEC,
@@ -69,9 +72,15 @@ export function lastProjects(baseURL: string, paymentsURL: string) {
       use: { ...use, baseURL: paymentsURL },
     },
     {
+      name: "services-month",
+      testMatch: SERVICES_MONTH_SPEC,
+      dependencies: ["services-site"],
+      use: { ...use, baseURL: paymentsURL },
+    },
+    {
       name: "tracking-private",
       testMatch: TRACKING_PRIVATE_SPEC,
-      dependencies: ["services-site"],
+      dependencies: ["services-month"],
       use,
     },
     {

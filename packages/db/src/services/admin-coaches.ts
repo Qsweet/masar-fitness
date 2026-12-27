@@ -1,5 +1,5 @@
 /** قراءة المدربين للوحة (القرار 179): الملف العام والساعات. لا عمود راتب ولا جوال ولا هوية ليُقرأ. */
-import type { LocalizedText, ServiceCategory, WeeklyWindow } from "@masar/domain";
+import type { AutoSlotSetting, LocalizedText, ServiceCategory, WeeklyWindow } from "@masar/domain";
 import type { Db } from "../client";
 import { categoryOf } from "./entitlement-read";
 
@@ -12,6 +12,8 @@ export interface AdminCoach {
   readonly bio: LocalizedText;
   readonly certificates: readonly string[];
   readonly hours: readonly WeeklyWindow[];
+  /** المواعيد تلقائيًا من ساعاته (القرار 189). */
+  readonly autoSlots: AutoSlotSetting;
   readonly updatedAt: Date;
 }
 
@@ -37,6 +39,11 @@ async function load(db: Db, where: { clubId: string; id?: string }): Promise<Adm
       startMinute,
       endMinute,
     })),
+    autoSlots: {
+      enabled: row.autoSlots,
+      minutes: row.autoSlotMinutes,
+      capacity: row.autoSlotCapacity,
+    },
     updatedAt: row.updatedAt,
   }));
 }

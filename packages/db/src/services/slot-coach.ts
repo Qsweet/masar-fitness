@@ -4,10 +4,12 @@
  */
 import { DomainError, err, isWithinAvailability, ok, type Result } from "@masar/domain";
 import type { Db } from "../client";
+import type { ServiceSlot } from "../generated/prisma/client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
+import { clearUpcomingAuto, skipAutoSlot } from "./auto-slot-rows";
 import { loadCoachAvailability } from "./coach-hours";
-import { lockCoach } from "./coaches";
+import { lockCoach, type LockedCoach } from "./coaches";
 import { mapServiceDbError } from "./sql-errors";
 
 export interface ReplaceCoachInput {
@@ -25,46 +27,83 @@ export interface ReplacedCoach {
   readonly replayed: boolean;
 }
 
+interface Sides {
+  readonly coach: LockedCoach;
+  readonly slot: ServiceSlot;
+}
+
+/**
+ * الأقفال: المدربان معًا بترتيب المعرّف (الحالي يُكتب له وقت لا يُعاد، والبديل يُفحص تداخله) ثم الموعد. الموعد يُقرأ
+ * بعد قفله: إلغاء متزامن يُرى ملغى هنا (`slot.not_open`) لا عطلًا من المحفّز.
+ */
+async function lockSides(tx: Tx, input: ReplaceCoachInput): Promise<Result<Sides, DomainError>> {
+  const where = { id: input.slotId, clubId: input.clubId };
+  const before = await tx.serviceSlot.findFirst({ where, select: { coachId: true } });
+  const locked = new Map<string, LockedCoach>();
+  for (const id of [...new Set([input.coachId, before?.coachId ?? input.coachId])].sort()) {
+    const row = await lockCoach(tx, id, input.clubId);
+    if (row !== undefined) {
+      locked.set(id, row);
+    }
+  }
+  const coach = locked.get(input.coachId);
+  if (coach === undefined) {
+    return err(new DomainError("not_found", "coach.not_found"));
+  }
+  await tx.$queryRaw`
+    SELECT id::text AS id FROM service_slots
+    WHERE id = ${input.slotId}::uuid AND club_id = ${input.clubId}::uuid FOR UPDATE`;
+  const slot = await tx.serviceSlot.findFirst({ where });
+  if (slot === null) {
+    return err(new DomainError("not_found", "slot.not_found"));
+  }
+  return slot.coachId === before?.coachId
+    ? ok({ coach, slot })
+    : err(new DomainError("conflict", "slot.coach_changed"));
+}
+
+/** سبب رفض التبديل، أو null. */
+async function refusal(tx: Tx, { coach, slot }: Sides, now: Date): Promise<string | null> {
+  if (slot.status !== "open") {
+    return "slot.not_open";
+  }
+  if (slot.startsAt.getTime() <= now.getTime()) {
+    return "slot.already_started";
+  }
+  if (!coach.active) {
+    return "slot.coach_inactive";
+  }
+  if (coach.category !== slot.category) {
+    return "slot.coach_category_mismatch";
+  }
+  return isWithinAvailability(slot, await loadCoachAvailability(tx, coach.id))
+    ? null
+    : "slot.outside_availability";
+}
+
 async function replaceInTransaction(
   tx: Tx,
   input: ReplaceCoachInput,
 ): Promise<Result<ReplacedCoach, DomainError>> {
-  // ترتيب إنشاء الموعد نفسه: المدرب ثم الموعد
-  const coach = await lockCoach(tx, input.coachId, input.clubId);
-  if (coach === undefined) {
-    return err(new DomainError("not_found", "coach.not_found"));
+  const sides = await lockSides(tx, input);
+  if (!sides.ok) {
+    return sides;
   }
-  // قفل الموعد قبل قراءته: إلغاء متزامن يُرى ملغى هنا (`slot.not_open`) لا عطلًا من المحفّز
-  await tx.$queryRaw`
-    SELECT id::text AS id FROM service_slots
-    WHERE id = ${input.slotId}::uuid AND club_id = ${input.clubId}::uuid FOR UPDATE`;
-  const slot = await tx.serviceSlot.findFirst({
-    where: { id: input.slotId, clubId: input.clubId },
-  });
-  if (slot === null) {
-    return err(new DomainError("not_found", "slot.not_found"));
-  }
+  const { coach, slot } = sides.value;
   if (slot.coachId === coach.id) {
     return ok({ keptBookings: slot.bookedCount, replayed: true });
   }
-  if (slot.status !== "open") {
-    return err(new DomainError("conflict", "slot.not_open"));
+  const reason = await refusal(tx, sides.value, input.now);
+  if (reason !== null) {
+    return err(new DomainError("conflict", reason));
   }
-  if (slot.startsAt.getTime() <= input.now.getTime()) {
-    return err(new DomainError("conflict", "slot.already_started"));
-  }
-  if (!coach.active) {
-    return err(new DomainError("conflict", "slot.coach_inactive"));
-  }
-  if (coach.category !== slot.category) {
-    return err(new DomainError("conflict", "slot.coach_category_mismatch"));
-  }
-  if (!isWithinAvailability(slot, await loadCoachAvailability(tx, coach.id))) {
-    return err(new DomainError("conflict", "slot.outside_availability"));
-  }
+  // القرار 189: موعد البديل التلقائي الخالي في الوقت نفسه يُخلي مكانه، والموعد المنقول يصير يدويًا، ووقته لا يُعاد
+  // للمدرب الذي نُقل عنه
+  await clearUpcomingAuto(tx, coach.id, input.now, slot);
+  await skipAutoSlot(tx, slot.coachId, slot);
   await tx.serviceSlot.update({
     where: { id: slot.id },
-    data: { coachId: coach.id, updatedAt: input.now },
+    data: { coachId: coach.id, auto: false, updatedAt: input.now },
   });
   await writeAudit(tx, {
     clubId: input.clubId,

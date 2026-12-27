@@ -1,5 +1,5 @@
 import type { ServicePackageRow } from "@masar/db";
-import type { ServicePackageInput } from "@masar/domain";
+import { freeSessionsOf, type ServicePackageInput } from "@masar/domain";
 import { moneyParts } from "@/i18n/format";
 import type { FormValues } from "../field-form";
 
@@ -16,6 +16,7 @@ export const PACKAGE_LIMITS = {
   sortOrder: NUMBER_LENGTH,
   packageKind: NUMBER_LENGTH,
   sessions: NUMBER_LENGTH,
+  freeSessions: NUMBER_LENGTH,
   daysPerWeek: NUMBER_LENGTH,
   validityDays: NUMBER_LENGTH,
   sessionMinutes: NUMBER_LENGTH,
@@ -35,6 +36,7 @@ export function packageInput(values: FormValues): ServicePackageInput {
     sortOrder: read("sortOrder").trim() === "" ? DEFAULT_SORT_ORDER : read("sortOrder"),
     packageKind: read("packageKind"),
     sessions: read("sessions"),
+    freeSessions: read("freeSessions"),
     daysPerWeek: read("daysPerWeek"),
     validityDays: read("validityDays"),
     sessionMinutes: read("sessionMinutes"),
@@ -47,10 +49,12 @@ function termsValues({ current }: ServicePackageRow): Record<string, string> {
     return {};
   }
   const { price, terms } = current;
+  const { package: pkg } = terms;
+  const free = freeSessionsOf(pkg);
   const shape =
-    terms.package.kind === "sessions"
-      ? { sessions: String(terms.package.sessions) }
-      : { daysPerWeek: String(terms.package.daysPerWeek) };
+    pkg.kind === "sessions"
+      ? { sessions: String(pkg.sessions - free), freeSessions: String(free) }
+      : { daysPerWeek: String(pkg.daysPerWeek) };
   return {
     category: terms.category,
     packageKind: terms.package.kind,

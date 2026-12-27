@@ -3,6 +3,7 @@ import { countText } from "@/i18n/count";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import type { Locale } from "@/i18n/locales";
+import { serviceUnit } from "./package-view";
 import styles from "./services.module.css";
 
 type RuleTerms = Pick<ServiceOfferTerms, "category" | "validityDays">;
@@ -13,7 +14,9 @@ export function serviceRules(terms: RuleTerms, locale: Locale): readonly string[
   const { rules } = services.checkout;
   return [
     ...(terms.category === "rehab" ? [rules.rehab] : []),
-    fill(rules.validity, { days: countText(terms.validityDays, days) }),
+    fill(serviceUnit(terms.category, locale).validityRule, {
+      days: countText(terms.validityDays, days),
+    }),
     rules.capacity,
     rules.noCancel,
     rules.missed,

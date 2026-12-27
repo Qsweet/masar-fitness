@@ -44,6 +44,12 @@ function Facts({ service, text }: { readonly service: ServiceView; readonly text
         <dt>{service.allowance.label}</dt>
         <dd data-testid="service-allowance">{service.allowance.value}</dd>
       </div>
+      {service.bought === null ? null : (
+        <div>
+          <dt>{text.bought}</dt>
+          <dd data-testid="service-bought">{service.bought}</dd>
+        </div>
+      )}
       {service.until === null ? null : (
         <div>
           <dt>{text.until}</dt>
@@ -133,7 +139,7 @@ export function ServiceSessions(props: ServiceSessionsProps) {
       className={styles.services}
       data-testid="my-services"
     >
-      <h2 id="services-title">{token === null ? text.accountTitle : text.title}</h2>
+      <h2 id="services-title">{token === null ? text.accountTitle : view.title}</h2>
       {result === null ? null : (
         <FocusOnMount
           key={`${query.booked ?? ""}:${query.problem ?? ""}:${query.slot ?? ""}`}

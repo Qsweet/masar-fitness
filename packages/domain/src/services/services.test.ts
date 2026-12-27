@@ -35,6 +35,14 @@ describe("checkServiceOffer", () => {
   it.each([
     [{ package: { kind: "sessions", sessions: 0 } }, "service_offer.sessions_invalid"],
     [{ package: { kind: "sessions", sessions: 1.5 } }, "service_offer.sessions_invalid"],
+    [
+      { package: { kind: "sessions", sessions: 4, freeSessions: 4 } },
+      "service_offer.free_sessions_invalid",
+    ],
+    [
+      { package: { kind: "sessions", sessions: 4, freeSessions: -1 } },
+      "service_offer.free_sessions_invalid",
+    ],
     [{ package: { kind: "period", daysPerWeek: 8 } }, "service_offer.days_per_week_invalid"],
     [{ validityDays: 0 }, "service_offer.validity_invalid"],
     [{ sessionMinutes: 4 }, "service_offer.session_minutes_invalid"],

@@ -24,7 +24,7 @@ import {
   type PaidService,
   type TestProduct,
 } from "@masar/db/test-support";
-import type { ServiceOfferTerms } from "@masar/domain";
+import type { ServiceOfferTerms, ServicePackage } from "@masar/domain";
 import type { BrowserContext } from "@playwright/test";
 import { legalPage, publishLegalPages, type LegalAuthor } from "../src/test/legal-publisher";
 import { randomMobile } from "./payments-support";
@@ -76,10 +76,16 @@ async function createPackage(
   return product;
 }
 
+/** التدريب الشخصي بحصص مجانية (القرار 187)، والسباحة بلا مجاني. */
+const PACKAGES: Readonly<Record<Category, ServicePackage>> = {
+  swimming: { kind: "sessions", sessions: 6 },
+  personal_training: { kind: "sessions", sessions: 8, freeSessions: 2 },
+  rehab: { kind: "period", daysPerWeek: 3 },
+};
+
 const terms = (category: Category): ServiceOfferTerms => ({
   category,
-  package:
-    category === "rehab" ? { kind: "period", daysPerWeek: 3 } : { kind: "sessions", sessions: 6 },
+  package: PACKAGES[category],
   validityDays: 14,
   sessionMinutes: 45,
   private: category === "rehab",

@@ -24,7 +24,10 @@ export interface ServicePackageInput {
   readonly summaryEn: string;
   readonly sortOrder: string;
   readonly packageKind: string;
+  /** المدفوعة وحدها. */
   readonly sessions: string;
+  /** المجانية فوق المدفوعة؛ فارغة = صفر. */
+  readonly freeSessions: string;
   readonly daysPerWeek: string;
   readonly validityDays: string;
   readonly sessionMinutes: string;
@@ -53,8 +56,34 @@ function parseCount(issues: IssueList, field: string, text: string, range: Range
   return value;
 }
 
+/** المدفوعة والمجانية من حقليهما، والإجمالي مجموعهما وضمن الحد نفسه. */
+function parseSessions(issues: IssueList, input: ServicePackageInput): ServicePackage {
+  const max = LIMITS.sessionsMax;
+  const paid = parseCount(issues, "sessions", input.sessions, {
+    min: 1,
+    max,
+    reason: "service_offer.sessions_invalid",
+  });
+  const free = isBlank(input.freeSessions)
+    ? 0
+    : parseCount(issues, "freeSessions", input.freeSessions, {
+        min: 0,
+        max: max - paid,
+        reason: "service_offer.free_sessions_invalid",
+      });
+  return { kind: "sessions", sessions: paid + free, ...(free > 0 ? { freeSessions: free } : {}) };
+}
+
+function isBlank(text: string): boolean {
+  return singleLine(text) === "";
+}
+
 function parsePackage(issues: IssueList, input: ServicePackageInput): ServicePackage {
   if (input.packageKind === "period") {
+    // باقة الأيام بلا عدد جلسات، فلا مجاني فيها. الصفر المكتوب مقبول
+    if (!isBlank(input.freeSessions) && parseWholeNumber(input.freeSessions) !== 0) {
+      issues.add("freeSessions", "service_offer.free_sessions_period");
+    }
     const reason = "service_offer.days_per_week_invalid";
     const range = { min: 1, max: LIMITS.daysPerWeekMax, reason };
     return {
@@ -66,8 +95,7 @@ function parsePackage(issues: IssueList, input: ServicePackageInput): ServicePac
     issues.add("packageKind", "service_offer.kind_required");
     return { kind: "sessions", sessions: 1 };
   }
-  const range = { min: 1, max: LIMITS.sessionsMax, reason: "service_offer.sessions_invalid" };
-  return { kind: "sessions", sessions: parseCount(issues, "sessions", input.sessions, range) };
+  return parseSessions(issues, input);
 }
 
 function parseTerms(

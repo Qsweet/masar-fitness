@@ -2074,7 +2074,10 @@ model PartnerRedemption {
 model ServiceOffer {
   versionId      String   @id @map("version_id") @db.Uuid
   category       String
+  /// الإجمالي، ومنه المجانية
   sessions       Int?     @db.SmallInt
+  /// المجانية ضمن الإجمالي (القرار 187)؛ صفر لباقة الأيام (CHECK)
+  freeSessions   Int      @default(0) @map("free_sessions") @db.SmallInt
   daysPerWeek    Int?     @map("days_per_week") @db.SmallInt
   validityDays   Int      @map("validity_days") @db.SmallInt
   sessionMinutes Int      @map("session_minutes") @db.SmallInt
@@ -2100,6 +2103,8 @@ model ServiceEntitlement {
   versionId      String      @map("version_id") @db.Uuid
   category       String
   sessionsTotal  Int?        @map("sessions_total") @db.SmallInt
+  /// لقطة المجانية ضمن الإجمالي وقت الشراء؛ لا تدخل حساب الحجز
+  sessionsFree   Int         @default(0) @map("sessions_free") @db.SmallInt
   daysPerWeek    Int?        @map("days_per_week") @db.SmallInt
   validityDays   Int         @map("validity_days") @db.SmallInt
   sessionMinutes Int         @map("session_minutes") @db.SmallInt

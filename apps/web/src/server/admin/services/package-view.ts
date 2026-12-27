@@ -1,5 +1,12 @@
 import type { ServicePackageRow } from "@masar/db";
-import { money, type ServiceOfferTerms, type ServicePackageDraft } from "@masar/domain";
+import {
+  freeSessionsOf,
+  money,
+  type ServiceCategory,
+  type ServiceOfferTerms,
+  type ServicePackageDraft,
+} from "@masar/domain";
+import { packageText } from "@/components/services/package-view";
 import type { AdminDictionary } from "@/i18n/admin";
 import { formatAmount } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
@@ -9,11 +16,23 @@ type PackagesText = AdminDictionary["services"]["packages"];
 
 const CURRENCY = "SAR";
 
-/** «عدد الجلسات: 8» أو «أيام في الأسبوع: 5». */
-export function packageShape(terms: ServiceOfferTerms, text: PackagesText): string {
-  return terms.package.kind === "sessions"
-    ? fill(text.sessions, { count: formatNumber(terms.package.sessions) })
-    : fill(text.period, { count: formatNumber(terms.package.daysPerWeek) });
+/** كلمات الخدمة في اللوحة: «حصة» للتدريب الشخصي و«جلسة» لغيره. */
+export function adminUnit(category: ServiceCategory, text: PackagesText) {
+  return category === "personal_training" ? text.units.class : text.units.session;
+}
+
+/** «عدد الجلسات: 8»، أو «6 حصص + حصتان مجانًا، الإجمالي 8» كما يراها العميل، أو «أيام في الأسبوع: 5». */
+export function packageShape(
+  terms: Pick<ServiceOfferTerms, "category" | "package">,
+  text: PackagesText,
+): string {
+  const { package: pkg, category } = terms;
+  if (pkg.kind === "period") {
+    return fill(text.period, { count: formatNumber(pkg.daysPerWeek) });
+  }
+  return freeSessionsOf(pkg) > 0
+    ? packageText(terms, "ar")
+    : fill(adminUnit(category, text).count, { count: formatNumber(pkg.sessions) });
 }
 
 /** سطر الشروط في القائمة. */
@@ -25,7 +44,7 @@ export function termsLine(row: ServicePackageRow, text: PackagesText): string {
   return [
     packageShape(terms, text),
     fill(text.validity, { count: formatNumber(terms.validityDays) }),
-    fill(text.minutes, { count: formatNumber(terms.sessionMinutes) }),
+    fill(adminUnit(terms.category, text).minutes, { count: formatNumber(terms.sessionMinutes) }),
   ].join("، ");
 }
 
@@ -45,7 +64,7 @@ export function packageReview(
     [text.form.nameAr, identity.name.ar],
     [text.form.packageKind, packageShape(terms, text)],
     [text.form.validityDays, formatNumber(terms.validityDays)],
-    [text.form.sessionMinutes, formatNumber(terms.sessionMinutes)],
+    [adminUnit(terms.category, text).length, formatNumber(terms.sessionMinutes)],
     [text.form.price, formatAmount(money(priceMinor, CURRENCY))],
   ];
 }

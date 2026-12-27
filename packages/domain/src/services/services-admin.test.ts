@@ -18,6 +18,7 @@ const PACKAGE: ServicePackageInput = {
   sortOrder: "",
   packageKind: "sessions",
   sessions: "٦",
+  freeSessions: "",
   daysPerWeek: "",
   validityDays: "14",
   sessionMinutes: "45",
@@ -52,6 +53,29 @@ describe("باقة الخدمة", () => {
       ok: true,
       value: { terms: { package: { kind: "period", daysPerWeek: 5 }, private: true } },
     });
+  });
+
+  it("المجانية تُضاف فوق المدفوعة، وفراغها أو صفرها كباقة بلا مجاني", () => {
+    const packageOf = (freeSessions: string) => {
+      const checked = validateServicePackage({ ...PACKAGE, freeSessions });
+      return checked.ok ? checked.value.terms.package : checked.error;
+    };
+    expect(packageOf("٢")).toEqual({ kind: "sessions", sessions: 8, freeSessions: 2 });
+    expect(packageOf("0")).toEqual({ kind: "sessions", sessions: 6 });
+    expect(packageOf(" ")).toEqual({ kind: "sessions", sessions: 6 });
+    const invalid = ["freeSessions:service_offer.free_sessions_invalid"];
+    expect(issues({ freeSessions: "-1" })).toEqual(invalid);
+    expect(issues({ freeSessions: "1.5" })).toEqual(invalid);
+    expect(issues({ freeSessions: "360" })).toEqual([]);
+    expect(issues({ freeSessions: "361" })).toEqual(invalid);
+  });
+
+  it("باقة الأيام لا تقبل مجانيًا", () => {
+    const period = { packageKind: "period", daysPerWeek: "5" };
+    expect(issues({ ...period, freeSessions: "1" })).toEqual([
+      "freeSessions:service_offer.free_sessions_period",
+    ]);
+    expect(issues({ ...period, freeSessions: "0" })).toEqual([]);
   });
 
   it("لا افتراض لما لم يُكتب: كل حقل ناقص خطأ عنده", () => {

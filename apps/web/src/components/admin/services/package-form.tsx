@@ -75,7 +75,15 @@ function IdentitySection({
   );
 }
 
-function TermsSection({ form, text }: { readonly form: FieldForm; readonly text: Text["form"] }) {
+function TermsSection({
+  form,
+  text,
+  unit,
+}: {
+  readonly form: FieldForm;
+  readonly text: Text["form"];
+  readonly unit: Text["units"]["session"];
+}) {
   const kinds = ["", ...SERVICE_PACKAGE_KINDS] as const;
   return (
     <SettingsSection title={text.termsTitle} description={text.termsLead}>
@@ -87,17 +95,23 @@ function TermsSection({ form, text }: { readonly form: FieldForm; readonly text:
       <FieldRow>
         <TextField
           {...bind(form, "sessions")}
-          label={text.sessions}
+          label={unit.paid}
           hint={text.sessionsHint}
           inputMode="numeric"
         />
         <TextField
-          {...bind(form, "daysPerWeek")}
-          label={text.daysPerWeek}
-          hint={text.daysPerWeekHint}
+          {...bind(form, "freeSessions")}
+          label={unit.free}
+          hint={text.freeSessionsHint}
           inputMode="numeric"
         />
       </FieldRow>
+      <TextField
+        {...bind(form, "daysPerWeek")}
+        label={text.daysPerWeek}
+        hint={text.daysPerWeekHint}
+        inputMode="numeric"
+      />
       <FieldRow>
         <TextField
           {...bind(form, "validityDays")}
@@ -105,11 +119,7 @@ function TermsSection({ form, text }: { readonly form: FieldForm; readonly text:
           hint={text.validityHint}
           inputMode="numeric"
         />
-        <TextField
-          {...bind(form, "sessionMinutes")}
-          label={text.sessionMinutes}
-          inputMode="numeric"
-        />
+        <TextField {...bind(form, "sessionMinutes")} label={unit.length} inputMode="numeric" />
       </FieldRow>
     </SettingsSection>
   );
@@ -169,7 +179,11 @@ export function PackageForm(props: PackageFormProps) {
           <div key={form.state.stamp}>
             <SettingsStack>
               <IdentitySection form={form} text={text.form} rehab={category === "rehab"} />
-              <TermsSection form={form} text={text.form} />
+              <TermsSection
+                form={form}
+                text={text.form}
+                unit={category === "personal_training" ? text.units.class : text.units.session}
+              />
               <PriceSection form={form} text={text} category={category} />
             </SettingsStack>
           </div>

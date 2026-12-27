@@ -72,6 +72,12 @@ export async function onlineOffers(now?: Date) {
   });
 }
 
+/** البرنامج الذي تعرضه صفحة يلا ستارت الأولى، وهو برنامج التجربة المجانية نفسه (القرار 184). */
+export async function featuredOffer() {
+  const offers = await onlineOffers();
+  return offers.find((offer) => offer.version.product.slug === "be-strong") ?? offers[0];
+}
+
 /**
  * السعر المعروض لكل برنامج بمعرّف منتجه، بقاعدة النادي نفسها (القرار 167): ما يُحصَّل الآن، ومعه سعر
  * الكتالوج مشطوبًا حين يسري عليه عرض تلقائي حقيقي لزائر مجهول. بلا عرض: السعر وحده.

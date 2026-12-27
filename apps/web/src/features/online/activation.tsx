@@ -13,8 +13,20 @@ function subscribe(callback: () => void) {
   };
 }
 
-/** `join`: موافقة على جمع مشتريات البريد، بنصها فوق الزر. */
-export function Activation({ label, join }: { label: string; join: string | null }) {
+const SIGN_IN_RETRY = { href: "/online/sign-in", label: "اطلب رابط دخول جديد الآن" };
+
+/** `join`: موافقة على جمع مشتريات البريد، بنصها فوق الزر. رابط التجربة المجانية بإجرائه وصفحته. */
+export function Activation({
+  label,
+  join,
+  action = activate,
+  retry = SIGN_IN_RETRY,
+}: {
+  readonly label: string;
+  readonly join: string | null;
+  readonly action?: (form: FormData) => Promise<void>;
+  readonly retry?: { readonly href: string; readonly label: string };
+}) {
   const proof = useSyncExternalStore<string | null>(
     subscribe,
     () => location.hash.slice(1).trim(),
@@ -24,7 +36,7 @@ export function Activation({ label, join }: { label: string; join: string | null
   const valid = hydrated && proof.length === PROOF_LENGTH;
 
   return (
-    <form action={activate} className="mo-form">
+    <form action={action} className="mo-form">
       <input type="hidden" name="proof" value={proof ?? ""} />
       {join !== null && (
         <>
@@ -38,8 +50,8 @@ export function Activation({ label, join }: { label: string; join: string | null
       {hydrated && !valid && (
         <p className="mo-meta" role="alert">
           تعذّر قراءة رمز التفعيل من الرابط (قد يكون تطبيق البريد اختصره).{" "}
-          <Link className="mo-link" href="/online/sign-in">
-            اطلب رابط دخول جديد الآن
+          <Link className="mo-link" href={retry.href}>
+            {retry.label}
           </Link>
         </p>
       )}

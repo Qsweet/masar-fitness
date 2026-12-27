@@ -1,5 +1,9 @@
 import "server-only";
-import { ONLINE_PURCHASE_COOKIES, ONLINE_SESSION_COOKIES } from "@/config/brand-hosts";
+import {
+  ONLINE_PURCHASE_COOKIES,
+  ONLINE_SESSION_COOKIES,
+  ONLINE_TRIAL_COOKIES,
+} from "@/config/brand-hosts";
 import { getEnv } from "../env";
 
 const SESSION_HOURS = 720;
@@ -18,6 +22,10 @@ export function sessionCookieName(): string {
 
 export function purchaseCookieName(): string {
   return isSecureOrigin() ? ONLINE_PURCHASE_COOKIES.secure : ONLINE_PURCHASE_COOKIES.local;
+}
+
+export function trialCookieName(): string {
+  return isSecureOrigin() ? ONLINE_TRIAL_COOKIES.secure : ONLINE_TRIAL_COOKIES.local;
 }
 
 export function cookieOptions(seconds: number) {

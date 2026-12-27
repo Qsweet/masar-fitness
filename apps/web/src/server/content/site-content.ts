@@ -5,15 +5,11 @@ import {
   type SliderState,
   type TextOverrides,
 } from "@masar/domain";
-import { findRelease, latestRelease, oldestClubId } from "@masar/db";
 import { cache } from "react";
 import { defaultDictionary, type Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
-import { getDb } from "../db";
-import { logger } from "../logger";
-import { textRegistry } from "./registry";
 import { previewTexts, type PreviewTarget } from "./preview";
-import { createPublishedReader } from "./resolver";
+import { readPublished } from "./published";
 import { siteSettings } from "./settings";
 
 /**
@@ -32,17 +28,6 @@ export interface SiteContent {
   /** ما يُعاين (لشريط المعاينة)، أو null للمنشور. */
   readonly preview: PreviewTarget | null;
 }
-
-const readPublished = createPublishedReader(
-  {
-    siteClubId: () => oldestClubId(getDb()),
-    latestReleaseId: async (clubId) => (await latestRelease(getDb(), clubId))?.id ?? null,
-    releaseSnapshot: async (clubId, releaseId) =>
-      (await findRelease(getDb(), clubId, releaseId))?.snapshot ?? null,
-  },
-  textRegistry,
-  logger,
-);
 
 /**
  * الشريط المنشور ونادي الموقع لخدمة الصور العامة (القرار 77): القارئ نفسه بذاكرة لقطاته، فلا يُعاد

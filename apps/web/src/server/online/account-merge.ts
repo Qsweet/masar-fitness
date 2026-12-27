@@ -84,6 +84,11 @@ async function moveSupportCases(tx: ProofTx, accountId: string, added: AccountDa
   }
 }
 
+/** ملف وحالته من صف واحد: اشتراك، أو تجربة مجانية بمعرّفها (القرار 184). */
+type ProfileRow = Pick<AccountData, "orderId" | "surveyCompletedAt"> & {
+  readonly profile: unknown;
+};
+
 interface MergedProfile {
   readonly profile: unknown;
   readonly surveyCompletedAt: Date | null;
@@ -99,7 +104,7 @@ function saysHealth({ answers, meta }: ReturnType<typeof readMemberProfile>): bo
  * ملف الحساب بعد الضم. ملف زرعه نموذج الشراء وحده (بلا استبيان ولا مرحلة حمل) لا يقول شيئًا عن السلامة: يُتبنى إن
  * لم يكن للحساب ملف. وما عداه يُعامل كحساب ثانٍ: الأشد يغلب، والاستبيان يُعاد. وملف لا يُقرأ يغلق البوابة ولا يُمحى.
  */
-function mergeProfile(account: AccountData, added: AccountData): MergedProfile {
+export function mergeProfile(account: ProfileRow, added: ProfileRow): MergedProfile {
   const kept = { profile: account.profile, surveyCompletedAt: account.surveyCompletedAt };
   if (added.profile === null) return { ...kept, moved: false };
   const incoming = openProfile(added.orderId, added.profile);

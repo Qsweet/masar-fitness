@@ -10,6 +10,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
+import type { SaveSet } from "@/server/online/set-input";
 import type { LoggedSetSummary } from "@/server/online/twin";
 import { FormScanCockpit } from "./form-scan-cockpit";
 import { RestTimer, SetLogger } from "./workout-tools";
@@ -167,6 +168,8 @@ interface WorkoutPlayerProps {
   readonly gender?: OnlineGender | undefined;
   readonly femaleStage?: FemaleStage | undefined;
   readonly posturePriority?: string | undefined;
+  /** التجربة المجانية: حفظها على صفها، وبلا كاميرا (القرار 184). */
+  readonly trial?: { readonly saveSet: SaveSet } | undefined;
   readonly customBio?:
     | Pick<
         SessionBiomechanics,
@@ -188,6 +191,40 @@ function ArenaHeader({ title }: { readonly title: string }) {
   );
 }
 
+/** عدّاد التكرارات بالكاميرا: شريط تشغيله، وشاشته حين تعمل. */
+function CameraTool({
+  gender,
+  femaleStage,
+  onApplyReps,
+}: {
+  readonly gender: NonNullable<WorkoutPlayerProps["gender"]>;
+  readonly femaleStage: NonNullable<WorkoutPlayerProps["femaleStage"]>;
+  readonly onApplyReps: (count: number) => void;
+}) {
+  const [on, setOn] = useState(false);
+  return (
+    <>
+      <SmartCameraToggleBar
+        enabled={on}
+        onToggle={() => {
+          setOn((v) => !v);
+        }}
+      />
+      {on && (
+        <FormScanCockpit
+          gender={gender}
+          femaleStage={femaleStage}
+          compact
+          onApplyReps={(count) => {
+            onApplyReps(count);
+            setOn(false);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export function WorkoutPlayer({
   title,
   activityKey,
@@ -198,10 +235,10 @@ export function WorkoutPlayer({
   gender = "male",
   femaleStage = "standard",
   posturePriority,
+  trial,
 }: WorkoutPlayerProps) {
   const [activePhase, setActivePhase] = useState(2);
   const [restSignal, setRestSignal] = useState(0);
-  const [smartCameraOn, setSmartCameraOn] = useState(false);
   const [syncedReps, setSyncedReps] = useState<{ count: number; seq: number } | undefined>(
     undefined,
   );
@@ -212,20 +249,12 @@ export function WorkoutPlayer({
     <section className={styles.arena} aria-label="مسرح تمرين اليوم التفاعلي">
       <ArenaHeader title={title} />
       {posturePriority && <CorrectiveWarmupBanner priorityAr={posturePriority} />}
-      <SmartCameraToggleBar
-        enabled={smartCameraOn}
-        onToggle={() => {
-          setSmartCameraOn((v) => !v);
-        }}
-      />
-      {smartCameraOn && (
-        <FormScanCockpit
+      {trial === undefined && (
+        <CameraTool
           gender={gender}
           femaleStage={femaleStage}
-          compact
           onApplyReps={(count) => {
             setSyncedReps((prev) => ({ count, seq: (prev?.seq ?? 0) + 1 }));
-            setSmartCameraOn(false);
           }}
         />
       )}
@@ -235,6 +264,7 @@ export function WorkoutPlayer({
           loggedSets={loggedSets}
           blockTitles={blockTitles ?? []}
           syncedReps={syncedReps}
+          saveSet={trial?.saveSet}
           onSetLogged={() => {
             setRestSignal((n) => n + 1);
           }}

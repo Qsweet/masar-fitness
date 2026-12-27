@@ -23,7 +23,8 @@ export const surveyStages: readonly SurveyStageConfig[] = [
 
 export type SurveyStage = (typeof surveyStages)[number];
 
-const BASE = "/online/survey";
+/** مسار الاستبيان للمشترك. التجربة المجانية تمرر مسارها (القرار 184). */
+export const SURVEY_PATH = "/online/survey";
 const LEGACY_INDEX = /^\d{1,2}$/u;
 const questionOrder = Object.keys(surveyText) as QuestionKey[];
 
@@ -57,10 +58,10 @@ export function stageAllowed(stage: SurveyStage, answers: Answers, femaleStage: 
   return resume === undefined || surveyStages.indexOf(stage) <= surveyStages.indexOf(resume);
 }
 
-export function surveyStageHref(stage?: SurveyStage, fromReview = false) {
+export function surveyStageHref(stage?: SurveyStage, fromReview = false, base = SURVEY_PATH) {
   return stage === undefined
-    ? `${BASE}/review`
-    : `${BASE}/${stage.id}${fromReview ? "?from=review" : ""}`;
+    ? `${base}/review`
+    : `${base}/${stage.id}${fromReview ? "?from=review" : ""}`;
 }
 
 export function stageAnswerName(question: QuestionKey) {

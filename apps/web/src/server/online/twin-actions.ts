@@ -4,6 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MAX_SETS } from "@/features/online/workout-limits";
 import { getDb } from "../db";
+import {
+  parseBoundedNumber,
+  parseSet,
+  SET_REFUSED,
+  type InstantSetInput,
+  type InstantSetResult,
+} from "./set-input";
 import { readTrainingPortal, requireTrainingPortal } from "./training-guard";
 import { riyadhDay } from "./twin";
 import { protect } from "./vault";
@@ -16,16 +23,6 @@ const MAX_REPS = 500;
 const MAX_WEIGHT_TENTHS = 10_000;
 const TENTHS_PER_KG = 10;
 const MAX_RPE = 10;
-
-function parseBoundedNumber(
-  raw: FormDataEntryValue | null,
-  min: number,
-  max: number,
-): number | null {
-  if (typeof raw !== "string") return null;
-  const value = Number(raw);
-  return Number.isFinite(value) && value >= min && value <= max ? value : null;
-}
 
 /**
  * يحفظ التقييم الصباحي للجاهزية والنوم مشفّرًا بـ AES-256-GCM. مدخل لتوصية التمرين، فتحكمه بوابة السلامة.
@@ -54,79 +51,27 @@ export async function recordReadinessAction(form: FormData): Promise<void> {
   redirect("/online/today?notice=saved");
 }
 
-export interface InstantSetInput {
-  readonly activityKey: string;
-  readonly blockIndex: number;
-  readonly setNumber: number;
-  readonly reps: number;
-  readonly weightKg: number;
-  readonly rpe: number;
-}
-
-export interface InstantSetResult {
-  readonly ok: boolean;
-  readonly set: {
-    readonly blockIndex: number;
-    readonly setNumber: number;
-    readonly reps: number;
-    readonly weightTenths: number;
-    readonly rpe: number;
-  } | null;
-}
-
 /** حفظ فوري لجولة التمرين بدون إعادة تحميل أو قفزة للصفحة (لتجربة صالة رياضية بيد واحدة). */
 export async function logWorkoutSetInstantAction(
   input: InstantSetInput,
 ): Promise<InstantSetResult> {
   const portal = await readTrainingPortal();
-  if (!portal?.active) return { ok: false, set: null };
+  if (!portal?.active) return SET_REFUSED;
   const { enrollment, active } = portal;
-  if (input.activityKey !== active.key) return { ok: false, set: null };
-  const blockIndex = parseBoundedNumber(String(input.blockIndex), 0, MAX_SETS);
-  const setNumber = parseBoundedNumber(String(input.setNumber), 1, MAX_SETS);
-  const reps = parseBoundedNumber(String(input.reps), 1, MAX_REPS);
-  const weightKg = parseBoundedNumber(String(input.weightKg), 0, MAX_WEIGHT_TENTHS / TENTHS_PER_KG);
-  const rpe = parseBoundedNumber(String(input.rpe), 1, MAX_RPE);
-  if (
-    blockIndex === null ||
-    setNumber === null ||
-    reps === null ||
-    weightKg === null ||
-    rpe === null
-  ) {
-    return { ok: false, set: null };
-  }
-  const bIdx = Math.round(blockIndex);
-  const sNum = Math.round(setNumber);
-  const rVal = Math.round(reps);
-  const wTenths = Math.round(weightKg * TENTHS_PER_KG);
-  const rpeVal = Math.round(rpe);
+  if (input.activityKey !== active.key) return SET_REFUSED;
+  const set = parseSet(input);
+  if (set === null) return SET_REFUSED;
+  const { blockIndex, setNumber, ...values } = set;
+  const orderId = enrollment.programOrderId;
+  const key = { orderId, activityKey: active.key, blockIndex, setNumber };
   await getDb().digitalWorkoutSet.upsert({
-    where: {
-      orderId_activityKey_blockIndex_setNumber: {
-        orderId: enrollment.programOrderId,
-        activityKey: active.key,
-        blockIndex: bIdx,
-        setNumber: sNum,
-      },
-    },
-    create: {
-      orderId: enrollment.programOrderId,
-      activityKey: active.key,
-      blockIndex: bIdx,
-      setNumber: sNum,
-      reps: rVal,
-      weightTenths: wTenths,
-      rpe: rpeVal,
-    },
-    update: { reps: rVal, weightTenths: wTenths, rpe: rpeVal, completedAt: new Date() },
+    where: { orderId_activityKey_blockIndex_setNumber: key },
+    create: { ...key, ...values },
+    update: { ...values, completedAt: new Date() },
   });
   revalidatePath("/online/workout");
   revalidatePath("/online/today");
-  return {
-    ok: true,
-    set: { blockIndex: bIdx, setNumber: sNum, reps: rVal, weightTenths: wTenths, rpe: rpeVal },
-  };
+  return { ok: true, set };
 }
 
 /**

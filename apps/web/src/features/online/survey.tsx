@@ -19,42 +19,70 @@ import {
   stageAllowed,
   stageComplete,
   stageFields,
+  SURVEY_PATH,
   surveyStageHref,
   surveyStages,
   type SurveyStage,
 } from "./survey-flow";
 import "./survey.css";
 
-export async function Survey({
+type FormAction = (form: FormData) => Promise<void>;
+
+/** صاحب الاستبيان ومساره وإجراءا حفظه: المشترك، أو صاحب التجربة المجانية (القرار 184). الأسئلة والبوابة واحدة. */
+export interface SurveyRoute {
+  readonly base: string;
+  readonly save: FormAction;
+  readonly apply: FormAction;
+}
+
+interface SurveySubject {
+  readonly id: string;
+  readonly profile: unknown;
+  readonly profileRevision: number;
+  readonly content: unknown;
+}
+
+interface SurveyParams {
+  readonly step: string | undefined;
+  readonly fromReview: boolean;
+}
+
+export async function Survey(params: SurveyParams) {
+  const { orderId: id, profile, profileRevision, offer } = await requireEnrollment();
+  const subject = { id, profile, profileRevision, content: offer.content };
+  const route = { base: SURVEY_PATH, save: saveSurveyStage, apply: applyAnswers };
+  return <SurveyScreen {...params} subject={subject} route={route} />;
+}
+
+export function SurveyScreen({
   step,
   fromReview,
-}: {
-  step: string | undefined;
-  fromReview: boolean;
-}) {
-  const enrollment = await requireEnrollment();
-  const { answers, meta } = readMemberProfile(enrollment.orderId, enrollment.profile);
+  subject,
+  route,
+}: SurveyParams & { readonly subject: SurveySubject; readonly route: SurveyRoute }) {
+  const { answers, meta } = readMemberProfile(subject.id, subject.profile);
   const { femaleStage } = meta;
+  const { base } = route;
   const resume = resumeSurveyStage(answers, femaleStage);
-  const revision = enrollment.profileRevision;
-  if (step === undefined) redirect(surveyStageHref(resume));
+  const view = { answers, femaleStage, revision: subject.profileRevision, route };
+  if (step === undefined) redirect(surveyStageHref(resume, false, base));
   if (step === "review") {
-    if (resume !== undefined) redirect(surveyStageHref(resume));
-    return <SurveyReview answers={answers} femaleStage={femaleStage} revision={revision} />;
+    if (resume !== undefined) redirect(surveyStageHref(resume, false, base));
+    return <SurveyReview {...view} />;
   }
 
   const stage = resolveSurveyStage(step);
-  if (!stage || !stageAllowed(stage, answers, femaleStage)) redirect(surveyStageHref(resume));
-  if (step !== stage.id) redirect(surveyStageHref(stage, fromReview));
+  if (!stage || !stageAllowed(stage, answers, femaleStage)) {
+    redirect(surveyStageHref(resume, false, base));
+  }
+  if (step !== stage.id) redirect(surveyStageHref(stage, fromReview, base));
   return (
     <SurveyStagePage
+      {...view}
       stage={stage}
-      answers={answers}
-      femaleStage={femaleStage}
-      revision={revision}
       askConsent={!hasSurveyConsent(answers)}
       fromReview={fromReview && resume === undefined}
-      food={getSurveyFoodCatalog(stage, enrollment.offer.content, answers)}
+      food={getSurveyFoodCatalog(stage, subject.content, answers)}
     />
   );
 }
@@ -122,21 +150,25 @@ function SurveyAside({ foodStage }: { foodStage: boolean }) {
   );
 }
 
-interface StagePageProps extends MemberAnswers {
-  readonly stage: SurveyStage;
+interface SurveyView extends MemberAnswers {
   readonly revision: number;
+  readonly route: SurveyRoute;
+}
+
+interface StagePageProps extends SurveyView {
+  readonly stage: SurveyStage;
   readonly askConsent: boolean;
   readonly fromReview: boolean;
   readonly food: readonly FoodOption[];
 }
 
 function StageForm(props: StagePageProps) {
-  const { stage, answers, femaleStage, revision, askConsent, fromReview, food } = props;
+  const { stage, answers, femaleStage, revision, askConsent, fromReview, food, route } = props;
   const index = surveyStages.indexOf(stage);
   const previous = surveyStages[index - 1];
   const last = stage === surveyStages.at(-1);
   return (
-    <MemberForm className="mo-form ys-survey-form" action={saveSurveyStage}>
+    <MemberForm className="mo-form ys-survey-form" action={route.save}>
       <input type="hidden" name="stage" value={stage.id} />
       <input type="hidden" name="revision" value={revision} />
       {fromReview && <input type="hidden" name="return" value="review" />}
@@ -157,12 +189,12 @@ function StageForm(props: StagePageProps) {
           {copy.saveLater}
         </button>
         {fromReview && (
-          <Link className="mo-link" href={surveyStageHref()}>
+          <Link className="mo-link" href={surveyStageHref(undefined, false, route.base)}>
             {t.review}
           </Link>
         )}
         {!fromReview && previous && (
-          <Link className="mo-link" href={surveyStageHref(previous)}>
+          <Link className="mo-link" href={surveyStageHref(previous, false, route.base)}>
             {t.back}
           </Link>
         )}
@@ -199,7 +231,12 @@ function answerText(question: QuestionKey, answers: Answers): string {
     .join("، ");
 }
 
-function ReviewStage({ stage, answers, femaleStage }: MemberAnswers & { stage: SurveyStage }) {
+function ReviewStage({
+  stage,
+  answers,
+  femaleStage,
+  base,
+}: MemberAnswers & { stage: SurveyStage; base: string }) {
   return (
     <section className="ys-review-card" aria-label={copy.stageCopy[stage.id].short}>
       <div className="ys-review-title">
@@ -207,7 +244,7 @@ function ReviewStage({ stage, answers, femaleStage }: MemberAnswers & { stage: S
         <Link
           className="mo-link"
           aria-label={`${copy.edit} ${copy.stageCopy[stage.id].short}`}
-          href={surveyStageHref(stage, true)}
+          href={surveyStageHref(stage, true, base)}
         >
           {copy.edit}
         </Link>
@@ -224,7 +261,7 @@ function ReviewStage({ stage, answers, femaleStage }: MemberAnswers & { stage: S
   );
 }
 
-function SurveyReview({ answers, femaleStage, revision }: MemberAnswers & { revision: number }) {
+function SurveyReview({ answers, femaleStage, revision, route }: SurveyView) {
   return (
     <div className="ys-survey">
       <header className="ys-survey-header">
@@ -235,10 +272,16 @@ function SurveyReview({ answers, femaleStage, revision }: MemberAnswers & { revi
       <SurveyProgress answers={answers} femaleStage={femaleStage} />
       <div className="ys-review-grid">
         {surveyStages.map((stage) => (
-          <ReviewStage key={stage.id} stage={stage} answers={answers} femaleStage={femaleStage} />
+          <ReviewStage
+            key={stage.id}
+            stage={stage}
+            answers={answers}
+            femaleStage={femaleStage}
+            base={route.base}
+          />
         ))}
       </div>
-      <MemberForm action={applyAnswers} className="ys-save-row ys-review-save">
+      <MemberForm action={route.apply} className="ys-save-row ys-review-save">
         <input type="hidden" name="revision" value={revision} />
         <button className="mo-primary">{t.apply}</button>
       </MemberForm>

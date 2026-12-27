@@ -35,6 +35,12 @@ export const ONLINE_PURCHASE_COOKIES = {
   local: "masar_online_purchase",
 } as const;
 
+/** جلسة التجربة المجانية (القرار 184): مستقلة عن جلسة الاشتراك، ولا تفتحها. */
+export const ONLINE_TRIAL_COOKIES = {
+  secure: "__Host-masar_online_trial",
+  local: "masar_online_trial",
+} as const;
+
 /** أسماء يلا ستارت المعروفة: تُستقبل وتُحوَّل فقط، ولا يُبنى عليها رابط. */
 const YALLA_ALIASES: readonly string[] = ["start.mastersway.co", "yallastart.co"];
 const WWW = "www.";

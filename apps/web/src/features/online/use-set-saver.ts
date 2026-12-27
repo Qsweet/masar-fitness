@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LoggedSetSummary } from "@/server/online/twin";
+import type { SaveSet } from "@/server/online/set-input";
 import { logWorkoutSetInstantAction } from "@/server/online/twin-actions";
 import { useReportUnsaved } from "./unsaved-sets";
 import { REPLY_TIMEOUT_MS } from "./workout-limits";
@@ -36,12 +37,16 @@ function withConfirmed(rows: readonly LoggerRow[], saved: LoggedSetSummary): rea
 }
 
 /** الرفض وانقطاع الشبكة إخفاق واحد. والجلسة المنتهية ينقلها Next إلى الدخول بنفسه، والجولة لم تُحفظ. */
-async function sendSet(activityKey: string, row: LoggedSetSummary): Promise<Outcome> {
+async function sendSet(
+  save: SaveSet,
+  activityKey: string,
+  row: LoggedSetSummary,
+): Promise<Outcome> {
   const { blockIndex, setNumber, reps, weightTenths, rpe } = row;
   const weightKg = weightTenths / TENTHS_PER_KG;
   try {
     const input = { activityKey, blockIndex, setNumber, reps, weightKg, rpe };
-    return (await logWorkoutSetInstantAction(input)).ok ? "saved" : "failed";
+    return (await save(input)).ok ? "saved" : "failed";
   } catch {
     return "failed";
   }
@@ -68,14 +73,18 @@ interface Sending {
  * الطلبات التي لم يصل ردها. Next يرسل إجراءات الخادم واحدًا بعد الآخر، فطلب معلّق يحجز ما بعده: الجولة
  * المرسلة خلفه تنتظر دورها ولا تُرسل مرتين، ومتى أُفرج عنه حُفظت وتأكدت على سطرها.
  */
-function useSendQueue(activityKey: string, onSaved: (row: LoggedSetSummary) => void) {
+function useSendQueue(
+  save: SaveSet,
+  activityKey: string,
+  onSaved: (row: LoggedSetSummary) => void,
+) {
   const queue = useRef(new Map<string, Sending>());
 
   function send(row: LoggedSetSummary): Promise<Outcome> {
     const key = `${String(row.blockIndex)}-${String(row.setNumber)}`;
     const waiting = queue.current.get(key);
     if (waiting && hasSameValues(waiting.row, row)) return waiting.outcome;
-    const outcome: Promise<Outcome> = sendSet(activityKey, row).then((result) => {
+    const outcome: Promise<Outcome> = sendSet(save, activityKey, row).then((result) => {
       if (queue.current.get(key)?.outcome === outcome) queue.current.delete(key);
       if (result === "saved") onSaved(row);
       return result;
@@ -101,29 +110,38 @@ function useLeaveWarning(active: boolean): void {
   }, [active]);
 }
 
+/** جولات الشاشة بحالاتها. */
+function useRows(loggedSets: readonly LoggedSetSummary[]) {
+  const [rows, setRows] = useState<readonly LoggerRow[]>(() =>
+    loggedSets.map((row) => ({ ...row, state: "saved" })),
+  );
+  function mark(batch: readonly LoggedSetSummary[], state: LoggerRow["state"]): void {
+    setRows((prev) => batch.reduce((next, row) => withRow(next, { ...row, state }), prev));
+  }
+  return { rows, setRows, mark };
+}
+
 /**
  * حفظ جولات التمرين بلا فقد (EA-064): الجولة تبقى ظاهرة بحالتها حتى يؤكدها الخادم. الإعادة آمنة لأنه يكتب
  * على رقم الجولة نفسه. `busy` ينتهي بالمهلة لا بانتهاء الطلب (كما يفعل `useTransition`)، فطلب معلّق لا
  * يوقف التسجيل: ما بعده يظهر «لم تُحفظ» فورًا.
  */
-export function useSetSaver(activityKey: string, loggedSets: readonly LoggedSetSummary[]) {
-  const [rows, setRows] = useState<readonly LoggerRow[]>(() =>
-    loggedSets.map((row) => ({ ...row, state: "saved" })),
-  );
+export function useSetSaver(
+  activityKey: string,
+  loggedSets: readonly LoggedSetSummary[],
+  save: SaveSet = logWorkoutSetInstantAction,
+) {
+  const { rows, setRows, mark } = useRows(loggedSets);
   const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const queue = useSendQueue(activityKey, (row) => {
+  const queue = useSendQueue(save, activityKey, (row) => {
     setRows((prev) => withConfirmed(prev, row));
   });
   const failed = rows.filter((row) => row.state === "failed");
   const unsaved = rows.filter((row) => row.state !== "saved").length;
   useLeaveWarning(unsaved > 0);
   useReportUnsaved(unsaved);
-
-  function mark(batch: readonly LoggedSetSummary[], state: LoggerRow["state"]): void {
-    setRows((prev) => batch.reduce((next, row) => withRow(next, { ...row, state }), prev));
-  }
 
   /** بالتتابع، حتى أول جولة بلا رد: ما بعدها يدخل الدور خلفها بلا انتظار مهلة أخرى. */
   async function sendAll(batch: readonly LoggedSetSummary[]): Promise<void> {

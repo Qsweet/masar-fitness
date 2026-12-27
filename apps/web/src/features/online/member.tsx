@@ -59,12 +59,14 @@ export function Today({
   );
 }
 
-function WorkoutPreviewStart({
+export function WorkoutPreviewStart({
   active,
   isFirstSession,
+  action = activityAction,
 }: {
   readonly active: NonNullable<Portal["active"]>;
   readonly isFirstSession: boolean;
+  readonly action?: (form: FormData) => Promise<void>;
 }) {
   return (
     <div className="mo-stack">
@@ -83,7 +85,7 @@ function WorkoutPreviewStart({
           ))}
         </ol>
         <div className="mo-actions">
-          <MemberForm action={activityAction}>
+          <MemberForm action={action}>
             <input type="hidden" name="key" value={active.key} />
             <input type="hidden" name="mode" value="start" />
             <button className="mo-primary">ابدأ تمرين اليوم الآن</button>

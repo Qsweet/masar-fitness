@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { SaveSet } from "@/server/online/set-input";
 import type { LoggedSetSummary } from "@/server/online/twin";
 import { SaveSetArea } from "./save-set-area";
 import { useSetSaver } from "./use-set-saver";
@@ -227,6 +228,7 @@ export function SetLogger({
   blockTitles = [],
   syncedReps,
   onSetLogged,
+  saveSet,
 }: {
   readonly activityKey: string;
   readonly loggedSets: readonly LoggedSetSummary[];
@@ -234,8 +236,9 @@ export function SetLogger({
   readonly syncedReps?: { readonly count: number; readonly seq: number } | undefined;
   /** لحظة الضغط: الراحة وقت فعلي يبدأ بانتهاء الجولة، وحالة حفظها على سطرها. */
   readonly onSetLogged?: () => void;
+  readonly saveSet?: SaveSet | undefined;
 }) {
-  const saver = useSetSaver(activityKey, loggedSets);
+  const saver = useSetSaver(activityKey, loggedSets, saveSet);
   const [selectedBlock, setSelectedBlock] = useState(0);
   const blockSets = saver.rows.filter((s) => s.blockIndex === selectedBlock);
   const last = blockSets[blockSets.length - 1];

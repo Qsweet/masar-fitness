@@ -3,7 +3,7 @@
 import type { OnlineGender } from "@masar/domain";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { buildOfferHref } from "./landing-options";
 import { cx } from "@/lib/cx";
 import type { YallaCmsConfig } from "@/server/online/cms";
@@ -29,6 +29,8 @@ export interface ProgramLandingProps extends Omit<LandingOfferProps, "sessions">
   initialGender?: OnlineGender;
   catalogTiers: readonly LandingTierOffer[];
   cms: YallaCmsConfig;
+  /** دعوة التجربة المجانية حين يفعّلها المالك (القرار 184). */
+  trial?: ReactNode;
 }
 
 const GENDER_COOKIE_MAX_AGE = 2592000;
@@ -219,6 +221,7 @@ export function ProgramLanding(props: ProgramLandingProps) {
       <WhyYallaStartSection section={props.cms.whySection} />
       <HowItWorksDarkBanner section={props.cms.howSection} />
       <SuggestedWorkoutsSection key={selection ?? "all"} goal={selection} />
+      {props.trial}
       <PricingTiersSection
         catalogTiers={props.catalogTiers}
         gender={gender}

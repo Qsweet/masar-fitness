@@ -175,6 +175,8 @@ describe("الأحداث والمبالغ", () => {
     expect(pixelEventName("meta", "purchase")).toBe("Purchase");
     expect(pixelEventName("snap", "add_to_cart")).toBe("ADD_CART");
     expect(pixelEventName("tiktok", "purchase")).toBe("Purchase");
+    expect(pixelEventName("meta", "whatsapp_click")).toBe("Contact");
+    expect(pixelEventName("snap", "whatsapp_click")).toBe("CUSTOM_EVENT_1");
     expect(purchaseEventId("0193")).toBe("purchase.0193");
   });
 

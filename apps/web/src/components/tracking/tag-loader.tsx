@@ -11,6 +11,7 @@ import type { ClientProvider } from "./types";
 import { expireVendorCookies } from "./vendor-cookies";
 import { updateGoogleConsent } from "./vendors/google";
 import { withdrawOpenaiConsent } from "./vendors/openai";
+import { trackWhatsappClicks } from "./whatsapp-clicks";
 
 interface TagLoaderProps {
   readonly providers: readonly ClientProvider[];
@@ -60,6 +61,8 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
   }, [providers, nonce]);
 
   useEffect(() => guardPrivateLinks(hasSinks), []);
+
+  useEffect(() => trackWhatsappClicks(), []);
 
   useEffect(() => {
     if (isPrivatePage(window.location.href)) {

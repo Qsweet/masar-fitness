@@ -143,6 +143,55 @@ test("الرفض بنقرة، ثم السحب والتعديل من التذيي
   await context.close();
 });
 
+test("نقرة واتساب: قبل الموافقة لا شيء، وبعدها حدث واحد لكل منصة بلا نص الرسالة", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  const requests = await recordThirdParty(context);
+  const page = await context.newPage();
+  await page.goto("/");
+  // النقرة تُقاس ولا تغادر الصفحة، فيُقرأ ما وصل الطوابير
+  await page.evaluate(() => {
+    document.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest('a[href^="https://wa.me/"]')) {
+        event.preventDefault();
+      }
+    });
+  });
+  const chat = page.locator('footer a[href^="https://wa.me/"]').first();
+  await banner(page).getByRole("button", { name: consentAr.rejectAll }).click();
+  await chat.click();
+  expect(requests).toEqual([]);
+
+  await page.goto("/memberships");
+  await page.getByRole("button", { name: consentAr.settingsLink }).click();
+  await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
+  await expect.poll(() => requests.some((url) => url.includes("fbevents.js"))).toBe(true);
+  const sent = () =>
+    page.evaluate(() => {
+      const plain = (list: unknown) => JSON.parse(JSON.stringify(list)) as unknown[][];
+      const layer = ((window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? [])
+        .filter((entry) => typeof entry.length === "number")
+        .map((entry) => Array.from(entry));
+      return {
+        meta: plain(window.fbq?.queue ?? []).filter((entry) => entry[1] === "Contact"),
+        google: plain(layer).filter((entry) => entry[1] === "whatsapp_click"),
+      };
+    });
+  expect(await sent()).toEqual({ meta: [], google: [] });
+  await page.evaluate(() => {
+    document.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
+  });
+  await chat.click();
+  const { meta, google } = await sent();
+  expect(meta).toHaveLength(1);
+  expect(google).toEqual([["event", "whatsapp_click", { items: [] }]]);
+  expect(JSON.stringify(meta)).not.toContain("wa.me");
+  await context.close();
+});
+
 test("X بعد موافقة الإعلانات وحدها: مضيفاته في CSP، وuwt.js بالـnonce، ومزاياه الآلية مطفأة", async ({
   browser,
 }) => {

@@ -72,6 +72,7 @@ function eventOf(call: TrackCall, config: IntegrationConfig) {
     case "page_view":
     case "view_item":
     case "begin_checkout":
+    case "whatsapp_click":
       return { id: undefined, data: {} };
   }
 }

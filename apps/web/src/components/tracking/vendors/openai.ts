@@ -30,9 +30,9 @@ function contents(call: TrackCall) {
   }));
 }
 
-/** بيانات الحدث بشكله الموثَّق: `contents` للصفحة والمنتج والسلة والشراء، و`customer_action` للاستفسار. */
+/** بيانات الحدث بشكله الموثَّق: `contents` للصفحة والمنتج والسلة والشراء، و`customer_action` للاستفسار والتواصل. */
 function eventData(call: TrackCall) {
-  if (call.event === "generate_lead") {
+  if (call.event === "generate_lead" || call.event === "whatsapp_click") {
     return { type: "customer_action" };
   }
   if (call.event === "page_view") {

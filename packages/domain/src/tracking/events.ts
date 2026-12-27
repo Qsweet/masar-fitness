@@ -10,6 +10,7 @@ export const TRACK_EVENTS = [
   "add_to_cart",
   "begin_checkout",
   "generate_lead",
+  "whatsapp_click",
   "purchase",
 ] as const;
 export type TrackEvent = (typeof TRACK_EVENTS)[number];
@@ -24,6 +25,7 @@ const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, st
     add_to_cart: "AddToCart",
     begin_checkout: "InitiateCheckout",
     generate_lead: "Lead",
+    whatsapp_click: "Contact",
     purchase: "Purchase",
   },
   snap: {
@@ -32,6 +34,8 @@ const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, st
     add_to_cart: "ADD_CART",
     begin_checkout: "START_CHECKOUT",
     generate_lead: "SIGN_UP",
+    // لا حدث تواصل قياسي عند Snap، و`SIGN_UP` للنماذج وحدها: يظهر في Ads Manager باسم Custom Event 1
+    whatsapp_click: "CUSTOM_EVENT_1",
     purchase: "PURCHASE",
   },
   /** الاسمان الجديدان لحدثي `SubmitForm` و`CompletePayment` (مركز مساعدة TikTok، مايو 2025). */
@@ -41,6 +45,7 @@ const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, st
     add_to_cart: "AddToCart",
     begin_checkout: "InitiateCheckout",
     generate_lead: "Lead",
+    whatsapp_click: "Contact",
     purchase: "Purchase",
   },
   /** أسماء OpenAI القياسية (https://developers.openai.com/ads/supported-events). */
@@ -50,6 +55,7 @@ const PIXEL_NAMES: Readonly<Record<PixelProvider, Readonly<Record<TrackEvent, st
     add_to_cart: "items_added",
     begin_checkout: "checkout_started",
     generate_lead: "lead_created",
+    whatsapp_click: "lead_created",
     purchase: "order_created",
   },
 };

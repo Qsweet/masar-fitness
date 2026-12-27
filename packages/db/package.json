@@ -32,6 +32,7 @@
     "prices:import": "tsx prisma/import-prices.ts",
     "plans:launch": "tsx prisma/launch-plans.ts",
     "pt:import": "tsx prisma/import-pt-packages.ts",
+    "pt:describe": "tsx prisma/describe-pt-packages.ts",
     "coaches:import": "tsx prisma/import-coaches.ts"
   },
   "dependencies": {

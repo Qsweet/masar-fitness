@@ -142,9 +142,10 @@ describe("صفحة الخدمة", () => {
     expect((await nextSlotByCoach(db, query)).size).toBe(0);
     await slotIn(5);
     await slotIn(3);
+    await slotIn(1);
     const next = await nextSlotByCoach(db, query);
     const first = await db.serviceSlot.findFirstOrThrow({
-      where: { coachId },
+      where: { coachId, startsAt: { gte: new Date(NOW.getTime() + 3 * HOUR_MS) } },
       orderBy: { startsAt: "asc" },
     });
     expect([...next]).toEqual([[coachId, first.startsAt]]);
@@ -156,6 +157,25 @@ describe("صفحة الخدمة", () => {
       { id: coachId, name: { en: "Test coach" }, photo: null },
     ]);
     expect(await listPublicCoaches(db, "rehab")).toEqual([]);
+  });
+});
+
+describe("مهلة الحجز (القرار 194)", () => {
+  it("أقل من ثلاث ساعات لا يُعرض ولا يُحجز؛ وثلاث بالضبط تُحجز", async () => {
+    const soon = await slotIn(2);
+    expect(await slots(buyer)).toEqual([]);
+    expect(failure(await book(buyer, soon)).reason).toBe("booking.too_soon");
+    const exact = await slotIn(3);
+    expect((await slots(buyer)).map(({ id }) => id)).toEqual([exact]);
+    unwrap(await book(buyer, exact));
+  });
+
+  it("إعادة إرسال حجز قائم داخل المهلة ترجع الحجز نفسه", async () => {
+    const slotId = await slotIn(5);
+    const first = unwrap(await book(buyer, slotId));
+    const later = new Date(NOW.getTime() + 3 * HOUR_MS);
+    const again = await book(buyer, slotId, session(buyer), db, later);
+    expect(unwrap(again)).toEqual(first);
   });
 });
 

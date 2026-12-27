@@ -86,7 +86,7 @@ function Booking({ service, text, locale, token, contact }: CardProps) {
   }
   const message = fill(text.whatsappMessage, { reference: service.reference });
   return (
-    <ButtonLink href={whatsappUrl(contact, message)} external variant="outline" block>
+    <ButtonLink href={whatsappUrl(contact, message)} external block>
       {text.whatsapp}
     </ButtonLink>
   );

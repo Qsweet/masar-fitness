@@ -64,7 +64,6 @@ export default function GlobalError({ retry }: GlobalErrorProps) {
             </button>
             <ButtonLink
               href={whatsappUrl(CONTACT_DEFAULT, dictionary.location.whatsappMessage)}
-              variant="outline"
               external
             >
               {dictionary.location.whatsapp}

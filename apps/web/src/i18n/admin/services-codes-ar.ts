@@ -58,6 +58,7 @@ export const servicesErrorsAr = {
   "booking.slot_not_found": "الموعد غير موجود.",
   "booking.slot_not_open": "الموعد ملغى.",
   "booking.slot_started": "الموعد بدأ، فلا يُحجز.",
+  "booking.too_soon": "العميل يحجز قبل الموعد بثلاث ساعات على الأقل. الموظف يحجز له من اللوحة.",
   "booking.outside_venue_hours": "الموعد صار خارج ساعات الخدمة.",
   "booking.slot_full": "امتلأ الموعد.",
   "booking.customer_overlap": "للعميل حجز آخر في هذا الوقت.",

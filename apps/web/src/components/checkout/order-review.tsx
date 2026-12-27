@@ -79,7 +79,7 @@ function SignedNotice({ view, contract }: OrderReviewProps) {
   return notice === null ? null : (
     <section role="status" className={styles.panel} data-testid="signed-notice">
       <p>{notice.text}</p>
-      <ButtonLink href={view.whatsappHref} variant="outline" external>
+      <ButtonLink href={view.whatsappHref} external>
         {notice.contact}
       </ButtonLink>
     </section>

@@ -7,7 +7,6 @@ import { PROGRAM_LOOK } from "@/components/home/services";
 import { ProgramBody } from "@/components/pages/program-body";
 import { programFromSlug, programPageView } from "@/components/pages/program-view";
 import { ButtonLink } from "@/components/ui/button-link";
-import { Icon } from "@/components/ui/icon";
 import { PHOTOS } from "@/config/photos";
 import { PROGRAM_ROUTES } from "@/config/routes";
 import { isLocale } from "@/i18n/locales";
@@ -71,8 +70,7 @@ export default async function ProgramPage({ params }: Props) {
         >
           <div className={styles.introActions}>
             <ButtonLink href="#packages">{dictionary.serviceSales.offer.see}</ButtonLink>
-            <ButtonLink href={view.askHref} variant="outline" external>
-              <Icon name="chat" />
+            <ButtonLink href={view.askHref} external>
               {dictionary.programs.ask}
             </ButtonLink>
           </div>

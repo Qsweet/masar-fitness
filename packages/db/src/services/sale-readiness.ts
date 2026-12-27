@@ -3,6 +3,7 @@
  * وعند إنشاء الطلب، وتعرض اللوحة قائمتها كما هي.
  */
 import {
+  customerBookingFrom,
   isWithinVenueHours,
   serviceSaleGaps,
   serviceValidUntil,
@@ -42,7 +43,10 @@ async function bookableSeats(
       clubId: scope.clubId,
       category: scope.category,
       status: "open",
-      startsAt: { gt: query.now, lt: serviceValidUntil(query.now, scope.validityDays) },
+      startsAt: {
+        gte: customerBookingFrom(query.now),
+        lt: serviceValidUntil(query.now, scope.validityDays),
+      },
       coach: { active: true },
       // الممتلئ يُستبعد في القاعدة: شهر محجوز في أوله لا يخفي ما بعده
       bookedCount: { lt: db.serviceSlot.fields.capacity },

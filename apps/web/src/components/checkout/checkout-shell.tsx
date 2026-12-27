@@ -57,7 +57,7 @@ export async function CheckoutShell({ locale, children }: CheckoutShellProps) {
             className={styles.help}
             data-testid="checkout-help"
           >
-            <Icon name="chat" />
+            <Icon name="whatsapp" />
             {dictionary.checkout.help}
           </a>
         </div>

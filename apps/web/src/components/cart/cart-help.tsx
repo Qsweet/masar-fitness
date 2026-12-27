@@ -13,7 +13,7 @@ export function CartHelp({
 }) {
   return (
     <a href={href} rel="noopener noreferrer" className={styles.help}>
-      <Icon name="chat" />
+      <Icon name="whatsapp" />
       {labels.help}
     </a>
   );

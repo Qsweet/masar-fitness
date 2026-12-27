@@ -8,10 +8,10 @@
   width: 3.5rem;
   height: 3.5rem;
   border-radius: var(--radius-pill);
-  background: var(--yellow);
-  color: var(--on-yellow);
-  font-size: 1.35rem;
-  box-shadow: var(--glow);
+  background: var(--whatsapp);
+  color: var(--on-whatsapp);
+  font-size: 1.6rem;
+  box-shadow: var(--shadow);
   transition: transform var(--press) var(--ease);
 }
 

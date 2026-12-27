@@ -52,6 +52,16 @@
   box-shadow: inset 0 0 0 1px var(--yellow);
 }
 
+/* أخضر واتساب ونصه داكن (10:1): الأبيض عليه دون 2:1 */
+.whatsapp {
+  background: var(--whatsapp);
+  color: var(--on-whatsapp);
+}
+
+.whatsapp:hover {
+  background: var(--whatsapp-hover);
+}
+
 .ink {
   background: var(--ink);
   color: var(--white);

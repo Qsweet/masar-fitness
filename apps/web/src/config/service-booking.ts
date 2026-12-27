@@ -53,6 +53,7 @@ export function bookingHref(path: string, query: BookingQuery): string {
 export const BOOKING_PROBLEMS = [
   "slot_full",
   "slot_started",
+  "too_soon",
   "stale",
   "after_validity",
   "customer_overlap",

@@ -56,7 +56,6 @@ function Booking({ view, dictionary }: ProgramBodyProps) {
       <p>{text.priceOnRequest}</p>
       <div className={styles.actions}>
         <ButtonLink href={view.askHref} external>
-          <Icon name="chat" />
           {text.ask}
         </ButtonLink>
       </div>
@@ -118,7 +117,6 @@ function Closing({ view, locale, dictionary }: ProgramBodyProps) {
   return (
     <div className={styles.closingRow}>
       <ButtonLink href={view.askHref} external>
-        <Icon name="chat" />
         {dictionary.programs.ask}
       </ButtonLink>
       <Link href={localizedPath(locale, ROUTES.facilities)} className={styles.textLink}>

@@ -120,12 +120,7 @@ function ContactCard({ dictionary, settings }: LocationCardsProps) {
         {text.call}: <bdi dir="ltr">{phoneDisplay(contact)}</bdi>
       </a>
       <div className={styles.actions}>
-        <ButtonLink
-          href={whatsappUrl(contact, dictionary.location.whatsappMessage)}
-          variant="outline"
-          external
-        >
-          <Icon name="chat" />
+        <ButtonLink href={whatsappUrl(contact, dictionary.location.whatsappMessage)} external>
           {dictionary.chat}
         </ButtonLink>
       </div>

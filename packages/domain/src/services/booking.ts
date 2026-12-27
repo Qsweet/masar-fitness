@@ -80,6 +80,17 @@ function checkEntitlement(facts: BookingFacts, now: Date): Result<true, DomainEr
   return ok(true);
 }
 
+const CUSTOMER_NOTICE_HOURS = 3;
+const MS_PER_HOUR = 3_600_000;
+
+/**
+ * أقرب وقت يبدأ فيه موعد يحجزه العميل بنفسه (قرار المالك 194): ليعلم المدرب قبله. الموظف من اللوحة لا
+ * يتقيد به، لأنه يكلم المدرب مباشرة.
+ */
+export function customerBookingFrom(now: Date): Date {
+  return new Date(now.getTime() + CUSTOMER_NOTICE_HOURS * MS_PER_HOUR);
+}
+
 function checkSlot(facts: BookingFacts, now: Date): Result<true, DomainError> {
   const { slot } = facts;
   if (slot.status !== "open") {

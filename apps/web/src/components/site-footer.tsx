@@ -140,7 +140,7 @@ function ContactColumn({ locale, dictionary, settings, hours }: SiteFooterProps)
           </a>
         </li>
         <li>
-          <Icon name="chat" />
+          <Icon name="whatsapp" />
           <a href={whatsappUrl(contact, location.whatsappMessage)} rel="noopener noreferrer">
             {location.whatsapp}
           </a>

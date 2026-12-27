@@ -32,6 +32,12 @@
   cursor: pointer;
 }
 
+a.action {
+  gap: 0.6rem;
+  background: var(--whatsapp);
+  color: var(--on-whatsapp);
+}
+
 .bar[hidden] {
   display: none;
 }

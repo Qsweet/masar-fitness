@@ -5,6 +5,7 @@
  */
 import {
   DomainError,
+  customerBookingFrom,
   decideBooking,
   entitlementStanding,
   err,
@@ -204,13 +205,13 @@ function visibleReason(reason: string, access: ServiceAccess): string {
   return reason === "booking.customer_overlap" && access.kind === "order" ? HIDDEN_OVERLAP : reason;
 }
 
-function findSlots(db: Db, category: string, clubId: string, now: Date, until: Date) {
+function findSlots(db: Db, category: string, clubId: string, from: Date, until: Date) {
   return db.serviceSlot.findMany({
     where: {
       clubId,
       category,
       status: "open",
-      startsAt: { gt: now, lt: until },
+      startsAt: { gte: from, lt: until },
       coach: { active: true },
     },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],
@@ -220,7 +221,7 @@ function findSlots(db: Db, category: string, clubId: string, now: Date, until: D
 }
 
 /**
- * المواعيد القادمة حتى نهاية صلاحية الحق، ومنها المكتمل، بقرار الحجز نفسه لكل موعد. فارغة لحق غير موجود أو
+ * المواعيد من بعد مهلة الحجز حتى نهاية صلاحية الحق، ومنها المكتمل، بقرار الحجز نفسه لكل موعد. فارغة لحق غير موجود أو
  * ليس لصاحبه أو بلا صلاحية. قراءة بلا أقفال: السباق يُحسم في `bookServiceSlot`.
  */
 export async function listEntitlementSlots(
@@ -236,7 +237,7 @@ export async function listEntitlementSlots(
     return [];
   }
   const { category, clubId } = entitlement;
-  const slots = await findSlots(db, category, clubId, now, until);
+  const slots = await findSlots(db, category, clubId, customerBookingFrom(now), until);
   const venue = await loadVenueRules(db, clubId, query.facilityHours);
   const last = slots.at(-1)?.endsAt ?? now;
   const history = await loadBookingHistory(db, entitlement, { startsAt: now, endsAt: last });
@@ -292,11 +293,17 @@ export async function bookServiceSlotOnce(
   if (entitlement === null) {
     return err(new DomainError("not_found", "booking.entitlement_not_found"));
   }
-  const coached = await db.serviceSlot.count({
+  const slot = await db.serviceSlot.findFirst({
     where: { id: input.slotId, clubId: entitlement.clubId, coach: { active: true } },
+    select: { startsAt: true },
   });
-  if (coached === 0) {
+  if (slot === null) {
     return err(new DomainError("not_found", "booking.slot_not_found"));
+  }
+  // وقت الموعد لا يتغير بعد إنشائه، فلا حاجة إلى القفل هنا
+  if (slot.startsAt.getTime() < customerBookingFrom(input.now).getTime()) {
+    const mine = await liveBooking(db, input);
+    return mine === null ? err(new DomainError("conflict", "booking.too_soon")) : ok(mine);
   }
   const booked = await bookServiceSlot(db, {
     clubId: entitlement.clubId,

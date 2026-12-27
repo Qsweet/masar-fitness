@@ -156,11 +156,11 @@ export function ContactForm({ locale, copy, whatsappNumber, fallbackHref }: Cont
       </p>
       <button
         type="submit"
-        className={buttonClass("primary", true)}
+        className={buttonClass("whatsapp", true)}
         disabled={pending}
         aria-describedby={`${id}-privacy`}
       >
-        <Icon name="chat" />
+        <Icon name="whatsapp" />
         {copy.submit}
       </button>
       <p className={styles.fallback}>

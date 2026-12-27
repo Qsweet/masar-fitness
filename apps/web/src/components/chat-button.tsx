@@ -3,7 +3,7 @@ import { cx } from "@/lib/cx";
 import styles from "./chat-button.module.css";
 
 /**
- * زر محادثة عائم أصفر في زاوية النهاية: يفتح واتساب النادي برسالة جاهزة.
+ * زر محادثة عائم بأخضر واتساب في زاوية النهاية: يفتح واتساب النادي برسالة جاهزة.
  * على الهاتف يطفو فوق شريط التبويب (ولا واتساب في الشريط، القرار 154)، وعلى اللوح يعلو شريط الشراء.
  */
 export function ChatButton({
@@ -27,7 +27,7 @@ export function ChatButton({
       title={label}
       className={cx(styles.chat, tabs && styles.besideBar, styles[phoneBar])}
     >
-      <Icon name="chat" />
+      <Icon name="whatsapp" />
     </a>
   );
 }

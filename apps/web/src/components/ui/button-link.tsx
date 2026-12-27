@@ -2,8 +2,16 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import styles from "./button.module.css";
+import { Icon } from "./icon";
 
-export type ButtonVariant = "primary" | "outline" | "ink";
+export type ButtonVariant = "primary" | "outline" | "ink" | "whatsapp";
+
+const WHATSAPP_ORIGIN = "https://wa.me/";
+
+/** رابط يفتح محادثة واتساب: زره أخضر بشعاره دائمًا، والأصفر للشراء وحده (القرار 194). */
+export function opensWhatsapp(href: string): boolean {
+  return href.startsWith(WHATSAPP_ORIGIN);
+}
 
 interface ButtonLinkProps {
   readonly href: string;
@@ -27,11 +35,13 @@ export function ButtonLink({
   block = false,
   children,
 }: ButtonLinkProps) {
-  const className = buttonClass(variant, block);
+  const whatsapp = external && opensWhatsapp(href);
+  const className = buttonClass(whatsapp ? "whatsapp" : variant, block);
   if (external) {
     const isWeb = href.startsWith("https://");
     return (
       <a href={href} rel={isWeb ? "noopener noreferrer" : undefined} className={className}>
+        {whatsapp ? <Icon name="whatsapp" /> : null}
         {children}
       </a>
     );

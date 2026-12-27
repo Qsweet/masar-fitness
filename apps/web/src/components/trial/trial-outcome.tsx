@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import { buttonClass } from "@/components/ui/button-link";
 import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -76,9 +77,10 @@ function IssuedPassView({
           href={whatsappHref(whatsappBaseHref, msg)}
           target="_blank"
           rel="noreferrer"
-          className={buttonClass("primary", true)}
+          className={buttonClass("whatsapp", true)}
         >
-          {isAr ? "تأكيد الموعد عبر واتساب ←" : "Confirm Visit on WhatsApp →"}
+          <Icon name="whatsapp" />
+          {isAr ? "تأكيد الموعد عبر واتساب" : "Confirm Visit on WhatsApp"}
         </a>
       </div>
     </div>
@@ -108,7 +110,8 @@ function NoPassView({
     <div className={styles.noPass} role="status" aria-live="polite" data-testid={`trial-${reason}`}>
       <p>{reason === "unsaved" ? labels.pass.unsaved : labels.pass.expired}</p>
       <div className={styles.actions}>
-        <a href={href} target="_blank" rel="noreferrer" className={buttonClass("primary", true)}>
+        <a href={href} target="_blank" rel="noreferrer" className={buttonClass("whatsapp", true)}>
+          <Icon name="whatsapp" />
           {labels.direct}
         </a>
       </div>

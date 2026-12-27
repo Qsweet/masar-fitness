@@ -101,7 +101,8 @@ function DetailPanel({
         <a href={aiHref} className={buttonClass("outline")}>
           {copy.sections.aiCta}
         </a>
-        <a href={whatsappHref} rel="noopener noreferrer" className={buttonClass("outline")}>
+        <a href={whatsappHref} rel="noopener noreferrer" className={buttonClass("whatsapp")}>
+          <Icon name="whatsapp" />
           {copy.sections.whatsappCoach}
         </a>
       </div>

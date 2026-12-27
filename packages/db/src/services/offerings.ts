@@ -4,6 +4,7 @@
  */
 import {
   coversLine,
+  customerBookingFrom,
   isSellable,
   listingPrice,
   money,
@@ -200,7 +201,7 @@ export async function nextSlotByCoach(
           clubId: coach.clubId,
           category,
           facilityHours,
-          from: now,
+          from: customerBookingFrom(now),
           until: new Date(now.getTime() + NEXT_SLOT_WINDOW_MS),
         });
   const next = new Map<string, Date>();

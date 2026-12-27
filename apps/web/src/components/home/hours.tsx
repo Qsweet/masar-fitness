@@ -63,12 +63,7 @@ function Visit({ locale, dictionary, contact }: VisitProps) {
           {dictionary.locationPage.directionsAction}
           <Icon name="arrow" />
         </ButtonLink>
-        <ButtonLink
-          href={whatsappUrl(contact, dictionary.location.whatsappMessage)}
-          variant="outline"
-          external
-        >
-          <Icon name="chat" />
+        <ButtonLink href={whatsappUrl(contact, dictionary.location.whatsappMessage)} external>
           {dictionary.location.whatsapp}
         </ButtonLink>
       </div>

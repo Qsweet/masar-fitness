@@ -139,7 +139,7 @@ export async function listBookableSlots(
       clubId: query.clubId,
       category: query.category,
       status: "open",
-      startsAt: { gt: query.from, lt: query.until },
+      startsAt: { gte: query.from, lt: query.until },
       coach: { active: true },
     },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],

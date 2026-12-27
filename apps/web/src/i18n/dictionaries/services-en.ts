@@ -99,7 +99,7 @@ export const servicesEn: ServicesDictionary = {
       cancelled: "Cancelled",
     },
     choose: "Choose a slot",
-    chooseLead: "Times are in Riyadh time. Pick a day, then a slot.",
+    chooseLead: "Times are in Riyadh time. Book at least 3 hours ahead: pick a day, then a slot.",
     days: "Days with slots",
     laterDays: "Later days",
     coaches: "Coaches",
@@ -129,6 +129,7 @@ export const servicesEn: ServicesDictionary = {
     problems: {
       slot_full: "This slot filled up before you confirmed. Choose another one.",
       slot_started: "This slot has started. Choose a later one.",
+      too_soon: "Book at least 3 hours before the session. Choose a later slot.",
       stale: "This slot is no longer available. Choose another one.",
       after_validity: "This slot is after your package ends. Choose an earlier one.",
       customer_overlap: "You have another booking at the same time.",

@@ -331,19 +331,17 @@
   gap: 0.5rem;
   min-height: var(--target);
   padding: 0.6rem 1rem;
-  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--white);
+  background: var(--whatsapp);
+  color: var(--on-whatsapp);
   font-size: var(--text-secondary);
   font-weight: var(--weight-strong);
   text-decoration: none;
-  transition: border-color var(--press) var(--ease);
+  transition: background-color var(--press) var(--ease);
 }
 
 .help:hover {
-  border-color: var(--yellow-line);
-  color: var(--accent-fg);
+  background: var(--whatsapp-hover);
 }
 
 .empty {

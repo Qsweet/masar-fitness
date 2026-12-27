@@ -57,7 +57,8 @@ function detailOf(row: LeadRequestRow, text: LeadsText, interests: Interests): s
   if (row.kind === "trial") {
     const goal = labelOf(TRIAL_GOALS, TRIAL_GOAL_LABELS.ar, row.trialGoal, text.unknownChoice);
     const slot = labelOf(TRIAL_SLOTS, TRIAL_SLOT_LABELS.ar, row.trialSlot, text.unknownChoice);
-    return `${row.trialCode ?? ""} · ${goal} · ${slot}`;
+    const base = `${row.trialCode ?? ""} · ${goal} · ${slot}`;
+    return row.message === null ? base : `${base} · ${row.message}`;
   }
   const key = row.interest ?? "";
   const interest = Object.hasOwn(interests, key) ? (interests[key] ?? "") : text.unknownChoice;

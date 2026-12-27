@@ -16,7 +16,7 @@ describe("parseTrialLead", () => {
   it("يقبل ما يرسله النموذج، ويوحّد الجوال ويقصّ أطراف الاسم", () => {
     expect(parseTrialLead(TRIAL)).toEqual({
       ok: true,
-      value: { ...TRIAL, name: "خالد العتيبي", mobile: "+966551234567" },
+      value: { ...TRIAL, name: "خالد العتيبي", mobile: "+966551234567", check: null },
     });
   });
 

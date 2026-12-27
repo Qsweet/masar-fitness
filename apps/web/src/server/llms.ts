@@ -124,7 +124,7 @@ function localeSection(input: LlmsInput, locale: Locale, depth: string) {
     link(dictionary.nav.memberships, url(ROUTES.memberships)),
     link(dictionary.facilitiesPage.title, url(ROUTES.facilities)),
     link(dictionary.tools.footerLink, url(ROUTES.costPerVisit)),
-    link(dictionary.fitnessAi.title, url(ROUTES.fitnessAssessment)),
+    link(dictionary.fitnessCheck.title, url(ROUTES.fitnessAssessment)),
     link(dictionary.locationPage.title, url(ROUTES.location)),
     ...PROGRAM_IDS.map((id) => link(dictionary.services.items[id].name, url(PROGRAM_ROUTES[id]))),
     link(dictionary.privacy.title, url(ROUTES.privacy)),

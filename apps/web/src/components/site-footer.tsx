@@ -92,7 +92,7 @@ function pageLinks(props: SiteFooterProps): FooterLink[] {
     ...(showFaq ? [{ href: `${localizedPath(locale)}#faq`, label: footer.faq }] : []),
     ...(showBlog ? [{ href: localizedPath(locale, ROUTES.blog), label: dictionary.blog.nav }] : []),
     { href: localizedPath(locale, ROUTES.costPerVisit), label: dictionary.tools.footerLink },
-    { href: localizedPath(locale, ROUTES.fitnessAssessment), label: dictionary.fitnessAi.title },
+    { href: localizedPath(locale, ROUTES.fitnessAssessment), label: dictionary.fitnessCheck.title },
     { href: localizedPath(locale, ACCOUNT_PATH), label: nav.account },
     ...(showComplaints
       ? [{ href: localizedPath(locale, COMPLAINT_ROUTES.form), label: complaints.link }]

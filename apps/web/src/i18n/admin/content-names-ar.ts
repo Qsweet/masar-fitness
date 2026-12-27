@@ -58,7 +58,7 @@ export const contentNamespacesAr = {
   facilitiesPage: "صفحة المرافق",
   llms: "رؤوس جدول الأسعار في llms.txt",
   programs: "صفحات البرامج",
-  fitnessAi: "التقييم الرياضي الذكي",
+  fitnessCheck: "اختبر لياقتك في دقيقة",
   paymentSelector: "اختيار طريقة الدفع",
   memberPortal: "بوابة حساب المشترك",
   signInLimits: "رسائل حد محاولات الدخول",

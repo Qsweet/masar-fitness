@@ -1,3 +1,4 @@
+import { fitnessCheckAr } from "./fitness-check-ar";
 import type { Widen } from "./widen";
 
 /**
@@ -130,38 +131,11 @@ export const landingAr = {
       coachLead: "التواصل المباشر مع المدرب المعتمد وحجز جلسة متابعة فردية.",
       settingsLead: "بيانات الحساب، رقم الجوال المسجل، وتفضيلات الإشعارات والخصوصية.",
       upgradeCta: "تجديد أو ترقية العضوية",
-      aiCta: "تحديث تقييم MASAR FIT AI",
+      aiCta: "اختبر لياقتك في دقيقة",
       whatsappCoach: "تواصل مع المدرب عبر واتساب",
     },
   },
-  fitnessAi: {
-    eyebrow: "MASAR FIT AI",
-    title: "تقييمك الرياضي الذكي",
-    lead: "أدخل بياناتك لتحصل على تحليل لحظي لمؤشر اللياقة وخطة مقترحة لهدفك.",
-    age: "العمر",
-    weight: "الوزن (كجم)",
-    height: "الطول (سم)",
-    goal: "الهدف",
-    calculate: "احسب نتيجتي",
-    startFree: "ابدأ التقييم المجاني",
-    choosePlan: "اكتشف الباقات المناسبة",
-    fitnessIndexLabel: "مؤشر اللياقة",
-    bmiLabel: "مؤشر كتلة الجسم",
-    levelLabel: "مستوى اللياقة",
-    levels: {
-      excellent: "ممتاز",
-      good: "جيد جداً",
-      moderate: "متوسط",
-      starter: "تأسيسي",
-    },
-    goals: {
-      weight_loss: "خسارة الوزن",
-      muscle_gain: "بناء العضلات",
-      rehab: "التأهيل الرياضي",
-      fitness: "رفع اللياقة",
-    },
-    disclaimer: "تقييم إرشادي فوري لا يُحفظ في قاعدة البيانات ولا يُعد تشخيصًا طبيًا.",
-  },
+  fitnessCheck: fitnessCheckAr,
 } as const;
 
 export type LandingDictionary = Widen<typeof landingAr>;

@@ -1,0 +1,368 @@
+/* اختبار اللياقة: سؤال واحد في الشاشة فوق مضمار الشعار، ثم نوع الزائر كبيرًا، ثم خطته. */
+.section {
+  padding-block: clamp(1.5rem, 4vw, 3.5rem) var(--section-space);
+  background: var(--bg-alt);
+}
+
+.head {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 46rem;
+  margin-inline: auto;
+  margin-block-end: 1.25rem;
+}
+
+.head h1,
+.ask,
+.planTitle,
+.weeks h3 {
+  font-weight: var(--weight-heading);
+}
+
+.head h1 {
+  font-size: clamp(1.75rem, 3vw + 1rem, 3rem);
+  line-height: var(--leading-heading);
+}
+
+.head p,
+.note,
+.progress {
+  color: var(--muted);
+}
+
+.card {
+  display: grid;
+  gap: 2rem;
+  max-width: 46rem;
+  margin-inline: auto;
+  scroll-margin-block-start: calc(var(--header-height) + 1rem);
+}
+
+.question {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-height: 31rem;
+  padding: clamp(1.1rem, 4vw, 2.25rem);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.track {
+  width: 100%;
+  max-width: 26rem;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+:dir(rtl) > .track {
+  transform: scaleX(-1);
+}
+
+.lane,
+.laneDashes {
+  fill: none;
+}
+
+.lane {
+  stroke: var(--line-hover);
+  stroke-width: 18;
+  stroke-linecap: round;
+}
+
+.laneDashes {
+  stroke: var(--yellow);
+  stroke-width: 2;
+  stroke-dasharray: 9 6;
+}
+
+.runner {
+  fill: var(--yellow);
+  stroke: var(--card);
+  stroke-width: 3;
+  transition: transform 420ms var(--ease);
+}
+
+.progress {
+  font-size: var(--text-small);
+}
+
+.reply {
+  min-height: 1.75em;
+  color: var(--accent-fg);
+  font-weight: var(--weight-strong);
+}
+
+.ask {
+  font-size: clamp(1.35rem, 2vw + 0.9rem, 1.9rem);
+  line-height: var(--leading-heading);
+}
+
+.ask:focus,
+.type:focus {
+  outline: none;
+}
+
+.options {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-weight: var(--weight-strong);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--press) var(--ease),
+    border-color var(--press) var(--ease);
+}
+
+.option[aria-pressed="true"] {
+  border-color: var(--yellow);
+  background: var(--yellow-soft);
+}
+
+/* بلا hover على اللمس: يبقى عالقًا على جواب السؤال التالي فيبدو مختارًا */
+@media (hover: hover) {
+  .option:hover {
+    border-color: var(--yellow);
+    background: var(--yellow-soft);
+  }
+}
+
+.option:active {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.back {
+  justify-self: start;
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.back[hidden] {
+  display: none;
+}
+
+.result {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.reveal {
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.kicker {
+  font-size: var(--text-secondary);
+  font-weight: var(--weight-strong);
+}
+
+.type {
+  color: inherit;
+  font-size: clamp(2.5rem, 9vw, 4.5rem);
+  font-weight: var(--weight-heading);
+  line-height: 1.25;
+}
+
+.traits {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.traits dt {
+  font-weight: var(--weight-heading);
+}
+
+.traits dd {
+  margin: 0;
+}
+
+.score {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+}
+
+.scoreValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.scoreValue strong {
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.parts {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem;
+}
+
+.partValue {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--yellow);
+}
+
+.gain strong {
+  display: block;
+}
+
+.note {
+  font-size: var(--text-small);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.plan,
+.gate,
+.unlocked {
+  display: grid;
+  gap: 1rem;
+}
+
+.planTitle {
+  font-size: clamp(1.35rem, 2vw + 0.9rem, 1.9rem);
+}
+
+.weeks {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weeks li {
+  display: grid;
+  gap: 0.2rem;
+  padding-block-end: 1.25rem;
+  padding-inline-start: 1.5rem;
+  border-inline-start: 2px dashed var(--line-hover);
+}
+
+.weeks li[data-shown="true"] {
+  border-inline-start-color: var(--yellow);
+}
+
+.weeks h3 {
+  font-size: 1.15rem;
+}
+
+.week {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.gate {
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border: 1px solid var(--yellow-line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.fields {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (width >= 40rem) {
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  font-weight: var(--weight-strong);
+}
+
+.field input {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius-sm);
+  background: var(--surface-input);
+  color: var(--fg);
+  font: inherit;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--yellow);
+  border-width: 3px;
+}
+
+.error {
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.unlocked {
+  justify-items: start;
+}
+
+.unlocked > :first-child {
+  width: 100%;
+}

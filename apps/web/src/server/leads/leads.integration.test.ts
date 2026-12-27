@@ -285,3 +285,40 @@ describe("استفسار «تواصل معنا»", () => {
     expect(await leads()).toEqual([]);
   });
 });
+
+describe("اختبر لياقتك (القرار 195)", () => {
+  const CHECK = { goal: "fitness", days: "zero", obstacle: "boredom" };
+
+  it("تذكرة جديدة بصف واحد يحمل سطر الإجابات، وإجابة خارج القائمة تُرفض", async () => {
+    const mobile = "0551230195";
+    const pass = await requestTrialPassAction({ ...TRIAL, mobile, check: CHECK });
+    expect(pass).toMatchObject({ ok: true, status: "issued" });
+    const rows = await db.leadRequest.findMany({ where: { mobile: "+966551230195" } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "trial" });
+    expect(rows[0]?.message).toContain("ما يوقفه: الملل");
+    const forged = { ...TRIAL, mobile: "0551230196", check: { ...CHECK, days: "نص حر" } };
+    expect(await requestTrialPassAction(forged)).toEqual({ ok: false, reason: "input" });
+  });
+
+  it("من له تذكرة سابقة: ترجع تذكرته ويُحفظ اهتمامه استفسارًا واحدًا؛ ونموذج الزيارة وحده لا يكتب شيئًا", async () => {
+    const mobile = "0551230197";
+    await requestTrialPassAction({ ...TRIAL, mobile });
+    const first = await db.leadRequest.findMany({ where: { mobile: "+966551230197" } });
+    expect(first.map(({ kind, message }) => ({ kind, message }))).toEqual([
+      { kind: "trial", message: null },
+    ]);
+    await requestTrialPassAction({ ...TRIAL, mobile });
+    expect(await requestTrialPassAction({ ...TRIAL, mobile, check: CHECK })).toMatchObject({
+      ok: true,
+      status: "existing",
+    });
+    const rows = await db.leadRequest.findMany({
+      where: { mobile: "+966551230197" },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(rows.map(({ kind }) => kind)).toEqual(["trial", "contact"]);
+    expect(rows[1]).toMatchObject({ interest: "membership" });
+    expect(rows[1]?.message).toContain("اختبر لياقتك");
+  });
+});

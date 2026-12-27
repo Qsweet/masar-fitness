@@ -39,6 +39,7 @@ export * from "./commerce/pricing";
 export * from "./payments";
 export * from "./promotions-admin";
 export { toAsciiDigits } from "./digits";
+export * from "./leads/fitness-check";
 export * from "./leads/trial-pass";
 export * from "./complaints/complaint";
 export * from "./complaints/reference";
@@ -51,13 +52,6 @@ export {
   MIN_VISITS_PER_WEEK,
   parseVisitsPerWeek,
 } from "./tools/cost-per-visit";
-export {
-  computeFitnessAssessment,
-  type FitnessAssessmentInput,
-  type FitnessAssessmentResult,
-  type FitnessGoal,
-  type FitnessLevel,
-} from "./tools/fitness-assessment";
 export {
   computeDigitalTwin,
   type DigitalTwinMetrics,

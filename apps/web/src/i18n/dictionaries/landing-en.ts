@@ -1,3 +1,4 @@
+import { fitnessCheckEn } from "./fitness-check-en";
 import type { LandingDictionary } from "./landing-ar";
 
 /** Hero, home sections and tab bar copy in English, mirroring the Arabic reference (decision 57). */
@@ -116,37 +117,9 @@ export const landingEn: LandingDictionary = {
       coachLead: "Connect directly with a certified coach for 1-on-1 follow-ups.",
       settingsLead: "Account details, registered mobile number, and privacy preferences.",
       upgradeCta: "Renew or upgrade membership",
-      aiCta: "Update MASAR FIT AI assessment",
+      aiCta: "One-minute fitness check",
       whatsappCoach: "Message coach on WhatsApp",
     },
   },
-  fitnessAi: {
-    eyebrow: "MASAR FIT AI",
-    title: "Smart Fitness Assessment",
-    lead: "Enter your metrics for an instant fitness index analysis and a tailored training path.",
-    age: "Age",
-    weight: "Weight (kg)",
-    height: "Height (cm)",
-    goal: "Goal",
-    calculate: "Calculate my result",
-    startFree: "Start free assessment",
-    choosePlan: "Explore matching plans",
-    fitnessIndexLabel: "Fitness index",
-    bmiLabel: "Body Mass Index",
-    levelLabel: "Fitness level",
-    levels: {
-      excellent: "Excellent",
-      good: "Very good",
-      moderate: "Moderate",
-      starter: "Starter",
-    },
-    goals: {
-      weight_loss: "Lose weight",
-      muscle_gain: "Build muscle",
-      rehab: "Sports rehab",
-      fitness: "Get fitter",
-    },
-    disclaimer:
-      "Instant informational estimate only; not stored in our database and not medical advice.",
-  },
+  fitnessCheck: fitnessCheckEn,
 };

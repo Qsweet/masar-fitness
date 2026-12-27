@@ -30,27 +30,30 @@ for (const prefix of ["", "/en"]) {
   });
 }
 
-test("لوحة التقييم: بلا نتيجة حتى يضغط الزائر «احسب»، ثم تظهر بلا إزاحة للتخطيط", async ({
+test("اختبر لياقتك: ستة أسئلة باللمس، ثم نتيجة كاملة قبل طلب الرقم، وبقية الخطة مغلقة", async ({
   page,
 }) => {
   await page.goto("/tools/fitness-assessment");
-  const section = page.locator("#masar-fit-ai");
-  await expect(section.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(section.getByRole("link", { name: "اكتشف الباقات المناسبة" })).toHaveAttribute(
+  const check = page.getByTestId("fitness-check");
+  const answers = [
+    "أبني عضلًا وقوة",
+    "ولا يوم",
+    "أصل وأحتاج أن ألتقط نفَسي",
+    "أكثر من 8",
+    "أملّ بسرعة",
+    "المساء",
+  ];
+  for (const answer of answers) {
+    await check.getByRole("button", { name: answer, exact: true }).click();
+  }
+  await expect(check.getByRole("heading", { name: "الملول" })).toBeFocused();
+  await expect(check.getByTestId("check-result")).toContainText("34");
+  await expect(check.getByTestId("check-gate")).toBeVisible();
+  await expect(check.getByText("الوزن نفسه، وثلاث جولات.")).toHaveCount(0);
+  await expect(check.getByRole("link", { name: "تحدَّ صديقك" })).toHaveAttribute(
     "href",
-    "/memberships",
+    /^https:\/\/wa\.me\/\?text=/,
   );
-  await section.scrollIntoViewIfNeeded();
-  const visual = section.locator("[data-result]");
-  await expect(visual).toHaveAttribute("data-result", "empty");
-  await expect(visual.locator("strong")).toHaveText(["—", "—", "—"]);
-  await expect(visual).not.toContainText("%");
-  const before = await visual.boundingBox();
-
-  await section.getByRole("button", { name: "احسب نتيجتي" }).click();
-  await expect(visual).toHaveAttribute("data-result", "ready");
-  await expect(visual.locator("strong").first()).toHaveText(/^\d+%$/);
-  const after = await visual.boundingBox();
-  expect(after?.height).toBe(before?.height);
-  expect(after?.width).toBe(before?.width);
+  await check.getByRole("button", { name: "أعد الاختبار" }).click();
+  await expect(check.getByText("سؤال 1 من 6")).toBeVisible();
 });

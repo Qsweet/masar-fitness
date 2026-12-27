@@ -23,6 +23,8 @@ export interface TrialLeadInput extends LeadBase {
   readonly slot: TrialSlot;
   /** الرمز الذي يصدره الخادم ويراه الزائر. */
   readonly code: string;
+  /** سطر «اختبر لياقتك» يكتبه الخادم (القرار 195)، أو غائب من نموذج الزيارة. */
+  readonly message?: string | null;
 }
 
 export interface ContactLeadInput extends LeadBase {
@@ -102,6 +104,7 @@ function trialData(input: TrialLeadInput, expiresAt: Date): LeadData {
     trialSlot: input.slot,
     trialCode: input.code,
     trialExpiresAt: expiresAt,
+    message: input.message ?? null,
     createdAt: input.now,
   };
 }

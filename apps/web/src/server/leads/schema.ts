@@ -1,11 +1,15 @@
 import "server-only";
 import {
+  CHECK_DAYS,
+  CHECK_GOALS,
+  CHECK_OBSTACLES,
   CONTACT_INTERESTS,
   parseSaudiMobile,
   toAsciiDigits,
   TRIAL_GOALS,
   TRIAL_SLOTS,
   type ContactInterest,
+  type FitnessCheckLead,
   type SaudiMobile,
   type TrialGoal,
   type TrialSlot,
@@ -50,6 +54,14 @@ const trialSchema = z.object({
   goal: z.enum(TRIAL_GOALS),
   slot: z.enum(TRIAL_SLOTS),
   locale: z.enum(LOCALES),
+  check: z
+    .object({
+      goal: z.enum(CHECK_GOALS),
+      days: z.enum(CHECK_DAYS),
+      obstacle: z.enum(CHECK_OBSTACLES),
+    })
+    .nullable()
+    .default(null),
 });
 
 const contactSchema = z.object({
@@ -66,6 +78,8 @@ export interface TrialLead {
   readonly goal: TrialGoal;
   readonly slot: TrialSlot;
   readonly locale: Locale;
+  /** إجابات «اختبر لياقتك» المحفوظة، أو null من نموذج الزيارة. */
+  readonly check: FitnessCheckLead | null;
 }
 
 export interface ContactLead {

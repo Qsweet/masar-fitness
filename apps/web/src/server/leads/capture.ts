@@ -16,6 +16,7 @@ import {
 import { CLUB_TIME_ZONE } from "@/config/site-settings/club";
 import { getDb } from "../db";
 import { logger } from "../logger";
+import { checkMessage } from "./check-message";
 import {
   parseContactLead,
   parseTrialLead,
@@ -117,6 +118,26 @@ async function saveQuietly<T>(
 }
 
 /**
+ * من أكمل «اختبر لياقتك» وله تذكرة سابقة مهتم من جديد: يُحفظ استفسارًا ليتصل به الموظف (القرار 195)، تحت حد
+ * الجوال نفسه. فشله لا يحجب تذكرته.
+ */
+async function noteReturn(lead: TrialLead, context: SaveContext): Promise<void> {
+  if (lead.check === null) {
+    return;
+  }
+  const { name, mobile, locale } = lead;
+  const message = checkMessage(lead.check);
+  try {
+    await storeContact({ name, mobile, locale, interest: "membership", message }, context);
+  } catch (error) {
+    logger.error("lead.save_failed", {
+      kind: "contact",
+      errorName: error instanceof Error ? error.name : typeof error,
+    });
+  }
+}
+
+/**
  * تذكرة الجوال المحفوظة تُقرأ قبل حد الجوال: من له تذكرة يراها ولو بلغ جواله حد الحفظ، فلا يُقال له «لم تصدر
  * تذكرة» وهي صادرة. بلا تذكرة: حد الجوال ثم الإدراج تحت السقف اليومي.
  */
@@ -125,13 +146,16 @@ async function passFor(lead: TrialLead, context: SaveContext): Promise<TrialPass
   const { clubId, now, cap } = context;
   const held = await findTrialPass(db, clubId, lead.mobile);
   if (held !== null) {
+    await noteReturn(lead, context);
     return held;
   }
   const mobile = await reserveLeadMobile(lead.mobile, now);
   if (mobile !== "allowed") {
     return refused("trial", mobile);
   }
-  const input = { ...lead, clubId, code: trialPassCode(lead.mobile), now };
+  const { check, ...form } = lead;
+  const message = check === null ? null : checkMessage(check);
+  const input = { ...form, message, clubId, code: trialPassCode(lead.mobile), now };
   return (await claimTrialPassUnderCap(db, input, cap)) ?? skipped("trial", "daily_cap_reached");
 }
 

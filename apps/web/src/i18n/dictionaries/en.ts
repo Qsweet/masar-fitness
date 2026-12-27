@@ -112,12 +112,22 @@ export const en: Dictionary = {
     title: "Memberships",
     intro: "Every membership covers all club facilities. Only duration and price differ.",
     passesTitle: "Day and week passes",
+    passesLead: "Visiting, travelling or trying us out first? Come for a day or a week.",
     passesNotice: "A pass is for people without a club membership, and it can't be frozen.",
   },
   plan: {
     passValidDay: "Valid on the day of purchase only, until midnight",
     passValidDays:
       "Valid from the day of purchase. If you buy it today, its last day is {date}, until midnight",
+    passCardDay: "Until midnight on the day you buy it",
+    passCardDays: "{days}, through {date}",
+    passStarts: "A pass starts on the day of payment.",
+    passIncludes: "Includes",
+    passPerDay: "{price} a day",
+    passPerDayAbout: "About {price} a day",
+    passSaving: "Save {saving}",
+    passSavingAgainst: "compared with {passes}",
+    passCount: { one: "1 day pass", two: "2 day passes", few: "day passes", many: "day passes" },
     metaTitle: "{name} membership",
     metaDescription:
       "{name} membership at {club} in Buraidah: {duration} for {price} in total. What it covers, plus the freeze terms.",

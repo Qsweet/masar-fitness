@@ -13,6 +13,8 @@ import {
 } from "@masar/db/test-support";
 import { BnplSimulator, SIM_TAMARA } from "@masar/payments/test-support";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as Installments from "@/config/installments";
+import { allowsInstallments } from "@/config/installments";
 import { createLogSink } from "./bnpl-test-fixtures";
 
 /** ما يُرسل فعلًا إلى المزوّد من صف الطلب والعميل في قاعدة حقيقية. المزوّد محاكٍ في الذاكرة. */
@@ -27,6 +29,10 @@ vi.mock("../env", () => ({
   getEnv: () => ({ SITE_URL: "https://site.example", PAYMENTS: { mode: "off" } }),
 }));
 vi.mock("../logger", () => ({ logger: sink.logger }));
+vi.mock("@/config/installments", async (original) => {
+  const actual = await original<typeof Installments>();
+  return { ...actual, allowsInstallments: vi.fn(actual.allowsInstallments) };
+});
 vi.mock("../messaging/order-receipt", () => ({ dispatchOrderReceiptIfNeeded: vi.fn() }));
 
 const { startBnplPayment } = await import("./bnpl-start");
@@ -203,6 +209,16 @@ describe("حمولة التقسيط من الطلب", () => {
       expect(bodies).toEqual([]);
     },
   );
+
+  it("جلسة فُتحت قبل القاعدة لمدة لا تُقسَّط: تُكمَل عند مزوّدها، ولا تُفتح عند غيره", async () => {
+    const { id: orderId } = await begin("tamara", EMAIL);
+    const urls = { returnUrl: "https://site.example/r", cancelUrl: "https://site.example/c" };
+    const start = { orderId, locale: "ar", isMobile: true, ...urls } as const;
+    vi.mocked(allowsInstallments).mockReturnValueOnce(false).mockReturnValueOnce(false);
+    expect(await startBnplPayment({ ...start, provider: "tamara" })).toMatchObject({ ok: true });
+    expect(await startBnplPayment({ ...start, provider: "tabby" })).toEqual({ ok: false });
+    expect(await db.paymentAttempt.count({ where: { orderId } })).toBe(1);
+  });
 
   it("البريد لا يدخل السجل", async () => {
     await begin("tabby", EMAIL);

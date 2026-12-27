@@ -1,4 +1,5 @@
 import "server-only";
+import { getOrderPaymentSummary } from "@masar/db";
 import {
   readMinPaymentMinutes,
   startPayment,
@@ -59,13 +60,27 @@ async function serviceAddress(
   };
 }
 
-/** القاعدة نفسها التي تعرض الأزرار (القرار 198): نموذج معدَّل لا يقسّط مدة أخرى. */
-function isInstallmentOrder(order: {
+interface OrderTerms {
   readonly items: readonly { readonly durationMonths: number | null }[];
   readonly digitalEnrollment: { readonly offer: { readonly accessDays: number } } | null;
-}): boolean {
-  const months = order.items.map((item) => ({ paidMonths: item.durationMonths }));
-  return allowsInstallments([...months, { accessDays: order.digitalEnrollment?.offer.accessDays }]);
+}
+
+/**
+ * القاعدة نفسها التي تعرض الأزرار (القرار 198)، فنموذج معدَّل لا يقسّط مدة أخرى. جلسة فُتحت عند المزوّد
+ * نفسه قبل القاعدة تُكمَل: هي تحجب البطاقة ما دامت حيّة.
+ */
+async function mayPayInInstallments(
+  { orderId, provider }: StartBnplInput,
+  { items, digitalEnrollment }: OrderTerms,
+): Promise<boolean> {
+  const months = items.map((item) => ({ paidMonths: item.durationMonths }));
+  if (allowsInstallments([...months, { accessDays: digitalEnrollment?.offer.accessDays }])) {
+    return true;
+  }
+  const { liveAttempt } = await getOrderPaymentSummary(getDb(), orderId);
+  if (liveAttempt?.provider === provider) return true;
+  logger.warn("payment.bnpl_term_refused", { provider });
+  return false;
 }
 
 async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null> {
@@ -81,8 +96,7 @@ async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null
   if (order?.status !== "pending_payment" || order.currency !== "SAR") {
     return null;
   }
-  if (!isInstallmentOrder(order)) {
-    logger.warn("payment.bnpl_term_refused", { provider: input.provider });
+  if (!(await mayPayInInstallments(input, order))) {
     return null;
   }
   const isPrivate = order.serviceEntitlements.some((entitlement) => entitlement.private);

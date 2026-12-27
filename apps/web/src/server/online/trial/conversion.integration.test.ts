@@ -1,10 +1,19 @@
-import { TEST_DIGITAL_ACCESS_DAYS } from "@masar/db/test-support";
+import { createPromotion, TEST_DIGITAL_ACCESS_DAYS } from "@masar/db/test-support";
 import { describe, expect, it } from "vitest";
 import { online } from "@/i18n/dictionaries/online-ar";
 import { MAN } from "@/test/health-screening-fixtures";
-import { form, jar, payMember, pendingMember, target, testDb } from "@/test/online-member-harness";
+import {
+  form,
+  jar,
+  openedProgram,
+  payMember,
+  pendingMember,
+  target,
+  testDb,
+} from "@/test/online-member-harness";
 import {
   actions,
+  answer,
   HOME,
   newEmail,
   DAY_MS,
@@ -19,6 +28,7 @@ import {
 const { currentTrial } = await import("./session");
 const { runTrialDispatch } = await import("./mail");
 const { enterProgram, currentEnrollment } = await import("../auth");
+const { seedCheckoutProfile } = await import("../checkout-profile");
 const { issueClaim } = await import("../claims");
 const { openLink } = await import("../email-entry");
 const { readMemberProfile } = await import("../profile-reader");
@@ -80,6 +90,47 @@ describe("الشراء", () => {
     expect(merged).toMatchObject({ profile: null, activity: [], sets: [] });
     expect(merged.mergedAt).not.toBeNull();
     expect(await currentTrial()).toBeNull();
+  });
+
+  it("نموذج الشراء زرع ملفه: تنتقل إجابات التجربة، ويبقى ما اختاره عند الشراء، والأشد يغلب", async () => {
+    const { id, email } = await started();
+    await answer(id, { ...MAN, allergy: "نعم" });
+    const cookies = new Map(jar);
+    const { orderId } = await pendingMember(email);
+    await seedCheckoutProfile(
+      orderId,
+      form({ gender: "female", stage: "pregnant", age: "46_plus", weight: "71" }),
+    );
+    await payMember(orderId);
+    for (const [name, value] of cookies) jar.set(name, value);
+    expect(await enterProgram(orderId)).toBe("/online/today");
+    const { profile, surveyCompletedAt } = await testDb().digitalEnrollment.findUniqueOrThrow({
+      where: { orderId },
+    });
+    const { answers, meta } = readMemberProfile(orderId, profile);
+    const { goal, routine, foods, days } = MAN;
+    expect(answers).toMatchObject({ goal, routine, foods, days, allergy: "نعم" });
+    expect([answers.safety, surveyCompletedAt]).toEqual([undefined, null]);
+    expect(meta).toMatchObject({
+      gender: "female",
+      femaleStage: "pregnant",
+      ageBracket: "46_plus",
+      initialWeightKg: 71,
+    });
+  });
+
+  it("ضغطة ثانية على الدخول بعد الشراء: الجلسة قائمة، فلا صفحة دخول", async () => {
+    const { email } = await started();
+    const cookies = new Map(jar);
+    const { orderId } = await pendingMember(email);
+    await payMember(orderId);
+    for (const [name, value] of cookies) jar.set(name, value);
+    expect(await enterProgram(orderId)).toBe("/online/today");
+    expect(await enterProgram(orderId)).toBe("/online/today");
+    expect((await currentEnrollment())?.sessionByEmail).toBe(true);
+    // وكوكي الشراء وحده، بلا جلسة، لا يفتح ما فُتح بالبريد
+    jar.clear();
+    expect(await enterProgram(orderId)).toBe("/online/sign-in");
   });
 
   it("من متصفح آخر: لا ينتقل شيء بكوكي الشراء، وينتقل برابط البريد", async () => {
@@ -151,6 +202,24 @@ describe("رسالتا التجربة", () => {
     const ending = queued(email).at(-1)?.html;
     expect(ending).toContain("/online#subscribe");
     expect(ending).not.toContain("ريال");
+  });
+
+  it("من وافق، وللنادي عرض تلقائي سارٍ: سعره في الرسالة. ومن لم يوافق لا يصله", async () => {
+    const promotionId = await createPromotion(testDb(), openedProgram().clubId, {
+      percentBps: 2_000,
+    });
+    const agreed = await started(undefined, { offers: "yes" });
+    const silent = await started();
+    await ripen(agreed.id);
+    await ripen(silent.id);
+    await runTrialDispatch();
+    await testDb().promotion.update({ where: { id: promotionId }, data: { status: "paused" } });
+    const { nameAr } = await testDb().product.findFirstOrThrow({
+      where: { slug: openedProgram().slug },
+    });
+    const html = queued(agreed.email).at(-1)?.html;
+    expect(html).toContain(`«${nameAr}»: 399.20 ريال بدل 499 ريال`);
+    expect(queued(silent.email).at(-1)?.html).not.toMatch(/ريال|#subscribe/u);
   });
 
   it("أوقف ذكر العروض، أو اشترى: لا يصله ما لم يعد له", async () => {

@@ -62,7 +62,9 @@ export async function enterProgram(orderId: string): Promise<string> {
   }
   if (await onYallaHost()) {
     if (await enterWithTrial(orderId)) return "/online/today";
-    return (await issueSessionForOrder(orderId)) ? "/online/today" : SIGN_IN_PATH;
+    if (await issueSessionForOrder(orderId)) return "/online/today";
+    // ضغطة ثانية بعد أن فُتح بالبريد: الجلسة القائمة للاشتراك نفسه تكفي، ولا جلسة جديدة بكوكي الشراء
+    return (await currentEnrollment())?.orderId === orderId ? "/online/today" : SIGN_IN_PATH;
   }
   if (await openedByEmail(getDb(), orderId)) return SIGN_IN_PATH;
   return `${yallaOrigin()}/online/activate#${await issuePurchaseLink(orderId)}`;

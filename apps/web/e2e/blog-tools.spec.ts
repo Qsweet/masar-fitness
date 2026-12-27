@@ -153,6 +153,8 @@ test.describe("ملفات الاكتشاف", () => {
       "Organization",
       "ExerciseGym",
       "WebSite",
+      // أسئلة القسم الظاهر نفسها (القرار 203)
+      "FAQPage",
     ]);
 
     const response = await request.get("/");

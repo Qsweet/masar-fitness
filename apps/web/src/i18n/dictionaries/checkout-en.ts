@@ -27,6 +27,10 @@ export const checkoutEn: Dictionary["checkout"] = {
       on_payment: "The membership starts on the day of payment.",
       on_first_visit: "The membership starts on your first visit to the club after payment.",
     },
+    passStartRule: {
+      on_payment: "The pass starts on the day of payment.",
+      on_first_visit: "The pass starts on your first visit to the club after payment.",
+    },
     couponNotCombinable:
       "Your coupon is valid, but the current offer saves you more, so only the offer was applied.",
     eligibilityAtConfirm: "Offer eligibility is checked when you confirm.",

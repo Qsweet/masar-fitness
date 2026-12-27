@@ -33,6 +33,10 @@ export const checkoutAr = {
       on_payment: "يبدأ الاشتراك من يوم الدفع.",
       on_first_visit: "يبدأ الاشتراك من أول زيارة للنادي بعد الدفع.",
     },
+    passStartRule: {
+      on_payment: "تبدأ التذكرة من يوم الدفع.",
+      on_first_visit: "تبدأ التذكرة من أول زيارة للنادي بعد الدفع.",
+    },
     couponNotCombinable: "كوبونك صالح، لكن العرض الحالي أوفر منه، فطُبّق العرض وحده.",
     eligibilityAtConfirm: "يُتحقق من الأهلية للعرض عند التأكيد.",
   },

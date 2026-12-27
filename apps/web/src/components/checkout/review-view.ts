@@ -77,7 +77,7 @@ function toReviewLine(
   return {
     ...toLineView(item, locale),
     benefits: item.benefits.map((benefit) => benefit[locale]),
-    startRule: startRuleText(item.membershipStartRule, locale),
+    startRule: startRuleText(item, item.membershipStartRule, locale),
     passValidity:
       unpaidAt === null
         ? undefined

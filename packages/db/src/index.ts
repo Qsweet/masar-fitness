@@ -110,3 +110,4 @@ export {
   type CustomerSignInUnlock,
 } from "./account/sign-in-lock";
 export * from "./services";
+export * from "./complaints";

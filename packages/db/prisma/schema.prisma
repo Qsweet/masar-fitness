@@ -36,6 +36,7 @@ model Club {
   refunds              Refund[]
   assessmentRequests   AssessmentRequest[]
   leadRequests         LeadRequest[]
+  complaints           Complaint[]
   walletAccounts       WalletAccount[]
   walletTopups         WalletTopup[]
   customerOtpChallenges CustomerOtpChallenge[]
@@ -633,6 +634,57 @@ model LeadRequest {
   @@map("lead_requests")
 }
 
+/// شكوى أو اقتراح من الموقع (القرار 185). نصها وبيانات صاحبها سرية: لا تدخل سجلًّا ولا قياسًا ولا تدقيقًا.
+/// القسم المسؤول مشتق من التصنيف في الكود (`DEPARTMENT_OF_CATEGORY`) ولا يُحفظ.
+model Complaint {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  clubId           String    @map("club_id") @db.Uuid
+  /// عشوائي لا يُخمَّن: ‎CMP-XXXX-XXXX-XXXX‎.
+  reference        String    @unique
+  category         String
+  description      String
+  name             String
+  /// E.164 سعودي: به ومعه الرقم المرجعي يتابع العميل الحالة.
+  mobile           String
+  email            String?
+  /// رقم العضوية أو الطلب كما كتبه العميل، بلا مطابقة.
+  relatedNumber    String?   @map("related_number")
+  locale           String    @db.Char(2)
+  status           String    @default("new")
+  priority         String    @default("normal")
+  assigneeId       String?   @map("assignee_id") @db.Uuid
+  /// يسجّله الموظف حين يرد على العميل، ومنه يُحسب تجاوز 24 ساعة.
+  firstRespondedAt DateTime? @map("first_responded_at") @db.Timestamptz(3)
+  statusChangedAt  DateTime  @map("status_changed_at") @db.Timestamptz(3)
+  /// يزيد مع كل تعديل: نموذج فُتح قبل تعديل غيره يُرفض.
+  revision         Int       @default(0)
+  createdAt        DateTime  @map("created_at") @db.Timestamptz(3)
+
+  club     Club            @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignee StaffUser?      @relation(fields: [assigneeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  notes    ComplaintNote[]
+
+  @@index([clubId, createdAt(sort: Desc)], map: "complaints_club_created_idx")
+  @@index([clubId, status, createdAt], map: "complaints_club_status_idx")
+  @@index([clubId, mobile, createdAt], map: "complaints_club_mobile_idx")
+  @@map("complaints")
+}
+
+/// ملاحظة داخلية على شكوى: لا تُعرض للعميل أبدًا.
+model ComplaintNote {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  complaintId String   @map("complaint_id") @db.Uuid
+  authorId    String   @map("author_id") @db.Uuid
+  body        String
+  createdAt   DateTime @map("created_at") @db.Timestamptz(3)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  author    StaffUser @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([complaintId, createdAt], map: "complaint_notes_complaint_idx")
+  @@map("complaint_notes")
+}
+
 /// سجل تدقيق للإلحاق فقط. data بلا جوال ولا اسم.
 model AuditLog {
   id         String   @id @default(uuid(7)) @db.Uuid
@@ -804,6 +856,8 @@ model StaffUser {
   referencesSeen  BlogReference[]
   articleReviews  ArticleReview[]
   generationSets  ContentGenerationSettings[]
+  complaints      Complaint[]
+  complaintNotes  ComplaintNote[]
 
   @@index([clubId, role, status])
   @@map("staff_users")

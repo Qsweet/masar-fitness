@@ -1,4 +1,5 @@
 import { bnplAvailability } from "@masar/payments";
+import { installmentsFor } from "@/config/installments";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
@@ -100,7 +101,7 @@ function PayableOrder({
       {status && state === "resume" && (
         <p className="mo-meta">جاري تأكيد عملية الدفع — يستغرق التحقق ثوانٍ معدودة فقط.</p>
       )}
-      <PayActions preview={preview} method={method} />
+      <PayActions preview={preview} method={method} accessDays={purchase.offer.accessDays} />
       {!status && (
         <Link className="mo-link" href="/online/status">
           {t.check}
@@ -186,7 +187,15 @@ const RESUME_LABELS: Readonly<Record<PayMethod, string>> = {
   tamara: t.resumeTamara,
 };
 
-export function PayActions({ preview, method }: { preview: boolean; method: PayMethod }) {
+export function PayActions({
+  preview,
+  method,
+  accessDays,
+}: {
+  readonly preview: boolean;
+  readonly method: PayMethod;
+  readonly accessDays: number;
+}) {
   if (preview) {
     return (
       <form className="mo-form" action={settlePreview}>
@@ -199,7 +208,7 @@ export function PayActions({ preview, method }: { preview: boolean; method: PayM
       </form>
     );
   }
-  const bnpl = bnplAvailability(process.env);
+  const bnpl = installmentsFor(bnplAvailability(process.env), [{ accessDays }]);
   return (
     <form className="mo-form" action={startOnlinePayment}>
       <button className="mo-primary" name="method" value={method}>

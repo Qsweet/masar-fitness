@@ -6,6 +6,7 @@ import {
   type BnplPaidHistory,
   type BnplServiceAddress,
 } from "@masar/payments";
+import { allowsInstallments } from "@/config/installments";
 import { getDb } from "../db";
 import { getSiteContent } from "../content/site-content";
 import { getEnv } from "../env";
@@ -58,17 +59,30 @@ async function serviceAddress(
   };
 }
 
+/** القاعدة نفسها التي تعرض الأزرار (القرار 198): نموذج معدَّل لا يقسّط مدة أخرى. */
+function isInstallmentOrder(order: {
+  readonly items: readonly { readonly durationMonths: number | null }[];
+  readonly digitalEnrollment: { readonly offer: { readonly accessDays: number } } | null;
+}): boolean {
+  const months = order.items.map((item) => ({ paidMonths: item.durationMonths }));
+  return allowsInstallments([...months, { accessDays: order.digitalEnrollment?.offer.accessDays }]);
+}
+
 async function loadBuyer(input: StartBnplInput): Promise<BnplBuyerDetails | null> {
   const order = await getDb().order.findUnique({
     where: { id: input.orderId },
     include: {
-      items: { take: 1 },
+      items: { orderBy: { position: "asc" } },
       customer: true,
-      digitalEnrollment: true,
+      digitalEnrollment: { include: { offer: { select: { accessDays: true } } } },
       serviceEntitlements: { select: { private: true } },
     },
   });
   if (order?.status !== "pending_payment" || order.currency !== "SAR") {
+    return null;
+  }
+  if (!isInstallmentOrder(order)) {
+    logger.warn("payment.bnpl_term_refused", { provider: input.provider });
     return null;
   }
   const isPrivate = order.serviceEntitlements.some((entitlement) => entitlement.private);

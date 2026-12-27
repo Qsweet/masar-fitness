@@ -217,9 +217,10 @@ describe("startBnplPayment", () => {
     vi.stubEnv("TABBY_SECRET_KEY", "sk_test_fixture");
     vi.stubEnv("TABBY_MERCHANT_CODE", "MASAR_SA");
     vi.stubEnv("TABBY_API_BASE", "https://evil.example");
-    const full = { ...ORDER, customerName: "عميل", customerPhoneE164: "+966500000001", items: [] };
+    const full = { ...ORDER, customerName: "عميل", customerPhoneE164: "+966500000001" };
     findOrder.mockResolvedValue({
       ...full,
+      items: [{ durationMonths: 12 }],
       digitalEnrollment: null,
       serviceEntitlements: [],
       customer: { createdAt: new Date() },

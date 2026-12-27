@@ -98,8 +98,16 @@ export const en: Dictionary = {
     methods: [
       { name: "mada", note: "mada card" },
       { name: "Apple Pay", note: "Pay from your phone" },
-      { name: "Tabby", note: "Instalments, subject to Tabby approval", provider: "tabby" },
-      { name: "Tamara", note: "Instalments, subject to Tamara approval", provider: "tamara" },
+      {
+        name: "Tabby",
+        note: "Instalments on 6 and 12 months, subject to Tabby approval",
+        provider: "tabby",
+      },
+      {
+        name: "Tamara",
+        note: "Instalments on 6 and 12 months, subject to Tamara approval",
+        provider: "tamara",
+      },
       { name: "Bank transfer", note: "Arranged with the club" },
     ],
     note: "Instalment amounts and count are set by the provider at checkout, and approval depends on eligibility.",

@@ -59,7 +59,7 @@ let phoneIndex = 0;
 beforeAll(async () => {
   await resetCommerceTables(db);
   clubId = await createTestClub(db);
-  plan = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths: 1 });
+  plan = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths: 12 });
 });
 
 beforeEach(async () => {

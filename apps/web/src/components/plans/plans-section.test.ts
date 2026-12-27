@@ -156,7 +156,7 @@ describe("شبكة البطاقات كما تصل بلا JavaScript (القرا�
       }),
     );
     const [three, twelve] = pair(html);
-    expect(three).toContain("أو 4 دفعات × 174.75 ⃁ عبر تابي");
+    expect(three).not.toContain("دفعات");
     expect(twelve).toContain("أو 4 دفعات × 374.75 ⃁ عبر تابي");
   });
 

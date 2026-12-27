@@ -198,13 +198,9 @@ export async function Offer({
           </details>
           {onlineSalesOpen() ? (
             <OfferCheckoutForm
-              slug={slug}
+              {...{ slug, termsVersion, legalVersions, accessDays, preview, preset }}
               versionId={offer.versionId}
-              termsVersion={termsVersion}
-              legalVersions={legalVersions}
               amountMinor={quote.total.amountMinor}
-              preview={preview}
-              preset={preset}
               email={await knownEmail(renewal)}
             />
           ) : (

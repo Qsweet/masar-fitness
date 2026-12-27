@@ -30,7 +30,7 @@ function view(payMethod: PayMethod): PaymentPanelView {
   return {
     ...{ state: "resume", title: "الدفع", lead: "", payLabel: "أكمل الدفع", payMethod },
     ...{ refresh: null, whatsapp: null, notice: null, demoNotice: null },
-    ...{ token: "t", locale: "ar" },
+    ...{ installments: true, token: "t", locale: "ar" },
   };
 }
 
@@ -50,7 +50,19 @@ describe.each([
   });
 
   it("صفحة دفع يلا ستارت", () => {
-    const html = renderToStaticMarkup(createElement(PayActions, { preview: false, method }));
+    const html = renderToStaticMarkup(
+      createElement(PayActions, { preview: false, method, accessDays: 365 }),
+    );
     expect(methods(html)).toEqual(expected);
+  });
+});
+
+describe("مدة لا تُقسَّط (القرار 198)", () => {
+  it("طلب النادي ويلا ستارت: البطاقة وحدها", () => {
+    const panel = { ...view("moyasar"), installments: false };
+    const club = renderToStaticMarkup(createElement(PaymentPanel, { view: panel }));
+    const props = { preview: false, method: "moyasar", accessDays: 90 } as const;
+    const online = renderToStaticMarkup(createElement(PayActions, props));
+    expect([methods(club), methods(online)]).toEqual([["moyasar"], ["moyasar"]]);
   });
 });

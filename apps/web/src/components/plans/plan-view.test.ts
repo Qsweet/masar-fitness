@@ -73,8 +73,8 @@ describe("toPlanViews", () => {
 
   it("سطر الدفعات الأربع: بالهللة، وللمفعَّل من المزوّدين، وغائب والشراء مغلق", () => {
     const both = { tabby: true, tamara: true };
-    const divisible = plan({ slug: "a", price: money(69_900) });
-    const uneven = plan({ slug: "b", price: money(69_990) });
+    const divisible = plan({ slug: "a", price: money(69_900), paidMonths: 6 });
+    const uneven = plan({ slug: "b", price: money(69_990), paidMonths: 12 });
     const text = (
       target: MembershipPlan,
       checkout: boolean,
@@ -92,6 +92,8 @@ describe("toPlanViews", () => {
     // لا يقبل القسمة: أعلى هللة، ويُكتب «نحو»
     expect(text(uneven, true, both)).toBe("أو 4 دفعات، كل دفعة نحو 174.98 ⃁ عبر تابي أو تمارا");
     expect(text(divisible, false, both)).toBeUndefined();
+    // «التقسيط على ٦ و١٢ فقط» (القرار 198)
+    expect(text({ ...divisible, paidMonths: 3 }, true, both)).toBeUndefined();
     expect(text(divisible, true)).toBeUndefined();
     expect(text(divisible, true, { tabby: false, tamara: false })).toBeUndefined();
   });

@@ -1,4 +1,5 @@
 import type { ContractDocument, DomainError, ServiceOfferTerms } from "@masar/domain";
+import { installmentsFor } from "@/config/installments";
 import { bnplAvailability } from "@masar/payments";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -108,12 +109,13 @@ async function Unavailable({
  * قسم طريقة الدفع وزر «ادفع» حين يُضبط مزوّد دفع؛ null بلا مزوّد (ومنه معاينة الشراء)، فيبقى الزر
  * «أكّد الطلب» ويُكمَل الدفع من صفحة الطلب.
  */
-function payView(locale: Locale): PayView | null {
+function payView(locale: Locale, lines: CheckoutQuote["quote"]["lines"]): PayView | null {
   if (getPayments() === null) {
     return null;
   }
   const { paymentSelector, onlinePayment } = defaultDictionary(locale);
-  return toPayView(bnplAvailability(process.env), { paymentSelector, onlinePayment });
+  const bnpl = installmentsFor(bnplAvailability(process.env), lines);
+  return toPayView(bnpl, { paymentSelector, onlinePayment });
 }
 
 /**
@@ -194,7 +196,7 @@ async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
   const { checkout } = defaultDictionary(locale);
   const coupon = couponMessage(quote, locale);
   const planName = quote.lines[0]?.name[locale] ?? slug;
-  const pay = payView(locale);
+  const pay = payView(locale, quote.lines);
   const service = serviceParts(data.service, locale);
   const contract = await currentContract("club");
   const annual = pay !== null && quoteReplacesAnnual(quote);

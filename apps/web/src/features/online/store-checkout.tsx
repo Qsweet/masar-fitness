@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { installmentsFor } from "@/config/installments";
 import type { PurchaseAgreement } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
 import { ContractText } from "@/components/contract/legal-text";
@@ -52,6 +53,7 @@ export async function OfferCheckoutForm({
   termsVersion,
   legalVersions,
   amountMinor,
+  accessDays,
   preview,
   preset,
   email,
@@ -62,23 +64,20 @@ export async function OfferCheckoutForm({
   /** نسختا صفحتي يلا ستارت القانونيتين المنشورتين، أو null قبل نشرهما معًا. */
   readonly legalVersions: PurchaseAgreement | null;
   readonly amountMinor: number;
+  readonly accessDays: number;
   readonly preview: boolean;
   readonly preset: OnlinePresetQuery;
   /** بريد الحساب المفتوح: يُكتب سلفًا ليمدّده الشراء. فارغ لغيره. */
   readonly email: string;
 }) {
+  const bnpl = installmentsFor(bnplAvailability(process.env), [{ accessDays }]);
   return (
     <CheckoutForm
       initial={initialOnlineCheckout(legalVersions, email)}
       contract={await contractView()}
       labels={checkoutLabels}
       preview={preview}
-      footer={
-        <PaymentBrandLogos
-          showTabby={bnplAvailability(process.env).tabby}
-          showTamara={bnplAvailability(process.env).tamara}
-        />
-      }
+      footer={<PaymentBrandLogos showTabby={bnpl.tabby} showTamara={bnpl.tamara} />}
     >
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="version" value={versionId} />

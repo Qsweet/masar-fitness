@@ -11,6 +11,7 @@ import {
   type MonthStrip,
   money,
 } from "@masar/domain";
+import { allowsInstallments } from "@/config/installments";
 import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { CLUB_FACTS } from "@/config/club-facts";
 import { countText } from "@/i18n/count";
@@ -211,6 +212,7 @@ function installmentText(
   const providersText = installmentProvidersText(providers, labels);
   const total = plan.price.amountMinor;
   if (!enabled || providersText === undefined || total <= 0) return undefined;
+  if (!allowsInstallments([plan])) return undefined;
   const exact = total % INSTALLMENT_COUNT === 0;
   const part = moneyParts(money(Math.ceil(total / INSTALLMENT_COUNT), plan.price.currency), locale);
   return fill(exact ? labels.installmentsExact : labels.installmentsAbout, {

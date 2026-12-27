@@ -1,4 +1,5 @@
 import type { OrderView } from "@masar/db";
+import { allowsInstallments } from "@/config/installments";
 import type { PaymentDisplayState } from "@masar/domain";
 import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { orderReturnPath, type PayMethod, type PayNotice } from "@/config/payments";
@@ -34,6 +35,8 @@ export interface PaymentPanelView {
   /** تنبيه بعد محاولة بدء لم تنجح، أو أن المحاولة السابقة لم تكتمل. */
   readonly notice: string | null;
   readonly demoNotice: string | null;
+  /** هل يُعرض التقسيط لهذا الطلب (القرار 198). */
+  readonly installments: boolean;
   readonly token: string;
   readonly locale: Locale;
 }
@@ -117,6 +120,7 @@ export function toPaymentPanelView(
     whatsapp: texts.whatsapp ? { href: whatsappHref, label: panel.whatsapp } : null,
     notice: noticeText(input, state, locale),
     demoNotice: input.demo ? panel.demoNotice : null,
+    installments: allowsInstallments(order.items),
     token,
     locale,
   };

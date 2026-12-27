@@ -1,4 +1,4 @@
-import { bnplAvailability } from "@masar/payments";
+import { bnplAvailability, type BnplAvailability } from "@masar/payments";
 import { ButtonLink, buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
@@ -14,8 +14,12 @@ interface PaymentPanelProps {
   readonly view: PaymentPanelView;
 }
 
+function panelBnpl({ installments }: PaymentPanelView): BnplAvailability {
+  return installments ? bnplAvailability(process.env) : { tabby: false, tamara: false };
+}
+
 function PayOrderForm({ view }: PaymentPanelProps) {
-  const bnpl = bnplAvailability(process.env);
+  const bnpl = panelBnpl(view);
   const isAr = view.locale === "ar";
   return (
     <form action={payOrder} className={styles.actions}>
@@ -76,7 +80,7 @@ export function PaymentPanel({ view }: PaymentPanelProps) {
       )}
       <p>{view.lead}</p>
       {view.payLabel !== null && (
-        <PaymentMethodPicker labels={selectorLabels} bnpl={bnplAvailability(process.env)} />
+        <PaymentMethodPicker labels={selectorLabels} bnpl={panelBnpl(view)} />
       )}
       <div className={styles.actions}>
         {view.payLabel !== null && <PayOrderForm view={view} />}

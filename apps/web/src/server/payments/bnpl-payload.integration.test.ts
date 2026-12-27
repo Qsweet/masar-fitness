@@ -39,7 +39,7 @@ let phoneIndex = 0;
 beforeAll(async () => {
   await resetCommerceTables(db);
   clubId = await createTestClub(db);
-  plan = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths: 1 });
+  plan = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths: 12 });
 });
 
 beforeEach(() => {
@@ -157,7 +157,7 @@ describe("حمولة التقسيط من الطلب", () => {
   });
 
   it.each(["tabby", "tamara"] as const)(
-    "خدمة خاصة عبر %s: العنوان مرجع الطلب لا اسمها، والعامة باسمها (القرار 173)",
+    "باقات الخدمات عبر %s: لا تُقسَّط، ولا يصل المزوّد شيء عنها (القرار 198)",
     async (provider) => {
       const terms = {
         package: { kind: "sessions", sessions: 8 },
@@ -182,12 +182,25 @@ describe("حمولة التقسيط من الطلب", () => {
           returnUrl: "https://site.example/return",
           cancelUrl: "https://site.example/order",
         });
-        expect(started.ok).toBe(true);
-        const { reference } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
-        const sent = JSON.stringify(bodies);
-        expect(sent).toContain(reference);
-        expect(sent.includes("خدمة اختبار")).toBe(!offer.private);
+        expect(started).toEqual({ ok: false });
+        expect(bodies).toEqual([]);
+        expect(await db.paymentAttempt.count({ where: { orderId } })).toBe(0);
       }
+    },
+  );
+
+  it.each([1, 3])(
+    "اشتراك %i أشهر: يُرفض على الخادم بلا نداء (القرار 198)",
+    async (durationMonths) => {
+      const short = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths });
+      phoneIndex += 1;
+      const buyer = testBuyer(testPhone(phoneIndex));
+      const input = orderInput(short.slug, PRICE, { buyer, now: new Date() });
+      const { orderId } = unwrap(await createOrder(db, input));
+      const urls = { returnUrl: "https://site.example/r", cancelUrl: "https://site.example/c" };
+      const start = { orderId, provider: "tamara", locale: "ar", isMobile: true, ...urls } as const;
+      expect(await startBnplPayment(start)).toEqual({ ok: false });
+      expect(bodies).toEqual([]);
     },
   );
 

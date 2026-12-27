@@ -1,4 +1,5 @@
 import { bnplAvailability } from "@masar/payments";
+import { installmentsFor } from "@/config/installments";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CartContents } from "@/components/cart/cart-contents";
@@ -89,7 +90,7 @@ async function CartBody({
       checkoutHref={localizedPath(locale, `/checkout/${plan.slug}`)}
       dictionary={dictionary}
       helpHref={helpHref}
-      bnpl={bnplAvailability(process.env)}
+      bnpl={installmentsFor(bnplAvailability(process.env), result.value.quote.lines)}
     />
   );
 }

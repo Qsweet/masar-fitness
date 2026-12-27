@@ -408,3 +408,7 @@ Depends on:
 8. Instalment rule: which products, and minimum amount. Default: 3 months and longer only, never passes or 1 month.
 
 Not verified: live Tabby/Tamara account state, the Nadaro/Daftra receivers for Yalla Start deliveries, exact promotion form fields in the panel (schema and server support confirmed, screen not opened), and production data.
+
+## تعديل المالك من اللوحة (2026-12-27)
+
+الأساسي ثم سعر العرض التلقائي: شهر 430 ثم 299، و3 أشهر 649 ثم 399، و6 أشهر 1,199 ثم 749 (كان 2,249)، و12 شهرًا 1,999 ثم 1,399 (كان 3,999). هذه تغلب ما فوقها، والمرجع الحي هو الموقع.

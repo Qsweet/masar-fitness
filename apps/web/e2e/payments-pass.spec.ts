@@ -22,6 +22,9 @@ const DAY_PRICE = 11_500;
 const WEEK_PRICE = 22_700;
 const WEEK = 7;
 const VALID_DAY = "صالحة ليوم الشراء نفسه حتى منتصف الليل";
+/** على التذكرة نفسها مختصرة؛ الجملة الكاملة في صفحة الدفع. */
+const CARD_VALID_DAY = "حتى منتصف الليل يوم الشراء";
+const BENEFIT = { labelAr: "المسبح", labelEn: "Pool", sortOrder: 0 };
 const SESSION_BYTES = 32;
 const HOUR_MS = 3_600_000;
 const run = randomUUID().slice(0, 8);
@@ -47,6 +50,7 @@ async function publishPass(pass: { slug: string }, days: number, priceMinor: num
           currency: "SAR",
           durationDays: days,
           validFrom: new Date(Date.now() - HOUR_MS),
+          benefits: { create: BENEFIT },
         },
       },
     },
@@ -80,10 +84,11 @@ test("البطاقة ← الصفحة الواحدة ← الدفع: آخر يو
   const mobile = randomMobile();
   await page.goto("/memberships");
   const card = page.locator(`[data-pass="${day.slug}"]`);
-  await expect(card.getByTestId("pass-validity")).toHaveText(VALID_DAY);
-  await expect(
-    page.locator(`[data-pass="${week.slug}"]`).getByTestId("pass-validity"),
-  ).toContainText("آخر يوم لها");
+  await expect(card.getByTestId("pass-validity")).toHaveText(CARD_VALID_DAY);
+  await expect(card.getByTestId("pass-value")).toHaveCount(0);
+  const weekCard = page.locator(`[data-pass="${week.slug}"]`);
+  await expect(weekCard.getByTestId("pass-validity")).toContainText("آخرها");
+  await expect(weekCard.getByTestId("pass-value")).toHaveText("توفّر 578 ⃁ عن شراء 7 تذاكر يومية");
   await card.getByRole("button").click();
 
   await expect(page).toHaveURL(new RegExp(`/checkout/${day.slug}\\?added=`, "u"));

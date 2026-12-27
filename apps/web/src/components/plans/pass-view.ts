@@ -1,16 +1,28 @@
-import type { MembershipPass } from "@masar/domain";
+import { bestValuePass, passComparison, type MembershipPass } from "@masar/domain";
 import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { ROUTES } from "@/config/routes";
 import { defaultDictionary } from "@/i18n/dictionaries";
-import { fill } from "@/i18n/fill";
-import { formatPassDays, moneyParts, type MoneyParts } from "@/i18n/format";
+import { countText } from "@/i18n/count";
+import { fill, unbreakable } from "@/i18n/fill";
+import { formatPassDays, moneyParts, moneyText, type MoneyParts } from "@/i18n/format";
 import { localizedPath, type Locale } from "@/i18n/locales";
-import { passValidityText } from "./pass-validity";
+import { passFacilities, summaryRepeatsBenefits, type PassFacility } from "./pass-facilities";
+import { passCardValidityText } from "./pass-validity";
 import { planOfferView, type PlanOfferView } from "./plan-offer";
 import type { PurchaseLink } from "./plan-view";
 
 /** معرّف قسم التذاكر في صفحة الاشتراكات: وجهة «العودة» من السلة والشراء (لا صفحة مستقلة للتذكرة). */
 export const PASSES_ANCHOR = "passes";
+
+/** سطر القيمة: التوفير الحقيقي عن تذاكر يومية للأيام نفسها، ونصيب اليوم. */
+export interface PassValueView {
+  /** «توفّر 578 ⃁» */
+  readonly savingText: string;
+  /** «عن شراء 7 تذاكر يومية» */
+  readonly againstText: string;
+  /** «نحو 32 ⃁ لليوم» */
+  readonly perDayText: string;
+}
 
 /**
  * تذكرة يوم أو أسبوع جاهزة للعرض (القرار 174). لا سطر شهري ولا يومي ولا تجميد ولا مقارنة ولا أقساط:
@@ -34,6 +46,14 @@ export interface PassView {
   readonly freezeText: undefined;
   readonly savingsText: undefined;
   readonly benefits: readonly string[];
+  /** المزايا نفسها بأيقوناتها: تُكتب على التذكرة مرة واحدة. */
+  readonly facilities: readonly PassFacility[];
+  /** الملخص على التذكرة: غائب حين لا يزيد على سرد المزايا، أو حين يكون فارغًا. */
+  readonly note: string | undefined;
+  /** غائب بلا تذكرة يوم معروضة أو بلا توفير موجب. */
+  readonly value: PassValueView | undefined;
+  /** الأرخص لليوم بتوفير حقيقي: تُبرز وحدها. */
+  readonly featured: boolean;
 }
 
 export interface PassViewContext {
@@ -43,7 +63,39 @@ export interface PassViewContext {
   readonly now?: Date;
 }
 
-function toPassView(pass: MembershipPass, context: PassViewContext): PassView {
+function valueView(
+  pass: MembershipPass,
+  all: readonly MembershipPass[],
+  locale: Locale,
+): PassValueView | undefined {
+  const comparison = passComparison(pass, all);
+  if (comparison === undefined) {
+    return undefined;
+  }
+  const { plan } = defaultDictionary(locale);
+  const { days, saving, perDay, perDayExact } = comparison;
+  return {
+    savingText: fill(plan.passSaving, { saving: moneyText(saving, locale) }),
+    againstText: fill(plan.passSavingAgainst, {
+      passes: unbreakable(countText(days, plan.passCount)),
+    }),
+    perDayText: fill(perDayExact ? plan.passPerDay : plan.passPerDayAbout, {
+      price: moneyText(perDay, locale),
+    }),
+  };
+}
+
+/** نص الملخص الذي يضيف شيئًا إلى المزايا، أو غائب. */
+function passNote(pass: MembershipPass, locale: Locale): string | undefined {
+  const summary = pass.summary[locale];
+  return summary === "" || summaryRepeatsBenefits(pass) ? undefined : summary;
+}
+
+function toPassView(
+  pass: MembershipPass,
+  all: readonly MembershipPass[],
+  context: PassViewContext,
+): PassView {
   const { locale, checkoutEnabled, contact, now = new Date() } = context;
   const name = pass.name[locale];
   const message = fill(defaultDictionary(locale).plan.whatsappMessage, { plan: name });
@@ -57,13 +109,17 @@ function toPassView(pass: MembershipPass, context: PassViewContext): PassView {
       ? { kind: "cart", slug: pass.slug, locale }
       : { kind: "whatsapp", href: whatsappUrl(contact, message) },
     durationText: formatPassDays(pass.paidDays, locale),
-    validityText: passValidityText(pass, locale, now),
+    validityText: passCardValidityText(pass, locale, now),
     price: moneyParts(pass.price, locale),
     offer: planOfferView(pass, locale, now),
     monthlyText: undefined,
     freezeText: undefined,
     savingsText: undefined,
     benefits: pass.benefits.map((benefit) => benefit[locale]),
+    facilities: passFacilities(pass, locale),
+    note: passNote(pass, locale),
+    value: valueView(pass, all, locale),
+    featured: bestValuePass(all)?.slug === pass.slug,
   };
 }
 
@@ -72,5 +128,5 @@ export function toPassViews(
   passes: readonly MembershipPass[],
   context: PassViewContext,
 ): PassView[] {
-  return passes.map((pass) => toPassView(pass, context));
+  return passes.map((pass) => toPassView(pass, passes, context));
 }

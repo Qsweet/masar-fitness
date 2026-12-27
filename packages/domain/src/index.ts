@@ -17,6 +17,8 @@ export {
   monthStrip,
   shortestPlan,
 } from "./catalog/plan-comparison";
+export { bestValuePass, passComparison } from "./catalog/pass-comparison";
+export type { PassComparison } from "./catalog/pass-comparison";
 export type { MonthlyComparison, MonthStrip } from "./catalog/plan-comparison";
 export * from "./catalog/admin";
 export { DOMAIN_ERROR_CODES, DomainError } from "./errors";

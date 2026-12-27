@@ -62,7 +62,7 @@
   display: grid;
   gap: 0.25rem;
   max-width: 56rem;
-  margin: 1.5rem auto 0;
+  margin: 0.5rem auto 0;
   color: var(--muted);
   font-size: var(--text-secondary);
   text-align: center;
@@ -118,20 +118,91 @@
 }
 
 .visitActions {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-@media (width >= 30rem) {
-  .visitActions {
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-  }
+.visitActions > * {
+  flex: 1 1 7.5rem;
+}
+
+.schedule {
+  display: flex;
+  justify-content: center;
+  margin: 0.5rem 0 0;
+}
+
+.schedule a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-decoration-color: var(--yellow);
+  text-underline-offset: 0.35em;
 }
 
 @media (width >= 64rem) {
   .visit {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
+  }
+}
+
+/* على الهاتف لوحان مضغوطان: الأوقات نفسها كاملة في نصف الارتفاع */
+@media (width < 48rem) {
+  .boards {
+    gap: 0.75rem;
+  }
+
+  .caption {
+    padding-block: 0.5rem;
+    font-size: 1.0625rem;
+  }
+
+  .boards .tile {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .board th,
+  .board td {
+    padding-block: 0.625rem;
+  }
+
+  .visit {
+    gap: 0.875rem;
+    margin-top: 1rem;
+    padding-block: 1rem;
+  }
+}
+
+/* على الهاتف: ملاحظتا المسبح والإجازات في صفحة الموقع (رابطها فوقهما) */
+@media (width < 48rem) {
+  .notes {
+    display: none;
+  }
+
+  .caption {
+    padding-block: 0.375rem;
+    font-size: 1rem;
+  }
+
+  .boards .tile {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+
+  .board th,
+  .board td {
+    padding-block: 0.375rem;
+    padding-inline: 0.625rem;
+    font-size: var(--text-small);
+  }
+
+  .visit .address > :first-child {
+    display: none;
   }
 }

@@ -1,16 +1,15 @@
 import { revealProps } from "@/components/motion/reveal-props";
 import type { ProgramId } from "@masar/domain";
+import Image from "next/image";
 import Link from "next/link";
+import { BidiText } from "@/components/ui/bidi-text";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { PhotoCard } from "@/components/ui/photo-card";
 import { SectionHead } from "@/components/ui/section-head";
 import { PHOTOS, type PhotoKey } from "@/config/photos";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { softPlaceholder } from "@/lib/soft-placeholder";
 import type { ServiceView } from "./services-view";
-import grid from "./card-grid.module.css";
 import styles from "./services.module.css";
-
-const CARD_SIZES = "(min-width: 64rem) 30vw, (min-width: 40rem) 50vw, 100vw";
 
 /** صورة كل برنامج وأيقونة صفه. السباحة بصورة المسبح نفسه. */
 export const PROGRAM_LOOK: Readonly<Record<ProgramId, { photo: PhotoKey; icon: IconName }>> = {
@@ -19,6 +18,7 @@ export const PROGRAM_LOOK: Readonly<Record<ProgramId, { photo: PhotoKey; icon: I
   swimming: { photo: "pool", icon: "waves" },
 };
 
+/** بطاقة صغيرة (القرار 175): صورة مصغرة بجانب الاسم، ثم الوصف والتنبيه ورابط صفحة البرنامج. */
 function ServiceCard({
   service,
   dictionary,
@@ -28,16 +28,32 @@ function ServiceCard({
 }) {
   const { services, photos } = dictionary;
   const look = PROGRAM_LOOK[service.id];
+  const photo = PHOTOS[look.photo];
   return (
-    <PhotoCard
-      photo={{ src: PHOTOS[look.photo], alt: photos[look.photo] }}
-      sizes={CARD_SIZES}
-      title={service.name}
-      line={service.line}
-      meta={{ icon: look.icon, text: services.priceOnRequest }}
-      note={service.note === "" ? undefined : service.note}
-    >
-      <div className={styles.actions}>
+    <li className={styles.card}>
+      <div className={styles.thumb}>
+        <Image
+          src={photo}
+          alt={photos[look.photo]}
+          fill
+          placeholder={softPlaceholder(photo)}
+          sizes="6rem"
+        />
+      </div>
+      <div className={styles.head}>
+        <h3 className={styles.name}>{service.name}</h3>
+      </div>
+      <div className={styles.text}>
+        <p>
+          <BidiText text={service.line} />
+        </p>
+        {service.note === "" ? null : <p className={styles.note}>{service.note}</p>}
+      </div>
+      <div className={styles.foot}>
+        <p className={styles.price}>
+          <Icon name={look.icon} />
+          {services.priceOnRequest}
+        </p>
         <Link
           href={service.href}
           className={styles.ask}
@@ -47,7 +63,7 @@ function ServiceCard({
           <Icon name="arrow" />
         </Link>
       </div>
-    </PhotoCard>
+    </li>
   );
 }
 
@@ -72,7 +88,7 @@ export function Services({
           title={copy.title}
           lead={copy.lead}
         />
-        <ul className={grid.grid} {...revealProps("stagger")}>
+        <ul className={styles.list} {...revealProps("stagger")}>
           {services.map((service) => (
             <ServiceCard key={service.id} service={service} dictionary={dictionary} />
           ))}

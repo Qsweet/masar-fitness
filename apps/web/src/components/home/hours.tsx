@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { revealProps } from "@/components/motion/reveal-props";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon, IconTile } from "@/components/ui/icon";
@@ -9,7 +10,8 @@ import {
   type ClubContact,
 } from "@/content/site/club-links";
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { Locale } from "@/i18n/locales";
+import { ROUTES } from "@/config/routes";
+import { localizedPath, type Locale } from "@/i18n/locales";
 import type { HoursRow, HoursView } from "./hours-view";
 import styles from "./hours.module.css";
 
@@ -107,6 +109,12 @@ export function Hours({
             <Board title={hours.pool} icon="waves" rows={view.pool} />
           </div>
         )}
+        <p className={styles.schedule}>
+          <Link href={localizedPath(locale, ROUTES.location)}>
+            {dictionary.nav.location}
+            <Icon name="arrow" />
+          </Link>
+        </p>
         <ul className={styles.notes}>
           <li>{hours.poolNote}</li>
           <li>{hours.holidayNote}</li>

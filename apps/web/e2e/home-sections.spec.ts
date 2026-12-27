@@ -218,3 +218,31 @@ test("الأسعار بعد الواجهة وسطر المرافق مباشرة�
   await expect(strip.locator("bdi")).toHaveText(["Life Fitness"]);
   await expect(strip.locator("bdi")).toHaveCSS("white-space", "nowrap");
 });
+
+test.describe("الرئيسية المختصرة على الهاتف (القرار 175)", () => {
+  test("المرافق صور بأسمائها، والبرامج ببطاقة صغيرة، ولا تمرير أفقي", async ({
+    page,
+    viewport,
+  }) => {
+    await page.goto("/");
+    const phone = (viewport?.width ?? 0) < 640;
+    const water = page.locator("#water");
+    await expect(water.getByRole("heading", { name: "المسبح" })).toBeVisible();
+    await expect(water.getByText("متدرج العمق")).toBeVisible({ visible: !phone });
+    await expect(
+      page.locator("#services").getByText("ليس علاجًا طبيعيًا", { exact: false }),
+    ).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("الأوقات مختصرة برابط إلى صفحة الموقع، وفيها ملاحظتا المسبح والإجازات", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#hours").getByRole("link", { name: "الموقع والأوقات" }).click();
+    await expect(page).toHaveURL(/\/location$/);
+    const card = page.getByTestId("location-hours");
+    await expect(card).toContainText("السبت – الخميس");
+    await expect(card).toContainText("معالجة المياه");
+    await expect(card).toContainText("قد تتغير الأوقات");
+  });
+});

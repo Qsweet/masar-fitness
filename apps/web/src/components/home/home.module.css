@@ -1,0 +1,32 @@
+/* الرئيسية على الهاتف (القرار 175): مسافات أقصر بين الأقسام ورؤوسها، بلا تغيير لبقية الصفحات */
+@media (width < 48rem) {
+  .home {
+    --section-space: 2.25rem;
+  }
+
+  .home :global(.section-head) {
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  /* السطر التعريفي فوق العنوان يكرره: لا يأخذ سطرًا على الهاتف */
+  .home :global(.section-head .eyebrow) {
+    display: none;
+  }
+
+  .home :global(.section-head .title-section) {
+    font-size: 1.75rem;
+  }
+
+  /* ما تقوله البطاقات والجدولان تحتهما وصفحاتها */
+  .home :global(#services .section-head .lead),
+  .home :global(#hours .section-head .lead) {
+    display: none;
+  }
+
+  /* بطاقات الأسعار بالمحتوى والترتيب نفسيهما، بحشوة أقصر */
+  .home article[data-plan] {
+    gap: 1rem;
+    padding-block: 1.5rem 1.25rem;
+  }
+}

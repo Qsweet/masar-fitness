@@ -25,6 +25,27 @@
   min-width: 0;
 }
 
+/* الرئيسية على الهاتف: الأولى بعرض الشبكة والأربع في صفين، والتفاصيل في صفحة المرافق */
+@media (width < 40rem) {
+  .brief {
+    --tile-ratio: 3 / 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .brief ~ .more {
+    margin-top: 1rem;
+  }
+}
+
+/* تحت خمسة أعمدة: الأولى بعرض الشبكة فلا تبقى بطاقة وحيدة في صفها */
+@media (width < 64rem) {
+  .brief .lead {
+    --tile-ratio: 5 / 2;
+    grid-column: 1 / -1;
+  }
+}
+
 .more {
   display: flex;
   justify-content: center;

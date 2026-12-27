@@ -178,3 +178,21 @@ a.frame:hover .more svg:dir(ltr) {
     --caption-top: 5.25rem;
   }
 }
+
+/* مختصرة على الهاتف (الرئيسية): الصورة والعنوان وحدهما */
+@media (width < 40rem) {
+  .compact .line,
+  .compact .meta,
+  .compact .badge {
+    display: none;
+  }
+
+  .compact .caption {
+    --caption-top: 1rem;
+    padding: var(--caption-top) 0.875rem 0.75rem;
+  }
+
+  .compact .title {
+    font-size: 1rem;
+  }
+}

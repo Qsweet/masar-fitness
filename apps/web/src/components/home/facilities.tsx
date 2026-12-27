@@ -47,6 +47,46 @@ function PageLink({ href, label }: { readonly href: string; readonly label: stri
   );
 }
 
+/** البطاقات الخمس. `brief` للرئيسية: على الهاتف صورة واسم في شبكة من عمودين. */
+function FacilityTiles({
+  dictionary,
+  brief,
+}: {
+  readonly dictionary: Dictionary;
+  readonly brief: boolean;
+}) {
+  const { facilities, photos } = dictionary;
+  const values = {
+    min: CLUB_FACTS.poolDepthMeters.min,
+    max: CLUB_FACTS.poolDepthMeters.max,
+  };
+  return (
+    <ul className={cx(styles.grid, brief && styles.brief)} {...revealProps("stagger")}>
+      {facilities.items.map((item, index) => {
+        const view = ITEMS[index];
+        if (view === undefined) {
+          return null;
+        }
+        const { photo } = view;
+        return (
+          <ImageTile
+            key={item.name}
+            id={view.id}
+            className={index === 0 ? styles.lead : undefined}
+            photo={{ src: PHOTOS[photo], alt: photos[photo] }}
+            sizes={index === 0 ? LEAD_SIZES : CARD_SIZES}
+            title={item.name}
+            line={fill(item.line, values)}
+            meta={{ icon: view.meta, text: fill(item.meta, values) }}
+            badge={facilities.included}
+            compact={brief}
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
 /** المرافق في خمس بطاقات صور كاملة بشبكة غير متساوية: الأولى كبيرة، وكل بطاقة بشارة «ضمن الاشتراك». */
 export function Facilities({
   dictionary,
@@ -59,11 +99,7 @@ export function Facilities({
   /** رابط صفحة المرافق في الرئيسية، ومعه مرساة «من نحن» القديمة؛ غائب في الصفحة نفسها. */
   readonly pageHref?: string;
 }) {
-  const { facilities, photos } = dictionary;
-  const values = {
-    min: CLUB_FACTS.poolDepthMeters.min,
-    max: CLUB_FACTS.poolDepthMeters.max,
-  };
+  const { facilities } = dictionary;
   return (
     <section
       id="facilities"
@@ -77,28 +113,7 @@ export function Facilities({
           title={facilities.title}
           lead={pageHref === undefined ? undefined : facilities.lead}
         />
-        <ul className={styles.grid} {...revealProps("stagger")}>
-          {facilities.items.map((item, index) => {
-            const view = ITEMS[index];
-            if (view === undefined) {
-              return null;
-            }
-            const { photo } = view;
-            return (
-              <ImageTile
-                key={item.name}
-                id={view.id}
-                className={index === 0 ? styles.lead : undefined}
-                photo={{ src: PHOTOS[photo], alt: photos[photo] }}
-                sizes={index === 0 ? LEAD_SIZES : CARD_SIZES}
-                title={item.name}
-                line={fill(item.line, values)}
-                meta={{ icon: view.meta, text: fill(item.meta, values) }}
-                badge={facilities.included}
-              />
-            );
-          })}
-        </ul>
+        <FacilityTiles dictionary={dictionary} brief={pageHref !== undefined} />
         <FacilityList title={facilities.listTitle} entries={list} />
         {pageHref === undefined ? null : (
           <PageLink href={pageHref} label={dictionary.facilitiesPage.link} />

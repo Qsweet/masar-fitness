@@ -29,7 +29,14 @@ function queryOffers(now: Date) {
           priceMinor: true,
           currency: true,
           product: {
-            select: { id: true, clubId: true, slug: true, nameAr: true, summaryAr: true },
+            select: {
+              id: true,
+              clubId: true,
+              slug: true,
+              nameAr: true,
+              nameEn: true,
+              summaryAr: true,
+            },
           },
         },
       },
@@ -72,8 +79,15 @@ export async function featuredOffer() {
  * السعر المعروض لكل برنامج بمعرّف منتجه، بقاعدة النادي نفسها (القرار 167): ما يُحصَّل الآن، ومعه سعر
  * الكتالوج مشطوبًا حين يسري عليه عرض تلقائي حقيقي لزائر مجهول. بلا عرض: السعر وحده.
  */
-export const onlineListingPrices = cache(async (): Promise<ReadonlyMap<string, ListingPrice>> => {
-  const offers = await onlineOffers();
+export const onlineListingPrices = cache(async () =>
+  listingPricesOf(await onlineOffers(), new Date()),
+);
+
+/** سعر قائمة مدد محمَّلة، للحظة المستدعي: الصفحة وواجهة الأسعار العامة (القرار 188) بحساب واحد. */
+export async function listingPricesOf(
+  offers: Awaited<ReturnType<typeof onlineOffers>>,
+  now: Date,
+): Promise<ReadonlyMap<string, ListingPrice>> {
   const clubId = offers[0]?.version.product.clubId;
   if (clubId === undefined) {
     return new Map();
@@ -85,8 +99,8 @@ export const onlineListingPrices = cache(async (): Promise<ReadonlyMap<string, L
     paidMonths: null,
     paidDays: null,
   }));
-  return listingPrices(getDb(), clubId, products, new Date());
-});
+  return listingPrices(getDb(), clubId, products, now);
+}
 
 export async function onlineOffer(slug: string) {
   const visible = (await onlineOffers()).find((offer) => offer.version.product.slug === slug);

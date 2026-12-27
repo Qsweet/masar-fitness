@@ -123,15 +123,32 @@
   margin-top: 0.5rem;
 }
 
-/* أقل سعر معروض تحت الزر: السطر أبيض هادئ والمبلغ وحده بارز */
-.from {
+/* الفعل الثاني رابط نص لا زر: الأصفر للعضويات وحدها (القرار 202) */
+.trial {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding-inline: 0.75rem;
+  color: var(--white);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.4em;
+}
+
+.trial:hover {
+  color: var(--yellow);
+}
+
+/* سطر السعر: المعادل الشهري وتحته إجمالي الاشتراك، والمبلغان بارزان بالقدر نفسه */
+.price {
+  display: grid;
   margin: 0;
-  color: rgb(255 255 255 / 84%);
+  color: var(--white);
   font-size: 1rem;
   line-height: 1.6;
 }
 
-.fromPrice {
+.amount {
   color: var(--yellow);
   font-weight: var(--weight-strong);
 }
@@ -208,14 +225,25 @@
     display: grid;
     grid-template-columns: 1fr;
     width: 100%;
-    gap: 0.65rem;
-    margin-top: 0.45rem;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
   }
 
   /* `.sr-only` مستثنى صراحةً لا اعتمادًا على ترتيب تحميل الملفات */
   .actions > :where(:not(:global(.sr-only))) {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* أضيق الهواتف (320): الإنجليزية تلتف سطرًا أكثر، فيبقى السعر فوق شريط التبويب */
+@media (width < 22.5rem) {
+  .inner {
+    gap: 0.625rem;
+  }
+
+  .lead {
+    line-height: 1.5;
   }
 }
 
@@ -227,6 +255,17 @@
 
   :global(html:has([data-testid="consent-banner"])) .scroll {
     visibility: hidden;
+  }
+}
+
+/* شريط إعلان على أي هاتف: مسافات أقرب، فيبقى «اكتشف المزيد» في أول شاشة تحت أطول إعلان */
+@media (width < 48rem) {
+  :global(html:has([data-testid="announcement-bar"])) .inner {
+    gap: 0.625rem;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .lead {
+    line-height: 1.5;
   }
 }
 
@@ -275,6 +314,20 @@
   :global(html:has([data-testid="announcement-bar"])) .lead {
     display: none;
   }
+
+  :global(html:has([data-testid="announcement-bar"])) .inner {
+    gap: 0.25rem;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .actions {
+    gap: 0;
+    margin-top: 0;
+  }
+
+  :global(html:has([data-testid="announcement-bar"])) .trial {
+    min-height: 1.75rem;
+    font-size: var(--text-small);
+  }
 }
 
 /*
@@ -286,20 +339,12 @@
     padding-block: calc(var(--header-height) + 0.125rem) calc(var(--scroll-bottom) + var(--target));
   }
 
-  :global(html:has([data-testid="announcement-bar"])) .inner {
-    gap: 0.25rem;
-  }
-
-  :global(html:has([data-testid="announcement-bar"])) .actions {
-    margin-top: 0;
-  }
-
-  :global(html:has([data-testid="announcement-bar"])) .actions > a {
+  :global(html:has([data-testid="announcement-bar"])) .actions > a:first-child {
     min-height: var(--target);
     padding-block: 0.25rem;
   }
 
-  :global(html:has([data-testid="announcement-bar"])) .from {
+  :global(html:has([data-testid="announcement-bar"])) .price {
     font-size: var(--text-small);
     line-height: 1.35;
   }

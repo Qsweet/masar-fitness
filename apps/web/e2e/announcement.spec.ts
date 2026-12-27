@@ -79,8 +79,8 @@ async function expectFirstScreen(page: Page, where: string, tightest: boolean): 
   const hero = page.locator("#top");
   const more = hero.locator('a[href="#highlights"]');
   expect(await onTop(hero.locator('a[href="#plans"]')), `الفعل الأول ${where}`).toBe(true);
-  const from = hero.getByText(/تبدأ العضويات من|Memberships from/);
-  expect(await onTop(from), `سطر السعر ${where}`).toBe(true);
+  expect(await onTop(hero.getByTestId("hero-price")), `سطر السعر ${where}`).toBe(true);
+  expect(await onTop(hero.locator('a[href$="/trial"]')), `التجربة ${where}`).toBe(true);
   if (tightest) {
     // أطول إعلان على أقصر شاشة: الرابط وحده قد ينزل، وتصل إليه الصفحة بالتمرير
     await more.scrollIntoViewIfNeeded();

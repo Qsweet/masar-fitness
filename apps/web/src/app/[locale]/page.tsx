@@ -8,15 +8,16 @@ import { JsonLd } from "@/components/json-ld";
 import { faqEntries } from "@/components/home/faq";
 import { Hero } from "@/components/home/hero/hero";
 import { homeSections } from "@/components/home/home-sections";
-import { homePlans, honestBestValue, lowestPrice, ratingView } from "@/components/home/home-view";
+import { heroPrice, homePlans, honestBestValue, ratingView } from "@/components/home/home-view";
 import { clubToday, hoursView } from "@/components/home/hours-view";
 import styles from "@/components/home/home.module.css";
 import { HomeSlider } from "@/components/home/slider/home-slider";
 import { PageShell } from "@/components/page-shell";
 import { toPlanViews } from "@/components/plans/plan-view";
+import { ROUTES } from "@/config/routes";
 import { ratingLine } from "@/content/site/rating-line";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { isLocale, type Locale } from "@/i18n/locales";
+import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { getSiteContent } from "@/server/content/site-content";
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
   };
 }
 
-/** ما تعرضه الواجهة من البيانات الحية: أقل سعر معروض، وسطر التقييم إن فعّله المالك. */
+/** ما تعرضه الواجهة من البيانات الحية: سطر السعر، وسطر التقييم إن فعّله المالك. */
 function heroProps(
   settings: SettingValues,
   dictionary: Dictionary,
@@ -57,7 +58,8 @@ function heroProps(
 ) {
   return {
     dictionary,
-    fromPrice: lowestPrice(plans, locale),
+    trialHref: localizedPath(locale, ROUTES.trial),
+    price: heroPrice(plans, locale),
     rating: ratingLine(settings, dictionary),
   };
 }

@@ -9,7 +9,7 @@ import { defaultDictionary } from "@/i18n/dictionaries";
 import { publishedContentPaths } from "@/server/content/content-paths";
 import { facilityEntries } from "./facility-list";
 import { faqEntries } from "./faq";
-import { homePlans, honestBestValue, lowestPrice, ratingView } from "./home-view";
+import { heroPrice, homePlans, honestBestValue, ratingView } from "./home-view";
 import { clubToday, hoursView } from "./hours-view";
 import { shownTestimonials } from "./reviews";
 import { serviceViews } from "./services-view";
@@ -27,6 +27,16 @@ const TESTIMONIAL = {
 };
 const ar = defaultDictionary("ar");
 const en = defaultDictionary("en");
+
+const plan = (slug: string, riyals: number, paidMonths: number) =>
+  testPlan({
+    slug,
+    name: { ar: slug, en: slug },
+    tier: null,
+    price: money(riyals * 100),
+    paidMonths,
+    bonusMonths: 0,
+  });
 
 describe("الأوقات السارية", () => {
   const hours = D["club.hours"];
@@ -123,15 +133,6 @@ describe("الأسئلة والمرافق والآراء", () => {
 });
 
 describe("عضويات الرئيسية بأسعار 2027", () => {
-  const plan = (slug: string, riyals: number, paidMonths: number) =>
-    testPlan({
-      slug,
-      name: { ar: slug, en: slug },
-      tier: null,
-      price: money(riyals * 100),
-      paidMonths,
-      bonusMonths: 0,
-    });
   const four = [plan("m1", 430, 1), plan("m3", 649, 3), plan("m6", 2249, 6), plan("m12", 3999, 12)];
   const all = [...four, plan("m2", 860, 2)];
 
@@ -145,7 +146,6 @@ describe("عضويات الرئيسية بأسعار 2027", () => {
   });
 
   it("«تبدأ العضويات من» بأقل سعر ظاهر، والتوفير مقارنة بالشهر الظاهر معها", () => {
-    expect(lowestPrice(homePlans(all), "ar")?.amount).toBe("430");
     const views = honestBestValue(toPlanViews(homePlans(all), "ar", true, D["club.contact"]), all);
     expect(views.filter((view) => view.isBestValue).map((view) => view.slug)).toEqual(["m3"]);
     expect(views.map((view) => view.savingsText !== undefined)).toEqual([
@@ -161,6 +161,29 @@ describe("عضويات الرئيسية بأسعار 2027", () => {
     const cheapMonth = [...four, plan("m2", 200, 2)];
     const shown = toPlanViews(homePlans(cheapMonth), "ar", true, D["club.contact"]);
     expect(honestBestValue(shown, cheapMonth).some((view) => view.isBestValue)).toBe(false);
+  });
+});
+
+describe("سطر السعر في الواجهة (القرار 202)", () => {
+  const month = plan("m1", 430, 1);
+  const year = plan("m12", 1499, 12);
+
+  it("السنوي بما يعادله شهريًا وإجماليه بسعره الساري، باللغتين", () => {
+    for (const locale of ["ar", "en"] as const) {
+      expect(heroPrice([month, year], locale)).toMatchObject({
+        kind: "annual",
+        monthly: { amount: "125" },
+        total: { amount: "1,499" },
+      });
+    }
+  });
+
+  it("بلا سنوي: أقل سعر معروض، وبلا اشتراكات: لا سطر", () => {
+    expect(heroPrice([plan("m3", 699, 3), month], "ar")).toMatchObject({
+      kind: "from",
+      price: { amount: "430" },
+    });
+    expect(heroPrice([], "ar")).toBeUndefined();
   });
 });
 

@@ -30,6 +30,22 @@ function cards(page: Page) {
   return page.locator("#plans article[data-plan]");
 }
 
+/** أسفل كل من زر العضويات ورابط التجربة وسطر السعر. */
+function heroBottoms(page: Page): Promise<number[]> {
+  return page.locator("#top").evaluate((hero) =>
+    ['a[href="#plans"]', 'a[href$="/trial"]', '[data-testid="hero-price"]'].map((selector) => {
+      const box = hero.querySelector(selector)?.getBoundingClientRect();
+      return Math.round(box?.bottom ?? Number.NaN);
+    }),
+  );
+}
+
+/** آخر ما يُرى من أول شاشة: أعلى شريط التبويب على الهاتف. */
+async function firstScreenFloor(page: Page, height: number): Promise<number> {
+  const tabs = page.getByRole("navigation", { name: /^(التنقل السريع|Quick navigation)$/ });
+  return (await tabs.count()) > 0 ? ((await tabs.boundingBox())?.y ?? 0) : height;
+}
+
 test.describe("الواجهة", () => {
   test("العنوان من تصميم المالك بسطرين، وفوقه سطر يسمّي النادي والمدينة", async ({ page }) => {
     await page.goto("/");
@@ -56,10 +72,30 @@ test.describe("الواجهة", () => {
       "href",
       "#plans",
     );
-    // السعر الحي نفسه الذي على أول بطاقة، لا رقم مكتوب في النص
-    await expect(hero).toContainText("تبدأ العضويات من 699");
-    await expect(cards(page).first()).toContainText("699");
+    await expect(hero.getByRole("link", { name: "جرّب النادي مجانًا" })).toHaveAttribute(
+      "href",
+      "/trial",
+    );
+    // السعر الحي نفسه الذي على بطاقة السنوي، لا رقم مكتوب في النص
+    const total = "1,499";
+    await expect(hero.getByTestId("hero-price")).toContainText(`مع الاشتراك السنوي بقيمة ${total}`);
+    await expect(cards(page).last()).toContainText(total);
   });
+
+  for (const width of [320, 360, 390, 768, 1440]) {
+    test(`الفعلان والسعر في أول شاشة بلا تداخل بعرض ${String(width)}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const height = width < 768 ? 700 : 900;
+      await page.setViewportSize({ width, height });
+      for (const path of ["/", "/en"]) {
+        await page.goto(path);
+        const [action, trial, price] = await heroBottoms(page);
+        expect(trial, path).toBeGreaterThanOrEqual(action ?? height);
+        expect(price, path).toBeGreaterThan(trial ?? height);
+        expect(price, path).toBeLessThanOrEqual(await firstScreenFloor(page, height));
+      }
+    });
+  }
 
   test("شريط الأرقام لا يُرسم برقم واحد: التقييم وعدد الأجهزة ينتظران إدخال المالك", async ({
     page,

@@ -62,6 +62,7 @@ const HERO: readonly Rule[] = [
       "hero.slogan",
       "hero.lead",
       "hero.action",
+      "hero.trial",
       "hero.scroll",
       "hero.offerWith",
     ] as const

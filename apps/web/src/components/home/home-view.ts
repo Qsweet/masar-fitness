@@ -1,5 +1,10 @@
 import type { PlanView } from "@/components/plans/plan-view";
-import { bestValuePlan, type MembershipPlan, type SettingValues } from "@masar/domain";
+import {
+  approximateMonthlyCost,
+  bestValuePlan,
+  type MembershipPlan,
+  type SettingValues,
+} from "@masar/domain";
 import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
@@ -60,8 +65,8 @@ export function honestBestValue(
   );
 }
 
-/** أقل سعر معروض الآن (المحصَّل مع العرض التلقائي إن سرى)، لسطر «تبدأ العضويات من» في الواجهة. */
-export function lowestPrice(
+/** أقل سعر معروض الآن (المحصَّل مع العرض التلقائي إن سرى). */
+function lowestPrice(
   plans: readonly Pick<MembershipPlan, "price">[],
   locale: Locale,
 ): MoneyParts | undefined {
@@ -74,6 +79,26 @@ export function lowestPrice(
     first,
   );
   return moneyParts(lowest, locale);
+}
+
+/** سطر السعر في الواجهة: السنوي بما يعادله شهريًا وإجماليه معًا، وإلا أقل سعر معروض (القرار 202). */
+export type HeroPrice =
+  | { readonly kind: "annual"; readonly monthly: MoneyParts; readonly total: MoneyParts }
+  | { readonly kind: "from"; readonly price: MoneyParts };
+
+const ANNUAL_MONTHS = 12;
+
+export function heroPrice(plans: readonly MembershipPlan[], locale: Locale): HeroPrice | undefined {
+  const annual = plans.find((plan) => plan.paidMonths === ANNUAL_MONTHS);
+  if (annual !== undefined) {
+    return {
+      kind: "annual",
+      monthly: moneyParts(approximateMonthlyCost(annual), locale),
+      total: moneyParts(annual.price, locale),
+    };
+  }
+  const price = lowestPrice(plans, locale);
+  return price === undefined ? undefined : { kind: "from", price };
 }
 
 /** تقييم Google بأرقامه ومصدره وتاريخ قراءته، من إعداد `club.rating`. */

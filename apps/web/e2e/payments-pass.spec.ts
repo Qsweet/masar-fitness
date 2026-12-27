@@ -154,9 +154,9 @@ test("صاحب اشتراك حي مثبت الجوال: الرفض في الصف
   expect(await db.order.count({ where: { customerId } })).toBe(1);
 });
 
-test("«تبدأ العضويات من» في الرئيسية سعر عضوية لا سعر تذكرة", async ({ page }) => {
+test("سعر الواجهة في الرئيسية سعر عضوية لا سعر تذكرة", async ({ page }) => {
   await page.goto("/");
-  const from = page.getByText(/تبدأ العضويات من/u).first();
-  await expect(from).toContainText("699");
-  await expect(from).not.toContainText("115");
+  const price = page.getByTestId("hero-price");
+  await expect(price).toContainText("1,499");
+  await expect(price).not.toContainText("115");
 });

@@ -1,0 +1,373 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "weight-gain-for-skinny-men",
+    "topic": "nutrition",
+    "updatedOn": "2026-12-28",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "كيف يزيد النحيف وزنه؟ 300 إلى 500 سعرة زيادة وثلاثة أيام حديد",
+          "metaTitle": "زيادة الوزن للنحيف: كم سعرة تزيد؟ وماذا تأكل وتتمرن؟",
+          "description": "كيف تزيد وزنك وأنت نحيف: كم سعرة تضيف، وإضافات من أكل البيت بأرقامها، وتمرين 3 أيام، وكم كيلو تتوقع في الشهر، ومتى تراجع الطبيب.",
+          "summary": "زد 300 إلى 500 سعرة على أكلك اليومي، وتمرن بالحديد ثلاثة أيام في الأسبوع، وخذ نحو 1.6 جرام بروتين لكل كيلوجرام من وزنك. الهدف المعقول لمن وزنه 58 كيلو نحو 0.6 إلى 1.2 كيلو في الشهر. وإن نقص وزنك فجأة أو بلا سبب، فابدأ بالطبيب لا بالأكل.",
+          "keyTakeaways": [
+            "زد 300 إلى 500 سعرة، لا ألفًا: الأكل الأكثر رفع الدهون في الدراسة ولم يزد العضل.",
+            "اشرب جزءًا من سعراتك إن كنت تشبع بسرعة.",
+            "بلا تمرين مقاومة تقل حصة العضل من الوزن الذي تكسبه.",
+            "لا تأخذ خلطات التسمين مجهولة التركيب."
+          ],
+          "sections": [
+            {
+              "id": "am-i-underweight",
+              "heading": "هل أنا نحيف فعلًا؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "احسب مؤشر كتلة جسمك: وزنك بالكيلو مقسومًا على مربع طولك بالمتر. أقل من 18.5 يعني نقص وزن في تصنيف وزارة الصحة. [1] من طوله 175 سم يدخل هذا التصنيف حين يقل وزنه عن 56.7 كيلو."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وقد يكون مؤشرك طبيعيًا وتشعر أنك نحيف، لأن عضلك قليل. الخطة هنا تنفعك أيضًا، لكن ابدأ بأقل زيادة، أي 300 سعرة."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "doctor-first",
+              "heading": "متى أراجع الطبيب قبل أن أزيد أكلي؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "نقص وزنك فجأة، أو نقص من غير أن تغيّر أكلك أو نشاطك. [2]",
+                    "تأكل كثيرًا ولا يزيد وزنك، ومعه عطش زائد أو إسهال متكرر أو خفقان.",
+                    "صرت تتشدد في التحكم بأكلك لتتعامل مع مشاعرك. [2]"
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "النحافة منذ الصغر مع صحة جيدة أمر، ونقص الوزن الجديد أمر آخر. الثاني يحتاج فحصًا قبل أي جدول أكل."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "how-much",
+              "heading": "كم سعرة أزيد في اليوم؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "300 إلى 500 سعرة فوق ما تأكله الآن، وهي توصية هيئة الخدمات الصحية البريطانية للبالغين. [2] لا تحتاج إلى حساب كل شيء: ثبّت أكلك المعتاد، وأضف إليه إضافتين أو ثلاثًا من الجدول التالي."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "والأكل الأكثر لا يعني عضلًا أكثر. في دراسة على 39 رياضيًا أكلت مجموعة نحو 600 سعرة في اليوم أكثر من الأخرى، فزادت دهونها 15% مقابل 3%، ولم يختلف مكسب العضل اختلافًا يُعتد به. [3]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "what-to-eat",
+              "heading": "ماذا أضيف من أكل البيت؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "هذه السعرات محسوبة من قائمة البدائل في دليل وزارة الصحة: [1]"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["الإضافة", "السعرات تقريبًا"],
+                  "rows": [
+                    ["كوب حليب قليل الدسم مع موزة وملعقة طعام زبدة فول سوداني في الخلاط", "360"],
+                    ["نصف حبة خبز عربي مع بيضتين", "310"],
+                    ["ثلثا كوب أرز مطبوخ زيادة على غدائك", "160"],
+                    ["ملعقة طعام زيت زيتون على الأرز أو الشوربة", "135"],
+                    ["كوب لبن قليل الدسم مع الغداء", "120"],
+                    ["12 حبة لوز", "90"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "خفق الحليب مع ملعقة الزيت على الغداء يعطيانك 495 سعرة، من غير أن تجبر نفسك على صحن ثانٍ."
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "إن كنت تشبع بسرعة، فقسّم أكلك على خمس مرات بدل ثلاث.",
+                    "لا تملأ بطنك بالماء أو العصير قبل الأكل مباشرة.",
+                    "لا تعتمد على الحلا والمشروبات الغازية: ترفع السعرات بلا بروتين يُذكر."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "protein",
+              "heading": "كم بروتين أحتاج؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "نحو 1.6 جرام لكل كيلوجرام من وزنك مع تمرين الحديد. فوق هذا الرقم لم يظهر مكسب إضافي في العضل، في تحليل جمع 49 دراسة. [4] لمن وزنه 58 كيلو يعني 93 جرامًا في اليوم. ولترى كيف تصل إليه من أكلنا، راجع "
+                    },
+                    {
+                      "type": "link",
+                      "text": "احتياجك من البروتين وجدوله",
+                      "href": "/blog/daily-protein-needs-muscle"
+                    },
+                    {
+                      "type": "text",
+                      "text": ". وسعرات الكبسة والجريش في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "جدول أكلاتنا الشعبية",
+                      "href": "/blog/saudi-food-calories"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "training",
+              "heading": "ما التمرين المناسب للنحيف؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الحديد يومين أو ثلاثة في الأسبوع، بأوزان ترفعها 8 إلى 12 مرة في المجموعة. هذه توصية الكلية الأمريكية للطب الرياضي للمبتدئ. [5] ركّز على السكوات والضغط والسحب، وسجّل أوزانك لتزيدها. الجدول جاهز في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "خطة المبتدئ ثلاثة أيام",
+                      "href": "/blog/beginner-weight-training-plan-3-days"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وهل تترك الكارديو؟ لا يلزم. مشي عشرين دقيقة لا يضيع مكسبك، لكن الجري الطويل كل يوم يأكل من الزيادة التي تعبت في أكلها."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "memberships"
+                }
+              ]
+            },
+            {
+              "id": "how-fast",
+              "heading": "كم كيلو أزيد في الشهر؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "استهدف ربع إلى نصف في المئة من وزنك في الأسبوع. هذا نطاق مقترح للاعبي كمال الأجسام المبتدئين والمتوسطين [6]، ونستعمله هنا دليلًا تقريبيًا لا قاعدة لكل نحيف."
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["وزنك", "في الأسبوع", "في 4 أسابيع"],
+                  "rows": [
+                    ["50 كجم", "125–250 جم", "0.5–1 كجم"],
+                    ["58 كجم", "145–290 جم", "0.6–1.2 كجم"],
+                    ["65 كجم", "165–325 جم", "0.7–1.3 كجم"]
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "زن نفسك صباحًا ثلاث مرات في الأسبوع، وخذ المتوسط.",
+                    "إن لم يتحرك المتوسط بعد أسبوعين، فأضف 150 إلى 200 سعرة.",
+                    "إن زاد أسرع من الجدول وكبر خصرك، فأنقص إضافة واحدة."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mixtures",
+              "heading": "هل تنفع خلطات التسمين والمكملات؟",
+              "blocks": [
+                {
+                  "type": "note",
+                  "title": "لا تأخذ خلطة لا تعرف ما فيها",
+                  "text": "ابتعد عن الخلطات والحبوب مجهولة التركيب. في 2011 حذّرت هيئة الغذاء والدواء السعودية من منتجات شركة، أحدها يُباع لزيادة الوزن. وجد التحليل فيه مادة سيبروهيبتادين، ولم تكن موضحة بين مكوناته. [7] الوزن الذي يأتي من دواء لا تعرفه ليس عضلًا."
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "أما مسحوق البروتين فأكل مريح لا أكثر. والكرياتين مدروس جيدًا مع تمرين الحديد، وتفاصيله وموانعه في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "مقال الكرياتين",
+                      "href": "/blog/creatine-benefits-dose-safety"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "faq",
+                  "question": "هل آكل قبل النوم؟",
+                  "answer": "نعم إن كان يناسب معدتك. كوب لبن مع حفنة لوز طريقة سهلة لإكمال سعرات يومك."
+                },
+                {
+                  "type": "faq",
+                  "question": "هل النحافة وراثة لا حل لها؟",
+                  "answer": "للوراثة أثر في الشهية وشكل الجسم، لكن الوزن يستجيب للأكل والتمرين. من يقول إنه يأكل كثيرًا ولا يزيد، فليكتب أكله ثلاثة أيام أولًا."
+                },
+                {
+                  "type": "faq",
+                  "question": "متى أرى فرقًا؟",
+                  "answer": "الميزان يتحرك خلال أسابيع. أما الشكل فيحتاج غالبًا إلى أشهر من التمرين المنتظم، ويختلف من شخص إلى آخر."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://www.moh.gov.sa/Ministry/About/Health%20Policies/022.pdf",
+        "title": "دليل السعرات الحرارية لخفض الوزن (1200–2200 سعرة حرارية)، قائمة البدائل ص 9",
+        "publisher": {
+          "ar": "وزارة الصحة السعودية",
+          "en": "Saudi Ministry of Health"
+        },
+        "year": 2018,
+        "lang": "ar",
+        "accessedOn": "2026-12-28",
+        "excerpt": "يحتوي البديل الواحد على 80 سعرة حرارية و 15 جم كربوهيدرات و 3 جم بروتين"
+      },
+      {
+        "url": "https://www.nhs.uk/live-well/healthy-weight/managing-your-weight/healthy-ways-to-gain-weight/",
+        "title": "Healthy ways to gain weight",
+        "publisher": {
+          "ar": "هيئة الخدمات الصحية البريطانية",
+          "en": "NHS"
+        },
+        "year": 2023,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "gain weight gradually by adding healthy calories – adults could try adding around 300 to 500 extra calories a day"
+      },
+      {
+        "url": "https://doi.org/10.1080/17461391.2011.643923",
+        "title": "Effect of nutritional intervention on body composition and performance in elite athletes — Garthe I et al. Eur J Sport Sci 13(3):295–303, doi:10.1080/17461391.2011.643923",
+        "publisher": {
+          "ar": "European Journal of Sport Science",
+          "en": "European Journal of Sport Science"
+        },
+        "year": 2013,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "Fat mass (FM) increased more"
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5867436/",
+        "title": "A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults — Morton RW et al. Br J Sports Med 52:376–384, doi:10.1136/bjsports-2017-097608",
+        "publisher": {
+          "ar": "Br J Sports Med — PMC",
+          "en": "Br J Sports Med — PMC"
+        },
+        "year": 2018,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "Protein supplementation beyond total protein intakes of 1.62 g/kg/day resulted in no further RET-induced gains in FFM."
+      },
+      {
+        "url": "https://doi.org/10.1249/mss.0b013e3181915670",
+        "title": "Progression models in resistance training for healthy adults — ACSM position stand. Med Sci Sports Exerc 41(3):687–708, doi:10.1249/mss.0b013e3181915670",
+        "publisher": {
+          "ar": "الكلية الأمريكية للطب الرياضي",
+          "en": "American College of Sports Medicine"
+        },
+        "year": 2009,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "for novice training"
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710/",
+        "title": "Nutrition Recommendations for Bodybuilders in the Off-Season: A Narrative Review — Iraki J et al. Sports 7(7):154, doi:10.3390/sports7070154",
+        "publisher": {
+          "ar": "Sports — PMC",
+          "en": "Sports — PMC"
+        },
+        "year": 2019,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "target weight gain of ~0.25–0.5% of bodyweight/week for novice/intermediate bodybuilders"
+      },
+      {
+        "url": "https://www.sfda.gov.sa/en/news/sfda-warns-about-%E2%80%9Caghadeir-company-products%E2%80%9D-morocco",
+        "title": "SFDA Warns about “Aghadeir Company Products” of Morocco",
+        "publisher": {
+          "ar": "الهيئة العامة للغذاء والدواء",
+          "en": "Saudi Food and Drug Authority"
+        },
+        "year": 2011,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "Not registered and Not released by SFDA"
+      }
+    ]
+  }
+}

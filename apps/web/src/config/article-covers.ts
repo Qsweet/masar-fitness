@@ -29,6 +29,8 @@ import womensHomeWorkoutPlan from "@/assets/articles/womens-home-workout-plan.jp
 import sukkariDatesBeforeWorkout from "@/assets/articles/sukkari-dates-before-workout.jpg";
 import walkingTrackOrGymBuraidah from "@/assets/articles/walking-track-or-gym-buraidah.jpg";
 import buraidahPoolsHourlyRentalOrClub from "@/assets/articles/buraidah-pools-hourly-rental-or-club.jpg";
+import saudiFoodCalories from "@/assets/articles/saudi-food-calories.jpg";
+import weightGainForSkinnyMen from "@/assets/articles/weight-gain-for-skinny-men.jpg";
 import type { Locale } from "@/i18n/locales";
 
 export interface ArticleCover {
@@ -250,6 +252,20 @@ const COVERS: Readonly<Record<string, ArticleCover>> = {
     alt: {
       ar: "طرف مسبح بسلم معدني، وعلى حافته طوق سباحة أصفر وساعة توقيت",
       en: "A pool edge with a steel ladder, a yellow swim ring and a stopwatch",
+    },
+  },
+  "saudi-food-calories": {
+    image: saudiFoodCalories,
+    alt: {
+      ar: "صحن كبسة دجاج بجانب ميزان مطبخ أسود",
+      en: "A plate of chicken kabsa beside a black kitchen scale",
+    },
+  },
+  "weight-gain-for-skinny-men": {
+    image: weightGainForSkinnyMen,
+    alt: {
+      ar: "وعاء مكسرات وكوب حليب وموزة بجانب قرص حديد",
+      en: "A bowl of nuts, a glass of milk and a banana beside a weight plate",
     },
   },
 };

@@ -36,6 +36,8 @@ export const LAUNCH_SLUGS = [
   "physiotherapy-or-sports-rehab-buraidah",
   // دفعة بريدة الثانية (2026-12-28)
   "sukkari-dates-before-workout",
+  "saudi-food-calories",
+  "weight-gain-for-skinny-men",
 ] as const;
 
 export function launchArticles(): readonly ImportArticle[] {

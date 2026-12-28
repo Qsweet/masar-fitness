@@ -1,0 +1,307 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "workout-after-work-or-late-night",
+    "topic": "training",
+    "updatedOn": "2026-12-28",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "التمرين بعد الدوام أم آخر الليل؟ كيف تختار وقتًا لا يفسد نومك",
+          "metaTitle": "التمرين بعد الدوام أم آخر الليل؟ وأثره على النوم",
+          "description": "هل تتمرن بعد الدوام مباشرة أم آخر الليل؟ أثر التوقيت على العضل والنوم، ومتى توقف القهوة، وجدول أسبوع لموظف في بريدة بثلاث حصص.",
+          "summary": "بعد الدوام أفضل لأغلب الموظفين، لأنه يترك أربع ساعات أو أكثر بين التمرين والنوم. أما العضل فلا يفرق معه الوقت كثيرًا: تكسب في المساء مثل ما تكسب في الصباح. وإن لم يبق لك إلا آخر الليل، فخفف الشدة ولا تترك التمرين.",
+          "keyTakeaways": [
+            "مكسب العضل متقارب في الصباح والمساء.",
+            "التمرين الذي ينتهي قبل النوم بأربع ساعات لم يرتبط بأي تغير في النوم.",
+            "في آخر الليل اختر حصة أخف وأقصر.",
+            "القهوة قبل تمرين المساء قد تضر نومك، ولو كان التمرين خفيفًا."
+          ],
+          "sections": [
+            {
+              "id": "which",
+              "heading": "أيهما أختار: بعد الدوام أم آخر الليل؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "اختر بعد الدوام إن استطعت، بشرط ألا تدخل البيت أولًا. ومن لا يفرغ إلا بعد العاشرة فليجعل حصته أخف."
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["ما يهمك", "بعد الدوام", "آخر الليل"],
+                  "rows": [
+                    [
+                      "النوم",
+                      "يترك وقتًا كافيًا قبل النوم غالبًا",
+                      "قد يؤخر النوم إن كان التمرين شديدًا"
+                    ],
+                    ["الالتزام", "أسهل إن ذهبت من العمل مباشرة", "تنافسه الاستراحة والتعب"],
+                    ["الأكل", "تحتاج شيئًا خفيفًا قبله", "تكون قد تعشيت، فاترك ساعتين للهضم"],
+                    ["الأنسب له", "الحديد والحصص القوية", "حصة متوسطة أو مشي أو سباحة هادئة"]
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "muscle",
+              "heading": "هل يفرق الوقت في بناء العضل؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا فرق يُذكر. جمعت مراجعة 11 دراسة قارنت تمرين الصباح بالمساء، فكانت زيادة حجم العضل متشابهة، وزيادة القوة متشابهة أيضًا. [1] قد تلاحظ أنك أقوى في المساء من الصباح، وهذا طبيعي."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ما يصنع الفرق هو عدد حصصك في الشهر. أفضل وقت هو الذي ذهبت فيه الأسبوع الماضي وتستطيع أن تكرره الأسبوع القادم."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sleep",
+              "heading": "هل يفسد تمرين الليل نومي؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "يعتمد على شدته وعلى ما بينه وبين النوم. تابعت دراسة كبيرة 14,689 شخصًا نشيطًا يلبسون جهاز قياس لمدة سنة. التمرين الذي انتهى قبل النوم بأربع ساعات أو أكثر لم يرتبط بتغير في النوم. أما الشديد القريب من النوم فارتبط بنوم أقصر وأقل جودة. [2] هذه دراسة رصد، فهي تُظهر ارتباطًا لا سببًا مؤكدًا."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وفي مراجعة أخرى جمعت 23 تجربة، لم يضر تمرين المساء النوم عمومًا. الاستثناء المحتمل هو التمرين العنيف الذي ينتهي قبل النوم بساعة أو أقل. [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["كم بقي على نومك؟", "ماذا تتمرن"],
+                  "rows": [
+                    ["4 ساعات أو أكثر", "أي حصة تريد"],
+                    [
+                      "ساعتان إلى 4",
+                      "حديد بأوزان متوسطة، وتوقف قبل أقصى جهدك بتكرارين في كل مجموعة"
+                    ],
+                    ["أقل من ساعتين", "مشي أو سباحة هادئة أو إطالة، 20 إلى 30 دقيقة"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "الجدول ترتيب عملي بنيناه على الدراستين، وليس توصية رسمية. جسمك يحكم: إن نمت جيدًا بعد حصة العاشرة فلا داعي لتغييرها."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "caffeine",
+              "heading": "متى أشرب القهوة أو مشروب ما قبل التمرين؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "قبل النوم بنحو تسع ساعات للقهوة. قدّرت مراجعة لـ24 دراسة أن كوبًا فيه 107 ملجم كافيين يحتاج إلى 8.8 ساعات على الأقل قبل النوم حتى لا ينقص مدته، وأن جرعة مشروب ما قبل التمرين (217.5 ملجم) تحتاج إلى 13.2 ساعة. [4] فمن ينام في منتصف الليل يتوقف عن القهوة قرابة الثالثة عصرًا."
+                    }
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "لا تقاوم النعاس بالكافيين لتتمرن",
+                  "text": "إن كنت تنام أقل من ست ساعات أيامًا متتالية، فالنوم أولى من الحصة. ولا تقد سيارتك إلى النادي أو منه وأنت تغالب النوم."
+                }
+              ]
+            },
+            {
+              "id": "after-work",
+              "heading": "كيف أذهب بعد الدوام وأنا متعب؟",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "جهّز حقيبتك من الليل وضعها في السيارة.",
+                    "كُل شيئًا خفيفًا قبل الخروج من العمل بنصف ساعة.",
+                    "اذهب من العمل إلى النادي مباشرة. الجلوس في البيت عشر دقائق يصير ساعة.",
+                    "اتفق مع نفسك على عشرين دقيقة فقط. أغلب الأيام ستكمل الحصة."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ما الذي تأكله وكم؟ التفاصيل في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "الأكل قبل التمرين وبعده",
+                      "href": "/blog/eat-before-or-after-workout"
+                    },
+                    {
+                      "type": "text",
+                      "text": ". وفي الصيف يبقى الجو حارًا بعد المغرب، وأرقام كل شهر في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "الممشى أم النادي في بريدة",
+                      "href": "/blog/walking-track-or-gym-buraidah"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "week",
+              "heading": "كيف يبدو أسبوع موظف في بريدة؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ثلاث حصص تكفي للبداية، واحدة منها في نهاية الأسبوع حتى لا تعتمد كلها على أيام الدوام."
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["اليوم", "الوقت", "الحصة"],
+                  "rows": [
+                    ["الأحد", "بعد الدوام مباشرة", "حديد للجسم كله، 50 دقيقة"],
+                    ["الثلاثاء", "بعد الدوام مباشرة", "حديد للجسم كله، 50 دقيقة"],
+                    ["الخميس", "أي وقت", "راحة أو مشي 30 دقيقة"],
+                    ["السبت", "الوقت الذي يناسبك", "حديد ثم سباحة أو جاكوزي"]
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "تمارين كل حصة ومجموعاتها في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "خطة المبتدئ ثلاثة أيام",
+                      "href": "/blog/beginner-weight-training-plan-3-days"
+                    },
+                    {
+                      "type": "text",
+                      "text": ". وأوقات العمل الحالية في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "صفحة الموقع والأوقات",
+                      "href": "/location"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "memberships"
+                },
+                {
+                  "type": "faq",
+                  "question": "أعمل بنظام الورديات، متى أتمرن؟",
+                  "answer": "اربط التمرين باستيقاظك لا بالساعة: بعد أن تصحو بساعتين أو ثلاث، وقبل الوردية لا بعد وردية الليل."
+                },
+                {
+                  "type": "faq",
+                  "question": "هل التمرين بعد العشاء مباشرة يضر؟",
+                  "answer": "يزعج المعدة غالبًا. اترك ساعتين بعد الوجبة الكبيرة، أو تعشَّ بعد التمرين عشاءً متوسطًا."
+                },
+                {
+                  "type": "faq",
+                  "question": "هل الدش البارد يساعد على النوم بعد التمرين؟",
+                  "answer": "الأهم أن يهدأ جسمك وتبرد حرارته. دش فاتر وإضاءة خافتة وترك الجوال أنفع من تجربة الماء شديد البرودة ليلًا."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://doi.org/10.1080/07420528.2019.1567524",
+        "title": "The effects of time of day-specific resistance training on adaptations in skeletal muscle hypertrophy and muscle strength: A systematic review and meta-analysis — Grgic J et al. Chronobiol Int 36(4):449–460, doi:10.1080/07420528.2019.1567524",
+        "publisher": {
+          "ar": "Chronobiology International",
+          "en": "Chronobiology International"
+        },
+        "year": 2019,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "increases in muscle size are similar irrespective of the time of day at which the training is performed"
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12000559/",
+        "title": "Dose-response relationship between evening exercise and sleep — Leota J et al. Nat Commun 16:3297, doi:10.1038/s41467-025-58271-x",
+        "publisher": {
+          "ar": "Nature Communications — PMC",
+          "en": "Nature Communications — PMC"
+        },
+        "year": 2025,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "Regardless of strain, exercise bouts ending ≥4 hours before sleep onset are not associated with changes in sleep."
+      },
+      {
+        "url": "https://doi.org/10.1007/s40279-018-1015-0",
+        "title": "Effects of Evening Exercise on Sleep in Healthy Participants: A Systematic Review and Meta-Analysis — Stutz J et al. Sports Med 49:269–287, doi:10.1007/s40279-018-1015-0",
+        "publisher": {
+          "ar": "Sports Medicine",
+          "en": "Sports Medicine"
+        },
+        "year": 2019,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "might be impaired after vigorous exercise ending ≤ 1 h before bedtime"
+      },
+      {
+        "url": "https://doi.org/10.1016/j.smrv.2023.101764",
+        "title": "The effect of caffeine on subsequent sleep: A systematic review and meta-analysis — Gardiner C et al. Sleep Med Rev 69:101764, doi:10.1016/j.smrv.2023.101764",
+        "publisher": {
+          "ar": "Sleep Medicine Reviews",
+          "en": "Sleep Medicine Reviews"
+        },
+        "year": 2023,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "should be consumed at least 8.8 h prior to bedtime"
+      }
+    ]
+  }
+}

@@ -1,0 +1,342 @@
+{
+  "v": 1,
+  "article": {
+    "slug": "gym-after-40-men",
+    "topic": "training",
+    "updatedOn": "2026-12-28",
+    "doc": {
+      "translations": {
+        "ar": {
+          "title": "التمرين بعد الأربعين للرجال: من أين تبدأ وما الذي يتغير؟",
+          "metaTitle": "التمرين بعد الأربعين للرجال: من أين تبدأ؟ خطة 8 أسابيع",
+          "description": "هل تبني عضلًا بعد الأربعين؟ ومن يراجع الطبيب قبل البداية؟ خطة ثمانية أسابيع بحصتين إلى ثلاث، وما الذي تغيره في أوزانك وراحتك.",
+          "summary": "نعم، تبني عضلًا وقوة بعد الأربعين. ابدأ بحصتين حديد في الأسبوع ومشي، وزد الوزن ببطء خلال ثمانية أسابيع. راجع الطبيب قبل البداية إن كنت مصابًا بالسكري أو بمرض في القلب أو الكلى، أو شعرت بألم في الصدر أو ضيق نفس غير معتاد.",
+          "keyTakeaways": [
+            "العمر لم يغيّر الاستجابة لتمرين الحديد في دراسة على أعمار من 19 إلى 78 سنة.",
+            "حصتان حديد في الأسبوع هما الحد الأدنى الذي توصي به منظمة الصحة العالمية.",
+            "ألم الصدر أو الدوخة أثناء الجهد توقف التمرين فورًا.",
+            "أكثر ما يعيدك إلى البيت: أوزان العشرينات في الأسبوع الأول."
+          ],
+          "sections": [
+            {
+              "id": "can-i",
+              "heading": "هل فاتني القطار؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "لا. جمع باحثون بيانات 287 رجلًا وامرأة لم يتمرنوا من قبل، أعمارهم من 19 إلى 78 سنة. زادت قوة من تمرنوا 21% في المتوسط وحجم عضلهم 4.8%، ولم يؤثر العمر في الاستجابة. [1] لكن الفروق بين الأشخاص كانت كبيرة، فلا تقارن نفسك بصاحبك."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "والانتظار له ثمن. ينقص عضل الرجل مع العمر نحو نصف في المئة في السنة، والقوة تنقص أسرع من العضل. [2] الحديد هو التمرين الذي يخاطب هذه المشكلة مباشرة."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "doctor",
+              "heading": "هل أحتاج إلى فحص طبي قبل أن أبدأ؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ليس كل من تجاوز الأربعين. إطار الكلية الأمريكية للطب الرياضي لا يعتمد على العمر، بل على ثلاثة أشياء: نشاطك الحالي، وأعراضك أو أمراضك المعروفة، وشدة التمرين الذي تنويه. [3]"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["حالتك", "ماذا تفعل"],
+                  "rows": [
+                    ["لا تتمرن، وبلا مرض معروف ولا أعراض", "ابدأ بخفيف إلى متوسط وتدرج"],
+                    ["لا تتمرن، ومصاب بالسكري أو بمرض في القلب أو الكلى", "راجع طبيبك قبل البداية"],
+                    [
+                      "تشعر بألم في الصدر أو ضيق نفس غير معتاد أو دوخة، مع الجهد أو في الراحة",
+                      "لا تبدأ، وأوقف التمرين إن كنت تتمرن، حتى يراك الطبيب"
+                    ],
+                    ["ضغطك مرتفع", "اسأل طبيبك عن الحد الآمن لك، ثم تمرن بانتظام"]
+                  ]
+                },
+                {
+                  "type": "note",
+                  "title": "أوقف التمرين واطلب الإسعاف (997)",
+                  "text": "إن شعرت بألم أو ضغط مفاجئ في الصدر لا يزول، أو امتد الألم إلى ذراعك أو رقبتك أو فكك أو ظهرك، أو صاحبه تعرق أو غثيان أو ضيق نفس. [4] لا تنتظر أن تنتهي المجموعة، ولا تقد السيارة بنفسك."
+                }
+              ]
+            },
+            {
+              "id": "what-changes",
+              "heading": "ما الذي يتغير في التمرين بعد الأربعين؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "التمارين نفسها، والتدرج أبطأ. هذه تعديلات عملية يستعملها من يعود بعد انقطاع طويل:"
+                    }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "الإحماء 8 إلى 10 دقائق بدل ثلاث، ومجموعتان خفيفتان قبل أول تمرين ثقيل.",
+                    "توقف وفي جهدك تكراران أو ثلاثة، ولا تختبر أقصى وزن في أول شهرين.",
+                    "يوم راحة بين حصتي الحديد، ويومان إن بقي الألم.",
+                    "إن آلمك الكتف أو الركبة في تمرين، فبدّله بجهاز أو مدى أقصر ولا تتحداه.",
+                    "لا تحبس نفسك تحت الوزن، خصوصًا إن كان ضغطك مرتفعًا."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "وألم العضل بعد أول حصة متوقع، والفرق بينه وبين الإصابة في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "ألم العضلات بعد التمرين",
+                      "href": "/blog/muscle-soreness-after-workout"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "plan",
+              "heading": "ما خطة الأسابيع الثمانية الأولى؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "توصي منظمة الصحة العالمية البالغين بتمارين تقوية يومين أو أكثر في الأسبوع، مع 150 إلى 300 دقيقة نشاط متوسط. [5] ابنِ إليها على مراحل:"
+                    }
+                  ]
+                },
+                {
+                  "type": "table",
+                  "head": ["الأسابيع", "الحديد", "المشي أو السباحة"],
+                  "rows": [
+                    ["1–2", "حصتان، 5 تمارين، مجموعتان لكل تمرين", "20 دقيقة، 3 أيام"],
+                    ["3–5", "حصتان، 6 تمارين، 3 مجموعات", "30 دقيقة، 3 أيام"],
+                    ["6–8", "حصتان أو ثلاث، مع زيادة صغيرة في الوزن", "30 دقيقة، 4 أو 5 أيام"]
+                  ]
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "ضغط الأرجل على الجهاز.",
+                    "سحب أمامي للظهر.",
+                    "ضغط صدر على الجهاز أو بالدمبل.",
+                    "تجديف جالسًا.",
+                    "بلانك من 20 إلى 40 ثانية.",
+                    "من الأسبوع الثالث: رفعة رومانية بدمبل خفيف."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "8 إلى 12 تكرارًا في كل مجموعة، وحين تصل إلى 12 بسهولة في كل المجموعات زد أصغر وزن متاح. ومن يحب السباحة فهي بديل لطيف على الركبة، وتفاصيلها في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "فوائد السباحة",
+                      "href": "/blog/swimming-benefits-weight-loss"
+                    },
+                    {
+                      "type": "text",
+                      "text": "."
+                    }
+                  ]
+                },
+                {
+                  "type": "recommendation",
+                  "kind": "personalTraining"
+                }
+              ]
+            },
+            {
+              "id": "health",
+              "heading": "ماذا أكسب غير الشكل؟",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "في مراجعة جمعت 16 دراسة رصد، ارتبطت تمارين التقوية بانخفاض 10 إلى 17% في خطر الوفاة وأمراض القلب والسكري. وظهر أكبر انخفاض عند 30 إلى 60 دقيقة في الأسبوع. [6] هذا ارتباط لا ضمان، لكنه يعني أن حصتين قصيرتين ليستا قليلًا."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "ولمن لديه ضغط مرتفع: خفّض الجمع بين الكارديو والحديد الضغط الانقباضي نحو 6 درجات في المتوسط، في تحليل شمل 37 تجربة. [7] لا توقف دواءك ولا تغيّر جرعته بسبب التمرين إلا مع طبيبك."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mistakes",
+              "heading": "ما الأخطاء التي توقف من يبدأ بعد الأربعين؟",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "العودة إلى أوزان كان يرفعها قبل خمس عشرة سنة.",
+                    "كارديو فقط، خوفًا من الحديد.",
+                    "خمسة أيام في الأسبوع الأول، ثم انقطاع في الثالث.",
+                    "بروتين قليل: رجل وزنه 85 كيلو ويأكل وجبة لحم واحدة في اليوم.",
+                    "شراء مكملات أو «رافعات هرمون» قبل ضبط النوم والأكل والحضور."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "segments": [
+                    {
+                      "type": "text",
+                      "text": "رقم البروتين المناسب لوزنك في "
+                    },
+                    {
+                      "type": "link",
+                      "text": "مقال البروتين اليومي",
+                      "href": "/blog/daily-protein-needs-muscle"
+                    },
+                    {
+                      "type": "text",
+                      "text": ". والمكملات التي تعد برفع الهرمون لا تشترها بلا سؤال طبيب."
+                    }
+                  ]
+                },
+                {
+                  "type": "faq",
+                  "question": "هل أبدأ بالأجهزة أم بالأوزان الحرة؟",
+                  "answer": "بالأجهزة أسهل في أول شهر، لأنها تحدد لك مسار الحركة. ثم أدخل الدمبل تدريجيًا."
+                },
+                {
+                  "type": "faq",
+                  "question": "لدي خشونة في الركبة، هل أتمرن؟",
+                  "answer": "غالبًا نعم بتمارين معدلة، لكن حدد حدودك مع طبيبك أو أخصائي العلاج الطبيعي أولًا، وأخبر مدربك بها."
+                },
+                {
+                  "type": "faq",
+                  "question": "كم أحتاج حتى أرى فرقًا؟",
+                  "answer": "القوة تتحسن عادة خلال أسابيع، والشكل يحتاج إلى أشهر. سجّل أوزانك، فهي أول ما يتغير."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5005877/",
+        "title": "Heterogeneity in resistance training-induced muscle strength and mass responses in men and women of different ages — Ahtiainen JP et al. Age 38:10, doi:10.1007/s11357-015-9870-1",
+        "publisher": {
+          "ar": "Age — PMC",
+          "en": "Age — PMC"
+        },
+        "year": 2016,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "Age and sex did not affect to the RT responses."
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3429036/",
+        "title": "Sarcopenia, dynapenia, and the impact of advancing age on human skeletal muscle size and strength; a quantitative review — Mitchell WK et al. Front Physiol 3:260, doi:10.3389/fphys.2012.00260",
+        "publisher": {
+          "ar": "Frontiers in Physiology — PMC",
+          "en": "Frontiers in Physiology — PMC"
+        },
+        "year": 2012,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "The median of values of rate of loss reported across studies is 0.47% per year in men and 0.37% per year in women."
+      },
+      {
+        "url": "https://doi.org/10.1249/MSS.0000000000000664",
+        "title": "Updating ACSM’s Recommendations for Exercise Preparticipation Health Screening — Riebe D et al. Med Sci Sports Exerc 47(11):2473–2479, doi:10.1249/MSS.0000000000000664",
+        "publisher": {
+          "ar": "الكلية الأمريكية للطب الرياضي",
+          "en": "American College of Sports Medicine"
+        },
+        "year": 2015,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "on the basis of three factors: 1) the individual's current level of physical activity"
+      },
+      {
+        "url": "https://www.nhs.uk/symptoms/chest-pain/",
+        "title": "Chest pain",
+        "publisher": {
+          "ar": "هيئة الخدمات الصحية البريطانية",
+          "en": "NHS"
+        },
+        "year": 2023,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "you get sudden pain or discomfort in your chest that does not go away"
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+        "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour — Bull FC et al. Br J Sports Med 54:1451–1462, doi:10.1136/bjsports-2020-102955",
+        "publisher": {
+          "ar": "منظمة الصحة العالمية",
+          "en": "World Health Organization"
+        },
+        "year": 2020,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "muscle-strengthening activities at moderate or greater intensity that involve all major muscle groups on 2 or more days a week"
+      },
+      {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9209691/",
+        "title": "Muscle-strengthening activities are associated with lower risk and mortality in major non-communicable diseases: a systematic review and meta-analysis of cohort studies — Momma H et al. Br J Sports Med 56:755–763, doi:10.1136/bjsports-2021-105061",
+        "publisher": {
+          "ar": "Br J Sports Med — PMC",
+          "en": "Br J Sports Med — PMC"
+        },
+        "year": 2022,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "Muscle-strengthening activities were associated with a 10-17% lower risk of all-cause mortality"
+      },
+      {
+        "url": "https://doi.org/10.1097/HJH.0000000000003455",
+        "title": "Exercise characteristics and blood pressure reduction after combined aerobic and resistance training: a systematic review with meta-analysis and meta-regression — Schneider VM et al. J Hypertens 41(7):1068–1076, doi:10.1097/HJH.0000000000003455",
+        "publisher": {
+          "ar": "Journal of Hypertension",
+          "en": "Journal of Hypertension"
+        },
+        "year": 2023,
+        "lang": "en",
+        "accessedOn": "2026-12-28",
+        "excerpt": "showed significant reductions in SBP (-6.4 mmHg"
+      }
+    ]
+  }
+}

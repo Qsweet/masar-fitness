@@ -31,6 +31,8 @@ import walkingTrackOrGymBuraidah from "@/assets/articles/walking-track-or-gym-bu
 import buraidahPoolsHourlyRentalOrClub from "@/assets/articles/buraidah-pools-hourly-rental-or-club.jpg";
 import saudiFoodCalories from "@/assets/articles/saudi-food-calories.jpg";
 import weightGainForSkinnyMen from "@/assets/articles/weight-gain-for-skinny-men.jpg";
+import workoutAfterWorkOrLateNight from "@/assets/articles/workout-after-work-or-late-night.jpg";
+import gymAfter40Men from "@/assets/articles/gym-after-40-men.jpg";
 import type { Locale } from "@/i18n/locales";
 
 export interface ArticleCover {
@@ -266,6 +268,20 @@ const COVERS: Readonly<Record<string, ArticleCover>> = {
     alt: {
       ar: "وعاء مكسرات وكوب حليب وموزة بجانب قرص حديد",
       en: "A bowl of nuts, a glass of milk and a banana beside a weight plate",
+    },
+  },
+  "workout-after-work-or-late-night": {
+    image: workoutAfterWorkOrLateNight,
+    alt: {
+      ar: "حقيبة نادٍ سوداء ومنشفة ودمبل تحت هلال أصفر",
+      en: "A black gym bag, a towel and a dumbbell under a yellow crescent moon",
+    },
+  },
+  "gym-after-40-men": {
+    image: gymAfter40Men,
+    alt: {
+      ar: "كيتل بيل وساعة توقيت وحبل مقاومة ومشبك أوزان أصفر",
+      en: "A kettlebell, a stopwatch, a resistance band and a yellow weight clip",
     },
   },
 };

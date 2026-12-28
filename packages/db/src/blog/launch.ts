@@ -38,6 +38,8 @@ export const LAUNCH_SLUGS = [
   "sukkari-dates-before-workout",
   "saudi-food-calories",
   "weight-gain-for-skinny-men",
+  "workout-after-work-or-late-night",
+  "gym-after-40-men",
 ] as const;
 
 export function launchArticles(): readonly ImportArticle[] {

@@ -32,6 +32,8 @@ MAX_ATTEMPTS=3
 NO_BACKUP_MARK="$MARKS/masar-waiting-for-backup-config"
 # «سابق هدف مرحلة جاهزية_التراجع»: نشر بدأ ولم يصل نهايته (انقطاع كهرباء أو قتل)
 PROGRESS_MARK="$MARKS/masar-deploy-in-progress"
+# معرّفات صور حملت وسومنا في عمليات نشر سابقة: وحدها تُحذف بعد نشر ناجح، متى بقيت بلا وسم
+RETIRED_MARK="$MARKS/masar-retired-images"
 # آخر نتيجة بصيغة key=value، وسجل النتائج السابقة (يقرؤهما deploy-status.sh)
 STATUS_FILE="$MARKS/masar-deploy-status"
 # آخر نتيجة نشر، محفوظة ما دام الفرع لا يُعرف أو لا يُجلب، وتعود متى زال السبب
@@ -91,6 +93,38 @@ app_state() {
 }
 
 app_image() { docker inspect --format '{{.Image}}' "$APP_CONTAINER" 2>/dev/null || true; }
+
+# يُسجَّل قبل البناء ما تحمله وسومنا الأربعة: البناء والتبديل ينقلانها، فتبقى الصورة القديمة بلا اسم على القرص.
+remember_images() {
+  local tag
+  {
+    mark "$RETIRED_MARK"
+    for tag in candidate latest rollback previous; do
+      docker image inspect --format '{{.Id}}' "$IMAGE:$tag" 2>/dev/null || true
+    done
+  } | sort -u >"$RETIRED_MARK.tmp"
+  mv -f "$RETIRED_MARK.tmp" "$RETIRED_MARK"
+}
+
+# تنظيف القرص بعد نشر ناجح (القرار 209). بالمعرّف من قائمتنا وحدها، وبلا --force: Docker يرفض حذف صورة تستعملها
+# أي حاوية. صورة عليها وسم تبقى، فالعاملة وprevious محميتان. الفشل لا يمس نتيجة النشر، والباقي يُعاد في النشر التالي.
+remove_retired_images() {
+  local id tags running removed=0
+  running="$(app_image)"
+  [ -n "$running" ] && [ -f "$RETIRED_MARK" ] || return 0
+  : >"$RETIRED_MARK.tmp"
+  while read -r id; do
+    [ -n "$id" ] || continue
+    tags="$(docker image inspect --format '{{len .RepoTags}}' "$id" 2>/dev/null)" || continue
+    if [ "$tags" = 0 ] && [ "$id" != "$running" ] && docker image rm "$id" >/dev/null 2>&1 </dev/null; then
+      removed=$((removed + 1))
+    else
+      printf '%s\n' "$id" >>"$RETIRED_MARK.tmp"
+    fi
+  done <"$RETIRED_MARK"
+  mv -f "$RETIRED_MARK.tmp" "$RETIRED_MARK"
+  info "removed $removed old site image(s); the running and previous releases are kept"
+}
 
 # وسم الإصدار الذي بُنيت منه حاوية الموقع (APP_VERSION في صورتها)، ويُقرأ من إعداد الحاوية فيصح وهي
 # متوقفة أيضًا. HEAD لا يكفي دليلًا على ما يعمل: الترقية بالصورة مباشرة تبدّل الحاوية ولا تحرّك HEAD.

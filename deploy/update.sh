@@ -297,6 +297,7 @@ begin_attempt() {
   attempt=$(($(attempts_of_target) + 1))
   printf '%s %s\n' "$target" "$attempt" >"$ATTEMPTS_MARK"
   progress prepare
+  remember_images
   FINISHED=0
   record_status in_progress "$STEP" "$target" "attempt $attempt of $MAX_ATTEMPTS"
   git reset --quiet --hard "$target"
@@ -429,6 +430,10 @@ accept_release() {
     cp "$ROLLBACK_MARK" "$PREVIOUS_MARK"
   fi
   rm -f "$FAILED_MARK" "$ATTEMPTS_MARK" "$NO_BACKUP_MARK" "$PROGRESS_MARK"
+  # النتيجة تُكتب قبل التنظيف: انقطاعه أو فشله لا يقلب نشرًا ناجحًا
+  FINISHED=1
+  record_status success "$STEP" "$target" "$message"
+  remove_retired_images || info "WARNING: old site images were not fully removed; the next deploy retries"
   finish 0 success "$message"
 }
 

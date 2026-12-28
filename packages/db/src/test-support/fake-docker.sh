@@ -26,6 +26,7 @@ fake_compose() {
       [ -z "${FAIL_BUILD:-}" ] || exit 1
       [ -z "${STALE_CANDIDATE:-}" ] || APP_VERSION="$STALE_CANDIDATE"
       echo "img-$APP_VERSION $APP_VERSION" >"$S/tags/${MASAR_APP_TAG:-latest}"
+      touch "$S/images/img-$APP_VERSION"
       maybe_kill build
       ;;
     "ps --quiet"*) [ ! -f "$S/no-db" ] || exit 0 && echo db-id ;;
@@ -68,6 +69,20 @@ case "$1" in
     fi
     ;;
   image)
+    # صورة بمعرّفها: ما زالت على القرص ما دام ملفها في images، ووسومها ما يشير إليها من tags
+    if [[ "${*: -1}" == img-* ]]; then
+      id="${*: -1}"
+      [ -f "$S/images/$id" ] || exit 1
+      if [ "$2" = rm ]; then
+        [ -z "${FAIL_REMOVE:-}" ] || exit 1
+        # كما يفعل Docker: لا حذف لصورة تستعملها حاوية
+        [ "$(cut -d' ' -f1 "$S/container")" != "$id" ] || exit 1
+        rm "$S/images/$id"
+      else
+        cat "$S"/tags/* | grep -c "^$id " || true
+      fi
+      exit 0
+    fi
     [ -f "$S/tags/${3#*:}" ] || { [ "$3" = --format ] && [ -f "$S/tags/${5#*:}" ]; } || exit 1
     case "$*" in
       *Config.Env*) print_env "$(cut -d' ' -f2 "$S/tags/${3#*:}")" ;;

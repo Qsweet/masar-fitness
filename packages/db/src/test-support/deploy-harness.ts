@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -51,7 +52,12 @@ export class DeployHarness {
 
   /** `oldScripts`: الإصدار الأول أقدم من السكربتات المحصَّنة، مثل `79f2c9e`. */
   constructor(options: { oldScripts?: boolean } = {}) {
-    for (const path of [join(this.origin, "deploy/backup"), join(this.state, "tags"), this.bin]) {
+    for (const path of [
+      join(this.origin, "deploy/backup"),
+      join(this.state, "tags"),
+      join(this.state, "images"),
+      this.bin,
+    ]) {
       mkdirSync(path, { recursive: true });
     }
     for (const file of DEPLOY_FILES) {
@@ -74,6 +80,7 @@ export class DeployHarness {
     this.configureBackup(true);
     writeFileSync(join(this.state, "tags/latest"), `img-${this.first} ${this.first}\n`);
     writeFileSync(join(this.state, "container"), `img-${this.first} ${this.first}\n`);
+    this.image(this.first);
     writeFileSync(join(this.state, "health"), "healthy\n");
     this.database("current");
   }
@@ -116,6 +123,16 @@ export class DeployHarness {
     writeFileSync(join(this.state, "db"), `${state}\n`);
   }
 
+  /** صورة على القرص بلا وسم من عندنا، كصورة مشروع آخر. */
+  image(version: string): void {
+    writeFileSync(join(this.state, "images", `img-${version}`), "");
+  }
+
+  /** الإصدارات التي ما زالت صورها على القرص. */
+  images = () =>
+    readdirSync(join(this.state, "images"))
+      .map((name) => name.replace("img-", ""))
+      .sort();
   databaseState = () => readFileSync(join(this.state, "db"), "utf8").trim();
   head = () => this.git(this.masar, "rev-parse", "--short", "HEAD");
   /** الإصدار الذي في الحاوية العاملة. */

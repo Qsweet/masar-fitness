@@ -42,14 +42,14 @@ describe("ترتيب النشر", () => {
     expect(steps(result.calls)).not.toContain("migrate");
   });
 
-  it("كل أمر Compose باسم المشروع، ولا حذف ولا تنظيف", () => {
+  it("كل أمر Compose باسم المشروع، ولا تنظيف عام ولا حذف بالقوة", () => {
     server.commit();
     server.database("pending");
     const { calls } = server.update();
     for (const call of calls.filter((c) => c.includes(" compose "))) {
       expect(call).toContain("compose --project-name masar -f ");
     }
-    expect(calls.join("\n")).not.toMatch(/prune|\brmi\b|\bdown\b|volume/);
+    expect(calls.join("\n")).not.toMatch(/prune|\brmi\b|\bdown\b|volume|image rm (-f|--force)/);
   });
 });
 

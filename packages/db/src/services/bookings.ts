@@ -23,6 +23,7 @@ import { inTransaction, type Tx } from "../commerce/transaction";
 import { categoryOf, packageOf } from "./entitlement-read";
 import { loadVenueRules } from "./settings";
 import { mapServiceDbError } from "./sql-errors";
+import { retryOnDeadlock } from "./deadlock-retry";
 
 /** من يطلب: عميل بمعرّفه من جلسته المتحقق منها، أو موظف اللوحة. */
 export type BookingActor =
@@ -206,7 +207,7 @@ export async function bookServiceSlot(
   input: BookSlotInput,
 ): Promise<Result<BookedSlot, DomainError>> {
   try {
-    return await inTransaction(db, (tx) => bookInTransaction(tx, input));
+    return await retryOnDeadlock(db, () => inTransaction(db, (tx) => bookInTransaction(tx, input)));
   } catch (error) {
     const mapped = mapServiceDbError(error);
     if (mapped !== undefined) {

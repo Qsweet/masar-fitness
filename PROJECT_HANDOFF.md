@@ -2,7 +2,9 @@
 
 ## أسئلة ما قبل الاشتراك · 28 ديسمبر 2026
 
-القرار 206: `packages/db/src/tracking/refunds.ts` و`crm/payload.ts` و`components/tracking/contact-clicks.ts`. بلا ترحيل، والتراجع إلى `f044661d` آمن.
+القرار 207: `packages/db/src/services/deadlock-retry.ts`، بلا ترحيل.
+
+القرار 206 (منشور `d388d84a`): `packages/db/src/tracking/refunds.ts` و`crm/payload.ts` و`components/tracking/contact-clicks.ts`. بلا ترحيل، والتراجع إلى `f044661d` آمن.
 
 القراران 204 و205: `components/checkout/payment-panel.tsx` و`pending-submit.tsx`، و`deploy/Dockerfile`. بلا ترحيل، والتراجع إلى `972cb30a` آمن.
 

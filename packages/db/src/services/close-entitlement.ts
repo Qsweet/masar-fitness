@@ -17,6 +17,7 @@ import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
 import { lockOrderInClub } from "../orders-admin/locks";
+import { retryOnDeadlock } from "./deadlock-retry";
 
 export interface CloseEntitlementInput {
   readonly orderId: string;
@@ -105,5 +106,5 @@ export function closeServiceEntitlement(
   db: Db,
   input: CloseEntitlementInput,
 ): Promise<Result<ClosedEntitlement, DomainError>> {
-  return inTransaction(db, (tx) => closeInTransaction(tx, input));
+  return retryOnDeadlock(db, () => inTransaction(db, (tx) => closeInTransaction(tx, input)));
 }

@@ -39,7 +39,8 @@ export function abort(error: DomainError): never {
 /** المعاملات التي فتحها هذا الملف وما زالت تعمل: يُعرف بها هل العميل الممرَّر داخل معاملة. */
 const OPEN_TRANSACTIONS = new WeakSet<object>();
 
-function isRootClient(client: Db | Tx): client is Db {
+/** عميل لم تفتح له معاملة من هنا. */
+export function isRootClient(client: Db | Tx): client is Db {
   return !OPEN_TRANSACTIONS.has(client);
 }
 

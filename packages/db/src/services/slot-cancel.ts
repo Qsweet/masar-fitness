@@ -7,6 +7,7 @@ import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
 import { enqueueCancellationEmails } from "../messaging/cancellation-queue";
 import { extendForClubCancellation } from "./validity-extension";
+import { retryOnDeadlock } from "./deadlock-retry";
 
 export interface CancelSlotInput {
   readonly clubId: string;
@@ -117,5 +118,5 @@ export function cancelServiceSlot(
   db: Db,
   input: CancelSlotInput,
 ): Promise<Result<CancelledSlot, DomainError>> {
-  return inTransaction(db, (tx) => cancelInTransaction(tx, input));
+  return retryOnDeadlock(db, () => inTransaction(db, (tx) => cancelInTransaction(tx, input)));
 }

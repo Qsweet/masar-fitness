@@ -24,6 +24,7 @@ const PATTERNS: readonly (readonly [LegacyKind, RegExp])[] = [
   ["product", new RegExp(`^${SLUG}/p${ID}$`)],
   ["page", new RegExp(`^${SLUG}/page-${ID}$`)],
   ["category", new RegExp(`^${SLUG}/c${ID}$`)],
+  ["tag", new RegExp(`^${SLUG}/tag-${ID}$`)],
 ];
 /** تصنيفات المدونة ووسومها وصفحة كاتبها: صفحات رقيقة، كلها إلى المدونة. */
 const BLOG_TAXONOMY = /^\/blog\/(?:[^/]+\/(?:c-|tag-)\d+|author\/\d+)$/;

@@ -7,7 +7,7 @@ import { LEGAL_ROUTES, PROGRAM_ROUTES, ROUTES } from "./routes";
  * نفسه (`--`، `+`، أسماء قديمة، بادئة `/en`). الوجهة قائمة مرتبة: أول وجهة حية الآن تُختار، والأخيرة حية
  * دائمًا (صفحة لم تُنشر بعد كالشروط، أو مدونة بلا مقال منشور، تُحوَّل إلى أقرب أب حي).
  */
-export type LegacyKind = "product" | "page" | "category" | "article";
+export type LegacyKind = "product" | "page" | "category" | "article" | "tag";
 
 /** وجهات بترتيب الأفضلية؛ الأخيرة حية دائمًا. */
 export type LegacyTargets = readonly [string, ...string[]];
@@ -108,11 +108,17 @@ const ARTICLES: readonly LegacyRedirect[] = [
   { kind: "article", id: "188901559", to: BLOG, was: "ما هو الكارديو" },
 ];
 
+/** وسوم المتجر: لا يزال جوجل يعرض بعضها بأسعار قديمة (2026-12-28). */
+const TAGS: readonly LegacyRedirect[] = [
+  { kind: "tag", id: "1347267750", to: [ROUTES.facilities], was: "نادي رياضي بمسبح" },
+];
+
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   ...PAGES,
   ...CATEGORIES,
   ...PRODUCTS,
   ...ARTICLES,
+  ...TAGS,
 ];
 
 /** معرّف بنمطه لكنه ليس في الجدول: أقرب قسم لنوعه، لا 404 (روابط سلة متداولة في واتساب وإنستجرام). */
@@ -121,6 +127,7 @@ export const LEGACY_FALLBACKS: Readonly<Record<LegacyKind, LegacyTargets>> = {
   page: [HOME],
   category: [PLANS],
   article: BLOG,
+  tag: [PLANS],
 };
 
 /** مسارات قديمة بلا معرّف، بنصها بعد إسقاط بادئة اللغة. */

@@ -34,6 +34,8 @@ export const LAUNCH_SLUGS = [
   "walking-track-or-gym-buraidah",
   "buraidah-pools-hourly-rental-or-club",
   "physiotherapy-or-sports-rehab-buraidah",
+  // دفعة بريدة الثانية (2026-12-28)
+  "sukkari-dates-before-workout",
 ] as const;
 
 export function launchArticles(): readonly ImportArticle[] {

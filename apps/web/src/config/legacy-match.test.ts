@@ -22,6 +22,7 @@ function legacyUrl(row: LegacyRedirect): string {
     page: `/${SLUG}/page-${row.id}`,
     category: `/${SLUG}/c${row.id}`,
     article: `/blog/${SLUG}/a-${row.id}`,
+    tag: `/${SLUG}/tag-${row.id}`,
   }[row.kind];
   return encodeURI(suffix);
 }
@@ -85,6 +86,8 @@ describe("الروابط القديمة المعروفة بنصها", () => {
     ["/blog/تمارين-الكارديو-لحرق-الدهون/a-43762865", "/blog"],
     ["/blog/الكارديو-واللياقة/c-1234567", "/blog"],
     ["/blog/وسم/tag-7654321", "/blog"],
+    ["/نادي-رياضي-بمسبح/tag-1347267750", "/facilities"],
+    ["/وسم-آخر/tag-7654321", "/memberships"],
     ["/blog/author/1175227438", "/blog"],
   ])("%s ← %s", (old, expected) => {
     expect(matchLegacy(encodeURI(old))?.[0]).toBe(expected);

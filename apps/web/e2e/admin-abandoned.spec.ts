@@ -169,7 +169,9 @@ test("واتساب: رابط wa.me برقم العميل ورسالة فيها �
   const message = decodeURIComponent(match?.[2] ?? "");
   const order = await db.order.findUniqueOrThrow({ where: { id: lapsed.orderId } });
   expect(message).toContain(lapsed.reference);
-  expect(message).toContain(PLAN_PRICE_TEXT.replace(",", ""));
+  // انتهت مهلته: بدء جديد بالسعر الحالي، بلا المبلغ القديم
+  expect(message).toContain("وانتهت مهلته");
+  expect(message).not.toContain(PLAN_PRICE_TEXT.replace(",", ""));
   expect(message).toContain(`/ar/checkout/orders/${order.publicToken}`);
 
   const audit = await recoveryAudit(lapsed.orderId);

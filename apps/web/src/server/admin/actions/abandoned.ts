@@ -1,5 +1,6 @@
 "use server";
 
+import { boughtSince } from "@masar/db";
 import { revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { REMINDER_COOLDOWN_HOURS } from "@/config/admin-abandoned";
@@ -15,6 +16,7 @@ export type AbandonedOutcome =
   | "reminded_recently"
   | "whatsapp_opened"
   | "not_found"
+  | "bought_since"
   | "gateway_unavailable";
 
 const MS_PER_HOUR = 3_600_000;
@@ -28,6 +30,34 @@ interface ReminderOrder extends RecoveryOrder {
   readonly id: string;
   readonly clubId: string;
   readonly customerPhoneE164: string;
+}
+
+/** الطلب غير المدفوع، أو سبب ألا يُراسَل صاحبه: دُفع أو أُلغي، أو اشترى بطلب آخر بعده. */
+async function findOpenOrder(
+  orderId: string,
+  clubId: string,
+): Promise<ReminderOrder | "not_found" | "bought_since"> {
+  const db = getDb();
+  const order = await db.order.findFirst({
+    where: { id: orderId, clubId, status: { in: ["pending_payment", "expired"] } },
+    select: {
+      id: true,
+      clubId: true,
+      customerId: true,
+      reference: true,
+      publicToken: true,
+      customerName: true,
+      customerPhoneE164: true,
+      totalMinor: true,
+      locale: true,
+      createdAt: true,
+      expiresAt: true,
+    },
+  });
+  if (order === null) {
+    return "not_found";
+  }
+  return (await boughtSince(db, clubId, [order])).size > 0 ? "bought_since" : order;
 }
 
 /**
@@ -56,7 +86,7 @@ async function remindUnderLock(order: ReminderOrder, staffId: string): Promise<A
       }
       const delivery = await sendCustomerMessage({
         phoneE164: order.customerPhoneE164,
-        text: recoveryMessageText(order),
+        text: recoveryMessageText(order, now),
         kind: "abandoned_recovery",
       });
       if (!delivery.delivered) {
@@ -100,22 +130,9 @@ export async function sendAbandonedReminderAction(
   if (!isUuid(orderId)) {
     return { ok: false, outcome: "not_found" };
   }
-  const db = getDb();
-  const order = await db.order.findFirst({
-    where: { id: orderId, clubId: staff.clubId, status: { in: ["pending_payment", "expired"] } },
-    select: {
-      id: true,
-      clubId: true,
-      reference: true,
-      publicToken: true,
-      customerName: true,
-      customerPhoneE164: true,
-      totalMinor: true,
-      locale: true,
-    },
-  });
-  if (order === null) {
-    return { ok: false, outcome: "not_found" };
+  const order = await findOpenOrder(orderId, staff.clubId);
+  if (typeof order === "string") {
+    return { ok: false, outcome: order };
   }
   const outcome = await remindUnderLock(order, staff.id);
   if (outcome !== "reminded") {
@@ -138,24 +155,12 @@ export async function revealAbandonedWhatsAppAction(
     return { ok: false, whatsappUrl: null, outcome: "not_found" };
   }
   const db = getDb();
-  const order = await db.order.findFirst({
-    where: { id: orderId, clubId: staff.clubId, status: { in: ["pending_payment", "expired"] } },
-    select: {
-      id: true,
-      clubId: true,
-      reference: true,
-      publicToken: true,
-      customerName: true,
-      customerPhoneE164: true,
-      totalMinor: true,
-      locale: true,
-    },
-  });
-  if (order === null) {
-    return { ok: false, whatsappUrl: null, outcome: "not_found" };
+  const order = await findOpenOrder(orderId, staff.clubId);
+  if (typeof order === "string") {
+    return { ok: false, whatsappUrl: null, outcome: order };
   }
   const digits = order.customerPhoneE164.replace(/[^\d]/g, "");
-  const text = encodeURIComponent(recoveryMessageText(order));
+  const text = encodeURIComponent(recoveryMessageText(order, new Date()));
   await db.auditLog.create({
     data: {
       clubId: order.clubId,

@@ -118,7 +118,7 @@ export async function runCrmDispatch(input: {
   });
   const counts = { sent: 0, retry: 0, review: 0, skipped: 0 };
   for (const row of await dueCrmEvents(db, clock(), BATCH)) {
-    const data = await readCrmPayload(db, row);
+    const data = await readCrmPayload(db, row, clock());
     const now = clock();
     const result: CrmDelivery =
       data === null

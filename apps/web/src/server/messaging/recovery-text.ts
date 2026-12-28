@@ -11,16 +11,18 @@ export interface RecoveryOrder {
   readonly totalMinor: number;
   readonly publicToken: string;
   readonly locale: string;
+  readonly expiresAt: Date;
 }
 
 /**
  * نص تذكير الطلب غير المكتمل بلغة الطلب، برابط صفحة الطلب نفسها على أصل النادي المعتمد (`clubOrigin`،
- * القرار 144): المصدر الوحيد لأصل الروابط المطلقة، بلا عنوان احتياطي في الكود.
+ * القرار 144): المصدر الوحيد لأصل الروابط المطلقة، بلا عنوان احتياطي في الكود. بعد المهلة تعرض الصفحة بدء طلب
+ * جديد بالسعر الحالي، فالنص يقول ذلك بلا المبلغ القديم.
  */
-export function recoveryMessageText(order: RecoveryOrder): string {
+export function recoveryMessageText(order: RecoveryOrder, now: Date): string {
   const isArabic = order.locale === "ar";
   const copy = isArabic ? recoveryAr : recoveryEn;
-  return fill(copy.message, {
+  return fill(order.expiresAt <= now ? copy.expiredMessage : copy.message, {
     name: order.customerName,
     reference: order.reference,
     total: fill(copy.total, { amount: sarAmountText(order.totalMinor) }),

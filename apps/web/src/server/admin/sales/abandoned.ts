@@ -1,4 +1,5 @@
 import "server-only";
+import { boughtSince } from "@masar/db";
 import {
   effectiveOrderStatus,
   maskSaudiMobile,
@@ -54,12 +55,12 @@ async function followedUpIds(clubId: string, orderIds: readonly string[]): Promi
   return new Set(logs.map((log) => log.entityId));
 }
 
-/** طلبات النادي المعلّقة أو المنتهية مهلتها في نافذة القائمة، الأحدث أولًا. */
+/** طلبات النادي المعلّقة أو المنتهية مهلتها في نافذة القائمة، الأحدث أولًا، بلا من اشترى بعدها بطلب آخر (القرار 211). */
 export async function listAbandonedOrders(
   clubId: string,
   now: Date,
 ): Promise<readonly AbandonedRow[]> {
-  const orders = await getDb().order.findMany({
+  const recent = await getDb().order.findMany({
     where: {
       clubId,
       status: { in: ["pending_payment", "expired"] },
@@ -72,6 +73,8 @@ export async function listAbandonedOrders(
       serviceEntitlements: { select: { private: true } },
     },
   });
+  const bought = await boughtSince(getDb(), clubId, recent);
+  const orders = recent.filter((order) => !bought.has(order.id));
   const followed = await followedUpIds(
     clubId,
     orders.map((order) => order.id),

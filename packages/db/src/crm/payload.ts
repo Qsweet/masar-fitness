@@ -3,6 +3,7 @@
  * والأيام `YYYY-MM-DD`. لا يخرج رمز الطلب العام ولا معرّف دفعة ولا بيانات بطاقة.
  */
 import type { Db } from "../client";
+import { boughtSince } from "../commerce/later-purchase";
 import { campaignOf } from "../tracking/campaign";
 import type { CrmQueueRow } from "./queue";
 
@@ -60,6 +61,48 @@ function contractPart(
 /** مصدر الحملة (القراران 206 و208). بلا حملة لا يُضاف الحقل. */
 function attributionPart(attribution: unknown) {
   return attribution === null ? {} : { attribution };
+}
+
+/** أقدم من ذلك لا يُتصل بصاحبه: إرسال تأخر بتعطل الطرف الآخر. */
+const ABANDONED_STALE_DAYS = 3;
+
+/** طلب لم يُدفع (القرار 211). null: دُفع، أو اشترى صاحبه بغيره، أو مضى وقته، أو صار خاصًا. */
+async function abandonedPayload(db: Db, id: string, now: Date) {
+  const order = await db.order.findUnique({
+    where: { id },
+    include: {
+      items: { orderBy: { position: "asc" }, select: { nameAr: true } },
+      serviceEntitlements: { select: { private: true } },
+      tracking: { select: { firstTouch: true, lastTouch: true } },
+      _count: { select: { paymentAttempts: true } },
+    },
+  });
+  if (
+    order === null ||
+    !["pending_payment", "expired"].includes(order.status) ||
+    now.getTime() - order.createdAt.getTime() > ABANDONED_STALE_DAYS * MS_PER_DAY ||
+    order.serviceEntitlements.some((entitlement) => entitlement.private) ||
+    (await boughtSince(db, order.clubId, [order])).size > 0
+  ) {
+    return null;
+  }
+  return {
+    orderId: order.id,
+    reference: order.reference,
+    name: order.customerName,
+    mobile: order.customerPhoneE164,
+    totalMinor: order.totalMinor,
+    currency: order.currency,
+    items: order.items.map((item) => ({ name: item.nameAr })),
+    /** بدأ الدفع ولم يكتمل: قد يحتاج مساعدة لا إقناعًا. */
+    paymentTried: order._count.paymentAttempts > 0,
+    createdAt: order.createdAt.toISOString(),
+    ...attributionPart(
+      campaignOf(
+        order.tracking && { first: order.tracking.firstTouch, last: order.tracking.lastTouch },
+      ),
+    ),
+  };
 }
 
 async function orderPayload(db: Db, id: string) {
@@ -122,18 +165,22 @@ async function orderPayload(db: Db, id: string) {
 export type CrmPayload =
   | NonNullable<Awaited<ReturnType<typeof leadPayload>>>
   | NonNullable<Awaited<ReturnType<typeof orderPayload>>>
+  | NonNullable<Awaited<ReturnType<typeof abandonedPayload>>>
   | { readonly orderId: string; readonly reference: string };
 
-/** null: الكيان حُذف أو لم يعد مدفوعًا، فلا شيء يُرسل. */
+/** null: الكيان حُذف أو تغيّر حاله (لم يعد مدفوعًا، أو اشترى من ترك طلبه)، فلا شيء يُرسل. */
 export async function readCrmPayload(
   db: Db,
   row: Pick<CrmQueueRow, "event" | "entityId">,
+  now: Date = new Date(),
 ): Promise<CrmPayload | null> {
   switch (row.event) {
     case "lead.created":
       return leadPayload(db, row.entityId);
     case "order.paid":
       return orderPayload(db, row.entityId);
+    case "order.abandoned":
+      return abandonedPayload(db, row.entityId, now);
     case "order.reversed": {
       const order = await db.order.findUnique({
         where: { id: row.entityId },

@@ -31,7 +31,7 @@ export type {
 } from "./digital-freeze";
 export { EXPIRE_BATCH_SIZE, expireAllDueOrders, expireDueOrders } from "./expire-orders";
 export type { ExpireOptions } from "./expire-orders";
-export { boughtSince } from "./later-purchase";
+export { boughtSince, UNPAID_ORDER } from "./later-purchase";
 export type { UnpaidOrderRef } from "./later-purchase";
 export { listPlanAddons } from "./list-addons";
 export type { PlanAddonOption } from "./list-addons";

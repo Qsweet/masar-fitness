@@ -115,6 +115,39 @@ describe("طلب لم يُدفع", () => {
     expect(await run(703)).toMatchObject({ skipped: 1 });
   });
 
+  it("وصل ماله ولم يُحسم: لا يقال إنه لم يدفع، ولا يُلاحَق على طلب أقدم", async () => {
+    await order(0);
+    const held = await order(100);
+    await db.paymentIncident.create({
+      data: {
+        clubId,
+        orderId: held,
+        kind: "late_payment_not_payable",
+        data: {},
+        openedAt: at(200),
+      },
+    });
+    expect(await run(400)).toMatchObject({ queued: 0 });
+    // الحادثة فُتحت بعد إدراج الحدث وقبل إعادة إرساله
+    status = 500;
+    const queued = await order(400, 2);
+    expect(await run(700)).toMatchObject({ queued: 1, retry: 1 });
+    await db.paymentIncident.create({
+      data: { clubId, orderId: queued, kind: "amount_mismatch", data: {}, openedAt: at(701) },
+    });
+    status = 200;
+    expect(await run(702)).toMatchObject({ skipped: 1 });
+  });
+
+  it("عاد وبدأ طلبًا جديدًا قبل الإعادة: يُتخطى الأول ويُتابَع الجديد وحده", async () => {
+    await order(0);
+    status = 500;
+    expect(await run(200)).toMatchObject({ retry: 1 });
+    await order(201);
+    status = 200;
+    expect(await run(203)).toMatchObject({ skipped: 1, sent: 0 });
+  });
+
   it("القديم لا يُرسل عند أول تشغيل، وما تأخر إرساله أيامًا يُتخطى", async () => {
     await order(0);
     expect(await run(3 * DAY)).toMatchObject({ queued: 0 });

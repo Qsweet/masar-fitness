@@ -1,6 +1,6 @@
 "use server";
 
-import { boughtSince } from "@masar/db";
+import { boughtSince, UNPAID_ORDER } from "@masar/db";
 import { revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/config/admin";
 import { REMINDER_COOLDOWN_HOURS } from "@/config/admin-abandoned";
@@ -39,7 +39,7 @@ async function findOpenOrder(
 ): Promise<ReminderOrder | "not_found" | "bought_since"> {
   const db = getDb();
   const order = await db.order.findFirst({
-    where: { id: orderId, clubId, status: { in: ["pending_payment", "expired"] } },
+    where: { id: orderId, clubId, ...UNPAID_ORDER },
     select: {
       id: true,
       clubId: true,

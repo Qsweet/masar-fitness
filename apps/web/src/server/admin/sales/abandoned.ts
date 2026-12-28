@@ -1,5 +1,5 @@
 import "server-only";
-import { boughtSince } from "@masar/db";
+import { boughtSince, UNPAID_ORDER } from "@masar/db";
 import {
   effectiveOrderStatus,
   maskSaudiMobile,
@@ -63,7 +63,7 @@ export async function listAbandonedOrders(
   const recent = await getDb().order.findMany({
     where: {
       clubId,
-      status: { in: ["pending_payment", "expired"] },
+      ...UNPAID_ORDER,
       createdAt: { gte: new Date(now.getTime() - ABANDONED_LOOKBACK_DAYS * MS_PER_DAY) },
     },
     orderBy: { createdAt: "desc" },

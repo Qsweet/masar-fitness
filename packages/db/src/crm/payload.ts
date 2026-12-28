@@ -3,8 +3,8 @@
  * والأيام `YYYY-MM-DD`. لا يخرج رمز الطلب العام ولا معرّف دفعة ولا بيانات بطاقة.
  */
 import type { Db } from "../client";
-import { boughtSince } from "../commerce/later-purchase";
 import { campaignOf } from "../tracking/campaign";
+import { stillUnpaid } from "./abandoned";
 import type { CrmQueueRow } from "./queue";
 
 const DATE_LENGTH = 10;
@@ -63,27 +63,20 @@ function attributionPart(attribution: unknown) {
   return attribution === null ? {} : { attribution };
 }
 
-/** أقدم من ذلك لا يُتصل بصاحبه: إرسال تأخر بتعطل الطرف الآخر. */
-const ABANDONED_STALE_DAYS = 3;
-
-/** طلب لم يُدفع (القرار 211). null: دُفع، أو اشترى صاحبه بغيره، أو مضى وقته، أو صار خاصًا. */
+/** طلب لم يُدفع (القرار 211). null: لم يعد يُتابَع (`stillUnpaid`). */
 async function abandonedPayload(db: Db, id: string, now: Date) {
+  if (!(await stillUnpaid(db, id, now))) {
+    return null;
+  }
   const order = await db.order.findUnique({
     where: { id },
     include: {
       items: { orderBy: { position: "asc" }, select: { nameAr: true } },
-      serviceEntitlements: { select: { private: true } },
       tracking: { select: { firstTouch: true, lastTouch: true } },
       _count: { select: { paymentAttempts: true } },
     },
   });
-  if (
-    order === null ||
-    !["pending_payment", "expired"].includes(order.status) ||
-    now.getTime() - order.createdAt.getTime() > ABANDONED_STALE_DAYS * MS_PER_DAY ||
-    order.serviceEntitlements.some((entitlement) => entitlement.private) ||
-    (await boughtSince(db, order.clubId, [order])).size > 0
-  ) {
+  if (order === null) {
     return null;
   }
   return {

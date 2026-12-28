@@ -1,5 +1,13 @@
 /** من ترك طلبًا ثم اشترى بغيره لا يُتابَع على الأول: تقرؤه قائمة اللوحة وحدث نظام العملاء (القرار 211). */
+import type { Prisma } from "../generated/prisma/client";
 import type { Db } from "../client";
+
+/** شرط «لم يُدفع» للوحة: طلب وصل ماله ولم يُحسم يعالجه المدير من الحوادث، فلا يُراسَل صاحبه. */
+export const UNPAID_ORDER = {
+  status: { in: ["pending_payment", "expired"] },
+  paymentIncidents: { none: {} },
+  paymentAttempts: { none: { capturedAt: { not: null } } },
+} satisfies Prisma.OrderWhereInput;
 
 export interface UnpaidOrderRef {
   readonly id: string;

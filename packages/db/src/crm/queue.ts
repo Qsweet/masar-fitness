@@ -3,8 +3,8 @@
  * إلى معاملة الدفع ولا إلى حفظ طلب الزائر: تعطل الربط لا يعطل بيعًا. المستقبِل يميّز المكرر بمعرّف الحدث، لذلك
  * الإعادة بعد نتيجة غامضة آمنة ولا يلزم حجز.
  */
-import { Prisma } from "../generated/prisma/client";
 import type { Db } from "../client";
+import { abandonedOrders } from "./abandoned";
 
 export type CrmEvent = "lead.created" | "order.paid" | "order.reversed" | "order.abandoned";
 
@@ -35,8 +35,6 @@ const MS_PER_DAY = 86_400_000;
 /** ما هو أقدم لا يُرسل عند أول تشغيل: المبيعات شهر، والزوار أسبوع (مدة التذكرة) فلا يُطلب الاتصال بمن مضى وقته. */
 const ORDER_LOOKBACK_DAYS = 30;
 const LEAD_LOOKBACK_DAYS = 7;
-/** طلب لم يُدفع (القرار 211): يُتابَع وهو حديث، وللعميل الواحد حدث واحد في هذه المدة مهما أعاد المحاولة. */
-const ABANDONED_LOOKBACK_DAYS = 1;
 
 export interface CrmEnqueueOptions {
   /**
@@ -50,29 +48,6 @@ const WITHOUT_DIGITAL = ["digital_program"];
 const WITHOUT_DIGITAL_AND_SERVICE = ["digital_program", "service"];
 
 /**
- * طلب بلغ مهلته بلا دفع ولا محاولة حيّة، ولم يبدأ صاحبه طلبًا بعده ولم يدفع غيره. لا يشترط أن يُكتب منتهيًا: الجدولة قد
- * تتأخر. الخدمة الخاصة (القرار 173) والبرنامج الرقمي وحده لا يخرجان.
- */
-function abandonedOrders(since: Date, now: Date): Prisma.Sql {
-  return Prisma.sql`
-    SELECT o.club_id, 'order.abandoned', o.id, o.expires_at FROM orders o
-    WHERE o.status IN ('pending_payment', 'expired') AND o.expires_at > ${since} AND o.expires_at <= ${now}
-      AND EXISTS (
-        SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind::text <> ALL(${WITHOUT_DIGITAL}))
-      AND NOT EXISTS (SELECT 1 FROM service_entitlements s WHERE s.order_id = o.id AND s.private)
-      AND NOT EXISTS (
-        SELECT 1 FROM payment_attempts a
-        WHERE a.order_id = o.id AND payment_attempt_is_live(a.status, a.settled_at))
-      AND NOT EXISTS (
-        SELECT 1 FROM orders n WHERE n.club_id = o.club_id AND n.customer_id = o.customer_id AND n.id <> o.id
-          AND (n.created_at > o.created_at OR n.paid_at >= o.created_at))
-      AND NOT EXISTS (
-        SELECT 1 FROM crm_outbox c JOIN orders p ON p.id = c.entity_id
-        WHERE c.event = 'order.abandoned' AND p.customer_id = o.customer_id AND p.club_id = o.club_id
-          AND c.created_at > ${since})`;
-}
-
-/**
  * يُدرج ما لم يُدرج، وطابعه بترتيب الوقوع: طلبات الزوار، والطلبات المدفوعة التي فيها غير البرنامج الرقمي (يلا ستارت ليس عضوية نادٍ)،
  * والطلبات التي عكس المزوّد دفعتها، وآخر طلب لم يُدفع لكل عميل بعد مهلته (`abandonedOrders`). يرجع عدد الجديد.
  */
@@ -84,7 +59,6 @@ export async function enqueueCrmEvents(
   const hidden = options.includeServices === true ? WITHOUT_DIGITAL : WITHOUT_DIGITAL_AND_SERVICE;
   const since = new Date(now.getTime() - ORDER_LOOKBACK_DAYS * MS_PER_DAY);
   const leadsSince = new Date(now.getTime() - LEAD_LOOKBACK_DAYS * MS_PER_DAY);
-  const abandonedSince = new Date(now.getTime() - ABANDONED_LOOKBACK_DAYS * MS_PER_DAY);
   return db.$executeRaw`
     INSERT INTO crm_outbox (club_id, event, entity_id, next_attempt_at, created_at, updated_at)
     SELECT e.club_id, e.event, e.entity_id, ${now},
@@ -103,7 +77,7 @@ export async function enqueueCrmEvents(
         AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind::text <> ALL(${hidden}))
       GROUP BY o.id
       UNION ALL
-      (${abandonedOrders(abandonedSince, now)})
+      (${abandonedOrders(now)})
     ) e
     ON CONFLICT (event, entity_id) DO NOTHING`;
 }

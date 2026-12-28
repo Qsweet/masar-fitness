@@ -47,7 +47,7 @@ export interface Touch {
 }
 
 /** مسار يبدأ بـ/ بلا مسافات ولا علامات تنسيق، حتى 200 محرف. */
-const LANDING_SHAPE = /^\/[^\s<>"'`?#]{0,199}$/u;
+const LANDING_SHAPE = /^\/[^\s\p{C}<>"'`?#]{0,199}$/u;
 
 export interface TouchOptions {
   /** معرّفات النقر الإعلانية: فقط مع موافقة الإعلانات. */

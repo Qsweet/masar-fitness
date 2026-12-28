@@ -257,6 +257,16 @@ describe("captureContactLead", () => {
     expect(reserveLeadMobile).toHaveBeenCalledWith("+966559876543", expect.any(Date));
   });
 
+  it("حملة الزائر تُمرَّر إلى الحفظ في الاستفسار والتجربة", async () => {
+    const touch = { values: { utm_campaign: "x" }, at: 1 };
+    const attribution = { first: touch, last: touch };
+    await captureContactLead(CONTACT, IP, attribution);
+    await captureTrialLead(TRIAL, IP, attribution);
+    const withCampaign = expect.objectContaining({ attribution }) as unknown;
+    expect(storeContactLeadUnderCap).toHaveBeenCalledWith(expect.anything(), withCampaign, CAP);
+    expect(claimTrialPassUnderCap).toHaveBeenCalledWith(expect.anything(), withCampaign, CAP);
+  });
+
   it("جوال لا يُقرأ: الاستفسار يُحفظ بلا جوال", async () => {
     expect(await captureContactLead({ ...CONTACT, mobile: "x12" }, IP)).toBe(true);
     expect(storeContactLeadUnderCap).toHaveBeenCalledWith(

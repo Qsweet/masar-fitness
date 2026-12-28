@@ -1,6 +1,7 @@
 "use server";
 
 import { requestIp } from "../checkout/throttle";
+import { visitorAttribution } from "../tracking/visitor-attribution";
 import { captureContactLead, captureTrialLead, type TrialPassResult } from "./capture";
 
 /**
@@ -8,10 +9,10 @@ import { captureContactLead, captureTrialLead, type TrialPassResult } from "./ca
  * `captureTrialLead` و`captureContactLead` (يستدعيان `reserveLeadAddress` قبل أي قراءة أو كتابة).
  */
 export async function requestTrialPassAction(input: unknown): Promise<TrialPassResult> {
-  return captureTrialLead(input, await requestIp());
+  return captureTrialLead(input, await requestIp(), await visitorAttribution());
 }
 
 /** لا يرجع شيئًا: نجاح الحفظ أو فشله لا يغيّر ما يراه الزائر. */
 export async function saveContactLeadAction(input: unknown): Promise<void> {
-  await captureContactLead(input, await requestIp());
+  await captureContactLead(input, await requestIp(), await visitorAttribution());
 }

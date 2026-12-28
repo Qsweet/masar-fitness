@@ -159,6 +159,26 @@ describe("إرسال الأحداث إلى نظام علاقات العملاء"
     expect(JSON.stringify(data)).not.toContain("IwAR_secret");
   });
 
+  it("حملة الزائر تصل مع طلبه، واستفسار التأهيل بلا حملة (القرار 208)", async () => {
+    const touch = {
+      values: { utm_campaign: "free-trial", gclid: "Cj0_secret" },
+      at: 1_800_000_000,
+    };
+    const lead = { clubId, name: "زائر", mobile: null, locale: "ar" as const, message: null, now };
+    const attribution = { first: touch, last: touch };
+    await storeContactLead(db, { ...lead, interest: "swimming", attribution });
+    await storeContactLead(db, { ...lead, interest: "rehab", attribution });
+    await storeContactLead(db, { ...lead, interest: "membership" });
+    await run();
+    const sent = new Map(received.map(({ data }) => [data.interest, data]));
+    expect(sent.get("swimming")).toMatchObject({
+      attribution: { last: { network: "google", campaign: "free-trial" } },
+    });
+    expect(sent.get("rehab")).not.toHaveProperty("attribution");
+    expect(sent.get("membership")).not.toHaveProperty("attribution");
+    expect(JSON.stringify(received)).not.toContain("Cj0_secret");
+  });
+
   it("الفشل يُعاد بمعرّف الحدث نفسه، والمرفوض ينتظر أمرًا يدويًا", async () => {
     await paidOrder();
     status = 500;

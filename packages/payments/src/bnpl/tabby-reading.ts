@@ -39,7 +39,7 @@ function closedPayment(snapshot: TabbyPaymentSnapshot): BnplPaymentView {
   const amountMinor = captures.totalMinor;
   if (refunds.count > 0) {
     const review = { kind: "provider_reversed", reason: "tabby_refunded" } as const;
-    return { state: "refunded", amountMinor, currency, review };
+    return { state: "refunded", amountMinor, currency, review, refundedMinor: refunds.totalMinor };
   }
   if (captures.count === 0) {
     return { state: "voided", amountMinor: snapshot.amountMinor ?? 0, currency };

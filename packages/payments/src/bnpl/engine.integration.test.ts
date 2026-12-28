@@ -290,6 +290,16 @@ describe("Tabby: استرداد بعد التسوية", () => {
     expect(await reconcileOnce(deps)).toMatchObject({ rechecked: 1 });
     expect(await kinds(orderId)).toEqual(["provider_reversed"]);
     expect((await order(orderId)).status).toBe("fulfilled");
+    const total = async () =>
+      (await db.paymentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).refundedMinor;
+    expect(await total()).toBe(1_000);
+    // جزئي ثانٍ: لا حادثة جديدة، والمجموع يزيد (القرار 208)
+    payment.refunds.push({ amount: "5.50" });
+    await syncAttempt(deps, attempt.id, "webhook");
+    expect(await total()).toBe(1_550);
+    payment.refunds.pop();
+    await syncAttempt(deps, attempt.id, "webhook");
+    expect(await total()).toBe(1_550);
   });
 });
 

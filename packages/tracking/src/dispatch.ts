@@ -6,11 +6,11 @@ import {
   claimDueEvents,
   enqueueRefundConversions,
   loadPurchaseContext,
-  loadRefundedMinor,
   loadSendableIntegration,
   PURGE_REASON,
   recordAttempt,
   REFUND_EVENT,
+  refundMinorOf,
   type ClaimedEvent,
   type Db,
 } from "@masar/db";
@@ -53,11 +53,11 @@ function final(outcome: "skipped" | "dead", reason: string): Prepared {
   return { kind: "final", outcome, reason };
 }
 
-async function buildEvent(db: Db, event: ClaimedEvent, input: PurchaseInput): Promise<Built> {
+function buildEvent(event: ClaimedEvent, input: PurchaseInput): Built {
   if (event.eventName !== REFUND_EVENT) {
     return buildPurchase(event.provider, input);
   }
-  const refunded = await loadRefundedMinor(db, event.orderId);
+  const refunded = refundMinorOf(event.eventId);
   return refunded === null
     ? { kind: "skip", reason: "refund_amount_unknown" }
     : buildGa4Refund(input, refunded);
@@ -104,7 +104,7 @@ async function prepare(deps: DispatchDeps, event: ClaimedEvent, now: Date): Prom
     siteUrl: deps.siteUrl,
     now,
   };
-  return { kind: "built", built: await buildEvent(deps.db, event, input) };
+  return { kind: "built", built: buildEvent(event, input) };
 }
 
 async function deliver(

@@ -32,10 +32,18 @@ type StatusReader = (data: Json) => Shape;
 
 function refunded(status: string): StatusReader {
   const review = { kind: "provider_reversed", reason: `tamara_status_${status}` } as const;
-  return (data) => ({
-    state: "closed",
-    payment: { ...amountOf(data.total_amount), state: "refunded", review },
-  });
+  return (data) => {
+    const total = amountOf(data.total_amount);
+    const reported = amountOf(data.refunded_amount).amountMinor;
+    // الجزئي بلا مبلغ مقروء يبقى غير معروف: لا يُفترض أنه كامل
+    const whole = status === "fully_refunded" ? total.amountMinor : 0;
+    const refundedMinor = reported || whole;
+    const payment = { ...total, state: "refunded", review } as const;
+    return {
+      state: "closed",
+      payment: refundedMinor === 0 ? payment : { ...payment, refundedMinor },
+    };
+  };
 }
 
 const paid: StatusReader = (data) => ({

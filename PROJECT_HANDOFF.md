@@ -2,7 +2,9 @@
 
 ## أسئلة ما قبل الاشتراك · 28 ديسمبر 2026
 
-القرار 207: `packages/db/src/services/deadlock-retry.ts`، بلا ترحيل.
+القرار 208: ترحيل إضافي `20270115090000` (عمودان)، و`packages/db/src/tracking/{refunds,campaign}.ts`. التراجع إلى `fd0c9ad3` آمن للبيع والقاعدة؛ لكن الصورة الأقدم قد تعيد إرسال استرداد آخر 72 ساعة إلى GA4، فتُعطَّل منصة GA4 من اللوحة ثلاثة أيام إن سُجل استرداد قريب.
+
+القرار 207 (منشور `fd0c9ad3`): `packages/db/src/services/deadlock-retry.ts`، بلا ترحيل.
 
 القرار 206 (منشور `d388d84a`): `packages/db/src/tracking/refunds.ts` و`crm/payload.ts` و`components/tracking/contact-clicks.ts`. بلا ترحيل، والتراجع إلى `f044661d` آمن.
 

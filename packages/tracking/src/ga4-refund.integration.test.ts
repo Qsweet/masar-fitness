@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   createDb,
   createOrder,
+  enqueueRefundConversions,
   markOrderPaid,
   recordOrderTracking,
   saveIntegration,
@@ -113,95 +114,125 @@ function dispatch() {
   });
 }
 
-describe("الاسترداد في GA4 (القرار 206)", () => {
-  async function reverse(
-    orderId: string,
-    facts: Record<string, string | number>,
-    otherPayment?: string,
-  ) {
+describe("الاسترداد في GA4 (القراران 206 و208)", () => {
+  /** ما تكتبه المطابقة على محاولة الدفعة حين تقرأ استردادها من المزوّد. */
+  async function refundSeen(orderId: string, refundedMinor: number, otherPayment?: string) {
     const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
-    const data = {
-      ...facts,
-      providerPaymentId: otherPayment ?? order.paidProviderPaymentId,
-    };
-    // محاولة الدفعة المكررة فُتحت قبل السداد (`paidOrder`)
-    const attempt =
-      otherPayment === undefined
-        ? null
-        : await db.paymentAttempt.findFirstOrThrow({ where: { orderId } });
-    await db.paymentIncident.create({
-      data: {
-        clubId,
-        orderId,
-        attemptId: attempt?.id ?? null,
-        kind: "provider_reversed",
-        data,
-        openedAt: now,
-      },
+    await db.paymentAttempt.updateMany({
+      where: { orderId },
+      data: { providerPaymentId: otherPayment ?? order.paidProviderPaymentId, refundedMinor },
     });
   }
 
-  function sentRefunds() {
+  /** دورتان: الأولى تُدرج والثانية ترسل. */
+  async function cycle() {
+    await dispatch();
+    return dispatch();
+  }
+
+  function refundValues() {
     return fake.requests
       .map((request) => JSON.parse(request.body) as { events: { name: string; params: object }[] })
       .flatMap((body) => body.events)
-      .filter((event) => event.name === "refund");
+      .filter((event) => event.name === "refund")
+      .map((event) => event.params);
   }
 
-  it("ما أعاده المزوّد يُرسل مرة واحدة بمبلغه وبرقم الطلب نفسه", async () => {
+  it("جزئيان متتاليان ثم الباقي: كل مبلغ مرة، والمجموع قيمة الطلب", async () => {
     await enableGa4();
     const orderId = await paidOrder();
-    await dispatch();
-    await reverse(orderId, {
-      providerStatus: "refunded",
-      amountMinor: PRICE,
-      refundedMinor: 15_050,
-    });
-    await dispatch();
-    await dispatch();
     await dispatch();
     const { reference } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
-    expect(sentRefunds()).toEqual([
-      { name: "refund", params: { transaction_id: reference, value: 150.5, currency: "SAR" } },
-    ]);
+    for (const total of [15_050, 40_000, PRICE]) {
+      await refundSeen(orderId, total);
+      await cycle();
+      await cycle();
+    }
+    expect(refundValues()).toEqual(
+      [150.5, 249.5, 200].map((value) => ({ transaction_id: reference, value, currency: "SAR" })),
+    );
   });
 
-  it("الإلغاء الكامل بمبلغ الدفعة، وما لا يُعرف مبلغه لا يُرسل", async () => {
-    await enableGa4();
-    const full = await paidOrder();
-    const unknown = await paidOrder();
-    await dispatch();
-    await reverse(full, { providerStatus: "voided", amountMinor: PRICE });
-    await reverse(unknown, { providerStatus: "partially_refunded", amountMinor: PRICE });
-    await dispatch();
-    expect(await dispatch()).toMatchObject({ sent: 1, skipped: 1 });
-    expect(sentRefunds()).toMatchObject([{ params: { value: PRICE / 100 } }]);
-    const row = await db.trackingOutbox.findFirstOrThrow({
-      where: { orderId: unknown, eventName: "refund" },
-    });
-    expect(row.lastReason).toBe("refund_amount_unknown");
-  });
-
-  it("إعادة دفعة مكررة لا تمس بيعة الطلب، واسترداد دفعته بعدها يُرسل بمبلغه", async () => {
+  it("سجل الاسترداد في اللوحة وقراءة المزوّد للمال نفسه لا يُجمعان", async () => {
     await enableGa4();
     const orderId = await paidOrder();
     await dispatch();
-    await reverse(orderId, { providerStatus: "voided", amountMinor: PRICE }, "duplicate-payment");
+    await refundSeen(orderId, PRICE);
+    await db.refund.create({
+      data: {
+        clubId,
+        orderId,
+        amountMinor: PRICE,
+        status: "completed",
+        reason: "test",
+        requestedAt: now,
+        decidedAt: now,
+        completedAt: now,
+      },
+    });
+    await cycle();
+    expect(refundValues()).toMatchObject([{ value: PRICE / 100 }]);
+  });
+
+  it("إعادة دفعة مكررة لا تمس بيعة الطلب", async () => {
+    await enableGa4();
+    const orderId = await paidOrder();
     await dispatch();
+    await refundSeen(orderId, PRICE, "duplicate-payment");
+    await cycle();
+    expect(refundValues()).toEqual([]);
+  });
+
+  it("دورتان متزامنتان لا تُدرجان المال مرتين، وما فشل يحمله الحدث التالي", async () => {
+    await enableGa4();
+    const orderId = await paidOrder();
     await dispatch();
-    expect(sentRefunds()).toEqual([]);
-    await reverse(orderId, { providerStatus: "refunded", amountMinor: PRICE, refundedMinor: 100 });
+    await refundSeen(orderId, 100);
+    await Promise.all([enqueueRefundConversions(db, now), enqueueRefundConversions(db, now)]);
+    const where = { orderId, eventName: "refund" };
+    expect(await db.trackingOutbox.count({ where })).toBe(1);
+    await db.trackingOutbox.updateMany({ where, data: { status: "dead" } });
+    await refundSeen(orderId, 250);
+    await cycle();
+    expect(refundValues()).toMatchObject([{ value: 2.5 }]);
+  });
+
+  it("جزئي ثانٍ والأول ينتظر الإعادة: لا مدى جديد حتى يُحسم", async () => {
+    await enableGa4();
+    const orderId = await paidOrder();
     await dispatch();
+    await refundSeen(orderId, 100);
+    await enqueueRefundConversions(db, now);
+    await refundSeen(orderId, 250);
+    expect(await enqueueRefundConversions(db, now)).toBe(0);
+    await cycle();
+    await cycle();
+    expect(refundValues()).toMatchObject([{ value: 1 }, { value: 1.5 }]);
+  });
+
+  it("استرداد أُدرج بمعرّف النسخة السابقة لا يُرسل ثانية", async () => {
+    await enableGa4();
+    const orderId = await paidOrder();
     await dispatch();
-    expect(sentRefunds()).toMatchObject([{ params: { value: 1 } }]);
+    await db.trackingOutbox.updateMany({
+      where: { orderId, eventName: "purchase" },
+      data: { status: "sent" },
+    });
+    const row = await db.trackingOutbox.findFirstOrThrow({ where: { orderId } });
+    await db.trackingOutbox.create({
+      data: { ...row, id: randomUUID(), eventName: "refund", eventId: `refund.${orderId}` },
+    });
+    await refundSeen(orderId, PRICE);
+    await cycle();
+    expect(refundValues()).toEqual([]);
   });
 
   it("طلب لم يصل شراؤه إلى GA4 لا يُرسل له استرداد", async () => {
     await enableGa4();
     const orderId = await paidOrder(null);
     await dispatch();
-    await reverse(orderId, { providerStatus: "voided", amountMinor: PRICE });
-    await dispatch();
+    await refundSeen(orderId, PRICE);
+    await cycle();
     expect(await db.trackingOutbox.count({ where: { eventName: "refund" } })).toBe(0);
   });
 });

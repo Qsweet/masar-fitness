@@ -123,6 +123,21 @@ function transitionTimes(status: AttemptStatus, now: Date): Prisma.PaymentAttemp
   return status === "captured" ? { capturedAt: now } : {};
 }
 
+/**
+ * مجموع ما أُعيد من دفعة سوّت طلبها، للقياس وحده (القرار 208). الحادثة تُفتح مرة ولا تتغير، فالاسترداد الجزئي الثاني
+ * يُعرف من هنا. لا ينقص: قراءة أقدم تصل متأخرة لا تمحو ما عُرف.
+ */
+function refundedTotal(attempt: PaymentAttemptRecord, snapshot: ProviderSessionSnapshot) {
+  const own = snapshot.payments.find((payment) => payment.paymentId === attempt.providerPaymentId);
+  if (attempt.settledAt === null || own === undefined) {
+    return {};
+  }
+  const reported = own.refundedMinor ?? (own.state === "voided" ? own.amountMinor : 0);
+  const seen = Math.min(reported, attempt.amountMinor);
+  const known = attempt.refundedMinor ?? 0;
+  return Number.isSafeInteger(seen) && seen > known ? { refundedMinor: seen } : {};
+}
+
 export function observedData(
   attempt: PaymentAttemptRecord,
   plan: Plan,
@@ -139,6 +154,7 @@ export function observedData(
   };
   if (plan.trusted) {
     data.providerStatus = input.snapshot.rawStatus;
+    Object.assign(data, refundedTotal(attempt, input.snapshot));
   }
   if (plan.payment !== null && attempt.providerPaymentId === null) {
     data.providerPaymentId = plan.payment.providerPaymentId;

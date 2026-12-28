@@ -30,7 +30,7 @@
 
 ## مصدر الحملة (القرار 206)
 
-`order.paid` يحمل `data.attribution`: ‏`{ first, last }`، وكل لمسة `{ network, source, medium, campaign, content, term, landing }`. الطلب بلا حملة لا يحمل الحقل. نادارو يحفظه من 3.196.0.
+`order.paid` يحمل `data.attribution`: ‏`{ first, last }`، وكل لمسة `{ network, source, medium, campaign, content, term, landing }`. الطلب بلا حملة لا يحمل الحقل. نادارو يحفظه من 3.196.0. و`lead.created` يحمل الحقل نفسه (القرار 208)، ويُكتب في ملف العميل من 3.197.0؛ استفسار التأهيل بلا حملة.
 
 ## العقد الموقَّع (القرار 183)
 

@@ -60,6 +60,15 @@ describe("tamaraReading", () => {
     );
 
   it.each([
+    ["partially_refunded", { refunded_amount: money(250.25) }, 25_025],
+    ["partially_refunded", {}, undefined],
+    ["fully_refunded", {}, 149_950],
+    ["fully_captured", {}, undefined],
+  ])("%s %o ⇒ المسترد %s (القرار 208)", (status, extra, minor) => {
+    expect(read(status, extra)?.payment?.refundedMinor).toBe(minor);
+  });
+
+  it.each([
     ["new", "open", null],
     ["approved", "open", "authorized"],
     ["authorised", "closed", "paid"],

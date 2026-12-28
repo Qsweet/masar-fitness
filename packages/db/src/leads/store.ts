@@ -3,10 +3,17 @@
  * في الخادم؛ وقيود الجدول (`lead_requests_kind_shape` وأخواته) حاجز ثانٍ. الاستفسار المكرر يُحفظ صفًّا جديدًا
  * والقائمة تعرض عدده؛ التجربة واحدة لكل جوال (`claimTrialPass`).
  */
-import { trialPassExpiry, type SaudiMobile, type TrialGoal, type TrialSlot } from "@masar/domain";
+import {
+  trialPassExpiry,
+  type Attribution,
+  type SaudiMobile,
+  type TrialGoal,
+  type TrialSlot,
+} from "@masar/domain";
 import type { Db } from "../client";
 import type { Prisma } from "../generated/prisma/client";
 import { isUniqueViolation } from "../commerce/sql-errors";
+import { campaignOf } from "../tracking/campaign";
 
 const TRIAL_MOBILE_UNIQUE = "lead_requests_club_trial_mobile_key";
 
@@ -15,6 +22,8 @@ interface LeadBase {
   readonly name: string;
   readonly locale: "ar" | "en";
   readonly now: Date;
+  /** لمستا الزائر من كوكي الإسناد: يُحفظ منهما اسم الحملة ومنصتها بلا معرّف نقر (القرار 208). */
+  readonly attribution?: Attribution | null;
 }
 
 export interface TrialLeadInput extends LeadBase {
@@ -93,6 +102,14 @@ async function insertLead(
   });
 }
 
+/** استفسار التأهيل بلا حملة: اسمها قد يدل على حالة صحية (القرار 173). */
+const PRIVATE_INTEREST = "rehab";
+
+function campaignPart(input: LeadBase): Pick<LeadData, "attribution"> {
+  const attribution = campaignOf(input.attribution);
+  return attribution === null ? {} : { attribution };
+}
+
 function trialData(input: TrialLeadInput, expiresAt: Date): LeadData {
   return {
     clubId: input.clubId,
@@ -105,6 +122,7 @@ function trialData(input: TrialLeadInput, expiresAt: Date): LeadData {
     trialCode: input.code,
     trialExpiresAt: expiresAt,
     message: input.message ?? null,
+    ...campaignPart(input),
     createdAt: input.now,
   };
 }
@@ -156,6 +174,7 @@ function contactData(input: ContactLeadInput): LeadData {
     locale: input.locale,
     interest: input.interest,
     message: input.message,
+    ...(input.interest === PRIVATE_INTEREST ? {} : campaignPart(input)),
     createdAt: input.now,
   };
 }

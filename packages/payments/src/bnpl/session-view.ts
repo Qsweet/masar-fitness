@@ -6,7 +6,7 @@ import type { BnplVerifyFailure, BnplVerifyResult } from "./result";
 /** ما يقوله المزوّد عن الدفعة، أو null: لا دفعة بعد (العميل لم يكمل، أو انتهت الجلسة بلا مال). */
 export type BnplPaymentView = Pick<
   ProviderPaymentSnapshot,
-  "state" | "amountMinor" | "currency" | "review"
+  "state" | "amountMinor" | "currency" | "review" | "refundedMinor"
 > | null;
 
 export interface BnplReading {

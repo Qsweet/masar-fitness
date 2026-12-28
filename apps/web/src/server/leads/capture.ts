@@ -7,7 +7,7 @@ import {
   type LeadDailyCap,
   type TrialPass,
 } from "@masar/db";
-import { trialPassCode, type LeadKind } from "@masar/domain";
+import { trialPassCode, type Attribution, type LeadKind } from "@masar/domain";
 import {
   LEAD_DAILY_CAP_LOG_INTERVAL_MS,
   LEAD_DAILY_CAP_PER_CLUB,
@@ -85,6 +85,9 @@ interface SaveContext {
   readonly cap: LeadDailyCap;
 }
 
+/** `context` ومعه حملة الزائر: تُحفظ مع طلبه (القرار 208). */
+type LeadContext = SaveContext & { readonly attribution: Attribution | null };
+
 /**
  * حدّا العنوان ثم النادي ثم `work`. لا يرمي أبدًا: أي عطل يُسجَّل بنوع الخطأ ورمزه فقط (رسائل محوّل القاعدة قد
  * تحمل ما كُتب)، والزائر يكمل عبر واتساب (القرار 162). null: لم يُحفظ شيء ولا تذكرة تُعرض.
@@ -121,7 +124,7 @@ async function saveQuietly<T>(
  * من أكمل «اختبر لياقتك» وله تذكرة سابقة مهتم من جديد: يُحفظ استفسارًا ليتصل به الموظف (القرار 195)، تحت حد
  * الجوال نفسه. فشله لا يحجب تذكرته.
  */
-async function noteReturn(lead: TrialLead, context: SaveContext): Promise<void> {
+async function noteReturn(lead: TrialLead, context: LeadContext): Promise<void> {
   if (lead.check === null) {
     return;
   }
@@ -141,9 +144,9 @@ async function noteReturn(lead: TrialLead, context: SaveContext): Promise<void> 
  * تذكرة الجوال المحفوظة تُقرأ قبل حد الجوال: من له تذكرة يراها ولو بلغ جواله حد الحفظ، فلا يُقال له «لم تصدر
  * تذكرة» وهي صادرة. بلا تذكرة: حد الجوال ثم الإدراج تحت السقف اليومي.
  */
-async function passFor(lead: TrialLead, context: SaveContext): Promise<TrialPass | null> {
+async function passFor(lead: TrialLead, context: LeadContext): Promise<TrialPass | null> {
   const db = getDb();
-  const { clubId, now, cap } = context;
+  const { clubId, now, cap, attribution } = context;
   const held = await findTrialPass(db, clubId, lead.mobile);
   if (held !== null) {
     await noteReturn(lead, context);
@@ -155,7 +158,7 @@ async function passFor(lead: TrialLead, context: SaveContext): Promise<TrialPass
   }
   const { check, ...form } = lead;
   const message = check === null ? null : checkMessage(check);
-  const input = { ...form, message, clubId, code: trialPassCode(lead.mobile), now };
+  const input = { ...form, message, clubId, code: trialPassCode(lead.mobile), now, attribution };
   return (await claimTrialPassUnderCap(db, input, cap)) ?? skipped("trial", "daily_cap_reached");
 }
 
@@ -169,13 +172,19 @@ function clubDay(instant: Date): string {
  * غير الصالح يُرفض. ما لم يُحفظ لا يرجع رمزًا: الاستقبال لا يجد ما لم يُكتب. لا يخرج من الصف المحفوظ إلا
  * الرمز (وهو مشتق من الجوال المكتوب) ويوم نهاية الصلاحية: لا اسم ولا هدف ولا وقت.
  */
-export async function captureTrialLead(raw: unknown, ip: string): Promise<TrialPassResult> {
+export async function captureTrialLead(
+  raw: unknown,
+  ip: string,
+  attribution: Attribution | null = null,
+): Promise<TrialPassResult> {
   const parsed = parseTrialLead(raw);
   if (!parsed.ok) {
     return parsed;
   }
   const lead = parsed.value;
-  const pass = await saveQuietly("trial", ip, (context) => passFor(lead, context));
+  const pass = await saveQuietly("trial", ip, (context) =>
+    passFor(lead, { ...context, attribution }),
+  );
   if (pass === null) {
     return { ok: true, status: "unsaved" };
   }
@@ -193,7 +202,7 @@ export async function captureTrialLead(raw: unknown, ip: string): Promise<TrialP
 
 async function storeContact(
   lead: ContactLead,
-  context: SaveContext,
+  context: LeadContext,
 ): Promise<{ id: string } | null> {
   if (lead.mobile !== null) {
     const mobile = await reserveLeadMobile(lead.mobile, context.now);
@@ -201,18 +210,30 @@ async function storeContact(
       return refused("contact", mobile);
     }
   }
-  const { clubId, now, cap } = context;
-  const stored = await storeContactLeadUnderCap(getDb(), { ...lead, clubId, now }, cap);
+  const { clubId, now, cap, attribution } = context;
+  const stored = await storeContactLeadUnderCap(
+    getDb(),
+    { ...lead, clubId, now, attribution },
+    cap,
+  );
   return stored ?? skipped("contact", "daily_cap_reached");
 }
 
 /** الاستفسار: يُحفظ إن صلح، ولا يرجع للمتصفح شيء: الزائر يذهب إلى واتساب في كل حال. */
-export async function captureContactLead(raw: unknown, ip: string): Promise<boolean> {
+export async function captureContactLead(
+  raw: unknown,
+  ip: string,
+  attribution: Attribution | null = null,
+): Promise<boolean> {
   const parsed = parseContactLead(raw);
   if (!parsed.ok) {
     skipped("contact", "rejected");
     return false;
   }
   const lead = parsed.value;
-  return (await saveQuietly("contact", ip, (context) => storeContact(lead, context))) !== null;
+  return (
+    (await saveQuietly("contact", ip, (context) =>
+      storeContact(lead, { ...context, attribution }),
+    )) !== null
+  );
 }

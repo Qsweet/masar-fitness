@@ -2,6 +2,7 @@ import { revealProps } from "@/components/motion/reveal-props";
 import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button-link";
+import { articleCover } from "@/config/article-covers";
 import { topicPhoto } from "@/config/blog-photos";
 import { PHOTOS, type PhotoKey } from "@/config/photos";
 import { articlePath, ROUTES } from "@/config/routes";
@@ -31,15 +32,16 @@ function ArticleCard({
   dictionary,
 }: { readonly article: Listed; readonly photo: PhotoKey } & Omit<Props, "articles">) {
   const { blog } = dictionary;
+  const image = articleCover(article.slug)?.image ?? PHOTOS[photo];
   const minutes = countText(readingMinutes(article.translation, locale), blog.minutes);
   return (
     <li className={styles.card}>
       <div className={styles.photo}>
         <Image
-          src={PHOTOS[photo]}
+          src={image}
           alt=""
           fill
-          placeholder={softPlaceholder(PHOTOS[photo])}
+          placeholder={softPlaceholder(image)}
           sizes="(min-width: 48rem) 45vw, 100vw"
         />
         <span className={styles.chip}>{topicText(dictionary, article.topic).label}</span>

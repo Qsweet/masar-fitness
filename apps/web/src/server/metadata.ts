@@ -21,6 +21,8 @@ interface PageMetadataInput {
   readonly noindex?: boolean;
   /** قسم الصفحة: يحدد صورة المشاركة (الافتراضي صورة الشعار). */
   readonly section?: ShareSection;
+  /** صورة الصفحة نفسها (غلاف المقال): تحل محل صورة القسم. */
+  readonly shareImage?: ShareImage | undefined;
 }
 
 /** خلاصة RSS للغة الصفحة، لرابط الاكتشاف في الرأس. */
@@ -128,7 +130,7 @@ export async function pageMetadata(input: PageMetadataInput): Promise<Metadata> 
   const origin = getEnv().SITE_URL;
   const feed = await feedLink(origin, input.locale);
   return buildPageMetadata(origin, input, {
-    shareImage: sectionShareImage(input.section ?? "brand", input.locale),
+    shareImage: input.shareImage ?? sectionShareImage(input.section ?? "brand", input.locale),
     ...(feed === undefined ? {} : { feed }),
   });
 }

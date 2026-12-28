@@ -1,6 +1,9 @@
 import type { SlideImage } from "@masar/domain";
+import Image from "next/image";
 import { MediaPicture } from "@/components/ui/media-picture";
+import { articleCover } from "@/config/article-covers";
 import type { Article, ArticleTranslation, Block } from "@/content/blog/types";
+import type { Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import styles from "./blocks.module.css";
 
@@ -30,17 +33,31 @@ function Figure({
   );
 }
 
-/** صورة الغلاف فوق الخلاصة، إن كان للترجمة غلاف من المكتبة. */
+/** غلاف المقال المصمَّم (القرار 212): قد يظهر في أول شاشة، فلا يؤجَّل تحميله. */
+function DesignedCover({ slug, locale }: { readonly slug: string; readonly locale: Locale }) {
+  const cover = articleCover(slug);
+  return cover === undefined ? null : (
+    <figure className={cx(styles.figure, styles.cover)}>
+      <Image src={cover.image} alt={cover.alt[locale]} sizes={BODY_SIZES} loading="eager" />
+    </figure>
+  );
+}
+
+/** صورة الغلاف فوق الخلاصة: غلاف الترجمة من المكتبة إن وُجد، وإلا الغلاف المصمَّم. */
 export function CoverImage({
   article,
   translation,
+  locale,
 }: {
   readonly article: Article;
   readonly translation: ArticleTranslation;
+  readonly locale: Locale;
 }) {
   const { cover } = translation;
   const image = cover === undefined ? undefined : article.media?.[cover.assetId];
-  return image === undefined || cover === undefined ? null : (
+  return image === undefined || cover === undefined ? (
+    <DesignedCover slug={article.slug} locale={locale} />
+  ) : (
     <Figure image={image} alt={cover.alt} className={styles.cover} />
   );
 }

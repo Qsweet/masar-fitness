@@ -41,7 +41,7 @@ async function LocalePreview({
       <div inert>
         <h2 className={styles.stageTitle}>{translation.title}</h2>
         <p>{translation.description}</p>
-        <CoverImage article={article} translation={translation} />
+        <CoverImage article={article} translation={translation} locale={locale} />
         <SummaryBox translation={translation} dictionary={dictionary} />
         <TableOfContents translation={translation} dictionary={dictionary} />
         {translation.sections.map((section) => (

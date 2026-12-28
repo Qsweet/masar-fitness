@@ -10,7 +10,7 @@ import { alternatePathFor, articleLocales, relatedArticles } from "@/content/blo
 import { isLocale, LOCALES } from "@/i18n/locales";
 import { getVisibleArticle, getVisibleArticles } from "@/server/blog";
 import { pageMetadata } from "@/server/metadata";
-import { articleImageUrl, siteIdentity } from "@/server/site-identity";
+import { articleImageUrl, articleShareImage, siteIdentity } from "@/server/site-identity";
 import { articleGraph } from "@/server/structured-data";
 import { getSiteContent } from "@/server/content/site-content";
 
@@ -47,6 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     noindex: article.status !== "published",
     section: "blog",
+    shareImage: articleShareImage(article, translation, locale),
   });
 }
 
@@ -64,7 +65,7 @@ export default async function ArticlePage({ params }: Props) {
     article,
     translation,
     crumbs: articleCrumbs(dictionary, translation.title, article.slug),
-    imageUrl: articleImageUrl(article, translation),
+    imageUrl: articleImageUrl(article, translation, locale),
     section: topicText(dictionary, article.topic).label,
   });
   return (

@@ -1,3 +1,4 @@
+import { articleCover } from "@/config/article-covers";
 import { articlePath, personPath, planPath, ROUTES, STORE_PATH } from "@/config/routes";
 import type { Article, BlogPerson } from "@/content/blog/types";
 import { articleLocales, articlesInLocale, isPublished } from "@/content/blog/visibility";
@@ -121,6 +122,12 @@ function memberships(input: SitemapInput): SitemapUrl[] {
   ];
 }
 
+/** الغلاف المصمَّم الظاهر في صفحة المقال، لاكتشافه في بحث الصور. */
+function coverImages(origin: string, slug: string): readonly string[] {
+  const cover = articleCover(slug);
+  return cover === undefined ? [] : [`${origin}${cover.image.src}`];
+}
+
 /** المدونة ومقالاتها من المنشور وحده: المسودة لا تظهر أبدًا، ولا فهرس مدونة بلا مقال منشور. */
 function blog(input: SitemapInput): SitemapUrl[] {
   const published = input.articles.filter(isPublished);
@@ -136,6 +143,7 @@ function blog(input: SitemapInput): SitemapUrl[] {
         path: articlePath(article.slug),
         locales: articleLocales(article, LOCALES),
         lastmod: () => article.updatedAt,
+        images: coverImages(input.origin, article.slug),
       }),
     ),
     ...(input.people ?? []).flatMap((person) =>

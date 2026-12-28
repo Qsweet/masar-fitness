@@ -49,7 +49,7 @@ export function ArticleView(props: ArticleViewProps) {
       </PageIntro>
       <div className="container">
         <div className={styles.body}>
-          <CoverImage article={article} translation={translation} />
+          <CoverImage article={article} translation={translation} locale={locale} />
           <SummaryBox translation={translation} dictionary={dictionary} />
           <TableOfContents translation={translation} dictionary={dictionary} />
           {translation.sections.map((section) => (

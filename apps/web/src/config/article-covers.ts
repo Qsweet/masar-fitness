@@ -26,6 +26,9 @@ import swimmingBenefitsWeightLoss from "@/assets/articles/swimming-benefits-weig
 import trainingWhileFastingRamadanGuide from "@/assets/articles/training-while-fasting-ramadan-guide.jpg";
 import weightLossPlateauReasons from "@/assets/articles/weight-loss-plateau-reasons.jpg";
 import womensHomeWorkoutPlan from "@/assets/articles/womens-home-workout-plan.jpg";
+import sukkariDatesBeforeWorkout from "@/assets/articles/sukkari-dates-before-workout.jpg";
+import walkingTrackOrGymBuraidah from "@/assets/articles/walking-track-or-gym-buraidah.jpg";
+import buraidahPoolsHourlyRentalOrClub from "@/assets/articles/buraidah-pools-hourly-rental-or-club.jpg";
 import type { Locale } from "@/i18n/locales";
 
 export interface ArticleCover {
@@ -226,6 +229,27 @@ const COVERS: Readonly<Record<string, ArticleCover>> = {
     alt: {
       ar: "بساط أصفر ملفوف ومنشفتان وزجاجة ماء في غرفة منزلية بضوء النافذة",
       en: "A rolled yellow mat, two towels and a water bottle in a home room lit by a window",
+    },
+  },
+  "sukkari-dates-before-workout": {
+    image: sukkariDatesBeforeWorkout,
+    alt: {
+      ar: "وعاء من تمر السكري بجانب دمبل أسود وكوب ماء",
+      en: "A bowl of Sukkari dates beside a black dumbbell and a glass of water",
+    },
+  },
+  "walking-track-or-gym-buraidah": {
+    image: walkingTrackOrGymBuraidah,
+    alt: {
+      ar: "مضمار يتفرع إلى طريقين: حذاء رياضي تحت شمس صفراء، وكيتل بيل",
+      en: "A track splitting in two: running shoes under a yellow sun, and a kettlebell",
+    },
+  },
+  "buraidah-pools-hourly-rental-or-club": {
+    image: buraidahPoolsHourlyRentalOrClub,
+    alt: {
+      ar: "طرف مسبح بسلم معدني، وعلى حافته طوق سباحة أصفر وساعة توقيت",
+      en: "A pool edge with a steel ladder, a yellow swim ring and a stopwatch",
     },
   },
 };

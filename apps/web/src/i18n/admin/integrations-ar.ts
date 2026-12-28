@@ -64,7 +64,7 @@ export const integrationsAr = {
       },
       conversionId: {
         label: "معرّف التحويل",
-        hint: "AW-XXXXXXXXX: Google Ads ← الأهداف ← التحويلات ← إجراء الشراء ← إعداد الوسم.",
+        hint: "AW-XXXXXXXXX من إعداد الوسم في Google Ads. تحويل الشراء لا يأتي من هذا الوسم: استورد حدث purchase من Google Analytics 4 واجعله وحده الأساسي، وإلا حُسب الشراء مرتين أو بقي الإجراء بلا بيانات.",
       },
       conversionLabel: {
         label: "تسمية التحويل",

@@ -156,6 +156,21 @@ describe("الإسناد", () => {
     expect(addClickIds(null, clicks)).toEqual({ first: clicks, last: clicks });
   });
 
+  it("معرّفات نقر جوجل الثلاثة تُحفظ كما هي بموافقة الإعلانات، ولا يُحفظ أي منها بلا موافقة", () => {
+    const ids: Record<string, string> = {
+      gclid: "Cj0KCQ_test-1",
+      gbraid: "0AAAA_test-2",
+      wbraid: "Clk_test-3",
+    };
+    const read = (name: string) => ids[name] ?? null;
+    const touch = touchFromQuery(read, 1, { clickIds: true });
+    expect(touch?.values).toEqual(ids);
+    if (touch === null) throw new Error("لا لمسة");
+    const both = { first: touch, last: touch };
+    expect(decodeAttribution(encodeAttribution(both))).toEqual(both);
+    expect(touchFromQuery(read, 1, { clickIds: false })).toBeNull();
+  });
+
   it("أول لمسة ثابتة وآخر لمسة تُحدَّث، والكوكي يُفك بالفحص نفسه", () => {
     const first = { values: { fbclid: "IwAR2F4" }, at: 1 };
     const last = { values: { ScCid: "7b3a7917-a82a" }, at: 2 };

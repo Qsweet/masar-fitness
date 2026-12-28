@@ -10,6 +10,7 @@ import {
   type Consent,
   type IntegrationConfig,
 } from "@masar/domain";
+import { missedLanding } from "../landing";
 import type { Sink, TrackCall } from "../types";
 import { injectScript } from "./globals";
 
@@ -44,6 +45,24 @@ interface GoogleIds {
   readonly ads: IntegrationConfig | null;
 }
 
+/**
+ * صفحة الدخول من إعلان قبل صفحة الموافقة (القرار 210): زيارة وقعت فعلًا، تُرسل أولًا بعنوانها كي يعرف GA4 مصدر الجلسة.
+ */
+function sendMissedLanding(
+  gtag: (...args: unknown[]) => void,
+  measurementId: string,
+  consent: Consent | null,
+): void {
+  const landing = consent === null ? null : missedLanding(consent);
+  if (landing !== null) {
+    gtag("event", "page_view", {
+      send_to: measurementId,
+      page_location: landing.href,
+      page_title: landing.title,
+    });
+  }
+}
+
 /** gtag.js مرة واحدة لأول معرّف، ثم `config` لكل معرّف (القياس والإعلانات). */
 export function loadGtag(
   ids: GoogleIds,
@@ -65,6 +84,7 @@ export function loadGtag(
   if (measurementId !== undefined) {
     // الصفحات تُرسل بأنفسنا مع كل تنقل (تطبيق صفحة واحدة)، فلا إرسال تلقائي مكرر
     gtag("config", measurementId, { send_page_view: false });
+    sendMissedLanding(gtag, measurementId, consent);
   }
   if (conversionId !== undefined) {
     gtag("config", conversionId);

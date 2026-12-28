@@ -1,11 +1,19 @@
 import { oldestClubId, type Db } from "@masar/db";
-import { CONSENT_COOKIE } from "@masar/domain";
+import { ATTRIBUTION_COOKIE, CONSENT_COOKIE } from "@masar/domain";
 import { expect, test } from "@playwright/test";
 import { consentAr } from "../src/i18n/dictionaries/consent-ar";
 import { privacyAr } from "../src/i18n/dictionaries/privacy-ar";
 import { newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
-import { banner, enable, recordThirdParty, SIZES } from "./tracking-support";
+import {
+  banner,
+  cookieValue,
+  enable,
+  pageViews,
+  recordThirdParty,
+  SIZES,
+  FAKE_OAIQ_SDK,
+} from "./tracking-support";
 
 /**
  * الموافقة والوسوم على نادي الموقع العام (ADMIN_A5_TRACKING §3، §10). مشروع أخير: يفعّل GA4 وميتا
@@ -17,12 +25,6 @@ const X_PIXEL = "e2ex1";
 const X_PURCHASE = "tw-e2ex1-buy01";
 const OPENAI_PIXEL = "e2e1345349876";
 const OPENAI_SDK = "https://bzrcdn.openai.com/sdk/oaiq.min.js";
-/** يستبدل `oaiq` ويفرّغ طابور الشيفرة الأساسية مرة واحدة، كما يفعل السكربت الحقيقي. */
-const FAKE_OAIQ_SDK = [
-  "(function(){var old=window.oaiq;var got=window.__oaiqReceived=[];",
-  "window.oaiq=function(){got.push(Array.prototype.slice.call(arguments));};",
-  "var q=(old&&old.q)||[];for(var i=0;i<q.length;i++){got.push(Array.prototype.slice.call(q[i]));}})();",
-].join("");
 const SHOTS_DIR = "screens/tracking";
 let db: Db;
 let siteClub: string;
@@ -140,6 +142,27 @@ test("الرفض بنقرة، ثم السحب والتعديل من التذيي
   await expect
     .poll(() => requests.some((url) => url.includes("connect.facebook.net/en_US/fbevents.js")))
     .toBe(true);
+  await context.close();
+});
+
+test("القادم من إعلان جوجل ووافق في صفحة ثانية: يبقى معرّف إعلانه، وصفحة دخوله تسبق في GA4", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  const requests = await recordThirdParty(context);
+  const page = await context.newPage();
+  await page.goto("/?gclid=e2e-click-1&utm_source=google&utm_campaign=e2e");
+  await expect(banner(page)).toBeVisible();
+  const landing = page.url();
+  await page.locator('a[href="/memberships"]:visible').first().click();
+  await page.waitForURL("**/memberships");
+  const attribution = () => cookieValue(context, ATTRIBUTION_COOKIE);
+  expect(await attribution()).not.toContain("e2e-click-1");
+  expect(requests).toEqual([]);
+
+  await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
+  await expect.poll(attribution).toContain("e2e-click-1");
+  expect(await pageViews(page)).toEqual([landing, "current"]);
   await context.close();
 });
 

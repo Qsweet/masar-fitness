@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { CONSENT_CHANGED, readConsent } from "./consent-cookie";
+import { rememberLanding } from "./landing";
 import { loadSinks } from "./load-sinks";
 import { guardPrivateLinks } from "./private-links";
 import { isPrivatePage, withoutPreferences } from "./private-pages";
@@ -28,6 +29,7 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
   const consentRef = useRef(readConsentSafe());
 
   useEffect(() => {
+    rememberLanding(window.location.href, document.title);
     const load = () => {
       const consent = consentRef.current;
       if (consent !== null && !hasSinks() && !isPrivatePage(window.location.href)) {

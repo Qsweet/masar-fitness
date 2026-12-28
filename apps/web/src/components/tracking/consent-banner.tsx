@@ -6,6 +6,7 @@ import { fillNodes } from "@/i18n/fill";
 import { cx } from "@/lib/cx";
 import { captureClickIdsAction } from "@/server/tracking/click-ids-action";
 import { CONSENT_OPEN, readConsent, saveConsent } from "./consent-cookie";
+import { landingSearch } from "./landing";
 import { ProviderNames } from "./provider-names";
 import styles from "./consent-banner.module.css";
 
@@ -162,11 +163,12 @@ function Lead({
   );
 }
 
-/** يحفظ الاختيار، ومع الإعلانات يحفظ معرّفات النقر في رابط هذه الصفحة (القرار 89-4). */
+/** يحفظ الاختيار، ومع الإعلانات يحفظ معرّفات النقر من رابط دخوله (القراران 89-4 و210). */
 function persistChoice(next: Choice): void {
   saveConsent(next);
-  if (next.ads && window.location.search !== "") {
-    void captureClickIdsAction(window.location.search);
+  const search = landingSearch(window.location.search);
+  if (next.ads && search !== "") {
+    void captureClickIdsAction(search);
   }
 }
 

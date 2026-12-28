@@ -27,3 +27,24 @@ export async function enable(page: Page, provider: "ga4" | "meta", field: string
 export function banner(page: Page) {
   return page.getByTestId("consent-banner");
 }
+
+export async function cookieValue(context: BrowserContext, name: string): Promise<string> {
+  return (await context.cookies()).find((item) => item.name === name)?.value ?? "";
+}
+
+/** زيارات الصفحات التي سُلّمت لوسم جوجل بترتيبها: العنوان المكتوب صراحة، أو `current` للصفحة الحالية. */
+export function pageViews(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    ((window as { dataLayer?: unknown[] }).dataLayer ?? [])
+      .map((entry) => Array.from(entry as ArrayLike<unknown>))
+      .filter((entry) => entry[1] === "page_view")
+      .map((entry) => (entry[2] as { page_location?: string }).page_location ?? "current"),
+  );
+}
+
+/** يستبدل `oaiq` ويفرّغ طابور الشيفرة الأساسية مرة واحدة، كما يفعل السكربت الحقيقي. */
+export const FAKE_OAIQ_SDK = [
+  "(function(){var old=window.oaiq;var got=window.__oaiqReceived=[];",
+  "window.oaiq=function(){got.push(Array.prototype.slice.call(arguments));};",
+  "var q=(old&&old.q)||[];for(var i=0;i<q.length;i++){got.push(Array.prototype.slice.call(q[i]));}})();",
+].join("");

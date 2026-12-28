@@ -3,6 +3,7 @@
  */
 import { Prisma } from "../generated/prisma/client";
 import type { Db } from "../client";
+import { STUCK_PENDING } from "../commerce/later-purchase";
 
 const MS_PER_DAY = 86_400_000;
 /** يومان لا يوم: محاولة دفع قد تبقى حيّة بعد المهلة ساعات طويلة، والطلب لا يُدرج حتى تُحسم. */
@@ -24,7 +25,7 @@ function clubOrder(order: Prisma.Sql): Prisma.Sql {
 /** وصل ماله ولم يُحسم (مبلغ مخالف أو دفعة متأخرة): يعالجه المدير من الحوادث، ولا يقال له «لم تدفع». */
 function moneyArrived(order: Prisma.Sql): Prisma.Sql {
   return Prisma.sql`(
-    EXISTS (SELECT 1 FROM payment_incidents x WHERE x.order_id = ${order}.id)
+    EXISTS (SELECT 1 FROM payment_incidents x WHERE x.order_id = ${order}.id AND x.kind <> ${STUCK_PENDING})
     OR EXISTS (SELECT 1 FROM payment_attempts c WHERE c.order_id = ${order}.id AND c.captured_at IS NOT NULL))`;
 }
 

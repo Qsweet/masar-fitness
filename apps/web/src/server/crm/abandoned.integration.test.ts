@@ -139,6 +139,14 @@ describe("طلب لم يُدفع", () => {
     expect(await run(702)).toMatchObject({ skipped: 1 });
   });
 
+  it("دفعة علقت ثم انتهت بلا مال: يُتابَع صاحبها", async () => {
+    const orderId = await order(0);
+    await db.paymentIncident.create({
+      data: { clubId, orderId, kind: "stuck_pending", data: {}, openedAt: at(100) },
+    });
+    expect(await run(400)).toMatchObject({ queued: 1, sent: 1 });
+  });
+
   it("عاد وبدأ طلبًا جديدًا قبل الإعادة: يُتخطى الأول ويُتابَع الجديد وحده", async () => {
     await order(0);
     status = 500;

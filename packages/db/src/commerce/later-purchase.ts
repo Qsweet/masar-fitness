@@ -2,10 +2,13 @@
 import type { Prisma } from "../generated/prisma/client";
 import type { Db } from "../client";
 
+/** محاولة طالت بلا نتيجة: لا تعني أن مالًا وصل، بخلاف بقية أنواع الحوادث. */
+export const STUCK_PENDING = "stuck_pending";
+
 /** شرط «لم يُدفع» للوحة: طلب وصل ماله ولم يُحسم يعالجه المدير من الحوادث، فلا يُراسَل صاحبه. */
 export const UNPAID_ORDER = {
   status: { in: ["pending_payment", "expired"] },
-  paymentIncidents: { none: {} },
+  paymentIncidents: { none: { kind: { not: STUCK_PENDING } } },
   paymentAttempts: { none: { capturedAt: { not: null } } },
 } satisfies Prisma.OrderWhereInput;
 

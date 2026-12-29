@@ -17,6 +17,7 @@ const EMPTY: EmpirePulseSnapshot = {
   expiringClub: 0,
   expiringOnline: 0,
   awaitingPaymentOrders: 0,
+  openPaymentIncidentOrders: 0,
   walletTopupAlerts: 0,
 };
 const TEXT = adminAr.overview.pulse.queue;
@@ -29,6 +30,12 @@ describe("buildQueue", () => {
     expect(hrefs({ walletTopupAlerts: 2 }, "owner")).toEqual(expected);
     expect(hrefs({ walletTopupAlerts: 2 }, "manager")).toEqual(expected);
     expect(hrefs({ walletTopupAlerts: 2 }, "sales")).toEqual([]);
+  });
+
+  it("حوادث الدفع أول الشرائح لمن يغلقها وحده، برابط تبويبها", () => {
+    const data = { openPaymentIncidentOrders: 3, walletTopupAlerts: 1 };
+    expect(hrefs(data, "manager")[0]).toEqual(["/admin/sales/orders?tab=incidents", 3]);
+    expect(hrefs(data, "sales")).toEqual([]);
   });
 
   it("بلا عدد لا شريحة، والتذاكر الصحية لمن يقرؤها", () => {

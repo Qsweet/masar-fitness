@@ -2,7 +2,16 @@ import type { Db } from "@masar/db";
 import type { TestProduct } from "@masar/db/test-support";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./admin-axe";
-import { orderUrl, SALES, seedPaidOrder, seedPlan, type SeededOrder } from "./admin-sales-support";
+import {
+  orderLink,
+  orderUrl,
+  SALES,
+  seedLapsedOrder,
+  seedPaidOrder,
+  seedPendingOrder,
+  seedPlan,
+  type SeededOrder,
+} from "./admin-sales-support";
 import { formAlert, newClub, newStaff, setTheme, signIn, TEXT, type Club } from "./admin-support";
 import { testDb } from "./payments-support";
 
@@ -26,12 +35,12 @@ test.beforeEach(async () => {
   plan = await seedPlan(db, club);
 });
 
-async function reverse(order: SeededOrder): Promise<string> {
+async function reverse(order: SeededOrder, kind = "provider_reversed"): Promise<string> {
   const row = await db.paymentIncident.create({
     data: {
       clubId: club.id,
       orderId: order.orderId,
-      kind: "provider_reversed",
+      kind,
       data: {},
       openedAt: new Date(),
     },
@@ -112,6 +121,40 @@ test("بلا نتيجة، أو بملاحظة من فراغات: رفض برسا
   await expect(formAlert(page)).toHaveText(TEXT.errors["incident.note_required"]);
   const row = await db.paymentIncident.findUniqueOrThrow({ where: { id: incident } });
   expect(row.resolvedAt).toBeNull();
+});
+
+test("من النظرة العامة إلى التبويب إلى الإغلاق: محاولة عالقة على طلب انتهى", async ({ page }) => {
+  const order = await seedLapsedOrder(db, club, plan);
+  const ended = { status: "expired", expiredAt: new Date() } as const;
+  await db.order.update({ where: { id: order.orderId }, data: ended });
+  await reverse(order, "stuck_pending");
+  await signIn(page, await newStaff(db, club, { role: "manager", withTotp: true }));
+  await page.goto("/admin");
+  await page.getByRole("link", { name: new RegExp(TEXT.overview.pulse.queue.incidents) }).click();
+  await expect(page).toHaveURL(/tab=incidents$/);
+  await expectAccessible(page, "incidents tab");
+  await orderLink(page, order.reference).click();
+  await page.getByRole("link", { name: text.open }).click();
+  await expect(page.getByTestId("incident-consequences")).toContainText(text.rightsUnchanged);
+  await page.getByLabel(text.outcome).selectOption("payment_confirmed");
+  await page.getByLabel(text.note).fill(NOTE);
+  await page.getByRole("button", { name: text.submit }).click();
+  await expect(formAlert(page)).toHaveText(TEXT.errors["incident.order_not_paid"]);
+  await page.getByLabel(text.outcome).selectOption("no_payment");
+  await page.getByLabel(text.note).fill(NOTE);
+  await page.getByRole("button", { name: text.submit }).click();
+  await expect(page).toHaveURL(/done=incident_resolved$/);
+  await page.goto("/admin/sales/orders?tab=incidents");
+  await expect(page.getByText(SALES.orders.empty.incidentsTitle)).toBeVisible();
+});
+
+test("طلب لم يُحسم: لا زر إغلاق، والسبب مكتوب", async ({ page }) => {
+  const order = await seedPendingOrder(db, plan);
+  await reverse(order, "amount_mismatch");
+  await signIn(page, await newStaff(db, club, { role: "manager", withTotp: true }));
+  await page.goto(orderUrl(order));
+  await expect(page.getByTestId("order-incidents")).toContainText(text.waitsForOrder);
+  await expect(page.getByRole("link", { name: text.open })).toHaveCount(0);
 });
 
 test("المبيعات ترى الحادثة بلا زر، وصفحة الإغلاق 404", async ({ page }) => {

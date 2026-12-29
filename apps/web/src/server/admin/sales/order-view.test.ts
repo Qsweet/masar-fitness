@@ -108,13 +108,17 @@ describe("إغلاق حادثة الدفع", () => {
     resolvedBy: null,
   };
 
-  it("تُفتح للمفتوحة من النوع المعكوس على هذا الطلب وحدها", () => {
+  it("تُفتح للمفتوحة على هذا الطلب وحدها، وما على طلب يُدفع ينتظر إلا العكس", () => {
     const closed = { ...incident, id: "i2", resolvedAt: new Date() };
     const other = { ...incident, id: "i3", kind: "amount_mismatch" };
     const incidents = [incident, closed, other];
-    expect(closableIncident({ incidents }, "i1")).toBe(incident);
-    for (const id of ["i2", "i3", "i4", "", undefined, ["i1"]]) {
-      expect(closableIncident({ incidents }, id)).toBeUndefined();
+    const pending = { incidents, order: { status: "pending_payment" } } as const;
+    const expired = { incidents, order: { status: "expired" } } as const;
+    expect(closableIncident(pending, "i1")).toBe(incident);
+    expect(closableIncident(pending, "i3")).toBeUndefined();
+    expect(closableIncident(expired, "i3")).toBe(other);
+    for (const id of ["i2", "i4", "", undefined, ["i1"]]) {
+      expect(closableIncident(expired, id)).toBeUndefined();
     }
   });
 });

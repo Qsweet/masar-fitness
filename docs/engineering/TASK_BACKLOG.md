@@ -369,3 +369,7 @@ ENG-071 is a different finding (Yalla Start `digital_offers.terms_version` stays
 **ENG-099** (P2, area Complaints): later items of the complaints desk, all PLANNED and none started: attachments (needs storage and file scanning decisions), link to the Nadaro CRM, satisfaction survey, automatic messages, AI analysis, and automatic deletion.
 
 Acceptance: each item has an owner answer first (OD-096 for retention and for complaints about the manager); deletion runs as a scheduled job with a test, and no item copies the complaint text into logs, the audit trail, URLs or analytics.
+
+## Phase one after the production readiness audit (2026-12-29)
+
+- **ENG-100** (P1, area Payments, Decision 213): incidents tab, closing for every kind, `order.incident` alert and the jobs heartbeat. TESTED, not deployed. Owner action after deployment: set `JOBS_PING_URL`.

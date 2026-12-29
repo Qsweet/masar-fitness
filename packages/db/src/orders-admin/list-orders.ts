@@ -18,7 +18,14 @@ import {
 import type { Db } from "../client";
 import type { Prisma } from "../generated/prisma/client";
 
-export const ORDER_LIST_TABS = ["all", "awaiting", "paid", "expired", "cancelled"] as const;
+export const ORDER_LIST_TABS = [
+  "all",
+  "awaiting",
+  "paid",
+  "expired",
+  "cancelled",
+  "incidents",
+] as const;
 export type OrderListTab = (typeof ORDER_LIST_TABS)[number];
 
 /** أرقام الجوال الظاهرة في اللوحة: للتعرّف لا للاتصال. */
@@ -77,6 +84,8 @@ function tabFilter(tab: OrderListTab, now: Date): Prisma.OrderWhereInput {
       };
     case "cancelled":
       return { status: "cancelled" };
+    case "incidents":
+      return { paymentIncidents: { some: { resolvedAt: null } } };
   }
 }
 
@@ -164,6 +173,9 @@ export async function listOrders(db: Db, query: OrderListQuery): Promise<OrderLi
   return listOrdersWithin(db, query, await dayBounds(db, query));
 }
 
+/** حادثة مفتوحة على طلب قديم تنتظر قرارًا كغيرها، فلا يخفيها مدى التواريخ (القرار 213). */
+const NO_RANGE_TAB: OrderListTab = "incidents";
+
 /** القائمة بحدّي مدى محسوبين سلفًا (`listOrdersWithCounts` يحسبهما مرة للاثنين). */
 export async function listOrdersWithin(
   db: Db,
@@ -173,7 +185,7 @@ export async function listOrdersWithin(
   const where: Prisma.OrderWhereInput = {
     clubId: query.clubId,
     ...tabFilter(query.tab, query.now),
-    ...rangeFilter(bounds),
+    ...(query.tab === NO_RANGE_TAB ? {} : rangeFilter(bounds)),
     ...(query.reference === undefined ? {} : { reference: query.reference }),
     ...(query.customerId === undefined ? {} : { customerId: query.customerId }),
   };

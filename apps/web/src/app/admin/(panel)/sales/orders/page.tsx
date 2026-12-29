@@ -38,6 +38,9 @@ function emptyText(filter: OrdersFilter, text: OrdersText["empty"]) {
   if (filter.invalidRange) {
     return { title: text.invalidRangeTitle, lead: text.invalidRangeLead };
   }
+  if (filter.tab === "incidents") {
+    return { title: text.incidentsTitle, lead: text.incidentsLead };
+  }
   return {
     title: filter.tab === "all" ? text.rangeTitle : text.tabTitle,
     lead: text.rangeLead,

@@ -1181,7 +1181,7 @@ model TrackingOutbox {
 model CrmOutbox {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   clubId        String    @map("club_id") @db.Uuid
-  /// lead.created أو order.paid أو order.reversed أو order.abandoned (CHECK crm_outbox_event_known)
+  /// lead.created أو order.paid أو order.reversed أو order.abandoned أو order.incident (CHECK crm_outbox_event_known)
   event         String
   entityId      String    @map("entity_id") @db.Uuid
   state         String    @default("pending")

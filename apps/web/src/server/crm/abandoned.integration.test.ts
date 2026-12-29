@@ -127,7 +127,8 @@ describe("طلب لم يُدفع", () => {
         openedAt: at(200),
       },
     });
-    expect(await run(400)).toMatchObject({ queued: 0 });
+    await run(400);
+    expect(received.map((item) => item.event)).toEqual(["order.incident"]);
     // الحادثة فُتحت بعد إدراج الحدث وقبل إعادة إرساله
     status = 500;
     const queued = await order(400, 2);

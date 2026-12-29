@@ -1,5 +1,10 @@
 import type { OrderDetail, OrderIncidentView } from "@masar/db";
-import { hasPermission, parseIncidentResolution, type StaffRole } from "@masar/domain";
+import {
+  hasPermission,
+  incidentClosingProblem,
+  parseIncidentResolution,
+  type StaffRole,
+} from "@masar/domain";
 import { orderIncidentPath } from "@/config/admin";
 import { lookup, type AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
@@ -47,7 +52,7 @@ function IncidentResult({ incident, dictionary, names }: ResultProps) {
   );
 }
 
-/** حوادث الدفع ونتائجها، وزر إغلاق المفتوحة التي تُغلق من اللوحة (ENG-078). */
+/** حوادث الدفع ونتائجها، وزر إغلاق المفتوحة، أو سبب انتظارها (ENG-078). */
 export function OrderIncidents({ detail, dictionary, names, role }: IncidentsProps) {
   if (detail.incidents.length === 0) {
     return null;
@@ -58,6 +63,10 @@ export function OrderIncidents({ detail, dictionary, names, role }: IncidentsPro
   const columns = text.incidentColumns;
   const when = (date: Date) => formatDateTime(date, detail.order.timeZone);
   const closable = (id: string) => canResolve && closableIncident(detail, id) !== undefined;
+  const waitsForOrder = ({ kind, resolvedAt }: OrderIncidentView) =>
+    canResolve &&
+    resolvedAt === null &&
+    incidentClosingProblem(kind, detail.order.status) === "incident.order_not_settled";
   return (
     <Card title={text.incidents} flush>
       <DataTable
@@ -93,6 +102,7 @@ export function OrderIncidents({ detail, dictionary, names, role }: IncidentsPro
                   {sales.orders.incident.open}
                 </ButtonLink>
               ) : null}
+              {waitsForOrder(incident) ? sales.orders.incident.waitsForOrder : null}
             </Cell>
           </tr>
         ))}

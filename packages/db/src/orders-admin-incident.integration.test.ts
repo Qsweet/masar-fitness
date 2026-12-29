@@ -1,7 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { IncidentKind, IncidentOutcome } from "@masar/domain";
-import { createDb, getOrderDetail, resolvePaymentIncident, staffActor, type Db } from "./index";
+import { INCIDENT_OUTCOMES, type IncidentKind, type IncidentOutcome } from "@masar/domain";
+import {
+  createDb,
+  expireAllDueOrders,
+  getOrderDetail,
+  resolvePaymentIncident,
+  staffActor,
+  type Db,
+} from "./index";
 import { createPlan, createTestClub, type TestProduct } from "./test-support/commerce-fixtures";
 import {
   createDbClients,
@@ -156,11 +163,40 @@ describe("resolvePaymentIncident", () => {
     expect(row.resolvedAt).toBeNull();
   });
 
-  it("نوع آخر لا يُغلق من هنا", async () => {
-    const { orderId } = await buy(FIRST_PAID);
-    const incidentId = await open(orderId, "amount_mismatch");
-    const result = await resolvePaymentIncident(db, input({ orderId, incidentId }));
-    expect(failure(result).reason).toBe("incident.kind_not_resolvable");
+  it("دفعة ثانية رجعت: تُغلق والاشتراك المدفوع بغيرها قائم، ولا يبدأ تجديد محجوز", async () => {
+    const renewal = await heldRenewal();
+    const incidentId = await open(renewal.orderId, "order_already_paid");
+    const target = { orderId: renewal.orderId, incidentId };
+    const before = await db.membership.findMany({ orderBy: { id: "asc" } });
+    unwrap(await resolvePaymentIncident(db, input(target, "money_returned")));
+    expect(await db.membership.findMany({ orderBy: { id: "asc" } })).toEqual(before);
+  });
+
+  it("طلب غير مدفوع: لا تُغلق حتى يُكتب منتهيًا، ثم لا يُقبل «المبلغ محصّل»", async () => {
+    const { orderId, expiresAt } = await fixtures.pending(FIRST_PAID);
+    const incidentId = await open(orderId, "stuck_pending");
+    const close = (outcome: IncidentOutcome) =>
+      resolvePaymentIncident(db, fixtures.input({ orderId, incidentId }, outcome, expiresAt));
+    expect(failure(await close("no_payment")).reason).toBe("incident.order_not_settled");
+    await expireAllDueOrders(db, { now: expiresAt, limit: 10 });
+    expect(failure(await close("payment_confirmed")).reason).toBe("incident.order_not_paid");
     expect(await db.auditLog.count({ where: { action: "payment_incident_resolved" } })).toBe(0);
+    unwrap(await close("no_payment"));
+    const row = await db.paymentIncident.findUniqueOrThrow({ where: { id: incidentId } });
+    expect(row.resolution).toBe(`no_payment: ${NOTE}`);
+  });
+
+  it("بلغ مهلته ومحاولته حيّة: قد تصل دفعته بعد أيام، فلا تُغلق بأي نتيجة", async () => {
+    const { orderId, expiresAt } = await fixtures.pending(FIRST_PAID);
+    const attempt = await fixtures.attempt(orderId, FIRST_PAID);
+    const incidentId = await fixtures.open(orderId, "stuck_pending", attempt.id);
+    const late = new Date(expiresAt.getTime() + 3 * 86_400_000);
+    await expireAllDueOrders(db, { now: late, limit: 10 });
+    for (const outcome of INCIDENT_OUTCOMES) {
+      const request = fixtures.input({ orderId, incidentId }, outcome, late);
+      expect(failure(await resolvePaymentIncident(db, request)).reason).toBe(
+        "incident.order_not_settled",
+      );
+    }
   });
 });

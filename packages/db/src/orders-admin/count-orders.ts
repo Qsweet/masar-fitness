@@ -20,12 +20,18 @@ export type OrderCountQuery = Pick<OrderListQuery, "clubId" | "from" | "to" | "n
 
 type CountRow = Record<OrderListTab, number>;
 
+/** طلبات عليها حادثة دفع مفتوحة، بلا مدى: عدد تبويب «حوادث الدفع» وشريحة الصفحة الرئيسية. */
+export async function countOrdersWithOpenIncidents(db: Db, clubId: string): Promise<number> {
+  return db.order.count({ where: { clubId, paymentIncidents: { some: { resolvedAt: null } } } });
+}
+
 async function countWithin(
   db: Db,
   query: OrderCountQuery,
   { starts, ends }: OrderDayBounds,
 ): Promise<OrderTabCounts> {
-  const rows = await db.$queryRaw<CountRow[]>`
+  const [rows, incidents] = await Promise.all([
+    db.$queryRaw<Omit<CountRow, "incidents">[]>`
     SELECT count(*)::int AS "all",
       count(*) FILTER (WHERE status = 'pending_payment' AND expires_at > ${query.now})::int
         AS awaiting,
@@ -36,9 +42,11 @@ async function countWithin(
     FROM orders
     WHERE club_id = ${query.clubId}::uuid
       AND (${starts}::timestamptz IS NULL OR created_at >= ${starts}::timestamptz)
-      AND (${ends}::timestamptz IS NULL OR created_at < ${ends}::timestamptz)`;
-  const row = rows[0];
-  return Object.fromEntries(ORDER_LIST_TABS.map((tab) => [tab, row?.[tab] ?? 0])) as CountRow;
+      AND (${ends}::timestamptz IS NULL OR created_at < ${ends}::timestamptz)`,
+    countOrdersWithOpenIncidents(db, query.clubId),
+  ]);
+  const row = { ...rows[0], incidents };
+  return Object.fromEntries(ORDER_LIST_TABS.map((tab) => [tab, row[tab] ?? 0])) as CountRow;
 }
 
 export async function countOrdersByTab(db: Db, query: OrderCountQuery): Promise<OrderTabCounts> {

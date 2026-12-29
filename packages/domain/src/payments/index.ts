@@ -17,8 +17,10 @@ export {
   INCIDENT_OUTCOMES,
   decideIncidentResolution,
   formatIncidentResolution,
+  incidentClosingProblem,
+  incidentHoldsMembership,
+  incidentOutcomesFor,
   isIncidentOutcome,
-  isResolvableIncident,
   parseIncidentNote,
   parseIncidentResolution,
 } from "./incident-resolution";

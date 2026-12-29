@@ -159,7 +159,26 @@ export type CrmPayload =
   | NonNullable<Awaited<ReturnType<typeof leadPayload>>>
   | NonNullable<Awaited<ReturnType<typeof orderPayload>>>
   | NonNullable<Awaited<ReturnType<typeof abandonedPayload>>>
+  | NonNullable<Awaited<ReturnType<typeof incidentPayload>>>
   | { readonly orderId: string; readonly reference: string };
+
+/** حادثة دفع تنتظر المدير (القرار 213): المرجع والنوع وحدهما، بلا اسم ولا جوال. null: أُغلقت قبل الإرسال. */
+async function incidentPayload(db: Db, id: string) {
+  const incident = await db.paymentIncident.findUnique({
+    where: { id },
+    select: {
+      kind: true,
+      openedAt: true,
+      resolvedAt: true,
+      order: { select: { id: true, reference: true } },
+    },
+  });
+  if (incident?.resolvedAt !== null) {
+    return null;
+  }
+  const { order, kind, openedAt } = incident;
+  return { orderId: order.id, reference: order.reference, kind, openedAt: openedAt.toISOString() };
+}
 
 /** null: الكيان حُذف أو تغيّر حاله (لم يعد مدفوعًا، أو اشترى من ترك طلبه)، فلا شيء يُرسل. */
 export async function readCrmPayload(
@@ -181,5 +200,7 @@ export async function readCrmPayload(
       });
       return order === null ? null : { orderId: order.id, reference: order.reference };
     }
+    case "order.incident":
+      return incidentPayload(db, row.entityId);
   }
 }

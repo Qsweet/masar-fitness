@@ -1,4 +1,5 @@
 import type { OrderDetail } from "@masar/db";
+import { incidentHoldsMembership } from "@masar/domain";
 import type { AdminDictionary } from "@/i18n/admin";
 import { formatDay, formatPlainDay } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
@@ -69,7 +70,10 @@ function digitalLine(
 }
 
 /** ما يتغير بإغلاق الحادثة لهذا الطلب بعينه، وما لا يتغير، يُكتب للموظف قبل الزر. */
-export function incidentEffects(detail: ClosingFacts, text: IncidentText): string[] {
+export function incidentEffects(detail: ClosingFacts, text: IncidentText, kind: string): string[] {
+  if (!incidentHoldsMembership(kind)) {
+    return [text.rightsUnchanged];
+  }
   const { membership, digital, order } = detail;
   const effects = [
     ...(membership === null ? [] : membershipLines(membership, detail, text)),

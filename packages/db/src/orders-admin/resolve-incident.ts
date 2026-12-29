@@ -1,5 +1,5 @@
 /**
- * إغلاق حادثة دفع معكوسة بنتيجة وملاحظة (ENG-078). معاملة واحدة: قفل الطلب ثم العميل، ثم القراءة، ثم
+ * إغلاق حادثة دفع بنتيجة وملاحظة (ENG-078، والأنواع كلها منذ القرار 213). معاملة واحدة: قفل الطلب ثم العميل، ثم القراءة، ثم
  * القرار في المجال، ثم كتابة مشروطة وسطر تدقيق. لا يكتب في الطلب ولا الدفعات. وما حان دوره من اشتراكات العميل
  * المجدولة يُفعَّل في المعاملة نفسها: اشتراك الطلب، أو تجديد بعده انتهى ما قبله.
  *
@@ -10,6 +10,7 @@ import {
   decideIncidentResolution,
   err,
   formatIncidentResolution,
+  incidentHoldsMembership,
   ok,
   type IncidentOutcome,
   type IncidentResolutionFacts,
@@ -160,7 +161,7 @@ async function resolveInTransaction(
     return decision;
   }
   await writeResolution(tx, order, incident, input);
-  if (rights.customerId !== null) {
+  if (rights.customerId !== null && incidentHoldsMembership(incident.kind)) {
     await activateDueMemberships(tx, rights.customerId, input.now);
   }
   return ok({ orderId: order.id, incidentId: input.incidentId });

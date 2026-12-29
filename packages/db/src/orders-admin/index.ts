@@ -10,7 +10,11 @@ export type {
 } from "./customers";
 export { ADMIN_VISIBLE_PHONE_DIGITS, ORDER_LIST_TABS, listOrders } from "./list-orders";
 export type { OrderListPage, OrderListQuery, OrderListRow, OrderListTab } from "./list-orders";
-export { countOrdersByTab, listOrdersWithCounts } from "./count-orders";
+export {
+  countOrdersByTab,
+  countOrdersWithOpenIncidents,
+  listOrdersWithCounts,
+} from "./count-orders";
 export type { OrderCountQuery, OrderTabCounts } from "./count-orders";
 export { findManualReferenceUse, recordManualPayment } from "./manual-payment";
 export type { ManualReferenceUse, RecordManualPaymentInput } from "./manual-payment";

@@ -66,7 +66,7 @@ export function toExpectedOrder(order: BnplOrder): BnplExpectedOrder {
 
 /**
  * يفتح حادثة دفع للإدارة بآلية `payment_incidents` القائمة (بلا محاولة: `attempt_id` فارغ، والتكرار
- * يمنعه فهرس `(order_id, kind)` الجزئي)، ويكتب سطر خطأ منظَّمًا. لا تفعيل ولا استرداد آلي بحادثة.
+ * يمنعه فهرس `(order_id, kind, providerPaymentId)` الجزئي)، ويكتب سطر خطأ منظَّمًا. لا تفعيل ولا استرداد آلي بحادثة.
  */
 export async function openBnplIncident(
   ref: BnplEventRef,
@@ -79,7 +79,7 @@ export async function openBnplIncident(
     data: [{ clubId: order.clubId, orderId: order.id, kind, data, openedAt: new Date() }],
     skipDuplicates: true,
   });
-  // count 0: حادثة مفتوحة من النوع نفسه للطلب نفسه (قد تكون لدفعة أخرى). تُسجَّل باسم مميَّز كي لا تُطوى بصمت
+  // count 0: للدفعة نفسها حادثة من النوع نفسه، مفتوحة أو أُغلقت. تُسجَّل باسم مميَّز كي لا تُطوى بصمت
   const event = created.count === 1 ? "payment.bnpl_incident" : "payment.bnpl_incident_deduped";
   logger.error(event, {
     provider: ref.provider,

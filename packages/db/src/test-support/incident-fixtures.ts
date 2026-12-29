@@ -35,17 +35,27 @@ export interface IncidentTarget {
 }
 
 export function incidentFixtures({ db, clubId, plan, priceMinor, staffId }: World) {
-  async function buy(now: Date) {
+  async function pending(now: Date) {
     const input = orderInput(plan.slug, priceMinor, { now, buyer: testBuyer(testPhone(1)) });
     const { orderId } = unwrap(await createOrder(db, input));
+    const { expiresAt } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+    return { orderId, expiresAt };
+  }
+
+  function attempt(orderId: string, now: Date) {
     const deadlineAt = new Date(now.getTime() + ATTEMPT_MS);
     const times = { createdAt: now, updatedAt: now, deadlineAt };
-    const attempt = await insertRawAttempt(db, {
+    return insertRawAttempt(db, {
       clubId,
       orderId,
       amountMinor: priceMinor,
       ...times,
     });
+  }
+
+  async function buy(now: Date) {
+    const { orderId } = await pending(now);
+    const { id: attemptId } = await attempt(orderId, now);
     const payment = {
       provider: "test_pay",
       providerPaymentId: randomUUID(),
@@ -53,7 +63,7 @@ export function incidentFixtures({ db, clubId, plan, priceMinor, staffId }: Worl
       currency: "SAR",
     };
     const paid = unwrap(await markOrderPaid(db, { orderId, payment, actor: "provider", now }));
-    return { orderId, membershipId: paid.membershipId ?? "", attemptId: attempt.id };
+    return { orderId, membershipId: paid.membershipId ?? "", attemptId };
   }
 
   async function open(
@@ -84,5 +94,5 @@ export function incidentFixtures({ db, clubId, plan, priceMinor, staffId }: Worl
     return { orderId, incidentId, clubId, outcome, note: INCIDENT_NOTE, actor, now };
   }
 
-  return { buy, open, heldRenewal, input };
+  return { buy, pending, attempt, open, heldRenewal, input };
 }

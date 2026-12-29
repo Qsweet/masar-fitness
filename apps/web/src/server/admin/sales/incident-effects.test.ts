@@ -5,7 +5,8 @@ import { incidentEffects, type ClosingFacts } from "./incident-effects";
 
 /** ما يقال للموظف قبل إغلاق الحادثة يطابق ما يفعله الإغلاق بهذا الطلب. */
 const text = getAdminDictionary().sales.orders.incident;
-const OPEN = { kind: "provider_reversed", resolvedAt: null };
+const REVERSED = "provider_reversed";
+const OPEN = { kind: REVERSED, resolvedAt: null };
 
 interface Facts {
   readonly membership?: object | null;
@@ -16,7 +17,7 @@ interface Facts {
 
 function effects({ membership = null, digital = null, incidents = [OPEN], status }: Facts) {
   const order = { effectiveStatus: status ?? "fulfilled", timeZone: "Asia/Riyadh" };
-  return incidentEffects({ membership, digital, incidents, order } as ClosingFacts, text);
+  return incidentEffects({ membership, digital, incidents, order } as ClosingFacts, text, REVERSED);
 }
 
 const held = (release: object) => ({ status: "active", release, renewal: null, daysMoved: false });
@@ -48,6 +49,13 @@ describe("incidentEffects", () => {
     expect(effects({ membership: due, incidents: [OPEN, closed, other] })[0]).toBe(
       text.membership.startsNow,
     );
+  });
+
+  it("نوع غير العكس: لا يقال إن مدة تبدأ أو تتغير", () => {
+    const facts = { membership: held({ startsNow: true, shown: null }), digital: null };
+    const order = { effectiveStatus: "expired", timeZone: "Asia/Riyadh" };
+    const detail = { ...facts, incidents: [OPEN], order } as unknown as ClosingFacts;
+    expect(incidentEffects(detail, text, "stuck_pending")).toEqual([text.rightsUnchanged]);
   });
 
   it("القائم والمنتهي", () => {

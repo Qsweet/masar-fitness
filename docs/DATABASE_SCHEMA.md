@@ -203,7 +203,7 @@ Refund:     requested → approved → processing → completed
 
 ## 10. قيود المدفوعات (المرحلة 4أ، ترحيل `20261125150000_payments`)
 
-- **UNIQUE:** `payment_attempts(provider, provider_session_id)` و`(provider, provider_payment_id)`، و`payment_incidents(attempt_id, kind)`.
+- **UNIQUE:** `payment_attempts(provider, provider_session_id)` و`(provider, provider_payment_id)`، و`payment_incidents(attempt_id, kind)`. وبلا محاولة: فريد جزئي على الطلب والنوع و`data.providerPaymentId` (القرار 213).
 - **CHECK:** شكل المزوّد، البيئة `test`/`live`، مبلغ موجب، لا جلسة بلا معرّفها ولا تحصيل بلا معرّف دفعته، التسوية كاملة وبدفعة، سبب الفشل مع `failed` فقط، وقت النهاية مع الحالة النهائية فقط؛ ونوع الحادثة معروف وبياناتها كائن وحسمها كامل. و`audit_logs.entity_type` يقبل `payment_attempt`.
 - **الدالة `payment_attempt_is_live(status, settled_at)`:** تعريف واحد للمحاولة الحيّة تستعمله الـtriggers واستعلامات الكود، ويطابق `isLiveAttempt` في المجال (اختبار تطابق شامل).
 
@@ -461,7 +461,7 @@ Refund:     requested → approved → processing → completed
 ## 23. طابور رسائل العميل (القرار 148، ترحيل `20261226110000_customer_message_queue`)
 
 - `order_receipts`: `order_id` (PK، FK)، `club_id`، `state` (`pending`/`sending`/`sent`/`review`/`skipped`)، `attempts`، `next_attempt_at`، `claim_token`، `attempted_at` (يُكتب قبل الإرسال)، `sent_at`، `last_status`، `last_reason`، `created_at`، `updated_at`. يُدرج في معاملة التسوية. لا نص رسالة ولا جوال.
-- `crm_outbox` (القرار 168): `id` (PK، معرّف الحدث)، `club_id`، `event` (`lead.created`/`order.paid`/`order.reversed`)، `entity_id` (بلا مفتاح أجنبي عمدًا)، `state` (`pending`/`sent`/`review`/`skipped`)، `attempts`، `next_attempt_at`، `sent_at`، `last_status`، `last_reason`، والطابعان. فريد (`event`, `entity_id`). لا بيانات شخصية فيه.
+- `crm_outbox` (القرار 168): `id` (PK، معرّف الحدث)، `club_id`، `event` (`lead.created`/`order.paid`/`order.reversed`/`order.abandoned`/`order.incident`)، `entity_id` (بلا مفتاح أجنبي عمدًا)، `state` (`pending`/`sent`/`review`/`skipped`)، `attempts`، `next_attempt_at`، `sent_at`، `last_status`، `last_reason`، والطابعان. فريد (`event`, `entity_id`). لا بيانات شخصية فيه.
 - `digital_delivery`: أعمدة `attempts` و`next_attempt_at` و`claim_token` و`attempted_at` و`last_status` و`last_reason`، وحالة `skipped`.
 - الترحيل يغيّر صفوفًا قائمة في `digital_delivery`: `activation` المعلّقة لاشتراك أقدم من 24 ساعة تصير `skipped` بسبب `predates_queue`.
 

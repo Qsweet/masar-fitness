@@ -2,7 +2,7 @@ import { getOrderDetail } from "@masar/db";
 import {
   INCIDENT_NOTE_MAX_LENGTH,
   INCIDENT_NOTE_MIN_LENGTH,
-  INCIDENT_OUTCOMES,
+  incidentOutcomesFor,
 } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,7 +11,7 @@ import salesStyles from "@/components/admin/sales/sales.module.css";
 import { SelectField, TextAreaField } from "@/components/admin/ui/fields";
 import { Alert, ButtonLink, Card, PageHeader } from "@/components/admin/ui/kit";
 import { orderPath, orderSettlePath } from "@/config/admin";
-import { getAdminDictionary } from "@/i18n/admin";
+import { getAdminDictionary, lookup } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 import { resolveIncidentAction } from "@/server/admin/actions/sales-incident";
 import { isUuid } from "@/server/admin/form";
@@ -28,9 +28,10 @@ export function generateMetadata(): Metadata {
 interface ResolveFormProps {
   readonly orderId: string;
   readonly incidentId: string;
+  readonly kind: string;
 }
 
-function ResolveForm({ orderId, incidentId }: ResolveFormProps) {
+function ResolveForm({ orderId, incidentId, kind }: ResolveFormProps) {
   const { sales, errors } = getAdminDictionary();
   const text = sales.orders.incident;
   return (
@@ -48,7 +49,7 @@ function ResolveForm({ orderId, incidentId }: ResolveFormProps) {
         // لا نتيجة مختارة مسبقًا: الإغلاق نهائي، والخادم يرفض الفارغ
         options={[
           { value: "", label: text.choose },
-          ...INCIDENT_OUTCOMES.map((outcome) => ({
+          ...incidentOutcomesFor(kind).map((outcome) => ({
             value: outcome,
             label: text.outcomes[outcome],
           })),
@@ -69,7 +70,7 @@ function ResolveForm({ orderId, incidentId }: ResolveFormProps) {
 }
 
 /**
- * تأكيد إغلاق حادثة دفع معكوسة (ENG-078): أثر الإغلاق على اشتراك هذا الطلب مكتوب قبل الزر، لأن الإغلاق
+ * تأكيد إغلاق حادثة دفع (ENG-078): أثر الإغلاق على اشتراك هذا الطلب مكتوب قبل الزر، لأن الإغلاق
  * قد يحرر مدة محجوزة. الخدمة تعيد كل فحص تحت القفل.
  */
 export default async function ResolveIncidentPage(
@@ -83,7 +84,8 @@ export default async function ResolveIncidentPage(
   if (detail === undefined) {
     notFound();
   }
-  const text = getAdminDictionary().sales.orders.incident;
+  const { sales } = getAdminDictionary();
+  const text = sales.orders.incident;
   const { order } = detail;
   const incident = closableIncident(detail, query.incident);
   const back = (
@@ -101,13 +103,19 @@ export default async function ResolveIncidentPage(
   }
   return (
     <>
-      <PageHeader title={text.title} description={fill(text.lead, { reference: order.reference })}>
+      <PageHeader
+        title={text.title}
+        description={fill(text.lead, {
+          reference: order.reference,
+          kind: lookup(sales.statuses.incident, incident.kind, incident.kind),
+        })}
+      >
         {back}
       </PageHeader>
       <Card title={text.consequencesTitle} narrow>
         <div className={salesStyles.stack}>
           <ul className={salesStyles.consequences} data-testid="incident-consequences">
-            {[...text.consequences, ...incidentEffects(detail, text)].map((line) => (
+            {[...text.consequences, ...incidentEffects(detail, text, incident.kind)].map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
@@ -116,7 +124,7 @@ export default async function ResolveIncidentPage(
               <ButtonLink href={orderSettlePath(order.id)}>{text.settleFirst}</ButtonLink>
             </div>
           ) : null}
-          <ResolveForm orderId={order.id} incidentId={incident.id} />
+          <ResolveForm orderId={order.id} incidentId={incident.id} kind={incident.kind} />
         </div>
       </Card>
     </>

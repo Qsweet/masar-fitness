@@ -27,9 +27,16 @@ export function buildQueue(
   role: StaffRole,
   text: Text,
 ): readonly QueueItem[] {
+  const settles = hasPermission(role, "orders.settle");
   // المال أولًا، لمن يسوّي الدفع ويقرأ السجل الذي يفتحه الرابط
-  const paymentsStaff = hasPermission(role, "orders.settle") && hasPermission(role, "audit.read");
+  const paymentsStaff = settles && hasPermission(role, "audit.read");
   const items: readonly (QueueItem & { readonly allowed: boolean })[] = [
+    {
+      href: `${ADMIN_ROUTES.orders}?tab=incidents`,
+      label: text.incidents,
+      count: data.openPaymentIncidentOrders,
+      allowed: settles,
+    },
     {
       href: WALLET_ALERTS_HREF,
       label: fill(text.walletAlerts, { days: formatNumber(WALLET_ALERT_DAYS) }),

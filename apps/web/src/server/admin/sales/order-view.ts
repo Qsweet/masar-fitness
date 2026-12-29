@@ -1,5 +1,5 @@
 import type { OrderDetail, OrderIncidentView } from "@masar/db";
-import { isResolvableIncident } from "@masar/domain";
+import { incidentClosingProblem } from "@masar/domain";
 import { lookup, type AdminDictionary } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 
@@ -75,13 +75,17 @@ export function orderNoticeCode(
   return NOTICE_HOLDS[done]?.(detail) === true ? done : undefined;
 }
 
-/** حادثة مفتوحة من نوع تغلقه اللوحة؛ undefined لغيرها أو لمعرّف ليس على الطلب. */
+/** حادثة مفتوحة تُغلق الآن؛ undefined لغيرها (ومنها ما على طلب لم يُحسم) أو لمعرّف ليس على الطلب. */
 export function closableIncident(
-  detail: Pick<OrderDetail, "incidents">,
+  detail: Pick<OrderDetail, "incidents"> & {
+    readonly order: Pick<OrderDetail["order"], "status">;
+  },
   id: string | string[] | undefined,
 ): OrderIncidentView | undefined {
   return detail.incidents.find(
     (incident) =>
-      incident.id === id && incident.resolvedAt === null && isResolvableIncident(incident.kind),
+      incident.id === id &&
+      incident.resolvedAt === null &&
+      incidentClosingProblem(incident.kind, detail.order.status) === null,
   );
 }

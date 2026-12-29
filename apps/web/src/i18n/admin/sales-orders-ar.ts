@@ -9,6 +9,7 @@ export const salesOrdersAr = {
     paid: "مدفوعة",
     expired: "منتهية",
     cancelled: "ملغاة",
+    incidents: "حوادث الدفع",
   },
   filters: {
     legend: "البحث في الطلبات",
@@ -38,6 +39,8 @@ export const salesOrdersAr = {
     rangeTitle: "لا طلبات في هذه الفترة",
     rangeLead: "وسّع المدى الزمني أو اختر تبويبًا آخر.",
     tabTitle: "لا طلبات بهذه الحالة في الفترة",
+    incidentsTitle: "لا حوادث دفع مفتوحة",
+    incidentsLead: "تظهر هنا كل حادثة مفتوحة أيًا كان تاريخ طلبها، ولا يقيّدها المدى الزمني.",
     referenceTitle: "لا طلب بهذا المرجع",
     referenceLead: "البحث بمطابقة تامة. تحقق من الأرقام ثم حاول من جديد.",
     invalidReferenceTitle: "هذا ليس مرجع طلب",

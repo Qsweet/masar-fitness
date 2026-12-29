@@ -3,6 +3,7 @@ import { getDb } from "@/server/db";
 import {
   activeDigitalEnrollmentWhere,
   countAwaitingPayment,
+  countOrdersWithOpenIncidents,
   countExpiringMemberships,
   countWalletTopupAlerts,
 } from "@masar/db";
@@ -33,6 +34,8 @@ export interface EmpirePulseSnapshot {
   /** اشتراكات يلا ستارت التي تنتهي داخل النافذة. */
   readonly expiringOnline: number;
   readonly awaitingPaymentOrders: number;
+  /** طلبات عليها حادثة دفع مفتوحة، بلا حد زمني (القرار 213). */
+  readonly openPaymentIncidentOrders: number;
   /** تنبيهات شحن المحفظة المفتوحة في آخر `WALLET_ALERT_DAYS` يومًا. */
   readonly walletTopupAlerts: number;
 }
@@ -83,6 +86,7 @@ export async function loadEmpirePulse(
     expiringClub,
     expiringYallaStart,
     awaitingOrders,
+    openPaymentIncidentOrders,
     walletTopupAlerts,
   ] = await Promise.all([
     queryWalletAndPartner(clubId),
@@ -98,6 +102,7 @@ export async function loadEmpirePulse(
     }),
     // العدّ نفسه الذي يعرضه الشريط الجانبي وبطاقة المؤشر: المعلّق الذي بلغ مهلته ليس منتظرًا
     countAwaitingPayment(db, clubId, now),
+    countOrdersWithOpenIncidents(db, clubId),
     countWalletTopupAlerts(db, clubId, new Date(now.getTime() - WALLET_ALERT_DAYS * MS_PER_DAY)),
   ]);
 
@@ -108,6 +113,7 @@ export async function loadEmpirePulse(
     expiringClub,
     expiringOnline: expiringYallaStart,
     awaitingPaymentOrders: awaitingOrders,
+    openPaymentIncidentOrders,
     walletTopupAlerts,
   };
 }

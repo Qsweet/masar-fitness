@@ -1,0 +1,6 @@
+{
+  "buraydah.blog": {
+    "network": "masar_edge_blog",
+    "upstreams": ["buraydah-blog-web:8080"]
+  }
+}

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -13,140 +14,85 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).parent))
 sys.dont_write_bytecode = True
 import edge_site as tool  # noqa: E402
+import shared_proxy as proxy_io  # noqa: E402
 import site_rules as rules  # noqa: E402
-
-NAME = "city.example"
-
-
-def route(hosts, handler, **extra):
-    return {"match": [{"host": hosts}], "terminal": True,
-            "handle": [{"handler": "subroute", "routes": [{"handle": [handler]}]}], **extra}
-
-
-def proxy(dial="city-web:8080", **extra):
-    return {"handler": "reverse_proxy", "upstreams": [{"dial": dial}], **extra}
-
-
-def redirect(target="https://city.example{http.request.uri}", **extra):
-    return {"handler": "static_response", "status_code": 301, "headers": {"Location": [target]}, **extra}
-
-
-def config(*routes, **top):
-    return {"apps": {"http": {"servers": {"srv0": {"listen": [":443"], "routes": list(routes)}}}}, **top}
-
-
-OWN = route(["club.example", "start.club.example"], proxy("app:3000"))
-SITE = [route(["www." + NAME], redirect()), route([NAME], proxy())]
-CADDYFILE = "\n".join(["R " + json.dumps(OWN), rules.IMPORT_LINE]) + "\n"
-
+from fixtures import APPROVED, NAME, NETWORK, OWN, SITE, config, proxy, route  # noqa: E402
 
 def text_of(routes):
-    return "\n".join("R " + json.dumps(item) for item in routes) + "\n"
+    """Fake Caddyfile lines. Hex, so the braces of JSON are not read as Caddy placeholders."""
+    return "".join(f"R {json.dumps(item).encode().hex()}\n" for item in routes)
+
+
+CADDYFILE = text_of([OWN]) + rules.IMPORT_LINE + "\n"
 
 
 def fake_adapt(text):
     if "BROKEN" in text:
         raise rules.Refused("caddy: invalid")
-    return config(*[json.loads(line[2:]) for line in text.splitlines() if line.startswith("R ")])
+    return config(*[json.loads(bytes.fromhex(line[2:])) for line in text.splitlines() if line.startswith("R ")])
 
 
-class SiteRules(unittest.TestCase):
-    def refused(self, *routes, name=NAME, **top):
-        with self.assertRaises(rules.Refused):
-            rules.check_site(name, config(*routes, **top))
+class FinalAnswer(unittest.TestCase):
+    def answer(self, output, code=0):
+        done = subprocess.CompletedProcess([], code, stdout=output)
+        with mock.patch.object(proxy_io.subprocess, "run", return_value=done):
+            return proxy_io.final_answer(NAME, {NAME, "www." + NAME})
 
-    def test_accepts_proxy_and_www_redirect(self):
-        rules.check_site(NAME, config(*SITE))
+    def test_reads_curl(self):
+        self.assertEqual(self.answer("200 https://city.example/"), "ok")
+        self.assertEqual(self.answer("000 https://city.example/", 35), proxy_io.PENDING)
+        self.assertIn("redirect loop", self.answer("301 https://city.example/", 47))
+        self.assertIn("another host", self.answer("200 https://evil.example/"))
+        self.assertIn("502", self.answer("502 https://city.example/"))
 
-    def test_refuses_other_hosts(self):
-        self.refused(*SITE, route(["club.example"], proxy()))
-        self.refused(route(["www." + NAME], proxy()))
-        self.refused(route([NAME, "x." + NAME], proxy()))
 
-    def test_refuses_path_matchers_and_match_all(self):
-        both = route([NAME], proxy())
-        both["match"][0]["path"] = ["/api/*"]
-        self.refused(both)
-        self.refused({"handle": [proxy()], "terminal": True})
-
-    def test_refuses_unsafe_upstreams(self):
-        for dial in ("app:3000", "db:5432", "localhost:2019", "127.0.0.1:2019", "evil.example:80",
-                     "masar-app-1:3000", "/run/docker.sock", "city-web:8080/x"):
-            with self.subTest(dial):
-                self.refused(route([NAME], proxy(dial)))
-
-    def test_refuses_other_directives(self):
-        for handler in ({"handler": "file_server", "root": "/data"}, {"handler": "vars", "root": "/data"},
-                        {"handler": "static_response", "body": "{file./data/x}"}, proxy(transport={}),
-                        redirect("https://city.example/{env.SECRET}"), redirect("https://evil.example/"),
-                        redirect(body="x")):
-            with self.subTest(handler):
-                self.refused(route([NAME], handler))
-
-    def test_refuses_global_options(self):
-        self.refused(*SITE, admin={"listen": "0.0.0.0:2019"})
-        extra = config(*SITE)
-        extra["apps"]["tls"] = {}
-        with self.assertRaises(rules.Refused):
-            rules.check_site(NAME, extra)
-
-    def test_refuses_bad_names(self):
-        for name in ("city", "../x.example", "www.city.example", "City.example", "a..example", ""):
-            with self.subTest(name):
-                self.refused(*SITE, name=name)
-
-    def test_main_site_relatives_are_not_ours(self):
-        for name in ("club.example", "preview.club.example", "example"):
-            with self.subTest(name), self.assertRaises(rules.Refused):
-                rules.check_not_ours(name, {"club.example"})
-        rules.check_not_ours("myclub.example", {"club.example"})
-
-    def test_detects_changes_outside_the_site(self):
-        rules.check_only_site_changed(NAME, config(OWN), config(OWN, *SITE))
-        changed = copy.deepcopy(OWN)
-        changed["match"][0]["host"].pop()
-        with self.assertRaises(rules.Refused):
-            rules.check_only_site_changed(NAME, config(OWN), config(changed, *SITE))
-
-    def test_import_line_matches_the_deployed_caddyfile(self):
-        text = (Path(__file__).parent.parent / "Caddyfile").read_text(encoding="utf8")
-        self.assertIn(rules.IMPORT_LINE, text.splitlines())
+class Killed(BaseException):
+    """The process dies: nothing after this point runs, not even the restore."""
 
 
 class Tool(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.sites = Path(folder.name) / "sites"
+        self.root = Path(folder.name)
+        self.sites = self.root / "sites"
         self.sites.mkdir(mode=0o755)
-        disk = Path(folder.name) / "Caddyfile"
-        disk.write_text(CADDYFILE, encoding="utf8")
-        self.file = Path(folder.name) / "site.txt"
-        self.file.write_text(text_of(SITE), encoding="utf8")
+        (self.root / "Caddyfile").write_text(CADDYFILE, encoding="utf8")
+        (self.root / "registry").write_text(json.dumps({NAME: {"network": NETWORK, "upstreams": APPROVED}}), encoding="utf8")
+        self.file = self.root / "site.txt"
+        self.write(SITE)
         self.running = fake_adapt(CADDYFILE)
         self.reloads = 0
+        self.failing_reloads = set()
         self.sick_after = None
         self.dns = {}
-        self.upstream_up = True
-        for target, value in {
-            "CADDYFILE": disk, "SITES": self.sites, "LOCKS": [Path(folder.name) / "lock"], "adapt": fake_adapt,
-            "active": lambda: copy.deepcopy(self.running), "reload": self.reload, "in_proxy": self.in_proxy,
-            "http_code": self.http_code, "addresses": lambda host: self.dns.get(host, {"192.0.2.1"}),
-            "run": lambda *args, **_: "default\n",
-        }.items():
-            patch = mock.patch.object(tool, target, value)
+        self.answer = "ok"
+        self.holders = {(NETWORK, "id")}
+        self.patch(tool, CADDYFILE=self.root / "Caddyfile", SITES=self.sites, JOURNAL=self.root / "pending.json",
+                   REGISTRY=self.root / "registry", LOCKS=[self.root / "lock"], RETRY_SECONDS=0,
+                   ignore_signals=lambda: None)
+        self.patch(proxy_io, adapt=fake_adapt, active=lambda: copy.deepcopy(self.running), reload=self.reload,
+                   container_caddyfile=lambda: CADDYFILE, in_proxy=lambda *_, **__: "", http_code=self.http_code,
+                   final_answer=lambda *_: self.answer, POLL_SECONDS=0, networks_with_alias=lambda _: self.holders,
+                   addresses=lambda host: self.dns.get(host, {"192.0.2.1"}),
+                   run=lambda *args, **_: "true" if "network" in args else "default")
+
+    def patch(self, module, **values):
+        for name, value in values.items():
+            patch = mock.patch.object(module, name, value)
             patch.start()
             self.addCleanup(patch.stop)
 
-    def in_proxy(self, *args, data=None):
-        if args[0] == "cat":
-            return CADDYFILE
-        rules.require(args[0] == "wget" and self.upstream_up, "upstream down")
-        return ""
+    def write(self, routes):
+        self.file.write_text(text_of(routes), encoding="utf8")
 
     def reload(self):
         self.reloads += 1
-        self.running = fake_adapt(rules.compose_text(CADDYFILE, tool.read_sites()))
+        rules.require(self.reloads not in self.failing_reloads, "reload failed")
+        self.running = self.disk()
+
+    def disk(self):
+        return fake_adapt(rules.compose_text(CADDYFILE, tool.read_sites()))
 
     def http_code(self, host, path="/"):
         return "502" if self.sick_after is not None and self.reloads == self.sick_after else "200"
@@ -156,14 +102,19 @@ class Tool(unittest.TestCase):
             tool.main([str(arg) for arg in args])
         return out.getvalue()
 
-    def refused(self, *args):
+    def refused(self, *args, reason=""):
         before = self.running
-        with self.assertRaises(rules.Refused):
+        with self.assertRaises(rules.Refused) as caught:
             self.call(*args)
+        self.assertIn(reason, str(caught.exception))
         self.assertEqual(self.running, before)
 
     def installed(self):
         return sorted(os.listdir(self.sites))
+
+    def settled(self):
+        self.assertFalse(tool.JOURNAL.exists())
+        self.assertEqual(self.disk(), self.running)
 
     def test_check_writes_nothing(self):
         self.assertIn("CHECK OK", self.call("check", NAME, self.file))
@@ -171,46 +122,141 @@ class Tool(unittest.TestCase):
 
     def test_add_then_remove(self):
         base = self.running
-        self.assertIn("SITE ACTIVE", self.call("add", NAME, self.file))
-        self.assertEqual(self.installed(), [NAME + ".caddy"])
-        self.assertEqual(self.running, config(OWN, *SITE))
+        self.assertIn("HTTPS OK on city.example, www.city.example", self.call("add", NAME, self.file))
+        self.assertEqual((self.installed(), self.running), ([NAME + ".caddy"], config(OWN, *SITE)))
         self.assertIn("already active", self.call("add", NAME, self.file))
         self.assertEqual(self.reloads, 1)
+        self.settled()
         self.call("remove", NAME)
         self.assertEqual((self.installed(), self.running), ([], base))
+        self.settled()
 
-    def test_unhealthy_main_site_after_reload_restores_everything(self):
-        self.sick_after = 1
-        self.refused("add", NAME, self.file)
-        self.assertEqual((self.installed(), self.reloads), ([], 2))
+    def test_every_single_failure_restores_the_previous_state(self):
+        def bad_answer():
+            self.answer = "redirect loop"
 
-    def test_failed_replacement_restores_the_old_file(self):
-        self.call("add", NAME, self.file)
-        old = (self.sites / (NAME + ".caddy")).read_text(encoding="utf8")
-        self.file.write_text(text_of([route([NAME], proxy("new-web:80"))]), encoding="utf8")
-        self.sick_after = 2
-        self.refused("add", NAME, self.file)
-        self.assertEqual((self.sites / (NAME + ".caddy")).read_text(encoding="utf8"), old)
+        def sick():
+            self.sick_after = self.reloads + 1
+
+        def no_reload():
+            self.failing_reloads = {self.reloads + 1}
+
+        for fault in (bad_answer, sick, no_reload):
+            for replace in (False, True):
+                with self.subTest(fault=fault.__name__, replace=replace):
+                    self.setUp()
+                    if replace:
+                        self.write([route([NAME], proxy())])
+                        self.call("add", NAME, self.file)
+                        self.write(SITE)
+                    before = self.installed(), self.disk()
+                    fault()
+                    self.refused("add", NAME, self.file)
+                    self.assertEqual((self.installed(), self.disk()), before)
+                    self.settled()
+
+    def test_failed_restore_is_remembered_and_recovered(self):
+        base = self.running
+        self.sick_after, self.failing_reloads = 1, {2, 3, 4}
+        with self.assertRaises(rules.Refused) as caught:
+            self.call("add", NAME, self.file)
+        self.assertIn("RESTORE INCOMPLETE", str(caught.exception))
+        self.assertNotEqual(self.disk(), self.running)
+        self.assertTrue(tool.JOURNAL.exists())
+        self.assertIn("UNFINISHED", self.call("list"))
+        for command in (("add", NAME, self.file), ("check", NAME, self.file)):
+            self.refused(*command, reason="recover")
+        self.failing_reloads = {5, 6, 7}
+        self.refused("recover", reason="RESTORE INCOMPLETE")
+        self.assertIn("RECOVERED", self.call("recover"))
+        self.assertEqual((self.installed(), self.running), ([], base))
+        self.settled()
+        self.assertIn("SITE ACTIVE", self.call("add", NAME, self.file))
+
+    def killed_at(self, stage):
+        """Dies just before or after one step. The restore never runs."""
+        def dies_after(real):
+            def step(*args):
+                real(*args)
+                raise Killed
+            return step
+
+        def dead(*_):
+            raise Killed
+
+        module, name, value = {
+            "journal written": (tool, "put", dead), "file written": (proxy_io, "reload", dead),
+            "reloaded": (proxy_io, "reload", dies_after(self.reload)), "verified": (tool, "close_journal", dead),
+        }[stage]
+        return mock.patch.object(module, name, value), mock.patch.object(tool, "settle", dead)
+
+    def test_a_kill_at_any_stage_is_recovered(self):
+        for operation in ("add", "replace", "remove"):
+            for stage in ("journal written", "file written", "reloaded", "verified"):
+                with self.subTest(operation=operation, stage=stage):
+                    self.setUp()
+                    if operation != "add":
+                        self.write([route([NAME], proxy())] if operation == "replace" else SITE)
+                        self.call("add", NAME, self.file)
+                        self.write(SITE)
+                    before = self.installed(), self.disk()
+                    (self.sites / ".new-left").write_text("half", encoding="utf8")
+                    step, restore = self.killed_at(stage)
+                    with step, restore, self.assertRaises(Killed):
+                        self.call(*(("remove", NAME) if operation == "remove" else ("add", NAME, self.file)))
+                    self.refused("remove", NAME, reason="recover")
+                    self.assertIn("RECOVERED", self.call("recover"))
+                    self.assertEqual((self.installed(), self.disk()), before)
+                    self.settled()
+
+    def test_recover_with_nothing_pending_changes_nothing(self):
+        self.assertIn("nothing to recover", self.call("recover"))
+        self.assertEqual(self.reloads, 0)
+
+    def test_recover_keeps_hands_off_unknown_states(self):
+        step, restore = self.killed_at("file written")
+        with step, restore, self.assertRaises(Killed):
+            self.call("add", NAME, self.file)
+        path = self.sites / (NAME + ".caddy")
+        text = path.read_text(encoding="utf8")
+        path.write_text(text + "# by hand\n", encoding="utf8")
+        self.refused("recover", reason="edited by hand")
+        path.write_text(text, encoding="utf8")
+        self.running = config(OWN, route(["preview.club.example"], proxy()))
+        self.refused("recover", reason="review route")
+
+    def test_pending_certificate_is_not_a_failure(self):
+        self.answer = proxy_io.PENDING
+        self.assertIn("certificate pending", self.call("add", NAME, self.file))
+        self.settled()
+        self.running = config(OWN, *SITE, route(["preview.club.example"], proxy()))
+        self.answer = "ok"
+        self.assertIn("HTTPS OK", self.call("verify", NAME))
 
     def test_refuses_while_the_review_route_is_on(self):
         self.running = config(OWN, route(["preview.club.example"], proxy()))
-        self.refused("add", NAME, self.file)
+        self.refused("add", NAME, self.file, reason="review route")
         self.assertEqual(self.installed(), [])
 
-    def test_refuses_before_dns_points_here_or_the_site_answers(self):
+    def test_refuses_before_the_site_is_ready(self):
         self.dns = {"www." + NAME: {"198.51.100.7"}}
-        self.refused("add", NAME, self.file)
+        self.refused("add", NAME, self.file, reason="DNS")
         self.dns = {}
-        self.upstream_up = False
-        self.refused("add", NAME, self.file)
+        for holders in (set(), {("masar_default", "id")}, {(NETWORK, "id"), ("masar_default", "other")}):
+            self.holders = holders
+            self.refused("add", NAME, self.file, reason="exactly one running container")
         self.assertEqual(self.installed(), [])
+
+    def test_refuses_an_unapproved_domain(self):
+        (self.root / "registry").write_text("{}", encoding="utf8")
+        self.refused("add", NAME, self.file, reason="not approved")
 
     def test_refuses_broken_files_and_stale_caddyfile(self):
         self.file.write_text("BROKEN", encoding="utf8")
         self.refused("add", NAME, self.file)
-        self.file.write_text(text_of(SITE), encoding="utf8")
+        self.write(SITE)
         tool.CADDYFILE.write_text(CADDYFILE + "# newer\n", encoding="utf8")
-        self.refused("add", NAME, self.file)
+        self.refused("add", NAME, self.file, reason="older Caddyfile")
 
     def test_refuses_a_folder_others_can_write(self):
         self.sites.chmod(0o777)
@@ -219,7 +265,7 @@ class Tool(unittest.TestCase):
     def test_refuses_while_a_deploy_holds_the_lock(self):
         held = tool.take_locks()
         self.addCleanup(lambda: [lock.close() for lock in held])
-        self.refused("add", NAME, self.file)
+        self.refused("add", NAME, self.file, reason="busy")
 
 
 if __name__ == "__main__":

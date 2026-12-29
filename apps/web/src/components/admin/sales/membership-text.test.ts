@@ -21,6 +21,7 @@ const PENDING: AdminMembershipView = {
   release: null,
   renewal: null,
   daysMoved: false,
+  refund: { own: "never_starts", returnsUntil: null, waitingStarts: false, heldShowsActive: false },
 };
 
 describe("membershipText", () => {

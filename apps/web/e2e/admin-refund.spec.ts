@@ -3,11 +3,11 @@ import type { Db } from "@masar/db";
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./admin-axe";
 import { seedEnrollment, seedProgram } from "./admin-online-support";
-import { SALES } from "./admin-sales-support";
+import { orderUrl, SALES, seedPaidOrder, seedPlan } from "./admin-sales-support";
 import { formAlert, newClub, newStaff, setTheme, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
 
-/** تسجيل استرداد كلي لطلب يلا ستارت أُعيد ماله عند المزوّد (القرار 180): الصلاحية والنص والنتيجة. */
+/** تسجيل استرداد كلي أُعيد ماله (القراران 180 و214): الصلاحية والنص والنتيجة. */
 const text = SALES.orders.refund;
 const REASON = "طلب العميل الإلغاء في أسبوعه الأول";
 let db: Db;
@@ -34,7 +34,8 @@ test("المدير يسجّل الاسترداد مرة واحدة فيُغلق 
   await page.getByRole("link", { name: text.open }).click();
   await expect(page).toHaveURL(new RegExp(`${url}/refund$`));
   const list = page.getByTestId("refund-consequences");
-  for (const line of text.consequences) await expect(list).toContainText(line);
+  for (const line of [...text.consequences, text.digital.period])
+    await expect(list).toContainText(line);
   for (const theme of ["dark", "light"] as const) {
     await setTheme(page, theme);
     await page.reload();
@@ -75,4 +76,23 @@ test("المدير يسجّل الاسترداد مرة واحدة فيُغلق 
   await expect(page.getByRole("link", { name: text.open })).toHaveCount(0);
   const refused = await page.goto(`/admin/sales/orders/${other.orderId}/refund`);
   expect(refused?.status()).toBe(404);
+});
+
+test("اشتراك النادي: أثره مكتوب قبل الزر، ويتوقف مع التسجيل", async ({ page }) => {
+  const club = await newClub(db);
+  const order = await seedPaidOrder(db, await seedPlan(db, club));
+  await signIn(page, await newStaff(db, club, { role: "manager", withTotp: true }));
+  await page.goto(orderUrl(order));
+  await page.getByRole("link", { name: text.open }).click();
+  const list = page.getByTestId("refund-consequences");
+  for (const line of [text.membership.stops, text.crm]) await expect(list).toContainText(line);
+  await expect(list).not.toContainText(text.digital.period);
+  await expectNoAxeViolations(page, "membership refund form");
+  await page.getByLabel(text.reference).fill(`RF-${randomUUID()}`);
+  await page.getByLabel(text.reason).fill(REASON);
+  await page.getByLabel(text.confirm).check();
+  await page.getByRole("button", { name: text.submit }).click();
+  await expect(page).toHaveURL(/done=order_refund_recorded$/);
+  await expect(page.getByText(SALES.statuses.membership.cancelled)).toBeVisible();
+  await expect(page.getByRole("link", { name: text.open })).toHaveCount(0);
 });

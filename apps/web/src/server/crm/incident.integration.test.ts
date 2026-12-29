@@ -1,4 +1,12 @@
-import { createDb, createOrder, markOrderPaid, type Db } from "@masar/db";
+import { randomUUID } from "node:crypto";
+import {
+  createDb,
+  createOrder,
+  markOrderPaid,
+  recordFullRefund,
+  staffActor,
+  type Db,
+} from "@masar/db";
 import {
   createPlan,
   createTestClub,
@@ -114,5 +122,35 @@ describe("حادثة دفع", () => {
     await close(id);
     status = 200;
     expect(await run(later(120_000))).toMatchObject({ sent: 0, skipped: 1 });
+  });
+});
+
+describe("استرداد كامل مسجَّل (القرار 214)", () => {
+  const refund = (orderId: string) =>
+    recordFullRefund(db, {
+      orderId,
+      clubId,
+      refund: { reference: orderId, reason: "طلب العميل" },
+      actor: staffActor(randomUUID()),
+      now: NOW,
+    });
+
+  it("بلا حادثة: `order.reversed` مرة، بالمعرّف والمرجع وحدهما", async () => {
+    const orderId = await order(true);
+    const { reference } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+    unwrap(await refund(orderId));
+    await run();
+    await run(later(DAY_MS));
+    expect(received.map(({ event }) => event)).toEqual(["order.paid", "order.reversed"]);
+    expect(received[1]?.data).toEqual({ orderId, reference });
+  });
+
+  it("وحادثة عكس على الطلب نفسه: تنبيه واحد لا اثنان", async () => {
+    const orderId = await order(true);
+    await open(orderId, "provider_reversed");
+    await run();
+    unwrap(await refund(orderId));
+    await run(later(1_000));
+    expect(received.filter(({ event }) => event === "order.reversed")).toHaveLength(1);
   });
 });

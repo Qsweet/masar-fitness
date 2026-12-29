@@ -55,7 +55,7 @@ const WITHOUT_DIGITAL_AND_SERVICE = ["digital_program", "service"];
 
 /**
  * يُدرج ما لم يُدرج، وطابعه بترتيب الوقوع: طلبات الزوار، والطلبات المدفوعة التي فيها غير البرنامج الرقمي (يلا ستارت ليس عضوية نادٍ)،
- * والطلبات التي عكس المزوّد دفعتها، وبقية حوادث الدفع (`openIncidentsToReport`)، وآخر طلب لم يُدفع لكل عميل بعد مهلته (`abandonedOrders`). يرجع عدد الجديد.
+ * والطلبات التي عكس المزوّد دفعتها أو سُجّل استردادها كاملًا (القرار 214)، وبقية حوادث الدفع (`openIncidentsToReport`)، وآخر طلب لم يُدفع لكل عميل بعد مهلته (`abandonedOrders`). يرجع عدد الجديد.
  */
 export async function enqueueCrmEvents(
   db: Db,
@@ -82,6 +82,10 @@ export async function enqueueCrmEvents(
       WHERE p.kind = 'provider_reversed' AND p.opened_at >= ${since} AND o.paid_at IS NOT NULL
         AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind::text <> ALL(${hidden}))
       GROUP BY o.id
+      UNION ALL
+      SELECT o.club_id, 'order.reversed', o.id, o.refunded_at FROM orders o
+      WHERE o.status = 'refunded' AND o.refunded_at >= ${since} AND o.paid_at IS NOT NULL
+        AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind::text <> ALL(${hidden}))
       UNION ALL
       (${abandonedOrders(now)})
       UNION ALL

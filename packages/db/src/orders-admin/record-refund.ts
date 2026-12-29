@@ -1,28 +1,23 @@
 /**
- * تسجيل استرداد كلي لطلب يلا ستارت أُعيد ماله عند المزوّد سلفًا (القرار 180). لا يحرّك مالًا. معاملة واحدة: قفل
- * الطلب ثم الحساب، ثم القرار في المجال، ثم صف `refunds` وحالة الطلب ووقته، ثم ما سقط من مدته.
- *
- * يسقط من وصول العميل غير المستهلك من مدة هذا الطلب وحده لحظة التسجيل. الاسترداد الجزئي لا يُسقط شيئًا.
+ * تسجيل استرداد كلي أُعيد ماله سلفًا (القراران 180 و214): يلا ستارت، واشتراك النادي، وباقة الخدمة. لا يحرّك مالًا.
+ * معاملة واحدة: قفل الطلب، ثم القرار في المجال، ثم صف `refunds` وحالة الطلب ووقته، وما سقط من حق العميل
+ * (`refund-rights`)، وسطر التدقيق. الاسترداد الجزئي لا يُسقط شيئًا.
  */
 import {
   decideRecordedRefund,
   DomainError,
   err,
   ok,
-  remainingDigitalMs,
-  unusedDigitalMs,
   type RecordedRefund,
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
-import { lockDigitalAccount, readDigitalAccount } from "../commerce/digital-account";
-import { settleFreeze } from "../commerce/digital-renewal";
 import { inTransaction, type Tx } from "../commerce/transaction";
+import { retryOnDeadlock } from "../services/deadlock-retry";
 import { lockOrderInClub, type LockedAdminOrder } from "./locks";
+import { withdrawRights } from "./refund-rights";
 import { mapOrdersAdminDbError } from "./sql-errors";
-
-const MS_PER_DAY = 86_400_000;
 
 export const REFUND_RECORDED_ACTION = "order_refund_recorded";
 
@@ -37,7 +32,10 @@ export interface RecordFullRefundInput {
 
 export interface RecordedOrderRefund {
   readonly orderId: string;
+  /** ما سقط من مدة يلا ستارت؛ صفر لغيرها. */
   readonly removedMs: number;
+  /** حجوزات خدمة قادمة أُلغيت. */
+  readonly cancelledBookings: number;
 }
 
 async function remainingMinor(tx: Tx, order: LockedAdminOrder): Promise<number> {
@@ -48,13 +46,17 @@ async function remainingMinor(tx: Tx, order: LockedAdminOrder): Promise<number> 
   return order.total_minor - (sum.amountMinor ?? 0);
 }
 
-async function writeRefund(tx: Tx, order: LockedAdminOrder, input: RecordFullRefundInput) {
-  const { now, refund } = input;
+async function writeRefund(
+  tx: Tx,
+  order: LockedAdminOrder,
+  amountMinor: number,
+  { now, refund }: RecordFullRefundInput,
+): Promise<void> {
   await tx.refund.create({
     data: {
       clubId: order.club_id,
       orderId: order.id,
-      amountMinor: await remainingMinor(tx, order),
+      amountMinor,
       status: "completed",
       reason: refund.reason,
       provider: order.paid_provider,
@@ -70,47 +72,27 @@ async function writeRefund(tx: Tx, order: LockedAdminOrder, input: RecordFullRef
   });
 }
 
-/** يُسقط من نهاية الحساب ما لم يُستهلك من مدة الطلب. الحساب مقفول. */
-async function cutPeriod(tx: Tx, orderId: string, accountId: string, now: Date): Promise<number> {
-  await settleFreeze(tx, accountId, now, false);
-  const { grantedAt, expiresAt, freeze, periods } = await readDigitalAccount(tx, accountId);
-  if (grantedAt === null || expiresAt === null) {
-    throw new DomainError("invariant", "refund.not_granted");
-  }
-  const remaining = remainingDigitalMs({ expiresAt, freeze }, now);
-  // القاعدة تشترط نهاية بعد البداية، ولو سُجل الاسترداد لحظة الدفع
-  const most = expiresAt.getTime() - grantedAt.getTime() - 1;
-  const removedMs = Math.min(unusedDigitalMs(periods, orderId, remaining, now), most);
-  // الترتيب لازم: محفّز الاشتراك لا يقبل النهاية الجديدة إلا بعد أن يرى ما سقط
-  await tx.digitalPeriodRefund.create({
-    data: { orderId, accountOrderId: accountId, removedMs, refundedAt: now },
-  });
-  await tx.digitalEnrollment.update({
-    where: { orderId: accountId },
-    data: { expiresAt: new Date(expiresAt.getTime() - removedMs) },
-  });
-  return removedMs;
-}
-
 async function recordInTransaction(
   tx: Tx,
   input: RecordFullRefundInput,
 ): Promise<Result<RecordedOrderRefund, DomainError>> {
-  const { now, orderId } = input;
+  const { now, orderId, actor } = input;
   const order = await lockOrderInClub(tx, orderId, input.clubId);
   if (order === undefined) {
     return err(new DomainError("not_found", "order.not_found"));
   }
   const item = await tx.orderItem.findFirst({ where: { orderId, position: 0 } });
-  const decision = decideRecordedRefund({
+  const remaining = await remainingMinor(tx, order);
+  const kind = decideRecordedRefund({
     kind: item?.kind ?? null,
     status: order.status,
-    remainingMinor: await remainingMinor(tx, order),
+    remainingMinor: remaining,
   });
-  if (!decision.ok) return decision;
-  const accountId = await lockDigitalAccount(tx, orderId);
-  await writeRefund(tx, order, input);
-  const removedMs = await cutPeriod(tx, orderId, accountId, now);
+  if (!kind.ok) return kind;
+  const target = { orderId, clubId: input.clubId, actor, now };
+  const { data, ...withdrawn } = await withdrawRights(tx, kind.value, target, () =>
+    writeRefund(tx, order, remaining, input),
+  );
   await writeAudit(tx, {
     clubId: order.club_id,
     entityType: "order",
@@ -118,11 +100,11 @@ async function recordInTransaction(
     action: REFUND_RECORDED_ACTION,
     fromState: order.status,
     toState: "refunded",
-    actor: input.actor,
-    data: { accountOrderId: accountId, removedDays: Math.ceil(removedMs / MS_PER_DAY) },
+    actor,
+    data,
     at: now,
   });
-  return ok({ orderId, removedMs });
+  return ok({ orderId, ...withdrawn });
 }
 
 /** يسجّل الاسترداد مرة واحدة: المتزامن الثاني ينتظر قفل الطلب ثم يُرفض بأنه مسجَّل. */
@@ -131,7 +113,10 @@ export async function recordFullRefund(
   input: RecordFullRefundInput,
 ): Promise<Result<RecordedOrderRefund, DomainError>> {
   try {
-    return await inTransaction(db, (tx) => recordInTransaction(tx, input));
+    // حجز موعد يجري الآن قد تتشابك أقفاله مع إلغاء المواعيد (القرار 207)
+    return await retryOnDeadlock(db, () =>
+      inTransaction(db, (tx) => recordInTransaction(tx, input)),
+    );
   } catch (error) {
     const mapped = mapOrdersAdminDbError(error);
     if (mapped !== undefined) return err(mapped);

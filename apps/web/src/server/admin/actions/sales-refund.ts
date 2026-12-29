@@ -10,7 +10,7 @@ const INVALID = "sales.invalid_request";
 /** أوسع من حدود المجال، فيصل الطويل إليه ويُرفض بسببه لا كفارغ. */
 const TEXT_INPUT_LENGTH = 5_000;
 
-/** تسجيل استرداد كلي تم عند المزوّد لطلب يلا ستارت. لا يحرّك مالًا. */
+/** تسجيل استرداد كلي أُعيد ماله سلفًا. لا يحرّك مالًا. */
 export async function recordRefundAction(
   _previous: AdminFormState,
   formData: FormData,

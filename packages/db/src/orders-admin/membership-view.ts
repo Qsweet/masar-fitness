@@ -1,11 +1,13 @@
 /** الاشتراك كما تعرضه اللوحة في صفحتي العميل والطلب: حالته الفعلية، ولماذا لم يبدأ أو لم تثبت مدته. */
 import {
   daysMovedToRenewal,
+  membershipRefundEffect,
   membershipRelease,
   membershipStanding,
   plainDateInZone,
   waitingRenewal,
   type MembershipHold,
+  type MembershipRefundEffect,
   type MembershipRelease,
   type MembershipStatus,
   type PlainDate,
@@ -42,6 +44,8 @@ export interface AdminMembershipView {
   readonly renewal: WaitingRenewal | null;
   /** أغلقه تجديد وأيامه الباقية فيه. */
   readonly daysMoved: boolean;
+  /** ما يفعله تسجيل استرداد طلبه كاملًا اليوم. */
+  readonly refund: MembershipRefundEffect;
 }
 
 /** `stillReversed`: على الطلب أكثر من حادثة عكس مفتوحة، فإغلاق واحدة لا يرفع حجزه. */
@@ -73,5 +77,6 @@ export function toAdminMembership(
     release: membershipRelease(record, records, today),
     renewal: waitingRenewal(record, records, today, stillReversed),
     daysMoved: daysMovedToRenewal(record, records, today),
+    refund: membershipRefundEffect(record, records, today),
   };
 }

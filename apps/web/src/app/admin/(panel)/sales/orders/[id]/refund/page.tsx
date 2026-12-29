@@ -1,4 +1,4 @@
-import { getOrderDetail, type OrderDetail } from "@masar/db";
+import { findServiceEntitlement, getOrderDetail } from "@masar/db";
 import {
   REFUND_REASON_MAX_LENGTH,
   REFUND_REASON_MIN_LENGTH,
@@ -13,12 +13,12 @@ import { CheckboxField, TextAreaField, TextField } from "@/components/admin/ui/f
 import { Alert, ButtonLink, Card, PageHeader } from "@/components/admin/ui/kit";
 import { orderPath } from "@/config/admin";
 import { getAdminDictionary } from "@/i18n/admin";
-import { formatDay } from "@/i18n/admin/format";
 import { fill } from "@/i18n/fill";
 import { recordRefundAction } from "@/server/admin/actions/sales-refund";
 import { isUuid } from "@/server/admin/form";
 import { requireStaff } from "@/server/admin/guard";
 import { canRecordRefund } from "@/server/admin/sales/refund";
+import { refundEffects } from "@/server/admin/sales/refund-effects";
 import { getDb } from "@/server/db";
 
 export function generateMetadata(): Metadata {
@@ -66,29 +66,21 @@ function RefundForm({ orderId }: { readonly orderId: string }) {
   );
 }
 
-/** ما بقي من مدة الطلب بتاريخها. النهاية غير مشمولة، فآخر أيامها قبلها بلحظة. */
-function periodLine({ digital, order }: OrderDetail): string {
-  const text = getAdminDictionary().sales.orders.refund;
-  if (!digital?.open || digital.endsAt === null) return text.closedPeriod;
-  const lastDay = new Date(digital.endsAt.getTime() - 1);
-  return fill(text.openPeriod, { date: formatDay(lastDay, order.timeZone) });
-}
-
-/** تسجيل استرداد كلي تم خارج اللوحة (القرار 180): أثره على مدة الطلب مكتوب قبل الزر. */
+/** تسجيل استرداد كلي تم خارج اللوحة (القراران 180 و214): أثره على حق العميل مكتوب قبل الزر. */
 export default async function RecordRefundPage(
   props: PageProps<"/admin/sales/orders/[id]/refund">,
 ) {
   const { staff } = await requireStaff("orders.settle");
   const { id } = await props.params;
-  const detail = isUuid(id)
-    ? await getOrderDetail(getDb(), staff.clubId, id, new Date())
-    : undefined;
+  const now = new Date();
+  const detail = isUuid(id) ? await getOrderDetail(getDb(), staff.clubId, id, now) : undefined;
   if (detail === undefined) {
     notFound();
   }
   const text = getAdminDictionary().sales.orders.refund;
   const { order } = detail;
   const allowed = canRecordRefund(detail);
+  const service = await findServiceEntitlement(getDb(), order.id, now);
   return (
     <>
       <PageHeader
@@ -103,7 +95,7 @@ export default async function RecordRefundPage(
         <Card title={text.consequencesTitle} narrow>
           <div className={salesStyles.stack}>
             <ul className={salesStyles.consequences} data-testid="refund-consequences">
-              {[...text.consequences, periodLine(detail)].map((line) => (
+              {refundEffects(detail, service, text).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>

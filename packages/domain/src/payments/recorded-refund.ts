@@ -1,12 +1,11 @@
 /**
  * تسجيل استرداد كلي أُعيد ماله عند المزوّد سلفًا (القرار 180). لا يقرر أهلية الاسترداد ولا يحرّك مالًا، فهو غير
- * انتقال `refund_full` المحجوب بها. ليلا ستارت وحدها: اشتراك النادي له طلب مرتجعاته.
+ * انتقال `refund_full` المحجوب بها. لاشتراك النادي وباقة الخدمة ويلا ستارت (القرار 214).
  */
 import type { ProductKind } from "../catalog/admin/sellable";
 import { DomainError } from "../errors";
 import { hasControlCharacters, sanitizeFreeText } from "../free-text";
 import { err, ok, type Result } from "../result";
-import { DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES } from "../online/enrollment-state";
 import type { OrderStatus } from "../commerce/lifecycle/order-state";
 
 export const REFUND_REFERENCE_MIN_LENGTH = 3;
@@ -20,27 +19,42 @@ export interface RecordedRefund {
   readonly reason: string;
 }
 
+/** ما لحقه مسار يسحبه: الاشتراك، ومدة يلا ستارت، وحق الخدمة. */
+export const REFUNDABLE_KINDS = ["membership", "digital_program", "service"] as const;
+export type RefundableKind = (typeof REFUNDABLE_KINDS)[number];
+
+export function isRefundableKind(kind: ProductKind | null): kind is RefundableKind {
+  return REFUNDABLE_KINDS.some((known) => known === kind);
+}
+
 export interface RecordedRefundFacts {
+  /** نوع السطر الأساسي. */
   readonly kind: ProductKind | null;
   readonly status: OrderStatus;
   /** إجمالي الطلب ناقص ما سُجل استرداده منه. */
   readonly remainingMinor: number;
 }
 
-export function decideRecordedRefund(facts: RecordedRefundFacts): Result<"record", DomainError> {
-  if (facts.kind !== "digital_program") {
-    return err(new DomainError("conflict", "refund.digital_only"));
+const SETTLED: readonly OrderStatus[] = ["paid", "fulfilled", "partially_refunded"];
+
+/** مدفوع لم يُسجَّل استرداده الكلي. */
+export function isRefundableStatus(status: OrderStatus): boolean {
+  return SETTLED.includes(status);
+}
+
+export function decideRecordedRefund(
+  facts: RecordedRefundFacts,
+): Result<RefundableKind, DomainError> {
+  if (!isRefundableKind(facts.kind)) {
+    return err(new DomainError("conflict", "refund.kind_unsupported"));
   }
   if (facts.status === "refunded") {
     return err(new DomainError("conflict", "refund.already_recorded"));
   }
-  if (
-    !DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES.includes(facts.status) ||
-    facts.remainingMinor <= 0
-  ) {
+  if (!isRefundableStatus(facts.status) || facts.remainingMinor <= 0) {
     return err(new DomainError("conflict", "refund.nothing_paid"));
   }
-  return ok("record");
+  return ok(facts.kind);
 }
 
 function boundedText(

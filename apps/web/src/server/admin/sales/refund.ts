@@ -6,9 +6,10 @@ import {
   type RecordedOrderRefund,
 } from "@masar/db";
 import {
-  DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES,
   DomainError,
   err,
+  isRefundableKind,
+  isRefundableStatus,
   parseRecordedRefund,
   type Result,
 } from "@masar/domain";
@@ -22,15 +23,13 @@ export interface RefundRequest {
   readonly confirmed: boolean;
 }
 
-/** طلب يلا ستارت مدفوع لم يُسجَّل استرداده الكلي. الخدمة تعيد الفحص تحت القفل. */
-export function canRecordRefund({
-  order,
-  digital,
-}: Pick<OrderDetail, "digital"> & { readonly order: Pick<OrderDetail["order"], "status"> }) {
-  return digital !== null && DIGITAL_ENROLLMENT_ACTIVE_ORDER_STATUSES.includes(order.status);
+/** طلب مدفوع لم يُسجَّل استرداده الكلي، وسطره الأساسي مما يُسحب حقه. الخدمة تعيد الفحص تحت القفل. */
+export function canRecordRefund({ order }: Pick<OrderDetail, "order">): boolean {
+  const main = order.items.find(({ position }) => position === 0);
+  return isRefundableKind(main?.kind ?? null) && isRefundableStatus(order.status);
 }
 
-/** يسجّل باسم الموظف استردادًا كليًا تم عند المزوّد. لا يحرّك مالًا ولا يتصل بالمزوّد. */
+/** يسجّل باسم الموظف استردادًا كليًا أُعيد ماله سلفًا. لا يحرّك مالًا ولا يتصل بالمزوّد. */
 export async function recordRefund(
   { staff }: StaffContext,
   { orderId, confirmed, ...raw }: RefundRequest,

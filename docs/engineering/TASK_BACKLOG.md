@@ -373,3 +373,4 @@ Acceptance: each item has an owner answer first (OD-096 for retention and for co
 ## Phase one after the production readiness audit (2026-12-29)
 
 - **ENG-100** (P1, area Payments, Decision 213): incidents tab, closing for every kind, `order.incident` alert and the jobs heartbeat. TESTED, not deployed. Owner action after deployment: set `JOBS_PING_URL`.
+- **ENG-101** (P1, area Payments, Decision 214): recorded full refund withdraws the club membership or service package, `order.reversed` to the CRM, and a 30-day settled recheck. TESTED, not deployed. Partial refunds and approval wait for OD-017.

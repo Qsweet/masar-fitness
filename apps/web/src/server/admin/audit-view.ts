@@ -115,6 +115,7 @@ function codeMaps(
     platform: text.platforms,
     incidentKind: statuses.incident,
     incidentOutcome: orders.incident.outcomes,
+    refundEffect: orders.refund.effects,
     category: dictionary.services.categories,
     priorityBefore: dictionary.complaints.priorities,
     priorityAfter: dictionary.complaints.priorities,

@@ -1,7 +1,7 @@
 /**
  * إغلاق حق خدمة سارٍ (القرار 173): بعد استرداد أو دفعة معكوسة أو قرار إداري. يلغي حجوزاته القادمة ويحرّر
- * مقاعدها في المعاملة نفسها، ثم يغلق الحق نهائيًا. لا كاتب استرداد في المنصة بعد: هذه هي النقطة التي
- * يستدعيها أي مسار استرداد لاحق، وإغلاق حادثة «رجع المال» مرفوض ما دام الحق مفتوحًا.
+ * مقاعدها في المعاملة نفسها، ثم يغلق الحق نهائيًا. تسجيل الاسترداد الكلي يستدعيه (`refund-rights`)، وإغلاق
+ * حادثة «رجع المال» مرفوض ما دام الحق مفتوحًا.
  *
  * ترتيب الأقفال: الطلب، ثم الحق، ثم المواعيد بترتيب المعرّف.
  */
@@ -57,7 +57,8 @@ async function cancelUpcomingBookings(tx: Tx, entitlementId: string, now: Date):
       AND s.id = b.slot_id AND s.starts_at > ${now}`;
 }
 
-async function closeInTransaction(
+/** الإغلاق داخل معاملة المستدعي (تسجيل الاسترداد، القرار 214). */
+export async function closeEntitlementIn(
   tx: Tx,
   input: CloseEntitlementInput,
 ): Promise<Result<ClosedEntitlement, DomainError>> {
@@ -106,5 +107,5 @@ export function closeServiceEntitlement(
   db: Db,
   input: CloseEntitlementInput,
 ): Promise<Result<ClosedEntitlement, DomainError>> {
-  return retryOnDeadlock(db, () => inTransaction(db, (tx) => closeInTransaction(tx, input)));
+  return retryOnDeadlock(db, () => inTransaction(db, (tx) => closeEntitlementIn(tx, input)));
 }

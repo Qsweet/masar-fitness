@@ -53,6 +53,21 @@ describe("ترتيب النشر", () => {
   });
 });
 
+describe("إعداد الوكيل قبل النشر (القرار 213)", () => {
+  it("إعداد Caddy تالف: لا ترحيل ولا تبديل، ويُنشر بعد إصلاحه", () => {
+    const next = server.commit();
+    server.database("pending");
+    const result = server.update([], { BAD_PROXY: "1" });
+    expect(result.status).toBe(1);
+    expect(steps(result.calls)).toEqual(["build"]);
+    expect([server.running(), server.head()]).toEqual([server.first, server.first]);
+    expect(server.databaseState()).toBe("pending");
+    expect(server.mark("deploy-status")).toContain("step=proxy");
+    expect(server.update().status).toBe(0);
+    expect(server.running()).toBe(next);
+  });
+});
+
 describe("الترحيل قبل التبديل (EA-019)", () => {
   it("فشل الترحيل: الموقع القديم يخدم، ولا تبديل، ولا إعادة آلية", () => {
     const next = server.commit();

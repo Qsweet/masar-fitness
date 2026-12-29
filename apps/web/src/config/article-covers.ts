@@ -32,6 +32,8 @@ import buraidahPoolsHourlyRentalOrClub from "@/assets/articles/buraidah-pools-ho
 import saudiFoodCalories from "@/assets/articles/saudi-food-calories.jpg";
 import weightGainForSkinnyMen from "@/assets/articles/weight-gain-for-skinny-men.jpg";
 import workoutAfterWorkOrLateNight from "@/assets/articles/workout-after-work-or-late-night.jpg";
+import firstSwimmingLessonAdults from "@/assets/articles/first-swimming-lesson-adults.jpg";
+import summerTrainingBuraidahHeat from "@/assets/articles/summer-training-buraidah-heat.jpg";
 import gymAfter40Men from "@/assets/articles/gym-after-40-men.jpg";
 import type { Locale } from "@/i18n/locales";
 
@@ -220,6 +222,16 @@ const COVERS: Readonly<Record<string, ArticleCover>> = {
     gymAfter40Men,
     "كيتل بيل وساعة توقيت وحبل مقاومة ومشبك أوزان أصفر",
     "A kettlebell, a stopwatch, a resistance band and a yellow weight clip",
+  ),
+  "first-swimming-lesson-adults": cover(
+    firstSwimmingLessonAdults,
+    "نظارة سباحة سوداء على لوح طفو أصفر عند حافة مسبح بسلم معدني",
+    "Black swim goggles on a yellow kickboard at the edge of a pool with a steel ladder",
+  ),
+  "summer-training-buraidah-heat": cover(
+    summerTrainingBuraidahHeat,
+    "زجاجة ماء سوداء عليها قطرات ومنشفة بيضاء على مضمار أمام شمس صفراء",
+    "A black water bottle with droplets and a white towel on a track in front of a yellow sun",
   ),
 };
 

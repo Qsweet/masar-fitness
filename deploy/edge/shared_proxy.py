@@ -1,4 +1,6 @@
 """Everything edge_site.py asks of the running server: Docker, Caddy, HTTPS and DNS."""
+import contextlib
+import fcntl
 import json
 import os
 import re
@@ -12,6 +14,8 @@ CONTAINER_CADDYFILE = "/etc/caddy/Caddyfile"
 ADMIN = "http://127.0.0.1:2019/config/"
 MAX_REDIRECTS = 5
 PENDING = "certificate pending"
+# What curl reports while Caddy has no certificate for the host. Refused, timed out or untrusted are real faults.
+TLS_HANDSHAKE_FAILED = 35
 CERTIFICATE_POLLS = 20
 POLL_SECONDS = 3
 CURL = ["curl", "-s", "-o", os.devnull, "--max-time", "10", "--noproxy", "*", "--proto", "=https"]
@@ -33,6 +37,21 @@ def in_proxy(*args, data=None):
 
 def container_caddyfile():
     return in_proxy("cat", CONTAINER_CADDYFILE)
+
+
+@contextlib.contextmanager
+def locked(paths):
+    """Holds every lock whose folder exists, or refuses at once."""
+    with contextlib.ExitStack() as held:
+        for path in paths:
+            if not path.parent.is_dir():
+                continue
+            lock = held.enter_context(open(path, "a", encoding="utf8"))
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise Refused(f"busy: {path}. Retry later") from None
+        yield
 
 
 def adapt(text):
@@ -63,8 +82,10 @@ def final_answer(host, hosts):
     done = subprocess.run([*CURL, "-L", "--max-redirs", str(MAX_REDIRECTS), *local, "-w", "%{http_code} %{url_effective}",
                            f"https://{host}/"], capture_output=True, text=True, timeout=30)
     code, _, url = done.stdout.partition(" ")
-    if code == "000":
+    if done.returncode == TLS_HANDSHAKE_FAILED:
         return PENDING
+    if code == "000":
+        return f"no answer (curl {done.returncode})"
     if done.returncode != 0:
         return f"redirect loop or broken redirect (curl {done.returncode}, last {code})"
     end = re.match(r"https://([^/:]+)", url)

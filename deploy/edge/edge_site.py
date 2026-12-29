@@ -1,17 +1,9 @@
-"""Add, replace or remove one independent site on the shared Caddy (docs/DEPLOYMENT.md).
-
-  edge_site.py list
-  edge_site.py check   <domain> <file>   validate only, nothing is written
-  edge_site.py add     <domain> <file>   write the file, reload, verify, or restore the previous state
-  edge_site.py remove  <domain>
-  edge_site.py verify  <domain>          an installed site answers over HTTPS on every host
-  edge_site.py recover                   undo an operation that was cut short, then check disk and memory agree
+"""Add, replace or remove one independent site on the shared Caddy (docs/DEPLOYMENT.md). Commands: command_line.py.
 
 The domain and its container are approved in sites.json. Never restarts a container. Refuses while the review
-route is on: turn it off first, then on again.
+route is on: turn it off first, then on again. On every exit disk and Caddy agree, or pending.json is there for
+`recover`.
 """
-import argparse
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -23,6 +15,7 @@ import time
 
 sys.dont_write_bytecode = True  # this folder is a deployed checkout
 
+from command_line import describe, ignore_signals, interrupted, parse, report  # noqa: E402
 import shared_proxy as proxy  # noqa: E402
 import site_rules as rules  # noqa: E402
 from site_rules import require  # noqa: E402
@@ -38,19 +31,6 @@ LOCKS = [Path(os.environ.get("MASAR_LAB_LOCK", "/opt/masar-lab/deploy/lab/privat
 TEMPORARY = ".new-"
 RESTORE_ATTEMPTS = 3
 RETRY_SECONDS = 2
-
-
-def take_locks():
-    held = []
-    for path in LOCKS:
-        if not path.parent.is_dir():
-            continue
-        held.append(open(path, "a", encoding="utf8"))
-        try:
-            fcntl.flock(held[-1], fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise rules.Refused(f"busy: {path}. Retry later") from None
-    return held
 
 
 def read_sites():
@@ -88,9 +68,39 @@ def put(name, text):
         write_atomic(path, text, 0o644)
 
 
-def close_journal():
-    JOURNAL.unlink()
-    sync_folder(JOURNAL.parent)
+EDITED = ("a site file was edited by hand meanwhile. Nothing was overwritten. Undo that edit "
+          "(pending.json holds both texts of this site), then run: edge_site.py recover")
+OTHER_CONFIG = ("Caddy runs something this operation did not load. Nothing was overwritten. Undo any manual change; "
+                "if the review route is on, run enable-review.sh off. Then run: edge_site.py recover")
+
+
+class ExternalChange(rules.Refused):
+    """Someone else changed a file or Caddy meanwhile. Nothing is overwritten and the journal stays."""
+
+
+def write_journal(name, old, new, settled=None):
+    """`settled` is the decision, 'old' or 'new', recorded once disk and memory were seen to agree on it."""
+    entry = {"name": name, "old": old, "new": new, "settled": settled}
+    write_atomic(JOURNAL, json.dumps(entry), 0o600)
+
+
+def finish(name, old, new, settled):
+    """Only after confirm(). Both states agree, so a failure here changes nothing more."""
+    try:
+        write_journal(name, old, new, settled)
+        JOURNAL.unlink()
+        sync_folder(JOURNAL.parent)
+    except OSError as error:
+        raise rules.Refused(f"disk and Caddy agree on the {settled} state, but closing the journal failed "
+                            f"({type(error).__name__}). Run: edge_site.py recover") from None
+
+
+def confirm(sites, config):
+    """The last look before closing: the files as they are now, and what Caddy runs now."""
+    if read_sites() != sites:
+        raise ExternalChange(EDITED)
+    if proxy.active() != config:
+        raise ExternalChange(OTHER_CONFIG)
 
 
 class Server:
@@ -108,8 +118,7 @@ class Server:
         return proxy.adapt(rules.compose_text(self.caddyfile, sites))
 
     def with_site(self, name, text):
-        rest = {key: value for key, value in self.sites.items() if key != name}
-        return self.config_with(rest if text is None else {**rest, name: text})
+        return self.config_with(replaced(self.sites, name, text))
 
     def require_settled(self):
         """No unfinished operation, disk and memory agree, and the main site is healthy."""
@@ -127,49 +136,65 @@ class Server:
         return health
 
 
-def settle(name, text, expected):
-    """Disk first, then memory, until both hold the previous state. The journal stays if they never do."""
-    put(name, text)
+def replaced(sites, name, text):
+    rest = {key: value for key, value in sites.items() if key != name}
+    return rest if text is None else {**rest, name: text}
+
+
+def restore(server, name, old, new, before, after):
+    """Disk first, then memory, until both hold the previous state. The journal stays if they never do.
+
+    `before` and `after` are the only configurations this operation could have left in Caddy.
+    """
+    target, written = replaced(server.sites, name, old), replaced(server.sites, name, new)
     for attempt in range(RESTORE_ATTEMPTS):
         try:
-            if proxy.active() != expected:
+            on_disk, active = read_sites(), proxy.active()
+            if on_disk not in (target, written):
+                raise ExternalChange(EDITED)
+            if active not in (before, after):
+                raise ExternalChange(OTHER_CONFIG)
+            if on_disk != target:
+                put(name, old)
+            if active != before:
                 proxy.reload()
-            if proxy.active() == expected:
-                close_journal()
-                return
+            confirm(target, before)
+            break
+        except ExternalChange:
+            raise
         except (rules.Refused, OSError, ValueError, subprocess.SubprocessError):
-            pass
-        if attempt + 1 < RESTORE_ATTEMPTS:
-            time.sleep(RETRY_SECONDS)
-    raise rules.Refused("RESTORE INCOMPLETE: the previous file is back on disk but Caddy did not load it. "
-                        "Nothing else will change until this succeeds: edge_site.py recover")
-
-
-def ignore_signals():
-    for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-        signal.signal(number, signal.SIG_IGN)
+            if attempt + 1 < RESTORE_ATTEMPTS:
+                time.sleep(RETRY_SECONDS)
+    else:
+        raise rules.Refused("RESTORE INCOMPLETE: Caddy did not load the previous routes. "
+                            "Nothing else will change until this succeeds: edge_site.py recover")
+    finish(name, old, new, "old")
 
 
 def change(server, name, text, verify):
-    """One journalled change: record the old text, write, reload, verify, close. Any failure restores the old text."""
+    """Journal, write, reload, verify, confirm, close. A failure before the confirmation restores the old text;
+    after it nothing is undone, because the journal may already be gone."""
     old = server.sites.get(name)
     expected = server.with_site(name, text)
     rules.check_only_site_changed(name, server.config, expected)
-    write_atomic(JOURNAL, json.dumps({"name": name, "old": old, "new": text}), 0o600)
+    write_journal(name, old, text)
     try:
         put(name, text)
         proxy.reload()
         require(proxy.active() == expected, "the active configuration is not the validated one")
         require(proxy.health(server.own_hosts) == server.health, "the main site answers differently after the reload")
         note = verify()
-        close_journal()
-        return note
+        confirm(replaced(server.sites, name, text), expected)
+    except ExternalChange:
+        raise
     except BaseException as error:
         ignore_signals()
         print(f"FAILED ({describe(error)}), restoring the previous routes", file=sys.stderr)
-        settle(name, old, server.config)
+        restore(server, name, old, text, server.config, expected)
         print("previous routes restored", file=sys.stderr)
         raise
+    finish(name, old, text, "new")
+    return note
 
 
 def recover():
@@ -177,20 +202,24 @@ def recover():
     if not JOURNAL.exists():
         server.require_settled()
         print("nothing to recover, disk and memory agree")
-        return
+        return 0
     entry = json.loads(JOURNAL.read_text(encoding="utf8"))
-    name, old = entry["name"], entry["old"]
-    require(server.sites.get(name) in (old, entry["new"]), f"{name} was edited by hand, check it first")
-    before = server.with_site(name, old)
-    require(proxy.active() in (before, server.with_site(name, entry["new"])),
-            "Caddy runs something else. If the review route is on, run enable-review.sh off first")
+    name, old, new = entry["name"], entry["old"], entry["new"]
     ignore_signals()
-    settle(name, old, before)
+    if entry["settled"]:
+        final = entry[entry["settled"]]
+        confirm(replaced(server.sites, name, final), server.with_site(name, final))
+        finish(name, old, new, entry["settled"])
+    else:
+        final = old
+        restore(server, name, old, new, server.with_site(name, old), server.with_site(name, new))
     for folder in (SITES, SITES.parent):
         for path in folder.glob(TEMPORARY + "*"):
             path.unlink()
     server.healthy()
-    print(f"RECOVERED, {name} is as it was before the unfinished operation: {'absent' if old is None else 'installed'}")
+    outcome = "completed" if entry["settled"] == "new" else "undone"
+    print(f"RECOVERED, the unfinished operation was {outcome}: {name} is {'absent' if final is None else 'installed'}")
+    return 0
 
 
 def approval(name):
@@ -221,44 +250,27 @@ def add(server, name, text, write):
         proxy.check_upstream(dial, entry["network"])
     if not write:
         print(f"CHECK OK {name}, nothing was changed")
-    elif server.sites.get(name) == text:
-        print(f"already active: {name}, {verify_site(hosts)}")
-    else:
-        print(f"SITE ACTIVE {name}, {change(server, name, text, lambda: verify_site(hosts))}")
-
-
-def parse(argv):
-    parser = argparse.ArgumentParser(prog="edge_site.py")
-    commands = parser.add_subparsers(dest="mode", required=True)
-    commands.add_parser("list")
-    commands.add_parser("recover")
-    for mode in ("check", "add"):
-        command = commands.add_parser(mode)
-        command.add_argument("name")
-        command.add_argument("file", type=Path)
-    for mode in ("remove", "verify"):
-        commands.add_parser(mode).add_argument("name")
-    return parser.parse_args(argv)
+        return 0
+    if server.sites.get(name) == text:
+        return report(name, verify_site(hosts))
+    return report(name, change(server, name, text, lambda: verify_site(hosts)))
 
 
 def dispatch(args):
     if args.mode == "recover":
-        recover()
-        return
+        return recover()
     text = args.file.read_text(encoding="utf8") if args.mode in ("check", "add") else None
     server = Server()
-    if args.mode == "verify":
-        # Reads only, and works while the review route is on
-        require(args.name in server.sites, f"not installed: {args.name}")
-        print(verify_site(rules.hosts_of(proxy.adapt(server.sites[args.name]))))
-        return
-    server.require_settled()
+    if args.mode != "verify":  # it only reads, and works while the review route is on
+        server.require_settled()
     if text is not None:
-        add(server, args.name, text, write=args.mode == "add")
-        return
+        return add(server, args.name, text, write=args.mode == "add")
     require(args.name in server.sites, f"not installed: {args.name}")
+    if args.mode == "verify":
+        return report(args.name, verify_site(rules.hosts_of(proxy.adapt(server.sites[args.name]))))
     change(server, args.name, None, lambda: None)
     print(f"SITE REMOVED {args.name}")
+    return 0
 
 
 def main(argv):
@@ -267,24 +279,12 @@ def main(argv):
         print("\n".join(sorted(read_sites())) or "no sites")
         if JOURNAL.exists():
             print("UNFINISHED operation, run: edge_site.py recover")
-        return
+        return 0
     require(args.mode == "recover" or rules.NAME.match(args.name), "invalid site name")
     require(not os.environ.get("DOCKER_HOST") and proxy.run("docker", "context", "show").strip() == "default",
             "local Docker required")
-    held = take_locks()
-    try:
-        dispatch(args)
-    finally:
-        for lock in held:
-            lock.close()
-
-
-def interrupted(_signal, _frame):
-    raise InterruptedError("interrupted")
-
-
-def describe(error):
-    return str(error) if isinstance(error, rules.Refused) else type(error).__name__
+    with proxy.locked(LOCKS):
+        return dispatch(args)
 
 
 if __name__ == "__main__":
@@ -292,7 +292,7 @@ if __name__ == "__main__":
     for number in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, interrupted)
     try:
-        main(sys.argv[1:])
+        sys.exit(main(sys.argv[1:]))
     except (rules.Refused, OSError, ValueError, subprocess.SubprocessError, KeyboardInterrupt) as error:
         print("STOP", describe(error), file=sys.stderr)
         sys.exit(1)

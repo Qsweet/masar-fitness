@@ -18,6 +18,7 @@ import shared_proxy as proxy_io  # noqa: E402
 import site_rules as rules  # noqa: E402
 from fixtures import APPROVED, NAME, NETWORK, OWN, SITE, config, proxy, route  # noqa: E402
 
+
 def text_of(routes):
     """Fake Caddyfile lines. Hex, so the braces of JSON are not read as Caddy placeholders."""
     return "".join(f"R {json.dumps(item).encode().hex()}\n" for item in routes)
@@ -42,6 +43,8 @@ class FinalAnswer(unittest.TestCase):
         self.assertEqual(self.answer("200 https://city.example/"), "ok")
         self.assertEqual(self.answer("000 https://city.example/", 35), proxy_io.PENDING)
         self.assertIn("redirect loop", self.answer("301 https://city.example/", 47))
+        for fault in (7, 28, 60):  # refused, timed out, untrusted certificate
+            self.assertIn("no answer", self.answer("000 https://city.example/", fault))
         self.assertIn("another host", self.answer("200 https://evil.example/"))
         self.assertIn("502", self.answer("502 https://city.example/"))
 
@@ -99,7 +102,7 @@ class Tool(unittest.TestCase):
 
     def call(self, *args):
         with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
-            tool.main([str(arg) for arg in args])
+            self.code = tool.main([str(arg) for arg in args])
         return out.getvalue()
 
     def refused(self, *args, reason=""):
@@ -124,7 +127,7 @@ class Tool(unittest.TestCase):
         base = self.running
         self.assertIn("HTTPS OK on city.example, www.city.example", self.call("add", NAME, self.file))
         self.assertEqual((self.installed(), self.running), ([NAME + ".caddy"], config(OWN, *SITE)))
-        self.assertIn("already active", self.call("add", NAME, self.file))
+        self.assertIn("SITE ACTIVE", self.call("add", NAME, self.file))
         self.assertEqual(self.reloads, 1)
         self.settled()
         self.call("remove", NAME)
@@ -173,6 +176,15 @@ class Tool(unittest.TestCase):
         self.settled()
         self.assertIn("SITE ACTIVE", self.call("add", NAME, self.file))
 
+    def dies_on_decision(self):
+        real = tool.write_journal
+
+        def write(name, old, new, settled=None):
+            if settled:
+                raise Killed
+            real(name, old, new)
+        return write
+
     def killed_at(self, stage):
         """Dies just before or after one step. The restore never runs."""
         def dies_after(real):
@@ -186,9 +198,9 @@ class Tool(unittest.TestCase):
 
         module, name, value = {
             "journal written": (tool, "put", dead), "file written": (proxy_io, "reload", dead),
-            "reloaded": (proxy_io, "reload", dies_after(self.reload)), "verified": (tool, "close_journal", dead),
+            "reloaded": (proxy_io, "reload", dies_after(self.reload)), "verified": (tool, "write_journal", self.dies_on_decision()),
         }[stage]
-        return mock.patch.object(module, name, value), mock.patch.object(tool, "settle", dead)
+        return mock.patch.object(module, name, value), mock.patch.object(tool, "restore", dead)
 
     def test_a_kill_at_any_stage_is_recovered(self):
         for operation in ("add", "replace", "remove"):
@@ -227,11 +239,15 @@ class Tool(unittest.TestCase):
 
     def test_pending_certificate_is_not_a_failure(self):
         self.answer = proxy_io.PENDING
-        self.assertIn("certificate pending", self.call("add", NAME, self.file))
+        self.assertIn("NOT PROVEN", self.call("add", NAME, self.file))
+        self.assertEqual(self.code, 3)
         self.settled()
+        self.call("verify", NAME)
+        self.assertEqual(self.code, 3)
         self.running = config(OWN, *SITE, route(["preview.club.example"], proxy()))
         self.answer = "ok"
         self.assertIn("HTTPS OK", self.call("verify", NAME))
+        self.assertEqual(self.code, 0)
 
     def test_refuses_while_the_review_route_is_on(self):
         self.running = config(OWN, route(["preview.club.example"], proxy()))
@@ -263,9 +279,9 @@ class Tool(unittest.TestCase):
         self.refused("add", NAME, self.file)
 
     def test_refuses_while_a_deploy_holds_the_lock(self):
-        held = tool.take_locks()
-        self.addCleanup(lambda: [lock.close() for lock in held])
-        self.refused("add", NAME, self.file, reason="busy")
+        with proxy_io.locked(tool.LOCKS):
+            self.refused("add", NAME, self.file, reason="busy")
+        self.assertIn("SITE ACTIVE", self.call("add", NAME, self.file))
 
 
 if __name__ == "__main__":

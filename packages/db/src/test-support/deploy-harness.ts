@@ -113,6 +113,15 @@ export class DeployHarness {
     return version;
   }
 
+  /** سكربت الخادم قبل القرار 213: نفسه بلا فحص إعداد Caddy. مُودَع، كما هو على الخادم. */
+  installUpdaterWithoutProxyCheck(): void {
+    const script = join(this.masar, "deploy/update.sh");
+    const current = readFileSync(script, "utf8");
+    const previous = current.replace(/^ {2}check_proxy_config\n/m, "");
+    if (previous === current) throw new Error("update.sh no longer calls check_proxy_config");
+    writeFileSync(script, previous);
+  }
+
   hasHardenedScripts = () => existsSync(join(this.masar, "deploy/update-lib.sh"));
 
   configureBackup(on: boolean): void {

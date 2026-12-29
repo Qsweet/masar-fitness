@@ -316,12 +316,25 @@ build_candidate() {
     abort_for_good "$IMAGE:candidate was not built from $APP_VERSION"
 }
 
-# إعداد الوكيل الذي سيُحمَّل عند أي إعادة إنشاء، مع مواقع /etc/masar-edge/sites: ملف تالف يمنع Caddy من
+# إعداد الوكيل الذي سيُحمَّل عند أي إعادة إنشاء، مع ملفات المواقع المستقلة إن وُجدت: ملف تالف يمنع Caddy من
 # الإقلاع فيسقط الموقع كله، وفحوص ما بعد التبديل من داخل حاوية الموقع ولا تراه.
+proxy_run() { "${COMPOSE[@]}" run --rm --no-deps -T caddy "$@" </dev/null; }
+
+# أسماء ملفات المواقع التالفة وحدها، بلا محتواها. رسالة Caddy نفسها قد تسمّي ملفًا سليمًا بجوار التالف.
+broken_site_files() {
+  # shellcheck disable=SC2016 # يتوسع داخل الحاوية
+  proxy_run sh -c 'for f in /etc/caddy/sites/*.caddy; do [ -e "$f" ] || continue
+    caddy validate --config "$f" --adapter caddyfile >/dev/null 2>&1 || basename "$f"; done' | tr '\n' ' ' || true
+}
+
 check_proxy_config() {
+  local broken
   STEP=proxy
-  "${COMPOSE[@]}" run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile </dev/null ||
-    abort_before_switch "the Caddy configuration is not valid (deploy/Caddyfile or a file in /etc/masar-edge/sites, attempt $attempt of $MAX_ATTEMPTS)"
+  if proxy_run caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile; then
+    return 0
+  fi
+  broken="$(broken_site_files)"
+  abort_before_switch "the Caddy configuration was rejected, broken site files: ${broken:-none, check deploy/Caddyfile or two files claiming one host} (attempt $attempt of $MAX_ATTEMPTS)"
 }
 
 # قاعدة عاملة لا تُمس (لا إعادة إنشاء قبل التبديل)؛ تُشغَّل فقط إن كانت متوقفة أو أول تثبيت.

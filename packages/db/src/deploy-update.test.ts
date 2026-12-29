@@ -57,14 +57,28 @@ describe("إعداد الوكيل قبل النشر (القرار 213)", () => {
   it("إعداد Caddy تالف: لا ترحيل ولا تبديل، ويُنشر بعد إصلاحه", () => {
     const next = server.commit();
     server.database("pending");
-    const result = server.update([], { BAD_PROXY: "1" });
+    const result = server.update([], { BAD_PROXY: "bad.example.caddy" });
     expect(result.status).toBe(1);
     expect(steps(result.calls)).toEqual(["build"]);
     expect([server.running(), server.head()]).toEqual([server.first, server.first]);
     expect(server.databaseState()).toBe("pending");
     expect(server.mark("deploy-status")).toContain("step=proxy");
+    expect(server.mark("deploy-status")).toContain("bad.example.caddy");
     expect(server.update().status).toBe(0);
     expect(server.running()).toBe(next);
+  });
+
+  it("الترقية الأولى يشغّلها السكربت السابق بلا فحص، والتي تليها تفحص: لذلك نشرتان", () => {
+    server.installUpdaterWithoutProxyCheck();
+    const first = server.commit();
+    const old = server.update([], { BAD_PROXY: "bad.example.caddy" });
+    expect(old.status, old.output).toBe(0);
+    expect(old.calls.join("\n")).not.toContain("caddy validate");
+    server.commit();
+    const second = server.update([], { BAD_PROXY: "bad.example.caddy" });
+    expect(second.status).toBe(1);
+    expect(steps(second.calls)).toEqual(["build"]);
+    expect(server.running()).toBe(first);
   });
 });
 

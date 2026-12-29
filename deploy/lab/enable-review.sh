@@ -65,6 +65,10 @@ if [[ "${1:-}" == off ]]; then
   echo 'Temporary route removed'
   exit 0
 fi
+[[ ! -e "${EDGE_PENDING:-/etc/masar-edge/pending.json}" ]] || {
+  echo 'A site operation did not finish. Run first: edge_site.py recover' >&2
+  exit 1
+}
 [[ "$(getent ahostsv4 "$domain" | awk '{print $1}' | sort -u)" == 187.7.74.194 ]] || { echo "DNS mismatch"; exit 1; }
 image=$(docker inspect -f '{{.Config.Image}}' "$web")
 [[ "$image" =~ ^masar-lab-preview:([0-9a-f]{12})$ ]] || { echo 'Unexpected image'; exit 1; }

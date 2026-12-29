@@ -79,7 +79,8 @@ class EnableReview(unittest.TestCase):
             (self.root / counter).write_text("0", encoding="utf8")
         done = subprocess.run(["bash", str(SCRIPT), *args], capture_output=True, text=True, timeout=30, env={
             "PATH": f"{self.root}/bin:{os.environ['PATH']}", "FAKE_STATE": str(self.root),
-            "MASAR_LAB_DIR": str(self.root), "MASAR_UPDATE_LOCK": str(self.root / "lock"), **env})
+            "MASAR_LAB_DIR": str(self.root), "MASAR_UPDATE_LOCK": str(self.root / "lock"),
+            "EDGE_PENDING": str(self.root / "pending.json"), **env})
         self.assertNotIn("unexpected docker", done.stderr)
         return done
 
@@ -128,6 +129,16 @@ class EnableReview(unittest.TestCase):
     def test_failed_off_keeps_the_mark(self):
         self.run_script()
         self.expect(self.run_script("off", FAIL_RELOADS="1"), False, True, True)
+
+    def test_activation_waits_for_an_unfinished_site_operation(self):
+        (self.root / "pending.json").touch()
+        done = self.run_script()
+        self.expect(done, False, False, False)
+        self.assertIn("edge_site.py recover", done.stderr)
+        (self.root / "pending.json").unlink()
+        self.run_script()
+        (self.root / "pending.json").touch()
+        self.expect(self.run_script("off"), True, False, False)  # recover needs the route off
 
     def test_stale_mark_after_caddy_restarts(self):
         self.run_script()

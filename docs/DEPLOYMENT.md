@@ -223,28 +223,32 @@ docker compose --project-name masar -f deploy/compose.yml --env-file deploy/.env
 لا يُكتب في المجلد باليد: ملف تالف يمنع Caddy من الإقلاع فيسقط مسار. الأداة وحدها:
 
 ```bash
-sudo python3 /opt/masar/deploy/edge/edge_site.py list
-sudo python3 /opt/masar/deploy/edge/edge_site.py check <domain> <file>    # لا تكتب شيئًا
-sudo python3 /opt/masar/deploy/edge/edge_site.py add <domain> <file>
-sudo python3 /opt/masar/deploy/edge/edge_site.py remove <domain>
+E=/opt/masar/deploy/edge/edge_site.py
+sudo python3 $E list
+sudo python3 $E check <domain> <file>    # لا تكتب شيئًا
+sudo python3 $E add <domain> <file>
+sudo python3 $E verify <domain>          # بعد صدور شهادة تأخرت؛ يعمل والمعاينة مفعّلة
+sudo python3 $E remove <domain>
+sudo python3 $E recover                  # بعد عملية انقطعت أو تراجع لم يكتمل
 ```
 
-- **تقبل** `reverse_proxy` إلى اسم حاوية ينتهي بـ`-web`، و`redir` إلى نطاق الموقع نفسه، على النطاق و`www.` وحدهما. ترفض غير ذلك، وأي نطاق لمسار أو فرع منه.
-- **تشترط** DNS يطابق عنوان مسار، وموقعًا يجيب على شبكته، ومسار سليمًا، وإعدادًا نشطًا يطابق الملفات. فشل الفحص بعد التحميل يعيد الحالة السابقة. لا تعيد تشغيل حاوية.
-- **المعاينة:** ترفض العمل ومسار المراجعة مفعّل. الترتيب: `enable-review.sh off`، ثم الأداة، ثم `enable-review.sh`.
+- **الموافقة:** النطاق وحاويته وشبكته في `deploy/edge/sites.json`. ما ليس فيه يُرفض. الموقع الجديد يحتاج سطرًا هناك وشبكة داخلية في `compose.yml`.
+- **تقبل** في كل كتلة `reverse_proxy` واحدًا إلى الحاوية المعتمدة، أو `redir` إلى نطاق في الملف نفسه يخدّم الموقع. ترفض `{$…}` و`{env.…}` و`{file.…}` و`import` وكل توجيه آخر، وأي نطاق لمسار أو فرع منه.
+- **تشترط** DNS يطابق عنوان مسار، وحاوية واحدة بالاسم على شبكتها، ومسار سليمًا، وإعدادًا نشطًا يطابق الملفات. بعد التحميل تتبع التحويلات للنطاق و`www` حتى صفحة 2xx. أي فشل يعيد الحالة السابقة. لا تعيد تشغيل حاوية.
+- **الانقطاع:** تكتب `/etc/masar-edge/pending.json` (الملف السابق والجديد) قبل التعديل، ولا تحذفه إلا بعد تطابق القرص وذاكرة Caddy. ما دام موجودًا ترفض كل تغيير وتطلب `recover`، وهو يعود إلى ما قبل العملية ويتحقق.
+- **المعاينة:** `add` و`remove` و`recover` ترفض العمل ومسار المراجعة مفعّل. الترتيب: `enable-review.sh off`، ثم الأداة، ثم `enable-review.sh`.
 - **إعادة إنشاء Caddy أو إعادة تشغيله** تُسقط مسار المراجعة وحده (مؤقت بطبيعته)؛ أعد `enable-review.sh`.
-- `update.sh` يفحص إعداد Caddy مع هذه الملفات قبل الترحيل والتبديل، ويتوقف إن كان تالفًا والموقع العامل كما هو.
 - صورة Caddy مثبّتة بالبصمة في `compose.yml`. تحديثها، أو تعديل `deploy/Caddyfile` وحده، لا يصل إلى الحاوية إلا بإعادة إنشائها في نافذة مخططة.
 
-**أول نشر لهذا التغيير (المالك):** في وقت هادئ، لأن Caddy يُعاد إنشاؤه مرة (انقطاع قصير).
+**أول نشر (المالك): نشرتان، لا واحدة.** السكربت الموجود على الخادم هو الذي ينفّذ النشرة الأولى، ولا فحص فيه لإعداد Caddy.
 
-1. `bash /opt/masar-lab/deploy/lab/enable-review.sh off`، ثم افصل Caddy عن أي شبكة وُصل بها يدويًا.
-2. انشر. ثم افحص كل مضيف في `SITE_HOST`، ووجود الشبكة `masar_edge_blog`.
-3. `bash /opt/masar-lab/deploy/lab/enable-review.sh`، والمتوقع 401 بلا دخول.
+1. **الفحص أولًا:** انشر `claude/proxy-check-first` وحده. لا يمس Caddy ولا المعاينة. انتظر `sudo bash /opt/masar/deploy/deploy-status.sh` ناجحًا، ثم تأكد أن الفحص على الخادم: `grep -c '^  check_proxy_config$' /opt/masar/deploy/update.sh` يطبع 1. غير ذلك: توقف.
+2. انسخ `deploy/lab/enable-review.sh` الجديد إلى `/opt/masar-lab/deploy/lab/` (نسخة منفصلة لا يحدّثها نشر مسار)، وشغّله بـ`off`. ثم افصل Caddy عن أي شبكة وُصل بها يدويًا.
+3. **الوكيل:** في وقت هادئ انشر `claude/edge-sites`. يُعاد إنشاء Caddy مرة (انقطاع قصير)، بعد أن يجتاز إعداده الفحص. سجل النشر (`journalctl -u masar-update`) يحوي `Valid configuration`.
+4. افحص كل مضيف في `SITE_HOST`، ثم `enable-review.sh`، والمتوقع 401 بلا دخول.
 
-نسخة `enable-review.sh` في `/opt/masar-lab` منفصلة عن الإنتاج: حتى تُحدَّث هناك، احذف `private/review.json` بعد `off` إن أردت تشغيل `run-preview.sh` والمسار مطفأ.
+**التراجع:** `edge_site.py remove` للموقع وحده. وللوكيل `git revert` للنشرة الثانية، ويعيد إنشاء Caddy مرة أخرى.
 
-**التراجع:** `edge_site.py remove` للموقع وحده. وللتغيير كله `git revert`، ويعيد إنشاء Caddy مرة أخرى.
 **فحص إعداد Caddy:** بعد البناء وقبل الترحيل يحمّل `update.sh` إعداد Caddy في حاوية مؤقتة. إن رُفض توقف النشر والموقع العامل كما هو، وتسمّي الحالة ملف الموقع التالف. السكربت القديم هو الذي ينفّذ الترقية التي تجلب الجديد، فالفحص يبدأ من النشر التالي: أي تغيير في إعداد Caddy يُنشر **بعد** نشرة مستقلة تحمل هذا الفحص.
 
 ### الأسرار

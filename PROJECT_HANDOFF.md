@@ -986,8 +986,8 @@ git diff --name-only -z a5e0344 HEAD -- '*.tsx' '*.ts' | xargs -0 node_modules/.
 
 ## مواقع مستقلة على وكيل Caddy (القرار 213) — Claude، 2026-12-29
 
-- **الحالة:** TESTED على Docker محلي، غير منشور. الفرع `claude/edge-sites` من `preview-v2` عند `ab5c7931`. المراجعة المستقلة لـCodex.
-- **الملفات:** `deploy/edge/` (أداة وقواعد واختبارات)، و`deploy/Caddyfile`، و`deploy/compose.yml`، و`deploy/update.sh`، و`deploy/lab/enable-review.sh`، وخطوة في CI.
+- **الحالة:** TESTED على Docker محلي، غير منشور. فرعان من `preview-v2` عند `ab5c7931`، يُنشران بالترتيب: `claude/proxy-check-first` ثم `claude/edge-sites` (يحوي الأول). مراجعة Codex الأولى رفضت `8d3d692c`، والإصلاحات تنتظر الثانية.
+- **الملفات:** `deploy/edge/` (الأداة وقواعدها وقائمة المواقع واختباراتها)، و`deploy/Caddyfile`، و`deploy/compose.yml`، و`deploy/update.sh`، و`deploy/lab/enable-review.sh` واختباره، وخطوة في CI.
 - **SQL والبيانات وAPI:** لا شيء.
-- **النشر:** يعيد إنشاء Caddy مرة. الخطوات والتراجع في `docs/DEPLOYMENT.md` «مواقع مستقلة على الوكيل»، والأدلة في `docs/PROGRESS.md`.
-- **المتبقي:** المراجعة، وموافقة المالك على النشر، ثم تحويل DNS للموقع الآخر قبل إضافته.
+- **النشر:** نشرتان، والثانية تعيد إنشاء Caddy مرة. الخطوات والتراجع في `docs/DEPLOYMENT.md` «مواقع مستقلة على الوكيل»، والأدلة في `docs/PROGRESS.md`.
+- **المتبقي:** المراجعة الثانية، وموافقة المالك على كل نشرة، ثم تحويل DNS للموقع الآخر قبل إضافته.

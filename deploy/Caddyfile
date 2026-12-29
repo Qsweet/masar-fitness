@@ -3,3 +3,7 @@
 	encode zstd gzip
 	reverse_proxy app:3000
 }
+
+# مواقع مستقلة على الخادم نفسه: ملف لكل نطاق في /etc/masar-edge/sites على المضيف، يديرها deploy/edge/edge_site.py وحده.
+# المسار مطلق لأن deploy/lab/enable-review.sh يمرر هذا الملف عبر stdin. مجلد فارغ لا يغيّر شيئًا.
+import /etc/caddy/sites/*.caddy

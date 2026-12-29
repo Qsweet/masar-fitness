@@ -121,7 +121,9 @@ services:
       start_period: 30s
 
   caddy:
-    image: caddy:2-alpine
+    # مثبّتة بالبصمة (v2.11.9، ما كان يعمل على الخادم في 2026-12-29): تحرّك الوسم 2-alpine كان يعيد إنشاء
+    # الوكيل مع أي نشر. التحديث تغيير مقصود لهذا السطر.
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     depends_on:
       app:
@@ -139,8 +141,13 @@ services:
       SITE_HOST: ${SITE_HOST:?SITE_HOST is required}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # مجلد لا ملف: ملف مربوط وحده يبقى على نسخته القديمة بعد استبداله حتى إعادة التشغيل
+      - ${EDGE_SITES_DIR:-/etc/masar-edge/sites}:/etc/caddy/sites:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks:
+      default: {}
+      edge_blog: {}
 
   # النسخ الاحتياطي المشفر خارج الخادم (docs/BACKUP.md). لا يعمل مع `up`: يشغّله deploy/backup/backup.sh
   # بـ`docker compose run` من مؤقت systemd. صورة restic الرسمية مثبّتة بالإصدار والبصمة (القرار 80).
@@ -169,6 +176,12 @@ services:
       # مستودع محلي اختياري: يُستعمل فقط إن كان RESTIC_REPOSITORY=/repo. نسخة على الخادم نفسه لا تحمي من
       # ضياع الخادم؛ تحمي من ترحيل فاسد. المستودع الخارجي يبقى هو المطلوب (docs/BACKUP.md).
       - backup-repo:/repo
+
+networks:
+  # شبكة لكل موقع مستقل (القرار 213): مسار يملكها فلا يتوقف نشره على مشروع آخر، والموقع ينضم إليها
+  # بـ`external: true`. داخلية: لا مخرج للإنترنت، ولا وصول إلى التطبيق أو القاعدة.
+  edge_blog:
+    internal: true
 
 volumes:
   db-data:

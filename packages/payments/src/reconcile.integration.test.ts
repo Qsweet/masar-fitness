@@ -144,6 +144,19 @@ describe("reconcileOnce", () => {
     expect(order.status).toBe("fulfilled");
   });
 
+  it("استرداد في اليوم 21 وضاع إشعاره: يُكشف؛ وبعد 30 يومًا لا فحص (القرار 214)", async () => {
+    const orderId = await newOrder();
+    const { attempt } = await startRedirect(harness.deps, orderId);
+    const payment = harness.store.addPayment(attempt.providerSessionId ?? "", { state: "paid" });
+    await syncAttempt(harness.deps, attempt.id, "return");
+    harness.setMinutes(31 * DAY_MINUTES);
+    expect(await reconcileOnce(harness.deps)).toMatchObject({ rechecked: 0 });
+    harness.store.setPaymentState(payment?.paymentId ?? "", "refunded");
+    harness.setMinutes(21 * DAY_MINUTES);
+    expect(await reconcileOnce(harness.deps)).toMatchObject({ rechecked: 1 });
+    expect(await incidentKinds(attempt.id)).toEqual(["provider_reversed"]);
+  });
+
   it("محاولة توقفت عمليتها وهي created: تُكتب failed فيتحرر الطلب", async () => {
     const orderId = await newOrder();
     const hanging: PaymentProvider = {

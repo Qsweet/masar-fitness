@@ -29,10 +29,16 @@ export const STALE_CREATED_AFTER_MS = STALE_CREATED_AFTER_MINUTES * MINUTE_MS;
 /** يُبحث عن جلسة يتيمة لمحاولة فشل بدؤها خلال هذه المدة (بعدها تكون الجلسة قد انتهت بموعدها). */
 export const ORPHAN_LOOKBACK_MS = HOUR_MS;
 
-/** المحاولات المسوّاة يُعاد فحصها مرة يوميًا لأسبوع، فيُكشف العكس اللاحق من المزوّد. */
-const SETTLED_RECHECK_DAYS = 7;
+/**
+ * المحاولات المسوّاة يُعاد فحصها مرة يوميًا، فيُكشف العكس اللاحق من المزوّد ولو ضاع إشعاره. السياسة المنشورة:
+ * إلغاء خلال 7 أيام ثم إعادة المال خلال 14 يومًا، أي 21 يومًا، والباقي هامش (القرار 214).
+ */
+const SETTLED_RECHECK_DAYS = 30;
 export const SETTLED_RECHECK_WINDOW_MS = SETTLED_RECHECK_DAYS * DAY_MS;
 export const SETTLED_RECHECK_INTERVAL_MS = DAY_MS;
+/** شحن المحفظة لا تشمله سياسة الإلغاء: أسبوع كما كان. */
+const TOPUP_RECHECK_DAYS = 7;
+export const TOPUP_RECHECK_WINDOW_MS = TOPUP_RECHECK_DAYS * DAY_MS;
 
 /** حد كل خطوة في دورة المطابقة الواحدة. */
 export const RECONCILE_BATCH_SIZE = 50;

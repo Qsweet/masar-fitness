@@ -19,7 +19,7 @@ import {
   RECONCILE_BATCH_SIZE,
   RECONCILE_MAX_INTERVAL_MS,
   SETTLED_RECHECK_INTERVAL_MS,
-  SETTLED_RECHECK_WINDOW_MS,
+  TOPUP_RECHECK_WINDOW_MS,
   TOPUP_CYCLE_CUTOFF_MS,
   TOPUP_STEP_BUDGET_MS,
 } from "./timing";
@@ -176,7 +176,7 @@ export async function reconcilePendingTopups(
       baseIntervalMs: RECONCILE_BASE_INTERVAL_MS,
       maxIntervalMs: RECONCILE_MAX_INTERVAL_MS,
       alertedCheckedBefore: new Date(now.getTime() - SETTLED_RECHECK_INTERVAL_MS),
-      alertedCreatedAfter: new Date(now.getTime() - SETTLED_RECHECK_WINDOW_MS),
+      alertedCreatedAfter: new Date(now.getTime() - TOPUP_RECHECK_WINDOW_MS),
       limit: 1,
     }),
   );
@@ -193,7 +193,7 @@ export async function recheckClosedTopups(deps: SyncDeps, now: Date): Promise<nu
     claimClosedTopups(deps.db, {
       provider: deps.provider.id,
       now,
-      closedAfter: new Date(now.getTime() - SETTLED_RECHECK_WINDOW_MS),
+      closedAfter: new Date(now.getTime() - TOPUP_RECHECK_WINDOW_MS),
       checkedBefore: new Date(now.getTime() - SETTLED_RECHECK_INTERVAL_MS),
       limit: 1,
     }),

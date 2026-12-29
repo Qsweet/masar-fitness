@@ -216,6 +216,36 @@ docker compose --project-name masar -f deploy/compose.yml --env-file deploy/.env
 
 **CI لا يمنع النشر.** الخادم يسحب الفرع مباشرة. `ci.yml` يعمل على فرع النشر `preview-v2` وفروع `staging/**`، لكن منع وصول إيداع أحمر إلى الفرع يلزمه تفعيل حماية الفرع (Required status checks) في إعدادات GitHub، وهو بيد المالك (EA-033). الخطوات الدقيقة في [`audit/DEPLOYMENT_PLAN.md`](audit/DEPLOYMENT_PLAN.md) البند 12.
 
+### مواقع مستقلة على الوكيل (`deploy/edge/`، القرار 213)
+
+موقع لمشروع آخر على الخادم نفسه له ملف واحد في `/etc/masar-edge/sites/<domain>.caddy` على المضيف (خارج git، ملك root)، وشبكة داخلية يملكها مسار. يحمّله Caddy من `deploy/Caddyfile` في كل إقلاع، فيبقى بعد التحديث وإعادة الإنشاء.
+
+لا يُكتب في المجلد باليد: ملف تالف يمنع Caddy من الإقلاع فيسقط مسار. الأداة وحدها:
+
+```bash
+sudo python3 /opt/masar/deploy/edge/edge_site.py list
+sudo python3 /opt/masar/deploy/edge/edge_site.py check <domain> <file>    # لا تكتب شيئًا
+sudo python3 /opt/masar/deploy/edge/edge_site.py add <domain> <file>
+sudo python3 /opt/masar/deploy/edge/edge_site.py remove <domain>
+```
+
+- **تقبل** `reverse_proxy` إلى اسم حاوية ينتهي بـ`-web`، و`redir` إلى نطاق الموقع نفسه، على النطاق و`www.` وحدهما. ترفض غير ذلك، وأي نطاق لمسار أو فرع منه.
+- **تشترط** DNS يطابق عنوان مسار، وموقعًا يجيب على شبكته، ومسار سليمًا، وإعدادًا نشطًا يطابق الملفات. فشل الفحص بعد التحميل يعيد الحالة السابقة. لا تعيد تشغيل حاوية.
+- **المعاينة:** ترفض العمل ومسار المراجعة مفعّل. الترتيب: `enable-review.sh off`، ثم الأداة، ثم `enable-review.sh`.
+- **إعادة إنشاء Caddy أو إعادة تشغيله** تُسقط مسار المراجعة وحده (مؤقت بطبيعته)؛ أعد `enable-review.sh`.
+- `update.sh` يفحص إعداد Caddy مع هذه الملفات قبل الترحيل والتبديل، ويتوقف إن كان تالفًا والموقع العامل كما هو.
+- صورة Caddy مثبّتة بالبصمة في `compose.yml`. تحديثها، أو تعديل `deploy/Caddyfile` وحده، لا يصل إلى الحاوية إلا بإعادة إنشائها في نافذة مخططة.
+
+**أول نشر لهذا التغيير (المالك):** في وقت هادئ، لأن Caddy يُعاد إنشاؤه مرة (انقطاع قصير).
+
+1. `bash /opt/masar-lab/deploy/lab/enable-review.sh off`، ثم افصل Caddy عن أي شبكة وُصل بها يدويًا.
+2. انشر. ثم افحص كل مضيف في `SITE_HOST`، ووجود الشبكة `masar_edge_blog`.
+3. `bash /opt/masar-lab/deploy/lab/enable-review.sh`، والمتوقع 401 بلا دخول.
+
+نسخة `enable-review.sh` في `/opt/masar-lab` منفصلة عن الإنتاج: حتى تُحدَّث هناك، احذف `private/review.json` بعد `off` إن أردت تشغيل `run-preview.sh` والمسار مطفأ.
+
+**التراجع:** `edge_site.py remove` للموقع وحده. وللتغيير كله `git revert`، ويعيد إنشاء Caddy مرة أخرى.
+
 ### الأسرار
 
 لا شيء منها في git ولا في المحادثة:

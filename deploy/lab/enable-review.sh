@@ -15,6 +15,7 @@ export COMPOSE_DISABLE_ENV_FILE=1
 compose=(docker compose --env-file /dev/null -p masar_lab -f compose.yaml -f preview.yaml -f https.yaml)
 # private/review.json means "the route is on": run-preview.sh reads it. It exists only while Caddy runs that route
 # (review.next.json while switching), so a failure never leaves a mark that contradicts the server.
+# private/review.switching covers the moments between a reload and its mark: run-preview.sh stops on it.
 is_active() {
   [[ -s "$1" ]] || return 1
   docker exec "$proxy" wget -qO- http://127.0.0.1:2019/config/ >private/current.json || return 1
@@ -23,14 +24,22 @@ is_active() {
 check_active() {
   is_active "$1" || { echo 'Caddy active configuration differs. Stopped without reload.' >&2; return 1; }
 }
-connected() {
-  docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}' "$proxy" | grep -Fxq masar_lab_review
+# Prints yes or no. Fails when Docker cannot say: that is not the same as "no".
+attached() {
+  local names
+  names=$(docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}' "$proxy") || return 1
+  if grep -Fxq masar_lab_review <<<"$names"; then echo yes; else echo no; fi
 }
 # The route is already off here. A failure leaves only a harmless attachment, and `off` can be repeated.
 detach() {
-  connected || return 0
-  docker network disconnect masar_lab_review "$proxy" && return 0
-  echo 'Route is off, but Caddy is still attached to masar_lab_review. Run again: enable-review.sh off' >&2
+  local state
+  state=$(attached) || state=unknown
+  if [[ "$state" == yes ]]; then
+    docker network disconnect masar_lab_review "$proxy" || true
+    state=$(attached) || state=unknown
+  fi
+  [[ "$state" == no ]] && return 0
+  echo "Route is off, but detaching Caddy from masar_lab_review is not confirmed ($state). Run again: enable-review.sh off" >&2
   return 1
 }
 adapt() {
@@ -41,6 +50,7 @@ reload() {
 }
 if [[ "${1:-}" == off ]]; then
   if is_active private/review.json || is_active private/review.next.json; then
+    touch private/review.switching
     reload private/original.json
     check_active private/original.json
   else
@@ -50,6 +60,7 @@ if [[ "${1:-}" == off ]]; then
     check_active private/base.json
   fi
   rm -f private/review.json private/review.next.json
+  rm -f private/review.switching
   detach
   echo 'Temporary route removed'
   exit 0
@@ -64,7 +75,7 @@ adapt private/original.Caddyfile private/base.json
 check_active private/base.json
 cp private/current.json private/original.json
 # The route is off now, whatever an older mark says
-rm -f private/review.json private/review.next.json
+rm -f private/review.json private/review.next.json private/review.switching
 if [[ ! -e private/reviewer-password ]]; then
   openssl rand -hex 18 >private/reviewer-password
 fi
@@ -89,10 +100,11 @@ rollback() {
   echo 'Review verification failed. Restoring previous routes.'
   if is_active private/review.next.json; then reload private/original.json || true; fi
   if is_active private/original.json; then
-    rm -f private/review.next.json
+    rm -f private/review.next.json private/review.switching
     detach || true
   elif is_active private/review.next.json; then
     mv -f private/review.next.json private/review.json
+    rm -f private/review.switching
     echo 'RESTORE FAILED: the review route is still on. Run: enable-review.sh off' >&2
   else
     echo 'RESTORE FAILED: Caddy runs an unknown configuration. Check it by hand.' >&2
@@ -102,7 +114,9 @@ trap rollback EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'exit 129' HUP
-connected || docker network connect masar_lab_review "$proxy"
+state=$(attached)
+[[ "$state" == yes ]] || docker network connect masar_lab_review "$proxy"
+touch private/review.switching
 reload private/review.next.json
 production
 request=(curl -s --max-time 8 --resolve "$domain:443:127.0.0.1" -o /dev/null -w '%{http_code}')
@@ -117,5 +131,6 @@ code=$(printf 'user = "reviewer:%s"\n' "$password" | "${request[@]}" --config - 
 [[ "$code" == 200 ]]
 production
 mv -f private/review.next.json private/review.json
+rm -f private/review.switching
 trap - EXIT
 echo 'Review ready: 401 anonymous, 200 authenticated, production healthy'

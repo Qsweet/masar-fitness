@@ -2,10 +2,14 @@
 # Run from /opt/masar-lab, pinned to the reviewed commit. No production Compose files.
 set -euo pipefail
 umask 077
-[[ "$(pwd -P)" == /opt/masar-lab && -z "${DOCKER_HOST:-}" && "$(docker context show)" == default ]]
+[[ "$(pwd -P)" == "${MASAR_LAB_DIR:-/opt/masar-lab}" && -z "${DOCKER_HOST:-}" && "$(docker context show)" == default ]]
 [[ "$1" =~ ^[0-9a-f]{40}$ && "$(git rev-parse FETCH_HEAD)" == "$1" ]]
 exec 9>deploy/lab/private/build.lock
 flock -n 9 || { echo 'Preview build already running'; exit 1; }
+[[ ! -e deploy/lab/private/review.switching ]] || {
+  echo 'A review route switch was cut short. Run first: bash deploy/lab/enable-review.sh off' >&2
+  exit 1
+}
 [[ "$(docker network inspect masar_lab_private --format '{{.Internal}}')" == true ]]
 [[ "$(docker inspect -f '{{.State.Health.Status}}' masar_lab-postgres-1)" == healthy ]]
 [[ "$(docker info --format '{{.Driver}}')" != vfs ]] || { echo 'Use an isolated build host for VFS'; exit 1; }

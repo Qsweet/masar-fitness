@@ -21,6 +21,7 @@ case "$*" in
   *--config*) printf 200 ;;
   *) printf '%s' "${REVIEW_CODE:-401}" ;;
 esac''',
+    "git": "echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "docker": r'''
 S="$FAKE_STATE"
 case "$*" in
@@ -34,7 +35,10 @@ case "$*" in
     cat >"$S/active"
     if [ "${KILL_AFTER_RELOAD:-}" = "$n" ]; then kill -9 "$PPID"; fi ;;
   *"caddy hash-password"*) printf '$2a$%056d' 0 ;;
-  *NetworkSettings.Networks*) cat "$S/networks" ;;
+  *NetworkSettings.Networks*)
+    n=$(($(cat "$S/inspects") + 1)); echo "$n" >"$S/inspects"
+    case " ${FAIL_INSPECTS:-} " in *" $n "*) exit 1 ;; esac
+    cat "$S/networks" ;;
   *.Config.Image*) echo masar-lab-preview:aaaaaaaaaaaa ;;
   "network inspect -f {{.Internal}} {{index"*) echo "true masar_lab" ;;
   "network inspect"*) echo true ;;
@@ -52,7 +56,7 @@ class EnableReview(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        self.root = Path(folder.name).resolve()
         self.private = self.root / "deploy/lab/private"
         self.private.mkdir(parents=True)
         (self.root / "bin").mkdir()
@@ -71,7 +75,8 @@ class EnableReview(unittest.TestCase):
         (self.root / "active").write_text(json.dumps({"text": CADDYFILE}), encoding="utf8")
 
     def run_script(self, *args, **env):
-        (self.root / "reloads").write_text("0", encoding="utf8")
+        for counter in ("reloads", "inspects"):
+            (self.root / counter).write_text("0", encoding="utf8")
         done = subprocess.run(["bash", str(SCRIPT), *args], capture_output=True, text=True, timeout=30, env={
             "PATH": f"{self.root}/bin:{os.environ['PATH']}", "FAKE_STATE": str(self.root),
             "MASAR_LAB_DIR": str(self.root), "MASAR_UPDATE_LOCK": str(self.root / "lock"), **env})
@@ -106,8 +111,19 @@ class EnableReview(unittest.TestCase):
         self.run_script()
         done = self.run_script("off", FAIL_DISCONNECT="1")
         self.expect(done, False, False, True)
-        self.assertIn("still attached", done.stderr)
+        self.assertIn("not confirmed (yes)", done.stderr)
         self.expect(self.run_script("off"), True, False, False)
+
+    def test_off_needs_docker_to_confirm_the_detachment(self):
+        for failing, attached in (("1", True), ("2", False)):  # before and after the disconnect
+            self.run_script()
+            done = self.run_script("off", FAIL_INSPECTS=failing)
+            self.expect(done, False, False, attached)
+            self.assertIn("not confirmed (unknown)", done.stderr)
+            self.expect(self.run_script("off"), True, False, False)
+
+    def test_activation_stops_before_the_reload_when_docker_cannot_say(self):
+        self.expect(self.run_script(FAIL_INSPECTS="1"), False, False, False)
 
     def test_failed_off_keeps_the_mark(self):
         self.run_script()
@@ -125,7 +141,26 @@ class EnableReview(unittest.TestCase):
 
     def test_kill_after_the_route_is_on(self):
         self.assertNotEqual(self.run_script(KILL_AFTER_RELOAD="1").returncode, 0)
+        self.assertTrue(self.preview_is_blocked())
         self.expect(self.run_script("off"), True, False, False)
+
+    def test_kill_after_the_route_is_off(self):
+        self.run_script()
+        self.assertFalse(self.preview_is_blocked())
+        self.assertNotEqual(self.run_script("off", KILL_AFTER_RELOAD="1").returncode, 0)
+        self.assertTrue(self.preview_is_blocked())
+        self.expect(self.run_script("off"), True, False, False)
+        self.assertFalse(self.preview_is_blocked())
+        self.expect(self.run_script(), True, True, True)
+
+    def preview_is_blocked(self):
+        """run-preview.sh reads the mark: it must stop while a switch is unfinished."""
+        done = subprocess.run(["bash", str(SCRIPT.parent / "run-preview.sh"), "a" * 40], cwd=self.root, text=True,
+                              capture_output=True, timeout=30, env={
+            "PATH": f"{self.root}/bin:{os.environ['PATH']}", "FAKE_STATE": str(self.root),
+            "MASAR_LAB_DIR": str(self.root)})
+        self.assertNotEqual(done.returncode, 0)  # the fake Docker has no preview database
+        return "cut short" in done.stderr
 
     def test_unknown_configuration_is_never_replaced(self):
         self.run_script()

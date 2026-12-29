@@ -1,5 +1,6 @@
 import { expectNoAxeViolations } from "./admin-axe";
 import type { Db } from "@masar/db";
+import { TRACKING_PROVIDERS } from "@masar/domain";
 import { expect, test, type Page } from "@playwright/test";
 import { formAlert, newClub, newStaff, setTheme, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
@@ -56,7 +57,9 @@ test("المالك يفعّل ميتا: نمط المعرّف، والمفتاح
   const owner = await newStaff(db, club, { withTotp: true });
   await signIn(page, owner);
   await page.goto("/admin/integrations");
-  await expect(page.getByTestId("provider-tiles").getByRole("listitem")).toHaveCount(8);
+  await expect(page.getByTestId("provider-tiles").getByRole("listitem")).toHaveCount(
+    TRACKING_PROVIDERS.length,
+  );
 
   await openMeta(page);
   await saveMeta(page, "12ab");

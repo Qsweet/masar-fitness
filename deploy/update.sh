@@ -7,7 +7,7 @@
 #                                             جداول لا أثر له: النسخة تبقى شرطًا
 # الفرع من BRANCH، وإلا من إعداد masar-update.service، وإلا يُرفض التشغيل: لا فرع افتراضي.
 # الترتيب المضمون، ولا تبدأ خطوة قبل نجاح التي قبلها:
-#   1 بناء الصورة الجديدة  2 فحص القاعدة بها  3 نسخة احتياطية  4 الترحيل بها  5 تأكيد المخطط
+#   1 بناء الصورة الجديدة وفحص إعداد Caddy  2 فحص القاعدة بها  3 نسخة احتياطية  4 الترحيل بها  5 تأكيد المخطط
 #   6 حفظ صورة التراجع  7 تبديل الحاوية  8 فحص الصحة والتشغيل والمخطط  9 تحريك masar-app:previous
 # فشل أي خطوة قبل 7: الحاوية العاملة لم تُمس. فشل 7 أو 8: تراجع آلي إلى الصورة السابقة (الكود لا المخطط).
 # كل فشل له حد: لا حلقة نسخ أو بناء أو إعادة تشغيل كل دقيقتين. كل نتيجة تُكتب حيث يقرؤها deploy-status.sh.
@@ -316,6 +316,14 @@ build_candidate() {
     abort_for_good "$IMAGE:candidate was not built from $APP_VERSION"
 }
 
+# إعداد الوكيل الذي سيُحمَّل عند أي إعادة إنشاء، مع مواقع /etc/masar-edge/sites: ملف تالف يمنع Caddy من
+# الإقلاع فيسقط الموقع كله، وفحوص ما بعد التبديل من داخل حاوية الموقع ولا تراه.
+check_proxy_config() {
+  STEP=proxy
+  "${COMPOSE[@]}" run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile </dev/null ||
+    abort_before_switch "the Caddy configuration is not valid (deploy/Caddyfile or a file in /etc/masar-edge/sites, attempt $attempt of $MAX_ATTEMPTS)"
+}
+
 # قاعدة عاملة لا تُمس (لا إعادة إنشاء قبل التبديل)؛ تُشغَّل فقط إن كانت متوقفة أو أول تثبيت.
 ensure_database() {
   STEP=database
@@ -564,6 +572,7 @@ main() {
 
   begin_attempt
   build_candidate
+  check_proxy_config
   ensure_database
   migrate_database
   switch_release

@@ -31,6 +31,8 @@ if [[ "${1:-}" == off ]]; then
   check_active private/review.json
   reload private/original.json
   docker network disconnect masar_lab_review "$proxy"
+  # run-preview.sh reads review.json as "the route is on" and then requires the network removed above.
+  mv -f private/review.json private/review.off.json
   echo 'Temporary route removed'
   exit 0
 fi

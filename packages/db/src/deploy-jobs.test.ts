@@ -20,9 +20,12 @@ const AUTO = [
   "masar-crm-dispatch",
   "masar-leads-purge",
 ];
+/** على الخادم نفسه لا داخل الصورة، وبعد المهام في القائمة. */
+const HEARTBEAT = "masar-jobs-heartbeat";
+const TIMERS = [...AUTO, HEARTBEAT];
 const MEMBERSHIPS = "masar-memberships-activate";
 const OPTIONAL = [MEMBERSHIPS];
-const UNIT_FILES = [...AUTO, ...OPTIONAL].flatMap((n) => [`${n}.service`, `${n}.timer`]).sort();
+const UNIT_FILES = [...TIMERS, ...OPTIONAL].flatMap((n) => [`${n}.service`, `${n}.timer`]).sort();
 const FOREIGN = ["masar-backup.timer", "masar-update.service", "other-app.timer"];
 
 beforeEach(resetSandbox);
@@ -35,7 +38,7 @@ describe("مثبّت المهام المجدولة", () => {
     expect(installed()).toEqual(UNIT_FILES);
     expect(first.changes).toEqual([
       "systemctl daemon-reload",
-      `systemctl enable --now ${AUTO.map((n) => `${n}.timer`).join(" ")}`,
+      `systemctl enable --now ${TIMERS.map((n) => `${n}.timer`).join(" ")}`,
     ]);
     const second = run("install.sh");
     expect(second.status, second.output).toBe(0);

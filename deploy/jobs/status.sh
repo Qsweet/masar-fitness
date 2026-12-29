@@ -37,7 +37,7 @@ check_image() {
 
 # pnpm يخرج بصفر حين لا يوجد السكربت في الصورة، فتظهر الدورة ناجحة وهي لم تفعل شيئًا
 check_script() {
-  if [ "$image_ready" -eq 1 ] && ! docker exec "$APP_CONTAINER" test -f "/app/$1"; then
+  if [ "$1" != - ] && [ "$image_ready" -eq 1 ] && ! docker exec "$APP_CONTAINER" test -f "/app/$1"; then
     echo "  NOT DOING ANYTHING: the running app image has no /app/$1 (older image?)"
     problems=1
   fi

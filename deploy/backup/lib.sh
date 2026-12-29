@@ -27,7 +27,6 @@ KEEP_MONTHLY=12
 SNAPSHOT_TAG=masar
 STATUS_FORMAT=1
 DUMP_FILE=masar.dump
-PING_TIMEOUT_SECONDS=10
 
 case "$BACKUP_RUNTIME" in
   compose)
@@ -57,6 +56,8 @@ utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 HERE_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=envfile.sh
 . "$HERE_LIB/envfile.sh"
+# shellcheck source=ping.sh
+. "$HERE_LIB/ping.sh"
 
 require_config() {
   local key value
@@ -208,20 +209,11 @@ status_write() {
   fi
 }
 
-# نبضة اختيارية لخدمة مراقبة بنمط healthchecks.io: الرابط عند النجاح، و/fail عند الفشل. الرابط سر
-# (من يعرفه يزيّف النبضة)، فيُمرَّر لـcurl من stdin بملف إعداده (-K -) لا وسيطًا يظهر في قائمة العمليات.
+# نبضة اختيارية بعد كل دورة (ping.sh).
 ping_monitor() {
-  local outcome="$1" url
+  local url
   url="$(env_value BACKUP_PING_URL)"
-  [ -n "$url" ] || return 0
-  if [[ ! "$url" =~ ^https://[^[:space:]\"]+$ ]]; then
-    log "BACKUP_PING_URL يجب أن يبدأ بـhttps:// بلا مسافات ولا علامات تنصيص؛ لم تُرسل النبضة"
-    return 0
-  fi
-  [ "$outcome" = ok ] || url="${url%/}/fail"
-  printf 'url = "%s"\n' "$url" |
-    curl -fsS -m "$PING_TIMEOUT_SECONDS" --retry 3 -o /dev/null -K - ||
-    log "تعذّر إرسال النبضة إلى المراقبة"
+  ping_url BACKUP_PING_URL "$url" "$1"
 }
 
 # مجلد مؤقت في الذاكرة (tmpfs) لنسخة القاعدة: النص الصريح لا يُكتب على القرص.

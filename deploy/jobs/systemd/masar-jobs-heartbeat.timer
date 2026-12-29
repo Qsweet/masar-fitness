@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Masar scheduled jobs every 10 minutes and ping the external monitor
+
+[Timer]
+OnCalendar=*:5/10
+AccuracySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

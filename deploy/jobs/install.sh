@@ -110,6 +110,7 @@ require_app() {
   # صورة أقدم من هذه الوحدات: مؤقت يفشل كل دقيقتين، أو لا يطابق ما يظنه المالك
   for job in "${JOBS[@]}"; do
     IFS='|' read -r name _group _mode script <<<"$job"
+    [ "$script" != - ] || continue
     docker exec "$APP_CONTAINER" test -f "/app/$script" ||
       die "the running app image has no /app/$script (needed by $name): deploy the new image first"
   done

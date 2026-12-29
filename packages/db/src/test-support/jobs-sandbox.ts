@@ -28,7 +28,7 @@ const READ_ONLY =
 
 const EXECUTABLE = 0o755;
 
-function stub(name: string, body: string): void {
+export function stub(name: string, body: string): void {
   writeFileSync(join(bin, name), `#!/bin/sh\necho "${name} $*" >> "${log}"\n${body}\n`);
   chmodSync(join(bin, name), EXECUTABLE);
 }
@@ -44,6 +44,7 @@ export function run(
     cwd: root,
     env: {
       PATH: `${bin}:${process.env.PATH ?? ""}`,
+      CALLS_LOG: log,
       MASAR_DIR: masar,
       MASAR_SYSTEMD_DIR: systemd,
       MASAR_DOCKER_BIN: join(bin, "docker"),

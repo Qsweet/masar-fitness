@@ -1,0 +1,8 @@
+[Unit]
+Description=Masar scheduled jobs heartbeat to an external monitor (JOBS_PING_URL, optional)
+Documentation=file:///opt/masar/docs/OPERATIONS_JOBS.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/masar/deploy/jobs/heartbeat.sh
+TimeoutStartSec=8min

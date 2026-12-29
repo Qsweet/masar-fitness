@@ -75,8 +75,10 @@ jobs:
       - name: Deploy scripts (shellcheck)
         run: shellcheck -x deploy/*.sh deploy/backup/*.sh deploy/tracking/*.sh deploy/jobs/*.sh packages/db/src/test-support/*.sh
 
-      - name: Shared proxy sites tool
-        run: python3 -m unittest discover -s deploy/edge
+      - name: Shared proxy tools (sites and review route)
+        run: |
+          python3 -m unittest discover -s deploy/edge
+          python3 -m unittest discover -s deploy/lab -p test_enable_review.py
 
       - name: Apply migrations
         run: pnpm db:migrate && pnpm --filter @masar/db migrate:status

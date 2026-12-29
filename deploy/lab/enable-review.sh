@@ -2,24 +2,36 @@
 # Temporary HTTPS review route. Do not edit the production Caddyfile or restart Caddy.
 set -euo pipefail
 umask 077
-cd /opt/masar-lab/deploy/lab
+cd "${MASAR_LAB_DIR:-/opt/masar-lab}/deploy/lab"
 [[ -z "${DOCKER_HOST:-}" && "$(docker context show)" == default ]]
 exec 9>private/build.lock
 flock -n 9 || exit 1
-exec 8>/var/lock/masar-update.lock
+exec 8>"${MASAR_UPDATE_LOCK:-/var/lock/masar-update.lock}"
 flock -n 8 || { echo "Production deployment busy. Retry later."; exit 1; }
 proxy=masar-caddy-1
 web=masar_lab-preview-1
 domain=preview.mastersway.co
 export COMPOSE_DISABLE_ENV_FILE=1
 compose=(docker compose --env-file /dev/null -p masar_lab -f compose.yaml -f preview.yaml -f https.yaml)
+# private/review.json means "the route is on": run-preview.sh reads it. It exists only while Caddy runs that route
+# (review.next.json while switching), so a failure never leaves a mark that contradicts the server.
+is_active() {
+  [[ -s "$1" ]] || return 1
+  docker exec "$proxy" wget -qO- http://127.0.0.1:2019/config/ >private/current.json || return 1
+  python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])) != json.load(open("private/current.json")))' "$1"
+}
 check_active() {
-  docker exec "$proxy" wget -qO- http://127.0.0.1:2019/config/ >private/current.json
-  python3 - "$1" <<'PY'
-import json,sys
-if json.load(open(sys.argv[1])) != json.load(open('private/current.json')):
-    sys.exit('Caddy active configuration differs. Stopped without reload.')
-PY
+  is_active "$1" || { echo 'Caddy active configuration differs. Stopped without reload.' >&2; return 1; }
+}
+connected() {
+  docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}' "$proxy" | grep -Fxq masar_lab_review
+}
+# The route is already off here. A failure leaves only a harmless attachment, and `off` can be repeated.
+detach() {
+  connected || return 0
+  docker network disconnect masar_lab_review "$proxy" && return 0
+  echo 'Route is off, but Caddy is still attached to masar_lab_review. Run again: enable-review.sh off' >&2
+  return 1
 }
 adapt() {
   docker exec -i "$proxy" caddy adapt --validate --config - --adapter caddyfile < "$1" > "$2"
@@ -28,11 +40,17 @@ reload() {
   docker exec -i "$proxy" caddy reload --config - < "$1"
 }
 if [[ "${1:-}" == off ]]; then
-  check_active private/review.json
-  reload private/original.json
-  docker network disconnect masar_lab_review "$proxy"
-  # run-preview.sh reads review.json as "the route is on" and then requires the network removed above.
-  mv -f private/review.json private/review.off.json
+  if is_active private/review.json || is_active private/review.next.json; then
+    reload private/original.json
+    check_active private/original.json
+  else
+    # Caddy restarted, or a previous `off` stopped half way: the route must really be off
+    docker exec "$proxy" cat /etc/caddy/Caddyfile >private/original.Caddyfile
+    adapt private/original.Caddyfile private/base.json
+    check_active private/base.json
+  fi
+  rm -f private/review.json private/review.next.json
+  detach
   echo 'Temporary route removed'
   exit 0
 fi
@@ -45,6 +63,8 @@ docker exec "$proxy" cat /etc/caddy/Caddyfile >private/original.Caddyfile
 adapt private/original.Caddyfile private/base.json
 check_active private/base.json
 cp private/current.json private/original.json
+# The route is off now, whatever an older mark says
+rm -f private/review.json private/review.next.json
 if [[ ! -e private/reviewer-password ]]; then
   openssl rand -hex 18 >private/reviewer-password
 fi
@@ -53,27 +73,37 @@ password=$(cat private/reviewer-password)
 hash=$(docker exec -i "$proxy" caddy hash-password <private/reviewer-password)
 [[ "$hash" == '$2'* && ${#hash} -eq 60 ]]
 { cat private/original.Caddyfile; echo; sed "s|PREVIEW_HASH|$hash|" preview.Caddyfile; } >private/review.Caddyfile
-adapt private/review.Caddyfile private/review.json
+adapt private/review.Caddyfile private/review.next.json
 if docker network inspect masar_lab_review >/dev/null 2>&1; then
   [[ "$(docker network inspect -f '{{.Internal}} {{index .Labels "com.docker.compose.project"}}' masar_lab_review)" == 'true masar_lab' ]]
 fi
 "${compose[@]}" up -d --no-deps --pull never --wait --wait-timeout 150 preview
 docker exec "$web" node deploy/lab/check-preview.mjs
 [[ "$(docker network inspect -f '{{.Internal}}' masar_lab_review)" == true ]]
-if ! docker network inspect -f '{{range .Containers}}{{println .Name}}{{end}}' masar_lab_review | grep -Fxq "$proxy"; then
-  docker network connect masar_lab_review "$proxy"
-fi
 production() {
   curl -fsS --max-time 10 --resolve mastersway.co:443:127.0.0.1 https://mastersway.co/api/health | python3 -c 'import json,sys; d=json.load(sys.stdin);sys.exit(d.get("db")!="up" or d.get("status")!="ok")'
 }
 production
 check_active private/base.json
-reload private/review.json
 rollback() {
   echo 'Review verification failed. Restoring previous routes.'
-  if check_active private/review.json; then reload private/original.json; fi
+  if is_active private/review.next.json; then reload private/original.json || true; fi
+  if is_active private/original.json; then
+    rm -f private/review.next.json
+    detach || true
+  elif is_active private/review.next.json; then
+    mv -f private/review.next.json private/review.json
+    echo 'RESTORE FAILED: the review route is still on. Run: enable-review.sh off' >&2
+  else
+    echo 'RESTORE FAILED: Caddy runs an unknown configuration. Check it by hand.' >&2
+  fi
 }
 trap rollback EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
+connected || docker network connect masar_lab_review "$proxy"
+reload private/review.next.json
 production
 request=(curl -s --max-time 8 --resolve "$domain:443:127.0.0.1" -o /dev/null -w '%{http_code}')
 for attempt in $(seq 1 40); do
@@ -86,5 +116,6 @@ done
 code=$(printf 'user = "reviewer:%s"\n' "$password" | "${request[@]}" --config - "https://$domain/online")
 [[ "$code" == 200 ]]
 production
+mv -f private/review.next.json private/review.json
 trap - EXIT
 echo 'Review ready: 401 anonymous, 200 authenticated, production healthy'

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # docker مزيف لاختبار deploy/update.sh: حالة الصور والحاوية والقاعدة ملفات في $FAKE_STATE. لا يتصل بشيء.
-# أعطال تُطلب من البيئة: FAIL_BUILD، BAD_PROXY (إعداد Caddy تالف)، STALE_CANDIDATE (بناء يترك صورة قديمة تحت الوسم)، FAIL_MIGRATE، BAD_HEALTH وBAD_SMOKE (قوائم إصدارات)، KILL_AT.
+# أعطال تُطلب من البيئة: FAIL_BUILD، BAD_PROXY (اسم ملف موقع تالف)، STALE_CANDIDATE (بناء يترك صورة قديمة تحت الوسم)، FAIL_MIGRATE، BAD_HEALTH وBAD_SMOKE (قوائم إصدارات)، KILL_AT.
 set -euo pipefail
 S="$FAKE_STATE"
 echo "docker tag=${MASAR_APP_TAG:-} $*" >>"$FAKE_LOG"
@@ -30,6 +30,7 @@ fake_compose() {
       maybe_kill build
       ;;
     "run --rm --no-deps -T caddy caddy validate "*) [ -z "${BAD_PROXY:-}" ] || exit 1 ;;
+    "run --rm --no-deps -T caddy sh -c "*) echo "${BAD_PROXY:-}" ;;
     "ps --quiet"*) [ ! -f "$S/no-db" ] || exit 0 && echo db-id ;;
     *" db") rm -f "$S/no-db" ;;
     up*)

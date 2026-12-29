@@ -7,6 +7,7 @@ umask 077
 exec 9>deploy/lab/private/build.lock
 flock -n 9 || { echo 'Preview build already running'; exit 1; }
 [[ "$(docker network inspect masar_lab_private --format '{{.Internal}}')" == true ]]
+[[ "$(docker network inspect edge_preview --format '{{.Internal}}')" == true ]]
 [[ "$(docker inspect -f '{{.State.Health.Status}}' masar_lab-postgres-1)" == healthy ]]
 [[ "$(docker info --format '{{.Driver}}')" != vfs ]] || { echo 'Use an isolated build host for VFS'; exit 1; }
 [[ $(df -Pm /opt | awk 'END {print $4}') -ge 8192 ]] || { echo 'Low disk space'; exit 1; }
@@ -24,12 +25,6 @@ key=$(cat private/data-key)
 printf 'DATABASE_URL=postgresql://app_staging:%s@postgres:5432/masar_staging\nONLINE_DATA_KEY=%s\n' "$password" "$key" >private/preview.env
 unset password key
 compose=(docker compose --env-file /dev/null -p masar_lab -f compose.yaml -f preview.yaml)
-if [[ -f private/review.json ]]; then
-  [[ "$(docker network inspect -f '{{.Internal}} {{index .Labels "com.docker.compose.project"}}' masar_lab_review)" == 'true masar_lab' ]]
-  [[ "$(docker inspect -f '{{with index .NetworkSettings.Networks "masar_lab_review"}}connected{{end}}' masar-caddy-1)" == connected ]]
-  compose+=(-f https.yaml)
-fi
-
 previous=""
 if image=$(docker inspect -f '{{.Config.Image}}' masar_lab-preview-1 2>/dev/null); then
   [[ "$image" =~ ^masar-lab-preview:([0-9a-f]{12})$ ]]

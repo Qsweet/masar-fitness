@@ -1,4 +1,5 @@
-# حزمة التشغيل على الخادم: القاعدة والموقع وCaddy (يصدر شهادة HTTPS تلقائيًا ويوجّه إلى الموقع).
+# حزمة التشغيل على الخادم: القاعدة والموقع. بلا منفذ منشور: الوصول العام عبر الوكيل المستقل (مستودع
+# shared-edge)، وهو يملك المنفذين 80 و443 والشهادات. الصلة الوحيدة به شبكة edge_masar.
 # القيم السرية في deploy/.env على الخادم فقط (ينشئه bootstrap.sh، وهو خارج git).
 name: masar
 
@@ -119,28 +120,11 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    depends_on:
-      app:
-        condition: service_healthy
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    logging:
-      driver: json-file
-      options:
-        max-size: "20m"
-        max-file: "5"
-    environment:
-      SITE_HOST: ${SITE_HOST:?SITE_HOST is required}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
+    networks:
+      default: {}
+      edge:
+        # الاسم الذي يطلبه الوكيل: masar-app. من اسم المشروع، فتمرين بمشروع آخر لا يستقبل زوار الموقع
+        aliases: ["${COMPOSE_PROJECT_NAME}-app"]
 
   # النسخ الاحتياطي المشفر خارج الخادم (docs/BACKUP.md). لا يعمل مع `up`: يشغّله deploy/backup/backup.sh
   # بـ`docker compose run` من مؤقت systemd. صورة restic الرسمية مثبّتة بالإصدار والبصمة (القرار 80).
@@ -170,12 +154,16 @@ services:
       # ضياع الخادم؛ تحمي من ترحيل فاسد. المستودع الخارجي يبقى هو المطلوب (docs/BACKUP.md).
       - backup-repo:/repo
 
+networks:
+  # داخلية، وينشئها `edge.sh init` (أو bootstrap.sh). فيها الموقع والوكيل وحدهما: القاعدة لا تُرى منها
+  edge:
+    name: edge_masar
+    external: true
+
 volumes:
   db-data:
   # الصور المرفوعة: لا توجد إلا هنا، فتدخل النسخة الاحتياطية مع القاعدة
   media-data:
-  caddy-data:
-  caddy-config:
   # سجل آخر نسخة وفحص وتجربة استرجاع (JSON صغير)، وذاكرة restic المؤقتة (فهارس مشفرة، قابلة لإعادة البناء)
   backup-status:
   backup-cache:

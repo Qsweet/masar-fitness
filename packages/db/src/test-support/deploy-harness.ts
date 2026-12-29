@@ -225,7 +225,7 @@ const STEPS: [string, RegExp][] = [
   ["migrate", /tag=candidate compose .* run .*migrate:deploy$/],
   ["keep", / tag img-\S+ masar-app:rollback$/],
   ["switch", / tag masar-app:candidate masar-app:latest$/],
-  ["up", /tag=latest compose .* up -d --no-build$/],
+  ["up", /tag=latest compose .* up -d --no-build app$/],
   ["smoke", / exec -i /],
   ["schema", / exec masar-app-1 node deploy\/db-check\.mjs boot$/],
   ["previous", / tag masar-app:rollback masar-app:previous$/],

@@ -415,7 +415,8 @@ smoke() {
   return 1
 }
 
-start_latest() { MASAR_APP_TAG=latest "${COMPOSE[@]}" up -d --no-build; }
+# الموقع وقاعدته وحدهما: التراجع يعيد compose.yml أقدم، وقد يكون فيه وكيل ينازع shared-edge على المنفذين.
+start_latest() { MASAR_APP_TAG=latest "${COMPOSE[@]}" up -d --no-build app; }
 
 verify_release() {
   wait_healthy && smoke "$APP_VERSION" && docker exec "$APP_CONTAINER" node deploy/db-check.mjs boot

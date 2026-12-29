@@ -123,10 +123,18 @@ sudo bash /opt/masar/deploy/tracking/install.sh
 - `start.sh`: يتحقق أن مخطط القاعدة يطابق الصورة ثم يشغّل الموقع. لا يرحّل إلا قاعدة فارغة (أول إقلاع). مخطط ناقص أو ترحيل فاشل يوقف الإقلاع برسالة تسمّي الترحيل.
 - `db-check.mjs`: فحص القاعدة للقراءة فقط: ما الناقص قبل الترحيل (`plan`)، وهل المخطط كافٍ للصورة (`boot`)، وهل تُسمح البذرة التجريبية (`seed`). `smoke.mjs`: فحص قصير بعد النشر.
 - `update-lib.sh` و`deploy-status.sh`: سجل حالة النشر. `sudo bash /opt/masar/deploy/deploy-status.sh` يعرض آخر نتيجة وصورة التراجع (قراءة فقط، وخروج 1 عند المشكلة).
-- `compose.yml`: PostgreSQL 16 والموقع وCaddy (شهادة Let's Encrypt تلقائية). الموقع والقاعدة بلا منافذ مكشوفة؛ Caddy وحده على 80 و443. ثلاث وحدات تخزين: `db-data` (القاعدة)، و`media-data` (الصور المرفوعة على `/var/lib/masar/media` في الموقع)، و`caddy-data` (الشهادات).
+- `compose.yml`: PostgreSQL 16 والموقع، بلا منفذ منشور. الوصول العام عبر الوكيل المستقل (القسم التالي). وحدتا تخزين: `db-data` (القاعدة)، و`media-data` (الصور المرفوعة على `/var/lib/masar/media` في الموقع).
 - `bootstrap.sh`: تجهيز الخادم مرة واحدة، وتكراره آمن.
 - `update.sh` و`masar-update.timer`: كل دقيقتين يجلب الفرع، ويعيد البناء فقط إن تغيّر أو توقف الموقع. قفل يمنع تشغيلين متزامنين. ويتخطى دورته ما دام نسخ احتياطي أو استرجاع يعمل (قفل `/run/masar-backup.lock`)، فينشر في الدورة التالية. فشل البناء أو فحص الصحة والتراجع: «النشر الآلي والتراجع» أدناه.
 - `backup/`: النسخ الاحتياطي المشفر خارج الخادم (`BACKUP.md`): `backup.sh` (تهيئة ونسخ وفحص)، و`restore.sh` (تجربة استرجاع جانبية، أو فوق الإنتاج بتأكيدين)، و`install.sh` ومؤقتا systemd. خدمة `backup` في `compose.yml` (صورة restic الرسمية مثبّتة بالبصمة) لا تعمل مع `up`، ووحدتا `backup-status` و`backup-cache`.
+
+### الوكيل المستقل (مستودع `shared-edge`، القرار 213)
+
+- يملك المنفذين 80 و443 والشهادات ونطاقات كل المواقع ومسار المعاينة. نشر مسار وتراجعه لا يمسانه، وتحديثه لا يمس مسار.
+- **الصلة الوحيدة:** الشبكة الداخلية `edge_masar`، والموقع فيها باسم `masar-app`. القاعدة ليست فيها. ينشئها `edge.sh init` أو `bootstrap.sh`. غيابها يوقف النشر قبل التبديل: `network edge_masar declared as external, but could not be found`.
+- **نطاق جديد أو تغييره:** ملف في `shared-edge`، لا هنا. `SITE_HOST` لم يعد يُقرأ.
+- **حتى ينتهي النقل:** `masar-caddy-1` يبقى يخدم كحاوية خارج `compose.yml`. لا تحذفه، ولا تحذف `deploy/Caddyfile` الذي يقرأه عند إعادة التشغيل، ولا تستعمل `--remove-orphans`.
+- **لا تعكس هذا التغيير (`git revert`) والوكيل الجديد يعمل:** الموقع يخرج من الشبكة وينقطع. أولًا `cutover.sh back` في `shared-edge`. الخطة كاملة في `docs/MIGRATION.md` هناك.
 
 ### النشر الآلي والتراجع (`update.sh`)
 
@@ -420,7 +428,7 @@ BRANCH=preview-v2 /opt/masar/deploy/update.sh --force
 
 ### الاختبار المحلي للحزمة
 
-ملف `.env` تجريبي بجانب `compose.yml` (لا يُرفع): `DB_PASSWORD` أي قيمة، `SITE_HOST=:80`، `SITE_URL=http://localhost:8080`، والقيمتان في «البذرة التجريبية» أعلاه إن أردت بيانات. ثم:
+ملف `.env` تجريبي بجانب `compose.yml` (لا يُرفع): `DB_PASSWORD` أي قيمة، `SITE_URL=http://localhost:8080`، والقيمتان في «البذرة التجريبية» أعلاه إن أردت بيانات. ثم:
 
 ```bash
 docker build -f deploy/Dockerfile -t masar-app:test .

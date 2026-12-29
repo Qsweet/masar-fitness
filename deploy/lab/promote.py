@@ -89,10 +89,10 @@ def check_http(version):
 
 
 def dependencies():
-    db, proxy = inspect("masar-db-1"), inspect("masar-caddy-1")
-    require(db["State"]["Health"]["Status"] == "healthy" and proxy["State"]["Running"],
-            "dependency unavailable")
-    return [(x["Id"], x["State"]["StartedAt"]) for x in (db, proxy)]
+    # The proxy is another project now (shared-edge). check_http still proves the public path.
+    db = inspect("masar-db-1")
+    require(db["State"]["Health"]["Status"] == "healthy", "dependency unavailable")
+    return [(db["Id"], db["State"]["StartedAt"])]
 
 
 def switch(target, unchanged):

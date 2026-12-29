@@ -4,7 +4,7 @@ services:
     env_file: ./private/preview.env
     environment:
       APP_VERSION: ${LAB_VERSION}
-      SITE_URL: http://127.0.0.1:3000
+      SITE_URL: https://preview.mastersway.co
       SITE_INDEXABLE: "false"
       ONLINE_PREVIEW: "yes"
       ONLINE_SALES_ENABLED: "no"
@@ -15,7 +15,10 @@ services:
       # app_staging allows 12 connections (bootstrap.sh); the default pool of 20 exceeds it under load.
       DB_POOL_MAX: "8"
     command: ["sh", "deploy/lab/start-preview.sh"]
-    networks: [private]
+    networks:
+      private: {}
+      edge:
+        aliases: [masar-preview]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     cpus: 0.65
@@ -31,3 +34,8 @@ services:
       options:
         max-size: "5m"
         max-file: "2"
+networks:
+  # Internal, created by `edge.sh init` of the shared-edge repository. Only the preview and the proxy are on it.
+  edge:
+    name: edge_preview
+    external: true

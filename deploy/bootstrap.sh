@@ -6,6 +6,7 @@
 #  2) ينشئ مفتاح قراءة فقط للمستودع ويطبع جزءه العام لتضيفه في GitHub، وينتظر حتى يعمل.
 #  3) ينسخ المستودع، ويولّد كلمة مرور القاعدة على الخادم نفسه (لا تغادره).
 #  4) يشغّل الموقع، ويضبط تحديثًا تلقائيًا كل دقيقتين من الفرع المتتبَّع.
+# لا ينشر منفذًا: الوصول العام يضبطه مستودع shared-edge بعده (docs/DEPLOYMENT.md «الوكيل المستقل»).
 set -euo pipefail
 
 REPO="git@github.com:Qsweet/masar-fitness.git"
@@ -33,6 +34,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     env_step="write $DIR/deploy/.env (new database password, indexing off, demo data off)"
   printf 'dry run: nothing was changed. Would, in order:\n'
   printf '  - %s\n' "install git, curl, openssl" "$docker_step" "$key_step" "$repo_step" "$env_step" \
+    "create the internal network edge_masar if missing" \
     "run update.sh --force --first-install-without-backup (without a backup only if the database is empty)" \
     "install and enable masar-update.timer for $BRANCH"
   exit 0
@@ -93,7 +95,6 @@ if [ ! -f "$ENV_FILE" ]; then
   cat > "$ENV_FILE" <<ENV
 # أنشأه bootstrap.sh. سري: لا يُنسخ ولا يُرفع.
 DB_PASSWORD=$(openssl rand -hex 24)
-SITE_HOST=$HOST
 SITE_URL=https://$HOST
 # الفهرسة مغلقة: نسخة معاينة. لا تُفتح إلا على النطاق الرسمي وبأمر المالك.
 SITE_INDEXABLE=false
@@ -103,6 +104,8 @@ grep -E "^SITE_URL=" "$ENV_FILE"
 
 say "5/5 التشغيل والتحديث التلقائي"
 chmod +x "$DIR/deploy/update.sh"
+# الشبكة التي يصل منها الوكيل. shared-edge ينشئها أيضًا، وأيهما سبق صح
+docker network inspect edge_masar >/dev/null 2>&1 || docker network create --internal edge_masar >/dev/null
 # الخيار الثاني لا أثر له إلا والقاعدة فارغة: تكرار هذا السكربت على خادم فيه بيانات يشترط النسخة كغيره
 BRANCH="$BRANCH" "$DIR/deploy/update.sh" --force --first-install-without-backup
 install -m 644 "$DIR/deploy/masar-update.service" "$DIR/deploy/masar-update.timer" /etc/systemd/system/
@@ -111,17 +114,6 @@ printf '[Service]\nEnvironment=BRANCH=%s\n' "$BRANCH" > /etc/systemd/system/masa
 systemctl daemon-reload
 systemctl enable --now masar-update.timer >/dev/null
 
-URL="$(grep -E '^SITE_URL=' "$ENV_FILE" | cut -d= -f2)"
 echo
-echo "أنتظر جاهزية الموقع…"
-for _ in $(seq 1 60); do
-  if curl -fsS "$URL/api/health" >/dev/null 2>&1; then
-    echo
-    echo "تم. الموقع على: $URL"
-    exit 0
-  fi
-  sleep 5
-done
-echo "الموقع لم يستجب بعد. السجلات:"
-docker compose --project-name masar -f "$DIR/deploy/compose.yml" --env-file "$ENV_FILE" logs --tail 40
-exit 1
+echo "تم. الموقع سليم داخل الخادم (تحقق منه update.sh)، ولا يصل إليه الزوار بعد."
+echo "الوصول العام: مستودع shared-edge، ونطاقه في ملف الوكيل هو $(grep -E '^SITE_URL=' "$ENV_FILE" | cut -d= -f2)"

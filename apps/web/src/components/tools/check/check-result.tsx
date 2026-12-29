@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { buttonClass } from "@/components/ui/button-link";
+import { WhatsappTextLink } from "@/components/ui/whatsapp-text-link";
 import { WhatsappMark } from "@/components/ui/whatsapp-mark";
 import { fill } from "@/i18n/fill";
 import styles from "./check.module.css";
@@ -89,15 +90,10 @@ export function CheckShare({ text, answers, shareUrl, onAgain }: CheckShareProps
   });
   return (
     <div className={styles.actions}>
-      <a
-        href={`https://wa.me/?text=${encodeURIComponent(share)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={buttonClass("whatsapp")}
-      >
+      <WhatsappTextLink href="https://wa.me/" text={share} className={buttonClass("whatsapp")}>
         <WhatsappMark />
         {text.result.share}
-      </a>
+      </WhatsappTextLink>
       <button type="button" className={buttonClass("outline")} onClick={onAgain}>
         {text.result.again}
       </button>

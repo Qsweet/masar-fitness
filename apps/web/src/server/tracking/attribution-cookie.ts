@@ -8,7 +8,7 @@ import {
   ATTRIBUTION_COOKIE,
   ATTRIBUTION_MAX_AGE_SECONDS,
   CONSENT_COOKIE,
-  parseConsent,
+  effectiveConsent,
   decodeAttribution,
   encodeAttribution,
   type Attribution,
@@ -56,7 +56,7 @@ export function captureAttribution(
     return;
   }
   const { searchParams, pathname } = request.nextUrl;
-  const ads = parseConsent(request.cookies.get(CONSENT_COOKIE)?.value)?.ads === true;
+  const ads = effectiveConsent(request.cookies.get(CONSENT_COOKIE)?.value)?.ads === true;
   const touch = touchFromQuery(
     (name) => searchParams.get(name),
     Math.floor(Date.now() / MS_PER_SECOND),

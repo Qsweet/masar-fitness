@@ -5,7 +5,7 @@
 export const integrationsAr = {
   nav: "الربط والقياس",
   title: "الربط والقياس",
-  lead: "وسوم المتصفح تُحمَّل بعد موافقة الزائر وحدها، والشراء يصل المنصة من الخادم بعد تحقق الدفع. لا يعمل شيء قبل أن تفعّله هنا.",
+  lead: "وسوم المتصفح تعمل لكل زائر ما لم يوقفها من «إعدادات الخصوصية» أسفل الموقع، والشراء يصل المنصة من الخادم بعد تحقق الدفع. لا يعمل شيء قبل أن تفعّله هنا.",
   providerTitle: "{provider}",
   backToHub: "كل المنصات",
   statuses: {
@@ -17,7 +17,7 @@ export const integrationsAr = {
   providers: {
     gtm: {
       name: "Google Tag Manager",
-      lead: "حاوية وسومك. تُحمَّل بموافقة الزائر على التحليلات والإعلانات معًا، ومعها حالة Consent Mode لكل فئة.",
+      lead: "حاوية وسومك. تُحمَّل ما لم يوقف الزائر التحليلات أو الإعلانات، ومعها حالة Consent Mode لكل فئة.",
     },
     ga4: {
       name: "Google Analytics 4",
@@ -47,12 +47,16 @@ export const integrationsAr = {
       name: "ChatGPT Ads (OpenAI)",
       lead: "إعلانات ChatGPT. في المتصفح: Measurement Pixel. وللشراء من الخادم: Conversions API.",
     },
+    clarity: {
+      name: "Microsoft Clarity",
+      lead: "خرائط النقر وتسجيل التصفح، ما لم يوقف الزائر التحليلات. لا يعمل في الحساب وصفحة الطلب والتأهيل والتجربة وفحص اللياقة، ونموذج الشراء مخفي النصوص.",
+    },
   },
   form: {
     title: "الإعداد",
     lead: "المعرّفات من لوحة المنصة نفسها. المفتاح الخادمي لا يُعرض بعد حفظه.",
     enabled: "مفعَّل",
-    enabledHint: "التفعيل يحمّل الوسم لمن يوافق من الزوار، ويرسل الشراء من الخادم إن ضُبط المفتاح.",
+    enabledHint: "التفعيل يحمّل الوسم للزوار ما لم يوقفوه، ويرسل الشراء من الخادم إن ضُبط المفتاح.",
     fields: {
       containerId: {
         label: "معرّف الحاوية",
@@ -71,6 +75,10 @@ export const integrationsAr = {
         hint: "ما بعد الشرطة المائلة في send_to من إعداد الوسم نفسه.",
       },
       pixelId: { label: "معرّف البكسل", hint: "من Events Manager في لوحة المنصة." },
+      projectId: {
+        label: "معرّف المشروع",
+        hint: "حروف صغيرة وأرقام: Clarity ← Settings ← Overview ← Project ID، أو ما بعد /tag/ في شيفرته.",
+      },
       purchaseEventId: {
         label: "معرّف حدث الشراء",
         hint: "tw-XXXXX-XXXXX: Events Manager ← البكسل ← إضافة حدث «Purchase» ← معرّف الحدث في شيفرته. مطلوب.",
@@ -96,10 +104,10 @@ export const integrationsAr = {
     aamDisabledHint:
       "شرط للتفعيل: بلا هذا التأكيد لا يُحمَّل البكسل على الموقع. أطفئها أولًا في Ads Manager ← Conversions ← Data Source ← إعداد البكسل، ثم أشّر هنا.",
     sendHashedPhoneHintOpenai:
-      "من الخادم وحده، مع موافقة الزائر على الإعلانات: جوال الطلب بعد SHA-256. هذه الخانة لا تشمل بكسل المتصفح: ما يقرؤه البكسل من صفحات الموقع لا يوقفه إلا إطفاء المطابقة المتقدمة الآلية في Ads Manager.",
+      "من الخادم وحده، ما لم يوقف الزائر الإعلانات: جوال الطلب بعد SHA-256. هذه الخانة لا تشمل بكسل المتصفح: ما يقرؤه البكسل من صفحات الموقع لا يوقفه إلا إطفاء المطابقة المتقدمة الآلية في Ads Manager.",
     sendHashedPhone: "إرسال الجوال المجزّأ",
     sendHashedPhoneHint:
-      "مع موافقة الزائر على الإعلانات وحدها: جوال الطلب بعد SHA-256، لتربط المنصة الشراء بالإعلان. أطفئه لتعتمد على المعرّفات التقنية وحدها.",
+      "ما لم يوقف الزائر الإعلانات: جوال الطلب بعد SHA-256، لتربط المنصة الشراء بالإعلان. أطفئه لتعتمد على المعرّفات التقنية وحدها.",
     testEventCode: "رمز أحداث الاختبار",
     testEventCodeHint:
       "من «اختبار الأحداث» في لوحة المنصة. يُستعمل لحدث الاختبار وحده، لا مع الأحداث الحية.",
@@ -163,8 +171,8 @@ export const integrationsAr = {
       disabled: "المنصة متوقفة",
       no_secret: "لا مفتاح خادمي",
       secret_unreadable: "المفتاح لا يُفك: أعد إدخاله",
-      no_order_context: "لا موافقة مختومة مع الطلب",
-      no_consent: "لا موافقة على فئتها",
+      no_order_context: "لا اختيار خصوصية مختوم مع الطلب",
+      no_consent: "أوقف الزائر فئتها",
       no_client_id: "لا معرّف عميل GA4 مع الطلب",
       config_incomplete: "الإعداد ناقص",
       too_old: "أقدم مما تقبله المنصة",
@@ -188,6 +196,8 @@ export const integrationsErrorsAr = {
   "tracking.required_conversionLabel": "اكتب تسمية التحويل قبل التفعيل.",
   "tracking.invalid_pixelId": "معرّف البكسل بصيغة غير صحيحة لهذه المنصة.",
   "tracking.required_pixelId": "اكتب معرّف البكسل قبل التفعيل.",
+  "tracking.invalid_projectId": "معرّف المشروع بصيغة غير صحيحة: حروف صغيرة وأرقام فقط.",
+  "tracking.required_projectId": "اكتب معرّف المشروع قبل التفعيل.",
   "tracking.required_aamDisabled":
     "أطفئ المطابقة المتقدمة الآلية في Ads Manager وأكّد ذلك بالخانة قبل التفعيل.",
   "tracking.invalid_purchaseEventId": "معرّف حدث الشراء بصيغة غير صحيحة (tw-XXXXX-XXXXX).",
@@ -225,6 +235,7 @@ export const integrationsAuditAr = {
     tiktok: integrationsAr.providers.tiktok.name,
     x: integrationsAr.providers.x.name,
     openai: integrationsAr.providers.openai.name,
+    clarity: integrationsAr.providers.clarity.name,
   },
   actions: { tracking_integration_updated: "عُدّل إعداد منصة ربط" },
   details: {
@@ -238,6 +249,7 @@ export const integrationsAuditAr = {
     conversionId: "معرّف التحويل",
     conversionLabel: "تسمية التحويل",
     pixelId: "معرّف البكسل",
+    projectId: "معرّف المشروع",
     purchaseEventId: "معرّف حدث الشراء",
     addToCartEventId: "معرّف حدث إضافة السلة",
     leadEventId: "معرّف حدث الاستفسار",

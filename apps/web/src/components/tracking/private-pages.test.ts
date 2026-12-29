@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPrivatePage, withoutPreferences } from "./private-pages";
+import { isPrivatePage, isUnrecordedPage, withoutPreferences } from "./private-pages";
 
 const at = (path: string) => `https://x.test${path}`;
 
@@ -25,6 +25,20 @@ describe("ما لا تراه منصات الإعلان", () => {
     "عنوان فيه %s لا تُحمَّل فيه وسوم",
     (query) => {
       expect(isPrivatePage(at(`/online/program/a?${query}`))).toBe(true);
+    },
+  );
+
+  it.each(["/trial", "/en/trial", "/tools/fitness-assessment", "/partner", "/account"])(
+    "لا تسجيل تصفح في %s",
+    (path) => {
+      expect(isUnrecordedPage(at(path))).toBe(true);
+    },
+  );
+
+  it.each(["/", "/memberships", "/checkout/one-year", "/cart", "/trials"])(
+    "%s يُسجَّل تصفحها",
+    (path) => {
+      expect(isUnrecordedPage(at(path))).toBe(false);
     },
   );
 

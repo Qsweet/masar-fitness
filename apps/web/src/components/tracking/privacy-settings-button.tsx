@@ -2,7 +2,7 @@
 
 import { openConsentSettings } from "./consent-cookie";
 
-/** رابط التذييل الذي يعيد فتح شريط الموافقة لتغيير الاختيار أو سحبه (§3.2-5). */
+/** رابط التذييل الذي يفتح إعدادات الخصوصية لتغيير الاختيار أو إيقاف القياس (§3.2-5). */
 export function PrivacySettingsButton({
   label,
   className,

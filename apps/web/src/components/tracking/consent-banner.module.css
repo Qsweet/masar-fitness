@@ -1,6 +1,5 @@
 /*
- * شريط الموافقة (ADMIN_A5_TRACKING §3.3، القرار 175): أسفل الشاشة فوق شريط التبويب على الهاتف، ولا يتجاوز نحو
- * 140px عند 390 فلا يغطي زر الشراء. يطول حين يفتح الزائر الفئات وحدها.
+ * إعدادات الخصوصية (القرار 216): أسفل الشاشة فوق شريط التبويب على الهاتف، وتُفتح من التذييل وحده.
  */
 .banner {
   position: fixed;
@@ -9,7 +8,7 @@
   z-index: 30;
   max-width: 44rem;
   margin-inline: auto;
-  padding: 0.75rem;
+  padding: 1.25rem;
   border: 1px solid var(--line-hover);
   border-radius: var(--radius);
   background: var(--card);
@@ -26,15 +25,6 @@
 .lead {
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.55;
-}
-
-.expanded {
-  padding: 1.25rem;
-}
-
-.expanded .lead {
   font-size: 0.9375rem;
   line-height: 1.7;
 }
@@ -83,10 +73,9 @@
 
 .actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: 0.5rem;
-  margin-top: 0.5rem;
+  margin-top: 1rem;
 }
 
 /* القبول والرفض نسخة واحدة: لون واحد وعرض واحد */
@@ -108,25 +97,6 @@
   opacity: 0.88;
 }
 
-.customize {
-  min-block-size: var(--target);
-  padding-inline: 0.5rem;
-  border: 0;
-  background: none;
-  color: var(--fg);
-  font: inherit;
-  font-size: 0.875rem;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.expanded .actions {
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  margin-top: 1rem;
-}
-
 /* 320: نص الزر ينزل سطرًا بدل أن يُقصّ */
 @media (width < 22.5rem) {
   .decide {
@@ -138,23 +108,5 @@
 @media (width >= 48rem) {
   .banner {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
-    padding: 1rem 1.25rem;
-  }
-
-  .banner:not(.expanded) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 1.25rem;
-    max-width: 58rem;
-  }
-
-  .banner:not(.expanded) .lead {
-    font-size: 0.875rem;
-  }
-
-  .banner:not(.expanded) .actions {
-    grid-template-columns: 8.5rem 8.5rem auto;
-    margin: 0;
   }
 }

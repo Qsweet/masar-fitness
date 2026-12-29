@@ -3,7 +3,7 @@ import {
   ATTRIBUTION_COOKIE,
   CONSENT_COOKIE,
   decodeAttribution,
-  parseConsent,
+  effectiveConsent,
   type Attribution,
 } from "@masar/domain";
 import { cookies } from "next/headers";
@@ -18,7 +18,7 @@ export async function visitorAttribution(): Promise<Attribution | null> {
   try {
     const jar = await cookies();
     const attribution = decodeAttribution(jar.get(ATTRIBUTION_COOKIE)?.value);
-    const ads = parseConsent(jar.get(CONSENT_COOKIE)?.value)?.ads ?? false;
+    const ads = effectiveConsent(jar.get(CONSENT_COOKIE)?.value)?.ads ?? false;
     const last = touchFor(attribution?.last, ads);
     return last === null ? null : { first: touchFor(attribution?.first, ads) ?? last, last };
   } catch (error) {

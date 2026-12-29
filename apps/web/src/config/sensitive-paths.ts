@@ -1,4 +1,4 @@
-import { COMPLAINT_ROUTES, isYallaLegalPath, PROGRAM_ROUTES } from "./routes";
+import { COMPLAINT_ROUTES, isYallaLegalPath, PROGRAM_ROUTES, ROUTES } from "./routes";
 
 const LOCALE_PREFIX = /^\/(?:ar|en)(?=\/|$)/;
 
@@ -40,4 +40,15 @@ export function isSensitiveUserPath(pathname: string): boolean {
     return !path.startsWith("/online/program/") && !isYallaLegalPath(path);
   }
   return false;
+}
+
+/**
+ * صفحات تُقاس ولا يُسجَّل تصفحها (القرار 215): صفحة التجربة تعرض اسم الزائر وجواله وتضعهما في رابط واتساب،
+ * وإخفاء Clarity للنصوص لا يشمل الروابط؛ وفحص اللياقة إجابات عن الجسم تدل عليها النقرات؛ وبوابة الشركاء للشركاء.
+ */
+const UNRECORDED_PATHS = [ROUTES.trial, ROUTES.fitnessAssessment, "/partner"] as const;
+
+export function isUnrecordedPath(pathname: string): boolean {
+  const path = pathname.replace(LOCALE_PREFIX, "");
+  return UNRECORDED_PATHS.some((root) => path === root || path.startsWith(`${root}/`));
 }

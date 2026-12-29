@@ -247,17 +247,6 @@
   }
 }
 
-/* أول زيارة وشريط الموافقة مفتوح: الزر وسطر السعر يرتفعان فوقه فلا يغطيهما */
-@media (width < 48rem) and (height >= 42rem) {
-  :global(html:has([data-testid="consent-banner"])) .hero {
-    padding-block-end: calc(var(--scroll-bottom) + 7.5rem);
-  }
-
-  :global(html:has([data-testid="consent-banner"])) .scroll {
-    visibility: hidden;
-  }
-}
-
 /* شريط إعلان على أي هاتف: مسافات أقرب، فيبقى «اكتشف المزيد» في أول شاشة تحت أطول إعلان */
 @media (width < 48rem) {
   :global(html:has([data-testid="announcement-bar"])) .inner {

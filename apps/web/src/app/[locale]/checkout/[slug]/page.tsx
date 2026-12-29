@@ -216,7 +216,8 @@ async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
           addedId={options.addedId}
         />
       </div>
-      <div className={styles.forms}>
+      {/* بيانات المشتري والعقد لا تظهر في تسجيل Clarity (القرار 215) */}
+      <div className={styles.forms} data-clarity-mask="True">
         {coupon?.blocking === true ? (
           <p className={styles.blocked}>{checkout.options.fixCoupon}</p>
         ) : (

@@ -4,7 +4,9 @@ import type { OnlineGender } from "@masar/domain";
 import { bnplAvailability } from "@masar/payments";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PrivacySettingsButton } from "@/components/tracking/privacy-settings-button";
 import { PaymentBrandLogos } from "@/components/ui/payment-brand-logos";
+import { consentAr } from "@/i18n/dictionaries/consent-ar";
 import { online as t } from "@/i18n/dictionaries/online-ar";
 import { freezeText } from "@/i18n/dictionaries/online-freeze-ar";
 import { periodText } from "@/i18n/dictionaries/online-period-ar";
@@ -23,7 +25,20 @@ function frameClassName(screen: string, showShell: boolean): string {
   return showShell ? "mo mo-has-bar mo-has-sidebar" : "mo";
 }
 
-function OnlineStandaloneFooter({ legalPages }: { readonly legalPages: readonly LegalPage[] }) {
+/** إيقاف القياس (القرار 216): الاختيار لكل نطاق وحده، فيلزم زره هنا لا في موقع النادي فقط. */
+function PrivacySettings({ active }: { readonly active: boolean | undefined }) {
+  return active !== true ? null : (
+    <PrivacySettingsButton label={consentAr.settingsLink} className="mo-privacy-settings" />
+  );
+}
+
+function OnlineStandaloneFooter({
+  legalPages,
+  trackingActive,
+}: {
+  readonly legalPages: readonly LegalPage[];
+  readonly trackingActive: boolean | undefined;
+}) {
   const bnpl = bnplAvailability(process.env);
   return (
     <footer className="mo-parent-footer" aria-label="تذييل يلا ستارت">
@@ -48,6 +63,7 @@ function OnlineStandaloneFooter({ legalPages }: { readonly legalPages: readonly 
           <strong>السياسات والامتثال</strong>
           <nav aria-label="السياسات القانونية">
             <ClubLink path="/privacy">{onlineBrand.privacy}</ClubLink>
+            <PrivacySettings active={trackingActive} />
             {legalPages.map((page) => (
               <Link key={page} href={YALLA_LEGAL_ROUTES[page]}>
                 {onlineLegal[page].title}
@@ -125,6 +141,7 @@ export function OnlineFrame({
   member,
   gender = "male",
   legalPages,
+  trackingActive,
 }: {
   children: ReactNode;
   preview: boolean;
@@ -133,6 +150,8 @@ export function OnlineFrame({
   gender?: OnlineGender;
   /** صفحتا يلا ستارت القانونيتان المنشورتان: لا رابط لغيرهما. */
   legalPages: readonly LegalPage[];
+  /** في الصفحة وسوم قياس: يظهر زر إيقافها. */
+  trackingActive?: boolean;
 }) {
   const inTunnel = TUNNEL_SCREENS.has(screen);
   const showMemberShell = member && !PUBLIC_SCREENS.has(screen) && !inTunnel;
@@ -154,6 +173,7 @@ export function OnlineFrame({
             <MemberHeader screen={screen} />
             <main id="main-content" className="mo-app-main" tabIndex={-1}>
               {children}
+              <PrivacySettings active={trackingActive} />
             </main>
           </div>
         </div>
@@ -162,7 +182,9 @@ export function OnlineFrame({
           {children}
         </main>
       )}
-      {!inTunnel && !showMemberShell && <OnlineStandaloneFooter legalPages={legalPages} />}
+      {!inTunnel && !showMemberShell && (
+        <OnlineStandaloneFooter legalPages={legalPages} trackingActive={trackingActive} />
+      )}
       {showMemberShell && <OnlineMobileBar screen={screen} />}
     </div>
   );

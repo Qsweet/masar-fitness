@@ -69,7 +69,17 @@
   font-size: var(--text-small);
 }
 
-.legal a {
+.settings {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.legal a,
+.settings {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
@@ -77,6 +87,7 @@
   text-underline-offset: 0.25em;
 }
 
-.legal a:hover {
+.legal a:hover,
+.settings:hover {
   color: var(--accent-fg);
 }

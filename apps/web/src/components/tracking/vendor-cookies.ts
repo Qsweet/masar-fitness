@@ -4,13 +4,14 @@ import type { Consent, ConsentCategory } from "@masar/domain";
  * كوكيات المنصات على نطاقنا (طرف أول) تُمحى عند سحب فئتها (القرار 89-8)، قبل إعادة التحميل: Google
  * (`_ga`، `_ga_*`، `_gid`، `_gat*`، `_gcl_*`)، Meta (`_fbp`، `_fbc`)، TikTok (`_ttp`، `_tt_*`،
  * `ttcsid*`)، Snap (`_scid*`، `_sctr`)، X (`_twclid`، `_twpid`، `_twsid`، أسماؤها في uwt.js الرسمي)،
- * OpenAI (`__oppref`، `__obref`، جدول الكوكيات في وثيقة البكسل الرسمية). المحو على النطاق نفسه وعلى كل نطاق أب عدا المستوى الأعلى، لأن
+ * Clarity (`_clck`، `_clsk`)، OpenAI (`__oppref`، `__obref`، جدول الكوكيات في وثيقة البكسل الرسمية). المحو على النطاق نفسه وعلى كل نطاق أب عدا المستوى الأعلى، لأن
  * الوسوم تكتبها على النطاق الأب.
  */
 const PATTERNS: readonly (readonly [RegExp, ConsentCategory])[] = [
   [/^_ga(_|$)/, "analytics"],
   [/^_gid$/, "analytics"],
   [/^_gat/, "analytics"],
+  [/^_cl(ck|sk)$/, "analytics"],
   [/^_gcl_/, "ads"],
   [/^_fb[pc]$/, "ads"],
   [/^_ttp$/, "ads"],

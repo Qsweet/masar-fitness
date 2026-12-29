@@ -12,12 +12,13 @@ export const TRACKING_PROVIDERS = [
   "tiktok",
   "x",
   "openai",
+  "clarity",
 ] as const;
 export type TrackingProvider = (typeof TRACKING_PROVIDERS)[number];
 
 /**
  * ما له واجهة تحويلات خادمية منفَّذة (§4.3): Google Ads وX في المتصفح وحده (القراران 88-5 و90-1)،
- * وGTM حاوية متصفح. OpenAI (إعلانات ChatGPT) بالبكسل والخادم معًا (القرار 93).
+ * وGTM حاوية متصفح. OpenAI (إعلانات ChatGPT) بالبكسل والخادم معًا (القرار 93). وClarity تسجيل تصفح في المتصفح وحده (القرار 215).
  */
 export const SERVER_PROVIDERS = ["ga4", "meta", "snap", "tiktok", "openai"] as const;
 export type ServerProvider = (typeof SERVER_PROVIDERS)[number];
@@ -34,6 +35,7 @@ const CATEGORIES: Readonly<Record<TrackingProvider, readonly ConsentCategory[]>>
   tiktok: ["ads"],
   x: ["ads"],
   openai: ["ads"],
+  clarity: ["analytics"],
 };
 
 /** فئات المنصة: كلها شرط لتحميل وسمها (`gtm` فئتان، والبقية فئة واحدة). */

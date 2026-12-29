@@ -1,4 +1,5 @@
 import { WhatsappMark } from "@/components/ui/whatsapp-mark";
+import { WhatsappTextLink } from "@/components/ui/whatsapp-text-link";
 import { buttonClass } from "@/components/ui/button-link";
 import { formatDate } from "@/i18n/dates";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -26,12 +27,6 @@ export interface SavedPass {
   readonly code: string;
   /** يوم نهاية الصلاحية بتقويم النادي (‎YYYY-MM-DD‎). */
   readonly expiresOn: string;
-}
-
-function whatsappHref(base: string, text: string): string {
-  const url = new URL(base);
-  url.searchParams.set("text", text);
-  return url.toString();
 }
 
 function IssuedPassView({
@@ -73,15 +68,14 @@ function IssuedPassView({
           : `Show this code at reception or confirm your visit via WhatsApp (${slot}).`}
       </p>
       <div className={styles.actions}>
-        <a
-          href={whatsappHref(whatsappBaseHref, msg)}
-          target="_blank"
-          rel="noreferrer"
+        <WhatsappTextLink
+          href={whatsappBaseHref}
+          text={msg}
           className={buttonClass("whatsapp", true)}
         >
           <WhatsappMark />
           {isAr ? "تأكيد الموعد عبر واتساب" : "Confirm Visit on WhatsApp"}
-        </a>
+        </WhatsappTextLink>
       </div>
     </div>
   );
@@ -102,18 +96,30 @@ function NoPassView({
   readonly labels: TrialOutcomeLabels;
   readonly whatsappBaseHref: string;
 }) {
-  const href =
-    reason === "unsaved"
-      ? whatsappHref(whatsappBaseHref, fill(labels.pass.unsavedMessage, { ...visitor }))
-      : whatsappBaseHref;
+  const button = buttonClass("whatsapp", true);
+  const label = (
+    <>
+      <WhatsappMark />
+      {labels.direct}
+    </>
+  );
   return (
     <div className={styles.noPass} role="status" aria-live="polite" data-testid={`trial-${reason}`}>
       <p>{reason === "unsaved" ? labels.pass.unsaved : labels.pass.expired}</p>
       <div className={styles.actions}>
-        <a href={href} target="_blank" rel="noreferrer" className={buttonClass("whatsapp", true)}>
-          <WhatsappMark />
-          {labels.direct}
-        </a>
+        {reason === "unsaved" ? (
+          <WhatsappTextLink
+            href={whatsappBaseHref}
+            text={fill(labels.pass.unsavedMessage, { ...visitor })}
+            className={button}
+          >
+            {label}
+          </WhatsappTextLink>
+        ) : (
+          <a href={whatsappBaseHref} target="_blank" rel="noreferrer" className={button}>
+            {label}
+          </a>
+        )}
       </div>
     </div>
   );

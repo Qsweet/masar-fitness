@@ -1,6 +1,5 @@
 import { oldestClubId, type Db } from "@masar/db";
 import { expect, test, type BrowserContext } from "@playwright/test";
-import { consentAr } from "../src/i18n/dictionaries/consent-ar";
 import { newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
 import { banner, enable, recordThirdParty, SIZES } from "./tracking-support";
@@ -81,10 +80,6 @@ test("التأهيل: رابطه من صفحة فيها وسوم تحميل كا
       }
       requests.length = 0;
     };
-    await page.goto("/");
-    await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
-    await expect(banner(page)).toHaveCount(0);
-
     const rehab = page.locator('main a[href="/programs/rehab"]').first();
     for (const open of [() => rehab.click(), () => rehab.press("Enter")]) {
       await openTagged();
@@ -114,7 +109,7 @@ test("التأهيل: رابطه من صفحة فيها وسوم تحميل كا
   }
 });
 
-test("من هبط على التأهيل: الرابط العام بعده صفحة كاملة، فيُسأل عن الموافقة ويُقاس", async ({
+test("من هبط على التأهيل: الرابط العام بعده صفحة كاملة، فيُقاس بلا أن تظهر له نافذة", async ({
   browser,
 }) => {
   const context = await browser.newContext();
@@ -122,18 +117,12 @@ test("من هبط على التأهيل: الرابط العام بعده صفح
   const page = await context.newPage();
   const leave = async () => {
     await page.goto("/programs/rehab");
-    await expect(banner(page)).toHaveCount(0);
+    expect(requests.filter(isTagRequest)).toEqual([]);
     await page.locator('a[href="/memberships"]:visible').first().click();
     await expect(page).toHaveURL(/\/memberships$/);
   };
   await leave();
-  expect(requests.filter(isTagRequest)).toEqual([]);
-  await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
   await expect(banner(page)).toHaveCount(0);
-  await expect.poll(() => requests.some((url) => url.includes("fbevents"))).toBe(true);
-
-  requests.length = 0;
-  await leave();
   await expect.poll(() => requests.some((url) => url.includes("fbevents"))).toBe(true);
   expect(requests.filter((url) => url.includes("rehab"))).toEqual([]);
   await context.close();

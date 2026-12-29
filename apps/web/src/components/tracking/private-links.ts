@@ -1,4 +1,5 @@
-import { isPrivatePage } from "./private-pages";
+import { isPrivatePage, isUnrecordedPage } from "./private-pages";
+import { isRecording } from "./vendors/clarity";
 
 const PRIMARY_BUTTON = 0;
 
@@ -44,6 +45,11 @@ export function leavesPrivatePage(
   );
 }
 
+/** والتسجيل المحمَّل لا يدخل صفحة لا تُسجَّل: تُفتح صفحةً كاملة بلا Clarity (القرار 215). */
+export function leadsToUnrecordedPage(click: ClickKeys, link: LinkTarget, origin: string): boolean {
+  return opensHere(click, link) && link.origin === origin && isUnrecordedPage(link.href);
+}
+
 /** نقرة الرابط التي توافق `applies` تحميل كامل. على `window` في طور الالتقاط: قبل موجّه Next وقبل أي مستمع آخر. */
 function openInFull(applies: (click: MouseEvent, link: LinkTarget) => boolean): () => void {
   const onClick = (event: MouseEvent) => {
@@ -70,7 +76,9 @@ function openInFull(applies: (click: MouseEvent, link: LinkTarget) => boolean): 
  */
 export function guardPrivateLinks(tagsLoaded: () => boolean): () => void {
   return openInFull(
-    (click, link) => tagsLoaded() && leadsToPrivatePage(click, link, window.location.origin),
+    (click, link) =>
+      (tagsLoaded() && leadsToPrivatePage(click, link, window.location.origin)) ||
+      (isRecording() && leadsToUnrecordedPage(click, link, window.location.origin)),
   );
 }
 

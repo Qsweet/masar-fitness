@@ -11,7 +11,7 @@ import { TagLoader } from "./tag-loader";
 const GOOGLE = new Set(["gtm", "ga4", "google_ads"]);
 
 /**
- * جذر القياس في تخطيط الموقع (ADMIN_A5_TRACKING §3): بلا منصة لهذه الصفحة لا وسم ولا شريط. الشريط والمحمّل
+ * جذر القياس في تخطيط الموقع (ADMIN_A5_TRACKING §3): بلا منصة لهذه الصفحة لا وسم ولا إعدادات. الإعدادات والمحمّل
  * مكوّنا عميل، وشيفرة Google الأساسية في HTML الخادم بالـnonce.
  */
 export async function TrackingRoot({ locale }: { readonly locale: Locale }) {
@@ -33,7 +33,6 @@ export async function TrackingRoot({ locale }: { readonly locale: Locale }) {
         providers={[...new Set(names)]}
         locale={locale}
         privacyHref={localizedPath(locale, ROUTES.privacy)}
-        initiallyOpen={tracking.consent === null}
       />
     </>
   );

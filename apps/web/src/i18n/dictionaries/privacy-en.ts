@@ -4,11 +4,11 @@ export const privacyEn: Dictionary["privacy"] = {
   meta: {
     title: "Privacy policy",
     description:
-      "What the club's website collects and why, which parties receive measurement data with your consent, and how to change your choice.",
+      "What the club's website collects and why, which parties receive measurement data, and how to turn it off.",
   },
   title: "Privacy policy",
   lead: "What this website collects and why, and how you control it.",
-  providers: ["Google", "Meta", "Snapchat", "TikTok", "X", "OpenAI"],
+  providers: ["Google", "Meta", "Snapchat", "TikTok", "X", "OpenAI", "Microsoft"],
   sections: [
     {
       heading: "What we collect when you buy",
@@ -16,19 +16,19 @@ export const privacyEn: Dictionary["privacy"] = {
     },
     {
       heading: "Essential cookies",
-      body: "Small files that keep your cart, your choice in the privacy bar, and the campaign or ad that brought you, so we can measure our campaigns in our own records. They are always on because the site cannot work without them.",
+      body: "Small files that keep your cart, your choice in privacy settings, and the campaign or ad that brought you, so we can measure our campaigns in our own records. They are always on because the site cannot work without them.",
     },
     {
-      heading: "Analytics and advertising, with your consent",
-      body: "When you consent, the measurement and advertising tools the club has turned on from {providers} are loaded. Without your consent none of them load. These parties process data on their own servers, some outside Saudi Arabia.",
+      heading: "Analytics and advertising",
+      body: "The site runs the measurement and advertising tools the club has turned on from {providers}. You can turn them off at any time from “Privacy settings” at the bottom of the page, and they will no longer load. These parties process data on their own servers, some outside Saudi Arabia. Within analytics we may use Microsoft Clarity to record scrolling and clicks, so we can see where visitors get stuck. What you type in fields is not recorded, and it does not run in your account, on your order page, or on the rehab, trial and fitness check pages.",
     },
     {
       heading: "What ad platforms receive when you buy",
-      body: "If you accepted advertising, we tell the platform that you bought, the order value and the membership code, together with your mobile number converted to a SHA-256 code as the platform requires to link the purchase to the ad. We never send the number itself, and we send none of this without your consent.",
+      body: "Unless you turn advertising off, we tell the platform that you bought, the order value and the membership code, together with your mobile number converted to a SHA-256 code as the platform requires to link the purchase to the ad. We never send the number itself, and we send none of this for a new order if you turned advertising off before it.",
     },
     {
       heading: "Changing your choice",
-      body: "Use the “Privacy settings” link at the bottom of every page, at any time. Withdrawing consent stops the tools from the next page.",
+      body: "Use the “Privacy settings” link at the bottom of the site’s pages, at any time. The tools stop as soon as you save your choice, and we keep it in your browser for 180 days. The club site and the Yalla Start site each keep their own choice.",
     },
     {
       heading: "Questions",

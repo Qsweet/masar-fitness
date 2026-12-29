@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openedWhatsapp } from "./whatsapp-support";
 
 /** محتوى الرئيسية الحقيقي (docs/CLUB_FACTS.md): البرامج والأوقات والآراء والتواصل والتذييل. */
 const TAB_BAR = /^(?:التنقل السريع|Quick navigation)$/;
@@ -264,10 +265,9 @@ test.describe("التجربة المجانية", () => {
     );
     await expect(pass.getByTestId("trial-valid-until")).not.toHaveText(/\d:\d/);
     await expect(pass.getByText(/أبرز هذا الرمز عند الاستقبال/)).toBeVisible();
-    const href = await pass
-      .getByRole("link", { name: /تأكيد الموعد عبر واتساب/ })
-      .getAttribute("href");
-    const confirm = new URL(href ?? "");
+    const confirm = await openedWhatsapp(
+      pass.getByRole("link", { name: /تأكيد الموعد عبر واتساب/ }),
+    );
     expect(confirm.origin).toBe("https://wa.me");
     expect(confirm.searchParams.get("text")).toContain(`(${code})`);
   });
@@ -288,8 +288,7 @@ test.describe("التجربة المجانية", () => {
     const notice = page.getByTestId("trial-unsaved");
     await expect(notice).toContainText("لم نتمكن من تسجيل طلبك الآن، فلم تصدر تذكرة.");
     await expect(page.getByText(/MSR-DAY-/)).toHaveCount(0);
-    const href = await notice.getByRole("link", { name: /واتساب/ }).getAttribute("href");
-    const direct = new URL(href ?? "");
+    const direct = await openedWhatsapp(notice.getByRole("link", { name: /واتساب/ }));
     expect(direct.origin).toBe("https://wa.me");
     expect(direct.searchParams.get("text")).toContain(
       "أرغب في حجز تجربة مجانية. الاسم: خالد العتيبي",

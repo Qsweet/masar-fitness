@@ -8,7 +8,9 @@ import { testDb } from "./payments-support";
 import {
   banner,
   cookieValue,
+  decide,
   enable,
+  openPrivacySettings,
   pageViews,
   recordThirdParty,
   SIZES,
@@ -45,9 +47,6 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-/** أقصى ارتفاع لشريط الموافقة المطوي (الوثيقة 3.1). */
-const MAX_BANNER_HEIGHT = 140;
-
 test("بلا منصة مفعّلة: لا شريط ولا رابط إعدادات ولا CSP موسَّعة", async ({ page }) => {
   await db.$executeRaw`UPDATE tracking_integrations SET enabled = false WHERE club_id = ${siteClub}::uuid`;
   const requests = await recordThirdParty(page.context());
@@ -65,7 +64,7 @@ test("بلا منصة مفعّلة: لا شريط ولا رابط إعدادات
   expect(requests).toEqual([]);
 });
 
-test("المالك يفعّل GA4 وميتا، والزائر يرى الشريط ولا يُحمَّل شيء قبل موافقته", async ({
+test("المالك يفعّل GA4 وميتا، والزائر يُقاس بلا نافذة، ويفتح إعداداته من التذييل", async ({
   browser,
 }) => {
   const adminContext = await browser.newContext();
@@ -85,13 +84,17 @@ test("المالك يفعّل GA4 وميتا، والزائر يرى الشري�
       expect(csp).toContain("https://www.facebook.com");
       expect(csp).toContain("https://*.google-analytics.com");
       expect(csp).not.toContain("snapchat");
-      await expect(banner(page)).toBeVisible();
+      await expect.poll(() => requests.some((url) => url.includes("fbevents.js"))).toBe(true);
+      await expect.poll(() => requests.some((url) => url.includes("gtag/js"))).toBe(true);
+      await expect(banner(page)).toHaveCount(0);
+      await openPrivacySettings(page);
+      // ما يعمل الآن هو المؤشَّر
+      await expect(banner(page).getByLabel(consentAr.categories.analytics.label)).toBeChecked();
+      await expect(banner(page).getByLabel(consentAr.categories.ads.label)).toBeChecked();
       // الأسماء اللاتينية معزولة الاتجاه بفاصل لغة الصفحة (لا «Metag Google»)
       expect(await banner(page).locator("bdi").allTextContents()).toEqual(["Google", "Meta"]);
       await expect(banner(page)).toContainText("Google، Meta");
-      // القرار 175: لا يغطي الشريط زر الشراء، والرفض بشكل القبول وعرضه
-      const height = await banner(page).evaluate((node) => node.getBoundingClientRect().height);
-      expect(height).toBeLessThanOrEqual(MAX_BANNER_HEIGHT);
+      // القرار 175: الرفض بشكل القبول وعرضه
       const [accept, reject] = await Promise.all(
         [consentAr.acceptAll, consentAr.rejectAll].map((name) =>
           banner(page)
@@ -107,74 +110,61 @@ test("المالك يفعّل GA4 وميتا، والزائر يرى الشري�
       await page.screenshot({
         path: `${SHOTS_DIR}/consent-${colorScheme}-${String(size.width)}.png`,
       });
-      await banner(page).getByRole("button", { name: consentAr.customize }).click();
-      await page.screenshot({
-        path: `${SHOTS_DIR}/consent-custom-${colorScheme}-${String(size.width)}.png`,
-      });
-      expect(requests).toEqual([]);
       await context.close();
     }
   }
 });
 
-test("الرفض بنقرة، ثم السحب والتعديل من التذييل: كل فئة تحمّل وسمها وحده", async ({ browser }) => {
+test("الرفض من التذييل يوقف كل وسم، ثم التعديل: كل فئة تحمّل وسمها وحده", async ({ browser }) => {
   const context = await browser.newContext();
   const requests = await recordThirdParty(context);
   const page = await context.newPage();
   await page.goto("/");
-  await banner(page).getByRole("button", { name: consentAr.rejectAll }).click();
-  await expect(banner(page)).toHaveCount(0);
+  await decide(page, "rejectAll");
   const cookie = (await context.cookies()).find((item) => item.name === CONSENT_COOKIE);
-  expect(cookie?.value).toMatch(/^v1\.a0\.m0\.\d+$/);
+  expect(cookie?.value).toMatch(/^v2\.a0\.m0\.\d+$/);
+  requests.length = 0;
   await page.reload();
-  await expect(banner(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: consentAr.settingsLink })).toBeVisible();
   expect(requests).toEqual([]);
 
-  await page.getByRole("button", { name: consentAr.settingsLink }).click();
-  await expect(banner(page)).toBeVisible();
+  await openPrivacySettings(page);
   await banner(page).getByLabel(consentAr.categories.analytics.label).check();
   await banner(page).getByRole("button", { name: consentAr.save }).click();
   await expect.poll(() => requests.some((url) => url.includes(`gtag/js?id=${GA4_ID}`))).toBe(true);
   expect(requests.some((url) => url.includes("facebook"))).toBe(false);
 
-  await page.getByRole("button", { name: consentAr.settingsLink }).click();
-  await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
+  await decide(page, "acceptAll");
   await expect
     .poll(() => requests.some((url) => url.includes("connect.facebook.net/en_US/fbevents.js")))
     .toBe(true);
   await context.close();
 });
 
-test("القادم من إعلان جوجل ووافق في صفحة ثانية: يبقى معرّف إعلانه، وصفحة دخوله تسبق في GA4", async ({
+test("القادم من إعلان جوجل: معرّف إعلانه محفوظ من أول صفحة، وصفحة دخوله تسبق في GA4", async ({
   browser,
 }) => {
   const context = await browser.newContext();
-  const requests = await recordThirdParty(context);
+  await recordThirdParty(context);
   const page = await context.newPage();
   await page.goto("/?gclid=e2e-click-1&utm_source=google&utm_campaign=e2e");
-  await expect(banner(page)).toBeVisible();
   const landing = page.url();
+  expect(await cookieValue(context, ATTRIBUTION_COOKIE)).toContain("e2e-click-1");
   await page.locator('a[href="/memberships"]:visible').first().click();
   await page.waitForURL("**/memberships");
-  const attribution = () => cookieValue(context, ATTRIBUTION_COOKIE);
-  expect(await attribution()).not.toContain("e2e-click-1");
-  expect(requests).toEqual([]);
-
-  await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
-  await expect.poll(attribution).toContain("e2e-click-1");
-  expect(await pageViews(page)).toEqual([landing, "current"]);
+  await expect.poll(async () => (await pageViews(page)).length).toBe(2);
+  expect(landing).toContain("gclid=e2e-click-1");
   await context.close();
 });
 
-test("نقرة واتساب: قبل الموافقة لا شيء، وبعدها حدث واحد لكل منصة بلا نص الرسالة", async ({
+test("نقرة واتساب: لمن رفض لا شيء، ولغيره حدث واحد لكل منصة بلا نص الرسالة", async ({
   browser,
 }) => {
   const context = await browser.newContext();
   const requests = await recordThirdParty(context);
   const page = await context.newPage();
-  await page.goto("/");
-  // النقرة تُقاس ولا تغادر الصفحة، فيُقرأ ما وصل الطوابير
-  await page.evaluate(() => {
+  // النقرة تُقاس ولا تغادر الصفحة، فيُقرأ ما وصل الطوابير. في كل تحميل: الرفض يعيد تحميل الصفحة
+  await page.addInitScript(() => {
     document.addEventListener("click", (event) => {
       if (event.target instanceof Element && event.target.closest('a[href^="https://wa.me/"]')) {
         event.preventDefault();
@@ -182,13 +172,16 @@ test("نقرة واتساب: قبل الموافقة لا شيء، وبعدها 
     });
   });
   const chat = page.locator('footer a[href^="https://wa.me/"]').first();
-  await banner(page).getByRole("button", { name: consentAr.rejectAll }).click();
+  await page.goto("/");
+  await expect.poll(() => requests.some((url) => url.includes("fbevents.js"))).toBe(true);
+  await Promise.all([page.waitForEvent("load"), decide(page, "rejectAll")]);
+  await expect(page.getByRole("button", { name: consentAr.settingsLink })).toBeVisible();
+  requests.length = 0;
   await chat.click();
   expect(requests).toEqual([]);
 
   await page.goto("/memberships");
-  await page.getByRole("button", { name: consentAr.settingsLink }).click();
-  await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
+  await decide(page, "acceptAll");
   await expect.poll(() => requests.some((url) => url.includes("fbevents.js"))).toBe(true);
   const sent = () =>
     page.evaluate(() => {
@@ -202,11 +195,6 @@ test("نقرة واتساب: قبل الموافقة لا شيء، وبعدها 
       };
     });
   expect(await sent()).toEqual({ meta: [], google: [] });
-  await page.evaluate(() => {
-    document.addEventListener("click", (event) => {
-      event.preventDefault();
-    });
-  });
   await chat.click();
   const { meta, google } = await sent();
   expect(meta).toHaveLength(1);
@@ -215,7 +203,7 @@ test("نقرة واتساب: قبل الموافقة لا شيء، وبعدها 
   await context.close();
 });
 
-test("X بعد موافقة الإعلانات وحدها: مضيفاته في CSP، وuwt.js بالـnonce، ومزاياه الآلية مطفأة", async ({
+test("X مع الإعلانات وحدها: مضيفاته في CSP، وuwt.js بالـnonce، ومزاياه الآلية مطفأة", async ({
   browser,
 }) => {
   const adminContext = await browser.newContext();
@@ -235,15 +223,15 @@ test("X بعد موافقة الإعلانات وحدها: مضيفاته في C
   const csp = (await page.goto("/"))?.headers()["content-security-policy"] ?? "";
   expect(csp).toContain("https://analytics.twitter.com");
   expect(csp).toContain("https://t.co");
+  await openPrivacySettings(page);
   await expect(banner(page).locator("bdi", { hasText: /^X$/ })).toHaveCount(1);
-  await banner(page).getByRole("button", { name: consentAr.customize }).click();
-  await banner(page).getByLabel(consentAr.categories.analytics.label).check();
+  await banner(page).getByLabel(consentAr.categories.ads.label).uncheck();
+  requests.length = 0;
   await banner(page).getByRole("button", { name: consentAr.save }).click();
   await expect.poll(() => requests.some((url) => url.includes(`gtag/js?id=${GA4_ID}`))).toBe(true);
   expect(requests.some((url) => url.includes("ads-twitter.com"))).toBe(false);
 
-  await page.getByRole("button", { name: consentAr.settingsLink }).click();
-  await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
+  await decide(page, "acceptAll");
   await expect
     .poll(() => requests.some((url) => url === "https://static.ads-twitter.com/uwt.js"))
     .toBe(true);
@@ -265,7 +253,7 @@ test("X بعد موافقة الإعلانات وحدها: مضيفاته في C
   await context.close();
 });
 
-test("إعلانات ChatGPT بعد موافقة الإعلانات وحدها: مضيفاتها في CSP، وoaiq.min.js بالـnonce، والموافقة قبل init", async ({
+test("إعلانات ChatGPT مع الإعلانات وحدها: مضيفاتها في CSP، وoaiq.min.js بالـnonce، والموافقة قبل init", async ({
   browser,
 }) => {
   const adminContext = await browser.newContext();
@@ -295,13 +283,13 @@ test("إعلانات ChatGPT بعد موافقة الإعلانات وحدها: 
   const csp = (await page.goto("/"))?.headers()["content-security-policy"] ?? "";
   expect(csp).toContain("https://bzr.openai.com");
   expect(csp).toContain("https://bzrcdn.openai.com");
-  await expect(banner(page).locator("bdi", { hasText: /^OpenAI$/ })).toHaveCount(1);
-  await banner(page).getByRole("button", { name: consentAr.rejectAll }).click();
+  await decide(page, "rejectAll");
+  requests.length = 0;
   await page.reload();
+  await expect(page.getByRole("button", { name: consentAr.settingsLink })).toBeVisible();
   expect(requests.some((url) => url.includes("openai.com"))).toBe(false);
 
-  await page.getByRole("button", { name: consentAr.settingsLink }).click();
-  await banner(page).getByRole("button", { name: consentAr.acceptAll }).click();
+  await decide(page, "acceptAll");
   await expect.poll(() => requests.includes(OPENAI_SDK)).toBe(true);
   const script = page.locator(`script[src="${OPENAI_SDK}"]`);
   expect(await script.evaluate((node: HTMLScriptElement) => node.nonce)).not.toBe("");

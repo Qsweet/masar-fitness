@@ -10,6 +10,7 @@ export const TRACKING_FIELDS = [
   "conversionId",
   "conversionLabel",
   "pixelId",
+  "projectId",
   "purchaseEventId",
   "addToCartEventId",
   "leadEventId",
@@ -40,6 +41,7 @@ const PROVIDER_FIELDS: Readonly<Record<TrackingProvider, readonly TrackingField[
   tiktok: ["pixelId"],
   x: ["pixelId", "purchaseEventId", "addToCartEventId", "leadEventId"],
   openai: ["pixelId"],
+  clarity: ["projectId"],
 };
 
 /** حقول لا يشترطها التفعيل: حدث X الذي لم يُنشئه المالك في Ads Manager لا يُرسل. */
@@ -50,6 +52,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const X_PIXEL = /^[A-Za-z0-9]{5}$/;
 /** معرّف حدث X: ‎tw-<البكسل>-<الحدث>‎ (قالب X الرسمي للأحداث: github.com/twitter/google-tag-manager-event-tag). */
 const X_EVENT = /^(tw|TW)-([A-Za-z0-9]{5})-[A-Za-z0-9]{5}$/;
+
+/** معرّف مشروع Clarity: ما بعد `/tag/` في شيفرته، حروف صغيرة وأرقام. يدخل رابط السكربت. */
+const CLARITY_PROJECT = /^[a-z0-9]{6,20}$/;
 
 /** نمط كل حقل لكل منصة: `pixelId` يختلف بين ميتا (أرقام) وسناب (UUID) وتيك توك (رمز) وX. */
 function patternOf(provider: TrackingProvider, field: TrackingField): RegExp {
@@ -64,6 +69,8 @@ function patternOf(provider: TrackingProvider, field: TrackingField): RegExp {
       return /^[A-Za-z0-9_-]{4,40}$/;
     case "pixelId":
       return pixelPattern(provider);
+    case "projectId":
+      return CLARITY_PROJECT;
     case "purchaseEventId":
     case "addToCartEventId":
     case "leadEventId":

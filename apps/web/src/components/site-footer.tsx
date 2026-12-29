@@ -30,7 +30,7 @@ import styles from "./site-footer.module.css";
 
 interface SiteFooterProps {
   readonly locale: Locale;
-  /** منصة قياس مفعّلة: رابط «إعدادات الخصوصية» يعيد فتح شريط الموافقة. */
+  /** منصة قياس مفعّلة: رابط «إعدادات الخصوصية» يفتح إيقاف القياس وتعديله. */
   readonly trackingActive?: boolean;
   /** للمدونة مقال ظاهر بهذه اللغة */
   readonly showBlog: boolean;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MAIN_CONTENT_ID } from "@/components/main-content-id";
+import { PrivacySettingsButton } from "@/components/tracking/privacy-settings-button";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { ROUTES } from "@/config/routes";
@@ -8,6 +9,7 @@ import { whatsappUrl } from "@/content/site/club-links";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { agreementLinks } from "@/server/checkout/agreement";
 import { getSiteContent } from "@/server/content/site-content";
+import { pageTracking } from "@/server/tracking/page-tracking";
 import styles from "./checkout-shell.module.css";
 
 interface CheckoutShellProps {
@@ -23,7 +25,7 @@ interface LegalLink {
 /**
  * إطار صفحة الدفع (القرار 176): مغلق على هدفه. الشعار، ورابط مساعدة صغير إلى واتساب النادي، ثم المحتوى،
  * ثم الروابط القانونية الموجودة فعلًا (الخصوصية دائمًا، والشروط والاسترجاع بعد نشرهما). بلا قائمة ولا
- * تذييل الموقع ولا شريط تبويب ولا زر محادثة عائم. نافذة الموافقة والوسوم من تخطيط اللغة كما هي.
+ * تذييل الموقع ولا شريط تبويب ولا زر محادثة عائم. الوسوم من تخطيط اللغة، ومعها زر إيقافها.
  */
 export async function CheckoutShell({ locale, children }: CheckoutShellProps) {
   const { dictionary, settings } = await getSiteContent(locale);
@@ -72,6 +74,14 @@ export async function CheckoutShell({ locale, children }: CheckoutShellProps) {
               </a>
             </li>
           ))}
+          {(await pageTracking()) === null ? null : (
+            <li>
+              <PrivacySettingsButton
+                label={dictionary.consent.settingsLink}
+                className={styles.settings}
+              />
+            </li>
+          )}
         </ul>
       </footer>
     </>

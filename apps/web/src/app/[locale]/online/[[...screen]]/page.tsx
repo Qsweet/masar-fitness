@@ -17,6 +17,7 @@ import { SignedContract } from "@/features/online/signed-contract";
 import { Survey } from "@/features/online/survey";
 import { isYallaPublicText, type YallaPublicText } from "@/config/routes";
 import { isLegalPageLive } from "@/content/site/legal-live";
+import { pageTracking } from "@/server/tracking/page-tracking";
 import { getSiteContent } from "@/server/content/site-content";
 import { getEnv } from "@/server/env";
 import { currentEnrollment, isProgramOpen } from "@/server/online/auth";
@@ -217,6 +218,7 @@ export default async function OnlinePage({ params, searchParams }: Params) {
       member={member !== null}
       gender={frameGender}
       legalPages={liveYallaLegalPages(settings)}
+      trackingActive={(await pageTracking()) !== null}
     >
       {showJsonLd && <JsonLd data={buildOnlineJsonLdGraph(getEnv().SITE_URL, cms)} />}
       {!ORDER_SCREENS.has(screen) && (

@@ -25,6 +25,8 @@ const SNAP = "https://tr.snapchat.com";
 const X_TCO = "https://t.co";
 const X_ANALYTICS = "https://analytics.twitter.com";
 const OPENAI_EVENTS = "https://bzr.openai.com";
+const CLARITY = "https://*.clarity.ms";
+const CLARITY_BING = "https://c.bing.com";
 const OPENAI_CDN = "https://bzrcdn.openai.com";
 
 const GA4_WITH_ADS = [
@@ -85,6 +87,8 @@ const HOSTS: Readonly<Record<TrackingProvider, CspExtension>> = {
     img: [X_TCO, X_ANALYTICS],
     frame: [],
   },
+  // https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-csp
+  clarity: { connect: [CLARITY, CLARITY_BING], img: [CLARITY, CLARITY_BING], frame: [] },
   openai: { connect: [OPENAI_EVENTS, OPENAI_CDN], img: [OPENAI_EVENTS], frame: [] },
 };
 

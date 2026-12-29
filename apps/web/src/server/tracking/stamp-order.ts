@@ -11,7 +11,7 @@ import {
   gaSessionId,
   metaCookie,
   opprefCookie,
-  parseConsent,
+  effectiveConsent,
   vendorCookie,
 } from "@masar/domain";
 import { cookies, headers } from "next/headers";
@@ -26,13 +26,17 @@ const MAX_USER_AGENT = 512;
 
 type Read = (name: string) => string | undefined;
 
-function consentOf(read: Read): OrderTrackingInput["consent"] {
-  const consent = parseConsent(read(CONSENT_COOKIE));
+export function consentOf(read: Read): OrderTrackingInput["consent"] {
+  const consent = effectiveConsent(read(CONSENT_COOKIE));
   if (consent === null) {
     return { analytics: false, ads: false, version: null, at: null };
   }
-  const at = new Date(consent.at * MS_PER_SECOND);
-  return { analytics: consent.analytics, ads: consent.ads, version: consent.version, at };
+  const { analytics, ads, version } = consent;
+  // لم يختر بنفسه (القرار 216): تُختم الفئتان بلا نسخة ولا وقت، فلا يُقرأ السطر كأنه موافقة صريحة
+  if (consent.at === 0) {
+    return { analytics, ads, version: null, at: null };
+  }
+  return { analytics, ads, version, at: new Date(consent.at * MS_PER_SECOND) };
 }
 
 /** معرّفات الإعلانات وعنوان الزائر ووكيله: بموافقة الإعلانات وحدها. */

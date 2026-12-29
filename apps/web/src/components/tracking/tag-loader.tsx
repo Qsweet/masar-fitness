@@ -6,10 +6,11 @@ import { CONSENT_CHANGED, readConsent } from "./consent-cookie";
 import { rememberLanding } from "./landing";
 import { loadSinks } from "./load-sinks";
 import { guardPrivateLinks } from "./private-links";
-import { isPrivatePage, withoutPreferences } from "./private-pages";
+import { isPrivatePage, isUnrecordedPage, withoutPreferences } from "./private-pages";
 import { addSink, hasSinks, newEventId, track } from "./track";
 import type { ClientProvider } from "./types";
 import { expireVendorCookies } from "./vendor-cookies";
+import { isRecording } from "./vendors/clarity";
 import { updateGoogleConsent } from "./vendors/google";
 import { withdrawOpenaiConsent } from "./vendors/openai";
 import { trackContactClicks } from "./contact-clicks";
@@ -20,8 +21,8 @@ interface TagLoaderProps {
 }
 
 /**
- * محمّل الوسوم (ADMIN_A5_TRACKING §3.2): لا شيء قبل الموافقة. أول موافقة تحمّل وسوم فئاتها وترسل ما
- * وقع في الصفحة الحالية؛ أي تغيير بعد التحميل (سحبًا أو توسعة) يحدّث Consent Mode ثم يعيد تحميل الصفحة،
+ * محمّل الوسوم (ADMIN_A5_TRACKING §3.2): تُحمَّل الوسوم التي يسمح بها اختيار الزائر، أو كلها إن لم
+ * يختر (القرار 216). أي تغيير بعد التحميل (سحبًا أو توسعة) يحدّث Consent Mode ثم يعيد تحميل الصفحة،
  * فلا يبقى وسم محمَّل لفئة سُحبت ولا وسم بنصف إعداد. `page_view` مع كل تنقل.
  */
 export function TagLoader({ providers, nonce }: TagLoaderProps) {
@@ -72,6 +73,10 @@ export function TagLoader({ providers, nonce }: TagLoaderProps) {
       if (hasSinks()) {
         window.location.reload();
       }
+      return;
+    }
+    if (isRecording() && isUnrecordedPage(window.location.href)) {
+      window.location.reload();
       return;
     }
     hidePreferences();

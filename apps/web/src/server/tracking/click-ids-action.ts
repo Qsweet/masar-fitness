@@ -5,7 +5,7 @@ import {
   ATTRIBUTION_COOKIE,
   CONSENT_COOKIE,
   decodeAttribution,
-  parseConsent,
+  effectiveConsent,
   touchFromQuery,
 } from "@masar/domain";
 import { cookies } from "next/headers";
@@ -25,7 +25,7 @@ export async function captureClickIdsAction(search: string): Promise<void> {
     return;
   }
   const jar = await cookies();
-  const ads = parseConsent(jar.get(CONSENT_COOKIE)?.value)?.ads === true;
+  const ads = effectiveConsent(jar.get(CONSENT_COOKIE)?.value)?.ads === true;
   if (!ads || (await siteTracking()).providers.length === 0) {
     return;
   }

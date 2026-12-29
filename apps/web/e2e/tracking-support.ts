@@ -1,4 +1,5 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
+import { consentAr } from "../src/i18n/dictionaries/consent-ar";
 import { TEXT } from "./admin-support";
 
 export const SIZES = [
@@ -48,3 +49,15 @@ export const FAKE_OAIQ_SDK = [
   "window.oaiq=function(){got.push(Array.prototype.slice.call(arguments));};",
   "var q=(old&&old.q)||[];for(var i=0;i<q.length;i++){got.push(Array.prototype.slice.call(q[i]));}})();",
 ].join("");
+
+/** يفتح «إعدادات الخصوصية» من التذييل: لا تظهر من نفسها (القرار 216). */
+export async function openPrivacySettings(page: Page) {
+  await page.getByRole("button", { name: consentAr.settingsLink }).click();
+  await expect(banner(page)).toBeVisible();
+}
+
+export async function decide(page: Page, choice: "acceptAll" | "rejectAll") {
+  await openPrivacySettings(page);
+  await banner(page).getByRole("button", { name: consentAr[choice] }).click();
+  await expect(banner(page)).toHaveCount(0);
+}

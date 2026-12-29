@@ -9,6 +9,8 @@ import {
 import {
   CONSENT_VERSION,
   consentAllows,
+  DEFAULT_CONSENT,
+  effectiveConsent,
   encodeConsent,
   googleConsentState,
   parseConsent,
@@ -26,9 +28,10 @@ import { isCompleteConfig, parseIntegrationConfig, requiresAamConfirmation } fro
 import { isServerProvider, providerCategories, TRACKING_PROVIDERS } from "./providers";
 
 describe("المنصات والفئات", () => {
-  it("GTM بأي فئة، وGA4 تحليلات، والبقية إعلانات", () => {
+  it("GTM بأي فئة، وGA4 وClarity تحليلات، والبقية إعلانات", () => {
     expect(providerCategories("gtm")).toEqual(["analytics", "ads"]);
     expect(providerCategories("ga4")).toEqual(["analytics"]);
+    expect(providerCategories("clarity")).toEqual(["analytics"]);
     for (const provider of ["google_ads", "meta", "snap", "tiktok", "x", "openai"] as const) {
       expect(providerCategories(provider)).toEqual(["ads"]);
     }
@@ -55,6 +58,7 @@ describe("المعرّفات العامة", () => {
     tiktok: { pixelId: "C1ABCDEFGHIJ2KLMNOPQ" },
     x: { pixelId: "o8z5x", purchaseEventId: "tw-o8z5x-p1q2r" },
     openai: { pixelId: "1345349876" },
+    clarity: { projectId: "k3x9ab12cd" },
   } as const;
 
   it.each(TRACKING_PROVIDERS)("%s: المعرّف الصحيح يُقبل ويكمل الإعداد", (provider) => {
@@ -95,9 +99,10 @@ describe("الموافقة", () => {
   const consent = { analytics: true, ads: false, version: CONSENT_VERSION, at: 1_800_000_000 };
 
   it("ترميز وفك بلا فقد، والنسخة القديمة أو المشوّهة تعني لا موافقة", () => {
-    expect(encodeConsent(consent)).toBe("v1.a1.m0.1800000000");
+    expect(encodeConsent(consent)).toBe("v2.a1.m0.1800000000");
     expect(parseConsent(encodeConsent(consent))).toEqual(consent);
     expect(parseConsent("v0.a1.m1.1800000000")).toBeNull();
+    expect(parseConsent("v3.a1.m1.1800000000")).toBeNull();
     expect(parseConsent("v1.a1.m1")).toBeNull();
     expect(parseConsent(undefined)).toBeNull();
   });
@@ -108,6 +113,30 @@ describe("الموافقة", () => {
     expect(consentAllows("gtm", consent)).toBe(false);
     expect(consentAllows("gtm", { ...consent, ads: true })).toBe(true);
     expect(consentAllows("gtm", null)).toBe(false);
+  });
+
+  it("موافقة على النص القديم تبقى لما ذكره، ولا تشمل تسجيل التصفح (القرار 215)", () => {
+    const old = parseConsent("v1.a1.m1.1800000000");
+    expect(consentAllows("ga4", old)).toBe(true);
+    expect(consentAllows("meta", old)).toBe(true);
+    expect(consentAllows("clarity", old)).toBe(false);
+    expect(consentAllows("clarity", consent)).toBe(true);
+    expect(consentAllows("clarity", { ...consent, analytics: false })).toBe(false);
+  });
+
+  it("من لم يختر يُقاس، ومن رفض يبقى رفضه، وقيمة لا تُقرأ لا قياس لها (القرار 216)", () => {
+    expect(effectiveConsent(undefined)).toEqual(DEFAULT_CONSENT);
+    expect(consentAllows("meta", effectiveConsent(""))).toBe(true);
+    expect(effectiveConsent("v1.a0.m0.1800000000")).toMatchObject({ analytics: false, ads: false });
+    expect(effectiveConsent("v9.a1.m1.1800000000")).toBeNull();
+  });
+
+  it("معرّف Clarity يدخل رابط السكربت: حروف صغيرة وأرقام وحدها", () => {
+    for (const projectId of ["abc/../x1", "ABCDEF1234", "abc", 'k3x9ab"12']) {
+      expect(parseIntegrationConfig("clarity", { projectId }, true).issues).toEqual({
+        projectId: "invalid",
+      });
+    }
   });
 
   it("Consent Mode: الإعلانات تفتح ثلاثة، والتحليلات واحدًا، والافتراضي رفض", () => {

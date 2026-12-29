@@ -3,22 +3,23 @@ import {
   CONSENT_MAX_AGE_SECONDS,
   CONSENT_VERSION,
   encodeConsent,
-  parseConsent,
+  effectiveConsent,
   type Consent,
 } from "@masar/domain";
 
-/** حدث المتصفح حين يتغير الاختيار، وحين يطلب رابط التذييل فتح الشريط. */
+/** حدث المتصفح حين يتغير الاختيار، وحين يطلب رابط التذييل فتح الإعدادات. */
 export const CONSENT_CHANGED = "masar:consent-changed";
 export const CONSENT_OPEN = "masar:consent-open";
 const MS_PER_SECOND = 1000;
 
+/** اختيار الزائر، أو الافتراضي إن لم يختر (القرار 216). */
 export function readConsent(): Consent | null {
   const prefix = `${CONSENT_COOKIE}=`;
   const raw = document.cookie
     .split("; ")
     .find((part) => part.startsWith(prefix))
     ?.slice(prefix.length);
-  return parseConsent(raw);
+  return effectiveConsent(raw);
 }
 
 /** يحفظ الاختيار في كوكي طرف أول (يقرؤه الخادم عند الطلب) ويعلن التغيير. */

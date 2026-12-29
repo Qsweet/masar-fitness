@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openedWhatsapp } from "./whatsapp-support";
 
 /**
  * روابط التنقل تصل إلى وجهة موجودة، ولوحة التقييم لا تعرض نتيجة قبل أن يحسبها الزائر. قاعدة الاختبار
@@ -51,10 +52,8 @@ test("اختبر لياقتك: ستة أسئلة باللمس، ثم نتيجة 
   await expect(check.getByTestId("check-gate")).toContainText("مبروك!");
   await expect(check.getByRole("heading", { name: "خطتك لأول 4 أسابيع" })).toBeVisible();
   await expect(check.getByText("الوزن نفسه، وثلاث جولات.")).toHaveCount(0);
-  await expect(check.getByRole("link", { name: "تحدَّ صديقك" })).toHaveAttribute(
-    "href",
-    /^https:\/\/wa\.me\/\?text=/,
-  );
+  const share = await openedWhatsapp(check.getByRole("link", { name: "تحدَّ صديقك" }));
+  expect(share.href).toMatch(/^https:\/\/wa\.me\/\?text=.*34/);
   await check.getByRole("button", { name: "أعد الاختبار" }).click();
   await expect(check.getByText("سؤال 1 من 6")).toBeVisible();
 });

@@ -86,6 +86,8 @@ const EXTERNAL_HOSTS = new Set([
   "tr6.snapchat.com",
   "analytics.tiktok.com",
   "static.ads-twitter.com",
+  "www.clarity.ms",
+  "c.bing.com",
   "analytics.twitter.com",
 ]);
 const LITERAL_URL_HOST = /https?:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})/giu;

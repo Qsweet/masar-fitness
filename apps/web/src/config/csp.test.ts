@@ -113,6 +113,11 @@ describe("منصات القياس في CSP", () => {
       img: ["https://analytics.twitter.com", "https://t.co"],
       frame: [],
     });
+    expect(trackingCsp(["clarity"])).toEqual({
+      connect: ["https://*.clarity.ms", "https://c.bing.com"],
+      img: ["https://*.clarity.ms", "https://c.bing.com"],
+      frame: [],
+    });
     // جدول CSP في وثيقة OpenAI الرسمية (القرار 93)
     expect(trackingCsp(["openai"])).toEqual({
       connect: ["https://bzr.openai.com", "https://bzrcdn.openai.com"],

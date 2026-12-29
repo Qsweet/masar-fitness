@@ -1,4 +1,4 @@
-import { isHealthPage, isSensitiveUserPath } from "@/config/sensitive-paths";
+import { isHealthPage, isSensitiveUserPath, isUnrecordedPath } from "@/config/sensitive-paths";
 
 /**
  * ما لا تراه منصات الإعلان (القرار 169): وسومها تقرأ عنوان الصفحة كاملًا. لا تُحمَّل في الصفحات الحساسة
@@ -15,6 +15,11 @@ export function isPrivatePage(href: string): boolean {
     isSensitiveUserPath(url.pathname) ||
     HEALTH_PARAMS.some((name) => url.searchParams.has(name))
   );
+}
+
+/** تسجيل التصفح (القرار 215) أضيق من القياس: صفحة تُقاس قد لا تُسجَّل شاشتها. */
+export function isUnrecordedPage(href: string): boolean {
+  return isPrivatePage(href) || isUnrecordedPath(new URL(href).pathname);
 }
 
 /** العنوان بلا تفضيلات التخصيص، أو null إن لم يكن فيه منها شيء. */

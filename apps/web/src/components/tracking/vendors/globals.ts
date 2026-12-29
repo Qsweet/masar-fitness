@@ -27,6 +27,12 @@ export interface XStub extends QueueStub {
   version: string;
 }
 
+/** `q` كما تقرؤه شيفرة Clarity الرسمية. */
+export interface ClarityStub {
+  (...args: unknown[]): void;
+  q?: unknown[];
+}
+
 export interface TiktokStub extends Array<unknown> {
   methods: readonly string[];
   load: (pixelId: string) => void;
@@ -47,6 +53,7 @@ declare global {
     snaptr?: SnapStub;
     ttq?: TiktokStub;
     twq?: XStub;
+    clarity?: ClarityStub;
     /** طابور OpenAI من `OpenaiStub` (شيفرته الرسمية). */
     oaiq?: (...args: unknown[]) => void;
     TiktokAnalyticsObject?: string;

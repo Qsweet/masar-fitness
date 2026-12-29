@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { adIdentifiersFor, analyticsIdentifiersFor, touchFor } from "./stamp-order";
+import { adIdentifiersFor, analyticsIdentifiersFor, consentOf, touchFor } from "./stamp-order";
+
+describe("اختيار الخصوصية المختوم مع الطلب (القرار 216)", () => {
+  const consent = (value: string | undefined) => consentOf(() => value);
+
+  it("من لم يختر: الفئتان بلا نسخة ولا وقت، فلا يُقرأ كموافقة صريحة", () => {
+    expect(consent(undefined)).toEqual({ analytics: true, ads: true, version: null, at: null });
+  });
+
+  it("من اختار يُختم اختياره ووقته، ومن رفض لا يُرسل له شيء", () => {
+    const at = new Date(1_800_000_000_000);
+    expect(consent("v2.a1.m0.1800000000")).toEqual({ analytics: true, ads: false, version: 2, at });
+    expect(consent("v1.a0.m0.1800000000")).toEqual({
+      analytics: false,
+      ads: false,
+      version: 1,
+      at,
+    });
+    expect(consent("x")).toEqual({ analytics: false, ads: false, version: null, at: null });
+  });
+});
 
 describe("اللمسة المختومة مع الطلب", () => {
   const touch = { values: { utm_source: "snap", ScCid: "7b3a" }, at: 1, landing: "/" };

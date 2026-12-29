@@ -110,7 +110,7 @@ export function CheckoutForm({
 }) {
   const [state, action] = useActionState(buyOnline, initial);
   return (
-    <form className="mo-form" action={action}>
+    <form className="mo-form" action={action} data-clarity-mask="True">
       {children}
       {preview ? (
         <input type="hidden" name="agreement" value="yes" />

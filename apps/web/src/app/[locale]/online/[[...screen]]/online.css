@@ -1072,12 +1072,23 @@
   gap: 0.42rem;
 }
 
+.mo-privacy-settings {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mo-privacy-settings,
 .mo-footer-col nav a {
   font-size: var(--text-small);
   color: #475569;
   text-decoration: none;
 }
 
+.mo-privacy-settings:hover,
 .mo-footer-col nav a:hover {
   color: #1c2226;
   text-decoration: underline;

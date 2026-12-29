@@ -40,6 +40,8 @@ export const LAUNCH_SLUGS = [
   "weight-gain-for-skinny-men",
   "workout-after-work-or-late-night",
   "gym-after-40-men",
+  "first-swimming-lesson-adults",
+  "summer-training-buraidah-heat",
 ] as const;
 
 export function launchArticles(): readonly ImportArticle[] {

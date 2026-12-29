@@ -16,7 +16,10 @@ import time
 sys.dont_write_bytecode = True  # this folder is a deployed checkout
 
 from command_line import describe, ignore_signals, interrupted, parse, report  # noqa: E402
+from outside_change import ExternalChange, edited, other_config  # noqa: E402
+import caddy_reload as reloads  # noqa: E402
 import shared_proxy as proxy  # noqa: E402
+from shared_proxy import verify_site  # noqa: E402
 import site_rules as rules  # noqa: E402
 from site_rules import require  # noqa: E402
 
@@ -48,38 +51,37 @@ def sync_folder(folder):
         os.close(handle)
 
 
-def write_atomic(path, text, mode):
+def write_atomic(path, text, mode, new=False):
     """Hidden temporary name: Caddy's *.caddy import never reads a partial file. Survives a power cut."""
     with tempfile.NamedTemporaryFile("w", dir=path.parent, prefix=TEMPORARY, delete=False, encoding="utf8") as file:
         file.write(text)
         file.flush()
         os.fsync(file.fileno())
     os.chmod(file.name, mode)
-    os.replace(file.name, path)
+    if new:  # unlike a rename, fails if the file appeared meanwhile
+        os.link(file.name, path)
+        os.unlink(file.name)
+    else:
+        os.replace(file.name, path)
     sync_folder(path.parent)
 
 
-def put(name, text):
+def put(name, text, current):
+    """Only over the text we last saw: `current` is read again right before the write."""
     path = SITES / f"{name}.caddy"
+    found = read_sites()
+    if found.get(name) != current:
+        raise edited(found, [replaced(found, name, current)], name)
     if text is None:
         path.unlink(missing_ok=True)
         sync_folder(SITES)
     else:
-        write_atomic(path, text, 0o644)
-
-
-EDITED = ("a site file was edited by hand meanwhile. Nothing was overwritten. Undo that edit "
-          "(pending.json holds both texts of this site), then run: edge_site.py recover")
-OTHER_CONFIG = ("Caddy runs something this operation did not load. Nothing was overwritten. Undo any manual change; "
-                "if the review route is on, run enable-review.sh off. Then run: edge_site.py recover")
-
-
-class ExternalChange(rules.Refused):
-    """Someone else changed a file or Caddy meanwhile. Nothing is overwritten and the journal stays."""
+        write_atomic(path, text, 0o644, new=current is None)
 
 
 def write_journal(name, old, new, settled=None):
-    """`settled` is the decision, 'old' or 'new', recorded once disk and memory were seen to agree on it."""
+    """Without `settled` the outcome is unknown: a reload may still be running. It is the decision, 'old' or 'new',
+    recorded once no reload can land any more and disk and memory were seen to agree."""
     entry = {"name": name, "old": old, "new": new, "settled": settled}
     write_atomic(JOURNAL, json.dumps(entry), 0o600)
 
@@ -92,15 +94,18 @@ def finish(name, old, new, settled):
         sync_folder(JOURNAL.parent)
     except OSError as error:
         raise rules.Refused(f"disk and Caddy agree on the {settled} state, but closing the journal failed "
-                            f"({type(error).__name__}). Run: edge_site.py recover") from None
+                            f"({type(error).__name__}). The final result is decided by: edge_site.py recover. "
+                            "Then run list, and verify if the site is installed") from None
 
 
-def confirm(sites, config):
-    """The last look before closing: the files as they are now, and what Caddy runs now."""
-    if read_sites() != sites:
-        raise ExternalChange(EDITED)
+def confirm(sites, config, name):
+    """The last look before closing: no reload can land any more, then the files and Caddy as they are now."""
+    reloads.quiesce()
+    found = read_sites()
+    if found != sites:
+        raise edited(found, [sites], name)
     if proxy.active() != config:
-        raise ExternalChange(OTHER_CONFIG)
+        raise other_config()
 
 
 class Server:
@@ -149,25 +154,27 @@ def restore(server, name, old, new, before, after):
     target, written = replaced(server.sites, name, old), replaced(server.sites, name, new)
     for attempt in range(RESTORE_ATTEMPTS):
         try:
+            reloads.quiesce()  # until then the active configuration may still change under us
             on_disk, active = read_sites(), proxy.active()
             if on_disk not in (target, written):
-                raise ExternalChange(EDITED)
+                raise edited(on_disk, [target, written], name)
             if active not in (before, after):
-                raise ExternalChange(OTHER_CONFIG)
+                raise other_config()
             if on_disk != target:
-                put(name, old)
+                put(name, old, new)
             if active != before:
-                proxy.reload()
-            confirm(target, before)
+                reloads.reload()
+            confirm(target, before, name)
             break
         except ExternalChange:
             raise
-        except (rules.Refused, OSError, ValueError, subprocess.SubprocessError):
+        except (rules.Refused, OSError, ValueError, subprocess.SubprocessError) as error:
+            reason = describe(error)
             if attempt + 1 < RESTORE_ATTEMPTS:
                 time.sleep(RETRY_SECONDS)
     else:
-        raise rules.Refused("RESTORE INCOMPLETE: Caddy did not load the previous routes. "
-                            "Nothing else will change until this succeeds: edge_site.py recover")
+        raise rules.Refused(f"RESTORE INCOMPLETE ({reason}). Nothing else will change until this succeeds: "
+                            "edge_site.py recover")
     finish(name, old, new, "old")
 
 
@@ -177,14 +184,18 @@ def change(server, name, text, verify):
     old = server.sites.get(name)
     expected = server.with_site(name, text)
     rules.check_only_site_changed(name, server.config, expected)
+    try:
+        confirm(server.sites, server.config, name)
+    except ExternalChange:
+        raise rules.Refused("a file or Caddy changed during the checks. Nothing was written. Run it again") from None
     write_journal(name, old, text)
     try:
-        put(name, text)
-        proxy.reload()
+        put(name, text, old)
+        reloads.reload()
         require(proxy.active() == expected, "the active configuration is not the validated one")
         require(proxy.health(server.own_hosts) == server.health, "the main site answers differently after the reload")
         note = verify()
-        confirm(replaced(server.sites, name, text), expected)
+        confirm(replaced(server.sites, name, text), expected, name)
     except ExternalChange:
         raise
     except BaseException as error:
@@ -208,7 +219,7 @@ def recover():
     ignore_signals()
     if entry["settled"]:
         final = entry[entry["settled"]]
-        confirm(replaced(server.sites, name, final), server.with_site(name, final))
+        confirm(replaced(server.sites, name, final), server.with_site(name, final), name)
         finish(name, old, new, entry["settled"])
     else:
         final = old
@@ -226,15 +237,6 @@ def approval(name):
     entry = json.loads(REGISTRY.read_text(encoding="utf8")).get(name)
     require(entry, f"{name} is not approved in deploy/edge/sites.json")
     return entry
-
-
-def verify_site(hosts):
-    answers = proxy.site_answers(hosts)
-    broken = {host: answer for host, answer in answers.items() if answer not in ("ok", proxy.PENDING)}
-    require(not broken, f"the site does not work: {broken}")
-    if proxy.PENDING in answers.values():
-        return f"{proxy.PENDING}. Later run: edge_site.py verify <domain>. See: docker logs {proxy.PROXY}"
-    return "HTTPS OK on " + ", ".join(sorted(answers))
 
 
 def add(server, name, text, write):

@@ -13,6 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
 sys.dont_write_bytecode = True
+import caddy_reload as reloads  # noqa: E402
 import edge_site as tool  # noqa: E402
 import shared_proxy as proxy_io  # noqa: E402
 import site_rules as rules  # noqa: E402
@@ -74,11 +75,19 @@ class Tool(unittest.TestCase):
         self.patch(tool, CADDYFILE=self.root / "Caddyfile", SITES=self.sites, JOURNAL=self.root / "pending.json",
                    REGISTRY=self.root / "registry", LOCKS=[self.root / "lock"], RETRY_SECONDS=0,
                    ignore_signals=lambda: None)
-        self.patch(proxy_io, adapt=fake_adapt, active=lambda: copy.deepcopy(self.running), reload=self.reload,
+        self.patch(proxy_io, adapt=fake_adapt, active=lambda: copy.deepcopy(self.running),
                    container_caddyfile=lambda: CADDYFILE, in_proxy=lambda *_, **__: "", http_code=self.http_code,
                    final_answer=lambda *_: self.answer, POLL_SECONDS=0, networks_with_alias=lambda _: self.holders,
                    addresses=lambda host: self.dns.get(host, {"192.0.2.1"}),
                    run=lambda *args, **_: "true" if "network" in args else "default")
+
+        self.patch(reloads, reload=self.reload, quiesce=self.quiesce)
+        self.in_flight = None
+
+    def quiesce(self):
+        """An earlier reload whose client gave up is still running inside the container."""
+        if self.in_flight is not None:
+            raise reloads.ReloadUnknown("still running")
 
     def patch(self, module, **values):
         for name, value in values.items():
@@ -197,8 +206,8 @@ class Tool(unittest.TestCase):
             raise Killed
 
         module, name, value = {
-            "journal written": (tool, "put", dead), "file written": (proxy_io, "reload", dead),
-            "reloaded": (proxy_io, "reload", dies_after(self.reload)), "verified": (tool, "write_journal", self.dies_on_decision()),
+            "journal written": (tool, "put", dead), "file written": (reloads, "reload", dead),
+            "reloaded": (reloads, "reload", dies_after(self.reload)), "verified": (tool, "write_journal", self.dies_on_decision()),
         }[stage]
         return mock.patch.object(module, name, value), mock.patch.object(tool, "restore", dead)
 
@@ -232,7 +241,7 @@ class Tool(unittest.TestCase):
         path = self.sites / (NAME + ".caddy")
         text = path.read_text(encoding="utf8")
         path.write_text(text + "# by hand\n", encoding="utf8")
-        self.refused("recover", reason="edited by hand")
+        self.refused("recover", reason="changed by hand meanwhile: city.example.caddy (must be the text in pending.json or absent)")
         path.write_text(text, encoding="utf8")
         self.running = config(OWN, route(["preview.club.example"], proxy()))
         self.refused("recover", reason="review route")

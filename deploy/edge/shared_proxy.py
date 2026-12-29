@@ -62,10 +62,6 @@ def active():
     return json.loads(in_proxy("wget", "-Y", "off", "-qO-", ADMIN))
 
 
-def reload():
-    in_proxy("caddy", "reload", "--adapter", "caddyfile", "--config", CONTAINER_CADDYFILE)
-
-
 def http_code(host, path="/"):
     done = subprocess.run([*CURL, "-w", "%{http_code}", "--resolve", f"{host}:443:127.0.0.1", f"https://{host}{path}"],
                           capture_output=True, text=True, timeout=20)
@@ -103,6 +99,15 @@ def site_answers(hosts):
         if poll + 1 < CERTIFICATE_POLLS:
             time.sleep(POLL_SECONDS)
     return answers
+
+
+def verify_site(hosts):
+    answers = site_answers(hosts)
+    broken = {host: answer for host, answer in answers.items() if answer not in ("ok", PENDING)}
+    require(not broken, f"the site does not work: {broken}")
+    if PENDING in answers.values():
+        return f"{PENDING}. Later run: edge_site.py verify <domain>. See: docker logs {PROXY}"
+    return "HTTPS OK on " + ", ".join(sorted(answers))
 
 
 def addresses(host):

@@ -1,9 +1,10 @@
 """python3 -m unittest discover -s deploy/edge. On every exit disk and Caddy agree, or the journal is there to recover."""
+import subprocess
 import unittest
 from unittest import mock
 
 import test_edge_site as base
-from test_edge_site import NAME, SITE, Killed, proxy_io, rules, tool
+from test_edge_site import NAME, SITE, Killed, reloads, rules, tool
 
 
 class Journal(unittest.TestCase):
@@ -62,6 +63,8 @@ class Journal(unittest.TestCase):
         unlink, replace = tool.Path.unlink, tool.os.replace
         with mock.patch.object(tool, "sync_folder", counted(tool.sync_folder)), \
                 mock.patch.object(tool.os, "replace", counted(replace)), \
+                mock.patch.object(tool.os, "link", counted(tool.os.link)), \
+                mock.patch.object(tool.os, "unlink", counted(tool.os.unlink)), \
                 mock.patch.object(tool.Path, "unlink", lambda path, **named: counted(unlink)(path, **named)):
             self.attempt(world, args)
         self.recovered(world)
@@ -75,6 +78,65 @@ class Journal(unittest.TestCase):
         self.assertIn("was completed", world.call("recover"))
         self.assertEqual(world.installed(), [NAME + ".caddy"])
         world.settled()
+
+    def test_a_reload_that_outlives_its_client_keeps_the_journal(self):
+        for operation in ("add", "replace", "remove"):
+            world, args = self.world(operation)
+            before = world.installed(), world.disk()
+
+            def client_timeout():
+                world.in_flight = world.disk()
+                raise subprocess.TimeoutExpired("docker exec", 45)
+
+            with mock.patch.object(reloads, "reload", client_timeout), self.assertRaises(rules.Refused) as caught:
+                world.call(*args)
+            self.assertIn("RESTORE INCOMPLETE (still running)", str(caught.exception))
+            world.refused("recover", reason="still running")
+            self.assertTrue(tool.JOURNAL.exists())
+            world.running, world.in_flight = world.in_flight, None  # it lands late
+            world.call("recover")
+            self.assertEqual((world.installed(), world.disk()), before)
+            world.settled()
+
+    def test_a_file_that_appears_during_the_checks_is_kept(self):
+        for operation in ("add", "replace", "remove"):
+            world, args = self.world(operation)
+            file, text = world.sites / (NAME + ".caddy"), "# by hand\n"
+            real = reloads.quiesce
+
+            def late(at):
+                calls = []
+
+                def quiesce():
+                    real()
+                    calls.append(1)
+                    if len(calls) == at:
+                        file.write_text(text, encoding="utf8")
+                return quiesce
+
+            with mock.patch.object(reloads, "quiesce", late(1)):
+                world.refused(*args, reason="Nothing was written")
+            self.assertEqual(file.read_text(encoding="utf8"), text)
+            self.assertFalse(tool.JOURNAL.exists())
+
+    def test_put_never_replaces_a_text_it_did_not_see(self):
+        world, _ = self.world()
+        file = world.sites / (NAME + ".caddy")
+        file.write_text("# by hand\n", encoding="utf8")
+        for text, current in (("new", None), ("new", "old"), (None, "old")):
+            with self.assertRaises(tool.ExternalChange):
+                tool.put(NAME, text, current)
+        with mock.patch.object(tool, "read_sites", dict), self.assertRaises(FileExistsError):
+            tool.put(NAME, "new", None)  # it appeared after the last look
+        self.assertEqual(file.read_text(encoding="utf8"), "# by hand\n")
+
+    def test_advice_names_the_file_and_no_content(self):
+        found = {NAME: "secret", "other.example": "secret", "extra.example": "secret"}
+        said = str(tool.edited(found, [{"other.example": "x"}, {NAME: "y", "other.example": "x"}], NAME))
+        self.assertIn(NAME + ".caddy (must be the text in pending.json or absent)", said)
+        self.assertIn("other.example.caddy (must be as it was before this operation)", said)
+        self.assertIn("extra.example.caddy (must be absent)", said)
+        self.assertNotIn("secret", said)
 
     def test_manual_edit_during_verification_is_kept(self):
         path = tool.Path
@@ -91,7 +153,7 @@ class Journal(unittest.TestCase):
             self.assertTrue(tool.JOURNAL.exists())
             self.assertFalse(file.exists() and file.read_text(encoding="utf8") != "# by hand\n")
             if file.exists():
-                world.refused("recover", reason="edited by hand")
+                world.refused("recover", reason="changed by hand")
                 file.unlink()
             self.recovered(world)
 
@@ -108,7 +170,7 @@ class Journal(unittest.TestCase):
                 elif world.reloads == 2:
                     world.running = other
 
-            with mock.patch.object(proxy_io, "reload", reload), self.assertRaises(tool.ExternalChange):
+            with mock.patch.object(reloads, "reload", reload), self.assertRaises(tool.ExternalChange):
                 world.call(*args)
             self.assertTrue(tool.JOURNAL.exists())
             if kind == "file":

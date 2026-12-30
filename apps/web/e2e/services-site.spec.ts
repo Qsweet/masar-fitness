@@ -11,6 +11,7 @@ import {
   closeServicesClub,
   LIST_RIYALS,
   MEMBER_RIYALS,
+  newClubMember,
   newMember,
   openServicesClub,
   openSlot,
@@ -123,6 +124,10 @@ for (const { lastDay, ...viewport } of SIZES) {
       await card.getByRole("button", { name: offer.choose }).click();
       await expect(page).toHaveURL(new RegExp(`/checkout/${club.swim.slug}\\?added=`));
       await expect(page.getByTestId("order-total")).toContainText(String(LIST_RIYALS));
+      await expect(page.getByTestId("member-hint").getByRole("link")).toHaveAttribute(
+        "href",
+        `/account?buy=${club.swim.slug}`,
+      );
       const rules = page.getByTestId("service-rules");
       for (const rule of [
         checkout.rules.noCancel,
@@ -279,6 +284,21 @@ for (const { lastDay, ...viewport } of SIZES) {
       // الخروج يخفي الجلسات معه
       await page.getByRole("button", { name: "تسجيل الخروج" }).click();
       await expect(page.getByTestId(SESSIONS)).toHaveCount(0);
+    });
+
+    test("مشترك المقر كما أكده نادارو: سعر المشتركين واشتراكه في حسابه", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const customerId = await newClubMember(club);
+      await signInCustomer(context, club, customerId, baseURL ?? "");
+      await page.goto(`/checkout/${club.swim.slug}`);
+      await expect(page.getByTestId("order-total")).toContainText(String(MEMBER_RIYALS));
+      await expect(page.getByTestId("member-hint")).toHaveCount(0);
+      await page.goto("/account");
+      await expect(page.getByText("اشتراكك في النادي")).toBeVisible();
+      await expectClean(page, `services-club-account-${size}`);
     });
 
     test("باقة انتهت صلاحيتها، ورمز طلب لا يفتح حق غيره", async ({ page }) => {

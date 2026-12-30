@@ -4,6 +4,8 @@ import {
   confirmRehabLicence,
   createCustomerSession,
   createOrder,
+  ensureVerifiedCustomer,
+  recordClubMember,
   markOrderPaid,
   oldestClubId,
   type Db,
@@ -238,6 +240,19 @@ export async function newMember(club: ServicesClub): Promise<Member> {
   unwrap(await markOrderPaid(db, { orderId, payment, actor: "provider", now }));
   const { customerId } = await db.order.findUniqueOrThrow({ where: { id: orderId } });
   return { customerId, mobile };
+}
+
+/** مشترك من مقر النادي بلا أي طلب في الموقع، وجواب نادارو عنه حديث (القرار 219). */
+export async function newClubMember(club: ServicesClub): Promise<string> {
+  const { db, clubId } = club.author;
+  const id = await ensureVerifiedCustomer(db, clubId, testBuyer(randomMobile()).mobile);
+  await recordClubMember(
+    db,
+    id,
+    { year: new Date().getFullYear() + 1, month: 6, day: 1 },
+    new Date(),
+  );
+  return id;
 }
 
 /** جلسة كالتي ينشئها رمز الجوال الصحيح. الكوكي بلا `Secure` لأن الاختبار على http محلي. */

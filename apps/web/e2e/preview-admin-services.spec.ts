@@ -42,7 +42,7 @@ test("المالك يدخل مدربًا وباقة وموعدين، ويحجز�
   const coachId = await enterCoach(page, "مدرب المتصفح");
   const productId = await enterPackage(page, "باقة المتصفح");
   await page.goto(SERVICE_ROUTES.packages);
-  await expect(page.getByText("3 جلسات + جلسة واحدة مجانًا، الإجمالي 4")).toBeVisible();
+  await expect(page.getByText("3 حصص + حصة واحدة مجانًا، الإجمالي 4")).toBeVisible();
   await enterSlots(page, coachId);
   await expect(page.getByText(fill(serviceDesk.schedule.created, { count: "2" }))).toBeVisible();
 
@@ -70,7 +70,7 @@ test("المالك يدخل مدربًا وباقة وموعدين، ويحجز�
   await expect(page.getByText(notices.service_slot_cancelled)).toBeVisible();
 
   await page.goto(serviceClosePath(orderId));
-  await expect(page.getByText("3 جلسات + جلسة واحدة مجانًا، الإجمالي 4")).toBeVisible();
+  await expect(page.getByText("3 حصص + حصة واحدة مجانًا، الإجمالي 4")).toBeVisible();
   await page.getByLabel(serviceDesk.close.reason).selectOption("refunded");
   await page.getByRole("button", { name: serviceDesk.close.submit }).click();
   await expect(page.getByText(notices.service_closed)).toBeVisible();

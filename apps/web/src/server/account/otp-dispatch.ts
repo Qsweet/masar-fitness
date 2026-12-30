@@ -34,12 +34,17 @@ async function isClubMember(phoneE164: string): Promise<boolean> {
   return answer.kind === "answered" && answer.until !== null;
 }
 
-/** يصدر الرمز ويرسله إن كان الرقم لعميل مسجَّل أو لمشترك في النادي. */
+/** يصدر الرمز ويرسله إن كان الرقم لعميل دفع في الموقع أو لمشترك في النادي. */
 export async function dispatchOtp(recipient: OtpRecipient): Promise<OtpDispatch> {
   const { clubId, phoneE164, locale, now } = recipient;
   const db = getDb();
   const customer = await db.customer.findFirst({
-    where: { clubId, phoneE164 },
+    // طلب لم يُدفع يُنشئ صفًا بجوال كتبه أي أحد: لا تخرج إليه رسالة من رقم النادي
+    where: {
+      clubId,
+      phoneE164,
+      OR: [{ memberships: { some: {} } }, { orders: { some: { paidAt: { not: null } } } }],
+    },
     select: { id: true },
   });
   if (customer === null && !(await isClubMember(phoneE164))) {

@@ -4,6 +4,7 @@ import { memberSignInPath } from "@/config/routes";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { moneyParts, type MoneyParts } from "@/i18n/format";
 import { localizedPath, type Locale } from "@/i18n/locales";
+import type { CheckoutViewer } from "@/server/checkout/quote";
 import {
   lineValidityText,
   startRuleText,
@@ -71,21 +72,20 @@ export interface MemberHint {
 /** أين سعر المشتركين (القرار 219)؟ null حين طُبّق أو لا سعر مشتركين لهذه الباقة. */
 export function memberHint(
   quote: Quote,
-  signedIn: boolean,
+  viewer: CheckoutViewer,
   slug: string,
   locale: Locale,
 ): MemberHint | null {
   if (!quote.rejectedAutomatic.some((rejected) => rejected.reason === MEMBERS_ONLY_REASON)) {
     return null;
   }
-  const { memberSignIn, memberSignInAction, notMember } =
+  const { memberSignIn, memberSignInAction, notMember, memberUnknown } =
     defaultDictionary(locale).serviceSales.checkout;
-  return signedIn
-    ? { text: notMember, link: null }
-    : {
-        text: memberSignIn,
-        link: { href: localizedPath(locale, memberSignInPath(slug)), label: memberSignInAction },
-      };
+  if (viewer !== "guest") {
+    return { text: viewer === "unknown" ? memberUnknown : notMember, link: null };
+  }
+  const href = localizedPath(locale, memberSignInPath(slug));
+  return { text: memberSignIn, link: { href, label: memberSignInAction } };
 }
 
 /** ملخص الطلب قبل الجوال: السطور بسعر القائمة، ثم الخصومات بأسمائها، ثم الإجمالي وضريبته. */

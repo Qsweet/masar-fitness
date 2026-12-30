@@ -73,6 +73,8 @@ export const servicesEn: ServicesDictionary = {
     memberSignIn:
       "Already a club member? Sign in with your mobile number to see the member price before you pay.",
     memberSignInAction: "Member sign-in",
+    memberUnknown:
+      "We couldn't check your membership right now. If you are a member, try again in a few minutes or message us on WhatsApp before you pay.",
     notMember:
       "The member price is for active memberships, and we found none for your account's mobile number. If you are a member, message us on WhatsApp before you pay.",
     closedTitle: "This package can't be bought right now",

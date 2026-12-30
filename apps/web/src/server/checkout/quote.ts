@@ -9,7 +9,7 @@ import {
   type Result,
   type ServiceOfferTerms,
 } from "@masar/domain";
-import { refreshClubMember } from "../account/club-member";
+import { refreshClubMember, type ClubMemberCheck } from "../account/club-member";
 import { readAuthenticatedCustomer } from "../account/session";
 import { getDb } from "../db";
 import { serviceGate } from "../services/service-order";
@@ -24,6 +24,8 @@ export interface CheckoutQuoteRequest {
   readonly couponInput: string;
 }
 
+export type CheckoutViewer = "guest" | ClubMemberCheck["kind"];
+
 export interface CheckoutQuote {
   readonly quote: Quote;
   /** الإضافات المعروضة مع الباقة (خانات نموذج الخيارات). */
@@ -32,8 +34,8 @@ export interface CheckoutQuote {
   readonly couponCode: string;
   /** شروط الباقة حين يكون المنتج خدمة تُباع الآن (القرار 181)، وإلا null. */
   readonly service: ServiceOfferTerms | null;
-  /** دخل بحسابه؟ يفرّق بين دعوته للدخول وإخباره أن جواله بلا اشتراك ساري. */
-  readonly signedIn: boolean;
+  /** من يرى سعر المشتركين: زائر يُدعى للدخول، أو من دخل وجوابُ اشتراكه. */
+  readonly viewer: CheckoutViewer;
 }
 
 /**
@@ -54,18 +56,16 @@ async function couponToCheck(input: string) {
 /** الخدمة تُسعَّر بإذنها، ولصاحب الجلسة الموثقة سعر الأعضاء إن استحقه. غيرها لا يُسأل عن جلسة. */
 async function serviceOptions(service: ServiceOfferTerms | null) {
   if (service === null) {
-    return { signedIn: false, options: {} };
+    return { viewer: "guest" as const, options: {} };
   }
   const auth = await readAuthenticatedCustomer();
-  if (auth !== null) {
-    await refreshClubMember(auth);
+  if (auth === null) {
+    return { viewer: "guest" as const, options: { allowService: true } };
   }
+  const { kind } = await refreshClubMember(auth);
   return {
-    signedIn: auth !== null,
-    options: {
-      allowService: true,
-      ...(auth === null ? {} : { verifiedCustomerId: auth.customerId }),
-    },
+    viewer: kind,
+    options: { allowService: true, verifiedCustomerId: auth.customerId },
   };
 }
 
@@ -85,7 +85,7 @@ export async function getCheckoutQuote(
       return err(gate.error);
     }
     const service = gate.kind === "open" ? gate.terms : null;
-    const { signedIn, options } = await serviceOptions(service);
+    const { viewer, options } = await serviceOptions(service);
     const quoted = await quoteCart(
       db,
       {
@@ -102,6 +102,6 @@ export async function getCheckoutQuote(
     const couponError = coupon.error ?? publicQuoteCouponError(quoted.value.couponError);
     const addons = await listPlanAddons(db, request.slug, now);
     const couponCode = coupon.code ?? "";
-    return ok({ quote: { ...quoted.value, couponError }, addons, couponCode, service, signedIn });
+    return ok({ quote: { ...quoted.value, couponError }, addons, couponCode, service, viewer });
   });
 }

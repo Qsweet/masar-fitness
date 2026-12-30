@@ -66,7 +66,7 @@ const askClubMember = vi.fn(
   (): Promise<unknown> => Promise.resolve({ kind: "answered", until: null }),
 );
 vi.mock("@/server/crm/member-link", () => ({ askClubMember }));
-const refreshClubMember = vi.fn(() => Promise.resolve(null));
+const refreshClubMember = vi.fn(() => Promise.resolve({ kind: "unknown" }));
 vi.mock("./club-member", () => ({ refreshClubMember }));
 const setCustomerSessionCookie = vi.fn(() => Promise.resolve());
 vi.mock("./session", () => ({ setCustomerSessionCookie, revokeCustomerSessionCookie: vi.fn() }));
@@ -238,7 +238,7 @@ describe("مشترك المقر (القرار 219)", () => {
   const UNTIL = { year: 2027, month: 3, day: 1 };
 
   it("لا طلب له في الموقع ويعرفه نادارو: يصدر الرمز ويُرسل", async () => {
-    findCustomer.mockResolvedValue(null as never);
+    findCustomer.mockResolvedValue(null);
     askClubMember.mockResolvedValueOnce({ kind: "answered", until: UNTIL });
     await requestMemberOtpAction("0550123456", "ar");
     await runScheduled();
@@ -250,7 +250,7 @@ describe("مشترك المقر (القرار 219)", () => {
   it.each([{ kind: "answered", until: null }, { kind: "unavailable" }])(
     "غير مشترك أو تعذّر السؤال (%o): لا رمز، والرد هو نفسه",
     async (answer) => {
-      findCustomer.mockResolvedValue(null as never);
+      findCustomer.mockResolvedValue(null);
       askClubMember.mockResolvedValueOnce(answer);
       expect((await requestMemberOtpAction("0550123456", "ar")).ok).toBe(true);
       await runScheduled();
@@ -258,6 +258,18 @@ describe("مشترك المقر (القرار 219)", () => {
       expect(sendCustomerMessage).not.toHaveBeenCalled();
     },
   );
+
+  it("البحث عن العميل يشترط دفعًا أو اشتراكًا: طلب لم يُدفع لا يكفي لإرسال رسالة", async () => {
+    await requestMemberOtpAction("0550123456", "ar");
+    await runScheduled();
+    expect(findCustomer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: [{ memberships: { some: {} } }, { orders: { some: { paidAt: { not: null } } } }],
+        }) as unknown,
+      }),
+    );
+  });
 
   it("صف العميل لا يُنشأ برمز خاطئ، ويُسأل عن الاشتراك بعد الرمز الصحيح", async () => {
     await verifyMemberOtpAction("0550123456", "000000", "ar");

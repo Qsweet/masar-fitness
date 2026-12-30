@@ -212,7 +212,7 @@ async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
           view={{
             ...toQuoteView(quote, locale),
             terms: service.terms,
-            member: memberHint(quote, data.signedIn, slug, locale),
+            member: memberHint(quote, data.viewer, slug, locale),
           }}
           labels={checkout.summary}
         />

@@ -131,8 +131,8 @@ export async function requestMemberOtpAction(
     ok: true,
     message:
       locale === "ar"
-        ? "إذا كان رقمك مسجّلًا لدينا فقد أرسلنا رمز التحقق من 6 أرقام إلى جوالك."
-        : "If your number is registered, a 6-digit verification code has been sent.",
+        ? "إذا كان رقمك مسجّلًا لدينا فقد أرسلنا رمز التحقق من 6 أرقام إلى جوالك. لم يصلك خلال دقيقتين؟ راسلنا على واتساب."
+        : "If your number is registered, a 6-digit verification code has been sent. Nothing after two minutes? Message us on WhatsApp.",
   };
   // الرمز لا يرجع للمتصفح إلا في معاينة مثبتة: غياب الفهرسة وحده لا يكفي (يفشل مغلقًا)
   if (previewShortcutsAllowed()) {

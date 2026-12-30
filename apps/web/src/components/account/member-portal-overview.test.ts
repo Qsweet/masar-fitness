@@ -21,6 +21,7 @@ const wallet = {
   bonusBalanceMinor: 0,
   totalFormatted: "",
   bonusFormatted: "",
+  topupOpen: false,
   entries: [],
 };
 

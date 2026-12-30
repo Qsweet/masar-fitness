@@ -14,6 +14,7 @@ import { dispatchOrderReceiptIfNeeded } from "@/server/messaging/order-receipt";
 import { getPayments, type PaymentRuntime } from "@/server/payments/runtime";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
 import { payOrderFromWalletRefreshing } from "./pay-order-refresh";
+import { walletTopupOpen } from "./topup-open";
 
 const HALALA_PER_SAR = 100;
 const TOPUP_EXPIRY_MS = 1_800_000;
@@ -132,6 +133,13 @@ export async function createWalletTopupAction(
   amountMinor: number,
   isArabic: boolean,
 ): Promise<WalletTopupOutcome> {
+  if (!walletTopupOpen()) {
+    return {
+      ok: false,
+      redirectUrl: null,
+      message: isArabic ? "شحن المحفظة غير متاح الآن." : "Wallet top-up is not available now.",
+    };
+  }
   if (!isAllowedPreset(amountMinor)) {
     return {
       ok: false,

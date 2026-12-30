@@ -48,6 +48,8 @@ const payOrderFromWallet = vi.fn(
 );
 vi.mock("./pay-order-refresh", () => ({ payOrderFromWalletRefreshing: payOrderFromWallet }));
 
+const walletTopupOpen = vi.fn(() => true);
+vi.mock("./topup-open", () => ({ walletTopupOpen }));
 const { createWalletTopupAction, payOrderWithWalletAction } = await import("./actions");
 
 function runtime(providerId: string) {
@@ -74,6 +76,14 @@ describe("createWalletTopupAction: لا رصيد بلا دفع خارج المع
     expect(result.redirectUrl).toBeNull();
     expect(createTopup).not.toHaveBeenCalled();
     expect(creditWalletLedger).not.toHaveBeenCalled();
+  });
+
+  it("الشحن مغلق حتى يفتحه المالك: لا جلسة بوابة ولو كان المزوّد حقيقيًا", async () => {
+    walletTopupOpen.mockReturnValueOnce(false);
+    getPayments.mockReturnValue(runtime("moyasar"));
+    expect((await createWalletTopupAction(AMOUNT, true)).ok).toBe(false);
+    expect(createTopup).not.toHaveBeenCalled();
+    expect(createHostedPayment).not.toHaveBeenCalled();
   });
 
   it("في المعاينة المثبتة وبلا مزوّد: شحن معاينة معلَّم provider=preview", async () => {

@@ -21,6 +21,7 @@ import {
 } from "@masar/domain";
 import type { Locale } from "@/i18n/locales";
 import { getDb } from "@/server/db";
+import { walletTopupOpen } from "@/server/wallet/topup-open";
 
 const HALALA_PER_SAR = 100;
 const VISIBLE_PHONE_DIGITS = 4;
@@ -58,6 +59,7 @@ export interface MemberWalletSnapshot {
   readonly totalFormatted: string;
   readonly bonusFormatted: string;
   readonly entries: readonly MemberWalletEntryRow[];
+  readonly topupOpen: boolean;
 }
 
 export interface MemberSnapshot {
@@ -136,6 +138,7 @@ function buildWalletSnapshot(
   const balanceMinor = account?.balanceMinor ?? 0;
   const bonusBalanceMinor = account?.bonusBalanceMinor ?? 0;
   return {
+    topupOpen: walletTopupOpen(),
     balanceMinor,
     bonusBalanceMinor,
     totalFormatted: formatSarMinor(balanceMinor + bonusBalanceMinor, locale),

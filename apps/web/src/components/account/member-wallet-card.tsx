@@ -176,16 +176,18 @@ export function MemberWalletCard({
   return (
     <section className={styles.card} aria-label={isArabic ? "محفظة مسار الأبطال" : "Masar Wallet"}>
       <WalletHead wallet={wallet} isArabic={isArabic} />
-      <WalletTopupControls
-        selectedPreset={selectedPreset}
-        isArabic={isArabic}
-        pending={pending}
-        onSelect={(minor) => {
-          setSelectedPreset(minor);
-          setNotice(null);
-        }}
-        onTopup={handleTopup}
-      />
+      {wallet.topupOpen ? (
+        <WalletTopupControls
+          selectedPreset={selectedPreset}
+          isArabic={isArabic}
+          pending={pending}
+          onSelect={(minor) => {
+            setSelectedPreset(minor);
+            setNotice(null);
+          }}
+          onTopup={handleTopup}
+        />
+      ) : null}
       {notice === null ? null : (
         <p className={styles.notice} role="status">
           {notice}

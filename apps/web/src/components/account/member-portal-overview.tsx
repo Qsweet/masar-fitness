@@ -166,7 +166,9 @@ export function OverviewPanel({
             />
           )}
         </div>
-        <MemberWalletCard wallet={member.wallet} isArabic={isArabic} />
+        {member.wallet.topupOpen || member.wallet.entries.length > 0 ? (
+          <MemberWalletCard wallet={member.wallet} isArabic={isArabic} />
+        ) : null}
       </div>
       <QuickActions copy={copy} onSelectTab={onSelectTab} />
     </>

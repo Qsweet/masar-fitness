@@ -71,6 +71,8 @@ services:
       ONLINE_ENABLED: ${ONLINE_ENABLED:-}
       # مدخل يلا ستارت في موقع النادي (القرار 190): يظهر بـ"yes" حرفيًا، وبدونه المنصة على مضيفها فقط
       ONLINE_CLUB_LINKS: ${ONLINE_CLUB_LINKS:-}
+      # شحن العميل محفظته من حسابه: يفتح بـ"yes" حرفيًا بقرار المالك (القرار 219)
+      WALLET_TOPUP_ENABLED: ${WALLET_TOPUP_ENABLED:-}
       ONLINE_SALES_ENABLED: ${ONLINE_SALES_ENABLED:-}
       ONLINE_MAIL_URL: ${ONLINE_MAIL_URL:-}
       ONLINE_MAIL_TOKEN: ${ONLINE_MAIL_TOKEN:-}

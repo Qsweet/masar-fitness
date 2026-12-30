@@ -22,7 +22,10 @@ export const PROGRAM_LOOK: Readonly<Record<ProgramId, { photo: PhotoKey; icon: I
 export const PROGRAM_PHOTOS: Readonly<
   Partial<Record<ProgramId, { hero: PhotoKey; gallery: readonly PhotoKey[] }>>
 > = {
-  swimming: { hero: "poolWide", gallery: ["poolReflection", "pool", "poolLadder"] },
+  swimming: {
+    hero: "poolWide",
+    gallery: ["poolReflection", "pool", "poolLadder", "gogglesWater", "gogglesDeck"],
+  },
 };
 
 /** بطاقة صغيرة (القرار 175): صورة مصغرة بجانب الاسم، ثم الوصف والتنبيه ورابط صفحة البرنامج. */

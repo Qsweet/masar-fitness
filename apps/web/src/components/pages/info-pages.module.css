@@ -240,15 +240,29 @@
   object-fit: cover;
 }
 
-/* معرض البرنامج: صورة عريضة ثم اثنتان على الهاتف، وثلاث متجاورة بعده */
+/* معرض البرنامج بخمس صور: على الهاتف واحدة عريضة ثم صفّان، وبعده اثنتان عريضتان ثم ثلاث */
 .gallery {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.gallery > li {
+  grid-column: span 3;
 }
 
 .gallery > li:not(:first-child) {
   aspect-ratio: 4 / 5;
+}
+
+/* الجدارية وشعار النادي في أعلى الصورتين الأوليين: لا يُقصّان */
+.gallery > li:nth-child(-n + 2) :global(img) {
+  object-position: top;
+}
+
+/* الأخيرة تحمل اسم مصوّرها في أسفلها: يبقى ظاهرًا */
+.gallery > li:last-child :global(img) {
+  object-position: bottom;
 }
 
 .block > p {
@@ -259,11 +273,14 @@
 @media (width >= 44rem) {
   .gallery {
     gap: 1rem;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .gallery > li:first-child {
-    aspect-ratio: 4 / 5;
+  .gallery > li:nth-child(2) {
+    aspect-ratio: 16 / 9;
+  }
+
+  .gallery > li:nth-child(n + 3) {
+    grid-column: span 2;
   }
 }
 

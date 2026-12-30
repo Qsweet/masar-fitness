@@ -188,6 +188,8 @@ export const en: Dictionary = {
       "Long dumbbell racks on yellow stands with training benches on the strength floor",
     poolWide: "The full indoor pool with the swimmer mural and the words BE STRONG at the far end",
     poolReflection: "The swimmer mural reflected in the clear pool water",
+    gogglesWater: "Swimming goggles floating on the water",
+    gogglesDeck: "Blue swimming goggles beside the pool",
     poolLadder: "The pool ladder and a lane line on the bottom",
   },
   footer: {

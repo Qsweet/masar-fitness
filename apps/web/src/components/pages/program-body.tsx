@@ -84,7 +84,7 @@ function Gallery({ view, dictionary }: ProgramBodyProps) {
               alt={dictionary.photos[key]}
               fill
               placeholder={softPlaceholder(PHOTOS[key])}
-              sizes="(min-width: 44rem) 33vw, 100vw"
+              sizes="(min-width: 44rem) 50vw, 100vw"
             />
           </li>
         ))}

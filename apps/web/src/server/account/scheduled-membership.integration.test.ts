@@ -29,6 +29,7 @@ const AT_END = new Date("2027-06-15T21:00:00Z");
 let db: Db;
 let clubId = "";
 
+vi.mock("@/server/wallet/topup-open", () => ({ walletTopupOpen: () => false }));
 vi.mock("@/server/db", () => ({ getDb: () => db }));
 
 const { loadMemberSnapshot } = await import("./lookup");

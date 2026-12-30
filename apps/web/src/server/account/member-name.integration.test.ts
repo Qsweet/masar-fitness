@@ -21,6 +21,7 @@ const LATER = new Date("2027-01-02T09:00:00Z");
 let db: Db;
 let plan: TestProduct;
 
+vi.mock("@/server/wallet/topup-open", () => ({ walletTopupOpen: () => false }));
 vi.mock("@/server/db", () => ({ getDb: () => db }));
 const { loadMemberSnapshot } = await import("./lookup");
 

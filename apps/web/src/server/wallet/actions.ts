@@ -128,24 +128,24 @@ async function settlePreviewTopup(
   };
 }
 
+function topupRefusal(amountMinor: number, isArabic: boolean): string | null {
+  if (!walletTopupOpen()) {
+    return isArabic ? "شحن المحفظة غير متاح الآن." : "Wallet top-up is not available now.";
+  }
+  if (!isAllowedPreset(amountMinor)) {
+    return isArabic ? "مبلغ الشحن غير صالح." : "Invalid top-up amount.";
+  }
+  return null;
+}
+
 /** ينشئ طلب شحن محفظة حقيقي عبر Moyasar (أو تسوية معاينة عند الاختبار). */
 export async function createWalletTopupAction(
   amountMinor: number,
   isArabic: boolean,
 ): Promise<WalletTopupOutcome> {
-  if (!walletTopupOpen()) {
-    return {
-      ok: false,
-      redirectUrl: null,
-      message: isArabic ? "شحن المحفظة غير متاح الآن." : "Wallet top-up is not available now.",
-    };
-  }
-  if (!isAllowedPreset(amountMinor)) {
-    return {
-      ok: false,
-      redirectUrl: null,
-      message: isArabic ? "مبلغ الشحن غير صالح." : "Invalid top-up amount.",
-    };
+  const refusal = topupRefusal(amountMinor, isArabic);
+  if (refusal !== null) {
+    return { ok: false, redirectUrl: null, message: refusal };
   }
   const auth = await readAuthenticatedCustomer();
   if (auth === null) {

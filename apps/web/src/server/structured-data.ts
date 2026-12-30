@@ -1,4 +1,5 @@
 import type { FaqEntry } from "@/components/home/faq";
+import { otherClubNames } from "@/config/club-names";
 import { articlePath, personPath, ROUTES } from "@/config/routes";
 import type { Crumb } from "@/content/blog/crumbs";
 import { articleWords } from "@/content/blog/reading-time";
@@ -39,6 +40,7 @@ export function organizationNode(identity: SiteIdentity): JsonObject {
     "@type": "Organization",
     "@id": ids(identity.origin).organization,
     name: identity.clubName,
+    alternateName: otherClubNames(identity.clubName),
     url: absolute(identity, ROUTES.home),
     logo: { "@type": "ImageObject", url: identity.logoUrl },
   };
@@ -51,6 +53,7 @@ export function websiteNode(identity: SiteIdentity): JsonObject {
     "@type": "WebSite",
     "@id": id.website,
     name: identity.clubName,
+    alternateName: otherClubNames(identity.clubName),
     url: absolute(identity, ROUTES.home),
     inLanguage: identity.locale,
     publisher: { "@id": id.organization },
@@ -67,6 +70,7 @@ export function gymNode(identity: SiteIdentity, input: GymInput): JsonObject {
     "@type": "ExerciseGym",
     "@id": id.gym,
     name: identity.clubName,
+    alternateName: otherClubNames(identity.clubName),
     description: input.description,
     url: absolute(identity, ROUTES.home),
     logo: identity.logoUrl,

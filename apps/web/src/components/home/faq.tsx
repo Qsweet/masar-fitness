@@ -37,6 +37,25 @@ export function FaqList({ entries }: { readonly entries: readonly FaqEntry[] }) 
   );
 }
 
+/** أسئلة ما قبل الزيارة في صفحة المرافق. */
+export function VisitFaq({
+  dictionary,
+  entries,
+}: {
+  readonly dictionary: Dictionary;
+  readonly entries: readonly FaqEntry[];
+}) {
+  const { questions } = dictionary.facilitiesPage;
+  return (
+    <section id="questions" className="section" aria-labelledby="questions-title">
+      <div className="container">
+        <SectionHead id="questions-title" title={questions.title} lead={questions.lead} />
+        <FaqList entries={entries} />
+      </div>
+    </section>
+  );
+}
+
 /**
  * الأسئلة الشائعة من إعداد `home.faq` (اللوحة).
  * القسم لا يُرسم بلا سؤال ظاهر.

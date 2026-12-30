@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/locales";
 import {
   ArticleMeta,
   ArticleTrail,
+  ClubLinks,
   Related,
   Sources,
   SummaryBox,
@@ -32,6 +33,7 @@ interface ArticleViewProps {
 export function ArticleView(props: ArticleViewProps) {
   const { article, translation, related, locale, dictionary } = props;
   const context = { locale, dictionary };
+  const target = articleTarget(translation);
   return (
     <article>
       {article.status === "draft" ? (
@@ -67,7 +69,8 @@ export function ArticleView(props: ArticleViewProps) {
               ))}
             </section>
           ))}
-          <Recommendation target={articleTarget(translation)} {...context} />
+          <Recommendation target={target} {...context} />
+          <ClubLinks article={article} target={target} {...context} />
           <Sources translation={translation} {...context} />
           <Related articles={related} {...context} />
         </div>

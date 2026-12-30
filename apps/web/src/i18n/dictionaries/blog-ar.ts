@@ -54,6 +54,20 @@ export const blogAr = {
     /** {publisher}، {year}: سنة النشر، {date}: تاريخ آخر فتح للرابط */
     sourceLine: "{publisher}، {year}. اطُّلع عليه {date}.",
     relatedTitle: "اقرأ أيضًا",
+    /** روابط صفحات النادي في آخر المقال بحسب موضوعه (`content/blog/club-links.ts`). */
+    club: {
+      title: "في نادي مسار الأبطال ببريدة",
+      note: "النادي للرجال من عمر 18 عامًا فأكثر.",
+      links: {
+        weights: "صالة الحديد والأجهزة",
+        water: "المسبح الداخلي",
+        recovery: "الجاكوزي والساونا والبخار",
+        personalTraining: "التدريب الشخصي مع مدرب",
+        swimming: "تعليم السباحة للكبار",
+        location: "موقع النادي وأوقاته",
+        trial: "احجز تجربة مجانية",
+      },
+    },
     recommendationLabel: "اشتراك النادي الآن",
     /** {plan}: اسم الاشتراك الأوفر شهريًا */
     recommendationTitle: "الأوفر شهريًا: {plan}",

@@ -62,9 +62,9 @@ export const siteEn: SiteDictionary = {
     updated: "Last updated: {date}",
   },
   locationPage: {
-    metaTitle: "Masar Al-Abtal location in Buraidah and directions",
+    metaTitle: "Men's gym location in Buraidah and directions",
     metaDescription:
-      "The address of Masar Al-Abtal fitness club in Ar Rihab, Buraidah, with the map link, directions, opening hours and ways to contact us before you visit.",
+      "The address of Masters Way Sports Club in Ar Rihab, Buraidah, with the map link, directions, opening hours and ways to contact us before you visit.",
     eyebrow: "Visit us in Buraidah",
     title: "Club location and directions",
     lead: "The club is in Ar Rihab, Buraidah. Open the map to start navigating from where you are.",
@@ -87,6 +87,28 @@ export const siteEn: SiteDictionary = {
       "Life Fitness and Hammer Strength machines, functional training, group classes, an indoor pool, sauna, jacuzzi and steam, all included in your Masters Way membership in Buraidah.",
     title: "Club facilities",
     link: "See all facilities",
+    questions: {
+      title: "Before you visit",
+      lead: "Answers from the club's current hours and facilities.",
+      lateNight: {
+        question: "Is there a men's gym in Buraidah with a pool that opens past midnight?",
+        answer:
+          "Yes, Masters Way in Ar Rihab, for men aged {age} and over. Club hours: {gym}. The pool has its own hours: {pool}.",
+      },
+      friday: {
+        question: "Are the club and the pool open on Friday?",
+        answer: "Yes. The club is open {gym} and the pool {pool}.",
+      },
+      depth: {
+        question: "How deep is the pool, and is it suitable for non-swimmers?",
+        answer:
+          "It slopes from {min} to {max} metres, and no part is shallower than that. If you can't swim, start with a coach on the adult swimming programme and don't go in alone.",
+      },
+      passes: {
+        question: "Can I visit for a day or a week without a long membership?",
+        answer: "Yes: {passes}. Prices and how to buy are on the memberships page.",
+      },
+    },
   },
   programs: {
     eyebrow: "Club programmes",

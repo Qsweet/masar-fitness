@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { articlePath, personPath } from "@/config/routes";
+import { clubLinks } from "@/content/blog/club-links";
 import { articleCrumbs } from "@/content/blog/crumbs";
+import type { RecommendationTarget } from "@/content/blog/recommendation";
 import { topicText } from "@/content/blog/topics";
 import type { Article, ArticleTranslation, BlogPerson } from "@/content/blog/types";
 import { countText } from "@/i18n/count";
@@ -236,6 +238,35 @@ export function Related({
               {article.translation.title}
             </Link>
             <p className="muted">{article.translation.description}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** صفحات النادي المتصلة بموضوع المقال. لا قسم لمقالات التمرين في البيت. */
+export function ClubLinks({
+  article,
+  target,
+  locale,
+  dictionary,
+}: { readonly article: Article; readonly target: RecommendationTarget } & Context) {
+  const links = clubLinks(article.topic, target);
+  if (links.length === 0) {
+    return null;
+  }
+  const { club } = dictionary.blog;
+  return (
+    <section id="club" aria-labelledby="club-title" className={styles.block}>
+      <h2 id="club-title" className="title-block">
+        {club.title}
+      </h2>
+      <p className="muted">{club.note}</p>
+      <ul className={styles.related}>
+        {links.map(({ id, path }) => (
+          <li key={id}>
+            <Link href={localizedPath(locale, path)}>{club.links[id]}</Link>
           </li>
         ))}
       </ul>

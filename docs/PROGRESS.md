@@ -2607,4 +2607,5 @@ TESTED محليًا على `wip/coach-schedule` (القرار 189)، لم يُد
 
 بلا ترحيل. الأمر `pnpm --filter @masar/db swimming:import --minutes <دقائق> --apply` ثم `coaches:import --category swimming --minutes <دقائق> --seats <عدد>`. قبل تشغيلهما تبقى الصفحة بزر واتساب، بالصور الجديدة. اختبارات التكامل `swimming-import.integration.test.ts`.
 
-- **ينتظر المالك:** مدة الحصة، وعدد المتدربين في الحصة، ومدرب السباحة وأيامه وساعاته.
+- `deploy/swimming-open.sh` أمر واحد تفاعلي يفتح الشراء. المالك طلب الشراء لا عرض السعر بزر واتساب.
+- **ينتظر المالك:** تشغيل الأمر ببيانات الحصة والمدرب.

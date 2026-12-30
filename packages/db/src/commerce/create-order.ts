@@ -42,7 +42,8 @@ import {
   lockPromotions,
   lockVersionsForShare,
 } from "./locks";
-import { hasActiveMembership, loadMembershipStandings } from "./membership-read";
+import { earnsMemberPrice } from "./club-member";
+import { loadMembershipStandings } from "./membership-read";
 import { orderFingerprint } from "./order-fingerprint";
 import { loadCommercePolicy } from "./policy";
 import { keptInsteadOfCorrection, replayStored } from "./replay-order";
@@ -154,7 +155,7 @@ async function gatherFacts(tx: Tx, context: FactsContext): Promise<OrderFacts> {
       // تحت قفل العميل، ولصاحب الجلسة وحده: الجوال المكتوب لا يثبت عضوية (القرار 181)
       activeMember:
         input.verifiedCustomerId === customerId &&
-        (await hasActiveMembership(tx, customerId, input.now)),
+        (await earnsMemberPrice(tx, customerId, input.now)),
     },
     maxPendingOrders: input.maxPendingOrders,
     buyer: input.buyer,

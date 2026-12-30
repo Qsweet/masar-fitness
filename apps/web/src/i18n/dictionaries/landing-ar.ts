@@ -114,6 +114,7 @@ export const landingAr = {
       settings: "الإعدادات",
     },
     currentMembership: "عضويتك الحالية",
+    clubMembership: "اشتراكك في النادي",
     daysRemaining: "{days} يوم متبقية",
     firstDay: "أول يوم: {date}",
     lastDay: "آخر يوم: {date}",

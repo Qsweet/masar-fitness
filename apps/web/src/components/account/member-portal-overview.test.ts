@@ -29,6 +29,7 @@ function render(locale: "ar" | "en", hasPending = false): string {
     customerName: "محمد",
     maskedPhone: "",
     membership: { ...membership, hasPending },
+    club: null,
     orders: [],
     wallet,
   };

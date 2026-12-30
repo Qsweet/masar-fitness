@@ -97,3 +97,10 @@ export const TRIAL_PATH = ROUTES.trial;
 
 /** منصة يلا ستارت للاشتراكات الرقمية أونلاين. */
 export const ONLINE_PATH = "/online";
+
+/** معامل حساب المشترك: باقة الخدمة التي يرجع إلى دفعها بعد الدخول (القرار 219). معرّف لا رابط، فلا تحويل خارجيًا. */
+export const RETURN_TO_CHECKOUT_PARAM = "buy";
+
+export function memberSignInPath(slug: string): string {
+  return `${ACCOUNT_PATH}?${RETURN_TO_CHECKOUT_PARAM}=${slug}`;
+}

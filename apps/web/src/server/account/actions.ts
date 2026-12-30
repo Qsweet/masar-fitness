@@ -1,15 +1,20 @@
 "use server";
 
-import { createCustomerSession, verifyCustomerOtpChallenge } from "@masar/db";
+import {
+  createCustomerSession,
+  ensureVerifiedCustomer,
+  verifyCustomerOtpChallenge,
+} from "@masar/db";
 import { parseSaudiMobile } from "@masar/domain";
 import { after } from "next/server";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/locales";
 import { requestIp } from "@/server/checkout/throttle";
 import { getDb } from "@/server/db";
-import { customerMessagingAvailable } from "@/server/messaging/transport";
+import { signInCodesAvailable } from "@/server/messaging/transport";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
 import { limitRefusal, releaseLimits, type LimitRefusal } from "@/server/rate-limit/shared";
+import { refreshClubMember } from "./club-member";
 import { DEMO_MEMBER_PHONE } from "./demo";
 import { loadMemberSnapshot, type MemberSnapshot } from "./lookup";
 import { dispatchOtp, dispatchOtpInBackground, type OtpRecipient } from "./otp-dispatch";
@@ -114,7 +119,7 @@ export async function requestMemberOtpAction(
   if (decision !== "allowed") {
     return requestRefusal(decision, locale);
   }
-  if (!customerMessagingAvailable()) {
+  if (!signInCodesAvailable()) {
     return requestRefusal("gatewayOff", locale);
   }
   const club = await getDb().club.findFirst({ select: { id: true } });
@@ -147,11 +152,7 @@ async function customerForCode(
   if (!(await verifyCustomerOtpChallenge(db, clubId, phoneE164, code))) {
     return null;
   }
-  const customer = await db.customer.findFirst({
-    where: { clubId, phoneE164 },
-    select: { id: true },
-  });
-  return customer?.id ?? null;
+  return ensureVerifiedCustomer(db, clubId, phoneE164);
 }
 
 /** يتحقق من رمز OTP، وينشئ جلسة عميل موثّقة لمدة 30 يومًا في كوكي `masar_customer_session`. */
@@ -186,6 +187,7 @@ export async function verifyMemberOtpAction(
   await releaseLimits(reserved.leases);
   const session = await createCustomerSession(db, club.id, customerId);
   await setCustomerSessionCookie(session.token, session.expiresAt);
+  await refreshClubMember({ customerId, phoneE164: parsed.value });
   const snapshot = await loadMemberSnapshot(parsed.value, locale);
   return {
     ok: snapshot !== null,

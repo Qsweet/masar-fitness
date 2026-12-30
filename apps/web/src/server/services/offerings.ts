@@ -1,6 +1,6 @@
 import "server-only";
 import {
-  hasActiveMembership,
+  earnsMemberPrice,
   listPublicCoaches,
   listServiceOfferings,
   nextSlotByCoach,
@@ -8,6 +8,7 @@ import {
   type ServiceOffering,
 } from "@masar/db";
 import type { ProgramId, ServiceCategory } from "@masar/domain";
+import { refreshClubMember } from "@/server/account/club-member";
 import { readAuthenticatedCustomer } from "../account/session";
 import { agreementLinks } from "../checkout/agreement";
 import { getPublishedContent } from "../content/site-content";
@@ -41,7 +42,8 @@ async function viewerOf(offerings: readonly ServiceOffering[], now: Date): Promi
   if (auth === null) {
     return "guest";
   }
-  return (await hasActiveMembership(getDb(), auth.customerId, now)) ? "member" : "not_member";
+  await refreshClubMember(auth, now);
+  return (await earnsMemberPrice(getDb(), auth.customerId, now)) ? "member" : "not_member";
 }
 
 async function loadOffer(id: ProgramId): Promise<ProgramOffer | null> {

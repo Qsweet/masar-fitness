@@ -2,6 +2,7 @@ import { joinMoney, RIYAL_SIGN } from "@/i18n/format";
 import "server-only";
 import {
   MEMBERSHIP_RECORD_SELECT,
+  readClubMember,
   toMembershipRecord,
   toMembershipRecords,
   type MembershipRecordRow,
@@ -63,6 +64,8 @@ export interface MemberSnapshot {
   readonly customerName: string;
   readonly maskedPhone: string;
   readonly membership: MemberMembershipSnapshot | null;
+  /** اشتراك أكده نادارو ولا اشتراك له في الموقع: آخر يوم وما بقي (القرار 219). */
+  readonly club: { readonly lastDay: string; readonly daysRemaining: number } | null;
   readonly orders: readonly MemberOrderRow[];
   readonly wallet: MemberWalletSnapshot;
 }
@@ -147,6 +150,13 @@ function buildWalletSnapshot(
   };
 }
 
+async function clubMembership(customerId: string, now: Date, today: PlainDate) {
+  const { until } = await readClubMember(getDb(), customerId, now);
+  return until === null
+    ? null
+    : { lastDay: formatDay(until), daysRemaining: daysBetween(today, until) + 1 };
+}
+
 /**
  * يقرأ بيانات المشترك الحقيقية من PostgreSQL (الاسم من آخر طلب، اشتراك اليوم بحالته الفعلية، سجل الطلبات، والمحفظة)
  * مع إخفاء رقم الجوال عبر maskSaudiMobile قبل إرجاعه للواجهة.
@@ -192,6 +202,7 @@ export async function loadMemberSnapshot(
             daysRemaining: remainingDays(shown.standing.endsOn, today),
             hasPending: shown.hasPending,
           },
+    club: await clubMembership(customer.id, now, today),
     orders: customer.orders.map((order) => ({
       reference: order.reference,
       total: formatSarMinor(order.totalMinor, locale),

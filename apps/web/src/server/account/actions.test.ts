@@ -30,9 +30,11 @@ const createCustomerSession = vi.fn(() =>
 const issueCustomerOtpChallengeAfterCooldown = vi.fn(
   (): Promise<{ code: string } | null> => Promise.resolve({ code: OTP_CODE }),
 );
+const ensureVerifiedCustomer = vi.fn(() => Promise.resolve(CUSTOMER.id));
 const verifyCustomerOtpChallenge = vi.fn(() => Promise.resolve(false));
 vi.mock("@masar/db", () => ({
   createCustomerSession,
+  ensureVerifiedCustomer,
   issueCustomerOtpChallengeAfterCooldown,
   verifyCustomerOtpChallenge,
 }));
@@ -60,16 +62,22 @@ vi.mock("next/server", () => ({
 async function runScheduled(): Promise<void> {
   await Promise.all(scheduled.splice(0).map((task) => task()));
 }
+const askClubMember = vi.fn(
+  (): Promise<unknown> => Promise.resolve({ kind: "answered", until: null }),
+);
+vi.mock("@/server/crm/member-link", () => ({ askClubMember }));
+const refreshClubMember = vi.fn(() => Promise.resolve(null));
+vi.mock("./club-member", () => ({ refreshClubMember }));
 const setCustomerSessionCookie = vi.fn(() => Promise.resolve());
 vi.mock("./session", () => ({ setCustomerSessionCookie, revokeCustomerSessionCookie: vi.fn() }));
 vi.mock("./lookup", () => ({ loadMemberSnapshot: vi.fn(() => Promise.resolve(SNAPSHOT)) }));
 const sendCustomerMessage = vi.fn(
   (): Promise<unknown> => Promise.resolve({ delivered: true, channel: "preview" }),
 );
-const customerMessagingAvailable = vi.fn(() => true);
+const signInCodesAvailable = vi.fn(() => true);
 vi.mock("@/server/messaging/transport", () => ({
   sendCustomerMessage,
-  customerMessagingAvailable,
+  signInCodesAvailable,
 }));
 
 const { lookupMemberAction, requestMemberOtpAction, verifyMemberOtpAction } =
@@ -188,7 +196,7 @@ describe("requestMemberOtpAction: لا يكشف وجود الحساب", () => {
   });
 
   it("بوابة غير مهيّأة: يُرفض الرقمان بالرد نفسه بلا ادعاء إرسال", async () => {
-    customerMessagingAvailable.mockReturnValueOnce(false).mockReturnValueOnce(false);
+    signInCodesAvailable.mockReturnValueOnce(false).mockReturnValueOnce(false);
     const { registered, unknown } = await bothPhones("en");
     expect(registered.ok).toBe(false);
     expect(unknown).toEqual(registered);
@@ -223,5 +231,43 @@ describe("verifyMemberOtpAction: الحجز قبل المقارنة", () => {
     expect((await verifyMemberOtpAction("0550123456", OTP_CODE, "ar")).ok).toBe(true);
     expect(releaseLimits).toHaveBeenCalledWith(LEASES);
     expect(setCustomerSessionCookie).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("مشترك المقر (القرار 219)", () => {
+  const UNTIL = { year: 2027, month: 3, day: 1 };
+
+  it("لا طلب له في الموقع ويعرفه نادارو: يصدر الرمز ويُرسل", async () => {
+    findCustomer.mockResolvedValue(null as never);
+    askClubMember.mockResolvedValueOnce({ kind: "answered", until: UNTIL });
+    await requestMemberOtpAction("0550123456", "ar");
+    await runScheduled();
+    expect(sendCustomerMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "otp", login: { code: OTP_CODE, locale: "ar" } }),
+    );
+  });
+
+  it.each([{ kind: "answered", until: null }, { kind: "unavailable" }])(
+    "غير مشترك أو تعذّر السؤال (%o): لا رمز، والرد هو نفسه",
+    async (answer) => {
+      findCustomer.mockResolvedValue(null as never);
+      askClubMember.mockResolvedValueOnce(answer);
+      expect((await requestMemberOtpAction("0550123456", "ar")).ok).toBe(true);
+      await runScheduled();
+      expect(issueCustomerOtpChallengeAfterCooldown).not.toHaveBeenCalled();
+      expect(sendCustomerMessage).not.toHaveBeenCalled();
+    },
+  );
+
+  it("صف العميل لا يُنشأ برمز خاطئ، ويُسأل عن الاشتراك بعد الرمز الصحيح", async () => {
+    await verifyMemberOtpAction("0550123456", "000000", "ar");
+    expect(ensureVerifiedCustomer).not.toHaveBeenCalled();
+    verifyCustomerOtpChallenge.mockResolvedValueOnce(true);
+    await verifyMemberOtpAction("0550123456", OTP_CODE, "ar");
+    expect(ensureVerifiedCustomer).toHaveBeenCalledTimes(1);
+    expect(refreshClubMember).toHaveBeenCalledWith({
+      customerId: CUSTOMER.id,
+      phoneE164: "+966550123456",
+    });
   });
 });

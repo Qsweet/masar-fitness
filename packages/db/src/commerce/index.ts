@@ -1,3 +1,10 @@
+export {
+  earnsMemberPrice,
+  ensureVerifiedCustomer,
+  readClubMember,
+  recordClubMember,
+  type ClubMemberState,
+} from "./club-member";
 export { ACTIVATION_PAGE_SIZE, activateScheduledMemberships } from "./activate-memberships";
 export type { ActivationOptions, ActivationSummary } from "./activate-memberships";
 export { createAssessmentRequest } from "./assessment";

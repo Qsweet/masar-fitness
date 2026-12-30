@@ -1,15 +1,19 @@
 import "server-only";
 import type { MessageOutcome } from "@masar/domain";
+import type { Locale } from "@/i18n/locales";
+import { clubLinkConfigured, sendClubCode } from "@/server/crm/member-link";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
 import { postMessage } from "./post-message";
 
 export type CustomerMessageKind = "otp" | "order_receipt" | "abandoned_recovery";
-export type CustomerMessageChannel = "webhook" | "preview" | "unconfigured";
+export type CustomerMessageChannel = "webhook" | "club" | "preview" | "unconfigured";
 
 export interface CustomerMessageInput {
   readonly phoneE164: string;
   readonly text: string;
   readonly kind: CustomerMessageKind;
+  /** رمز الدخول ولغته: واتساب النادي في نادارو يصوغ نصه بنفسه ليُخفى من المحادثات (القرار 219). */
+  readonly login?: { readonly code: string; readonly locale: Locale };
 }
 
 export interface CustomerMessageResult {
@@ -19,10 +23,9 @@ export interface CustomerMessageResult {
   readonly outcome?: MessageOutcome;
 }
 
-/** هل يمكن أن تخرج رسالة من هذا النشر أصلًا؟ حقيقة عن الإعداد لا عن المستلم. */
-export function customerMessagingAvailable(): boolean {
-  const url = process.env.MESSAGING_WEBHOOK_URL?.trim() ?? "";
-  return url.length > 0 || previewShortcutsAllowed();
+/** هل يمكن أن يخرج رمز دخول من هذا النشر أصلًا؟ حقيقة عن الإعداد لا عن المستلم. */
+export function signInCodesAvailable(): boolean {
+  return webhookUrl() !== null || previewShortcutsAllowed() || clubLinkConfigured();
 }
 
 const WEBHOOK_TIMEOUT_MS = 5_000;
@@ -63,6 +66,10 @@ export async function sendCustomerMessage(
   const url = webhookUrl();
   if (url === null) {
     const channel = customerMessageChannel();
+    if (channel === "unconfigured" && input.login !== undefined && clubLinkConfigured()) {
+      const { code, locale } = input.login;
+      return { delivered: await sendClubCode(input.phoneE164, code, locale), channel: "club" };
+    }
     return { delivered: channel === "preview", channel };
   }
   const token = process.env.MESSAGING_WEBHOOK_TOKEN?.trim();

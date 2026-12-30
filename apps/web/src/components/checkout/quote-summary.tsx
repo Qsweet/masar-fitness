@@ -1,12 +1,28 @@
+import Link from "next/link";
+import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { QuoteView } from "./quote-view";
+import type { MemberHint, QuoteView } from "./quote-view";
 import { LineList, Totals } from "./totals";
 import styles from "./quote-summary.module.css";
 
 interface QuoteSummaryProps {
   readonly view: QuoteView;
   readonly labels: Dictionary["checkout"]["summary"];
+}
+
+/** سعر المشتركين قبل الإجمالي: يراه المشترك قبل أن يدفع السعر المعلن. */
+function MemberPriceHint({ hint }: { readonly hint: MemberHint }) {
+  return (
+    <div className={styles.memberHint} data-testid="member-hint">
+      <p>{hint.text}</p>
+      {hint.link === null ? null : (
+        <Link href={hint.link.href} prefetch={false} className={buttonClass("outline")}>
+          {hint.link.label}
+        </Link>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -31,6 +47,9 @@ export function QuoteSummary({ view, labels }: QuoteSummaryProps) {
         <p className={styles.validity} data-testid="pass-validity">
           {view.passValidity}
         </p>
+      )}
+      {view.member === undefined || view.member === null ? null : (
+        <MemberPriceHint hint={view.member} />
       )}
       <Totals discounts={view.discounts} totals={view.totals} labels={labels} />
       {view.startRule === undefined && view.notes.length === 0 ? null : (

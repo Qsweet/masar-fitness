@@ -45,8 +45,7 @@ export const servicesEn: ServicesDictionary = {
       public: "Non-members",
       members: "Members",
       yours: "Your member price",
-      condition:
-        "For active memberships bought on this site. Joined at the club? Message us on WhatsApp.",
+      condition: "For active club memberships, whether you joined on this site or at the club.",
     },
     steps: [
       { title: "Choose your package", line: "You see the price and length before you pay." },
@@ -72,7 +71,10 @@ export const servicesEn: ServicesDictionary = {
     memberApplied:
       "The member price is for the mobile number on your account. Any other number pays the listed price.",
     memberSignIn:
-      "Members get a special price after signing in, for active memberships bought on this site.",
+      "Already a club member? Sign in with your mobile number to see the member price before you pay.",
+    memberSignInAction: "Member sign-in",
+    notMember:
+      "The member price is for active memberships, and we found none for your account's mobile number. If you are a member, message us on WhatsApp before you pay.",
     closedTitle: "This package can't be bought right now",
     closedLead:
       "It has no open slots or complete details on the site at the moment. Message us on WhatsApp and we'll tell you what is available.",

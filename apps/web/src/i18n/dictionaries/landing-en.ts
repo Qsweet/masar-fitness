@@ -99,6 +99,7 @@ export const landingEn: LandingDictionary = {
       settings: "Settings",
     },
     currentMembership: "Current membership",
+    clubMembership: "Your club membership",
     daysRemaining: "{days} days remaining",
     firstDay: "First day: {date}",
     lastDay: "Last day: {date}",

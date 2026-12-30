@@ -14,7 +14,7 @@ import {
   loadPromotionCandidates,
   toPromotionFacts,
 } from "./load-promotions";
-import { hasActiveMembership } from "./membership-read";
+import { earnsMemberPrice } from "./club-member";
 import { loadCommercePolicy } from "./policy";
 
 export interface QuoteRequest {
@@ -53,7 +53,7 @@ export async function quoteCart(
     ...toPromotionFacts(ids, request.couponCode, candidates),
     activeMember:
       request.verifiedCustomerId !== undefined &&
-      (await hasActiveMembership(db, request.verifiedCustomerId, now)),
+      (await earnsMemberPrice(db, request.verifiedCustomerId, now)),
     now,
   });
 }

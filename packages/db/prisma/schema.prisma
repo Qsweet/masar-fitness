@@ -286,6 +286,9 @@ model Customer {
   clubId    String   @map("club_id") @db.Uuid
   phoneE164 String   @map("phone_e164")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// آخر جواب من نادارو: آخر يوم مشمول في اشتراك النادي، وفارغ لمن ليس مشتركًا (القرار 219).
+  clubMemberUntil     DateTime? @map("club_member_until") @db.Date
+  clubMemberCheckedAt DateTime? @map("club_member_checked_at") @db.Timestamptz(3)
 
   club               Club                @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   orders             Order[]

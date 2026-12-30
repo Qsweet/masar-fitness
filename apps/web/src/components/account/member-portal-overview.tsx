@@ -104,6 +104,17 @@ function MembershipDates({
   );
 }
 
+/** اشتراك الموقع أولًا، ثم اشتراك أكده نادارو (القرار 219) بلا رمز دخول، وإلا الباقة المقترحة. */
+function shownPlan(copy: PortalCopy, member: MemberSnapshot, featured: string) {
+  const { membership, club } = member;
+  if (membership !== null) {
+    return { planTitle: membership.planName, days: membership.daysRemaining, clubDay: null };
+  }
+  return club === null
+    ? { planTitle: featured, days: 0, clubDay: null }
+    : { planTitle: copy.clubMembership, days: club.daysRemaining, clubDay: club.lastDay };
+}
+
 export function OverviewPanel({
   copy,
   member,
@@ -115,8 +126,7 @@ export function OverviewPanel({
   readonly featuredPlanName: string;
   readonly onSelectTab: (tab: PortalTab) => void;
 }) {
-  const planTitle = member.membership?.planName ?? featuredPlanName;
-  const days = member.membership?.daysRemaining ?? 0;
+  const { planTitle, days, clubDay } = shownPlan(copy, member, featuredPlanName);
   const passCode = member.orders[0]?.reference ?? "MASAR-MEMBER";
   const isArabic = /[\u0600-\u06FF]/u.test(copy.currentMembership);
   return (
@@ -136,6 +146,9 @@ export function OverviewPanel({
           <div className={styles.progressBlock}>
             {member.membership === null ? null : (
               <MembershipDates copy={copy} membership={member.membership} />
+            )}
+            {clubDay === null ? null : (
+              <p className={styles.datesRow}>{dayLine(copy.lastDay, clubDay)}</p>
             )}
             <div className={styles.progressTrack} aria-hidden="true">
               <div

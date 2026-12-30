@@ -13,7 +13,12 @@ import { FunnelEvents } from "@/components/checkout/funnel-events";
 import { OptionsForm } from "@/components/checkout/options-form";
 import { toPayView, type PayView } from "@/components/checkout/pay-view";
 import { QuoteSummary } from "@/components/checkout/quote-summary";
-import { addonChoices, couponMessage, toQuoteView } from "@/components/checkout/quote-view";
+import {
+  addonChoices,
+  couponMessage,
+  memberHint,
+  toQuoteView,
+} from "@/components/checkout/quote-view";
 import { UnavailableNotice } from "@/components/checkout/unavailable-notice";
 import { packageTerms } from "@/components/services/package-view";
 import { ServiceRules } from "@/components/services/service-rules";
@@ -204,7 +209,11 @@ async function CheckoutForms(props: BodyProps & { data: CheckoutQuote }) {
     <div className={cx("container", styles.layout)}>
       <div className={styles.aside}>
         <QuoteSummary
-          view={{ ...toQuoteView(quote, locale), terms: service.terms }}
+          view={{
+            ...toQuoteView(quote, locale),
+            terms: service.terms,
+            member: memberHint(quote, data.signedIn, slug, locale),
+          }}
           labels={checkout.summary}
         />
         <OptionsForm

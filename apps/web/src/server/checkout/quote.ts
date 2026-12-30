@@ -9,6 +9,7 @@ import {
   type Result,
   type ServiceOfferTerms,
 } from "@masar/domain";
+import { refreshClubMember } from "../account/club-member";
 import { readAuthenticatedCustomer } from "../account/session";
 import { getDb } from "../db";
 import { serviceGate } from "../services/service-order";
@@ -31,6 +32,8 @@ export interface CheckoutQuote {
   readonly couponCode: string;
   /** شروط الباقة حين يكون المنتج خدمة تُباع الآن (القرار 181)، وإلا null. */
   readonly service: ServiceOfferTerms | null;
+  /** دخل بحسابه؟ يفرّق بين دعوته للدخول وإخباره أن جواله بلا اشتراك ساري. */
+  readonly signedIn: boolean;
 }
 
 /**
@@ -51,10 +54,19 @@ async function couponToCheck(input: string) {
 /** الخدمة تُسعَّر بإذنها، ولصاحب الجلسة الموثقة سعر الأعضاء إن استحقه. غيرها لا يُسأل عن جلسة. */
 async function serviceOptions(service: ServiceOfferTerms | null) {
   if (service === null) {
-    return {};
+    return { signedIn: false, options: {} };
   }
   const auth = await readAuthenticatedCustomer();
-  return { allowService: true, ...(auth === null ? {} : { verifiedCustomerId: auth.customerId }) };
+  if (auth !== null) {
+    await refreshClubMember(auth);
+  }
+  return {
+    signedIn: auth !== null,
+    options: {
+      allowService: true,
+      ...(auth === null ? {} : { verifiedCustomerId: auth.customerId }),
+    },
+  };
 }
 
 /**
@@ -73,13 +85,14 @@ export async function getCheckoutQuote(
       return err(gate.error);
     }
     const service = gate.kind === "open" ? gate.terms : null;
+    const { signedIn, options } = await serviceOptions(service);
     const quoted = await quoteCart(
       db,
       {
         planSlug: request.slug,
         addonSlugs: request.addonSlugs,
         couponCode: coupon.code,
-        ...(await serviceOptions(service)),
+        ...options,
       },
       now,
     );
@@ -89,6 +102,6 @@ export async function getCheckoutQuote(
     const couponError = coupon.error ?? publicQuoteCouponError(quoted.value.couponError);
     const addons = await listPlanAddons(db, request.slug, now);
     const couponCode = coupon.code ?? "";
-    return ok({ quote: { ...quoted.value, couponError }, addons, couponCode, service });
+    return ok({ quote: { ...quoted.value, couponError }, addons, couponCode, service, signedIn });
   });
 }

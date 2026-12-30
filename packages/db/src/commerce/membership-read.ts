@@ -45,7 +45,7 @@ export type MembershipRecordRow = Prisma.MembershipGetPayload<{
   select: typeof MEMBERSHIP_RECORD_SELECT;
 }>;
 
-function dateOrNull(value: Date | null): PlainDate | null {
+export function dateOrNull(value: Date | null): PlainDate | null {
   return value === null ? null : plainDateFromColumn(value);
 }
 

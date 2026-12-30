@@ -35,6 +35,8 @@ interface MemberPortalProps {
   readonly showOnline: boolean;
   /** جلسات خدماته ومواعيدها، يرسمها الخادم لصاحب الجلسة (القرار 181)؛ null بلا خدمة. */
   readonly services: ReactNode;
+  /** صفحة الدفع التي جاء منها ليدخل (القرار 219)، أو null فيبقى في حسابه. */
+  readonly returnTo: string | null;
 }
 
 function OrdersList({ orders }: { readonly orders: readonly MemberOrderRow[] }) {
@@ -152,7 +154,13 @@ export function MemberPortal(props: MemberPortalProps) {
         copy={copy}
         demoPhone={props.demoPhone}
         isProduction={props.isProduction}
-        onSignedIn={setMember}
+        onSignedIn={(snapshot) => {
+          if (props.returnTo === null) {
+            setMember(snapshot);
+          } else {
+            window.location.assign(props.returnTo);
+          }
+        }}
       />
     );
   }

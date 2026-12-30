@@ -1,7 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { ServiceOfferTerms } from "@masar/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createDb, createOrder, markOrderPaid, quoteCart, type Db } from "./index";
+import {
+  createDb,
+  createOrder,
+  ensureVerifiedCustomer,
+  markOrderPaid,
+  quoteCart,
+  recordClubMember,
+  type Db,
+} from "./index";
 import {
   createPass,
   createPlan,
@@ -136,5 +144,35 @@ describe("سعر الأعضاء على الخدمة", () => {
     await expect(createPromotion(db, clubId, { ...memberPromotion(), code })).rejects.toThrow();
     const everything = { audience: "active_member" as const, scope: "all_products" as const };
     await expect(createPromotion(db, clubId, everything)).rejects.toThrow();
+  });
+});
+
+describe("مشترك المقر كما يؤكده نادارو (القرار 219)", () => {
+  const LAST_DAY = { year: 2026, month: 6, day: 15 };
+  const HOUR_MS = 3_600_000;
+  const later = (hours: number) => new Date(NOW.getTime() + hours * HOUR_MS);
+
+  it("بلا أي اشتراك في الموقع: 399 بجلسته في العرض والطلب، ولا شيء لغير صاحب الجلسة", async () => {
+    const id = await ensureVerifiedCustomer(db, clubId, testPhone(7));
+    expect(await ensureVerifiedCustomer(db, clubId, testPhone(7))).toBe(id);
+    expect(await quotedFor(id)).toBe(LIST);
+    await recordClubMember(db, id, LAST_DAY, NOW);
+    expect(await quotedFor(id)).toBe(MEMBER);
+    expect(await quotedFor()).toBe(LIST);
+    expect(failure(await buy(8, MEMBER, id)).reason).toBe("cart.price_changed");
+    expect(failure(await buy(7, MEMBER)).reason).toBe("cart.price_changed");
+    unwrap(await buy(7, MEMBER, id));
+  });
+
+  it("آخر يوم مشمول، وبعده لا، وجواب أقدم من يوم لا يُعتمد، والنفي يلغي ما قبله", async () => {
+    const id = await ensureVerifiedCustomer(db, clubId, testPhone(9));
+    await recordClubMember(db, id, LAST_DAY, NOW);
+    expect(await quotedFor(id, later(11))).toBe(MEMBER);
+    expect(await quotedFor(id, later(13))).toBe(LIST);
+    await recordClubMember(db, id, { year: 2026, month: 9, day: 1 }, NOW);
+    expect(await quotedFor(id, later(23))).toBe(MEMBER);
+    expect(await quotedFor(id, later(25))).toBe(LIST);
+    await recordClubMember(db, id, null, NOW);
+    expect(await quotedFor(id)).toBe(LIST);
   });
 });

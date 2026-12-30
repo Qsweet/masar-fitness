@@ -5,7 +5,7 @@ import { BasePrice, NowLabel, WasPrice, offerScope } from "@/components/plans/wa
 import { buttonClass } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
 import { Price } from "@/components/ui/price";
-import { ACCOUNT_PATH } from "@/config/routes";
+import { memberSignInPath } from "@/config/routes";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fillNodes } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
@@ -29,7 +29,7 @@ function MemberLine({ card, text, locale }: CardProps) {
     return null;
   }
   const link = (
-    <Link key="link" href={localizedPath(locale, ACCOUNT_PATH)} prefetch={false}>
+    <Link key="link" href={localizedPath(locale, memberSignInPath(card.slug))} prefetch={false}>
       {text.member.signIn}
     </Link>
   );

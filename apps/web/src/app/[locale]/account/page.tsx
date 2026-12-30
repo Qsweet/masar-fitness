@@ -8,13 +8,14 @@ import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { ServiceSessions } from "@/components/services/service-sessions";
 import { parseBookingQuery, type BookingQuery } from "@/config/service-booking";
-import { ACCOUNT_PATH, COMPLAINT_ROUTES, ROUTES } from "@/config/routes";
+import { ACCOUNT_PATH, COMPLAINT_ROUTES, RETURN_TO_CHECKOUT_PARAM, ROUTES } from "@/config/routes";
 import { whatsappUrl } from "@/content/site/club-links";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { DEMO_MEMBER_PHONE } from "@/server/account/demo";
 import { loadMemberSnapshot } from "@/server/account/lookup";
 import { readAuthenticatedCustomer } from "@/server/account/session";
 import { getMembershipPlans } from "@/server/catalog";
+import { isSlug } from "@/server/checkout/form-schema";
 import { isComplaintsEnabled } from "@/server/complaints/flag";
 import { onlineLinkVisible } from "@/server/online/config";
 import { getMyServices, serviceAccess } from "@/server/services/my-services";
@@ -60,6 +61,13 @@ function ComplaintsLink({ locale, label }: { readonly locale: Locale; readonly l
   ) : null;
 }
 
+/** صفحة دفع الباقة التي جاء منها، من معرّفها وحده. */
+function checkoutToReturnTo(locale: Locale, slug: string | string[] | undefined): string | null {
+  return typeof slug === "string" && isSlug(slug)
+    ? localizedPath(locale, `/checkout/${slug}`)
+    : null;
+}
+
 /**
  * صفحة حساب المشترك (/account): تعمل في الإنتاج عبر جلسة OTP الموثّقة (`masar_customer_session`)،
  * وتعرض بوابة التحقق لغير المسجّلين. في بيئة المعاينة فقط تعرض الحساب التجريبي لتسهيل المراجعة.
@@ -74,7 +82,8 @@ export default async function AccountPage({
   }
   // اختصارات المعاينة (الحساب التجريبي) مغلقة افتراضيًا: غياب الفهرسة وحده لا يفتحها.
   const isProduction = !previewShortcutsAllowed();
-  const query = parseBookingQuery(await searchParams);
+  const search = await searchParams;
+  const query = parseBookingQuery(search);
   const [{ dictionary, settings }, plans, initialMember, services] = await Promise.all([
     getSiteContent(locale),
     getMembershipPlans(),
@@ -102,6 +111,7 @@ export default async function AccountPage({
             aiHref={localizedPath(locale, ROUTES.fitnessAssessment)}
             showOnline={onlineLinkVisible()}
             whatsappHref={whatsappHref}
+            returnTo={checkoutToReturnTo(locale, search[RETURN_TO_CHECKOUT_PARAM])}
             services={
               services === null ? null : (
                 <ServiceSessions

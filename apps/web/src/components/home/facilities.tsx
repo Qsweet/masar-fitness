@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { ImageTile } from "@/components/ui/image-tile";
 import { CLUB_FACTS } from "@/config/club-facts";
+import { FACILITY_ANCHORS } from "@/config/facility-anchors";
 import { PHOTOS, type PhotoKey } from "@/config/photos";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
@@ -20,14 +21,6 @@ const LEAD_SIZES = "(min-width: 64rem) 50vw, 100vw";
  * ‎#water‎ تشير إليها روابط المقالات، والبقية تشير إليها بطاقات الأهداف. لا صورة للجاكوزي ولا للبخار،
  * فهما مع الساونا في بطاقة الاستشفاء بصورتها، لا بطاقة بلا صورة.
  */
-export const FACILITY_ANCHORS = {
-  weights: "weights",
-  functional: "functional",
-  classes: "classes",
-  water: "water",
-  recovery: "recovery",
-} as const;
-
 const ITEMS: readonly { photo: PhotoKey; meta: IconName; id: string }[] = [
   { photo: "dumbbellRacks", meta: "dumbbell", id: FACILITY_ANCHORS.weights },
   { photo: "functionalFront", meta: "dumbbell", id: FACILITY_ANCHORS.functional },

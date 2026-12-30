@@ -1,4 +1,4 @@
-import { FACILITY_ANCHORS } from "@/components/home/facilities";
+import { FACILITY_ANCHORS } from "@/config/facility-anchors";
 import { PROGRAM_ROUTES, ROUTES } from "@/config/routes";
 import type { RecommendationTarget } from "./recommendation";
 import type { TopicId } from "./topics";

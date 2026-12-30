@@ -18,6 +18,13 @@ export const PROGRAM_LOOK: Readonly<Record<ProgramId, { photo: PhotoKey; icon: I
   swimming: { photo: "pool", icon: "waves" },
 };
 
+/** صور صفحة البرنامج حين تكفي: رأسها ومعرضها (القرار 218). برنامج بلا سطر هنا تبقى صفحته كما هي. */
+export const PROGRAM_PHOTOS: Readonly<
+  Partial<Record<ProgramId, { hero: PhotoKey; gallery: readonly PhotoKey[] }>>
+> = {
+  swimming: { hero: "poolWide", gallery: ["poolReflection", "pool", "poolLadder"] },
+};
+
 /** بطاقة صغيرة (القرار 175): صورة مصغرة بجانب الاسم، ثم الوصف والتنبيه ورابط صفحة البرنامج. */
 function ServiceCard({
   service,

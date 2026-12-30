@@ -109,13 +109,13 @@ for (const { lastDay, ...viewport } of SIZES) {
       const full = await openSlot(club, "swimming", afternoon(lastDay), 1);
       await page.goto("/programs/adult-swimming");
       const card = page.locator(`[data-package="${club.swim.slug}"]`);
-      await expect(card).toContainText("6 جلسات");
-      await expect(card).toContainText("مدة الجلسة: 45 دقيقة");
+      await expect(card).toContainText("6 حصص");
+      await expect(card).toContainText("مدة الحصة: 45 دقيقة");
       await expect(card).toContainText("14 يومًا");
       await expect(card).toContainText(offer.vat);
       await expect(card).toContainText(offer.member.condition);
-      // سعر الأعضاء لا يُذكر رقمه لمن لم يثبت عضويته
-      await expect(page.getByRole("main")).not.toContainText(String(MEMBER_RIYALS));
+      // سعر المشترك معلن للزائر بشرطه (القرار 218)، والزائر يدفع السعر المعلن أدناه
+      await expect(card.getByTestId("member-price")).toContainText(String(MEMBER_RIYALS));
       await expect(page.getByTestId("service-coaches")).toContainText("مدرب اختبار");
       await expect(page.getByTestId("service-coaches")).toContainText(offer.nextSlot);
       await expectClean(page, `services-1-program-${size}`);
@@ -131,7 +131,7 @@ for (const { lastDay, ...viewport } of SIZES) {
       ]) {
         await expect(rules).toContainText(rule);
       }
-      await expect(page.getByTestId("package-terms")).toContainText("6 جلسات");
+      await expect(page.getByTestId("package-terms")).toContainText("6 حصص");
       await expectClean(page, `services-2-checkout-${size}`);
 
       await pay(page, "", randomMobile());

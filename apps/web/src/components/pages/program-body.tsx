@@ -1,17 +1,19 @@
 import { revealProps } from "@/components/motion/reveal-props";
 import Image from "next/image";
 import Link from "next/link";
-import { PROGRAM_LOOK } from "@/components/home/services";
+import { PROGRAM_LOOK, PROGRAM_PHOTOS } from "@/components/home/services";
 import { FaqList } from "@/components/home/faq";
 import { CoachCards } from "@/components/services/coach-cards";
 import { toPackageCards } from "@/components/services/package-view";
 import { ServicePackages } from "@/components/services/service-packages";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Icon } from "@/components/ui/icon";
+import { CLUB_FACTS } from "@/config/club-facts";
 import { PHOTOS } from "@/config/photos";
 import { articlePath, ROUTES } from "@/config/routes";
 import type { programGuides } from "@/content/blog/visibility";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { fill } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { cx } from "@/lib/cx";
 import { softPlaceholder } from "@/lib/soft-placeholder";
@@ -59,6 +61,34 @@ function Booking({ view, dictionary }: ProgramBodyProps) {
           {text.ask}
         </ButtonLink>
       </div>
+    </section>
+  );
+}
+
+/** صور المكان وسطره من الحقائق المؤكدة. */
+function Gallery({ view, dictionary }: ProgramBodyProps) {
+  const photos = PROGRAM_PHOTOS[view.id]?.gallery ?? [];
+  if (photos.length === 0) {
+    return null;
+  }
+  const { galleryTitle, galleryLead } = dictionary.programs;
+  return (
+    <section aria-labelledby="program-gallery" className={styles.block} data-testid="gallery">
+      <h2 id="program-gallery">{galleryTitle}</h2>
+      <p>{fill(galleryLead, CLUB_FACTS.poolDepthMeters)}</p>
+      <ul className={styles.gallery}>
+        {photos.map((key) => (
+          <li key={key} className={styles.media}>
+            <Image
+              src={PHOTOS[key]}
+              alt={dictionary.photos[key]}
+              fill
+              placeholder={softPlaceholder(PHOTOS[key])}
+              sizes="(min-width: 44rem) 33vw, 100vw"
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -172,20 +202,23 @@ export function ProgramBody(props: ProgramBodyProps) {
       <div className={styles.cards} {...revealProps("stagger")}>
         {offer === null ? (
           <>
-            <div className={styles.media}>
-              <Image
-                src={PHOTOS[look.photo]}
-                alt={dictionary.photos[look.photo]}
-                fill
-                placeholder={softPlaceholder(PHOTOS[look.photo])}
-                sizes="(min-width: 64rem) 40vw, 100vw"
-              />
-            </div>
+            {PROGRAM_PHOTOS[view.id] === undefined ? (
+              <div className={styles.media}>
+                <Image
+                  src={PHOTOS[look.photo]}
+                  alt={dictionary.photos[look.photo]}
+                  fill
+                  placeholder={softPlaceholder(PHOTOS[look.photo])}
+                  sizes="(min-width: 64rem) 40vw, 100vw"
+                />
+              </div>
+            ) : null}
             <Booking {...props} />
           </>
         ) : null}
         <Includes {...props} />
       </div>
+      <Gallery {...props} />
       <Steps dictionary={dictionary} offer={offer} />
       <Questions {...props} />
       <Guides {...props} />

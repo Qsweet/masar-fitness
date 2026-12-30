@@ -22,18 +22,11 @@ interface CardProps {
   readonly locale: Locale;
 }
 
-/** سعر الأعضاء: رابط الدخول للزائر، وسعر العضو المثبت، أو شرطه لمن دخل بلا اشتراك ساري. */
+/** سعر المشترك معلن للجميع، ومعه رابط الدخول للزائر، وشرطه لمن لم يثبت اشتراكه. */
 function MemberLine({ card, text, locale }: CardProps) {
   const { member } = card;
   if (member === null) {
     return null;
-  }
-  if (member.kind === "yours") {
-    return (
-      <p className={styles.member} data-testid="member-price">
-        {text.member.yours}: <Price parts={member.price} />
-      </p>
-    );
   }
   const link = (
     <Link key="link" href={localizedPath(locale, ACCOUNT_PATH)} prefetch={false}>
@@ -41,10 +34,16 @@ function MemberLine({ card, text, locale }: CardProps) {
     </Link>
   );
   return (
-    <p className={styles.member} data-testid="member-price">
+    <div className={styles.member} data-testid="member-price">
+      <p className={styles.who}>
+        {member.kind === "yours" ? text.member.yours : text.member.members}
+      </p>
+      <p className={styles.price}>
+        <Price parts={member.price} />
+      </p>
+      {member.kind === "yours" ? null : <small>{text.member.condition}</small>}
       {member.kind === "sign_in" ? <span>{fillNodes(text.member.guest, { link })}</span> : null}
-      <small>{text.member.condition}</small>
-    </p>
+    </div>
   );
 }
 
@@ -82,6 +81,7 @@ function PackageCard(props: CardProps) {
         </li>
       </ul>
       <div className={styles.deal}>
+        {card.member === null ? null : <p className={styles.who}>{text.member.public}</p>}
         {card.offer === undefined ? null : <WasPrice offer={card.offer} />}
         <p className={styles.price}>
           <NowLabel offer={card.offer} />

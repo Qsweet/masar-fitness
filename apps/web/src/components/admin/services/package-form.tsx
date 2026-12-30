@@ -182,7 +182,7 @@ export function PackageForm(props: PackageFormProps) {
               <TermsSection
                 form={form}
                 text={text.form}
-                unit={category === "personal_training" ? text.units.class : text.units.session}
+                unit={category === "rehab" ? text.units.session : text.units.class}
               />
               <PriceSection form={form} text={text} category={category} />
             </SettingsStack>

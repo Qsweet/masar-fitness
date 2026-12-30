@@ -17,7 +17,7 @@ interface PageIntroProps {
   /** صورة خلفية زخرفية خلف تظليل أسود (alt فارغ): الرأس يصير شريطًا مصوَّرًا أعلى. */
   readonly photo?: StaticImageData;
   /** موضع الصورة حين تكون الوجوه في أعلاها. */
-  readonly photoFocus?: "top";
+  readonly photoFocus?: "top" | undefined;
 }
 
 /** معرّف رأس الصفحة: شريط الشراء الثابت يظهر بعد أن يغادر الشاشة. */

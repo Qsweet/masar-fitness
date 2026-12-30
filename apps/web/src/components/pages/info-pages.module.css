@@ -240,6 +240,39 @@
   object-fit: cover;
 }
 
+/* معرض البرنامج: صورة عريضة ثم اثنتان على الهاتف، وثلاث متجاورة بعده */
+.gallery {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gallery > li:not(:first-child) {
+  aspect-ratio: 4 / 5;
+}
+
+.block > p {
+  margin: 0;
+  color: var(--muted);
+}
+
+@media (width >= 44rem) {
+  .gallery {
+    gap: 1rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .gallery > li:first-child {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+@media (width < 44rem) {
+  .gallery > li:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* الصفحة القانونية: أقسام بعنوان وفقرات */
 .legalSection h2 {
   margin: 0 0 0.5rem;

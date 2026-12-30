@@ -37,7 +37,7 @@ let clubSlug: string;
 let staffEmail: string;
 
 function parsed(coaches = LINES, category = "personal-training", daysOff = "fri"): CoachImportArgs {
-  const args = parseCoachArgs({ coaches, category, daysOff });
+  const args = parseCoachArgs({ coaches, category, daysOff, minutes: "60", seats: "1" });
   if (!args.ok) {
     throw new Error(args.errors.join("\n"));
   }
@@ -84,6 +84,8 @@ describe("قراءة سطر الأمر", () => {
 
   it("كل خطأ برسالته", () => {
     expect(errorsOf([])).toHaveLength(3);
+    // السباحة جماعية: مدتها وعددها لا يُفترضان
+    expect(errorsOf(LINES, "swimming", "fri")).toHaveLength(2);
     expect(errorsOf(["مدرب|Coach|8-17"], "rehab", "fri")[0]).toContain("الدوام غير مفهوم");
     expect(errorsOf(["مدرب|Coach"], "rehab", "fri")[0]).toContain("ثلاثة أجزاء");
     expect(errorsOf(["مدرب|Coach|08:00-08:30"], "rehab", "fri")[0]).toContain("أقصر من حصة");

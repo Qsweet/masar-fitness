@@ -22,8 +22,10 @@ const MINUTES_PER_DAY = 1440;
 export const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const NO_DAYS_OFF = "none";
 
-export const IMPORT_SESSION_MINUTES = 60;
-export const IMPORT_SEATS = 1;
+/** حصة التدريب الشخصي والتأهيل ما لم يُكتب غيرها. السباحة جماعية، فرقماها يُكتبان دائمًا (القرار 218). */
+const DEFAULT_MINUTES = 60;
+const DEFAULT_SEATS = 1;
+const COUNT = /^[1-9]\d{0,2}$/;
 /** تُعرض في الخطة: كم يومًا تبقى المواعيد مفتوحة. */
 export const IMPORT_DAYS_AHEAD = AUTO_SLOT_DAYS;
 
@@ -36,6 +38,9 @@ export interface CoachLine {
 
 export interface CoachImportArgs {
   readonly category: ServiceCategory;
+  /** مدة الحصة بالدقائق، وعدد العملاء فيها. */
+  readonly minutes: number;
+  readonly seats: number;
   readonly coaches: readonly CoachLine[];
 }
 
@@ -73,7 +78,7 @@ function parseDaysOff(raw: string | undefined): readonly number[] | string {
   return new Set(days).size === WEEKDAY_CODES.length ? "كل الأيام إجازة، فلا مواعيد." : days;
 }
 
-function parseCoach(raw: string, daysOff: readonly number[]): CoachLine | string {
+function parseCoach(raw: string, daysOff: readonly number[], minutes: number): CoachLine | string {
   const parts = raw.split("|").map(singleLine);
   const [ar = "", en = "", shift = ""] = parts;
   if (parts.length !== PARTS) {
@@ -86,8 +91,8 @@ function parseCoach(raw: string, daysOff: readonly number[]): CoachLine | string
   if (window === null) {
     return `«${raw}»: الدوام غير مفهوم. مثال: 08:00-17:00، أو 16:00-01:00 لما ينتهي بعد منتصف الليل.`;
   }
-  if (window.endMinute - window.startMinute < IMPORT_SESSION_MINUTES) {
-    return `«${raw}»: الدوام أقصر من حصة واحدة (${String(IMPORT_SESSION_MINUTES)} دقيقة).`;
+  if (window.endMinute - window.startMinute < minutes) {
+    return `«${raw}»: الدوام أقصر من حصة واحدة (${String(minutes)} دقيقة).`;
   }
   const windows = WEEKDAY_CODES.flatMap((_, weekday) =>
     daysOff.includes(weekday) ? [] : [{ weekday, ...window }],
@@ -100,10 +105,38 @@ function duplicates(coaches: readonly CoachLine[]): string[] {
   return [...new Set(names.filter((name, index) => names.indexOf(name) !== index))];
 }
 
+/** رقم موجب من سطر الأمر؛ غيابه الافتراضي، أو خطأ للسباحة. الحدود العليا تحكمها شاشة المدرب. */
+function countOf(text: string | undefined, fallback: number | null): number | null {
+  if (text === undefined) {
+    return fallback;
+  }
+  const digits = toAsciiDigits(text.trim());
+  return COUNT.test(digits) ? Number(digits) : null;
+}
+
+function sessionShape(
+  raw: { readonly minutes?: string | undefined; readonly seats?: string | undefined },
+  category: string,
+  errors: string[],
+): { readonly minutes: number; readonly seats: number } {
+  const group = category === "swimming";
+  const minutes = countOf(raw.minutes, group ? null : DEFAULT_MINUTES);
+  const seats = countOf(raw.seats, group ? null : DEFAULT_SEATS);
+  if (minutes === null) {
+    errors.push("مدة الحصة بالدقائق مطلوبة: --minutes 60.");
+  }
+  if (seats === null) {
+    errors.push("عدد المتدربين في الحصة مطلوب: --seats 6.");
+  }
+  return { minutes: minutes ?? DEFAULT_MINUTES, seats: seats ?? DEFAULT_SEATS };
+}
+
 export function parseCoachArgs(raw: {
   readonly coaches: readonly string[];
   readonly category: string | undefined;
   readonly daysOff: string | undefined;
+  readonly minutes?: string | undefined;
+  readonly seats?: string | undefined;
 }): ParsedCoachArgs {
   const errors: string[] = [];
   const category = (raw.category ?? "").replaceAll("-", "_");
@@ -117,9 +150,10 @@ export function parseCoachArgs(raw: {
   if (typeof daysOff === "string") {
     errors.push(daysOff);
   }
+  const shape = sessionShape(raw, category, errors);
   const coaches: CoachLine[] = [];
   for (const line of raw.coaches) {
-    const coach = parseCoach(line, typeof daysOff === "string" ? [] : daysOff);
+    const coach = parseCoach(line, typeof daysOff === "string" ? [] : daysOff, shape.minutes);
     if (typeof coach === "string") {
       errors.push(coach);
     } else {
@@ -129,5 +163,5 @@ export function parseCoachArgs(raw: {
   errors.push(...duplicates(coaches).map((name) => `الاسم «${name}» مكرر في الأمر.`));
   return errors.length > 0 || !isServiceCategory(category)
     ? { ok: false, errors }
-    : { ok: true, value: { category, coaches } };
+    : { ok: true, value: { category, ...shape, coaches } };
 }

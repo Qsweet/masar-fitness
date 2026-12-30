@@ -1,3 +1,4 @@
+import type { ServiceOffering } from "@masar/db";
 import { majorAmount, type MembershipPass, type MembershipPlan, type Money } from "@masar/domain";
 import { validUntil } from "@/components/offers/offer-view";
 import { articlePath, planPath } from "@/config/routes";
@@ -92,15 +93,27 @@ export function pageGraph(
 }
 
 /**
- * خدمة النادي (تدريب شخصي، تأهيل، سباحة): مقدّمها النادي ومنطقتها بريدة. لا `Offer` حتى يُعلن سعرها، ولا نوع
+ * خدمة النادي (تدريب شخصي، تأهيل، سباحة): مقدّمها النادي ومنطقتها بريدة. ولكل باقة تُباع الآن `Offer` بسعرها
+ * المعلن لغير المشترك، ولا نوع
  * طبي للتأهيل: هو تدريب رياضي لا علاج.
  */
 export function serviceNode(
   identity: SiteIdentity,
   service: { readonly path: string; readonly name: string; readonly description: string },
   city: string,
+  offerings: readonly Pick<ServiceOffering, "slug" | "name" | "price">[] = [],
 ): JsonObject {
   const url = absolute(identity, service.path);
+  const offers = offerings.map(({ slug, name, price }) => ({
+    "@type": "Offer",
+    "@id": `${url}#package-${slug}`,
+    name: name[identity.locale],
+    url: `${url}#packages`,
+    price: majorAmount(price.amountMinor),
+    priceCurrency: price.currency,
+    availability: IN_STOCK,
+    seller: { "@id": ids(identity.origin).organization },
+  }));
   return {
     "@type": "Service",
     "@id": `${url}#service`,
@@ -110,6 +123,7 @@ export function serviceNode(
     url,
     provider: { "@type": "ExerciseGym", "@id": ids(identity.origin).gym, name: identity.clubName },
     areaServed: { "@type": "City", name: city },
+    ...(offers.length === 0 ? {} : { offers }),
   };
 }
 

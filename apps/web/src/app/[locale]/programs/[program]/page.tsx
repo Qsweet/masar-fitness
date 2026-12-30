@@ -3,22 +3,33 @@ import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/page-intro";
 import { PageJsonLd } from "@/components/page-json-ld";
 import { PageShell } from "@/components/page-shell";
-import { PROGRAM_LOOK } from "@/components/home/services";
+import { PROGRAM_LOOK, PROGRAM_PHOTOS } from "@/components/home/services";
 import { ProgramBody } from "@/components/pages/program-body";
-import { programFromSlug, programPageView } from "@/components/pages/program-view";
+import {
+  programFromSlug,
+  programPageView,
+  type ProgramPageView,
+} from "@/components/pages/program-view";
 import { ButtonLink } from "@/components/ui/button-link";
 import { PHOTOS } from "@/config/photos";
 import { PROGRAM_ROUTES } from "@/config/routes";
+import type { Dictionary } from "@/i18n/dictionaries";
 import { isLocale } from "@/i18n/locales";
 import { getProgramGuides } from "@/server/blog";
 import { getSiteContent } from "@/server/content/site-content";
 import { pageMetadata } from "@/server/metadata";
-import { getProgramOffer } from "@/server/services/offerings";
+import { getProgramOffer, type ProgramOffer } from "@/server/services/offerings";
 import { siteIdentity } from "@/server/site-identity";
 import { serviceNode } from "@/server/structured-data-pages";
 import styles from "@/components/pages/info-pages.module.css";
 
 type Props = PageProps<"/[locale]/programs/[program]">;
+
+interface IntroProps {
+  readonly view: ProgramPageView;
+  readonly offer: ProgramOffer | null;
+  readonly dictionary: Dictionary;
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, program } = await params;
@@ -34,6 +45,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: dictionary.programs.metaTitles[id],
     description: view.line,
   });
+}
+
+/** رأس الصفحة: مصوَّر حين للبرنامج صوره (القرار 218) أو تُباع باقاته، وفيه الفعل. */
+function ProgramIntro({ view, offer, dictionary }: IntroProps) {
+  const { id, name, line, askHref } = view;
+  const hero = PROGRAM_PHOTOS[id]?.hero ?? (offer === null ? null : PROGRAM_LOOK[id].photo);
+  if (hero === null) {
+    return <PageIntro title={name} lead={line} />;
+  }
+  return (
+    <PageIntro
+      title={name}
+      lead={line}
+      photo={PHOTOS[hero]}
+      photoFocus={hero === PROGRAM_LOOK[id].photo ? "top" : undefined}
+    >
+      <div className={styles.introActions}>
+        {offer === null ? null : (
+          <ButtonLink href="#packages">{dictionary.serviceSales.offer.see}</ButtonLink>
+        )}
+        <ButtonLink href={askHref} external>
+          {dictionary.programs.ask}
+        </ButtonLink>
+      </div>
+    </PageIntro>
+  );
 }
 
 /**
@@ -59,23 +96,7 @@ export default async function ProgramPage({ params }: Props) {
         label: dictionary.programs.ask,
       }}
     >
-      {offer === null ? (
-        <PageIntro title={view.name} lead={view.line} />
-      ) : (
-        <PageIntro
-          title={view.name}
-          lead={view.line}
-          photo={PHOTOS[PROGRAM_LOOK[id].photo]}
-          photoFocus="top"
-        >
-          <div className={styles.introActions}>
-            <ButtonLink href="#packages">{dictionary.serviceSales.offer.see}</ButtonLink>
-            <ButtonLink href={view.askHref} external>
-              {dictionary.programs.ask}
-            </ButtonLink>
-          </div>
-        </PageIntro>
-      )}
+      <ProgramIntro view={view} offer={offer} dictionary={dictionary} />
       <ProgramBody
         view={view}
         guides={await getProgramGuides(id, locale)}
@@ -94,6 +115,7 @@ export default async function ProgramPage({ params }: Props) {
             siteIdentity(locale, dictionary.club.name),
             { path: PROGRAM_ROUTES[id], name: view.name, description: view.line },
             settings["club.contact"].locality[locale],
+            offer?.offerings,
           ),
         ]}
       />

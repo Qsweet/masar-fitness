@@ -154,9 +154,18 @@
   font-size: var(--text-small);
 }
 
+/* سعر المشترك بحجم السعر المعلن وتحته شرطه: الرقمان يُقرآن معًا */
 .member {
   display: grid;
   gap: 0.15rem;
+  margin-block: 0.25rem 0.75rem;
+  padding: 0.875rem 1rem;
+  border-inline-start: 4px solid var(--yellow);
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+}
+
+.who {
   margin: 0;
   font-weight: var(--weight-strong);
 }

@@ -18,7 +18,7 @@ const CURRENCY = "SAR";
 
 /** كلمات الخدمة في اللوحة: «حصة» للتدريب الشخصي و«جلسة» لغيره. */
 export function adminUnit(category: ServiceCategory, text: PackagesText) {
-  return category === "personal_training" ? text.units.class : text.units.session;
+  return category === "rehab" ? text.units.session : text.units.class;
 }
 
 /** «عدد الجلسات: 8»، أو «6 حصص + حصتان مجانًا، الإجمالي 8» كما يراها العميل، أو «أيام في الأسبوع: 5». */

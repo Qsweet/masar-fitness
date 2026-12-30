@@ -40,10 +40,13 @@ export const servicesEn: ServicesDictionary = {
     certificates: "Certificates",
     photoAlt: "Photo of {name}",
     member: {
-      guest: "Member price: {link}",
-      signIn: "sign in",
+      guest: "{link} to get this price at checkout.",
+      signIn: "Sign in",
+      public: "Non-members",
+      members: "Members",
       yours: "Your member price",
-      condition: "The member price is for active memberships bought on this site.",
+      condition:
+        "For active memberships bought on this site. Joined at the club? Message us on WhatsApp.",
     },
     steps: [
       { title: "Choose your package", line: "You see the price and length before you pay." },

@@ -8,10 +8,10 @@ import { moneyParts, type MoneyParts } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { OfferViewer } from "@/server/services/offerings";
 
-/** كلمات الخدمة: «حصة» للتدريب الشخصي و«جلسة» لغيره. */
+/** كلمات الخدمة: «جلسة» للتأهيل، و«حصة» للتدريب الشخصي والسباحة كما كتبهما المالك (القرار 218). */
 export function serviceUnit(category: ServiceCategory, locale: Locale) {
   const { units } = defaultDictionary(locale).serviceSales;
-  return category === "personal_training" ? units.class : units.session;
+  return category === "rehab" ? units.session : units.class;
 }
 
 type PackageShape = Pick<ServiceOfferTerms, "category" | "package">;
@@ -85,11 +85,14 @@ export interface PackageCardView {
   readonly amount: PackageAmount;
   readonly price: MoneyParts;
   readonly offer: PlanOfferView | undefined;
-  /** `sign_in`: رابط الدخول. `condition`: من سجّل دخوله ولا اشتراك ساري له. `yours`: سعره هو. */
-  readonly member:
-    | { readonly kind: "sign_in" | "condition" }
-    | { readonly kind: "yours"; readonly price: MoneyParts }
-    | null;
+  /**
+   * سعر المشترك معلن للجميع (القرار 218). `sign_in`: رابط الدخول. `condition`: من سجّل دخوله ولا اشتراك ساري
+   * له. `yours`: سعره هو.
+   */
+  readonly member: {
+    readonly kind: "sign_in" | "condition" | "yours";
+    readonly price: MoneyParts;
+  } | null;
 }
 
 function memberLine(
@@ -100,10 +103,8 @@ function memberLine(
   if (offering.memberPrice === null) {
     return null;
   }
-  if (viewer === "member") {
-    return { kind: "yours", price: moneyParts(offering.memberPrice, locale) };
-  }
-  return { kind: viewer === "guest" ? "sign_in" : "condition" };
+  const kinds = { member: "yours", guest: "sign_in", not_member: "condition" } as const;
+  return { kind: kinds[viewer], price: moneyParts(offering.memberPrice, locale) };
 }
 
 /** بطاقات الباقات: كل رقم من الكتالوج، والسعر المشطوب من عرض حقيقي وحده. */

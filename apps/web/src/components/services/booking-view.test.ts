@@ -112,7 +112,7 @@ describe("عرض الحجز", () => {
     const cases = [
       [view({}, { state: "expired" }), text.state.expired],
       [view({}, { state: "closed" }), text.state.closed],
-      [view({}, { sessionsRemaining: 0 }), servicesAr.units.session.allBooked],
+      [view({}, { sessionsRemaining: 0 }), servicesAr.units.class.allBooked],
       [view({}, {}, []), text.state.noSlots],
       [view({}, {}, review), text.problems.payment_under_review],
     ] as const;

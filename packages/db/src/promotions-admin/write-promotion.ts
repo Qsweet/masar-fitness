@@ -151,7 +151,7 @@ async function createInTransaction(
   return ok({ promotionId, replayed: false });
 }
 
-async function isReplay(db: Db, input: CreatePromotionInput): Promise<boolean> {
+async function isReplay(db: Db | Tx, input: CreatePromotionInput): Promise<boolean> {
   const existing = await db.promotion.findUnique({
     where: { id: input.promotionId },
     select: { clubId: true, code: true },
@@ -161,7 +161,7 @@ async function isReplay(db: Db, input: CreatePromotionInput): Promise<boolean> {
 
 /** ينشئ عرضًا `draft`. رمز مستعمل في النادي، ولو لعرض مؤرشف ⇒ `promotion.code_taken`. */
 export async function createPromotion(
-  db: Db,
+  db: Db | Tx,
   input: CreatePromotionInput,
 ): Promise<Result<CreatedPromotion, DomainError>> {
   try {

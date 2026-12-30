@@ -20,17 +20,13 @@ import { resolveImportClub, resolveImportStaff } from "../catalog-admin/import-t
 import { lockClubCatalogStatus } from "../catalog-admin/locks";
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
+import { versionsAt } from "../commerce/load-catalog";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
 import { setCoachAutoSlots } from "./auto-slot-setting";
 import { syncCoachSlots } from "./auto-slots";
 import { loadClubHours } from "./club-hours";
 import { setCoachWeeklyHours } from "./coach-hours";
-import {
-  IMPORT_SEATS,
-  IMPORT_SESSION_MINUTES,
-  type CoachImportArgs,
-  type CoachLine,
-} from "./coach-import-args";
+import { type CoachImportArgs, type CoachLine } from "./coach-import-args";
 import { saveServiceCoach } from "./coaches";
 import { loadVenueRules } from "./settings";
 
@@ -95,8 +91,8 @@ function weeklyCount(line: CoachLine, { args, venue, now }: Context): number {
   const from = start.value.getTime();
   const rules = {
     category: args.category,
-    minutes: IMPORT_SESSION_MINUTES,
-    capacity: IMPORT_SEATS,
+    minutes: args.minutes,
+    capacity: args.seats,
     coachActive: true,
     venue,
     availability: { hours: line.windows, exceptions: [] },
@@ -112,17 +108,27 @@ async function planCoaches(db: Db | Tx, context: Context): Promise<PlannedCoach[
     where: { clubId, entityType: "club", action: COACH_IMPORT_ACTION },
     select: { data: true },
   });
-  const seals = new Set(sealed.map((row) => (row.data as { line?: unknown } | null)?.line));
+  const seals = new Map(
+    sealed.map((row) => {
+      const value = row.data as { line?: unknown; coachId?: unknown } | null;
+      return [value?.line, value?.coachId] as const;
+    }),
+  );
   const known = await db.serviceCoach.findMany({
     where: { clubId },
-    select: { nameAr: true, nameEn: true },
+    select: { id: true, category: true, nameAr: true, nameEn: true },
   });
   const isKnown = ({ name }: CoachLine): boolean =>
     known.some(
       (coach) => coach.nameAr === name.ar || coach.nameEn.toLowerCase() === name.en.toLowerCase(),
     );
+  /** مختوم لخدمة أخرى موقوف لا «أُدخل من قبل»: وإلا ظُنّ أن للخدمة الجديدة مدربًا. */
+  const sealedAction = (line: CoachLine): "done" | "blocked" => {
+    const coach = known.find(({ id }) => id === seals.get(sealOf(line)));
+    return coach !== undefined && coach.category !== args.category ? "blocked" : "done";
+  };
   return args.coaches.map((line) => ({
-    action: seals.has(sealOf(line)) ? "done" : isKnown(line) ? "blocked" : "create",
+    action: seals.has(sealOf(line)) ? sealedAction(line) : isKnown(line) ? "blocked" : "create",
     line,
     weekly: weeklyCount(line, context),
   }));
@@ -144,7 +150,7 @@ async function createCoach(
     await saveServiceCoach(tx, { ...common, name, category: args.category, active: true }),
   );
   must(await setCoachWeeklyHours(tx, { ...common, coachId, windows }));
-  const setting = { enabled: true, minutes: IMPORT_SESSION_MINUTES, capacity: IMPORT_SEATS };
+  const setting = { enabled: true, minutes: args.minutes, capacity: args.seats };
   must(await setCoachAutoSlots(tx, { ...common, coachId, setting }));
   await writeAudit(tx, {
     clubId,
@@ -175,6 +181,28 @@ function applyPlan(db: Db, context: Context, actor: StaffAuditActor) {
   });
 }
 
+/** حصة السباحة في المواعيد غير مدتها في باقة معروضة: العميل يشتري مدة ويحجز غيرها. */
+async function minutesDiffer(db: Db, clubId: string, run: CoachImportRun): Promise<boolean> {
+  const { category, minutes } = run.args;
+  if (category !== "swimming") {
+    return false;
+  }
+  const other = await db.product.count({
+    where: {
+      clubId,
+      kind: "service",
+      status: "active",
+      versions: {
+        some: {
+          ...versionsAt(run.now).where,
+          serviceOffer: { category, sessionMinutes: { not: minutes } },
+        },
+      },
+    },
+  });
+  return other > 0;
+}
+
 async function loadContext(
   db: Db,
   run: CoachImportRun,
@@ -194,6 +222,9 @@ async function loadContext(
     return err(new DomainError("conflict", "coach_import.hours_unreadable"));
   }
   const { id: clubId, slug: clubSlug } = club.value;
+  if (await minutesDiffer(db, clubId, run)) {
+    return err(new DomainError("conflict", "coach_import.minutes_differ"));
+  }
   const venue = await loadVenueRules(db, clubId, facilityHours);
   return ok({ clubId, clubSlug, args: run.args, facilityHours, venue, now: run.now });
 }

@@ -81,7 +81,7 @@ async function setInTransaction(
 }
 
 export function setPromotionStatus(
-  db: Db,
+  db: Db | Tx,
   input: SetPromotionStatusInput,
 ): Promise<Result<PromotionStatusResult, DomainError>> {
   return inTransaction(db, (tx) => setInTransaction(tx, input));

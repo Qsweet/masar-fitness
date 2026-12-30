@@ -13,6 +13,9 @@ import latPulldown from "@/assets/photos/lat-pulldown.jpg";
 import legPress from "@/assets/photos/leg-press.jpg";
 import machinesTurf from "@/assets/photos/machines-turf.jpg";
 import pool from "@/assets/photos/pool.jpg";
+import poolLadder from "@/assets/photos/pool-ladder.jpg";
+import poolReflection from "@/assets/photos/pool-reflection.jpg";
+import poolWide from "@/assets/photos/pool-wide.jpg";
 import sauna from "@/assets/photos/sauna.jpg";
 import trainerPortrait from "@/assets/photos/trainer-portrait.jpg";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -35,6 +38,9 @@ export type PhotoKey = keyof Dictionary["photos"];
  *
  * تدريج الهوية (القرار 58، ffmpeg huesaturation): صور الأماكن الخمس والواجهة بأحمر وبرتقالي مطفأين وأخضر
  * وأزرق مخففين؛ وصور الحصص والمدربين الخمس بأحمر مطفأ فقط (قمصان). الأصفر لا يُمس، ولا تعديل في المحتوى.
+ *
+ * صور المسبح الثلاث (2026-12-30، القرار 218) أرسلها المالك. صورتان من الدفعة نفسها لم تُستعملا: إحداهما بعلامة
+ * مصوّر آخر، والثانية نظارة سباحة لا يظهر فيها النادي.
  */
 export const PHOTOS: Readonly<Record<PhotoKey, StaticImageData>> = {
   functionalPress,
@@ -53,4 +59,7 @@ export const PHOTOS: Readonly<Record<PhotoKey, StaticImageData>> = {
   agilityFloor,
   machinesTurf,
   dumbbellRacks,
+  poolWide,
+  poolReflection,
+  poolLadder,
 };

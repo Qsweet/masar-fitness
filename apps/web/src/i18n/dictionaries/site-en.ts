@@ -144,6 +144,9 @@ export const siteEn: SiteDictionary = {
         answer: "It slopes from {min} to {max} metres, and it is indoors.",
       },
     },
+    galleryTitle: "The pool in photos",
+    /** {min} و{max}: عمق المسبح بالأمتار. */
+    galleryLead: "An indoor pool, {min} to {max} metres deep.",
     guidesTitle: "Read before you start",
     locationLink: "Club location and directions",
     metaTitles: {

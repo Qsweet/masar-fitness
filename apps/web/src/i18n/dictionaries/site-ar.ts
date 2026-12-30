@@ -154,6 +154,9 @@ export const siteAr = {
         answer: "متدرج من {min} إلى {max} متر، والمسبح داخلي.",
       },
     },
+    galleryTitle: "المسبح بالصور",
+    /** {min} و{max}: عمق المسبح بالأمتار. */
+    galleryLead: "مسبح داخلي متدرج العمق من {min} إلى {max} متر.",
     guidesTitle: "اقرأ قبل أن تبدأ",
     locationLink: "موقع النادي والاتجاهات",
     metaTitles: {

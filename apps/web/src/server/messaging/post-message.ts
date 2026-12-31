@@ -36,7 +36,8 @@ function networkCode(error: unknown): string | null {
     : null;
 }
 
-function failureOutcome(error: unknown): MessageOutcome {
+/** خطأ `fetch` كنتيجة إرسال. */
+export function failureOutcome(error: unknown): MessageOutcome {
   // المهلة تشمل الاتصال والانتظار معًا ولا يفرّق بينهما `fetch`: غامضة دائمًا
   if (error instanceof Error && error.name === "TimeoutError") {
     return { kind: "ambiguous", reason: MESSAGE_TIMEOUT };

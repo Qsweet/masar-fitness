@@ -19,7 +19,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("./transport", async (original) => ({
   ...(await original<object>()),
   sendCustomerMessage,
-  customerMessageChannel: () => channel.current,
+  installmentChannel: () => channel.current,
 }));
 
 import { runInstallments } from "./installment-notice";

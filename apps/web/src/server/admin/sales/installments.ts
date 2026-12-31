@@ -27,7 +27,7 @@ import {
 } from "@masar/domain";
 import { getDb } from "../../db";
 import { currentInstallmentTerms } from "../../contract/current";
-import { customerMessageChannel } from "../../messaging/transport";
+import { installmentChannel } from "../../messaging/transport";
 import {
   failureOf,
   formFailure,
@@ -139,11 +139,11 @@ export async function installmentPreviews(
   });
 }
 
-/** ما يلزم قبل أن يرى العميل التقسيط: شروط يوقّعها، وقناة ترسل روابطه (الرموز وحدها لا تكفي). */
+/** ما يلزم قبل أن يرى العميل التقسيط: شروط يوقّعها، وقناة ترسل روابطه (البوابة أو واتساب النادي). */
 export async function installmentReadiness() {
   return {
     terms: (await currentInstallmentTerms()) !== null,
-    messages: customerMessageChannel() === "webhook",
+    messages: ["webhook", "club"].includes(installmentChannel()),
   };
 }
 export type InstallmentReadiness = Awaited<ReturnType<typeof installmentReadiness>>;

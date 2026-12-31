@@ -23,6 +23,12 @@ describe("قرار رسالة العميل", () => {
     expect(isPossiblyDelivered(reason)).toBe(true);
   });
 
+  it("الممنوع عن العميل يُراجع فورًا، ولا يُقال إنه ربما وصل", () => {
+    const outcome = { kind: "refused", reason: "opted_out" } as const;
+    expect(decideMessage(outcome, 1, now)).toEqual({ kind: "review", reason: "opted_out" });
+    expect(isPossiblyDelivered("opted_out")).toBe(false);
+  });
+
   it.each([400, 401, 422, 429])("الرفض الصريح %i يُعاد ثم يُراجع", (status) => {
     const outcome = { kind: "rejected", status } as const;
     const reason = `http_${String(status)}`;

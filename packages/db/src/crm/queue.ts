@@ -6,13 +6,15 @@
 import type { Db } from "../client";
 import { abandonedOrders } from "./abandoned";
 import { openIncidentsToReport } from "./incident";
+import { installmentChanges } from "./installment";
 
 export type CrmEvent =
   | "lead.created"
   | "order.paid"
   | "order.reversed"
   | "order.abandoned"
-  | "order.incident";
+  | "order.incident"
+  | "installment.updated";
 
 export interface CrmQueueRow {
   readonly id: string;
@@ -55,7 +57,7 @@ const WITHOUT_DIGITAL_AND_SERVICE = ["digital_program", "service"];
 
 /**
  * يُدرج ما لم يُدرج، وطابعه بترتيب الوقوع: طلبات الزوار، والطلبات المدفوعة التي فيها غير البرنامج الرقمي (يلا ستارت ليس عضوية نادٍ)،
- * والطلبات التي عكس المزوّد دفعتها أو سُجّل استردادها كاملًا (القرار 214)، وبقية حوادث الدفع (`openIncidentsToReport`)، وآخر طلب لم يُدفع لكل عميل بعد مهلته (`abandonedOrders`). يرجع عدد الجديد.
+ * والطلبات التي عكس المزوّد دفعتها أو سُجّل استردادها كاملًا (القرار 214)، وبقية حوادث الدفع (`openIncidentsToReport`)، وتغيّر خطط التقسيط (`installmentChanges`)، وآخر طلب لم يُدفع لكل عميل بعد مهلته (`abandonedOrders`). يرجع عدد الجديد.
  */
 export async function enqueueCrmEvents(
   db: Db,
@@ -90,6 +92,8 @@ export async function enqueueCrmEvents(
       (${abandonedOrders(now)})
       UNION ALL
       (${openIncidentsToReport(since, hidden)})
+      UNION ALL
+      (${installmentChanges(since)})
     ) e
     ON CONFLICT (event, entity_id) DO NOTHING`;
 }

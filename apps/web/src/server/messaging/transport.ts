@@ -1,6 +1,7 @@
 import "server-only";
 import type { MessageOutcome } from "@masar/domain";
 import type { Locale } from "@/i18n/locales";
+import { sendClubNotice } from "@/server/crm/club-notice";
 import { clubLinkConfigured, sendClubCode } from "@/server/crm/member-link";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
 import { postMessage } from "./post-message";
@@ -14,6 +15,8 @@ export interface CustomerMessageInput {
   readonly kind: CustomerMessageKind;
   /** رمز الدخول ولغته: واتساب النادي في نادارو يصوغ نصه بنفسه ليُخفى من المحادثات (القرار 219). */
   readonly login?: { readonly code: string; readonly locale: Locale };
+  /** تنبيه قسط: يخرج من واتساب النادي حين لا بوابة. المعرّف ثابت في الإعادة فلا يصل العميل مرتين (القرار 220). */
+  readonly notice?: { readonly id: string; readonly kind: string };
 }
 
 export interface CustomerMessageResult {
@@ -44,6 +47,12 @@ export function customerMessageChannel(): CustomerMessageChannel {
   return previewShortcutsAllowed() ? "preview" : "unconfigured";
 }
 
+/** قناة تنبيهات الأقساط: البوابة، وإلا واتساب النادي. بقية الرسائل لا تخرج منه. */
+export function installmentChannel(): CustomerMessageChannel {
+  const channel = customerMessageChannel();
+  return channel === "unconfigured" && clubLinkConfigured() ? "club" : channel;
+}
+
 /** نتيجة تصلح لقرار الطابور، ومنها القناتان بلا اتصال. */
 export function messageOutcome(result: CustomerMessageResult): MessageOutcome {
   if (result.outcome !== undefined) {
@@ -69,6 +78,11 @@ export async function sendCustomerMessage(
     if (channel === "unconfigured" && input.login !== undefined && clubLinkConfigured()) {
       const { code, locale } = input.login;
       return { delivered: await sendClubCode(input.phoneE164, code, locale), channel: "club" };
+    }
+    if (input.notice !== undefined && installmentChannel() === "club") {
+      const { phoneE164, text, notice } = input;
+      const outcome = await sendClubNotice({ ...notice, phoneE164, text });
+      return { delivered: outcome.kind === "accepted", channel: "club", outcome };
     }
     return { delivered: channel === "preview", channel };
   }

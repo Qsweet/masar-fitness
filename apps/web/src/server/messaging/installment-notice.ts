@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import {
   claimInstallmentMessage,
   finishInstallmentMessage,
@@ -12,13 +13,14 @@ import { decideMessage, MESSAGE_INTERNAL_ERROR } from "@masar/domain";
 import { installmentNoticeAr } from "@/i18n/dictionaries/installment-notice-ar";
 import { installmentNoticeEn } from "@/i18n/dictionaries/installment-notice-en";
 import { fill } from "@/i18n/fill";
+import { CLUB_DOWN } from "@/server/crm/club-notice";
 import { getDb } from "@/server/db";
 import { logger } from "@/server/logger";
 import { clubOrigin } from "@/server/public-origin";
 import { sarAmountText } from "./amount-text";
 import type { MessageDispatchSummary } from "./order-receipt";
 import { outcomeStatus } from "./post-message";
-import { customerMessageChannel, messageOutcome, sendCustomerMessage } from "./transport";
+import { installmentChannel, messageOutcome, sendCustomerMessage } from "./transport";
 
 type Notice = InstallmentMessageClaim["kind"];
 
@@ -85,7 +87,19 @@ async function prepare(
   return { phoneE164, text: installmentNoticeText(facts) };
 }
 
-type NoticeResult = MessageResult["decision"]["kind"] | "expired";
+const UUID_SHAPE = /^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/u;
+
+/** معرّف التنبيه عند نادارو: ثابت في إعادات المرسِل، وجديد حين يعيده موظف أو يتغيّر موعد القسط. */
+export function noticeId(
+  claim: Pick<InstallmentMessageClaim, "orderId" | "sequence" | "kind" | "createdAt">,
+): string {
+  const { orderId, sequence, kind, createdAt } = claim;
+  const key = [orderId, String(sequence), kind, createdAt.toISOString()].join("|");
+  const hash = createHash("sha256").update(key).digest("hex");
+  return hash.replace(UUID_SHAPE, "$1-$2-$3-$4-$5");
+}
+
+type NoticeResult = MessageResult["decision"]["kind"] | "expired" | "down";
 
 async function attempt(claim: InstallmentMessageClaim): Promise<MessageResult> {
   let message;
@@ -99,7 +113,10 @@ async function attempt(claim: InstallmentMessageClaim): Promise<MessageResult> {
   if (message === null) {
     return { decision: { kind: "skipped", reason: "no_longer_due" }, status: null };
   }
-  const outcome = messageOutcome(await sendCustomerMessage({ ...message, kind: "installment" }));
+  const notice = { id: noticeId(claim), kind: claim.kind };
+  const outcome = messageOutcome(
+    await sendCustomerMessage({ ...message, kind: "installment", notice }),
+  );
   const decision = decideMessage(outcome, claim.attempts, new Date());
   return { decision, status: outcomeStatus(outcome) };
 }
@@ -114,22 +131,30 @@ async function deliver(claim: InstallmentMessageClaim): Promise<NoticeResult> {
     const fields = { orderId, sequence, notice: claim.kind, attempts };
     logger.error("installment.notice_not_sent", { ...fields, result: written ? kind : "expired" });
   }
+  if (written && kind === "retry" && result.decision.reason === CLUB_DOWN) {
+    return "down";
+  }
   return written ? kind : "expired";
 }
 
-/** أقصى رسائل لكل دورة: 50 × مهلة 5 ثوانٍ أقل من مهلة الوحدة. */
-const NOTICE_BATCH = 50;
+/** أقصى رسائل لكل دورة: 25 × مهلة 20 ثانية أقل من مهلة الوحدة، ووتيرة لا تُرهق رقم النادي. */
+const NOTICE_BATCH = 25;
 
 async function dispatchNotices(): Promise<MessageDispatchSummary> {
   const review = await sweepInstallmentMessages(getDb(), new Date());
   const counts = { sent: 0, retry: 0, review, skipped: 0, expired: 0 };
-  const configured = customerMessageChannel() !== "unconfigured";
+  const configured = installmentChannel() !== "unconfigured";
   for (let index = 0; configured && index < NOTICE_BATCH; index += 1) {
     const claim = await claimInstallmentMessage(getDb(), new Date());
     if (claim === null) {
       break;
     }
-    counts[await deliver(claim)] += 1;
+    const result = await deliver(claim);
+    counts[result === "down" ? "retry" : result] += 1;
+    // واتساب النادي مفصول: بقية التنبيهات تنتظر بلا أن تُحسب عليها محاولة
+    if (result === "down") {
+      break;
+    }
   }
   return { configured, ...counts };
 }

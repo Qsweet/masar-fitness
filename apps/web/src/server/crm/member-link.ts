@@ -7,7 +7,8 @@ import { logger } from "@/server/logger";
 import { crmTarget, signCrmBody, type CrmTarget } from "./dispatch";
 
 /**
- * سؤال نادارو عن المشترك وإرسال رمز دخوله من واتساب النادي (القرار 219، docs/CRM_LINK.md). العنوان والسر هما
+ * سؤال نادارو عن المشترك وإرسال رمز دخوله من واتساب النادي (القرار 219، docs/CRM_LINK.md). تنبيهات الأقساط في
+ * club-notice.ts. العنوان والسر هما
  * إعداد الربط نفسه، فلا إعداد جديد على الخادم. لا اسم ولا رقم ولا رمز في السجل.
  */
 const HOOK_FILE = "website_hook.php";
@@ -24,7 +25,7 @@ const answerSchema = z.object({
 });
 
 /** عنوان السؤال من عنوان الأحداث، أو null: الربط مطفأ أو إعداده ناقص أو عنوانه غير المعروف. */
-function memberTarget(): CrmTarget | null {
+export function memberTarget(): CrmTarget | null {
   try {
     const target = crmTarget(process.env);
     return target?.url.endsWith(`/${HOOK_FILE}`) === true
@@ -40,26 +41,41 @@ export function clubLinkConfigured(): boolean {
   return memberTarget() !== null;
 }
 
+export interface ClubRequest {
+  readonly id: string;
+  readonly event: string;
+  readonly data: Readonly<Record<string, string>>;
+}
+
+/** طلب موقَّع إلى نادارو. يرمي خطأ `fetch` كما هو. */
+export function postToClub(
+  target: CrmTarget,
+  request: ClubRequest,
+  timeoutMs: number,
+): Promise<Response> {
+  const body = JSON.stringify(request);
+  const timestamp = String(Math.floor(Date.now() / MS_PER_SECOND));
+  return fetch(target.url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Masar-Timestamp": timestamp,
+      "X-Masar-Signature": signCrmBody(target.secret, timestamp, body),
+    },
+    body,
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+}
+
 async function ask(event: string, data: Record<string, string>, timeoutMs: number) {
   const target = memberTarget();
   if (target === null) {
     return null;
   }
-  const body = JSON.stringify({ id: randomUUID(), event, data });
-  const timestamp = String(Math.floor(Date.now() / MS_PER_SECOND));
   try {
-    const response = await fetch(target.url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Masar-Timestamp": timestamp,
-        "X-Masar-Signature": signCrmBody(target.secret, timestamp, body),
-      },
-      body,
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const response = await postToClub(target, { id: randomUUID(), event, data }, timeoutMs);
     if (!response.ok) {
       await response.body?.cancel();
       logger.warn("crm.member_link_refused", { event, status: response.status });

@@ -17,6 +17,8 @@ export interface InstallmentMessageKey {
 export interface InstallmentMessageClaim extends InstallmentMessageKey {
   /** يشمل هذه المحاولة. */
   readonly attempts: number;
+  /** وقت طلب التنبيه: يتجدد حين يعيده موظف، ويبقى في إعادات المرسِل. */
+  readonly createdAt: Date;
   readonly claimToken: string;
 }
 
@@ -40,7 +42,13 @@ export async function claimInstallmentMessage(
 ): Promise<InstallmentMessageClaim | null> {
   const claimToken = randomUUID();
   const rows = await db.$queryRaw<
-    { order_id: string; sequence: number; kind: InstallmentNotice; attempts: number }[]
+    {
+      order_id: string;
+      sequence: number;
+      kind: InstallmentNotice;
+      attempts: number;
+      created_at: Date;
+    }[]
   >`
     WITH due AS MATERIALIZED (
       SELECT m.order_id, m.sequence, m.kind FROM installment_messages m
@@ -49,7 +57,7 @@ export async function claimInstallmentMessage(
     UPDATE installment_messages q SET state = 'sending', attempts = q.attempts + 1,
       attempted_at = ${now}, claim_token = ${claimToken}::uuid, updated_at = ${now}
     FROM due WHERE (q.order_id, q.sequence, q.kind) = (due.order_id, due.sequence, due.kind)
-    RETURNING q.order_id::text, q.sequence, q.kind, q.attempts`;
+    RETURNING q.order_id::text, q.sequence, q.kind, q.attempts, q.created_at`;
   const row = rows[0];
   return row === undefined
     ? null
@@ -58,6 +66,7 @@ export async function claimInstallmentMessage(
         sequence: row.sequence,
         kind: row.kind,
         attempts: row.attempts,
+        createdAt: row.created_at,
         claimToken,
       };
 }

@@ -5,6 +5,7 @@
 import type { Db } from "../client";
 import { campaignOf } from "../tracking/campaign";
 import { stillUnpaid } from "./abandoned";
+import { installmentPayload, installmentSnapshot } from "./installment";
 import type { CrmQueueRow } from "./queue";
 
 const DATE_LENGTH = 10;
@@ -98,7 +99,7 @@ async function abandonedPayload(db: Db, id: string, now: Date) {
   };
 }
 
-async function orderPayload(db: Db, id: string) {
+async function orderPayload(db: Db, id: string, now: Date) {
   const order = await db.order.findUnique({
     where: { id },
     include: {
@@ -114,6 +115,7 @@ async function orderPayload(db: Db, id: string) {
     return null;
   }
   const membership = order.memberships[0];
+  const installments = await installmentSnapshot(db, id, now);
   const isPrivate = order.serviceEntitlements.some((entitlement) => entitlement.private);
   return {
     orderId: order.id,
@@ -144,6 +146,8 @@ async function orderPayload(db: Db, id: string) {
             carriedDays: membership.carriedDays,
           },
     ...contractPart(order.contract),
+    // المقسَّط (القرار 220): `totalMinor` إجمالي الطلب، والمحصَّل هنا
+    ...(installments === null ? {} : { installments }),
     // حملة الخدمة الخاصة قد تحمل اسمها (القرار 173)
     ...(isPrivate
       ? {}
@@ -160,6 +164,7 @@ export type CrmPayload =
   | NonNullable<Awaited<ReturnType<typeof orderPayload>>>
   | NonNullable<Awaited<ReturnType<typeof abandonedPayload>>>
   | NonNullable<Awaited<ReturnType<typeof incidentPayload>>>
+  | NonNullable<Awaited<ReturnType<typeof installmentPayload>>>
   | { readonly orderId: string; readonly reference: string };
 
 /** حادثة دفع تنتظر المدير (القرار 213): المرجع والنوع وحدهما، بلا اسم ولا جوال. null: أُغلقت قبل الإرسال. */
@@ -190,7 +195,7 @@ export async function readCrmPayload(
     case "lead.created":
       return leadPayload(db, row.entityId);
     case "order.paid":
-      return orderPayload(db, row.entityId);
+      return orderPayload(db, row.entityId, now);
     case "order.abandoned":
       return abandonedPayload(db, row.entityId, now);
     case "order.reversed": {
@@ -202,5 +207,7 @@ export async function readCrmPayload(
     }
     case "order.incident":
       return incidentPayload(db, row.entityId);
+    case "installment.updated":
+      return installmentPayload(db, row.entityId, now);
   }
 }

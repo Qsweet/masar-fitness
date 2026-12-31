@@ -10,6 +10,8 @@ export type MessageOutcome =
   | { readonly kind: "rejected"; readonly status: number }
   /** لم يخرج الطلب من عندنا (رفض اتصال، عنوان غير معروف، شهادة، أو عطل قبل الإرسال). */
   | { readonly kind: "not_sent"; readonly reason: string }
+  /** لن تُقبل مهما أُعيدت (أوقف العميل رسائل النادي): يتابعها موظف. */
+  | { readonly kind: "refused"; readonly reason: string }
   /** خرج الطلب ولم يصل رد: ربما قُبل. */
   | { readonly kind: "ambiguous"; readonly reason: string };
 
@@ -61,6 +63,7 @@ export function decideMessage(
   const reason = reasonOf(outcome);
   if (
     outcome.kind === "ambiguous" ||
+    outcome.kind === "refused" ||
     isPossiblyDelivered(reason) ||
     attempts >= MAX_DELIVERY_ATTEMPTS
   ) {

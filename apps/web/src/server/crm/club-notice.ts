@@ -29,6 +29,8 @@ const refusalSchema = z.object({ reason: z.string() });
 const OUTCOME_BY_REASON: Readonly<Partial<Record<string, MessageOutcome>>> = {
   blocked: { kind: "refused", reason: CLUB_OPTED_OUT },
   limited: { kind: "not_sent", reason: "club_limited" },
+  /** تعذّر لهذا الرقم وحده (خطه مفصول أو رُفض): يُعاد بمهل متزايدة ثم يُراجع، ولا يوقف غيره. */
+  refused: { kind: "not_sent", reason: "club_number_refused" },
   down: { kind: "not_sent", reason: CLUB_DOWN },
   busy: { kind: "not_sent", reason: CLUB_DOWN },
   unknown: { kind: "ambiguous", reason: MESSAGE_CONNECTION_LOST },

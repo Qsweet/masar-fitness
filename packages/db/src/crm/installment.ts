@@ -2,11 +2,11 @@
  * خطة التقسيط في نظام علاقات العملاء (القرار 220): حالها كاملًا مع كل تغيّر، لا الفرق وحده. المستقبِل يقارن بما عنده
  * و`asOf` يمنع حالًا أقدم من أن يكتب فوق أحدث، فالتكرار وتأخر حدث لا يضران.
  */
-import { formatPlainDate } from "@masar/domain";
+import { addDays, comparePlainDates, formatPlainDate } from "@masar/domain";
 import type { Db } from "../client";
+import { loadMembershipStandings } from "../commerce/membership-read";
 import { Prisma } from "../generated/prisma/client";
 import { findInstallmentPlan } from "../installments/read-plan";
-import { lastDay } from "./days";
 
 /** أفعال التدقيق التي تغيّر المحصَّل أو الحال أو الموعد القادم. معرّف سطرها هو كيان الحدث. */
 const CHANGE_ACTIONS = [
@@ -26,19 +26,22 @@ export function installmentChanges(since: Date): Prisma.Sql {
 }
 
 const LOST: readonly string[] = ["defaulted", "cancelled"];
+const KEPT: readonly string[] = ["active", "frozen", "scheduled"];
 
-/** من فقد اشتراكه المقسَّط قد يبقى له اشتراك مدفوع كاملًا (أيام أُعيدت إليه أو تجديد كان ينتظر): آخر أيامه، أو null. */
+/**
+ * من فقد اشتراكه المقسَّط قد يبقى له اشتراك مدفوع كاملًا (أيام عادت إليه أو تجديد كان ينتظر): آخر أيامه، أو null.
+ * الأيام العائدة مشتقة لا مكتوبة، فتُقرأ من `loadMembershipStandings` لا من الصفوف.
+ */
 async function paidCoverEnd(db: Db, orderId: string, now: Date): Promise<string | null> {
   const { customerId } = await db.order.findUniqueOrThrow({
     where: { id: orderId },
     select: { customerId: true },
   });
-  const last = await db.membership.findFirst({
-    where: { customerId, status: { in: ["active", "frozen", "scheduled"] }, endsOn: { gt: now } },
-    orderBy: { endsOn: "desc" },
-    select: { endsOn: true },
-  });
-  return lastDay(last?.endsOn ?? null);
+  const ends = (await loadMembershipStandings(db, customerId, now)).flatMap(({ standing }) =>
+    KEPT.includes(standing.status) && standing.endsOn !== null ? [standing.endsOn] : [],
+  );
+  const last = ends.toSorted(comparePlainDates).at(-1);
+  return last === undefined ? null : formatPlainDate(addDays(last, -1));
 }
 
 /** null: الطلب غير مقسَّط أو لم تُدفع دفعته الأولى. */

@@ -14,8 +14,10 @@ import {
   createTestClub,
   createTestStaff,
   installmentOrderInput,
+  orderInput,
   resetCommerceTables,
   setInstallmentsEnabled,
+  testBuyer,
   testDatabaseUrl,
   testPhone,
   unwrap,
@@ -50,10 +52,10 @@ const run = (now: Date) =>
   });
 const changes = () => received.filter(({ event }) => event === "installment.updated");
 
-async function paidPlan(): Promise<string> {
+async function paidPlan(own?: string): Promise<string> {
   phone += 1;
   const plan = { clubId, slug, priceMinor: PRICE };
-  const input = await installmentOrderInput(db, plan, testPhone(phone), { now: NOW });
+  const input = await installmentOrderInput(db, plan, own ?? testPhone(phone), { now: NOW });
   const { orderId } = unwrap(await createOrder(db, input));
   const payment = {
     provider: "test_pay",
@@ -188,5 +190,24 @@ describe("خطة التقسيط في نظام العملاء", () => {
     unwrap(await recordFullRefund(db, { orderId, clubId, actor, now: later(1), refund }));
     await run(later(1));
     expect(changes()[0]?.data.installments).toMatchObject({ status: "cancelled" });
+  });
+
+  it("جدّد بالتقسيط فوق اشتراك دفعه كاملًا ثم فقده: أيامه المدفوعة تصل", async () => {
+    const mobile = testPhone(900);
+    const month = await createPlan(db, clubId, { priceMinor: FIRST, durationMonths: 1 });
+    const buyer = testBuyer(mobile);
+    const input = orderInput(month.slug, FIRST, { buyer, now: NOW });
+    const { orderId: first } = unwrap(await createOrder(db, input));
+    const payment = {
+      ...{ provider: "test_pay", providerPaymentId: "full" },
+      ...{ amountMinor: FIRST, currency: "SAR" },
+    };
+    unwrap(await markOrderPaid(db, { orderId: first, payment, actor: "provider", now: NOW }));
+    const orderId = await paidPlan(mobile);
+    const actor = staffActor((await createTestStaff(db, clubId)).id);
+    const end = { orderId, clubId, actor, now: later(1), reason: "not_paying" as const };
+    unwrap(await endInstallmentPlan(db, end));
+    await run(later(1));
+    expect(changes()[0]?.data.installments).toMatchObject({ coverEndsOn: "2027-02-19" });
   });
 });

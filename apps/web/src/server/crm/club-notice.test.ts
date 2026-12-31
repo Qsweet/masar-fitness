@@ -54,6 +54,7 @@ describe("تنبيه القسط من واتساب النادي", () => {
     [409, { ok: false, reason: "blocked" }, { kind: "refused", reason: CLUB_OPTED_OUT }],
     [409, { ok: false, reason: "limited" }, { kind: "not_sent", reason: "club_limited" }],
     [409, { ok: false, reason: "unknown" }, { kind: "ambiguous", reason: "connection_lost" }],
+    [503, { ok: false, reason: "refused" }, { kind: "not_sent", reason: "club_number_refused" }],
     [503, { ok: false, reason: "down" }, { kind: "not_sent", reason: CLUB_DOWN }],
     [503, { ok: false, reason: "busy" }, { kind: "not_sent", reason: CLUB_DOWN }],
     [502, { ok: false, reason: "unknown" }, { kind: "ambiguous", reason: "connection_lost" }],

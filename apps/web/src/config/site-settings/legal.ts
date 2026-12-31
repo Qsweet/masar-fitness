@@ -5,7 +5,7 @@ import type { SettingValues } from "@masar/domain";
  * من اللوحة. مصدرهما مسودة الشروط المتفق عليها معه (docs/POLICIES_2027.md)، ولا يذكران عقدًا موقّعًا ولا
  * يلا ستارت. السجل والرقم الضريبي ورقم الترخيص من بيانات المنشأة في اللوحة، لا هنا.
  */
-const section = (heading: readonly [string, string], body: readonly [string, string]) => ({
+export const section = (heading: readonly [string, string], body: readonly [string, string]) => ({
   heading: { ar: heading[0], en: heading[1] },
   body: { ar: body[0], en: body[1] },
 });

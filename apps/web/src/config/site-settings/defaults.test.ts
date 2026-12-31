@@ -37,6 +37,8 @@ describe("افتراضيات الإعدادات المنظَّمة", () => {
     expect(d["legal.contract"]).toEqual(d["legal.yallaContract"]);
     expect(d["legal.contract"]).toMatchObject({ published: false, reviewed: false, sections: [] });
     expect(d["legal.terms"].published || d["legal.returns"].published).toBe(false);
+    // نص التقسيط المعتمد مسودة: لا يُفتح قبل أن ينشره المالك (القرار 220)
+    expect(d["legal.installments"]).toMatchObject({ published: false, reviewed: false });
     const sections = d["home.sections"].items.map((item) => item.id);
     expect(sections.indexOf("offers")).toBe(sections.indexOf("plans") - 1);
     expect(d["home.testimonials"].items.every((item) => !item.visible && item.author === "")).toBe(

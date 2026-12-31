@@ -14,6 +14,7 @@ import {
   SECTIONS_DEFAULT,
   TESTIMONIALS_DEFAULT,
 } from "./home";
+import { INSTALLMENTS_DEFAULT } from "./legal-installments";
 import { EMPTY_LEGAL_DEFAULT, RETURNS_DEFAULT, TERMS_DEFAULT } from "./legal";
 import {
   LOCATION_DEFAULT,
@@ -43,7 +44,7 @@ export const SITE_SETTING_DEFAULTS: SettingValues = {
   "legal.terms": TERMS_DEFAULT,
   "legal.returns": RETURNS_DEFAULT,
   "legal.contract": EMPTY_LEGAL_DEFAULT,
-  "legal.installments": EMPTY_LEGAL_DEFAULT,
+  "legal.installments": INSTALLMENTS_DEFAULT,
   "legal.yallaTerms": EMPTY_LEGAL_DEFAULT,
   "legal.yallaReturns": EMPTY_LEGAL_DEFAULT,
   "legal.yallaContract": EMPTY_LEGAL_DEFAULT,

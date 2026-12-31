@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الرئيسية الجديدة: نموذج</title>
+<meta name="claude:search" content="Mobile-first Arabic home page prototype for a men's gym in Buraidah. The visitor picks a goal on a yellow running track; the photo tour, the recommended membership and the per-visit cost change to match. Includes live opening status, real prices, services, free visit and a Buraidah guide.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Riyal;src:url(data:font/woff2;base64,@@RIYAL@@);unicode-range:U+20C1}
+:root{color-scheme:dark;--y:#fdd624;--k:#060606;--soft:#c4c5c8;--line:#ffffff26;--red:#ff5a4d}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:57px}
+body{margin:0;background:var(--k);color:#fff;font:17px/1.7 Riyal,"IBM Plex Sans Arabic",sans-serif;overflow-x:clip;padding-bottom:92px}
+h1,h2,h3,button,.b,.n{font-family:Riyal,Alexandria,sans-serif}h1,h2,h3,p{margin:0}
+a{color:inherit}a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:3px}.lanes :focus-visible{outline-color:#000}
+h2{font-size:clamp(28px,7.6vw,44px);line-height:1.35;font-weight:800;text-wrap:balance}
+header{position:fixed;inset:0 0 auto;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:linear-gradient(#000c,#0000);transition:background-color .25s}header.s{background-color:#060606f0}
+header svg{height:32px;width:auto;display:block}header a{font-size:15px;text-underline-offset:5px;padding:9px 0}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+section{padding-block:64px}
+.b{display:flex;align-items:center;justify-content:center;min-height:58px;padding:10px 22px;border-radius:14px;background:var(--y);color:#000;font-weight:800;font-size:19px;text-decoration:none;border:0;cursor:pointer;text-align:center}
+.b.g{background:none;color:#fff;box-shadow:inset 0 0 0 1px #ffffff66;font-weight:600;font-size:17px}
+/* الواجهة */
+.hero{position:relative;padding:0;height:calc(100svh - 0px);min-height:560px;overflow:hidden;display:flex;align-items:flex-end}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.hero::after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(#0000,#060606d9 52%,#060606)}
+.hero .w{position:relative;z-index:1;width:100%;padding-bottom:44px}
+.hero h1{font-size:clamp(38px,11.4vw,76px);line-height:1.24;font-weight:800;text-wrap:balance}
+.hero p{color:#e6e6e8;margin:clamp(12px,2vw,24px) 0 20px;max-width:34em}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px}.act .b{padding-inline:8px;white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:9px;font-size:15px;margin-bottom:12px;padding:5px 14px;border-radius:99px;background:#0009;border:1px solid var(--line)}
+.st i{width:9px;height:9px;border-radius:50%;background:#49d17a}.st.off i{background:var(--red)}
+/* المضمار */
+.lanes{background:var(--y);color:#000;padding-block:52px 0;overflow:hidden}
+.lanes p{margin:4px 0 22px;font-size:17px;color:#1d1a05}
+.track{list-style:none;margin:0;padding:0;border-top:3px solid #fff}
+.track button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:52px 1fr 34px;align-items:center;gap:12px;width:100%;min-height:86px;padding:12px 20px;border-bottom:3px solid #fff;position:relative;isolation:isolate;transition:color .3s}
+.track button::before{content:"";position:absolute;inset:0;background:#060606;z-index:-1;transform:scaleX(0);transform-origin:right;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.track [aria-checked=true]{color:#fff}.track [aria-checked=true]::before{transform:none}
+.track .n{font-size:46px;font-weight:800;line-height:1;text-align:center}.track [aria-checked=true] .n{color:var(--y)}
+.track b{display:block;font:700 20px/1.45 Riyal,Alexandria,sans-serif}.track small{font-size:15px;line-height:1.5;display:block}
+.track svg{width:26px;height:26px;opacity:0}.track [aria-checked=true] svg{opacity:1;color:var(--y)}
+.track button:focus-visible{outline:3px solid #000;outline-offset:-6px}.track [aria-checked=true]:focus-visible{outline-color:#fff}
+/* الجولة */
+.tour{padding:0;position:relative}.tour .t{position:absolute;inset:74px 20px auto;z-index:2;pointer-events:none;text-shadow:0 2px 18px #000}
+.rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;height:min(calc(100svh - 58px),860px)}.rail::-webkit-scrollbar{display:none}
+.rail figure{flex:0 0 88%;margin:0;scroll-snap-align:center;position:relative;overflow:hidden;border-inline-end:3px solid var(--k)}
+.rail img{width:100%;height:100%;object-fit:cover;display:block}
+.rail figure::before{content:"";position:absolute;inset:0;background:linear-gradient(#000e,#0009 20%,#0000 38%,#0000 50%,#000e)}
+figcaption{position:absolute;inset:auto 0 0;padding:0 20px 40px;color:#eee}figcaption h3{font-size:clamp(28px,8.4vw,42px);line-height:1.35;font-weight:800;color:#fff}
+/* الناس */
+.wait{border:2px dashed #ffffff4d;border-radius:18px;padding:22px;color:var(--soft)}.wait b{display:block;color:#fff;font-size:19px}
+.proof{display:grid;gap:12px;margin-top:22px}
+/* الباقة */
+.plan{background:#f1eee6;color:#0b0b0b}.plan .why{font-size:18px;margin:6px 0 24px;max-width:36em}
+.pick{background:#fff;border-radius:22px;padding:24px 22px;box-shadow:0 0 0 3px #0b0b0b}
+.pick h3{font-size:26px;font-weight:800}.pr{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:2px 0 6px}.pr .n{font-size:clamp(50px,15vw,68px);line-height:1.25;font-weight:800}
+del{color:#c81e12;font-size:21px;font-weight:600}
+.days{display:flex;align-items:center;justify-content:space-between;gap:12px;border-block:1px solid #0002;padding:14px 0;margin:12px 0 16px}
+.days button{width:50px;height:50px;border-radius:14px;border:2px solid #0b0b0b;background:none;font-size:26px;line-height:1;cursor:pointer;color:#000}.days .n{font-size:clamp(17px,5vw,20px);font-weight:700;text-align:center}
+.pick .b{background:#0b0b0b;color:#fff}.inc{margin:14px 0 0;font-size:15px;color:#3b3b3b}
+.rest{list-style:none;margin:18px 0 0;padding:0}.rest button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:1fr auto;gap:0 14px;padding:15px 4px;border-bottom:1px solid #0003;font:700 20px/1.5 Riyal,Alexandria,sans-serif}.rest small{font:15px/1.5 Riyal,"IBM Plex Sans Arabic";color:#4a4a4a}.rest small:last-child{text-align:end}.rest button:focus-visible{outline:3px solid #000}
+/* الخدمات */
+.sv{display:grid;gap:14px;margin-top:22px}.sv a{position:relative;display:block;border-radius:20px;overflow:hidden;text-decoration:none;min-height:230px;isolation:isolate}
+.sv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.sv a::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0002 20%,#000e)}
+.sv div{position:absolute;inset:auto 20px 18px}.sv h3{font-size:24px;font-weight:800}.sv .n{color:var(--y);font-weight:700}
+.try{background:linear-gradient(#060606d0,#060606e8),url(turf.webp) 50% 40%/cover}.try p{margin:8px 0 22px;color:#e4e4e6;max-width:34em}
+.bu ul{list-style:none;margin:18px 0 0;padding:0}.bu li{border-top:1px solid var(--line)}.bu a,.bu .x{display:grid;grid-template-columns:1fr auto;gap:0 14px;align-items:center;padding:18px 0;text-decoration:none}.bu b{font:700 19px/1.55 Riyal,Alexandria,sans-serif}.bu small{grid-column:1;color:var(--soft);font-size:15px}.bu em{grid-row:1/3;grid-column:2;font-style:normal;font-size:14px;color:var(--y)}.bu svg{grid-row:1/3;grid-column:2;width:22px;height:22px;color:var(--y)}
+details{border-top:1px solid var(--line)}summary::marker{color:var(--y)}summary{cursor:pointer;padding:18px 0;font:700 18px/1.6 Riyal,Alexandria,sans-serif}details p{padding-bottom:18px;color:var(--soft)}
+.bar{position:fixed;inset:auto 0 0;z-index:8;background:#0b0b0bf5;border-top:1px solid var(--line);padding:11px 18px max(11px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:14px;transform:translateY(110%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}.bar.on{transform:none}
+.bar span{line-height:1.45;font-size:15px;color:var(--soft)}.bar b{display:block;font:800 21px/1.35 Riyal,Alexandria,sans-serif;color:#fff}.bar .b{min-height:54px;flex:0 0 auto;min-width:46%}
+.note{font-size:14px;color:#a9aaad;text-align:center;padding:20px}
+@media(min-width:800px){section{padding-block:88px}.hero img{object-position:50% 28%}.hero .w{padding-bottom:120px}.rail figure{flex-basis:32%}.proof{grid-template-columns:1fr 1fr}.track button{padding-inline:calc(max(20px,(100vw - 1080px)/2 + 20px));min-height:96px}.sv{grid-template-columns:1fr 1fr}.sv a{min-height:320px}.two{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}.tour .t{inset-inline:calc(max(20px,(100vw - 1080px)/2 + 20px))}.bar{justify-content:center;gap:40px}.bar .b{min-width:260px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<header id="hd">@@LOGO@@<a href="#plan">الأسعار</a></header>
+<main>
+<section class="hero"><img src="hero.webp" alt="تمرين القفز على الصناديق في المنطقة الوظيفية بالنادي" fetchpriority="high"><div class="w"><div class="st" id="st"><i></i><span></span></div>
+<h1>النادي عندك بالرحاب، والباقي عليك</h1><p>نادٍ رياضي للرجال في بريدة: حديد، ومسبح داخلي، وساونا وجاكوزي، في اشتراك واحد.</p>
+<div class="act"><a class="b" href="#goal">وش هدفك؟</a><a class="b g" href="https://claude.ai/artifact/DSWkCZ51sjdBQUY6ttu6B7">امشِ مسارك</a></div></div></section>
+<section class="lanes" id="goal"><div class="w"><h2>وش هدفك؟</h2><p>اختر مسارك، ونرتب لك الباقي.</p></div><ol class="track" id="track" role="radiogroup" aria-label="هدفك"></ol></section>
+<section class="tour" aria-labelledby="tt"><h2 class="t" id="tt"></h2><div class="rail" id="rail" tabindex="0" aria-label="صور من داخل النادي"></div></section>
+<section><div class="w"><h2>اسأل اللي جرّب قبلك</h2><div class="proof"><div class="wait"><b>تقييم النادي في Google</b>بانتظار تفعيله من لوحة التحكم</div><div class="wait"><b>ثلاثة آراء من مشتركين</b>بانتظار آراء حقيقية بموافقة أصحابها</div></div></div></section>
+<section class="plan" id="plan"><div class="w two"><div><h2 id="ph"></h2><p class="why" id="why"></p></div><div><div class="pick"><h3 id="pn"></h3><div class="pr"><span class="n" id="pp"></span><del id="po"></del></div>
+<div class="days"><button id="up" aria-label="زد أيام التمرين">+</button><div class="n" aria-live="polite"><span id="dn"></span><br><span id="dc"></span></div><button id="dw" aria-label="أنقص أيام التمرين">−</button></div>
+<a class="b" id="buy"></a><p class="inc">السعر شامل الضريبة. يشمل الحديد والمسبح والساونا والجاكوزي بأوقاتها.</p></div><ul class="rest" id="rest" aria-label="بقية الاشتراكات"></ul></div></div></section>
+<section><div class="w"><h2>تبي مدرب معك؟</h2><div class="sv"><a href="https://mastersway.co/programs/personal-training"><img src="pt.webp" alt="مدرب في صالة الأجهزة" loading="lazy"><div><h3>التدريب الشخصي</h3><span class="n">تبدأ من 675 ⃁</span></div></a><a href="https://mastersway.co/programs/adult-swimming"><img src="swim.webp" alt="المسبح الداخلي" loading="lazy"><div><h3>تعليم السباحة للكبار</h3><span class="n">690 ⃁، وللمشتركين 390 ⃁</span></div></a></div></div></section>
+<section class="try"><div class="w"><h2>ما قررت؟ تعال شوف بنفسك</h2><p>تجربة مجانية واحدة لكل رقم جوال. احجزها ومعك سبعة أيام تستخدمها فيها.</p><a class="b" style="max-width:420px" href="https://mastersway.co/trial">احجز تجربتك المجانية</a></div></section>
+<section class="bu"><div class="w two"><div><h2>مرجعك الرياضي في بريدة</h2></div><ul id="bu"></ul></div></section>
+<section style="padding-top:0"><div class="w two"><h2>قبل ما تشترك</h2><div>
+<details><summary>متى يبدأ اشتراكي؟</summary><p>من يوم الدفع.</p></details>
+<details><summary>متى يفتح النادي والمسبح؟</summary><p>النادي من السبت إلى الخميس 6 صباحًا حتى 2 بعد منتصف الليل، والجمعة من 1 ظهرًا حتى 12 ليلًا. المسبح من السبت إلى الخميس 8 صباحًا حتى 11:30 ليلًا، والجمعة من 3 عصرًا حتى 9 مساءً.</p></details>
+<details><summary>لمن النادي؟</summary><p>للرجال من 18 عامًا فأكثر.</p></details>
+<details><summary>أقدر أقسّط؟</summary><p>اشتراك 6 أشهر والسنة متاحان بالتقسيط عبر تمارا أو تابي حين يظهران في صفحة الدفع.</p></details></div></div></section>
+<p class="note">نموذج للمراجعة. الموقع الحي لم يتغير.</p>
+</main>
+<div class="bar" id="bar"><span><b id="bp"></b><span id="bn"></span></span><a class="b" id="bb" href="https://mastersway.co/memberships">اشترك الآن</a></div>
+<script>{
+const $=i=>document.getElementById(i),R='\u00A0\u20C1',f=n=>n.toLocaleString('en-US');
+const P={1:['شهر',430,649,30,'one-month'],3:['3 أشهر',699,1549,90,'three-months'],6:['6 أشهر',999,2249,180,'six-months'],12:['سنة',1499,3949,365,'one-year']};
+const H={turf:['الأجهزة','أجهزة Life Fitness على أرضية عشبية.'],iron:['صالة الحديد','بنشات وأوزان حرة وأجهزة Hammer Strength.'],db:['الدمبلز','رفوف كاملة، وبنشات متحركة قدامها.'],pool:['المسبح الداخلي','ضمن اشتراكك. من السبت إلى الخميس 8 صباحًا حتى 11:30 ليلًا.'],class:['الحصص الجماعية','تتمرن مع غيرك، والمدرب يتابعكم.'],sauna:['الساونا والجاكوزي','ساونا وبخار وجاكوزي حار وبارد بعد التمرين.']};
+const G=[
+ {t:'أول مرة أدخل نادي',s:'أبي أبدأ صح وما أضيع',h:'هذا اللي بتشوفه أول يوم',o:['turf','iron','class','pool','sauna','db'],p:3,d:3,w:'ابدأ بثلاثة أشهر: وقت كافٍ تثبت فيه على جدولك، وسعرها أقل من سعر شهرين.',l:['first-day-at-the-gym-beginners','أول يوم في النادي للمبتدئين','وش تسوي من دخولك إلى خروجك']},
+ {t:'راجع بعد انقطاع',s:'وقفت فترة وأبي أرجع',h:'مكانك ما زال هنا',o:['iron','db','turf','sauna','pool','class'],p:6,d:3,w:'الرجوع يحتاج صبر. ستة أشهر تعطيك وقت ترجع بالتدريج بدون ما تجدد كل شهر.',l:['how-much-exercise-per-week-who-guidelines','كم تمرينًا تحتاج في الأسبوع؟','بحسب توصيات منظمة الصحة العالمية']},
+ {t:'أبي المسبح',s:'أسبح، أو أتعلم من الصفر',h:'المسبح أول شي',o:['pool','sauna','turf','iron','class','db'],p:3,d:3,w:'المسبح ضمن أي اشتراك. وإن كنت تتعلم من الصفر، فالمشترك يدفع 390 للدورة بدل 690.',l:['learn-to-swim-for-adults','تعلّم السباحة للكبار','كيف تبدأ وأنت كبير']},
+ {t:'ملتزم وأبي أوفر',s:'أتمرن طول السنة',h:'كل اللي تحتاجه لسنة كاملة',o:['db','iron','class','turf','sauna','pool'],p:12,d:4,w:'السنة أقل سعر للشهر الواحد: نحو 125 ريال، مقابل 430 لو دفعت شهرًا بشهر.',l:['choose-gym-membership-duration-buraidah','أي مدة اشتراك تناسبك؟','مقارنة بالأرقام قبل ما تدفع']}];
+let S={g:0,p:3,d:3,touched:false};
+const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>',check='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
+$('track').innerHTML=G.map((g,i)=>`<li role="none"><button role="radio" data-g="${i}" id="g${i}"><span class="n" aria-hidden="true">${i+1}</span><span><b>${g.t}</b><small>${g.s}</small></span>${check}</button></li>`).join('');
+const plan=()=>{const p=P[S.p],v=Math.round(p[3]/7*S.d),c=p[1]/v;$('pn').textContent='اشتراك '+p[0];$('pp').textContent=f(p[1])+R;$('po').textContent=f(p[2])+R;$('dn').textContent=S.d==1?'يوم في الأسبوع':S.d==2?'يومان في الأسبوع':S.d+' أيام في الأسبوع';$('dc').textContent=`الزيارة بنحو ${c<20?c.toFixed(1).replace('.0',''):Math.round(c)}${R}`;$('buy').textContent='اشترك '+p[0];$('buy').href='https://mastersway.co/memberships/'+p[4];$('bb').href=$('buy').href;$('bp').textContent=f(p[1])+R;$('bn').textContent='اشتراك '+p[0];
+ $('rest').innerHTML=[1,3,6,12].filter(k=>k!=S.p).map(k=>`<li><button data-p="${k}"><span>${P[k][0]}</span><span>${f(P[k][1])}${R}</span><small>${k==1?'لمن يبي يجرب أول':'نحو '+Math.round(P[k][1]/k)+R+' للشهر'}</small><small>اختره</small></button></li>`).join('')};
+const goal=()=>{const g=G[S.g];document.querySelectorAll('#track button').forEach((b,i)=>b.setAttribute('aria-checked',S.touched&&i==S.g));$('tt').textContent=g.h;$('rail').innerHTML=g.o.map((k,i)=>`<figure><img src="${k}.webp" alt="${H[k][0]} في النادي"${i>1?' loading="lazy"':''}><figcaption><h3>${H[k][0]}</h3>${H[k][1]}</figcaption></figure>`).join('');$('rail').scrollLeft=0;
+ $('ph').textContent=S.touched?'أنسب اشتراك لهدفك':'اختر اشتراكك';$('why').textContent=g.w;
+ $('bu').innerHTML=[[g.l[1],g.l[2],g.l[0]],['رمضان: متى تتمرن؟','التمرين مع الصيام خطوة بخطوة','training-while-fasting-ramadan-guide'],['مضمار المشي أو النادي؟','متى يكفيك المشي في بريدة','walking-track-or-gym-buraidah'],['دليل مضامير المشي في بريدة','الطول والموقع والإنارة لكل مضمار','']].map(([t,s,u])=>u?`<li><a href="https://mastersway.co/blog/${u}"><b>${t}</b><small>${s}</small>${arrow}</a></li>`:`<li><div class="x"><b>${t}</b><small>${s}</small><em>مقترح</em></div></li>`).join('');plan()};
+$('track').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.g=+b.dataset.g;S.touched=true;S.p=G[S.g].p;S.d=G[S.g].d;navigator.vibrate?.(8);goal();setTimeout(()=>document.querySelector('.tour').scrollIntoView(),520)};
+$('rest').onclick=e=>{const b=e.target.closest('button');if(b){S.p=+b.dataset.p;plan();$('pn').scrollIntoView({block:'center'})}};
+$('up').onclick=()=>{S.d=Math.min(6,S.d+1);plan()};$('dw').onclick=()=>{S.d=Math.max(1,S.d-1);plan()};
+/* مفتوح الآن: بتوقيت بريدة لا بتوقيت الجهاز */
+const open=()=>{const n=new Date(Date.now()+108e5),d=n.getUTCDay(),m=n.getUTCHours()*60+n.getUTCMinutes(),e=$('st'),t=e.querySelector('span');let o,x;if(m<120&&d!=6)o=1,x='حتى 2 بعد منتصف الليل';else if(d==5)m>=780?(o=1,x='حتى 12 ليلًا'):(o=0,x='يفتح 1 ظهرًا');else m>=360?(o=1,x='حتى 2 بعد منتصف الليل'):(o=0,x='يفتح 6 صباحًا');e.classList.toggle('off',!o);t.textContent=(o?'مفتوح الآن، ':'مغلق الآن، ')+x};open();setInterval(open,3e4);
+/* شريط الشراء يظهر بعد الواجهة ويختفي حيث يظهر زر الشراء نفسه */
+const seen={};const io=new IntersectionObserver(l=>{for(const e of l)seen[e.target.id||'hero']=e.isIntersecting;$('bar').classList.toggle('on',!seen.hero&&!seen.goal&&!seen.buy);$('hd').classList.toggle('s',!seen.hero)},{threshold:.05});for(const q of['.hero','#goal','#buy'])io.observe(document.querySelector(q));
+goal();
+}</script></body></html>

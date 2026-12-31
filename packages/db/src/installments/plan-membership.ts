@@ -8,11 +8,11 @@ import type { Tx } from "../commerce/transaction";
 import type { MembershipStatus } from "../generated/prisma/client";
 import type { LockedPlan } from "./plan-day";
 
-type Change = {
+interface Change {
   readonly from: readonly MembershipStatus[];
   readonly to: MembershipStatus;
   readonly action: string;
-};
+}
 
 async function changeMembership(
   tx: Tx,

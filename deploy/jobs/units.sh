@@ -17,6 +17,7 @@ JOBS=(
   "masar-tracking-dispatch|tracking/systemd|auto|packages/tracking/scripts/dispatch.ts"
   "masar-tracking-purge|tracking/systemd|auto|packages/tracking/scripts/purge.ts"
   "masar-order-receipts|jobs/systemd|auto|apps/web/scripts/dispatch-order-receipts.ts"
+  "masar-installments|jobs/systemd|auto|apps/web/scripts/run-installments.ts"
   "masar-digital-delivery|jobs/systemd|auto|apps/web/scripts/dispatch-digital-delivery.ts"
   "masar-crm-dispatch|jobs/systemd|auto|apps/web/scripts/dispatch-crm.ts"
   "masar-leads-purge|jobs/systemd|auto|packages/db/prisma/purge-leads.ts"

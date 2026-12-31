@@ -5,7 +5,7 @@ import { clubLinkConfigured, sendClubCode } from "@/server/crm/member-link";
 import { previewShortcutsAllowed } from "@/server/preview-mode";
 import { postMessage } from "./post-message";
 
-export type CustomerMessageKind = "otp" | "order_receipt" | "abandoned_recovery";
+export type CustomerMessageKind = "otp" | "order_receipt" | "abandoned_recovery" | "installment";
 export type CustomerMessageChannel = "webhook" | "club" | "preview" | "unconfigured";
 
 export interface CustomerMessageInput {

@@ -16,6 +16,7 @@ const AUTO = [
   "masar-tracking-dispatch",
   "masar-tracking-purge",
   "masar-order-receipts",
+  "masar-installments",
   "masar-digital-delivery",
   "masar-crm-dispatch",
   "masar-leads-purge",

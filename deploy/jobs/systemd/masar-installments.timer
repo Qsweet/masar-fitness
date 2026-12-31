@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Masar instalment plans during the day (Riyadh 10:00 to 21:59)
+
+[Timer]
+# النهار فقط: رسالة قسط لا تصل ليلًا. الدورة عديمة الأثر عند التكرار، والتكرار لإعادة ما فشل إرساله
+OnCalendar=*-*-* 10..21:00/15:00 Asia/Riyadh
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

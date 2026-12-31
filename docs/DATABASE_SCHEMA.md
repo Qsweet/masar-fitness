@@ -622,3 +622,4 @@ Refund:     requested → approved → processing → completed
 - **`installments`**: PK (`order_id`, `sequence`). `due_on` يُكتب عند تأكيد الدفعة الأولى بيوم النادي.
 - `installment_plan_balanced` (مؤجَّل): طلب مقسَّط ⇔ خطة، ومجموع أقساطها = الإجمالي − الدفعة الأولى.
 - `payment_attempts_guard` و`manual_payments_guard`: المبلغ = المطلوب الآن. `refunds_guard`: السقف المبلغ المحصَّل. الطلب غير المقسَّط بحكمه السابق حرفيًا.
+- الترحيل `20270122090000_installment_payments`: `payment_attempts.installment_sequence` (فارغ لدفعة الطلب)، و`installments.paid_*` تُكتب مرة، و`installment_plans.suspended_at`، و`installment_messages` (PK: الطلب والقسط والنوع، بحالات `order_receipts`). `refunds_guard`: السقف يشمل الأقساط المسددة.

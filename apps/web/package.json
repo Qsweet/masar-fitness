@@ -15,6 +15,7 @@
     "slider:design": "tsx scripts/slider-kit/design.ts",
     "slider:launch-kit": "tsx --conditions=react-server scripts/slider-kit/launch.ts",
     "receipts:dispatch": "tsx --conditions=react-server scripts/dispatch-order-receipts.ts",
+    "installments:run": "tsx --conditions=react-server scripts/run-installments.ts",
     "digital:dispatch": "tsx --conditions=react-server scripts/dispatch-digital-delivery.ts",
     "crm:dispatch": "tsx --conditions=react-server scripts/dispatch-crm.ts",
     "online:legacy-freezes": "tsx --conditions=react-server scripts/list-legacy-freezes.ts"

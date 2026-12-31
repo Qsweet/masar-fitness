@@ -20,7 +20,7 @@ import { nextUnpaidInstallment, secondPlanBlock } from "../installments/plan-gua
 import { lockAttempt, toAttemptRecord, type PaymentAttemptRecord } from "./records";
 
 /** مدة صفحة دفع القسط عند المزوّد. القسط نفسه لا ينتهي بانتهائها: تُفتح صفحة جديدة. */
-const INSTALLMENT_SESSION_MS = 30 * 60_000;
+const INSTALLMENT_SESSION_MS = 1_800_000;
 
 export interface CreateAttemptInput {
   readonly orderId: string;

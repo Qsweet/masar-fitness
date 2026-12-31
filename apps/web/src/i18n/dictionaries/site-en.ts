@@ -14,7 +14,7 @@ export const siteEn: SiteDictionary = {
       fees: {
         question: "Are there any extra registration fees?",
         answer:
-          "The price shown before you pay is the full total, including VAT. You pay once, with no automatic renewal.",
+          "The price shown before you pay is the full total, including VAT, with no registration fee and no automatic renewal.",
       },
       freeze: {
         question: "Can I freeze my membership?",

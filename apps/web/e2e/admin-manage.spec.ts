@@ -56,6 +56,7 @@ test("المالك يرى كل الأقسام، والمدير بلا «المو
     owner: [
       TEXT.nav.overview,
       ...SALES_NAV,
+      TEXT.nav.installments,
       TEXT.nav.salesSettings,
       ...ONLINE_NAV_FULL,
       ...CONTENT_NAV,

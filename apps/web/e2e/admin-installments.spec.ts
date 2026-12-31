@@ -27,7 +27,7 @@ test("المالك يعدّل شروط التقسيط بمراجعة ثم تأك
   await signIn(page, await newStaff(db, club, { withTotp: true }));
   await page.goto(PATH);
   await expect(page.getByText(INSTALLMENTS.closed)).toBeVisible();
-  const rows = page.getByTestId("installments-preview").locator("tbody tr");
+  const rows = page.getByTestId("installments-preview").locator("dt + dd");
   await expect(rows).toHaveCount(4);
   await expect(rows.nth(1)).toContainText("350");
   await expect(rows.nth(3)).toContainText("بعد 90 يومًا");

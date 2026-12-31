@@ -28,21 +28,15 @@ export const salesInstallmentsAr = {
   preview: {
     title: "ما سيدفعه العميل",
     lead: "بالأسعار المعروضة الآن وبالشروط المحفوظة.",
-    caption: "جدول الدفعات لكل باقة",
-    columns: {
-      plan: "الباقة",
-      frequency: "الدفع",
-      first: "الأولى",
-      rest: "الأقساط",
-      last: "آخر قسط",
-    },
+    /** {plan}: الباقة. {frequency}: أسبوعي أو شهري. */
+    row: "{plan}، {frequency}",
+    /** {first}: الدفعة الأولى. {rest}: الأقساط. {days}: أيام آخر قسط من الدفعة الأولى. */
+    value: "{first} الآن، ثم {rest}. آخرها بعد {days} يومًا",
     frequency: { weekly: "أسبوعي", monthly: "شهري" },
     /** {count}: عدد الأقساط. {amount}: قيمة القسط. */
     rest: "{count} × {amount}",
     /** {amount}: قيمة القسط الأخير حين يختلف. */
     lastAmount: "والأخير {amount}",
-    /** {days}: الأيام من الدفعة الأولى. */
-    last: "بعد {days} يومًا",
     empty: "لا باقة منشورة لستة أشهر أو سنة بسعر يقبل هذه الشروط.",
   },
 } as const;

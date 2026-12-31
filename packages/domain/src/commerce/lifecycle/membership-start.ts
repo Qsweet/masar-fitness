@@ -37,6 +37,7 @@ export type MembershipStartDecision =
       readonly reason:
         | "awaiting_first_visit"
         | "previous_frozen"
+        | "previous_balance_due"
         | "payment_reversal_open"
         | "pass_waits_for_membership";
     };
@@ -52,7 +53,7 @@ function remainingDays(current: readonly MembershipRecord[], paidOn: PlainDate):
  * يوم ضائع. الأيام أيام على الباقة الجديدة ولو اختلفت عن القديمة.
  *
  * يبقى مجدولًا، ليراجعه موظف: من سابقه مجمَّد، ومن على ماله أو مال سابقه حادثة عكس مفتوحة، لأن الإغلاق
- * والتواريخ لا رجعة فيها. والمجدول غير المكتوب من السابق لا يُغلق ولا يُرحَّل: مدته لم تبدأ، وتأتي بعد هذا كاملة.
+ * والتواريخ لا رجعة فيها. ومن سابقه مقسَّط لم يُسدد كله ينتظر نهايته: لا تنتقل إليه أيام لم تُدفع (القرار 220). والمجدول غير المكتوب من السابق لا يُغلق ولا يُرحَّل: مدته لم تبدأ، وتأتي بعد هذا كاملة.
  *
  * التذكرة (يوم أو أسبوع، القرار 174) لا تُغلق شيئًا ولا تحل محل شيء ولا تحمل أيامًا: إن كان للعميل اشتراك
  * ساري أو مجمَّد يوم دفعها بقيت مجدولة، فتبدأ بأيامها كاملة حين ينتهي (طابور `membershipStanding`).
@@ -74,6 +75,9 @@ export function decideMembershipStart(input: MembershipStartInput): MembershipSt
   const closes = entries
     .filter(({ record, standing }) => standing.status === "active" && record.endsOn !== null)
     .map(({ record }) => record);
+  if (closes.some((record) => record.balanceDue)) {
+    return { status: "scheduled", reason: "previous_balance_due" };
+  }
   const reversal = input.reversalOpen || closes.some((record) => record.reversalOpen);
   if (closes.length > 0 && reversal) {
     return { status: "scheduled", reason: "payment_reversal_open" };

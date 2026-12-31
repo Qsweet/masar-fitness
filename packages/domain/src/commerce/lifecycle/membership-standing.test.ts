@@ -25,6 +25,7 @@ function record(id: string, overrides: Partial<MembershipRecord> = {}): Membersh
     replacedById: null,
     orderRefunded: false,
     reversalOpen: false,
+    balanceDue: false,
     ...overrides,
   };
 }

@@ -18,6 +18,7 @@ const FIRST: MembershipRecord = {
   replacedById: null,
   orderRefunded: false,
   reversalOpen: false,
+  balanceDue: false,
 };
 /** جدّده في 6 يوليو فنُقلت أيامه إلى `RENEWAL`. */
 const CLOSED: MembershipRecord = {

@@ -18,6 +18,7 @@ const PREVIOUS: MembershipRecord = {
   replacedById: null,
   orderRefunded: false,
   reversalOpen: false,
+  balanceDue: false,
 };
 const LEGACY = { ...PREVIOUS, id: "l", status: "scheduled", startsOn: null, endsOn: null } as const;
 
@@ -115,6 +116,21 @@ describe("decideMembershipStart: ما لا يُحل محله وما ينتظر",
   it("أشهر غير صالحة ترمي invariant ولو كان القرار مجدولًا", () => {
     expect(() => decide({ rule: "on_first_visit", paidMonths: 0 })).toThrow(
       "membership.invalid_paid_months",
+    );
+  });
+});
+
+describe("تجديد فوق اشتراك مقسَّط (القرار 220)", () => {
+  const owing = { ...PREVIOUS, balanceDue: true };
+
+  it("لا تنتقل إليه أيام لم تُدفع: يبقى مجدولًا حتى ينتهي السابق", () => {
+    expect(decide({ previous: [owing] })).toBe("previous_balance_due");
+  });
+
+  it("سُدد كله أو انتهت مدته: تجديد عادي", () => {
+    expect(decide()).toContain("a");
+    expect(decide({ previous: [owing], paidOn: plainDate(2027, 4, 1) })).not.toBe(
+      "previous_balance_due",
     );
   });
 });

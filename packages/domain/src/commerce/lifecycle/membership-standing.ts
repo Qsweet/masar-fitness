@@ -31,6 +31,8 @@ export interface MembershipRecord {
   readonly orderRefunded: boolean;
   /** على طلبه حادثة `provider_reversed` لم تُحل. */
   readonly reversalOpen: boolean;
+  /** مقسَّط لم يُسدد كله (القرار 220): أيامه لا تُنقل إلى تجديد قبل دفعها. */
+  readonly balanceDue: boolean;
 }
 
 /**
@@ -62,7 +64,8 @@ function isAhead(a: MembershipRecord, b: MembershipRecord): boolean {
  */
 function daysCarriedBy(id: string, all: readonly MembershipRecord[]): boolean {
   const renewal = all.find((item) => item.id === id);
-  if (renewal?.orderRefunded !== true) {
+  // المسترد، ومن فُقد بتعثر تقسيطه (القرار 220): أيام من قبله دُفعت وحدها فتعود
+  if (renewal === undefined || !(renewal.orderRefunded || renewal.status === "cancelled")) {
     return true;
   }
   return renewal.replacedById !== null && daysCarriedBy(renewal.replacedById, all);

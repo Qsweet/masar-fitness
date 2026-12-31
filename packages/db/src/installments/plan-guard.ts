@@ -52,3 +52,15 @@ export async function secondPlanBlock(tx: Tx, orderId: string): Promise<DomainEr
     (await hasLiveFirstPayment(tx, order.customerId, orderId));
   return blocked ? new DomainError("conflict", "installments.open_plan") : null;
 }
+
+/** أقدم قسط لم يُسدد من خطة قائمة، أو null: لا خطة، أو سُدد كله، أو انتهت. */
+export async function nextUnpaidInstallment(
+  tx: Tx,
+  orderId: string,
+): Promise<{ readonly sequence: number; readonly amountMinor: number } | null> {
+  return tx.installment.findFirst({
+    where: { orderId, paidAt: null, plan: { status: { in: ["active", "suspended"] } } },
+    orderBy: { sequence: "asc" },
+    select: { sequence: true, amountMinor: true },
+  });
+}

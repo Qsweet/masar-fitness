@@ -16,8 +16,11 @@ import type { Db } from "../client";
 import type { OrderStatus } from "../generated/prisma/client";
 import { writeAudit } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
-import { secondPlanBlock } from "../installments/plan-guard";
+import { nextUnpaidInstallment, secondPlanBlock } from "../installments/plan-guard";
 import { lockAttempt, toAttemptRecord, type PaymentAttemptRecord } from "./records";
+
+/** مدة صفحة دفع القسط عند المزوّد. القسط نفسه لا ينتهي بانتهائها: تُفتح صفحة جديدة. */
+const INSTALLMENT_SESSION_MS = 30 * 60_000;
 
 export interface CreateAttemptInput {
   readonly orderId: string;
@@ -25,6 +28,8 @@ export interface CreateAttemptInput {
   readonly providerMode: ProviderMode;
   /** أقل وقت لإكمال الدفع، من الإعداد (لا قيمة له في الكود). */
   readonly minPaymentMinutes: number;
+  /** سداد قسط من خطة الطلب لا دفعته الأولى (القرار 220). القسط يحدده الخادم: أقدم ما لم يُسدد. */
+  readonly installment?: boolean;
   readonly now: Date;
 }
 
@@ -70,11 +75,17 @@ export async function findLiveAttempt(
   return toAttemptRecord(await tx.paymentAttempt.findUniqueOrThrow({ where: { id } }));
 }
 
+interface Payable {
+  readonly amountMinor: number;
+  readonly deadlineAt: Date;
+  readonly installmentSequence: number | null;
+}
+
 async function insertAttempt(
   tx: Tx,
   order: LockedOrder,
   input: CreateAttemptInput,
-  deadlineAt: Date,
+  { amountMinor, deadlineAt, installmentSequence }: Payable,
 ): Promise<PaymentAttemptRecord> {
   const row = await tx.paymentAttempt.create({
     data: {
@@ -82,7 +93,8 @@ async function insertAttempt(
       orderId: order.id,
       provider: input.provider,
       providerMode: input.providerMode,
-      amountMinor: order.due_minor,
+      amountMinor,
+      installmentSequence,
       currency: order.currency,
       deadlineAt,
       createdAt: input.now,
@@ -101,12 +113,44 @@ async function insertAttempt(
       orderReference: order.reference,
       provider: input.provider,
       providerMode: input.providerMode,
-      amountMinor: order.due_minor,
+      amountMinor,
       currency: order.currency,
+      ...(installmentSequence === null ? {} : { installmentSequence }),
     },
     at: input.now,
   });
   return toAttemptRecord(row);
+}
+
+async function orderPayable(
+  tx: Tx,
+  order: LockedOrder,
+  { now, minPaymentMinutes }: CreateAttemptInput,
+): Promise<Result<Payable, DomainError>> {
+  const block = await secondPlanBlock(tx, order.id);
+  if (block !== null) {
+    return err(block);
+  }
+  const deadline = paymentDeadline({ now, orderExpiresAt: order.expires_at, minPaymentMinutes });
+  return deadline.ok
+    ? ok({ amountMinor: order.due_minor, deadlineAt: deadline.value, installmentSequence: null })
+    : deadline;
+}
+
+/** القسط المستحق الدفع: أقدم ما لم يُسدد، ولو قبل موعده. الطلب مقفول، فلا يسبقه سداد متزامن. */
+async function installmentPayable(
+  tx: Tx,
+  orderId: string,
+  now: Date,
+): Promise<Result<Payable, DomainError>> {
+  const next = await nextUnpaidInstallment(tx, orderId);
+  return next === null
+    ? err(new DomainError("conflict", "order.not_payable"))
+    : ok({
+        amountMinor: next.amountMinor,
+        installmentSequence: next.sequence,
+        deadlineAt: new Date(now.getTime() + INSTALLMENT_SESSION_MS),
+      });
 }
 
 async function createInTransaction(
@@ -117,7 +161,7 @@ async function createInTransaction(
   if (order === undefined) {
     return err(new DomainError("not_found", "order.not_found"));
   }
-  if (order.status !== "pending_payment") {
+  if (input.installment !== true && order.status !== "pending_payment") {
     return err(new DomainError("conflict", "order.not_payable"));
   }
   const live = await findLiveAttempt(tx, order.id);
@@ -126,19 +170,14 @@ async function createInTransaction(
       ? ok({ attempt: live, reused: true, orderReference: order.reference })
       : err(new DomainError("conflict", "payment.attempt_in_progress"));
   }
-  const block = await secondPlanBlock(tx, order.id);
-  if (block !== null) {
-    return err(block);
+  const payable =
+    input.installment === true
+      ? await installmentPayable(tx, order.id, input.now)
+      : await orderPayable(tx, order, input);
+  if (!payable.ok) {
+    return payable;
   }
-  const deadline = paymentDeadline({
-    now: input.now,
-    orderExpiresAt: order.expires_at,
-    minPaymentMinutes: input.minPaymentMinutes,
-  });
-  if (!deadline.ok) {
-    return deadline;
-  }
-  const attempt = await insertAttempt(tx, order, input, deadline.value);
+  const attempt = await insertAttempt(tx, order, input, payable.value);
   return ok({ attempt, reused: false, orderReference: order.reference });
 }
 

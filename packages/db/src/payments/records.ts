@@ -13,6 +13,8 @@ export interface PaymentAttemptRecord {
   readonly id: string;
   readonly clubId: string;
   readonly orderId: string;
+  /** القسط الذي تدفعه، وnull لدفعة الطلب نفسه (القرار 220). */
+  readonly installmentSequence: number | null;
   readonly provider: string;
   readonly providerMode: ProviderMode;
   readonly status: AttemptStatus;
@@ -47,6 +49,7 @@ export function toAttemptRecord(row: PaymentAttempt): PaymentAttemptRecord {
     id: row.id,
     clubId: row.clubId,
     orderId: row.orderId,
+    installmentSequence: row.installmentSequence,
     provider: row.provider,
     providerMode: toProviderMode(row.providerMode),
     status: row.status,

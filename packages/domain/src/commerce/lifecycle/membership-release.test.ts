@@ -18,6 +18,7 @@ const HELD: MembershipRecord = {
   replacedById: null,
   orderRefunded: false,
   reversalOpen: true,
+  balanceDue: false,
 };
 const PREVIOUS: MembershipRecord = {
   ...HELD,
@@ -27,6 +28,7 @@ const PREVIOUS: MembershipRecord = {
   startsOn: plainDate(2026, 6, 16),
   endsOn: plainDate(2026, 7, 16),
   reversalOpen: false,
+  balanceDue: false,
 };
 const ALL = [PREVIOUS, HELD];
 const TURN = plainDate(2026, 7, 16);
@@ -109,6 +111,7 @@ describe("daysMovedToRenewal", () => {
     ...HELD,
     status: "active",
     reversalOpen: false,
+    balanceDue: false,
     startsOn: closedOn,
     endsOn: plainDate(2026, 8, 16),
   };

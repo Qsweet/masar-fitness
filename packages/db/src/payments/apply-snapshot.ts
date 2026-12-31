@@ -24,6 +24,7 @@ import {
 import type { Db } from "../client";
 import { writeAudit } from "../commerce/audit";
 import { markOrderPaid, type PaidOrder } from "../commerce/mark-order-paid";
+import { markInstallmentPaid } from "../installments/pay-installment";
 import { isUniqueViolation } from "../commerce/sql-errors";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
 import { openIncidents } from "./incidents";
@@ -95,7 +96,9 @@ function incidentTarget(attempt: PaymentAttemptRecord) {
   return { clubId: attempt.clubId, orderId: attempt.orderId, attemptId: attempt.id };
 }
 
-function settlementLabel(result: Result<PaidOrder, DomainError>): string {
+type Settled = Result<{ readonly replayed: boolean }, DomainError>;
+
+function settlementLabel(result: Settled): string {
   if (!result.ok) {
     return result.error.reason;
   }
@@ -125,7 +128,7 @@ async function recordSettlement(
   tx: Tx,
   attempt: PaymentAttemptRecord,
   payment: VerifiedPayment,
-  result: Result<PaidOrder, DomainError>,
+  result: Settled,
   now: Date,
 ): Promise<IncidentKind[]> {
   const label = settlementLabel(result);
@@ -150,6 +153,21 @@ async function recordSettlement(
     return [];
   }
   return openIncidents(tx, incidentTarget(attempt), [rejectionNote(result.error, payment)], now);
+}
+
+/** دفعة الطلب، أو قسط من خطته (القرار 220): كل محاولة تعرف ما تدفعه منذ إنشائها. */
+async function settle(
+  db: Db,
+  { orderId, installmentSequence: sequence }: PaymentAttemptRecord,
+  payment: VerifiedPayment,
+  now: Date,
+): Promise<{ readonly paid: Settled; readonly paidOrder: PaidOrder | null }> {
+  const input = { orderId, payment, actor: "provider", now } as const;
+  if (sequence !== null) {
+    return { paid: await markInstallmentPaid(db, { ...input, sequence }), paidOrder: null };
+  }
+  const paid = await markOrderPaid(db, input);
+  return { paid, paidOrder: paid.ok ? paid.value : null };
 }
 
 function outcome(
@@ -197,12 +215,7 @@ export async function applyProviderSnapshot(
   if (payment === null) {
     return ok(outcome(observed.value, null, null, opened));
   }
-  const paid = await markOrderPaid(db, {
-    orderId: after.orderId,
-    payment,
-    actor: "provider",
-    now: input.now,
-  });
+  const { paid, paidOrder } = await settle(db, after, payment, input.now);
   const recorded = await inTransaction(db, async (tx) =>
     ok(await recordSettlement(tx, after, payment, paid, input.now)),
   );
@@ -210,5 +223,5 @@ export async function applyProviderSnapshot(
     return recorded;
   }
   const incidents = [...opened, ...recorded.value];
-  return ok(outcome(observed.value, settlementLabel(paid), paid.ok ? paid.value : null, incidents));
+  return ok(outcome(observed.value, settlementLabel(paid), paidOrder, incidents));
 }

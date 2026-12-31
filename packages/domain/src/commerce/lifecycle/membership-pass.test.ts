@@ -26,6 +26,7 @@ const ANNUAL: MembershipRecord = {
   replacedById: null,
   orderRefunded: false,
   reversalOpen: false,
+  balanceDue: false,
 };
 
 function pass(id: string, overrides: Partial<MembershipRecord> = {}): MembershipRecord {

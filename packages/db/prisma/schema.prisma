@@ -56,6 +56,7 @@ model Club {
   orderTracking             OrderTracking[]
   trackingOutbox            TrackingOutbox[]
   orderReceipts             OrderReceipt[]
+  installmentMessages       InstallmentMessage[]
   serviceCancellationEmails ServiceCancellationEmail[]
   crmOutbox                 CrmOutbox[]
   showcaseOffers            ShowcaseOffer[]
@@ -733,48 +734,51 @@ enum PaymentAttemptStatus {
 /// محاولة دفع لطلب عند مزوّد (المرحلة 4أ). المبلغ والعملة لقطة من الطلب، والطلب لا يُنهى ما دامت
 /// له محاولة حيّة: created أو pending أو authorized، أو captured ولم تُسجَّل تسويتها (T8 و T9).
 model PaymentAttempt {
-  id                String               @id @default(uuid(7)) @db.Uuid
-  clubId            String               @map("club_id") @db.Uuid
-  orderId           String               @map("order_id") @db.Uuid
-  provider          String
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  clubId              String               @map("club_id") @db.Uuid
+  orderId             String               @map("order_id") @db.Uuid
+  provider            String
   /// وسيلة الدفع كما يسميها المزوّد (رمز آلي)
-  method            String?
-  status            PaymentAttemptStatus @default(created)
-  amountMinor       Int                  @map("amount_minor")
-  currency          String               @db.Char(3)
+  method              String?
+  status              PaymentAttemptStatus @default(created)
+  amountMinor         Int                  @map("amount_minor")
+  currency            String               @db.Char(3)
   /// معرّف جلسة المزوّد (فاتورة Moyasar مثلًا). يُكتب مرة
-  providerSessionId String?              @map("provider_session_id")
+  providerSessionId   String?              @map("provider_session_id")
   /// معرّف الدفعة الذي يُمرَّر إلى markOrderPaid. يُكتب مرة
-  providerPaymentId String?              @map("provider_payment_id")
+  providerPaymentId   String?              @map("provider_payment_id")
   /// آخر حالة خام قُرئت من المزوّد
-  providerStatus    String?              @map("provider_status")
+  providerStatus      String?              @map("provider_status")
   /// مجموع ما أُعيد من الدفعة كما قرأناه من المزوّد. للقياس لا لقرار مال، ولا ينقص (القرار 208)
-  refundedMinor     Int?                 @map("refunded_minor")
+  refundedMinor       Int?                 @map("refunded_minor")
   /// صفحة الدفع عند مزوّد لا يعيد رابطها عند القراءة (تابي وتمارا). لا تُكتب في السجل
-  resumeUrl         String?              @map("resume_url")
-  providerMode      String               @map("provider_mode")
+  resumeUrl           String?              @map("resume_url")
+  providerMode        String               @map("provider_mode")
   /// لا يُكمل العميل الدفع بعده: expires_at ناقص الهامش (الشرط الصلب 1)
-  deadlineAt        DateTime             @map("deadline_at") @db.Timestamptz(3)
+  deadlineAt          DateTime             @map("deadline_at") @db.Timestamptz(3)
   /// مطالبة مزامنة واحدة في كل لحظة
-  syncLeaseUntil    DateTime?            @map("sync_lease_until") @db.Timestamptz(3)
+  syncLeaseUntil      DateTime?            @map("sync_lease_until") @db.Timestamptz(3)
   /// عادت markOrderPaid بنتيجة (نجاح أو رفض). تُكتب مرة مع settlement_result
-  settledAt         DateTime?            @map("settled_at") @db.Timestamptz(3)
+  settledAt           DateTime?            @map("settled_at") @db.Timestamptz(3)
   /// paid أو replayed أو سبب DomainError
-  settlementResult  String?              @map("settlement_result")
+  settlementResult    String?              @map("settlement_result")
   /// رمز آلي، لا نص من المزوّد
-  failureReason     String?              @map("failure_reason")
-  lastCheckedAt     DateTime?            @map("last_checked_at") @db.Timestamptz(3)
-  checkCount        Int                  @default(0) @map("check_count")
-  createdAt         DateTime             @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime             @map("updated_at") @db.Timestamptz(3)
-  pendingAt         DateTime?            @map("pending_at") @db.Timestamptz(3)
-  authorizedAt      DateTime?            @map("authorized_at") @db.Timestamptz(3)
-  capturedAt        DateTime?            @map("captured_at") @db.Timestamptz(3)
-  endedAt           DateTime?            @map("ended_at") @db.Timestamptz(3)
+  failureReason       String?              @map("failure_reason")
+  lastCheckedAt       DateTime?            @map("last_checked_at") @db.Timestamptz(3)
+  checkCount          Int                  @default(0) @map("check_count")
+  createdAt           DateTime             @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime             @map("updated_at") @db.Timestamptz(3)
+  pendingAt           DateTime?            @map("pending_at") @db.Timestamptz(3)
+  authorizedAt        DateTime?            @map("authorized_at") @db.Timestamptz(3)
+  capturedAt          DateTime?            @map("captured_at") @db.Timestamptz(3)
+  endedAt             DateTime?            @map("ended_at") @db.Timestamptz(3)
+  /// القسط الذي تدفعه، وفارغ لدفعة الطلب نفسه (القرار 220)
+  installmentSequence Int?                 @map("installment_sequence") @db.SmallInt
 
-  club      Club              @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  order     Order             @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  incidents PaymentIncident[]
+  club        Club              @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order       Order             @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  installment Installment?      @relation(fields: [orderId, installmentSequence], references: [orderId, sequence], onDelete: Restrict, onUpdate: Restrict)
+  incidents   PaymentIncident[]
 
   @@unique([provider, providerSessionId])
   @@unique([provider, providerPaymentId])
@@ -2410,6 +2414,8 @@ model InstallmentPlan {
   /// وقت تأكيد الدفعة الأولى
   activatedAt  DateTime?             @map("activated_at") @db.Timestamptz(3)
   endedAt      DateTime?             @map("ended_at") @db.Timestamptz(3)
+  /// بداية التجميد الحالي أو آخر تجميد
+  suspendedAt  DateTime?             @map("suspended_at") @db.Timestamptz(3)
 
   order        Order         @relation(fields: [orderId, customerId], references: [id, customerId], onDelete: Restrict, onUpdate: Restrict, map: "installment_plans_order_customer_fkey")
   club         Club          @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -2418,6 +2424,7 @@ model InstallmentPlan {
 
   @@unique([orderId, customerId])
   @@index([clubId, status])
+  @@index([status])
   @@index([customerId])
   @@index([termsVersion])
   @@map("installment_plans")
@@ -2425,15 +2432,49 @@ model InstallmentPlan {
 
 /// قسط بعد الدفعة الأولى. الموعد يُحسب من يوم تأكيدها.
 model Installment {
-  orderId      String    @map("order_id") @db.Uuid
-  sequence     Int       @db.SmallInt
-  amountMinor  Int       @map("amount_minor")
-  dueAfterDays Int       @map("due_after_days") @db.SmallInt
-  dueOn        DateTime? @map("due_on") @db.Date
+  orderId               String    @map("order_id") @db.Uuid
+  sequence              Int       @db.SmallInt
+  amountMinor           Int       @map("amount_minor")
+  dueAfterDays          Int       @map("due_after_days") @db.SmallInt
+  dueOn                 DateTime? @map("due_on") @db.Date
+  /// السداد يُكتب مرة: الثلاثة معًا أو لا شيء
+  paidAt                DateTime? @map("paid_at") @db.Timestamptz(3)
+  paidProvider          String?   @map("paid_provider")
+  paidProviderPaymentId String?   @map("paid_provider_payment_id")
 
-  plan InstallmentPlan @relation(fields: [orderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
+  plan     InstallmentPlan      @relation(fields: [orderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
+  attempts PaymentAttempt[]
+  messages InstallmentMessage[]
 
   @@id([orderId, sequence])
+  @@unique([paidProvider, paidProviderPaymentId])
   @@index([dueOn])
   @@map("installments")
+}
+
+/// تنبيه قسط للعميل: واحد لكل قسط ونوع. حالاته وقيوده كإيصال الطلب (`order_receipts`).
+model InstallmentMessage {
+  orderId       String    @map("order_id") @db.Uuid
+  sequence      Int       @db.SmallInt
+  /// due | grace_ending | suspended | defaulted | paid (CHECK)
+  kind          String
+  clubId        String    @map("club_id") @db.Uuid
+  state         String    @default("pending")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @map("next_attempt_at") @db.Timestamptz(3)
+  claimToken    String?   @map("claim_token") @db.Uuid
+  attemptedAt   DateTime? @map("attempted_at") @db.Timestamptz(3)
+  sentAt        DateTime? @map("sent_at") @db.Timestamptz(3)
+  lastStatus    Int?      @map("last_status")
+  lastReason    String?   @map("last_reason")
+  createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  installment Installment @relation(fields: [orderId, sequence], references: [orderId, sequence], onDelete: Restrict, onUpdate: Restrict)
+  club        Club        @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([orderId, sequence, kind])
+  @@index([state, nextAttemptAt])
+  @@index([clubId])
+  @@map("installment_messages")
 }

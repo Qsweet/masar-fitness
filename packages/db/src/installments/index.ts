@@ -6,3 +6,5 @@ export {
   type InstallmentView,
 } from "./read-plan";
 export { secondPlanBlock } from "./plan-guard";
+export { markInstallmentPaid, type PaidInstallment } from "./pay-installment";
+export { runInstallmentPlans, type InstallmentRunSummary } from "./run-daily";

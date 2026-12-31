@@ -23,6 +23,7 @@ const ORDER_FACTS_SELECT = {
     select: { id: true },
     take: 1,
   },
+  installmentPlan: { select: { status: true } },
 } as const satisfies Prisma.OrderSelect;
 
 /** ما يلزم من الاشتراك وطلبه لحساب حالته. */
@@ -65,6 +66,7 @@ export function toMembershipRecord(row: MembershipRecordRow, timeZone: string): 
     replacedById: row.replacedById,
     orderRefunded: row.paidOrder.status === "refunded",
     reversalOpen: row.paidOrder.paymentIncidents.length > 0,
+    balanceDue: ["active", "suspended"].includes(row.paidOrder.installmentPlan?.status ?? ""),
   };
 }
 

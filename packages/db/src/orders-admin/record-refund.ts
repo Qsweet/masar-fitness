@@ -44,7 +44,12 @@ async function remainingMinor(tx: Tx, order: LockedAdminOrder): Promise<number> 
     where: { orderId: order.id, status: { notIn: ["rejected", "failed"] } },
     _sum: { amountMinor: true },
   });
-  return order.due_minor - (sum.amountMinor ?? 0);
+  // ما حُصّل من الأقساط بعد الدفعة الأولى (القرار 220)
+  const { _sum: installments } = await tx.installment.aggregate({
+    where: { orderId: order.id, paidAt: { not: null } },
+    _sum: { amountMinor: true },
+  });
+  return order.due_minor + (installments.amountMinor ?? 0) - (sum.amountMinor ?? 0);
 }
 
 async function writeRefund(

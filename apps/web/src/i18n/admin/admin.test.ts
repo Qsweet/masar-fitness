@@ -95,6 +95,12 @@ const CATALOG_TRACK_REASONS = [
   "sales_settings.window_below_provider_minimum",
   "sales_settings.start_rule_invalid",
   "sales_settings.no_changes",
+  "installments.stale_edit",
+  "installments.no_changes",
+  "installments.first_payment_invalid",
+  "installments.count_invalid",
+  "installments.grace_invalid",
+  "installments.freeze_invalid",
 ];
 
 describe("قاموس اللوحة", () => {

@@ -70,6 +70,7 @@ function salesCrumbs({ nav, sales }: AdminDictionary): Record<string, string> {
     [ADMIN_ROUTES.showcase]: nav.showcase,
     [ADMIN_ROUTES.showcaseNew]: sales.breadcrumbs.showcaseNew,
     [showcaseOfferPath("*")]: sales.breadcrumbs.showcaseOffer,
+    [ADMIN_ROUTES.installments]: nav.installments,
     [ADMIN_ROUTES.salesSettings]: nav.salesSettings,
   };
 }

@@ -17,6 +17,7 @@ export * from "./crm";
 export * from "./orders-admin";
 export * from "./payments";
 export * from "./promotions-admin";
+export * from "./installments";
 export * from "./sales-settings";
 export * from "./leads";
 export * from "./staff";

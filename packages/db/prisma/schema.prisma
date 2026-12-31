@@ -70,6 +70,7 @@ model Club {
   serviceCoaches        ServiceCoach[]
   serviceSettings       ServiceSettings?
   serviceLessonWindows  ServiceLessonWindow[]
+  installmentSettings   InstallmentSettings?
 
   @@map("clubs")
 }
@@ -2354,4 +2355,21 @@ model ServiceLessonWindow {
 
   @@id([clubId, category])
   @@map("service_lesson_windows")
+}
+
+/// إعدادات التقسيط المباشر للنادي (القرار 220). بلا صف تسري قيم المالك في المجال.
+model InstallmentSettings {
+  clubId            String   @id @map("club_id") @db.Uuid
+  firstPaymentMinor Int      @map("first_payment_minor")
+  weeklyCount6      Int      @map("weekly_count_6") @db.SmallInt
+  monthlyCount6     Int      @map("monthly_count_6") @db.SmallInt
+  weeklyCount12     Int      @map("weekly_count_12") @db.SmallInt
+  monthlyCount12    Int      @map("monthly_count_12") @db.SmallInt
+  graceDays         Int      @map("grace_days") @db.SmallInt
+  freezeDays        Int      @map("freeze_days") @db.SmallInt
+  updatedAt         DateTime @map("updated_at") @db.Timestamptz(3)
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("installment_settings")
 }

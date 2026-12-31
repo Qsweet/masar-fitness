@@ -54,6 +54,7 @@ export const shellAr = {
     plans: "plans memberships catalog باقة باقات كتالوج",
     promotions: "promotions coupons discounts كوبون خصم",
     showcase: "showcase offers countdown عروض عرض عداد الأصدقاء",
+    installments: "installments weekly monthly تقسيط أقساط دفعات أسبوعي شهري",
     salesSettings: "sales settings payment window مهلة",
     contentTexts: "content texts copy نص محتوى",
     contentSlider: "slider slides hero شريحة",

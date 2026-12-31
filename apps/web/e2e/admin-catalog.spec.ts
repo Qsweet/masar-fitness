@@ -89,6 +89,7 @@ test("الأدوار: المبيعات تقرأ الكتالوج بلا أي ك�
     `${planUrl(plan)}/status?to=archive`,
     "/admin/sales/promotions/new",
     "/admin/sales/settings",
+    "/admin/sales/installments",
   ]) {
     expect(await statusOf(page, path), path).toBe(404);
   }
@@ -104,6 +105,7 @@ test("الأدوار: المبيعات تقرأ الكتالوج بلا أي ك�
   const manager = await newStaff(db, club, { role: "manager", withTotp: true });
   await signIn(page, manager);
   expect(await statusOf(page, "/admin/sales/settings")).toBe(404);
+  expect(await statusOf(page, "/admin/sales/installments")).toBe(404);
   expect(await statusOf(page, "/admin/sales/plans/new")).toBe(200);
   await page.goto(planUrl(plan));
   await expect(page.getByRole("link", { name: PLANS.detail.unpublish })).toBeVisible();

@@ -34,6 +34,7 @@ export { lastMobileDigits, maskSaudiMobile, parseSaudiMobile } from "./saudi-mob
 export type { SaudiMobile } from "./saudi-mobile";
 export * from "./commerce/checkout";
 export * from "./content";
+export * from "./commerce/installments";
 export * from "./commerce/lifecycle";
 export * from "./commerce/pricing";
 export * from "./payments";

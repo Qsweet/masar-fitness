@@ -25,6 +25,7 @@ import {
   catalogErrorsAr,
   catalogNoticesAr,
 } from "./sales-catalog-codes-ar";
+import { salesInstallmentsAr } from "./sales-installments-ar";
 import { salesOrdersAr } from "./sales-orders-ar";
 import { salesPlansAr } from "./sales-plans-ar";
 import { salesPromotionsAr } from "./sales-promotions-ar";
@@ -49,6 +50,7 @@ export const salesAr = {
     plans: salesPlansAr.title,
     promotions: salesPromotionsAr.title,
     showcase: salesShowcaseAr.title,
+    installments: salesInstallmentsAr.title,
     salesSettings: salesSettingsAr.title,
   },
   breadcrumbs: {
@@ -78,6 +80,7 @@ export const salesAr = {
   abandoned: salesAbandonedAr,
   promotions: salesPromotionsAr,
   showcase: salesShowcaseAr,
+  installments: salesInstallmentsAr,
   settings: salesSettingsAr,
 } as const;
 

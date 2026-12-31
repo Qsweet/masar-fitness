@@ -77,6 +77,13 @@ export const catalogErrorsAr = {
     "المهلة أقصر من أدنى ما تقبله بوابة الدفع المضبوطة.",
   "sales_settings.start_rule_invalid": "اختر قاعدة البدء من القائمة.",
   "sales_settings.no_changes": "القيم كما هي. لم يُحفظ شيء.",
+  "installments.stale_edit": "تغيّرت الإعدادات بعد أن فتحت الصفحة. أعد تحميلها ثم أعد تعديلك.",
+  "installments.no_changes": "القيم كما هي. لم يُحفظ شيء.",
+  "installments.first_payment_invalid": "اكتب مبلغًا بالريال أكبر من صفر، مثل 299.",
+  "installments.count_invalid":
+    "عدد صحيح يُستحق آخر قسط فيه قبل نهاية الاشتراك، أو 0 لإخفاء الخيار.",
+  "installments.grace_invalid": "عدد صحيح من 0 إلى 30 يومًا.",
+  "installments.freeze_invalid": "عدد صحيح من 0 إلى 90 يومًا.",
 } as const;
 
 export const catalogNoticesAr = {
@@ -97,6 +104,7 @@ export const catalogNoticesAr = {
   promotion_paused: "أُوقف العرض مؤقتًا.",
   promotion_ended: "أُنهي العرض نهائيًا.",
   sales_settings_updated: "حُفظت إعدادات البيع، وتسري على الطلبات الجديدة.",
+  installment_settings_updated: "حُفظت إعدادات التقسيط.",
 } as const;
 
 /** أحداث الكتالوج والعروض وإعدادات البيع في سجل التدقيق. المفاتيح رموز يكتبها الكود. */
@@ -117,6 +125,7 @@ export const catalogAuditActionsAr = {
   promotion_paused: "أُوقف عرض مؤقتًا",
   promotion_ended: "أُنهي عرض",
   sales_settings_updated: "عُدّلت إعدادات البيع",
+  installment_settings_updated: "عُدّلت إعدادات التقسيط",
 } as const;
 
 /** تسميات مفاتيح `data` في أسطر تدقيق هذا المسار. */
@@ -146,6 +155,20 @@ export const catalogAuditDetailsAr = {
   windowAfter: "المهلة بعد",
   startRuleBefore: "قاعدة البدء قبل",
   startRuleAfter: "قاعدة البدء بعد",
+  firstPaymentMinorBefore: "الدفعة الأولى بالهللة قبل",
+  firstPaymentMinorAfter: "الدفعة الأولى بالهللة بعد",
+  weeklyCount6Before: "أقساط 6 أشهر الأسبوعية قبل",
+  weeklyCount6After: "أقساط 6 أشهر الأسبوعية بعد",
+  monthlyCount6Before: "أقساط 6 أشهر الشهرية قبل",
+  monthlyCount6After: "أقساط 6 أشهر الشهرية بعد",
+  weeklyCount12Before: "أقساط السنة الأسبوعية قبل",
+  weeklyCount12After: "أقساط السنة الأسبوعية بعد",
+  monthlyCount12Before: "أقساط السنة الشهرية قبل",
+  monthlyCount12After: "أقساط السنة الشهرية بعد",
+  graceDaysBefore: "أيام السماح قبل",
+  graceDaysAfter: "أيام السماح بعد",
+  freezeDaysBefore: "أيام التجميد قبل",
+  freezeDaysAfter: "أيام التجميد بعد",
 } as const;
 
 /** أسماء الحقول المتغيرة في مفتاح `changed`. */

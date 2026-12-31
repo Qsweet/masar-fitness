@@ -47,6 +47,7 @@ describe("مجموعات التنقل بحسب الدور", () => {
           "العروض والكوبونات",
           "عروض الواجهة",
           "شركاء المتجر",
+          "التقسيط",
           "إعدادات البيع",
         ],
       ],
@@ -116,7 +117,11 @@ describe("مجموعات التنقل بحسب الدور", () => {
       "/admin/sales/offers",
       "/admin/partners",
     ];
-    expect(hrefs("owner")).toEqual([...shared, "/admin/sales/settings"]);
+    expect(hrefs("owner")).toEqual([
+      ...shared,
+      "/admin/sales/installments",
+      "/admin/sales/settings",
+    ]);
     expect(hrefs("manager")).toEqual(shared);
     expect(hrefs("sales")).toEqual(shared);
     expect(hrefs("editor")).toEqual([]);

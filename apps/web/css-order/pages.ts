@@ -32,6 +32,7 @@ export const ADMIN_PATHS = [
   "/admin/sales/offers",
   "/admin/sales/offers/new",
   "/admin/sales/customers",
+  "/admin/sales/installments",
   "/admin/sales/settings",
   "/admin/sales/promotions",
   "/admin/sales/promotions/new",

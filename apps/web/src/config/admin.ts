@@ -29,6 +29,7 @@ export const ADMIN_ROUTES = {
   promotionsNew: `${ADMIN_PATH}/sales/promotions/new`,
   showcase: `${ADMIN_PATH}/sales/offers`,
   showcaseNew: `${ADMIN_PATH}/sales/offers/new`,
+  installments: `${ADMIN_PATH}/sales/installments`,
   salesSettings: `${ADMIN_PATH}/sales/settings`,
   content: `${ADMIN_PATH}/content`,
   contentTexts: `${ADMIN_PATH}/content/texts`,

@@ -24,6 +24,9 @@ const SHOWN_KEYS = [
   "startsOn",
   "endsOn",
   "incidentOutcome",
+  "sequence",
+  "dueOnBefore",
+  "dueOnAfter",
 ];
 
 function shownData(data: AuditRow["data"]): Record<string, unknown> {

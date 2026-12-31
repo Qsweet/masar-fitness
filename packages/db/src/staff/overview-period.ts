@@ -45,13 +45,21 @@ export async function periodDailySeries(
   const rows = await db.$queryRaw<PeriodDayRow[]>`
     WITH days AS (
       SELECT generate_series(${window.from}::date, ${window.to}::date, interval '1 day')::date AS day
-    ), paid AS (
-      SELECT (o.paid_at AT TIME ZONE ${timezone})::date AS day,
-        count(*)::int AS paid, sum(o.paid_amount_minor)::bigint AS revenue
+    ), received AS (
+      -- القسط إيراد يوم سداده، ولا يُعد طلبًا (القرار 220)
+      SELECT o.paid_at, o.paid_amount_minor AS minor, 1 AS orders
       FROM orders o
       WHERE o.club_id = ${clubId}::uuid
         AND o.paid_at >= ${window.start}::timestamptz AND o.paid_at < ${window.end}::timestamptz
-      GROUP BY 1
+      UNION ALL
+      SELECT i.paid_at, i.amount_minor, 0
+      FROM installments i JOIN installment_plans p ON p.order_id = i.order_id
+      WHERE p.club_id = ${clubId}::uuid
+        AND i.paid_at >= ${window.start}::timestamptz AND i.paid_at < ${window.end}::timestamptz
+    ), paid AS (
+      SELECT (paid_at AT TIME ZONE ${timezone})::date AS day,
+        sum(orders)::int AS paid, sum(minor)::bigint AS revenue
+      FROM received GROUP BY 1
     ), created AS (
       SELECT (o.created_at AT TIME ZONE ${timezone})::date AS day, count(*)::int AS created,
         (count(*) FILTER (WHERE o.paid_at IS NOT NULL AND o.paid_at < ${window.end}::timestamptz))::int
@@ -94,7 +102,7 @@ interface PlanSalesRow {
 
 /**
  * المدفوع في الفترة (بيوم الدفع) مجمَّعًا بالسطر الأول من الطلب (الاشتراك أو البرنامج)، والاسم من
- * أحدث طلب. الأكبر مبلغًا أولًا.
+ * أحدث طلب. القسط المسدد يُضاف إلى باقته يوم سداده بلا طلب جديد. الأكبر مبلغًا أولًا.
  */
 export async function periodSalesByPlan(
   db: Db,
@@ -102,13 +110,21 @@ export async function periodSalesByPlan(
   window: Pick<PeriodWindow, "start" | "end">,
 ): Promise<PlanSales[]> {
   const rows = await db.$queryRaw<PlanSalesRow[]>`
+    WITH received AS (
+      SELECT o.id, o.paid_at, o.paid_amount_minor AS minor, 1 AS orders FROM orders o
+      WHERE o.club_id = ${clubId}::uuid
+        AND o.paid_at >= ${window.start}::timestamptz AND o.paid_at < ${window.end}::timestamptz
+      UNION ALL
+      SELECT n.order_id, n.paid_at, n.amount_minor, 0
+      FROM installments n JOIN installment_plans p ON p.order_id = n.order_id
+      WHERE p.club_id = ${clubId}::uuid
+        AND n.paid_at >= ${window.start}::timestamptz AND n.paid_at < ${window.end}::timestamptz
+    )
     SELECT i.product_id::text AS product_id,
-      (array_agg(i.name_ar ORDER BY o.paid_at DESC))[1] AS name_ar,
-      (array_agg(i.name_en ORDER BY o.paid_at DESC))[1] AS name_en,
-      count(*)::int AS orders, sum(o.paid_amount_minor)::bigint AS revenue
-    FROM orders o JOIN order_items i ON i.order_id = o.id AND i.position = 0
-    WHERE o.club_id = ${clubId}::uuid
-      AND o.paid_at >= ${window.start}::timestamptz AND o.paid_at < ${window.end}::timestamptz
+      (array_agg(i.name_ar ORDER BY r.paid_at DESC))[1] AS name_ar,
+      (array_agg(i.name_en ORDER BY r.paid_at DESC))[1] AS name_en,
+      sum(r.orders)::int AS orders, sum(r.minor)::bigint AS revenue
+    FROM received r JOIN order_items i ON i.order_id = r.id AND i.position = 0
     GROUP BY i.product_id
     ORDER BY revenue DESC, orders DESC`;
   return rows.map((row) => ({

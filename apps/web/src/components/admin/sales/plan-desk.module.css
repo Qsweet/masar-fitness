@@ -1,0 +1,71 @@
+/* شريط الدفعات: خانة لكل دفعة بترتيبها، والمدفوعة بالأصفر، والمتأخرة بلون الخطر (القرار 220). */
+.track {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  min-width: 7rem;
+  max-width: 14rem;
+  margin-bottom: var(--a-1);
+}
+
+.track > span {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--a-border-strong);
+}
+
+.track > [data-part="paid"] {
+  background: var(--a-accent);
+}
+
+.track > [data-part="late"] {
+  background: var(--a-danger);
+}
+
+.sub {
+  display: block;
+  color: var(--a-muted);
+  font-size: var(--a-text-caption);
+}
+
+.messages {
+  display: grid;
+  gap: var(--a-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a-2) var(--a-4);
+}
+
+.message + .message {
+  padding-top: var(--a-3);
+  border-top: 1px solid var(--a-border);
+}
+
+.checks {
+  display: grid;
+  gap: var(--a-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a-4);
+}
+
+.stack {
+  display: grid;
+  gap: var(--a-4);
+}

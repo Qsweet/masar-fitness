@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { OrderDiscounts, OrderItems } from "@/components/admin/sales/order-lines";
 import { OrderIncidents } from "@/components/admin/sales/order-incidents";
 import { OrderStatusBadge } from "@/components/admin/sales/order-parts";
+import { OrderInstallments } from "@/components/admin/sales/order-installments";
 import { OrderMessages } from "@/components/admin/sales/order-messages";
 import {
   OrderAttempts,
@@ -170,6 +171,7 @@ export default async function OrderPage(props: PageProps<"/admin/sales/orders/[i
         main={
           <>
             <OrderItems order={order} sales={sales} />
+            <OrderInstallments clubId={staff.clubId} orderId={order.id} />
             <OrderMoney detail={detail} dictionary={dictionary} names={names} />
             <OrderServiceCard orderId={order.id} role={staff.role} dictionary={dictionary} />
             <OrderDiscounts order={order} sales={sales} />

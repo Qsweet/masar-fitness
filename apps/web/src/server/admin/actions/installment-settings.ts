@@ -70,5 +70,5 @@ export async function saveInstallmentSettingsAction(
   if (saved.value.kind === "review") {
     return reviewForm(values, reviewLines(saved.value.current, saved.value.next));
   }
-  redirect(`${ADMIN_ROUTES.installments}?done=installment_settings_updated`);
+  redirect(`${ADMIN_ROUTES.installmentSettings}?done=installment_settings_updated`);
 }

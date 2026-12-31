@@ -8,7 +8,7 @@ import { writeAudit } from "../commerce/audit";
 import { lockCustomer } from "../commerce/locks";
 import type { Tx } from "../commerce/transaction";
 import { enqueueInstallmentMessage } from "../messaging/installment-queue";
-import { loadPlanDay, lockPlan, type LockedPlan } from "./plan-day";
+import { hasLivePayment, loadPlanDay, lockPlan, type LockedPlan } from "./plan-day";
 import { forfeitMembership, suspendMembership } from "./plan-membership";
 
 export interface InstallmentRunSummary {
@@ -19,14 +19,6 @@ export interface InstallmentRunSummary {
 }
 
 type Transition = "suspend" | "default";
-
-/** دفعة لقسط هذه الخطة تجري الآن عند المزوّد: لا تُجمَّد ولا تُفقد قبل أن تُحسم. */
-async function hasLivePayment(tx: Tx, orderId: string): Promise<boolean> {
-  const rows = await tx.$queryRaw<{ live: boolean }[]>`
-    SELECT EXISTS (SELECT 1 FROM payment_attempts a
-      WHERE a.order_id = ${orderId}::uuid AND payment_attempt_is_live(a.status, a.settled_at)) AS live`;
-  return rows[0]?.live === true;
-}
 
 async function applyTransition(
   tx: Tx,

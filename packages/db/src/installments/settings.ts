@@ -130,3 +130,35 @@ export function updateInstallmentSettings(
 ): Promise<Result<{ readonly changed: boolean }, DomainError>> {
   return inTransaction(db, (tx) => updateInTransaction(tx, input));
 }
+
+export const INSTALLMENTS_OPENED_ACTION = "installments_opened";
+export const INSTALLMENTS_CLOSED_ACTION = "installments_closed";
+
+/** يفتح التقسيط للعملاء أو يغلقه. الإغلاق يمنع الاتفاقات الجديدة وحدها، والقائمة تمضي بمواعيدها. */
+export function setInstallmentsOpen(
+  db: Db,
+  input: Omit<UpdateInstallmentSettingsInput, "settings" | "lockToken"> & {
+    readonly open: boolean;
+  },
+): Promise<Result<{ readonly changed: boolean }, DomainError>> {
+  return inTransaction<{ readonly changed: boolean }>(db, async (tx) => {
+    const { clubId, open, actor, now } = input;
+    await tx.$queryRaw`SELECT id FROM clubs WHERE id = ${clubId}::uuid FOR UPDATE`;
+    const current = await getInstallmentSettings(tx, clubId);
+    if (current.enabled === open) {
+      return ok({ changed: false });
+    }
+    const updatedAt = new Date(Math.max(now.getTime(), Number(current.lockToken) + 1));
+    await tx.installmentSettings.upsert({
+      where: { clubId },
+      create: { clubId, ...columns(current.settings), enabled: open, updatedAt },
+      update: { enabled: open, updatedAt },
+    });
+    await writeAudit(tx, {
+      ...{ clubId, entityType: "club", entityId: clubId, actor, data: {}, at: now },
+      ...{ action: open ? INSTALLMENTS_OPENED_ACTION : INSTALLMENTS_CLOSED_ACTION },
+      ...{ fromState: null, toState: null },
+    });
+    return ok({ changed: true });
+  });
+}

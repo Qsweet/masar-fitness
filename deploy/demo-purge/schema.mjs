@@ -75,6 +75,7 @@ export async function presentSteps(client) {
 const KNOWN_KEPT_REFERRERS = new Set([
   "refunds",
   "manual_payments",
+  "installment_manual_payments",
   "assessment_requests",
   "wallet_accounts",
   "wallet_topups",
@@ -94,6 +95,7 @@ const NEVER_DELETED_FROM = [
   "wallet_topups",
   "refunds",
   "manual_payments",
+  "installment_manual_payments",
 ];
 
 export function assertPlanSparesLedgers(steps) {
@@ -165,7 +167,7 @@ export function lockOrder(steps) {
   const rest = [...new Set([...steps.map((entry) => entry.table), ...LEDGER_TABLES])]
     .filter((table) => !first.includes(table))
     .sort();
-  return [...first, ...rest, "refunds", "manual_payments"];
+  return [...first, ...rest, "refunds", "manual_payments", "installment_manual_payments"];
 }
 
 const REFERRERS = `

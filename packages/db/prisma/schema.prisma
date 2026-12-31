@@ -57,6 +57,7 @@ model Club {
   trackingOutbox            TrackingOutbox[]
   orderReceipts             OrderReceipt[]
   installmentMessages       InstallmentMessage[]
+  installmentManualPayments InstallmentManualPayment[]
   serviceCancellationEmails ServiceCancellationEmail[]
   crmOutbox                 CrmOutbox[]
   showcaseOffers            ShowcaseOffer[]
@@ -855,25 +856,26 @@ model StaffUser {
   lastLoginAt                 DateTime?         @map("last_login_at") @db.Timestamptz(3)
   createdAt                   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  club            Club                        @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  sessions        StaffSession[]
-  recoveryCodes   StaffRecoveryCode[]
-  digitalOffers   DigitalOffer[]
-  manualPayments  ManualPayment[]
-  contentReleases ContentRelease[]
-  contentDrafts   ContentDraftEntry[]
-  mediaAssets     MediaAsset[]
-  slidesCreated   ContentSlide[]              @relation("SlideCreatedBy")
-  slidesUpdated   ContentSlide[]              @relation("SlideUpdatedBy")
-  sliderSettings  ContentSliderSettings[]
-  person          Person?                     @relation("PersonStaffAccount")
-  consentsLogged  Person[]                    @relation("PersonConsentRecordedBy")
-  blogVersions    BlogArticleVersion[]
-  referencesSeen  BlogReference[]
-  articleReviews  ArticleReview[]
-  generationSets  ContentGenerationSettings[]
-  complaints      Complaint[]
-  complaintNotes  ComplaintNote[]
+  club                      Club                        @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sessions                  StaffSession[]
+  recoveryCodes             StaffRecoveryCode[]
+  digitalOffers             DigitalOffer[]
+  manualPayments            ManualPayment[]
+  installmentManualPayments InstallmentManualPayment[]
+  contentReleases           ContentRelease[]
+  contentDrafts             ContentDraftEntry[]
+  mediaAssets               MediaAsset[]
+  slidesCreated             ContentSlide[]              @relation("SlideCreatedBy")
+  slidesUpdated             ContentSlide[]              @relation("SlideUpdatedBy")
+  sliderSettings            ContentSliderSettings[]
+  person                    Person?                     @relation("PersonStaffAccount")
+  consentsLogged            Person[]                    @relation("PersonConsentRecordedBy")
+  blogVersions              BlogArticleVersion[]
+  referencesSeen            BlogReference[]
+  articleReviews            ArticleReview[]
+  generationSets            ContentGenerationSettings[]
+  complaints                Complaint[]
+  complaintNotes            ComplaintNote[]
 
   @@index([clubId, role, status])
   @@map("staff_users")
@@ -2442,9 +2444,10 @@ model Installment {
   paidProvider          String?   @map("paid_provider")
   paidProviderPaymentId String?   @map("paid_provider_payment_id")
 
-  plan     InstallmentPlan      @relation(fields: [orderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
+  plan     InstallmentPlan           @relation(fields: [orderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
   attempts PaymentAttempt[]
   messages InstallmentMessage[]
+  manual   InstallmentManualPayment?
 
   @@id([orderId, sequence])
   @@unique([paidProvider, paidProviderPaymentId])
@@ -2477,4 +2480,30 @@ model InstallmentMessage {
   @@index([state, nextAttemptAt])
   @@index([clubId])
   @@map("installment_messages")
+}
+
+/// قسط استلمه موظف بحوالة أو في النادي. سجل لا يُعدَّل ولا يُحذف (trigger).
+model InstallmentManualPayment {
+  id                String   @id @db.Uuid
+  clubId            String   @map("club_id") @db.Uuid
+  orderId           String   @map("order_id") @db.Uuid
+  sequence          Int      @db.SmallInt
+  /// bank_transfer أو paid_at_club (CHECK)
+  method            String
+  externalReference String   @map("external_reference")
+  /// مفتاح الفرادة الموحَّد (manualReferenceKey)
+  referenceKey      String   @map("reference_key")
+  /// يوم الاستلام بتقويم النادي
+  receivedOn        DateTime @map("received_on") @db.Date
+  recordedBy        String   @map("recorded_by") @db.Uuid
+  createdAt         DateTime @map("created_at") @db.Timestamptz(3)
+
+  club        Club        @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  installment Installment @relation(fields: [orderId, sequence], references: [orderId, sequence], onDelete: Restrict, onUpdate: Restrict)
+  staff       StaffUser   @relation(fields: [recordedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([orderId, sequence])
+  @@unique([clubId, referenceKey])
+  @@index([recordedBy])
+  @@map("installment_manual_payments")
 }

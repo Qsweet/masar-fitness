@@ -89,7 +89,7 @@ function transition(row: AuditRow, dictionary: AdminDictionary): string[] {
 }
 
 /** مفاتيح قيمها تواريخ تقويمية (‎YYYY-MM-DD‎): تُعرض بصيغة اللوحة، فالشرطات تنقلب في RTL. */
-const DAY_KEYS = ["startsOn", "endsOn", "closedOn", "receivedOn"];
+const DAY_KEYS = ["startsOn", "endsOn", "closedOn", "receivedOn", "dueOnBefore", "dueOnAfter"];
 
 function dayText(raw: string): string {
   const day = parsePlainDate(raw);

@@ -3,6 +3,7 @@ import { complaintsAuditAr } from "./complaints-ar";
 import { contentAuditActionsAr, contentAuditDetailsAr } from "./content-ar";
 import { healthAuditActionsAr, healthAuditDetailsAr } from "./health-ar";
 import { integrationsAuditAr } from "./integrations-ar";
+import { installmentDeskAr } from "./installment-desk-ar";
 import {
   partnerAuditActionsAr,
   partnerAuditDetailsAr,
@@ -134,6 +135,8 @@ export const auditAr = {
     ...salesAr.orders.cancel.reasons,
     ...salesErrorsAr,
     ...membershipReasonsAr,
+    ...installmentDeskAr.end.reasons,
+    installments: "التقسيط",
   },
   methods: {
     totp: "رمز التطبيق",

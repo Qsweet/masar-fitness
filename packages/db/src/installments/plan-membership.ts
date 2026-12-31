@@ -3,7 +3,7 @@
  * اشتراك أغلقه تجديد أو انتهت مدته لا يُمس. العميل مقفول.
  */
 import { activateDueMemberships } from "../commerce/activate-memberships";
-import { writeAudit } from "../commerce/audit";
+import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import type { Tx } from "../commerce/transaction";
 import type { MembershipStatus } from "../generated/prisma/client";
 import type { LockedPlan } from "./plan-day";
@@ -12,12 +12,13 @@ interface Change {
   readonly from: readonly MembershipStatus[];
   readonly to: MembershipStatus;
   readonly action: string;
+  readonly actor?: StaffAuditActor | "system";
 }
 
 async function changeMembership(
   tx: Tx,
   { orderId, clubId }: LockedPlan,
-  { from, to, action }: Change,
+  { from, to, action, actor = "system" }: Change,
   now: Date,
 ): Promise<void> {
   const membership = await tx.membership.findFirst({
@@ -38,7 +39,7 @@ async function changeMembership(
     action,
     fromState: membership.status,
     toState: to,
-    actor: "system",
+    actor,
     data: { reason: "installments" },
     at: now,
   });
@@ -63,11 +64,21 @@ export async function resumeMembership(tx: Tx, plan: LockedPlan, now: Date): Pro
 }
 
 /** ما اشتراه العميل كاملًا وكان ينتظر هذا الاشتراك يبدأ الآن. */
-export async function forfeitMembership(tx: Tx, plan: LockedPlan, now: Date): Promise<void> {
+export async function forfeitMembership(
+  tx: Tx,
+  plan: LockedPlan,
+  now: Date,
+  actor?: StaffAuditActor,
+): Promise<void> {
   await changeMembership(
     tx,
     plan,
-    { from: ["active", "frozen", "scheduled"], to: "cancelled", action: "membership_forfeited" },
+    {
+      from: ["active", "frozen", "scheduled"],
+      to: "cancelled",
+      action: "membership_forfeited",
+      ...(actor === undefined ? {} : { actor }),
+    },
     now,
   );
   await activateDueMemberships(tx, plan.customerId, now);

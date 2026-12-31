@@ -27,6 +27,7 @@ const OUTSIDE_NAV: Readonly<Record<string, string>> = {
     "نشر دفعة الإطلاق بلا مراجعة (القرار 153): للمالك وحده، وزره في قائمة المدونة ما دام لها مرشّح",
   "/admin/content/people/new": "نموذج إنشاء: زره في قائمة الأشخاص",
   "/admin/content/slider/new": "نموذج إنشاء: زره في قائمة الشرائح وإجراء «شريحة جديدة»",
+  "/admin/sales/installments/settings": "شروط التقسيط وفتحه: زره في قائمة خطط التقسيط",
   "/admin/sales/plans/new": "نموذج إنشاء: زره في قائمة الاشتراكات وإجراء «أضف اشتراكًا»",
   "/admin/sales/promotions/new": "نموذج إنشاء: زره في قائمة العروض وإجراء «أنشئ عرضًا»",
   "/admin/sales/offers/new": "نموذج إنشاء: زره في قائمة عروض الواجهة",

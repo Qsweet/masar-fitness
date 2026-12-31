@@ -80,14 +80,21 @@ function activeStep(day: PlanDay): PlanStep {
   return { transition: null, notices };
 }
 
+/** يوم فقدان الاشتراك المجمَّد، أو null ما دام تنبيه تجميده لم يُرسل. */
+export function lostOn(day: PlanDay): PlainDate | null {
+  const { suspendedOn, suspensionSentOn, freezeDays } = day;
+  return suspendedOn === null || suspensionSentOn === null
+    ? null
+    : addDays(later(suspendedOn, suspensionSentOn), freezeDays);
+}
+
 function suspendedStep(day: PlanDay): PlanStep {
-  const { suspendedOn, suspensionSentOn, unpaid, today, freezeDays } = day;
-  const oldest = unpaid[0];
-  if (oldest === undefined || suspendedOn === null || suspensionSentOn === null) {
+  const oldest = day.unpaid[0];
+  const lost = lostOn(day);
+  if (oldest === undefined || lost === null) {
     return NOTHING;
   }
-  const lostOn = addDays(later(suspendedOn, suspensionSentOn), freezeDays);
-  return comparePlainDates(today, lostOn) < 0
+  return comparePlainDates(day.today, lost) < 0
     ? NOTHING
     : { transition: "default", notices: [{ sequence: oldest.sequence, kind: "defaulted" }] };
 }

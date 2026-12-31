@@ -30,3 +30,11 @@ export function installmentsFor(
 ): BnplAvailability {
   return allowsInstallments(terms) ? bnpl : NO_INSTALLMENTS;
 }
+
+/**
+ * نص شروط التقسيط المباشر (القرار 220) الذي يوقّعه العميل. null: لم يُعتمد نشره بعد، فلا يُفتح التقسيط من اللوحة
+ * ولا يظهر في الموقع.
+ */
+export function directInstallmentTerms(): { readonly ar: string; readonly en: string } | null {
+  return null;
+}

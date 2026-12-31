@@ -48,7 +48,9 @@ const ORDER_FACTS = `
        WHERE e.idempotency_key = 'wallet-order:' || o.id::text AND e.entry_kind = 'order_debit'
          AND w.customer_id = o.customer_id AND NOT ${WALLET_UNPROVEN}) AS preview_wallet_debit,
     (SELECT count(*)::int FROM refunds r WHERE r.order_id = o.id) AS refunds,
-    (SELECT count(*)::int FROM manual_payments m WHERE m.order_id = o.id) AS manual_payments,
+    (SELECT count(*)::int FROM (SELECT order_id FROM manual_payments
+       UNION ALL SELECT order_id FROM installment_manual_payments) m
+       WHERE m.order_id = o.id) AS manual_payments,
     (SELECT e.email LIKE '%@preview.invalid' FROM digital_enrollments e
        WHERE e.order_id = o.id) AS preview_enrollment
   FROM orders o JOIN customers c ON c.id = o.customer_id

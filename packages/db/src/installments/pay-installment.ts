@@ -14,7 +14,7 @@ import {
   type VerifiedPayment,
 } from "@masar/domain";
 import type { Db } from "../client";
-import { writeAudit, type AuditActor } from "../commerce/audit";
+import { writeAudit, type AuditActor, type StaffAuditActor } from "../commerce/audit";
 import { lockCustomer } from "../commerce/locks";
 import { inTransaction, type Tx } from "../commerce/transaction";
 import { enqueueInstallmentMessage } from "../messaging/installment-queue";
@@ -25,7 +25,7 @@ export interface MarkInstallmentPaidInput {
   readonly orderId: string;
   readonly sequence: number;
   readonly payment: VerifiedPayment;
-  readonly actor: AuditActor;
+  readonly actor: AuditActor | StaffAuditActor;
   readonly now: Date;
 }
 
@@ -65,7 +65,7 @@ async function auditPayment(
 }
 
 /** يكتمل بآخر قسط، أو يعود من التجميد إن لم يبقَ قسط متأخر. */
-async function advancePlan(tx: Tx, plan: LockedPlan, now: Date): Promise<void> {
+export async function advancePlan(tx: Tx, plan: LockedPlan, now: Date): Promise<void> {
   const { orderId } = plan;
   const day = await loadPlanDay(tx, plan, now);
   const late = day.unpaid.some((item) => isPastGrace(item, plan.graceDays, day.today));
@@ -82,7 +82,7 @@ async function advancePlan(tx: Tx, plan: LockedPlan, now: Date): Promise<void> {
   }
 }
 
-async function payInTransaction(
+export async function payInstallmentInTransaction(
   tx: Tx,
   input: MarkInstallmentPaidInput,
 ): Promise<Result<PaidInstallment, DomainError>> {
@@ -131,5 +131,5 @@ export function markInstallmentPaid(
   db: Db,
   input: MarkInstallmentPaidInput,
 ): Promise<Result<PaidInstallment, DomainError>> {
-  return inTransaction(db, (tx) => payInTransaction(tx, input));
+  return inTransaction(db, (tx) => payInstallmentInTransaction(tx, input));
 }

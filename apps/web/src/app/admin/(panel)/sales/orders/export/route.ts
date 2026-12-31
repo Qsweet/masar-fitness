@@ -6,6 +6,10 @@ const MAX_EXPORT_ROWS = 1_000;
 const HALALA_PER_SAR = 100;
 const DECIMAL_PLACES = 2;
 
+function riyals(minor: number): string {
+  return (minor / HALALA_PER_SAR).toFixed(DECIMAL_PLACES);
+}
+
 /** تصدير مالي مدقّق للطلبات بصيغة CSV (بلا أرقام جوال خام امتثالًا لـ PDPL) مع تسجيل في `audit_log`. */
 export async function GET(): Promise<Response> {
   const { staff } = await requireStaff("orders.read");
@@ -21,6 +25,12 @@ export async function GET(): Promise<Response> {
       currency: true,
       createdAt: true,
       paidAt: true,
+      paidAmountMinor: true,
+      installmentPlan: {
+        select: {
+          installments: { where: { paidAt: { not: null } }, select: { amountMinor: true } },
+        },
+      },
     },
   });
   await db.auditLog.create({
@@ -35,14 +45,21 @@ export async function GET(): Promise<Response> {
     },
   });
   const csv = buildCsvDocument(
-    ["Reference", "Status", "Total", "Currency", "CreatedAt", "PaidAt"],
+    ["Reference", "Status", "Total", "Currency", "CreatedAt", "PaidAt", "Collected"],
     orders.map((o) => [
       o.reference,
       o.status,
-      (o.totalMinor / HALALA_PER_SAR).toFixed(DECIMAL_PLACES),
+      riyals(o.totalMinor),
       o.currency,
       o.createdAt.toISOString(),
       o.paidAt?.toISOString() ?? "",
+      // المحصَّل فعلًا: من المقسَّط دفعته الأولى وما سُدد من أقساطه (القرار 220)
+      riyals(
+        (o.installmentPlan?.installments ?? []).reduce(
+          (sum, part) => sum + part.amountMinor,
+          o.paidAmountMinor ?? 0,
+        ),
+      ),
     ]),
   );
   return csvAttachmentResponse("masar-orders-report.csv", csv);

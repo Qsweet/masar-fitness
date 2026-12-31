@@ -25,6 +25,13 @@ import {
   catalogErrorsAr,
   catalogNoticesAr,
 } from "./sales-catalog-codes-ar";
+import {
+  installmentAuditActionsAr,
+  installmentAuditDetailsAr,
+  installmentDeskAr,
+  installmentErrorsAr,
+  installmentNoticesAr,
+} from "./installment-desk-ar";
 import { salesInstallmentsAr } from "./sales-installments-ar";
 import { salesOrdersAr } from "./sales-orders-ar";
 import { salesPlansAr } from "./sales-plans-ar";
@@ -50,7 +57,7 @@ export const salesAr = {
     plans: salesPlansAr.title,
     promotions: salesPromotionsAr.title,
     showcase: salesShowcaseAr.title,
-    installments: salesInstallmentsAr.title,
+    installments: installmentDeskAr.title,
     salesSettings: salesSettingsAr.title,
   },
   breadcrumbs: {
@@ -81,6 +88,7 @@ export const salesAr = {
   promotions: salesPromotionsAr,
   showcase: salesShowcaseAr,
   installments: salesInstallmentsAr,
+  installmentDesk: installmentDeskAr,
   settings: salesSettingsAr,
 } as const;
 
@@ -92,8 +100,6 @@ export const salesErrorsAr = {
   "order.cancel_blocked_by_live_attempt":
     "العميل في صفحة الدفع الآن. انتظر حتى تنتهي محاولته ثم حاول.",
   "order.cancel_reason_invalid": "اختر سببًا من القائمة.",
-  "order.refund_blocked_by_live_installment":
-    "العميل يدفع قسطًا الآن. انتظر نتيجة دفعته ثم سجّل الاسترداد.",
   "order.not_payable": "هذا الطلب لا يُدفع: انتهى أو أُلغي. يحتاج العميل طلبًا جديدًا.",
   "order.payment_window_passed":
     "انتهت مهلة الدفع لهذا الطلب، فلا يُسجَّل له دفع. يحتاج العميل طلبًا جديدًا.",
@@ -132,6 +138,7 @@ export const salesErrorsAr = {
   ...incidentErrorsAr,
   ...refundErrorsAr,
   ...catalogErrorsAr,
+  ...installmentErrorsAr,
   ...showcaseErrorsAr,
 } as const;
 
@@ -141,6 +148,7 @@ export const salesNoticesAr = {
   ...incidentNoticesAr,
   ...refundNoticesAr,
   ...catalogNoticesAr,
+  ...installmentNoticesAr,
   ...showcaseNoticesAr,
 } as const;
 
@@ -173,6 +181,7 @@ export const salesAuditActionsAr = {
   ...incidentAuditActionsAr,
   ...refundAuditActionsAr,
   ...catalogAuditActionsAr,
+  ...installmentAuditActionsAr,
   ...showcaseAuditActionsAr,
 } as const;
 
@@ -205,6 +214,7 @@ export const salesAuditDetailsAr = {
   ...incidentAuditDetailsAr,
   ...refundAuditDetailsAr,
   ...catalogAuditDetailsAr,
+  ...installmentAuditDetailsAr,
   ...showcaseAuditDetailsAr,
 } as const;
 

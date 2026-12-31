@@ -82,6 +82,12 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         permission: "orders.read",
       },
       {
+        key: "installments",
+        href: ADMIN_ROUTES.installments,
+        icon: "card",
+        permission: "orders.read",
+      },
+      {
         key: "customers",
         href: ADMIN_ROUTES.customers,
         icon: "customers",
@@ -106,12 +112,6 @@ const GROUPS: readonly { readonly id: GroupKey; readonly sections: readonly Sect
         href: ADMIN_ROUTES.partners,
         icon: "store",
         permission: "promotions.read",
-      },
-      {
-        key: "installments",
-        href: ADMIN_ROUTES.installments,
-        icon: "card",
-        permission: "sales.settings",
       },
       {
         key: "salesSettings",

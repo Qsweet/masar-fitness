@@ -68,7 +68,7 @@ export interface ManualReferenceUse {
 }
 
 /**
- * الطلب الذي سوّاه هذا المرجع الخارجي في النادي، بأي طريقة وبأي كتابة (المطابقة بالمفتاح الموحَّد)،
+ * الطلب الذي سوّاه هذا المرجع الخارجي في النادي (كاملًا أو قسطًا منه)، بأي طريقة وبأي كتابة (المطابقة بالمفتاح الموحَّد)،
  * أو undefined. يُعرض مرجع ذلك الطلب للموظف حين يُرفض مرجع مكرر.
  */
 export async function findManualReferenceUse(
@@ -76,15 +76,21 @@ export async function findManualReferenceUse(
   clubId: string,
   externalReference: string,
 ): Promise<ManualReferenceUse | undefined> {
-  const used = await db.manualPayment.findUnique({
-    where: {
-      clubId_referenceKey: { clubId, referenceKey: manualReferenceKey(externalReference) },
-    },
-    select: { orderId: true, order: { select: { reference: true } } },
+  const where = {
+    clubId_referenceKey: { clubId, referenceKey: manualReferenceKey(externalReference) },
+  };
+  const order = { select: { reference: true } };
+  const used = await db.manualPayment.findUnique({ where, select: { orderId: true, order } });
+  if (used !== null) {
+    return { orderId: used.orderId, orderReference: used.order.reference };
+  }
+  const part = await db.installmentManualPayment.findUnique({
+    where,
+    select: { orderId: true, installment: { select: { plan: { select: { order } } } } },
   });
-  return used === null
+  return part === null
     ? undefined
-    : { orderId: used.orderId, orderReference: used.order.reference };
+    : { orderId: part.orderId, orderReference: part.installment.plan.order.reference };
 }
 
 async function isReferenceUsed(tx: Tx, input: RecordManualPaymentInput): Promise<boolean> {

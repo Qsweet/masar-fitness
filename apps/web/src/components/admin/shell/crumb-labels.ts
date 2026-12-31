@@ -3,6 +3,8 @@ import {
   contentNamespacePath,
   contentSettingPath,
   customerPath,
+  installmentPlanPath,
+  installmentStepPath,
   mediaAssetPath,
   orderCancelPath,
   orderIncidentPath,
@@ -71,6 +73,11 @@ function salesCrumbs({ nav, sales }: AdminDictionary): Record<string, string> {
     [ADMIN_ROUTES.showcaseNew]: sales.breadcrumbs.showcaseNew,
     [showcaseOfferPath("*")]: sales.breadcrumbs.showcaseOffer,
     [ADMIN_ROUTES.installments]: nav.installments,
+    [ADMIN_ROUTES.installmentSettings]: sales.installments.title,
+    [installmentPlanPath("*")]: sales.installmentDesk.plan.title,
+    [installmentStepPath("*", "payment")]: sales.installmentDesk.payment.title,
+    [installmentStepPath("*", "reschedule")]: sales.installmentDesk.reschedule.title,
+    [installmentStepPath("*", "end")]: sales.installmentDesk.end.title,
     [ADMIN_ROUTES.salesSettings]: nav.salesSettings,
   };
 }

@@ -2,12 +2,14 @@ import "server-only";
 import {
   getInstallmentSettings,
   listClubMembershipPlans,
+  setInstallmentsOpen,
   staffActor,
   updateInstallmentSettings,
 } from "@masar/db";
 import {
   buildInstallmentSchedule,
   countField,
+  DomainError,
   err,
   INSTALLMENT_FREQUENCIES,
   installmentTerm,
@@ -23,7 +25,9 @@ import {
   type Result,
   type ScheduledPayment,
 } from "@masar/domain";
+import { directInstallmentTerms } from "@/config/installments";
 import { getDb } from "../../db";
+import { customerMessageChannel } from "../../messaging/transport";
 import {
   failureOf,
   formFailure,
@@ -133,4 +137,26 @@ export async function installmentPreviews(
           return schedule === null ? [] : [{ plan, frequency, schedule }];
         });
   });
+}
+
+/** ما يلزم قبل أن يرى العميل التقسيط: شروط يوقّعها، وقناة ترسل روابطه (الرموز وحدها لا تكفي). */
+export function installmentReadiness() {
+  return {
+    terms: directInstallmentTerms() !== null,
+    messages: customerMessageChannel() === "webhook",
+  };
+}
+export type InstallmentReadiness = ReturnType<typeof installmentReadiness>;
+
+/** الإغلاق متاح دائمًا، والفتح بعد اكتمال ما يلزمه. */
+export async function switchInstallments(
+  context: StaffContext,
+  open: boolean,
+  now: Date,
+): Promise<Result<unknown, DomainError>> {
+  if (open && !Object.values(installmentReadiness()).every(Boolean)) {
+    return err(new DomainError("conflict", "installments.not_ready"));
+  }
+  const { clubId, id } = context.staff;
+  return setInstallmentsOpen(getDb(), { clubId, open, actor: staffActor(id), now });
 }

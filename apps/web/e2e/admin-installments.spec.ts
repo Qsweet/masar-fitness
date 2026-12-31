@@ -5,9 +5,9 @@ import { field } from "./admin-catalog-support";
 import { newClub, newStaff, signIn, TEXT } from "./admin-support";
 import { testDb } from "./payments-support";
 
-/** «التقسيط» للمالك (القرار 220): القيم المحفوظة، والمراجعة قبل الكتابة، والحفظ. */
+/** شروط التقسيط للمالك (القرار 220): القيم المحفوظة، والمراجعة قبل الكتابة، والحفظ. */
 const INSTALLMENTS = TEXT.sales.installments;
-const PATH = "/admin/sales/installments";
+const PATH = "/admin/sales/installments/settings";
 
 let db: Db;
 
@@ -26,7 +26,9 @@ test("المالك يعدّل شروط التقسيط بمراجعة ثم تأك
   await createPlan(db, club.id, { priceMinor: 69_900, durationMonths: 3 });
   await signIn(page, await newStaff(db, club, { withTotp: true }));
   await page.goto(PATH);
-  await expect(page.getByText(INSTALLMENTS.closed)).toBeVisible();
+  await expect(page.getByText(INSTALLMENTS.open.isClosed)).toBeVisible();
+  // ناقص الشروط والقناة: لا زر فتح
+  await expect(page.getByRole("button", { name: INSTALLMENTS.open.submitOpen })).toHaveCount(0);
   const rows = page.getByTestId("installments-preview").locator("dt + dd");
   await expect(rows).toHaveCount(4);
   await expect(rows.nth(1)).toContainText("350");
@@ -34,7 +36,7 @@ test("المالك يعدّل شروط التقسيط بمراجعة ثم تأك
   const first = field(page, INSTALLMENTS.fields.firstPayment.label);
   await expect(first).toHaveValue("299");
   if (process.env.IMPORT_SHOTS_DIR !== undefined) {
-    const path = `${process.env.IMPORT_SHOTS_DIR}/installments-${info.project.name}.png`;
+    const path = `${process.env.IMPORT_SHOTS_DIR}/installments-settings-${info.project.name}.png`;
     await page.screenshot({ path, fullPage: true });
   }
   await first.fill("350");

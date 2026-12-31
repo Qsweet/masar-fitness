@@ -30,6 +30,7 @@ export const ADMIN_ROUTES = {
   showcase: `${ADMIN_PATH}/sales/offers`,
   showcaseNew: `${ADMIN_PATH}/sales/offers/new`,
   installments: `${ADMIN_PATH}/sales/installments`,
+  installmentSettings: `${ADMIN_PATH}/sales/installments/settings`,
   salesSettings: `${ADMIN_PATH}/sales/settings`,
   content: `${ADMIN_PATH}/content`,
   contentTexts: `${ADMIN_PATH}/content/texts`,
@@ -93,6 +94,18 @@ export function orderContractAdminPath(id: string): string {
 /** تسجيل استرداد كلي تم عند المزوّد، لطلب يلا ستارت. */
 export function orderRefundPath(id: string): string {
   return `${orderPath(id)}/refund`;
+}
+
+/** خطة تقسيط بمعرّف طلبها، وأفعالها كل فعل بصفحته (القرار 220). */
+export function installmentPlanPath(id: string): string {
+  return `${ADMIN_ROUTES.installments}/${id}`;
+}
+
+export const INSTALLMENT_PLAN_STEPS = ["payment", "reschedule", "end"] as const;
+export type InstallmentPlanStep = (typeof INSTALLMENT_PLAN_STEPS)[number];
+
+export function installmentStepPath(id: string, step: InstallmentPlanStep): string {
+  return `${installmentPlanPath(id)}/${step}`;
 }
 
 export function customerPath(id: string): string {

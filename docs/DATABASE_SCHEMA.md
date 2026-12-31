@@ -623,3 +623,4 @@ Refund:     requested → approved → processing → completed
 - `installment_plan_balanced` (مؤجَّل): طلب مقسَّط ⇔ خطة، ومجموع أقساطها = الإجمالي − الدفعة الأولى.
 - `payment_attempts_guard` و`manual_payments_guard`: المبلغ = المطلوب الآن. `refunds_guard`: السقف المبلغ المحصَّل. الطلب غير المقسَّط بحكمه السابق حرفيًا.
 - الترحيل `20270122090000_installment_payments`: `payment_attempts.installment_sequence` (فارغ لدفعة الطلب)، و`installments.paid_*` تُكتب مرة، و`installment_plans.suspended_at`، و`installment_messages` (PK: الطلب والقسط والنوع، بحالات `order_receipts`). `refunds_guard`: السقف يشمل الأقساط المسددة.
+- الترحيل `20270123090000_installment_desk`: `installment_manual_payments` (PK: الطلب والقسط): طريقة الدفعة في النادي ومرجعها ويومها ومن سجّلها. إضافة فقط، والمرجع فريد في النادي كله.

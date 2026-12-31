@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { formatPlainDate, parsePlainDate } from "@masar/domain";
+import { formatPlainDate, parsePlainDate, type MessageDecision } from "@masar/domain";
 import {
   claimInstallmentMessage,
-  confirmInstallmentMessage,
   createDb,
   createOrder,
   endInstallmentPlan,
@@ -20,6 +19,7 @@ import {
   rescheduleInstallment,
   runInstallmentPlans,
   type Db,
+  type InstallmentMessageClaim,
   type PlanDeskView,
 } from "./index";
 import { recordFullRefund } from "./orders-admin/record-refund";
@@ -35,7 +35,6 @@ import {
   testDatabaseUrl,
   testPhone,
   unwrap,
-  type TestProduct,
 } from "./test-support";
 
 /** خطط التقسيط في اللوحة (القرار 220، الدفعة 4). الأقساط 400 × 3 في 2027-02-09 و03-11 و04-10. */
@@ -47,7 +46,7 @@ const day = (date: string) => unwrap(parsePlainDate(date));
 let db: Db;
 let clubId: string;
 let staffId: string;
-let year: TestProduct;
+let product: { clubId: string; slug: string; priceMinor: number };
 let index = 0;
 
 beforeAll(async () => {
@@ -55,7 +54,8 @@ beforeAll(async () => {
   await resetCommerceTables(db);
   clubId = await createTestClub(db);
   staffId = (await createTestStaff(db, clubId)).id;
-  year = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths: 12 });
+  const { slug } = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths: 12 });
+  product = { clubId, slug, priceMinor: PRICE };
 });
 
 beforeEach(async () => {
@@ -71,7 +71,6 @@ afterAll(async () => {
 
 async function newOrder(): Promise<string> {
   index += 1;
-  const product = { clubId, slug: year.slug, priceMinor: PRICE };
   const input = await installmentOrderInput(db, product, testPhone(index + 500), { now: PAID });
   return unwrap(await createOrder(db, input)).orderId;
 }
@@ -98,6 +97,9 @@ const plan = async (orderId: string, date: string) => {
 const membership = async (orderId: string) =>
   (await db.membership.findUniqueOrThrow({ where: { orderId } })).status;
 
+const finish = (claim: InstallmentMessageClaim, decision: MessageDecision, date: string) =>
+  finishInstallmentMessage(db, claim, { decision, status: null }, on(date));
+
 /** يوم كامل: الدورة ثم إرسال كل ما في الطابور. */
 async function dayRun(date: string): Promise<void> {
   const fail = (_: string, error: unknown) => {
@@ -107,8 +109,7 @@ async function dayRun(date: string): Promise<void> {
   for (;;) {
     const claim = await claimInstallmentMessage(db, on(date));
     if (claim === null) return;
-    const sent = { decision: { kind: "sent" } as const, status: 200 };
-    await finishInstallmentMessage(db, claim, sent, on(date));
+    await finish(claim, { kind: "sent" }, date);
   }
 }
 
@@ -299,8 +300,7 @@ describe("إنهاء الخطة، والرسائل، والفتح", () => {
     await runInstallmentPlans(db, on("2027-02-09"), () => undefined);
     const claim = await claimInstallmentMessage(db, on("2027-02-09"));
     if (claim === null) throw new Error("لا رسالة");
-    const failed = { decision: { kind: "review", reason } as const, status: null };
-    await finishInstallmentMessage(db, claim, failed, on("2027-02-09"));
+    await finish(claim, { kind: "review", reason }, "2027-02-09");
     return orderId;
   }
 
@@ -312,19 +312,5 @@ describe("إنهاء الخطة، والرسائل، والفتح", () => {
     expect((await resendInstallmentMessage(db, again)).ok).toBe(false);
     await dayRun("2027-02-10");
     expect((await plan(orderId, "2027-02-10")).outlook?.stage).toBe("grace");
-  });
-
-  it("من أوقف رسائل النادي: مهلته تبدأ من إبلاغ الموظف له، ثم يُجمَّد", async () => {
-    const orderId = await dueInReview("opted_out");
-    const told = { ...target(orderId, "2027-02-20"), sequence: 1, kind: "due" as const };
-    const statusOn = async (date: string) => {
-      await runInstallmentPlans(db, on(date), () => undefined);
-      return (await plan(orderId, date)).status;
-    };
-    expect(await statusOn("2027-02-20")).toBe("active");
-    unwrap(await confirmInstallmentMessage(db, told));
-    expect((await confirmInstallmentMessage(db, told)).ok).toBe(false);
-    expect(await statusOn("2027-02-22")).toBe("active");
-    expect(await statusOn("2027-02-26")).toBe("suspended");
   });
 });

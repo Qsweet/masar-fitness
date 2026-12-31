@@ -173,7 +173,12 @@ async function expectDialogsAccessible(page: Page, theme: string): Promise<void>
   await page.keyboard.press("Escape");
   // `?` لا يعمل تحت حوار مفتوح (`shortcutFor`): لا يُضغط قبل أن تُغلق اللوحة
   await expect(palette).toBeHidden();
-  await page.keyboard.press("Shift+Slash");
+  // وضغطة تصادف لحظة الإغلاق نفسها تضيع: تُعاد حتى يظهر الحوار، والضغط تحته لا أثر له
+  const shortcuts = page.getByRole("dialog", { name: TEXT.shell.shortcuts.title });
+  await expect(async () => {
+    await page.keyboard.press("Shift+Slash");
+    await expect(shortcuts).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   await settledDialog(page, TEXT.shell.shortcuts.title);
   await expectAccessible(page, `${theme} shortcuts`);
 }

@@ -35,7 +35,12 @@ function Rows({ view, locale }: Pick<OrderPlanProps, "view" | "locale">) {
   const { installments: text } = defaultDictionary(locale);
   const { plan, next } = view;
   const firstPaid = plan.status !== "pending" && plan.status !== "cancelled";
-  const first = { key: 0, amount: plan.firstPayment, when: text.today, paid: firstPaid };
+  const first = {
+    key: 0,
+    amount: plan.firstPayment,
+    when: firstPaid ? text.order.first : text.today,
+    paid: firstPaid,
+  };
   const rows = plan.installments.map((item) => ({
     key: item.sequence,
     amount: item.amount,
@@ -44,7 +49,7 @@ function Rows({ view, locale }: Pick<OrderPlanProps, "view" | "locale">) {
   }));
   return (
     <ol className={styles.rows}>
-      {[...(plan.status === "pending" ? [first] : []), ...rows].map(
+      {[...(plan.status !== "cancelled" ? [first] : []), ...rows].map(
         ({ key, amount, when, paid }) => (
           <li
             key={key}

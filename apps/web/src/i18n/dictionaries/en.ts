@@ -59,6 +59,7 @@ export const en: Dictionary = {
     eyebrow: "Memberships",
     title: "Choose your duration",
     lead: "One total payment. Prices include VAT under the club's terms.",
+    leadInstallments: "Total prices, including VAT under the club's terms.",
     optionsLabel: "Membership durations",
     bestValue: "Best value",
     bonus: "+ {bonus} free",

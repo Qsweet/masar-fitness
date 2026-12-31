@@ -65,6 +65,7 @@ export const installmentsAr = {
   order: {
     title: "دفعات اشتراكك",
     paid: "مدفوعة",
+    first: "الدفعة الأولى",
     next: "الدفعة القادمة",
     due: "موعدها {date}",
     pay: "ادفع {amount} الآن",

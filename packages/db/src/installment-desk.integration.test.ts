@@ -234,7 +234,7 @@ describe("سداد استلمه الموظف", () => {
     unwrap(
       await createPaymentAttempt(db, {
         ...{ orderId, provider: "test_pay", providerMode: "test", minPaymentMinutes: 1 },
-        ...{ installment: true, now },
+        ...{ installment: 1, now },
       }),
     );
     const busy = "installments.payment_in_progress";

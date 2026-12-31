@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { decodeIntent, encodeIntent, intentSignature, type IntentScope } from "./intent-codec";
+import {
+  decodeIntent,
+  encodeIntent,
+  intentSignature,
+  planScope,
+  type IntentScope,
+} from "./intent-codec";
 
 const KEY = "0b6c1a52-8f0e-4c55-9a43-2f8f8d7c1e11";
 const SCOPE: IntentScope = {
@@ -56,5 +62,13 @@ describe("كوكي نية الشراء", () => {
     for (const raw of broken) {
       expect(decodeIntent(raw), String(raw)).toBeNull();
     }
+  });
+
+  it("التقسيط: جدول آخر أو نسخة شروط أخرى نية جديدة، لا عودة إلى الطلب السابق", () => {
+    const signed = (offer: string, terms: string) =>
+      intentSignature({ ...SCOPE, payPlan: planScope("weekly", offer, terms) });
+    expect(signed("k1", "v1")).toBe(signed("k1", "v1"));
+    expect(signed("k2", "v1")).not.toBe(signed("k1", "v1"));
+    expect(signed("k1", "v2")).not.toBe(signed("k1", "v1"));
   });
 });

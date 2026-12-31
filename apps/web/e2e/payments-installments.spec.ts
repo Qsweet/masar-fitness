@@ -113,7 +113,7 @@ test("الشراء: يدخل بجواله، يوافق، يدفع الأولى �
   });
   expect(attempt.amountMinor).toBe(plan.installments[0]?.amountMinor);
   await payDemo(page);
-  await expect(page.locator("li[data-paid]")).toHaveCount(1);
+  await expect(page.locator("li[data-paid]")).toHaveCount(2);
   await page.goto("/account");
   await expect(page.getByRole("heading", { name: new RegExp(text.order.next, "u") })).toBeVisible();
 });

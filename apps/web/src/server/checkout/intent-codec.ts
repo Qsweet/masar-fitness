@@ -13,7 +13,7 @@ export interface IntentScope {
   readonly locale: string;
   /** نسخة العقد المطلوب توقيعه، أو null. عقد آخر نية جديدة: الطلب القائم موقّع على غيره أو بلا توقيع (القرار 183). */
   readonly contractVersion: string | null;
-  /** تكرار التقسيط المختار (القرار 220)، أو null للدفع كاملًا: خيار آخر طلب آخر. */
+  /** خطة التقسيط المختارة (`planScope`، القرار 220)، أو null للدفع كاملًا: جدول آخر أو شروط أخرى طلب آخر. */
   readonly payPlan: string | null;
 }
 
@@ -27,6 +27,11 @@ const SIGNATURE_LENGTH = 32;
 const STORED_PATTERN = new RegExp(
   `^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.([0-9a-f]{${String(SIGNATURE_LENGTH)}})$`,
 );
+
+/** الخطة كما وافق عليها المشتري: تكرارها وجدولها ونسخة شروطها. */
+export function planScope(frequency: string, offerKey: string, termsVersion: string): string {
+  return [frequency, offerKey, termsVersion].join(":");
+}
 
 /** بصمة ثابتة لما يُطلب: تغيّر أي جزء (كوبون، إضافة، سعر) نية جديدة بمفتاح جديد. */
 export function intentSignature(scope: IntentScope): string {

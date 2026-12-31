@@ -19,6 +19,7 @@ import {
   markAttemptStartFailed,
   markSessionOpened,
 } from "./payments";
+import { nextUnpaidInstallment } from "./installments/plan-guard";
 import { recordFullRefund } from "./orders-admin/record-refund";
 import {
   createPlan,
@@ -89,13 +90,13 @@ async function activePlan(phone = testPhone((index += 1))) {
   return { orderId, phone };
 }
 
-const start = (orderId: string, now: Date) =>
+const start = async (orderId: string, now: Date, installment?: number) =>
   createPaymentAttempt(db, {
     orderId,
     provider: "test_pay",
     providerMode: "test",
     minPaymentMinutes: 1,
-    installment: true,
+    installment: installment ?? (await nextUnpaidInstallment(db, orderId))?.sequence ?? 1,
     now,
   });
 
@@ -163,6 +164,15 @@ describe("سداد القسط", () => {
     expect(await sendAll("2027-02-12")).toEqual(["1:paid", "2:paid", "3:paid"]);
     const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
     expect(order.paidAmountMinor).toBe(FIRST);
+  });
+
+  it("صفحة قديمة تعرض قسطًا سُدد أو لم يحن دوره: لا يبدأ دفع غيره", async () => {
+    const { orderId } = await activePlan();
+    expect(failure(await start(orderId, PAID, 2)).reason).toBe("order.not_payable");
+    await payNext(orderId, PAID);
+    expect(failure(await start(orderId, PAID, 1)).reason).toBe("order.not_payable");
+    unwrap(await start(orderId, PAID, 2));
+    expect(failure(await start(orderId, PAID, 1)).reason).toBe("order.not_payable");
   });
 
   it("الدفعة نفسها تُعاد بلا أثر، ودفعة أخرى للقسط نفسه تُرفض", async () => {

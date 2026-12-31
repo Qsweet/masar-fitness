@@ -68,7 +68,14 @@ export async function payInstallment(formData: FormData): Promise<void> {
   if (next === null || String(next.sequence) !== field(formData, "sequence")) {
     redirect(localizedPath(locale, orderPath(token)));
   }
-  const start = { payments, order, locale, token, method: "moyasar", installment: true } as const;
+  const start = {
+    payments,
+    order,
+    locale,
+    token,
+    method: "moyasar",
+    installment: next.sequence,
+  } as const;
   redirect(await orderPaymentTarget(start));
 }
 

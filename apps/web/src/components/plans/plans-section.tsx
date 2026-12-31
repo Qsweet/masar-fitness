@@ -85,6 +85,7 @@ function SharedPerks({ plans, dictionary }: Pick<PlansSectionProps, "plans" | "d
 export function PlansSection(props: PlansSectionProps) {
   const { plans, locale, dictionary, more } = props;
   const { showEyebrow = true, backdrop = true } = props;
+  const direct = plans.some(({ directText }) => directText !== undefined);
   const initialSlug = initialPlanSlug(plans);
   const chatHref = whatsappUrl(props.contact, dictionary.location.whatsappMessage);
   return (
@@ -103,7 +104,7 @@ export function PlansSection(props: PlansSectionProps) {
           id="plans-title"
           eyebrow={showEyebrow ? dictionary.plans.eyebrow : undefined}
           title={dictionary.plans.title}
-          lead={dictionary.plans.lead}
+          lead={direct ? dictionary.plans.leadInstallments : dictionary.plans.lead}
         />
         {initialSlug === undefined ? (
           <EmptyPlans dictionary={dictionary} chatHref={chatHref} />

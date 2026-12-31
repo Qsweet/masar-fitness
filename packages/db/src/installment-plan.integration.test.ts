@@ -146,6 +146,10 @@ describe("إنشاء خطة التقسيط", () => {
     });
     const weekly = { ...input, installments: yearInstallments(YEAR_PRICE, "weekly") };
     expect(failure(await createOrder(db, weekly)).reason).toBe("order.idempotency_key_reused");
+    const installments = yearInstallments(YEAR_PRICE);
+    const terms = { ...installments.terms, version: "other-version" };
+    const changed = { ...input, installments: { ...installments, terms } };
+    expect(failure(await createOrder(db, changed)).reason).toBe("order.idempotency_key_reused");
     expect(await db.installmentPlan.count()).toBe(1);
   });
 });

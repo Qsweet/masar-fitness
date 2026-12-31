@@ -31,6 +31,7 @@ import { parseCheckoutForm, typedValues, type CheckoutForm } from "./form-schema
 import { domainFieldErrors, stateAfterRejection, type CheckoutFormState } from "./form-state";
 import { acceptPlan, planRejection, type AcceptedPlan } from "./installment-choice";
 import { saveIntent } from "./intent";
+import { planScope } from "./intent-codec";
 import { findPlacedOrder, placeOrder, type PlaceOrderInput } from "./place-order";
 import { checkoutThrottledError, publicSubmitError } from "./public-errors";
 import { allowSubmitForMobile, allowSubmitFromIp, requestIp } from "./throttle";
@@ -199,7 +200,10 @@ async function recordPlaced(form: CheckoutForm, order: CreatedOrder): Promise<vo
     totalMinor: form.quotedTotalMinor,
     locale: form.locale,
     contractVersion: form.contractVersion ?? null,
-    payPlan: form.payPlan ?? null,
+    payPlan:
+      form.payPlan === undefined
+        ? null
+        : planScope(form.payPlan, form.planOffer ?? "", form.planTermsVersion ?? ""),
   });
   // السلة للاشتراك وحده: شراء خدمة لا يمسح اشتراكًا ينتظر فيها
   if ((await getServiceTerms(form.slug)) === null) {

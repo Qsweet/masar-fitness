@@ -28,8 +28,8 @@ export interface CreateAttemptInput {
   readonly providerMode: ProviderMode;
   /** أقل وقت لإكمال الدفع، من الإعداد (لا قيمة له في الكود). */
   readonly minPaymentMinutes: number;
-  /** سداد قسط من خطة الطلب لا دفعته الأولى (القرار 220). القسط يحدده الخادم: أقدم ما لم يُسدد. */
-  readonly installment?: boolean;
+  /** سداد قسط من خطة الطلب لا دفعته الأولى (القرار 220). القيمة ترتيب القسط الذي رآه الدافع: إن لم يكن أقدم ما لم يُسدد رُفض البدء. */
+  readonly installment?: number | undefined;
   readonly now: Date;
 }
 
@@ -140,11 +140,11 @@ async function orderPayable(
 /** القسط المستحق الدفع: أقدم ما لم يُسدد، ولو قبل موعده. الطلب مقفول، فلا يسبقه سداد متزامن. */
 async function installmentPayable(
   tx: Tx,
-  orderId: string,
-  now: Date,
+  { orderId, now }: CreateAttemptInput,
+  sequence: number,
 ): Promise<Result<Payable, DomainError>> {
   const next = await nextUnpaidInstallment(tx, orderId);
-  return next === null
+  return next?.sequence !== sequence
     ? err(new DomainError("conflict", "order.not_payable"))
     : ok({
         amountMinor: next.amountMinor,
@@ -161,19 +161,23 @@ async function createInTransaction(
   if (order === undefined) {
     return err(new DomainError("not_found", "order.not_found"));
   }
-  if (input.installment !== true && order.status !== "pending_payment") {
+  const { installment } = input;
+  if (installment === undefined && order.status !== "pending_payment") {
     return err(new DomainError("conflict", "order.not_payable"));
   }
   const live = await findLiveAttempt(tx, order.id);
   if (live !== undefined) {
+    if (live.installmentSequence !== (installment ?? null)) {
+      return err(new DomainError("conflict", "order.not_payable"));
+    }
     return live.provider === input.provider
       ? ok({ attempt: live, reused: true, orderReference: order.reference })
       : err(new DomainError("conflict", "payment.attempt_in_progress"));
   }
   const payable =
-    input.installment === true
-      ? await installmentPayable(tx, order.id, input.now)
-      : await orderPayable(tx, order, input);
+    installment === undefined
+      ? await orderPayable(tx, order, input)
+      : await installmentPayable(tx, input, installment);
   if (!payable.ok) {
     return payable;
   }

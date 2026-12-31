@@ -38,6 +38,8 @@ export const paymentEn: Dictionary["onlinePayment"] = {
         "We could not open the payment page right now. Try again shortly, or message us on WhatsApp.",
       session_open:
         "This order has an open payment session with {provider}. Complete it, or wait for it to expire and then choose another method.",
+      open_plan:
+        "You have another instalment membership that is active or being paid right now. Finish it first, or message us on WhatsApp.",
       throttled: "Too many attempts in a short time. Wait a few minutes, then try again.",
     },
     demoNotice: "Demo mode: payment here is a simulation and no amount is charged.",

@@ -73,7 +73,7 @@ export function payMethodOf(provider: string): PayMethod {
 }
 
 /** تنبيهات تُعرض في صفحة الطلب بعد محاولة بدء الدفع (`?pay=`). قائمة مغلقة. */
-export const PAY_NOTICES = ["failed", "throttled", "session_open"] as const;
+export const PAY_NOTICES = ["failed", "throttled", "session_open", "open_plan"] as const;
 export type PayNotice = (typeof PAY_NOTICES)[number];
 export const PAY_NOTICE_PARAM = "pay";
 

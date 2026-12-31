@@ -10,9 +10,12 @@ function fingerprintPayload(canonical: string, input: CreateOrderInput): string 
   }
   const base = customerEmail === undefined ? canonical : JSON.stringify([canonical, customerEmail]);
   const { installments } = input;
-  return installments === undefined
-    ? base
-    : JSON.stringify([base, "installments", installments.frequency]);
+  if (installments === undefined) {
+    return base;
+  }
+  // الجدول والشروط الموافَق عليهما جزء من الطلب: مفتاح قديم لا يعيد طلبًا بجدول آخر (القرار 220)
+  const { frequency, offerKey, terms } = installments;
+  return JSON.stringify([base, "installments", frequency, offerKey, terms.version]);
 }
 
 /** بصمة الطلب: sha256 للصيغة المعيارية، 64 محرفًا ست عشريًا. */

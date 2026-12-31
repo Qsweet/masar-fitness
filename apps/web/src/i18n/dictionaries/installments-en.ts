@@ -62,6 +62,7 @@ export const installmentsEn: Widen<typeof installmentsAr> = {
   order: {
     title: "Your membership payments",
     paid: "Paid",
+    first: "First payment",
     next: "Next payment",
     due: "Due {date}",
     pay: "Pay {amount} now",

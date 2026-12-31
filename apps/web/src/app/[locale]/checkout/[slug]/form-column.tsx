@@ -24,6 +24,7 @@ import { type CheckoutOptions } from "@/server/checkout/form-schema";
 import { initialCheckoutState } from "@/server/checkout/form-state";
 import { type ChosenPlan, type PlanChoice } from "@/server/checkout/installment-choice";
 import { reusableIntent } from "@/server/checkout/intent";
+import { planScope } from "@/server/checkout/intent-codec";
 import { type CheckoutQuote } from "@/server/checkout/quote";
 import { getPayments } from "@/server/payments/runtime";
 
@@ -79,7 +80,8 @@ async function formState({
       totalMinor: total.amountMinor,
       locale,
       contractVersion: contract?.version ?? null,
-      payPlan: plan?.option.frequency ?? null,
+      payPlan:
+        plan === null ? null : planScope(plan.option.frequency, plan.offerKey, plan.terms.version),
     }),
   ]);
   return initialCheckoutState(total, locale, agreement, intent, plan?.firstPayment);

@@ -15,8 +15,8 @@ import { ProviderError, type HostedPayment } from "./port";
 
 export interface StartPaymentInput {
   readonly orderId: string;
-  /** سداد أقدم قسط من خطة الطلب لا دفعته الأولى (القرار 220). */
-  readonly installment?: boolean;
+  /** ترتيب القسط المدفوع من خطة الطلب، لا دفعته الأولى (القرار 220). */
+  readonly installment?: number | undefined;
   /** وصف يراه العميل في صفحة المزوّد، يُبنى من مرجع الطلب بنص القاموس. */
   readonly describe: (orderReference: string) => string;
   readonly successUrl: string;
@@ -103,7 +103,7 @@ export async function startPayment(
     provider: deps.provider.id,
     providerMode: deps.provider.mode,
     minPaymentMinutes: deps.minPaymentMinutes,
-    installment: input.installment ?? false,
+    installment: input.installment,
     now: deps.clock(),
   });
   if (!started.ok) {

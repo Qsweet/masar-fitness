@@ -92,6 +92,8 @@ export const salesErrorsAr = {
   "order.cancel_blocked_by_live_attempt":
     "العميل في صفحة الدفع الآن. انتظر حتى تنتهي محاولته ثم حاول.",
   "order.cancel_reason_invalid": "اختر سببًا من القائمة.",
+  "order.refund_blocked_by_live_installment":
+    "العميل يدفع قسطًا الآن. انتظر نتيجة دفعته ثم سجّل الاسترداد.",
   "order.not_payable": "هذا الطلب لا يُدفع: انتهى أو أُلغي. يحتاج العميل طلبًا جديدًا.",
   "order.payment_window_passed":
     "انتهت مهلة الدفع لهذا الطلب، فلا يُسجَّل له دفع. يحتاج العميل طلبًا جديدًا.",

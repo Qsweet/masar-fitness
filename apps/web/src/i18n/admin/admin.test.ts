@@ -176,6 +176,7 @@ describe("قاموس اللوحة", () => {
       "order.not_found",
       "order.not_payable",
       "order.payment_window_passed",
+      "order.refund_blocked_by_live_installment",
       "order.settle_blocked_by_live_attempt",
       "orders.settle_confirmation_required",
       "orders.settle_preview_refused",

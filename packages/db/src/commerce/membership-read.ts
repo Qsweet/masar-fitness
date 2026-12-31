@@ -51,9 +51,11 @@ export function dateOrNull(value: Date | null): PlainDate | null {
 }
 
 export function toMembershipRecord(row: MembershipRecordRow, timeZone: string): MembershipRecord {
+  const plan = row.paidOrder.installmentPlan?.status;
   return {
     id: row.id,
-    status: row.status,
+    // مجدول جُمِّدت خطة تقسيطه لا يبدأ حتى يُسدد (القرار 220)
+    status: row.status === "scheduled" && plan === "suspended" ? "frozen" : row.status,
     startRule: row.startRule,
     orderPaidAt: row.orderPaidAt,
     paidOn: plainDateInZone(row.orderPaidAt, timeZone),
@@ -66,7 +68,7 @@ export function toMembershipRecord(row: MembershipRecordRow, timeZone: string): 
     replacedById: row.replacedById,
     orderRefunded: row.paidOrder.status === "refunded",
     reversalOpen: row.paidOrder.paymentIncidents.length > 0,
-    balanceDue: ["active", "suspended"].includes(row.paidOrder.installmentPlan?.status ?? ""),
+    balanceDue: plan === "active" || plan === "suspended",
   };
 }
 

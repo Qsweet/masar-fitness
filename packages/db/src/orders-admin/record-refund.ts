@@ -52,6 +52,15 @@ async function remainingMinor(tx: Tx, order: LockedAdminOrder): Promise<number> 
   return order.due_minor + (installments.amountMinor ?? 0) - (sum.amountMinor ?? 0);
 }
 
+/** قسط يُدفع الآن عند المزوّد (القرار 220): استرداد قبل حسمه يُسقط مالًا يصل بعده. */
+async function hasLiveInstallment(tx: Tx, orderId: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ live: boolean }[]>`
+    SELECT EXISTS (SELECT 1 FROM payment_attempts a
+      WHERE a.order_id = ${orderId}::uuid AND a.installment_sequence IS NOT NULL
+        AND payment_attempt_is_live(a.status, a.settled_at)) AS live`;
+  return rows[0]?.live === true;
+}
+
 async function writeRefund(
   tx: Tx,
   order: LockedAdminOrder,
@@ -86,6 +95,9 @@ async function recordInTransaction(
   const order = await lockOrderInClub(tx, orderId, input.clubId);
   if (order === undefined) {
     return err(new DomainError("not_found", "order.not_found"));
+  }
+  if (await hasLiveInstallment(tx, orderId)) {
+    return err(new DomainError("conflict", "order.refund_blocked_by_live_installment"));
   }
   const item = await tx.orderItem.findFirst({ where: { orderId, position: 0 } });
   const remaining = await remainingMinor(tx, order);

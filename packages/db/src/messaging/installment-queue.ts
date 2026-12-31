@@ -86,7 +86,10 @@ export async function finishInstallmentMessage(
   return updated === 1;
 }
 
-/** الحجز المنقضي والقديم إلى المراجعة. يرجع عددها. */
+/**
+ * الحجز المنقضي والقديم إلى المراجعة. يرجع عددها. رابط القسط وتنبيه التجميد لا يقدمان: عليهما تُعد المهل، والمرسِل
+ * يتحقق أنهما ما زالا صحيحين قبل إرسالهما، فانقطاع البوابة أيامًا يؤخر المهلة ولا يُسقطها.
+ */
 export async function sweepInstallmentMessages(db: Db, now: Date): Promise<number> {
   const { stuck, stale } = messageSweepTimes(now);
   const interrupted = await db.$executeRaw`
@@ -96,6 +99,6 @@ export async function sweepInstallmentMessages(db: Db, now: Date): Promise<numbe
   const old = await db.$executeRaw`
     UPDATE installment_messages SET state = 'review', last_reason = ${MESSAGE_TOO_OLD},
       updated_at = ${now}
-    WHERE state = 'pending' AND created_at < ${stale}`;
+    WHERE state = 'pending' AND created_at < ${stale} AND kind NOT IN ('due', 'suspended')`;
   return interrupted + old;
 }

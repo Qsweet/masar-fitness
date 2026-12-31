@@ -7,11 +7,18 @@ import {
   findInstallmentPlan,
   finishInstallmentMessage,
   loadMembershipStandings,
+  markInstallmentPaid,
   markOrderPaid,
   runInstallmentPlans,
+  sweepInstallmentMessages,
   type Db,
 } from "./index";
-import { createPaymentAttempt, applyProviderSnapshot, markSessionOpened } from "./payments";
+import {
+  applyProviderSnapshot,
+  createPaymentAttempt,
+  markAttemptStartFailed,
+  markSessionOpened,
+} from "./payments";
 import { recordFullRefund } from "./orders-admin/record-refund";
 import {
   createPlan,
@@ -158,6 +165,31 @@ describe("سداد القسط", () => {
     expect(order.paidAmountMinor).toBe(FIRST);
   });
 
+  it("الدفعة نفسها تُعاد بلا أثر، ودفعة أخرى للقسط نفسه تُرفض", async () => {
+    const { orderId } = await activePlan();
+    const now = on("2027-02-09");
+    const settle = (providerPaymentId: string) =>
+      markInstallmentPaid(db, {
+        ...{ orderId, sequence: 1, actor: "provider", now },
+        payment: { provider: "test_pay", providerPaymentId, amountMinor: PART, currency: "SAR" },
+      });
+    expect(unwrap(await settle("p-1")).replayed).toBe(false);
+    expect(unwrap(await settle("p-1")).replayed).toBe(true);
+    expect(failure(await settle("p-2")).reason).toBe("order.already_paid");
+  });
+
+  it("لا استرداد وقسط يُدفع الآن: مال يصل بعده لا يضيع", async () => {
+    const { orderId } = await activePlan();
+    const now = on("2027-02-09");
+    unwrap(await start(orderId, now));
+    const refund = { reference: "RF-8", reason: "اختبار" };
+    const result = await recordFullRefund(db, {
+      ...{ orderId, clubId, refund, now },
+      actor: `staff:${clubId}`,
+    });
+    expect(failure(result).reason).toBe("order.refund_blocked_by_live_installment");
+  });
+
   it("مبلغ غير مبلغ القسط: لا يُسدد وتُفتح حادثة", async () => {
     const { orderId } = await activePlan();
     const { outcome } = await payNext(orderId, on("2027-02-09"), PART - 1);
@@ -212,12 +244,34 @@ describe("الدورة اليومية", () => {
     expect(await planStatus(orderId)).toBe("active");
   });
 
-  it("دفعة تجري الآن عند المزوّد تؤجل التجميد", async () => {
+  it("بوابة الرسائل متوقفة أيامًا: رابط القسط يبقى في الطابور والمهلة من يوم إرساله", async () => {
     const { orderId } = await activePlan();
-    await dayRun("2027-02-09");
-    unwrap(await start(orderId, on("2027-02-13")));
-    await run("2027-02-13");
+    await run("2027-02-09");
+    expect(await sweepInstallmentMessages(db, on("2027-02-15"))).toBe(0);
+    expect(await dayRun("2027-02-15")).toEqual(["1:due"]);
+    await run("2027-02-18");
     expect(await planStatus(orderId)).toBe("active");
+    await run("2027-02-19");
+    expect(await planStatus(orderId)).toBe("suspended");
+  });
+
+  it("دفعة تجري الآن عند المزوّد تؤجل التجميد والفقدان، ويمضيان إن انتهت بلا مال", async () => {
+    const { orderId } = await activePlan();
+    const end = async (date: string) => {
+      const { attempt } = unwrap(await start(orderId, on(date)));
+      await run(date);
+      const reason = "provider_unreachable";
+      unwrap(await markAttemptStartFailed(db, { attemptId: attempt.id, reason, now: on(date) }));
+    };
+    await dayRun("2027-02-09");
+    await end("2027-02-13");
+    expect(await planStatus(orderId)).toBe("active");
+    await dayRun("2027-02-13");
+    expect(await planStatus(orderId)).toBe("suspended");
+    await end("2027-02-27");
+    expect(await planStatus(orderId)).toBe("suspended");
+    await run("2027-02-27");
+    expect(await planStatus(orderId)).toBe("defaulted");
   });
 });
 

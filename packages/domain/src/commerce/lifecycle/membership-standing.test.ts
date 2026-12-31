@@ -203,6 +203,26 @@ describe("membershipStanding: استرداد تجديد حل محل غيره", (
   });
 });
 
+describe("membershipStanding: مقسَّط فُقد بالتعثر (القرار 220)", () => {
+  it("أيام من قبله دُفعت وحدها فتعود إليه حتى نهايتها، والمفقود ملغى", () => {
+    const paid = {
+      ...CURRENT,
+      status: "expired" as const,
+      closedOn: plainDate(2027, 2, 10),
+      replacedById: "b",
+    };
+    const lost = record("b", { status: "cancelled" });
+    const today = plainDate(2027, 2, 20);
+    expect(membershipStanding(paid, [paid, lost], today)).toMatchObject({
+      status: "active",
+      endsOn: END,
+    });
+    expect(membershipStanding(lost, [paid, lost], today).status).toBe("cancelled");
+    const kept = record("b", { status: "active", startsOn: plainDate(2027, 2, 10), endsOn: END });
+    expect(membershipStanding(paid, [paid, kept], today).status).toBe("expired");
+  });
+});
+
 describe("membershipStanding: عالق عُكس ماله له نهاية", () => {
   const stuck = record("b", { reversalOpen: true });
 

@@ -33,6 +33,10 @@ function FormRemedy({ reason, ...props }: RemedyProps & { reason: string }) {
   if (reason === "cart.product_unavailable") {
     return <a href={props.plansHref}>{form.plansInstead}</a>;
   }
+  if (reason === "installments.terms_changed" || reason === "installments.closed") {
+    // رابط الصفحة نفسها بخيارها: تُعرض بسعرها وشروطها الآن
+    return <a href="">{form.reload}</a>;
+  }
   return (
     <a href={props.whatsappHref} rel="noopener noreferrer">
       {form.whatsappInstead}

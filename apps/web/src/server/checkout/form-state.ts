@@ -36,6 +36,8 @@ export function initialCheckoutState(
   locale: Locale,
   agreement: AgreementTerms | null,
   intent: ReusableIntent | null = null,
+  /** المطلوب الآن في زر الدفع: الدفعة الأولى لمن اختار التقسيط (القرار 220). */
+  dueNow: Money = total,
 ): CheckoutFormState {
   return {
     values: {
@@ -45,6 +47,7 @@ export function initialCheckoutState(
       agreed: false,
       signature: intent?.signature ?? "",
       consentedVersion: null,
+      planConsentedVersion: null,
       method: "moyasar",
     },
     agreement,
@@ -52,7 +55,7 @@ export function initialCheckoutState(
     idempotencyKey: intent?.idempotencyKey ?? randomUUID(),
     correctsKey: null,
     quotedTotalMinor: total.amountMinor,
-    total: moneyParts(total, locale),
+    total: moneyParts(dueNow, locale),
     notice: null,
   };
 }
@@ -64,6 +67,7 @@ const VISIBLE_FIELDS: readonly CheckoutField[] = [
   "coupon",
   "signature",
   "contract",
+  "planConsent",
   "agreement",
 ];
 

@@ -17,6 +17,7 @@ vi.mock("@/server/catalog", () => ({
   getMembershipPlans: catalog.plans,
   CatalogUnavailableError: catalog.CatalogUnavailableError,
 }));
+vi.mock("@/server/installments", () => ({ directInstallments: () => Promise.resolve(null) }));
 vi.mock("@/server/content/site-content", () => ({
   getSiteContent: () => Promise.resolve({ settings: { "club.contact": CONTACT_DEFAULT } }),
 }));

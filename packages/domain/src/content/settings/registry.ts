@@ -103,6 +103,7 @@ export const SETTINGS = {
   "legal.terms": legal(),
   "legal.returns": legal(),
   "legal.contract": legal(),
+  "legal.installments": legal(),
   "legal.yallaTerms": legal(),
   "legal.yallaReturns": legal(),
   "legal.yallaContract": legal(),

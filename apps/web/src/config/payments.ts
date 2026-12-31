@@ -80,3 +80,10 @@ export const PAY_NOTICE_PARAM = "pay";
 export function parsePayNotice(value: unknown): PayNotice | null {
   return PAY_NOTICES.find((notice) => notice === value) ?? null;
 }
+
+/** خيار التقسيط المباشر في رابط صفحة الشراء (القرار 220): `?pay=weekly|monthly`. غيابه الدفع كاملًا. */
+export const PAY_PLAN_PARAM = "pay";
+
+export function payPlanPath(slug: string, frequency: string): string {
+  return `/checkout/${slug}?${PAY_PLAN_PARAM}=${frequency}`;
+}

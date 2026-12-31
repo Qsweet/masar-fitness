@@ -6,11 +6,13 @@ import {
   monthStrip,
   sharedBenefits,
   totalMonths,
+  type InstallmentSettings,
   type MembershipPlan,
   type Money,
   type MonthStrip,
   money,
 } from "@masar/domain";
+import { directPlanView } from "@/components/installments/direct-view";
 import { allowsInstallments } from "@/config/installments";
 import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { CLUB_FACTS } from "@/config/club-facts";
@@ -59,6 +61,8 @@ export interface PlanView {
    * الإلكتروني مغلق أو لا مزوّد تقسيط مفعَّل، فلا يوعد الزائر بوسيلة لن يجدها.
    */
   readonly installmentText: string | undefined;
+  /** «أو ابدأ بـ 299 ⃁ والباقي أسبوعيًا أو شهريًا»: تقسيط النادي (القرار 220)؛ غائب وهو مغلق أو لمدة لا تُقسَّط. */
+  readonly directText: string | undefined;
   /** «تجميد حتى 60 يومًا»: 5 أيام لكل شهر مدفوع كما في شروط النادي الحالية (config/club-facts.ts) */
   readonly freezeText: string;
   /** شريط الأشهر: المدفوعة ثم المجانية (`monthStrip`)؛ غائب لشهر واحد أو مدة أطول من أن تُرسم */
@@ -183,10 +187,11 @@ interface ViewContext {
   readonly now: Date;
 }
 
-/** مزوّدو التقسيط المفعَّلون فعلًا على الخادم (`bnplAvailability`)، تمرّرهم الصفحة. */
+/** طرق التقسيط المفتوحة الآن: المزوّدون المفعَّلون (`bnplAvailability`)، وشروط النادي (`directInstallments`). */
 export interface InstallmentProviders {
   readonly tabby: boolean;
   readonly tamara: boolean;
+  readonly direct?: InstallmentSettings | null;
 }
 
 const NO_INSTALLMENTS: InstallmentProviders = { tabby: false, tamara: false };
@@ -227,6 +232,8 @@ function toPlanView(plan: MembershipPlan, context: ViewContext): PlanView {
   const { all, locale, bestSlug, checkoutEnabled, benefitsShared } = context;
   const { plans, plan: planText, days } = defaultDictionary(locale);
   const dictionary: PlanLabels = { plans, plan: planText, days };
+  const term = termText(plan.paidMonths, locale);
+  const direct = directPlanView(context.installments.direct ?? null, plan, term, locale);
   const links: LinkContext = { locale, dictionary, contact: context.contact };
   return {
     slug: plan.slug,
@@ -235,7 +242,7 @@ function toPlanView(plan: MembershipPlan, context: ViewContext): PlanView {
     href: localizedPath(locale, `/memberships/${plan.slug}`),
     purchase: purchaseHref(plan, links, checkoutEnabled),
     whatsappHref: planWhatsappUrl(plan, links),
-    term: termText(plan.paidMonths, locale),
+    term,
     bonusText:
       plan.bonusMonths > 0
         ? fill(dictionary.plans.bonus, { bonus: formatMonths(plan.bonusMonths, locale) })
@@ -246,6 +253,10 @@ function toPlanView(plan: MembershipPlan, context: ViewContext): PlanView {
     monthlyText: monthlyText(plan, locale),
     dailyText: dailyText(plan, locale),
     installmentText: installmentText(plan, locale, checkoutEnabled, context.installments),
+    directText:
+      direct === undefined
+        ? undefined
+        : fill(defaultDictionary(locale).installments.line, { first: direct.first }),
     freezeText: freezeText(plan.paidMonths, dictionary),
     strip: monthStrip(plan),
     savingsText: savingsText(plan, all, locale),

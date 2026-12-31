@@ -2,12 +2,13 @@
 
 import type { FakePaymentInput } from "@masar/payments";
 import { notFound, redirect } from "next/navigation";
-import { DEMO_MISMATCH_MINOR, PAY_METHODS, type PayMethod } from "@/config/payments";
-import { isLocale, type Locale } from "@/i18n/locales";
+import { DEMO_MISMATCH_MINOR, orderPath, PAY_METHODS, type PayMethod } from "@/config/payments";
+import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { requireCheckout } from "../checkout/flag";
 import { getOrderView, isPublicToken } from "../checkout/order-view";
 import { requestIp } from "../checkout/throttle";
 import { requireDemoPayments } from "./demo-guard";
+import { nextInstallment } from "../installments-order";
 import { getPayments } from "./runtime";
 import { allowOrderPaymentStart, orderPaymentTarget, throttledOrderPath } from "./start-order";
 import { allowPaymentStart } from "./throttle";
@@ -45,6 +46,30 @@ export async function payOrder(formData: FormData): Promise<void> {
   if (order === undefined) notFound();
   const method = formMethod(formData);
   redirect(await orderPaymentTarget({ payments, order, locale, token, method }));
+}
+
+/**
+ * زر الدفعة القادمة في صفحة طلب مقسَّط (القرار 220). القسط الذي رآه العميل وحده: صفحة قديمة بقيت مفتوحة لا تبدأ
+ * دفع الذي بعده، بل تعود إلى الطلب بحالته الآن.
+ */
+export async function payInstallment(formData: FormData): Promise<void> {
+  requireCheckout();
+  const payments = getPayments();
+  if (payments === null) notFound();
+  const locale = formLocale(formData);
+  const token = field(formData, "token");
+  if (!isPublicToken(token)) notFound();
+  if (!(await allowOrderPaymentStart(payments))) {
+    redirect(throttledOrderPath(locale, token));
+  }
+  const order = await getOrderView(token);
+  if (order === undefined) notFound();
+  const next = await nextInstallment(order.id);
+  if (next === null || String(next.sequence) !== field(formData, "sequence")) {
+    redirect(localizedPath(locale, orderPath(token)));
+  }
+  const start = { payments, order, locale, token, method: "moyasar", installment: true } as const;
+  redirect(await orderPaymentTarget(start));
 }
 
 const DEMO_OUTCOMES = ["paid", "failed", "mismatch", "pending"] as const;

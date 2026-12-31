@@ -5,6 +5,7 @@ import { whatsappUrl, type ClubContact } from "@/content/site/club-links";
 import { orderReturnPath, type PayMethod, type PayNotice } from "@/config/payments";
 import { defaultDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
+import { moneyText } from "@/i18n/format";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import type { ReviewView } from "./review-view";
 
@@ -87,6 +88,18 @@ function payLabelOf(label: string | null, method: PayMethod, locale: Locale): st
     : fill(panel.resumeWith, { provider: panel.providers[method] });
 }
 
+/** الطلب المقسَّط يُدفع منه الآن دفعته الأولى وحدها، وبالبطاقة (القرار 220). */
+function isPartPayment({ dueNow, total }: OrderView): boolean {
+  return dueNow.amountMinor !== total.amountMinor;
+}
+
+function startLabel(order: OrderView, locale: Locale): string {
+  const { installments, onlinePayment } = defaultDictionary(locale);
+  return isPartPayment(order)
+    ? fill(installments.order.pay, { amount: moneyText(order.dueNow, locale) })
+    : onlinePayment.panel.pay;
+}
+
 /**
  * قسم الدفع في صفحة الطلب، أو null للحالات التي تبقى فيها «الخطوة التالية» كما هي (مدفوع، منتهٍ،
  * مغلق، أو دفع لا يمكن بدؤه الآن). كل نص من القاموس، ولا وعد عن استرداد.
@@ -114,13 +127,14 @@ export function toPaymentPanelView(
     state,
     title: panel.title,
     lead: texts.lead,
-    payLabel: payLabelOf(texts.payLabel, payMethod, locale),
+    payLabel:
+      state === "pay" ? startLabel(order, locale) : payLabelOf(texts.payLabel, payMethod, locale),
     payMethod,
     refresh: texts.refreshable ? { href: refreshHref, label: panel.refresh } : null,
     whatsapp: { href: whatsappHref, label: panel.whatsapp },
     notice: noticeText(input, state, locale),
     demoNotice: input.demo ? panel.demoNotice : null,
-    installments: allowsInstallments(order.items),
+    installments: !isPartPayment(order) && allowsInstallments(order.items),
     token,
     locale,
   };

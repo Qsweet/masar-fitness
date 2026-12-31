@@ -13,6 +13,8 @@ export interface IntentScope {
   readonly locale: string;
   /** نسخة العقد المطلوب توقيعه، أو null. عقد آخر نية جديدة: الطلب القائم موقّع على غيره أو بلا توقيع (القرار 183). */
   readonly contractVersion: string | null;
+  /** تكرار التقسيط المختار (القرار 220)، أو null للدفع كاملًا: خيار آخر طلب آخر. */
+  readonly payPlan: string | null;
 }
 
 export interface StoredIntent {
@@ -36,6 +38,7 @@ export function intentSignature(scope: IntentScope): string {
     scope.locale,
     // بلا عقد تبقى البصمة كما كانت، فكوكي صفحة سابقة يعمل
     ...(scope.contractVersion === null ? [] : [scope.contractVersion]),
+    ...(scope.payPlan === null ? [] : [`pay:${scope.payPlan}`]),
   ];
   return createHash("sha256").update(parts.join("|")).digest("hex").slice(0, SIGNATURE_LENGTH);
 }

@@ -2,6 +2,7 @@ import type { OrderView } from "@masar/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CheckoutSteps } from "@/components/checkout/checkout-steps";
+import { OrderPlanPanel } from "@/components/installments/order-plan";
 import { OrderReview } from "@/components/checkout/order-review";
 import { PaymentPanel } from "@/components/checkout/payment-panel";
 import { toPaymentPanelView, withPaymentHeadline } from "@/components/checkout/payment-view";
@@ -17,6 +18,7 @@ import {
   orderPath,
   hasSignedNotice,
   parsePayNotice,
+  type PayNotice,
 } from "@/config/payments";
 import { parseBookingQuery, type BookingQuery } from "@/config/service-booking";
 import { defaultDictionary } from "@/i18n/dictionaries";
@@ -28,6 +30,7 @@ import { checkoutMetadata } from "@/server/checkout/metadata";
 import { getOrderView } from "@/server/checkout/order-view";
 import { walletBalanceForOrder } from "@/server/checkout/wallet-balance";
 import { getOrderContract } from "@/server/contract/signed";
+import { orderPlan, type OrderPlan } from "@/server/installments-order";
 import { getPaymentPanelState } from "@/server/payments/panel";
 import { getMyServices, getOrderService, serviceAccess } from "@/server/services/my-services";
 import { getSiteContent } from "@/server/content/site-content";
@@ -77,13 +80,21 @@ interface PaymentSection {
   readonly token: string;
   readonly locale: Locale;
   readonly walletBalanceMinor: number;
+  readonly plan: OrderPlan | null;
+  readonly notice: PayNotice | null;
 }
 
-/** الدفع من المحفظة ثم قسم المزوّد؛ null حين لا هذا ولا ذاك. */
-function paymentSection({ order, panel, token, locale, walletBalanceMinor }: PaymentSection) {
-  if (panel === null && walletBalanceMinor <= 0) {
+/** الدفع من المحفظة ثم قسم المزوّد ثم دفعات الطلب المقسَّط (القرار 220)؛ null حين لا شيء منها. */
+function paymentSection(section: PaymentSection) {
+  const { order, panel, token, locale, walletBalanceMinor, plan, notice } = section;
+  if (panel === null && walletBalanceMinor <= 0 && plan === null) {
     return null;
   }
+  const { notices, providers } = defaultDictionary(locale).onlinePayment.panel;
+  const planNotice =
+    panel !== null || notice === null
+      ? null
+      : fill(notices[notice], { provider: providers.moyasar });
   return (
     <>
       {walletBalanceMinor > 0 ? (
@@ -95,6 +106,9 @@ function paymentSection({ order, panel, token, locale, walletBalanceMinor }: Pay
         />
       ) : null}
       {panel === null ? null : <PaymentPanel view={panel} />}
+      {plan === null ? null : (
+        <OrderPlanPanel view={plan} token={token} locale={locale} notice={planNotice} />
+      )}
     </>
   );
 }
@@ -115,7 +129,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   if (order === undefined) {
     notFound();
   }
-  const service = await getOrderService(order.id);
+  const [service, plan] = await Promise.all([getOrderService(order.id), orderPlan(order.id)]);
   const search = await searchParams;
   const query = parseBookingQuery(search);
   const [{ dictionary, settings }, sessions, payment, purchase, walletBalanceMinor, annualNotice] =
@@ -149,7 +163,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
       <OrderReview
         view={view}
         labels={dictionary.checkout}
-        payment={paymentSection({ order, panel, token, locale, walletBalanceMinor })}
+        payment={paymentSection({
+          ...{ order, panel, token, locale, walletBalanceMinor, plan, notice },
+        })}
         preview={isCheckoutPreview()}
         annualNotice={annualNotice}
         contract={await contractPart(order.id, token, locale, hasSignedNotice(search))}

@@ -6,6 +6,7 @@ import {
   quoteCart,
   type CreatedOrder,
   type CreateOrderInput,
+  type InstallmentRequest,
 } from "@masar/db";
 import {
   DomainError,
@@ -37,6 +38,8 @@ export interface PlaceOrderInput {
   readonly agreement: PurchaseAgreement | null;
   /** العقد الموقّع حين كان منشورًا، وإلا null. */
   readonly contract: SignedContract | null;
+  /** التقسيط المباشر وشروطه الموقّعة (القرار 220)، أو null للدفع كاملًا. */
+  readonly installments: InstallmentRequest | null;
   readonly locale: RequestLocale;
   readonly idempotencyKey: string;
   /** مفتاح الطلب السابق الذي صُحّح توقيعه، إن رُفضت إعادته. */
@@ -66,6 +69,7 @@ function createInput(input: PlaceOrderInput, as: CreateAs = {}): CreateOrderInpu
     customerEmail: input.customerEmail,
     ...(input.agreement === null ? {} : { agreement: input.agreement }),
     ...(input.contract === null ? {} : { contract: input.contract }),
+    ...(input.installments === null ? {} : { installments: input.installments }),
     locale: input.locale,
     idempotencyKey: input.idempotencyKey,
     ...(input.correctsKey === undefined ? {} : { correctsKey: input.correctsKey }),

@@ -1,4 +1,3 @@
-import { bnplAvailability } from "@masar/payments";
 import type { MembershipPass, MembershipPlan } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,6 +8,7 @@ import { clubFaq } from "@/components/home/policy-faq";
 import { PageIntro } from "@/components/page-intro";
 import { PageShell } from "@/components/page-shell";
 import { toPlanViews } from "@/components/plans/plan-view";
+import { directPlanViews } from "@/components/installments/direct-view";
 import { Payment } from "@/components/plans/extras";
 import { OffersShowcase } from "@/components/offers/offers-showcase";
 import { toPassViews } from "@/components/plans/pass-view";
@@ -23,12 +23,15 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { isLocale, type Locale } from "@/i18n/locales";
 import { getMembershipPasses, getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
+import { openInstallments } from "@/server/installments";
 import { pageMetadata } from "@/server/metadata";
 import { siteIdentity } from "@/server/site-identity";
 import { membershipsGraph, type ShowcaseOfferData } from "@/server/structured-data-pages";
 import styles from "./memberships.module.css";
 import { getSiteContent } from "@/server/content/site-content";
 import { getShowcaseOfferData, getShowcaseViews } from "@/server/showcase";
+// آخرًا عمدًا: بعد أنماط السعر، وإلا دمجهما المُجمِّع في ملف تحمّله الرئيسية (ميزانية CSS، القرار 204)
+import { DirectInstallments } from "@/components/installments/direct-installments";
 
 const PATH = ROUTES.memberships;
 
@@ -76,7 +79,7 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
   const plans = await getMembershipPlans();
   const passes = await getMembershipPasses();
   const checkoutEnabled = isCheckoutEnabled();
-  const bnpl = bnplAvailability(process.env);
+  const bnpl = await openInstallments(plans[0]?.slug);
   const offers = await getShowcaseViews(locale, dictionary, contact);
   const planViews = toPlanViews(plans, locale, checkoutEnabled, contact, bnpl);
   const faq = clubFaq({
@@ -105,6 +108,10 @@ export default async function MembershipsPage({ params }: PageProps<"/[locale]/m
         contact={contact}
         showEyebrow={false}
         backdrop={false}
+      />
+      <DirectInstallments
+        plans={directPlanViews(bnpl.direct, plans, planViews, locale)}
+        copy={dictionary.installments}
       />
       <PassesSection
         passes={toPassViews(passes, { locale, checkoutEnabled, contact })}

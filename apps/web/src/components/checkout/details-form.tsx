@@ -16,6 +16,7 @@ import { useBuyerDraft, withBuyerDraft } from "./buyer-draft";
 import { BuyerFields } from "./buyer-fields";
 import { ContractFields, type ContractView } from "./contract-fields";
 import { Summary } from "./form-summary";
+import { PlanFields, type PlanFieldsView } from "./plan-fields";
 import { MethodChoice } from "./method-choice";
 import type { PayView } from "./pay-view";
 import styles from "./fields.module.css";
@@ -41,6 +42,8 @@ export interface DetailsFormProps {
   readonly rules?: ReactNode;
   /** عقد النادي المنشور (القرار 183)، أو null فلا توقيع يُطلب. */
   readonly contract: ContractView | null;
+  /** التقسيط المختار وشروطه (القرار 220)، أو null للدفع كاملًا. */
+  readonly plan: PlanFieldsView | null;
 }
 
 function HiddenFields({ props, state }: { props: DetailsFormProps; state: CheckoutFormState }) {
@@ -142,11 +145,14 @@ export function DetailsForm(props: DetailsFormProps) {
         plansHref={props.plansHref}
       />
       <HiddenFields props={props} state={state} />
-      <BuyerFields state={state} dictionary={dictionary} />
+      <BuyerFields state={state} dictionary={dictionary} account={props.plan} />
       {props.pay === null ? null : <MethodChoice view={props.pay} selected={state.values.method} />}
       {props.rules}
       {props.contract === null ? null : (
         <ContractFields contract={props.contract} state={state} labels={props.labels} />
+      )}
+      {props.plan === null ? null : (
+        <PlanFields plan={props.plan} state={state} labels={props.labels} />
       )}
       {state.agreement === null ? null : (
         <Agreement

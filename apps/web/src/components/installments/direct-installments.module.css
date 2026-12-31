@@ -1,0 +1,157 @@
+/* قسم التقسيط: لوح واحد، الكلام والاختيار في بدايته والدفعات على خط المضمار في نهايته. */
+.box {
+  display: grid;
+  gap: 2.25rem;
+  padding: 2rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.head {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.head > :first-child {
+  margin-bottom: 0.5rem;
+}
+
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.switch[hidden] {
+  display: none;
+}
+
+.switch legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.switch label {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 7rem;
+  min-height: var(--target);
+  padding-inline: 1.25rem;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch label:has(:checked) {
+  background: var(--yellow);
+  box-shadow: none;
+  color: var(--on-yellow);
+}
+
+.switch label:has(:focus-visible) {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+}
+
+/* اللوحة المختارة وحدها: باقتها بترتيبها وتكرارها */
+.panel {
+  display: none;
+  gap: 1.5rem;
+  justify-items: start;
+}
+
+.box:has([value="0"]:checked):has([value="weekly"]:checked)
+  .panel[data-slot="0"][data-frequency="weekly"],
+.box:has([value="0"]:checked):has([value="monthly"]:checked)
+  .panel[data-slot="0"][data-frequency="monthly"],
+.box:has([value="1"]:checked):has([value="weekly"]:checked)
+  .panel[data-slot="1"][data-frequency="weekly"],
+.box:has([value="1"]:checked):has([value="monthly"]:checked)
+  .panel[data-slot="1"][data-frequency="monthly"] {
+  display: grid;
+}
+
+.sum {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-family: var(--font-display);
+  line-height: 1.1;
+}
+
+.sum strong {
+  font-size: clamp(3rem, 5vw + 1.25rem, 4.75rem);
+  font-weight: var(--weight-heading);
+  font-style: var(--slant);
+  font-variant-numeric: tabular-nums;
+}
+
+.sum span {
+  color: var(--accent-fg);
+  font-size: 1.25rem;
+  font-weight: var(--weight-heading);
+}
+
+.rest {
+  margin-top: -0.75rem;
+  font-size: 1.125rem;
+  font-weight: var(--weight-strong);
+  text-wrap: balance;
+}
+
+.details {
+  display: grid;
+  gap: 0.85rem;
+  width: 100%;
+  margin: 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
+.details div {
+  display: grid;
+  gap: 0 1.25rem;
+}
+
+.details dt {
+  color: var(--muted);
+}
+
+.details dd {
+  margin: 0;
+}
+
+@media (width >= 40rem) {
+  .details div {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+}
+
+@media (width >= 64rem) {
+  .box {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 4rem;
+    padding: 3.5rem;
+  }
+}

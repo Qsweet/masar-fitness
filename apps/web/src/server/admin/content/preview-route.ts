@@ -2,7 +2,13 @@ import "server-only";
 import { findRelease } from "@masar/db";
 import { isLocale, localizedPath } from "@/i18n/locales";
 import { PREVIEW_DRAFT, PREVIEW_MAX_AGE_SECONDS } from "@/config/admin";
-import { CONTRACT_ROUTES, LEGAL_ROUTES, STATIC_PATHS, YALLA_LEGAL_ROUTES } from "@/config/routes";
+import {
+  CONTRACT_ROUTES,
+  INSTALLMENT_TERMS_ROUTE,
+  LEGAL_ROUTES,
+  STATIC_PATHS,
+  YALLA_LEGAL_ROUTES,
+} from "@/config/routes";
 import { getDb } from "../../db";
 import { getEnv } from "../../env";
 import { previewCookieName, sealPreview } from "../../content/preview-cookie";
@@ -20,6 +26,7 @@ const PREVIEW_PATHS: readonly string[] = [
   ...Object.values(LEGAL_ROUTES),
   ...Object.values(YALLA_LEGAL_ROUTES),
   ...Object.values(CONTRACT_ROUTES),
+  INSTALLMENT_TERMS_ROUTE,
 ];
 
 export function previewDestination(path: string | null, locale: string | null): string {

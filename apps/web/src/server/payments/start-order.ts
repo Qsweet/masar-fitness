@@ -27,6 +27,8 @@ export interface OrderPaymentStart {
   readonly locale: Locale;
   readonly token: string;
   readonly method: PayMethod;
+  /** سداد القسط القادم من خطة الطلب (القرار 220)، بالبطاقة وحدها. */
+  readonly installment?: boolean;
 }
 
 function noticePath(locale: Locale, token: string, notice: PayNotice): string {
@@ -57,12 +59,13 @@ async function bnplTarget(
 }
 
 async function cardTarget(start: OrderPaymentStart, returnUrl: string): Promise<string> {
-  const { payments, order, locale, token } = start;
+  const { payments, order, locale, token, installment = false } = start;
   await refreshBeforeStart(order.id, payments.deps.provider.id);
   const template = defaultDictionary(order.locale).onlinePayment.providerDescription;
   const started = await guardCheckout("payment.start_failed", () =>
     startPayment(payments.deps, {
       orderId: order.id,
+      installment,
       describe: (reference) => fill(template, { reference }),
       successUrl: returnUrl,
       backUrl: returnUrl,
@@ -95,5 +98,7 @@ export function throttledOrderPath(locale: Locale, token: string): string {
 export async function orderPaymentTarget(start: OrderPaymentStart): Promise<string> {
   const { locale, token, method } = start;
   const returnUrl = `${getEnv().SITE_URL}${localizedPath(locale, orderReturnPath(token))}`;
-  return method === "moyasar" ? cardTarget(start, returnUrl) : bnplTarget(start, method, returnUrl);
+  return method === "moyasar" || start.installment === true
+    ? cardTarget(start, returnUrl)
+    : bnplTarget(start, method, returnUrl);
 }

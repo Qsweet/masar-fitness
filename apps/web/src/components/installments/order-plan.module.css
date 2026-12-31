@@ -1,0 +1,53 @@
+/* دفعات الطلب: سطر لكل دفعة، والمدفوعة باهتة والقادمة بعلامة المضمار الصفراء. */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding-inline-start: 0.9rem;
+  border-inline-start: 4px solid var(--line-strong);
+}
+
+.rows li + li {
+  border-top: 1px solid var(--line);
+}
+
+.rows strong {
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.rows span {
+  color: var(--muted);
+}
+
+.rows [data-next] {
+  border-inline-start-color: var(--yellow);
+}
+
+.rows [data-next] span {
+  color: var(--fg);
+}
+
+.rows [data-paid] strong {
+  color: var(--muted);
+}
+
+.rows .paid {
+  color: var(--accent-fg);
+  font-weight: var(--weight-strong);
+}
+
+.pay {
+  display: grid;
+  gap: 0.75rem;
+}

@@ -190,6 +190,7 @@ type LegalIds =
   | "legal.terms"
   | "legal.returns"
   | "legal.contract"
+  | "legal.installments"
   | "legal.yallaTerms"
   | "legal.yallaReturns"
   | "legal.yallaContract";
@@ -203,6 +204,7 @@ function legalSettings(
     "legal.terms": page("legal.terms"),
     "legal.returns": page("legal.returns"),
     "legal.contract": page("legal.contract"),
+    "legal.installments": page("legal.installments"),
     "legal.yallaTerms": page("legal.yallaTerms"),
     "legal.yallaReturns": page("legal.yallaReturns"),
     "legal.yallaContract": page("legal.yallaContract"),

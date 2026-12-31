@@ -11,6 +11,7 @@ const SCOPE: IntentScope = {
   totalMinor: 64_900,
   locale: "ar",
   contractVersion: null,
+  payPlan: null,
 };
 
 const jar = new Map<string, string>();

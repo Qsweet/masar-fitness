@@ -59,6 +59,7 @@ describe("لصق النص القانوني من Word", () => {
     "legal.yallaTerms",
     "legal.yallaReturns",
     "legal.contract",
+    "legal.installments",
     "legal.yallaContract",
   ] as const;
 

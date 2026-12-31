@@ -26,6 +26,7 @@ export const contentNamespacesAr = {
   notFound: "صفحة غير موجودة",
   checkout: "الشراء",
   contract: "توقيع العقد",
+  installments: "تقسيط النادي",
   complaints: "الشكاوى والاقتراحات",
   cart: "السلة",
   about: "من نحن",

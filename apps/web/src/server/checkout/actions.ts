@@ -19,7 +19,7 @@ import { signedOrderPath } from "@/config/payments";
 import { localizedPath } from "@/i18n/locales";
 import { EMPTY_CART } from "../cart/codec";
 import { saveCart } from "../cart/cookie";
-import { currentContract } from "../contract/current";
+import { currentContract, currentInstallmentTerms } from "../contract/current";
 import { refreshContractText } from "../contract/refresh";
 import { getServiceTerms } from "../services/service-order";
 import { stampOrderTracking } from "../tracking/stamp-order";
@@ -29,6 +29,7 @@ import { parseCustomerEmail } from "./email";
 import { requireCheckout } from "./flag";
 import { parseCheckoutForm, typedValues, type CheckoutForm } from "./form-schema";
 import { domainFieldErrors, stateAfterRejection, type CheckoutFormState } from "./form-state";
+import { acceptPlan, planRejection, type AcceptedPlan } from "./installment-choice";
 import { saveIntent } from "./intent";
 import { findPlacedOrder, placeOrder, type PlaceOrderInput } from "./place-order";
 import { checkoutThrottledError, publicSubmitError } from "./public-errors";
@@ -48,18 +49,21 @@ interface CheckoutDetails {
 interface Required {
   readonly terms: AgreementTerms | null;
   readonly contract: ContractDocument | null;
+  readonly planTerms: ContractDocument | null;
 }
 
 interface ReadDetails {
   /** الاسم والجوال والبريد والكوبون، أو أخطاؤها ومعها أخطاء القبول. */
   readonly details: Result<CheckoutDetails, readonly DomainError[]>;
   readonly contract: SignedContract | null;
+  /** التقسيط الذي وافق على شروطه (القرار 220)، أو null للدفع كاملًا. */
+  readonly plan: AcceptedPlan | null;
   /** أخطاء الموافقة وتوقيع العقد على النص المنشور الآن. فارغة: قُبل كل ما يلزم. */
   readonly consentErrors: readonly DomainError[];
 }
 
 /** الموافقة على الشروط وتوقيع العقد معًا، كلٌّ على نصه المنشور الآن. */
-function readConsent(form: CheckoutForm, { terms, contract }: Required) {
+function readConsent(form: CheckoutForm, { terms, contract, planTerms }: Required) {
   const { termsVersion, returnsVersion } = form;
   const agreement = checkAgreement(
     { accepted: form.agreement === "yes", termsVersion, returnsVersion },
@@ -70,9 +74,12 @@ function readConsent(form: CheckoutForm, { terms, contract }: Required) {
     consented: form.contractConsent === "yes",
     version: form.contractVersion,
   });
+  const plan = acceptPlan(form, planTerms);
+  const single = [plan, agreement].flatMap((result) => (result.ok ? [] : [result.error]));
   return {
     contract: signed.ok ? signed.value : null,
-    consentErrors: [...(signed.ok ? [] : signed.error), ...(agreement.ok ? [] : [agreement.error])],
+    plan: plan.ok ? plan.value : null,
+    consentErrors: [...(signed.ok ? [] : signed.error), ...single],
   };
 }
 
@@ -118,8 +125,11 @@ function rejectedDetails(
   const fields = domainFieldErrors(errors);
   const agreed = state.values.agreed && fields.agreement === undefined;
   const consentedVersion = fields.contract === undefined ? state.values.consentedVersion : null;
+  const { planConsentedVersion: planned } = state.values;
+  const planConsentedVersion = fields.planConsent === undefined ? planned : null;
   refreshContractText(fields.contract);
-  return { ...state, values: { ...state.values, agreed, consentedVersion }, errors: fields };
+  const values = { ...state.values, agreed, consentedVersion, planConsentedVersion };
+  return { ...state, values, errors: fields };
 }
 
 interface ReadyCheckout extends Omit<ReadDetails, "details"> {
@@ -143,12 +153,13 @@ async function checkSubmission(prev: CheckoutFormState, formData: FormData): Pro
     return { ok: false, state: { ...state, errors: form.errors } };
   }
   // المربع يصل مع خطئه إلى من فتح الصفحة قبل نشر الشروط
-  const [terms, document] = await Promise.all([
+  const [terms, contract, planTerms] = await Promise.all([
     currentAgreement(form.value.locale),
     currentContract("club"),
+    form.value.payPlan === undefined ? null : currentInstallmentTerms(),
   ]);
   state = { ...state, agreement: terms };
-  const { details, ...consent } = readDetails(form.value, { terms, contract: document });
+  const { details, ...consent } = readDetails(form.value, { terms, contract, planTerms });
   if (!details.ok) {
     return { ok: false, state: rejectedDetails(state, details.error) };
   }
@@ -159,7 +170,7 @@ async function checkSubmission(prev: CheckoutFormState, formData: FormData): Pro
   return { ok: true, ready, state };
 }
 
-function orderInput({ form, terms, details, contract }: ReadyCheckout): PlaceOrderInput {
+function orderInput({ form, terms, details, contract, plan }: ReadyCheckout): PlaceOrderInput {
   return {
     slug: form.slug,
     addonSlugs: form.addons,
@@ -167,6 +178,7 @@ function orderInput({ form, terms, details, contract }: ReadyCheckout): PlaceOrd
     // مطلوبة ومقبولة على النص المنشور الآن ⇒ نسختاه؛ غير مطلوبة ⇒ null بلا اختلاق
     agreement: terms?.versions ?? null,
     contract,
+    installments: plan === null ? null : { ...plan, signerName: details.buyer.name },
     locale: form.locale,
     idempotencyKey: form.idempotencyKey,
     correctsKey: form.correctsKey,
@@ -187,6 +199,7 @@ async function recordPlaced(form: CheckoutForm, order: CreatedOrder): Promise<vo
     totalMinor: form.quotedTotalMinor,
     locale: form.locale,
     contractVersion: form.contractVersion ?? null,
+    payPlan: form.payPlan ?? null,
   });
   // السلة للاشتراك وحده: شراء خدمة لا يمسح اشتراكًا ينتظر فيها
   if ((await getServiceTerms(form.slug)) === null) {
@@ -218,12 +231,15 @@ export async function submitCheckout(
     return rejectedDetails(state, consentErrors);
   }
   if (!placed.ok) {
-    return stateAfterRejection(state, publicSubmitError(placed.error), form.locale);
+    const error = form.payPlan === undefined ? placed.error : planRejection(placed.error);
+    return stateAfterRejection(state, publicSubmitError(error), form.locale);
   }
   if (placed.value.firstSignatureKept) {
     // الطلب مدفوع أو يُدفع الآن بالتوقيع الأول: صفحته كما هو، بلا محاولة دفع ثانية
     redirect(localizedPath(form.locale, signedOrderPath(placed.value.publicToken)));
   }
   await recordPlaced(form, placed.value);
-  redirect(await afterOrderPath({ order: placed.value, locale: form.locale, method: form.method }));
+  // الدفعة الأولى بالبطاقة وحدها (القرار 220)
+  const method = form.payPlan === undefined ? form.method : "moyasar";
+  redirect(await afterOrderPath({ order: placed.value, locale: form.locale, method }));
 }

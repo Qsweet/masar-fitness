@@ -136,6 +136,7 @@ describe("submitCheckout", () => {
       // الشروط غير منشورة ⇒ لا موافقة تُحفظ
       agreement: null,
       contract: null,
+      installments: null,
       locale: "en",
       idempotencyKey: KEY,
       quotedTotalMinor: 280_000,
@@ -148,6 +149,7 @@ describe("submitCheckout", () => {
       totalMinor: 280_000,
       locale: "en",
       contractVersion: null,
+      payPlan: null,
     });
     expect(saveCart).toHaveBeenCalledWith({ slug: null });
   });
@@ -191,6 +193,7 @@ describe("submitCheckout", () => {
     expect(state.values).toEqual({
       ...{ name: " ", mobile: "123", email: "x@" },
       ...{ agreed: false, method: "moyasar", signature: "", consentedVersion: null },
+      planConsentedVersion: null,
     });
     expect(state.idempotencyKey).toBe(KEY);
     expect(placeOrder).not.toHaveBeenCalled();

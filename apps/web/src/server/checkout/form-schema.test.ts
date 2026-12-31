@@ -126,6 +126,7 @@ describe("مخطط نموذج الشراء", () => {
     expect(typedValues(new FormData())).toEqual({
       ...{ name: "", mobile: "", email: "" },
       ...{ agreed: false, method: "moyasar", signature: "", consentedVersion: null },
+      planConsentedVersion: null,
     });
   });
 });
@@ -136,11 +137,13 @@ describe("خيارات صفحة الشراء من الرابط", () => {
       addonSlugs: ["demo-addon"],
       couponInput: "demo10",
       addedId: undefined,
+      payPlan: null,
     });
     expect(parseCheckoutOptions({ addon: ["a1", "a1", "a2"] })).toEqual({
       addonSlugs: ["a1", "a2"],
       couponInput: "",
       addedId: undefined,
+      payPlan: null,
     });
   });
 
@@ -153,6 +156,7 @@ describe("خيارات صفحة الشراء من الرابط", () => {
         addonSlugs: [],
         couponInput: "",
         addedId: undefined,
+        payPlan: null,
       });
     }
   });

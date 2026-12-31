@@ -81,6 +81,13 @@ export const settingPagesAr = {
     hints: CONTRACT_HINTS,
     options: NONE,
   },
+  "legal.installments": {
+    title: "شروط التقسيط (توقَّع قبل الدفعة الأولى)",
+    lead: "يوقّعها من يختار التقسيط مع جدول دفعاته. فارغة حتى تلصق فيها النص المعتمد، ولا يُفتح التقسيط قبل نشرها.",
+    fields: LEGAL_FIELDS,
+    hints: CONTRACT_HINTS,
+    options: NONE,
+  },
   "legal.yallaTerms": {
     title: "يلا ستارت: الشروط والأحكام",
     lead: "صفحة ‎/online/terms‎ في موقع يلا ستارت، مستقلة عن شروط النادي. فارغة حتى تلصق فيها النص المعتمد من المستشار القانوني.",

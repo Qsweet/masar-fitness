@@ -16,10 +16,13 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
 import { localizedPath, type Locale } from "@/i18n/locales";
 import { CatalogUnavailableError, getMembershipPlans } from "@/server/catalog";
+import { directInstallments } from "@/server/installments";
 import styles from "./membership-recommendation.module.css";
 
 /** هذا العرض لا يحمل زر شراء (رابطه لصفحة الاشتراكات)، فلا يعتمد على علم الشراء. */
 const NO_PURCHASE_LINK = false;
+/** تابي وتمارا في صفحة الشراء وحدها؛ تقسيط النادي يُذكر هنا حين يُفتح. */
+const NO_PROVIDERS = { tabby: false, tamara: false } as const;
 
 interface Props {
   readonly locale: Locale;
@@ -61,6 +64,9 @@ function RecommendedPrice({ plan }: { readonly plan: PlanView }) {
       {plan.monthlyText === undefined ? null : (
         <p className={cx(styles.detail, derived)}>{plan.monthlyText}</p>
       )}
+      {plan.directText === undefined ? null : (
+        <p className={cx(styles.direct, derived)}>{plan.directText}</p>
+      )}
       {offer?.timer === undefined ? null : <OfferExpiry view={offer.timer} />}
     </>
   );
@@ -72,7 +78,11 @@ function RecommendedPrice({ plan }: { readonly plan: PlanView }) {
  */
 export async function MembershipRecommendation({ locale, dictionary, planSlug }: Props) {
   const { settings } = await getSiteContent(locale);
-  const views = toPlanViews(await livePlans(), locale, NO_PURCHASE_LINK, settings["club.contact"]);
+  const plans = await livePlans();
+  const views = toPlanViews(plans, locale, NO_PURCHASE_LINK, settings["club.contact"], {
+    ...NO_PROVIDERS,
+    direct: await directInstallments(plans[0]?.slug),
+  });
   const linked = views.find((view) => view.slug === planSlug);
   const plan = linked ?? views.find((view) => view.isBestValue) ?? views[0];
   if (plan === undefined) {

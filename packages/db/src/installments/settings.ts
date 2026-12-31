@@ -49,6 +49,22 @@ export async function getInstallmentSettings(
   };
 }
 
+/** شروط نادي هذا المنتج حين يكون التقسيط مفتوحًا للعملاء، أو null. للموقع العام: لا يعرف النادي إلا من منتجه. */
+export async function openInstallmentSettings(
+  db: Db,
+  productSlug: string,
+): Promise<InstallmentSettings | null> {
+  const product = await db.product.findUnique({
+    where: { slug: productSlug },
+    select: { clubId: true },
+  });
+  if (product === null) {
+    return null;
+  }
+  const { enabled, settings } = await getInstallmentSettings(db, product.clubId);
+  return enabled ? settings : null;
+}
+
 export interface UpdateInstallmentSettingsInput {
   readonly clubId: string;
   readonly lockToken: string;

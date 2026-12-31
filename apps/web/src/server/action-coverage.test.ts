@@ -104,6 +104,7 @@ const GUARDS: Readonly<Record<string, Readonly<Record<string, readonly string[]>
   },
   "server/payments/actions.ts": {
     payOrder: ["requireCheckout", "isPublicToken", "allowOrderPaymentStart"],
+    payInstallment: ["requireCheckout", "isPublicToken", "allowOrderPaymentStart"],
     completeDemoPayment: ["requireCheckout", "requireDemoPayments", "allowPaymentStart"],
   },
   "server/services/booking-actions.ts": {

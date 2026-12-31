@@ -102,6 +102,7 @@ describe("عرض الإعداد في اللوحة", () => {
     expect(settingPreviewPath("yalla.trial")).toBe("/online/trial");
     expect(SETTING_GROUPS.pages).toContain("legal.contract");
     expect(settingPreviewPath("legal.contract")).toBe("/contract");
+    expect(settingPreviewPath("legal.installments")).toBe("/installment-terms");
     expect(settingPreviewPath("legal.yallaContract")).toBe("/online/contract");
     expect(SETTING_GROUPS.pages).not.toContain("legal.yallaTerms");
     expect(settingPreviewPath("program.rehab")).toBe("/programs/rehab");

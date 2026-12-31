@@ -1,4 +1,5 @@
 import { contractAr } from "./contract-ar";
+import { installmentsAr } from "./installments-ar";
 
 /**
  * نصوص مسار الشراء (العلم CHECKOUT_ENABLED). العربي هو المرجع، والإنجليزي يتبع شكله.
@@ -68,6 +69,7 @@ export const checkoutAr = {
     priceChanged: "تغيّر إجمالي الطلب. راجع الإجمالي الجديد بجانب الزر ثم أكّد مرة أخرى.",
     dataChanged: "تغيّرت البيانات منذ المحاولة السابقة. راجعها ثم أكّد مرة أخرى.",
     whatsappInstead: "راسلنا على واتساب",
+    reload: "حدّث الصفحة",
     plansInstead: "اختر اشتراكًا آخر",
     /**
      * صفحة الدفع الواحدة (القرار 176): حين يُضبط مزوّد دفع يصير الزر «ادفع» بمبلغه، ونصوص إعادة المحاولة
@@ -176,6 +178,7 @@ export const checkoutAr = {
     "policy.undecided": "الشراء الإلكتروني غير متاح حاليًا لهذا الطلب. راسلنا على واتساب.",
     "checkout.agreement_required": "وافق على الشروط وسياسة الاسترجاع لتكمل الطلب.",
     ...contractAr.errors,
+    ...installmentsAr.errors,
     "form.invalid": "تعذّر قراءة النموذج. حدّث الصفحة وحاول مرة أخرى.",
     "form.generic": "تعذّر إتمام الطلب. حاول مرة أخرى أو راسلنا على واتساب.",
   },

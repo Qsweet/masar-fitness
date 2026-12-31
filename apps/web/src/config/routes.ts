@@ -1,3 +1,4 @@
+import { PAY_PLAN_PARAM } from "./payments";
 /**
  * مسارات الموقع الثابتة بلا بادئة لغة. المصدر الواحد للروابط الداخلية في المحتوى:
  * رابط داخلي في مقال يجب أن يكون أحد هذه أو مقالًا في المدونة (انظر content/blog/validate.ts).
@@ -33,6 +34,9 @@ export const YALLA_LEGAL_ROUTES = { terms: "/online/terms", returns: "/online/re
  * ولا تدخل الخريطة ولا التذييل. يصل إليها من صفحة الدفع.
  */
 export const CONTRACT_ROUTES = { club: "/contract", yalla: "/online/contract" } as const;
+
+/** شروط التقسيط المنشورة (`legal.installments`، القرار 220): 404 قبل النشر، ولا تُفهرس. يصل إليها من صفحة الدفع. */
+export const INSTALLMENT_TERMS_ROUTE = "/installment-terms";
 
 /** نسخ المشترك الموقّعة في يلا ستارت: لصاحب كوكي الشراء أو جلسة الحساب وحدهما. */
 export const YALLA_SIGNED_CONTRACT_PATH = "/online/signed-contract";
@@ -101,6 +105,7 @@ export const ONLINE_PATH = "/online";
 /** معامل حساب المشترك: باقة الخدمة التي يرجع إلى دفعها بعد الدخول (القرار 219). معرّف لا رابط، فلا تحويل خارجيًا. */
 export const RETURN_TO_CHECKOUT_PARAM = "buy";
 
-export function memberSignInPath(slug: string): string {
-  return `${ACCOUNT_PATH}?${RETURN_TO_CHECKOUT_PARAM}=${slug}`;
+export function memberSignInPath(slug: string, payPlan?: string): string {
+  const plan = payPlan === undefined ? "" : `&${PAY_PLAN_PARAM}=${payPlan}`;
+  return `${ACCOUNT_PATH}?${RETURN_TO_CHECKOUT_PARAM}=${slug}${plan}`;
 }

@@ -27,11 +27,13 @@ export function MemberQrPass({ code, memberName, note, isArabic }: MemberQrPassP
   }
   return (
     <div className={styles.qrCard}>
-      <div
-        className={styles.qrBox}
-        aria-label={isArabic ? "رمز الدخول السريع للنادي" : "Club entry QR code"}
-      >
-        <svg viewBox={`0 0 ${String(total)} ${String(total)}`} className={styles.qrSvg} role="img">
+      <div className={styles.qrBox}>
+        <svg
+          viewBox={`0 0 ${String(total)} ${String(total)}`}
+          className={styles.qrSvg}
+          role="img"
+          aria-label={isArabic ? "رمز الدخول السريع للنادي" : "Club entry QR code"}
+        >
           <rect width={total} height={total} fill="#ffffff" />
           {cells.map((cell) => (
             <rect

@@ -14,6 +14,7 @@ import {
 import { ABSENT_LOCK_TOKEN } from "@masar/db";
 import {
   CONTRACT_ROUTES,
+  INSTALLMENT_TERMS_ROUTE,
   LEGAL_ROUTES,
   PROGRAM_ROUTES,
   ROUTES,
@@ -59,6 +60,7 @@ const PREVIEW_PATHS: Readonly<Partial<Record<SettingId, string>>> = {
   "legal.terms": LEGAL_ROUTES.terms,
   "legal.returns": LEGAL_ROUTES.returns,
   "legal.contract": CONTRACT_ROUTES.club,
+  "legal.installments": INSTALLMENT_TERMS_ROUTE,
   "legal.yallaTerms": YALLA_LEGAL_ROUTES.terms,
   "legal.yallaReturns": YALLA_LEGAL_ROUTES.returns,
   "legal.yallaContract": CONTRACT_ROUTES.yalla,

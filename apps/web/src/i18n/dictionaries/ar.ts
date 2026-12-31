@@ -2,6 +2,7 @@ import { cartAr } from "./cart-ar";
 import { checkoutAr } from "./checkout-ar";
 import { complaintsAr } from "./complaints-ar";
 import { contractAr } from "./contract-ar";
+import { installmentsAr } from "./installments-ar";
 import { consentAr } from "./consent-ar";
 import { homeAr } from "./home-ar";
 import { landingAr } from "./landing-ar";
@@ -278,6 +279,7 @@ export const ar = {
   notFound: systemAr.notFound,
   checkout: checkoutAr,
   contract: contractAr,
+  installments: installmentsAr,
   complaints: complaintsAr,
   cart: cartAr,
   ...homeAr,

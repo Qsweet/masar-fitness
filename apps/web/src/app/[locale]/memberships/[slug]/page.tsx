@@ -1,4 +1,4 @@
-import { bnplAvailability } from "@masar/payments";
+import { directPlanViews } from "@/components/installments/direct-view";
 import { installmentsFor } from "@/config/installments";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -15,11 +15,14 @@ import { PageEvent } from "@/components/tracking/page-event";
 import { planPayload } from "@/components/tracking/plan-payload";
 import { getMembershipPlan, getMembershipPlans } from "@/server/catalog";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
+import { openInstallments } from "@/server/installments";
 import { pageMetadata } from "@/server/metadata";
 import { planMetadataText } from "@/server/plan-metadata";
 import { sectionImageUrl, siteIdentity } from "@/server/site-identity";
 import { planGraph } from "@/server/structured-data-pages";
 import { getSiteContent } from "@/server/content/site-content";
+// آخرًا عمدًا: بعد أنماط السعر، وإلا دمجهما المُجمِّع في ملف تحمّله الرئيسية (ميزانية CSS، القرار 204)
+import { DirectInstallments } from "@/components/installments/direct-installments";
 
 type Props = PageProps<"/[locale]/memberships/[slug]">;
 
@@ -57,6 +60,7 @@ export default async function PlanPage({ params }: Props) {
   if (plan === undefined || view === undefined) {
     notFound();
   }
+  const bnpl = await openInstallments(plan.slug);
   const purchaseLabel =
     view.purchase.kind === "whatsapp" ? dictionary.plan.buyWhatsapp : dictionary.plan.buyOnline;
 
@@ -78,12 +82,13 @@ export default async function PlanPage({ params }: Props) {
         title={dictionary.plan.includesTitle}
         benefits={view.benefits}
       />
+      <DirectInstallments
+        plans={directPlanViews(bnpl.direct, [plan], [view], locale)}
+        copy={dictionary.installments}
+      />
       <PlanTerms plan={view} dictionary={dictionary} />
       {checkoutEnabled ? (
-        <Payment
-          dictionary={dictionary}
-          bnpl={installmentsFor(bnplAvailability(process.env), [plan])}
-        />
+        <Payment dictionary={dictionary} bnpl={installmentsFor(bnpl, [plan])} />
       ) : null}
       <PageEvent event="view_item" payload={planPayload(plan, locale)} />
       <JsonLd

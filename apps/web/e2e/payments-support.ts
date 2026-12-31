@@ -1,5 +1,12 @@
-import { createDb, type Db } from "@masar/db";
-import { expect, type APIResponse, type Page, type Route } from "@playwright/test";
+import { createCustomerSession, createDb, ensureVerifiedCustomer, type Db } from "@masar/db";
+import { testBuyer } from "@masar/db/test-support";
+import {
+  expect,
+  type APIResponse,
+  type BrowserContext,
+  type Page,
+  type Route,
+} from "@playwright/test";
 import { FAKE_WEBHOOK_SECRET } from "./payments-env";
 
 /**
@@ -177,4 +184,25 @@ export async function sendTwice(page: Page, path: string, destinations: string[]
       await route.fulfill({ response: second });
     },
   );
+}
+
+/** يدفع بنجاح في صفحة مزوّد الاختبار ويعود إلى صفحة الطلب. */
+export async function payDemo(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "دفع ناجح" }).click();
+  await expect(page).toHaveURL(ORDER_URL);
+}
+
+/** عميل جديد دخل بجواله: جلسة كالتي ينشئها رمز الجوال الصحيح. الكوكي بلا `Secure` لأن الاختبار على http محلي. */
+export async function signedInCustomer(
+  context: BrowserContext,
+  db: Db,
+  clubId: string,
+  url: string,
+): Promise<{ readonly customerId: string }> {
+  const customerId = await ensureVerifiedCustomer(db, clubId, testBuyer(randomMobile()).mobile);
+  const { token } = await createCustomerSession(db, clubId, customerId);
+  await context.addCookies([
+    { name: "masar_customer_session", value: token, url, httpOnly: true, sameSite: "Lax" },
+  ]);
+  return { customerId };
 }

@@ -41,7 +41,7 @@ export default async function InstallmentSettingsPage(
         <SettingsSection title={text.open.title} description={text.open.lead}>
           <InstallmentsSwitch
             enabled={enabled}
-            readiness={installmentReadiness()}
+            readiness={await installmentReadiness()}
             text={text.open}
             errors={dictionary.errors}
           />

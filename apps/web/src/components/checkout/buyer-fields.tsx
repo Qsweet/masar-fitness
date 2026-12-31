@@ -89,9 +89,12 @@ function EmailField({ state, dictionary }: { state: CheckoutFormState; dictionar
 export function BuyerFields({
   state,
   dictionary,
+  account,
 }: {
   state: CheckoutFormState;
   dictionary: Labels;
+  /** التقسيط: جوال الحساب نفسه لا يُغيَّر هنا، فروابط الدفعات تصله (القرار 220). */
+  account: { readonly mobile: string; readonly mobileHint: string } | null;
 }) {
   const { form } = dictionary.checkout;
   const shared = { state, dictionary };
@@ -112,7 +115,7 @@ export function BuyerFields({
       <Field
         field="mobile"
         label={form.mobile}
-        hint={{ id: MOBILE_HINT_ID, text: form.mobileHint }}
+        hint={{ id: MOBILE_HINT_ID, text: account?.mobileHint ?? form.mobileHint }}
         {...shared}
       >
         <input
@@ -122,7 +125,8 @@ export function BuyerFields({
           inputMode="tel"
           autoComplete="tel"
           dir="ltr"
-          defaultValue={state.values.mobile}
+          defaultValue={account?.mobile ?? state.values.mobile}
+          readOnly={account !== null}
           maxLength={MAX_MOBILE_INPUT_LENGTH}
           required
           className={styles.input}

@@ -1,4 +1,4 @@
-import { TRIAL_PASS_VALID_DAYS, type SettingValues } from "@masar/domain";
+import { money, TRIAL_PASS_VALID_DAYS, type SettingValues } from "@masar/domain";
 import {
   installmentProvidersText,
   type InstallmentProviders,
@@ -8,6 +8,7 @@ import { CLUB_FACTS } from "@/config/club-facts";
 import { countText } from "@/i18n/count";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/fill";
+import { moneyText } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import { faqEntries, type FaqEntry } from "./faq";
 import type { HoursRow, HoursView } from "./hours-view";
@@ -49,8 +50,20 @@ function hoursAnswer({ dictionary, locale, hours }: PolicyFaqSource): string {
   return hours.notice === null ? text : `${hours.notice}. ${text}`;
 }
 
-/** المدد التي تقبل التقسيط الآن، كما في بطاقاتها. بلا مزوّد أو مدة مؤهلة لا يظهر السؤال. */
-function installmentsAnswer(source: PolicyFaqSource): string {
+/** تقسيط النادي (القرار 220) حين يُفتح، للمدد التي يظهر في بطاقاتها. */
+function directAnswer({ bnpl, plans, dictionary, locale }: PolicyFaqSource): string {
+  const terms = plans.filter((plan) => plan.directText !== undefined).map((plan) => plan.term);
+  if (terms.length === 0 || bnpl.direct === undefined || bnpl.direct === null) {
+    return "";
+  }
+  return fill(dictionary.installments.faq, {
+    terms: joined(terms, locale),
+    first: moneyText(money(bnpl.direct.firstPaymentMinor), locale),
+  });
+}
+
+/** المدد التي تقبل التقسيط عبر مزوّد الآن، كما في بطاقاتها. بلا مزوّد أو مدة مؤهلة لا جواب. */
+function providersAnswer(source: PolicyFaqSource): string {
   const terms = source.plans
     .filter((plan) => plan.installmentText !== undefined)
     .map((plan) => plan.term);
@@ -63,6 +76,17 @@ function installmentsAnswer(source: PolicyFaqSource): string {
     terms: joined(terms, source.locale),
     providers,
   });
+}
+
+/** تقسيط النادي أولًا، ثم المزوّد. الجوابان يبدآن بـ«نعم»، فالثاني يُروى تكملةً. */
+function installmentsAnswer(source: PolicyFaqSource): string {
+  const direct = directAnswer(source);
+  const providers = providersAnswer(source);
+  if (direct === "" || providers === "") {
+    return direct || providers;
+  }
+  const names = installmentProvidersText(source.bnpl, source.dictionary.plans) ?? "";
+  return `${direct} ${fill(source.dictionary.installments.faqProviders, { providers: names })}`;
 }
 
 /** «كلها بالمرافق نفسها» يُحسب من الكتالوج، ولا يُقال ما اختلفت المزايا. */

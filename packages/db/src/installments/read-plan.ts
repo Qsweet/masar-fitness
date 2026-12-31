@@ -13,6 +13,7 @@ export interface InstallmentView {
   readonly dueAfterDays: number;
   /** null قبل تأكيد الدفعة الأولى. */
   readonly dueOn: PlainDate | null;
+  readonly paid: boolean;
 }
 
 export interface InstallmentPlanView {
@@ -57,6 +58,7 @@ export async function findInstallmentPlan(
       amount: money(item.amountMinor, currency),
       dueAfterDays: item.dueAfterDays,
       dueOn: item.dueOn === null ? null : plainDateFromColumn(item.dueOn),
+      paid: item.paidAt !== null,
     })),
     graceDays: row.graceDays,
     freezeDays: row.freezeDays,

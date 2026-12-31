@@ -1,5 +1,10 @@
 import "server-only";
-import { MAX_ADDONS_PER_ORDER, MAX_AMOUNT_MINOR } from "@masar/domain";
+import {
+  INSTALLMENT_FREQUENCIES,
+  MAX_ADDONS_PER_ORDER,
+  MAX_AMOUNT_MINOR,
+  type InstallmentFrequency,
+} from "@masar/domain";
 import { z } from "zod";
 import {
   ADDED_PARAM,
@@ -8,7 +13,7 @@ import {
   MAX_MOBILE_INPUT_LENGTH,
   MAX_NAME_INPUT_LENGTH,
 } from "@/config/checkout";
-import { PAY_METHODS, type PayMethod } from "@/config/payments";
+import { PAY_METHODS, PAY_PLAN_PARAM, type PayMethod } from "@/config/payments";
 import { LOCALES } from "@/i18n/locales";
 
 /** شكل slug المنتج كما في قيد القاعدة `products_slug_shape`. */
@@ -19,6 +24,9 @@ const MINOR_AMOUNT_PATTERN = /^\d{1,10}$/;
 
 /** طول بصمة SHA-256 ست عشرية. */
 const MAX_LEGAL_VERSION_LENGTH = 64;
+
+/** `installmentOfferKey` لأطول خطة (51 قسطًا) أقل من هذا. */
+const MAX_OFFER_KEY_LENGTH = 2000;
 
 const slugSchema = z.string().max(MAX_SLUG_LENGTH).regex(SLUG_PATTERN);
 
@@ -50,6 +58,11 @@ const checkoutFormSchema = z.object({
   contractVersion: z.string().max(MAX_LEGAL_VERSION_LENGTH).optional(),
   /** طريقة الدفع المختارة في الصفحة؛ غيابها البطاقة. تفعيلها يحكم به الخادم عند بدء الدفع. */
   method: z.enum(PAY_METHODS).default("moyasar"),
+  /** التقسيط المباشر (القرار 220): غيابه الدفع كاملًا. العرض والنسخة للمقارنة بما يُحسب ويُنشر الآن وحدها. */
+  payPlan: z.enum(INSTALLMENT_FREQUENCIES).optional(),
+  planOffer: z.string().max(MAX_OFFER_KEY_LENGTH).optional(),
+  planTermsVersion: z.string().max(MAX_LEGAL_VERSION_LENGTH).optional(),
+  planConsent: z.literal("yes").optional(),
 });
 
 export type CheckoutForm = z.infer<typeof checkoutFormSchema>;
@@ -62,6 +75,7 @@ export type CheckoutField =
   | "coupon"
   | "signature"
   | "contract"
+  | "planConsent"
   | "agreement"
   | "form";
 
@@ -100,6 +114,10 @@ function rawForm(formData: FormData) {
     contractConsent: text(formData, "contractConsent"),
     contractVersion: text(formData, "contractVersion"),
     method: text(formData, "method"),
+    payPlan: text(formData, "payPlan"),
+    planOffer: text(formData, "planOffer"),
+    planTermsVersion: text(formData, "planTermsVersion"),
+    planConsent: text(formData, "planConsent"),
   };
 }
 
@@ -135,8 +153,17 @@ export interface CheckoutTyped {
   readonly signature: string;
   /** نسخة العقد التي وافق عليها. نص آخر على الشاشة لا تُحدَّد موافقته. */
   readonly consentedVersion: string | null;
+  /** نسخة شروط التقسيط التي وافق عليها، كالعقد. */
+  readonly planConsentedVersion: string | null;
   /** طريقة الدفع المختارة: تعود مع الخطأ كذلك. قيمة غريبة تُقرأ البطاقة. */
   readonly method: PayMethod;
+}
+
+/** النسخة التي وُضعت علامة الموافقة معها، أو null بلا علامة. */
+function consentedTo(formData: FormData, consent: string, version: string): string | null {
+  return text(formData, consent) === "yes"
+    ? (text(formData, version) ?? "").slice(0, MAX_LEGAL_VERSION_LENGTH)
+    : null;
 }
 
 /** بيانات المشتري كما كتبها الزائر، لإعادتها في النموذج مع الخطأ. */
@@ -144,10 +171,8 @@ export function typedValues(formData: FormData): CheckoutTyped {
   return {
     agreed: text(formData, "agreement") === "yes",
     signature: (text(formData, "signature") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
-    consentedVersion:
-      text(formData, "contractConsent") === "yes"
-        ? (text(formData, "contractVersion") ?? "").slice(0, MAX_LEGAL_VERSION_LENGTH)
-        : null,
+    consentedVersion: consentedTo(formData, "contractConsent", "contractVersion"),
+    planConsentedVersion: consentedTo(formData, "planConsent", "planTermsVersion"),
     method: PAY_METHODS.find((known) => known === text(formData, "method")) ?? "moyasar",
     name: (text(formData, "name") ?? "").slice(0, MAX_NAME_INPUT_LENGTH),
     mobile: (text(formData, "mobile") ?? "").slice(0, MAX_MOBILE_INPUT_LENGTH),
@@ -160,6 +185,8 @@ export interface CheckoutOptions {
   readonly couponInput: string;
   /** رقم ضغطة «اختر» التي أوصلت إلى الصفحة (`addToCart`)، أو undefined لمن وصل برابط. للقياس وحده. */
   readonly addedId: string | undefined;
+  /** التقسيط المطلوب من الرابط، أو null للدفع كاملًا. */
+  readonly payPlan: InstallmentFrequency | null;
 }
 
 /** معرّف ضغطة الإضافة في الرابط: UUID بالضبط، فلا يصير مفتاح التخزين نصًا يكتبه الزائر. */
@@ -188,10 +215,12 @@ export function parseCheckoutOptions(
   }
   const [coupon = ""] = asList(searchParams.coupon);
   const added = ADDED_ID.safeParse(asList(searchParams[ADDED_PARAM])[0]);
+  const [plan] = asList(searchParams[PAY_PLAN_PARAM]);
   // الأطول من الحد يبقى أطول من صيغة الكوبون فيُرفض بخطأ الصيغة، دون حمل نص ضخم
   return {
     addonSlugs: [...new Set(addons)],
     couponInput: coupon.slice(0, MAX_COUPON_INPUT_LENGTH + 1),
     addedId: added.success ? added.data : undefined,
+    payPlan: INSTALLMENT_FREQUENCIES.find((known) => known === plan) ?? null,
   };
 }

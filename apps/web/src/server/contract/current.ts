@@ -57,3 +57,23 @@ export async function currentContract(brand: ContractBrand): Promise<ContractDoc
     return contractDocument(settings, brand);
   });
 }
+
+/**
+ * شروط التقسيط المنشورة (`legal.installments`، القرار 220)، أو null: لا يظهر التقسيط ولا يُفتح بلا نص يوقّعه
+ * العميل. قراءة متعذّرة تُعامَل كعطل هنا أيضًا، والمعروضات العامة تخفيه عندها (`server/installments.ts`).
+ */
+export async function currentInstallmentTerms(): Promise<ContractDocument | null> {
+  return guardCheckout("installments.terms_read_failed", async () => {
+    const { settings, mode, lostSettings } = await getPublishedContent("ar");
+    const lost = lostSettings.includes(ALL_SETTINGS_KEY);
+    if (mode === "defaults" || lost || lostSettings.includes(settingKey("legal.installments"))) {
+      throw new Error("content_unavailable");
+    }
+    const setting = settings["legal.installments"];
+    if (!isLegalPageLive(setting)) {
+      return null;
+    }
+    const content = legalTextContent(setting);
+    return { brand: "club", content, version: sha256Hex(content) };
+  });
+}

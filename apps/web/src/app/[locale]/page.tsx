@@ -1,4 +1,3 @@
-import { bnplAvailability } from "@masar/payments";
 import { visibleSections, type MembershipPlan, type SettingValues } from "@masar/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -19,6 +18,7 @@ import { ratingLine } from "@/content/site/rating-line";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { isLocale, localizedPath, type Locale } from "@/i18n/locales";
 import { getMembershipPlans } from "@/server/catalog";
+import { openInstallments } from "@/server/installments";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { getSiteContent } from "@/server/content/site-content";
 import { getShowcaseViews } from "@/server/showcase";
@@ -80,7 +80,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   ]);
   const now = new Date();
   const contact = settings["club.contact"];
-  const bnpl = bnplAvailability(process.env);
+  const bnpl = await openInstallments(rawPlans[0]?.slug);
   const hours = hoursView(settings["club.hours"], dictionary, locale, clubToday(now));
   const shown = homePlans(rawPlans);
   const plans = honestBestValue(

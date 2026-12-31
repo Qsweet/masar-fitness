@@ -275,6 +275,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.direct {
+  margin-top: 0.2rem;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-strong);
+  text-wrap: balance;
+}
+
 .bnplHint {
   margin-top: 0.2rem;
   color: var(--muted);

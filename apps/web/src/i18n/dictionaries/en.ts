@@ -3,6 +3,7 @@ import { cartEn } from "./cart-en";
 import { checkoutEn } from "./checkout-en";
 import { complaintsEn } from "./complaints-en";
 import { contractEn } from "./contract-en";
+import { installmentsEn } from "./installments-en";
 import { consentEn } from "./consent-en";
 import { homeEn } from "./home-en";
 import { landingEn } from "./landing-en";
@@ -225,6 +226,7 @@ export const en: Dictionary = {
   notFound: systemEn.notFound,
   checkout: checkoutEn,
   contract: contractEn,
+  installments: installmentsEn,
   complaints: complaintsEn,
   cart: cartEn,
   ...homeEn,

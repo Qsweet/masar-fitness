@@ -60,6 +60,9 @@ function PlanPrices({ plan }: { readonly plan: PlanView }) {
         <BasePrice offer={offer} className={styles.price} unitClassName={styles.unit} />
       )}
       {monthly === undefined ? null : <p className={cx(styles.monthly, derived)}>{monthly}</p>}
+      {plan.directText === undefined ? null : (
+        <p className={cx(styles.direct, derived)}>{plan.directText}</p>
+      )}
       {plan.installmentText === undefined ? null : (
         <p className={cx(styles.bnplHint, derived)}>{plan.installmentText}</p>
       )}

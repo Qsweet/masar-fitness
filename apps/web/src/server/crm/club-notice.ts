@@ -13,6 +13,9 @@ const NOTICE_TIMEOUT_MS = 20_000;
 /** واتساب النادي مفصول أو نادارو مشغول: تتوقف الدورة وتُعاد لاحقًا. */
 export const CLUB_DOWN = "club_down";
 export const CLUB_OPTED_OUT = "opted_out";
+/** نص أو رقم لا يقبله نادارو: الإعادة لن تغيّره. */
+const CLUB_REJECTED = "club_rejected";
+const HTTP_BAD_REQUEST = 400;
 
 export interface ClubNotice {
   readonly id: string;
@@ -40,7 +43,12 @@ async function refusal(response: Response): Promise<MessageOutcome> {
     status,
     reason: known === undefined ? null : known.kind,
   });
-  return known ?? { kind: "rejected", status };
+  if (known !== undefined) {
+    return known;
+  }
+  return status === HTTP_BAD_REQUEST
+    ? { kind: "refused", reason: CLUB_REJECTED }
+    : { kind: "rejected", status };
 }
 
 export async function sendClubNotice(notice: ClubNotice): Promise<MessageOutcome> {

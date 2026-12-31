@@ -7,5 +7,5 @@ After=docker.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/docker compose -f /opt/masar/deploy/compose.yml --env-file /opt/masar/deploy/.env exec -T app pnpm --filter @masar/web installments:run
-# أسوأ دورة: 25 رسالة × مهلة 20 ثانية، والباقي هامش لإقلاع العملية
+# أسوأ دورة: 12 رسالة من واتساب النادي بينها 35 ثانية (نحو 7 دقائق)، والباقي هامش لإقلاع العملية
 TimeoutStartSec=10min

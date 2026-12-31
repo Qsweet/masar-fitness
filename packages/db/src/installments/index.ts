@@ -12,6 +12,7 @@ export { runInstallmentPlans, type InstallmentRunSummary } from "./run-daily";
 export {
   endInstallmentPlan,
   PLAN_END_REASONS,
+  confirmInstallmentMessage,
   resendInstallmentMessage,
   rescheduleInstallment,
   type DeskTarget,

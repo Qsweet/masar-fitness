@@ -137,6 +137,7 @@ export const installmentDeskAr = {
       skipped: "لم تعد لازمة",
     },
     resend: "أعد الإرسال",
+    told: "أبلغته بنفسي",
   },
   orderCard: {
     title: "بالتقسيط",
@@ -221,6 +222,7 @@ export const installmentNoticesAr = {
   installment_rescheduled: "تغيّر الموعد. أخبر العميل بنفسك.",
   installment_plan_ended: "أُنهيت الخطة وانتهى الاشتراك.",
   installment_message_requeued: "ستُرسل الرسالة خلال دقائق.",
+  installment_message_confirmed: "سُجّل أنك أبلغت العميل. المهلة تبدأ من اليوم.",
   installments_opened: "فُتح التقسيط للعملاء.",
   installments_closed: "أُغلق التقسيط. الاتفاقات القائمة مستمرة.",
 } as const;
@@ -234,6 +236,8 @@ export const installmentAuditActionsAr = {
   installment_plan_ended: "أُنهيت خطة التقسيط",
   installment_rescheduled: "تغيّر موعد قسط",
   installment_message_requeued: "أُعيد إرسال رسالة قسط",
+  installment_message_confirmed: "أُبلغ العميل بالقسط يدويًا",
+  installment_plan_refunded: "أُغلقت خطة التقسيط مع الاسترداد",
   installments_opened: "فُتح التقسيط للعملاء",
   installments_closed: "أُغلق التقسيط",
   membership_frozen: "جُمِّد الاشتراك",

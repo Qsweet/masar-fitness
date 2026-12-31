@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createDb,
   getInstallmentSettings,
+  setInstallmentsOpen,
   staffActor,
   updateInstallmentSettings,
   type Db,
@@ -86,5 +87,16 @@ describe("إعدادات التقسيط", () => {
     });
     expect(unwrap(saved)).toEqual({ changed: false });
     expect(await db.auditLog.count({ where: { clubId } })).toBe(0);
+  });
+
+  it("الفتح والإغلاق بسطر تدقيق، والإعادة بلا أثر", async () => {
+    const { clubId, actor } = await setup();
+    const input = { clubId, actor, now: TEST_NOW };
+    expect(unwrap(await setInstallmentsOpen(db, { ...input, open: true })).changed).toBe(true);
+    expect(unwrap(await setInstallmentsOpen(db, { ...input, open: true })).changed).toBe(false);
+    expect(unwrap(await setInstallmentsOpen(db, { ...input, open: false })).changed).toBe(true);
+    expect((await getInstallmentSettings(db, clubId)).enabled).toBe(false);
+    const where = { clubId, action: "installments_closed" };
+    expect(await db.auditLog.count({ where })).toBe(1);
   });
 });

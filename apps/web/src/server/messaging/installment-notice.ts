@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { setTimeout } from "node:timers/promises";
 import {
   claimInstallmentMessage,
   finishInstallmentMessage,
@@ -9,7 +10,7 @@ import {
   type InstallmentRunSummary,
   type MessageResult,
 } from "@masar/db";
-import { decideMessage, MESSAGE_INTERNAL_ERROR } from "@masar/domain";
+import { decideMessage, isPossiblyDelivered, MESSAGE_INTERNAL_ERROR } from "@masar/domain";
 import { installmentNoticeAr } from "@/i18n/dictionaries/installment-notice-ar";
 import { installmentNoticeEn } from "@/i18n/dictionaries/installment-notice-en";
 import { fill } from "@/i18n/fill";
@@ -99,7 +100,11 @@ export function noticeId(
   return hash.replace(UUID_SHAPE, "$1-$2-$3-$4-$5");
 }
 
-type NoticeResult = MessageResult["decision"]["kind"] | "expired" | "down";
+interface NoticeResult {
+  readonly kind: MessageResult["decision"]["kind"] | "expired";
+  /** واتساب النادي مفصول أو لا يؤكد: البقية تنتظر الدورة التالية بدل أن تتعثر واحدة بعد أخرى. */
+  readonly stop: boolean;
+}
 
 async function attempt(claim: InstallmentMessageClaim): Promise<MessageResult> {
   let message;
@@ -117,7 +122,11 @@ async function attempt(claim: InstallmentMessageClaim): Promise<MessageResult> {
   const outcome = messageOutcome(
     await sendCustomerMessage({ ...message, kind: "installment", notice }),
   );
-  const decision = decideMessage(outcome, claim.attempts, new Date());
+  // واتساب النادي مفصول: ينتظر الدورة التالية مهما طال الانقطاع، ولا يذهب إلى المراجعة
+  const down = outcome.kind === "not_sent" && outcome.reason === CLUB_DOWN;
+  const decision = down
+    ? ({ kind: "retry", at: new Date(), reason: CLUB_DOWN } as const)
+    : decideMessage(outcome, claim.attempts, new Date());
   return { decision, status: outcomeStatus(outcome) };
 }
 
@@ -131,28 +140,36 @@ async function deliver(claim: InstallmentMessageClaim): Promise<NoticeResult> {
     const fields = { orderId, sequence, notice: claim.kind, attempts };
     logger.error("installment.notice_not_sent", { ...fields, result: written ? kind : "expired" });
   }
-  if (written && kind === "retry" && result.decision.reason === CLUB_DOWN) {
-    return "down";
-  }
-  return written ? kind : "expired";
+  const reason = "reason" in result.decision ? result.decision.reason : null;
+  return {
+    kind: written ? kind : "expired",
+    stop: reason === CLUB_DOWN || isPossiblyDelivered(reason),
+  };
 }
 
-/** أقصى رسائل لكل دورة: 25 × مهلة 20 ثانية أقل من مهلة الوحدة، ووتيرة لا تُرهق رقم النادي. */
-const NOTICE_BATCH = 25;
+/** أقصى رسائل لكل دورة عبر بوابة: 50 × مهلة 5 ثوانٍ أقل من مهلة الوحدة. */
+const NOTICE_BATCH = 50;
+/** واتساب النادي رقم حقيقي: رسالة كل 35 ثانية، و12 في الدورة (نحو 7 دقائق)، حتى لا يُحظر بدفعة متلاحقة. */
+const CLUB_BATCH = 12;
+const CLUB_GAP_MS = 35_000;
 
 async function dispatchNotices(): Promise<MessageDispatchSummary> {
   const review = await sweepInstallmentMessages(getDb(), new Date());
   const counts = { sent: 0, retry: 0, review, skipped: 0, expired: 0 };
-  const configured = installmentChannel() !== "unconfigured";
-  for (let index = 0; configured && index < NOTICE_BATCH; index += 1) {
+  const channel = installmentChannel();
+  const configured = channel !== "unconfigured";
+  const club = channel === "club";
+  for (let index = 0; configured && index < (club ? CLUB_BATCH : NOTICE_BATCH); index += 1) {
+    if (club && index > 0) {
+      await setTimeout(CLUB_GAP_MS);
+    }
     const claim = await claimInstallmentMessage(getDb(), new Date());
     if (claim === null) {
       break;
     }
     const result = await deliver(claim);
-    counts[result === "down" ? "retry" : result] += 1;
-    // واتساب النادي مفصول: بقية التنبيهات تنتظر بلا أن تُحسب عليها محاولة
-    if (result === "down") {
+    counts[result.kind] += 1;
+    if (club && result.stop) {
       break;
     }
   }

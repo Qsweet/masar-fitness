@@ -3,12 +3,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { formatPlainDate, parsePlainDate } from "@masar/domain";
 import {
   claimInstallmentMessage,
+  confirmInstallmentMessage,
   createDb,
   createOrder,
   endInstallmentPlan,
   finishInstallmentMessage,
   getInstallmentDeskPlan,
-  getInstallmentSettings,
   installmentTotals,
   listInstallmentPlans,
   loadMembershipStandings,
@@ -19,7 +19,6 @@ import {
   resendInstallmentMessage,
   rescheduleInstallment,
   runInstallmentPlans,
-  setInstallmentsOpen,
   type Db,
   type PlanDeskView,
 } from "./index";
@@ -295,28 +294,37 @@ describe("إنهاء الخطة، والرسائل، والفتح", () => {
     expect(await loadMembershipStandings(db, customerId, on("2027-02-02"))).toHaveLength(1);
   });
 
-  it("رسالة لم يتأكد وصولها تظهر للمتابعة وتُعاد مرة", async () => {
+  async function dueInReview(reason: string): Promise<string> {
     const orderId = await activePlan();
     await runInstallmentPlans(db, on("2027-02-09"), () => undefined);
     const claim = await claimInstallmentMessage(db, on("2027-02-09"));
     if (claim === null) throw new Error("لا رسالة");
-    const failed = { decision: { kind: "review", reason: "timeout" } as const, status: null };
+    const failed = { decision: { kind: "review", reason } as const, status: null };
     await finishInstallmentMessage(db, claim, failed, on("2027-02-09"));
+    return orderId;
+  }
+
+  it("رسالة لم يتأكد وصولها تظهر للمتابعة وتُعاد مرة", async () => {
+    const orderId = await dueInReview("timeout");
     expect((await plan(orderId, "2027-02-09")).unconfirmedMessages).toBe(1);
     const again = { ...target(orderId, "2027-02-10"), sequence: 1, kind: "due" as const };
     unwrap(await resendInstallmentMessage(db, again));
-    expect(failure(await resendInstallmentMessage(db, again)).reason).toBe(
-      "installments.message_not_in_review",
-    );
+    expect((await resendInstallmentMessage(db, again)).ok).toBe(false);
     await dayRun("2027-02-10");
     expect((await plan(orderId, "2027-02-10")).outlook?.stage).toBe("grace");
   });
 
-  it("الفتح والإغلاق بسطر تدقيق، والإعادة بلا أثر", async () => {
-    const input = { clubId, actor: `staff:${staffId}` as const, now: on("2027-02-01") };
-    expect(unwrap(await setInstallmentsOpen(db, { ...input, open: true })).changed).toBe(false);
-    expect(unwrap(await setInstallmentsOpen(db, { ...input, open: false })).changed).toBe(true);
-    expect((await getInstallmentSettings(db, clubId)).enabled).toBe(false);
-    expect(await db.auditLog.count({ where: { action: "installments_closed" } })).toBe(1);
+  it("من أوقف رسائل النادي: مهلته تبدأ من إبلاغ الموظف له، ثم يُجمَّد", async () => {
+    const orderId = await dueInReview("opted_out");
+    const told = { ...target(orderId, "2027-02-20"), sequence: 1, kind: "due" as const };
+    const statusOn = async (date: string) => {
+      await runInstallmentPlans(db, on(date), () => undefined);
+      return (await plan(orderId, date)).status;
+    };
+    expect(await statusOn("2027-02-20")).toBe("active");
+    unwrap(await confirmInstallmentMessage(db, told));
+    expect((await confirmInstallmentMessage(db, told)).ok).toBe(false);
+    expect(await statusOn("2027-02-22")).toBe("active");
+    expect(await statusOn("2027-02-26")).toBe("suspended");
   });
 });

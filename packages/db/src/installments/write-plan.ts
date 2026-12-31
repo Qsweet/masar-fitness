@@ -200,8 +200,15 @@ export async function activateInstallmentPlan(
 
 /** استُرد الطلب كاملًا: لا يُطالَب العميل بقسط بعده. */
 export async function cancelRefundedPlan(tx: Tx, orderId: string, now: Date): Promise<void> {
-  await tx.installmentPlan.updateMany({
+  const open = await tx.installmentPlan.updateManyAndReturn({
     where: { orderId, status: { in: ["active", "suspended"] } },
     data: { status: "cancelled", endedAt: now },
+    select: { clubId: true },
   });
+  for (const { clubId } of open) {
+    await writeAudit(tx, {
+      ...{ clubId, entityType: "order", entityId: orderId, action: "installment_plan_refunded" },
+      ...{ fromState: null, toState: null, actor: "system", data: {}, at: now },
+    });
+  }
 }

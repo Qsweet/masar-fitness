@@ -13,6 +13,7 @@ import {
   type Result,
 } from "@masar/domain";
 import type { Db } from "../client";
+import type { Prisma } from "../generated/prisma/client";
 import { writeAudit, type AuditEntry, type StaffAuditActor } from "../commerce/audit";
 import { lockCustomer } from "../commerce/locks";
 import { inTransaction, type Tx } from "../commerce/transaction";
@@ -132,24 +133,45 @@ export function endInstallmentPlan(
   });
 }
 
-/** يعيد رسالة لم يتأكد وصولها إلى الطابور. المرسِل يتحقق أنها ما زالت صحيحة قبل إرسالها. */
-export function resendInstallmentMessage(
+interface ReviewedMessage extends DeskTarget {
+  readonly sequence: number;
+  readonly kind: InstallmentNotice;
+}
+
+function settleReview(
   db: Db,
-  input: DeskTarget & { readonly sequence: number; readonly kind: InstallmentNotice },
+  input: ReviewedMessage,
+  action: string,
+  data: Prisma.InstallmentMessageUpdateManyMutationInput,
 ): Promise<DeskResult> {
   return inTransaction(db, async (tx) => {
     const { orderId, clubId, sequence, kind, now } = input;
     const { count } = await tx.installmentMessage.updateMany({
       where: { orderId, clubId, sequence, kind, state: "review" },
-      data: {
-        ...{ state: "pending", attempts: 0, nextAttemptAt: now, createdAt: now, updatedAt: now },
-        ...{ lastReason: null, lastStatus: null },
-      },
+      data: { ...data, updatedAt: now },
     });
     if (count === 0) {
       return err(new DomainError("conflict", "installments.message_not_in_review"));
     }
-    await auditDesk(tx, input, "installment_message_requeued", { sequence, kind });
+    await auditDesk(tx, input, action, { sequence, kind });
     return ok({ orderId });
   });
+}
+
+/** يعيد رسالة لم يتأكد وصولها إلى الطابور. المرسِل يتحقق أنها ما زالت صحيحة قبل إرسالها. */
+export function resendInstallmentMessage(db: Db, input: ReviewedMessage): Promise<DeskResult> {
+  const { now } = input;
+  return settleReview(db, input, "installment_message_requeued", {
+    ...{ state: "pending", attempts: 0, nextAttemptAt: now, createdAt: now },
+    ...{ lastReason: null, lastStatus: null },
+  });
+}
+
+/**
+ * الموظف أبلغ العميل بنفسه (أوقف رسائل النادي، أو لم تصله): المهلة تُعد من اليوم كأن الرسالة أُرسلت الآن. بدونها
+ * يبقى اشتراك من أوقف الرسائل قائمًا مهما تأخر.
+ */
+export function confirmInstallmentMessage(db: Db, input: ReviewedMessage): Promise<DeskResult> {
+  const data = { state: "sent", sentAt: input.now, lastReason: "told_by_staff" };
+  return settleReview(db, input, "installment_message_confirmed", data);
 }

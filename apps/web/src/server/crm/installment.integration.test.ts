@@ -4,6 +4,7 @@ import {
   endInstallmentPlan,
   markInstallmentPaid,
   markOrderPaid,
+  recordFullRefund,
   runInstallmentPlans,
   staffActor,
   type Db,
@@ -11,6 +12,7 @@ import {
 import {
   createPlan,
   createTestClub,
+  createTestStaff,
   installmentOrderInput,
   resetCommerceTables,
   setInstallmentsEnabled,
@@ -172,6 +174,18 @@ describe("خطة التقسيط في نظام العملاء", () => {
         reason: "customer_request",
       }),
     );
+    await run(later(1));
+    expect(changes()[0]?.data.installments).toMatchObject({
+      status: "cancelled",
+      coverEndsOn: null,
+    });
+  });
+
+  it("استرداد كامل يغلق الخطة عند المستقبِل أيضًا", async () => {
+    const orderId = await paidPlan();
+    const actor = staffActor((await createTestStaff(db, clubId)).id);
+    const refund = { reference: "RF-1", reason: "بطلب العميل" };
+    unwrap(await recordFullRefund(db, { orderId, clubId, actor, now: later(1), refund }));
     await run(later(1));
     expect(changes()[0]?.data.installments).toMatchObject({ status: "cancelled" });
   });

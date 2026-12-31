@@ -58,7 +58,7 @@ describe("تنبيه القسط من واتساب النادي", () => {
     [503, { ok: false, reason: "busy" }, { kind: "not_sent", reason: CLUB_DOWN }],
     [502, { ok: false, reason: "unknown" }, { kind: "ambiguous", reason: "connection_lost" }],
     [500, "خطأ", { kind: "rejected", status: 500 }],
-    [400, { ok: false }, { kind: "rejected", status: 400 }],
+    [400, { ok: false }, { kind: "refused", reason: "club_rejected" }],
   ])("رد %i %o", async (status, body, outcome) => {
     reply(status, body);
     expect(await sendClubNotice(NOTICE)).toEqual(outcome);

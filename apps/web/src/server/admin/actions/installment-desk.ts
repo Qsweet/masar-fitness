@@ -9,7 +9,7 @@ import {
   endPlan,
   moveInstallment,
   payInstallmentByHand,
-  resendMessage,
+  settleMessage,
 } from "../sales/installment-desk";
 import { switchInstallments } from "../sales/installments";
 import type { StaffContext } from "../session";
@@ -87,9 +87,20 @@ export async function resendInstallmentMessageAction(
   form: FormData,
 ): Promise<AdminFormState> {
   const context = await requireStaff("orders.settle");
-  const values = { sequence: sequenceOf(form), kind: text(form, "kind") };
+  const values = { sequence: sequenceOf(form), kind: text(form, "kind"), told: false };
   return planAction(context, form, "installment_message_requeued", (orderId, now) =>
-    resendMessage(context, orderId, values, now),
+    settleMessage(context, orderId, values, now),
+  );
+}
+
+export async function confirmInstallmentMessageAction(
+  _previous: AdminFormState,
+  form: FormData,
+): Promise<AdminFormState> {
+  const context = await requireStaff("orders.settle");
+  const values = { sequence: sequenceOf(form), kind: text(form, "kind"), told: true };
+  return planAction(context, form, "installment_message_confirmed", (orderId, now) =>
+    settleMessage(context, orderId, values, now),
   );
 }
 

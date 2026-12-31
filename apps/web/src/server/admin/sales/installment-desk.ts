@@ -7,6 +7,7 @@ import {
   PLAN_END_REASONS,
   recordInstallmentPayment,
   resendInstallmentMessage,
+  confirmInstallmentMessage,
   rescheduleInstallment,
   staffActor,
   type DeskPlan,
@@ -158,15 +159,17 @@ export async function endPlan(
   return endInstallmentPlan(getDb(), { ...target(context, orderId, now), reason });
 }
 
-export async function resendMessage(
+/** `told`: الموظف أبلغ العميل بنفسه، فتُعد المهلة من اليوم. غيره: تُعاد الرسالة. */
+export async function settleMessage(
   context: StaffContext,
   orderId: string,
-  form: { readonly sequence: number; readonly kind: string },
+  form: { readonly sequence: number; readonly kind: string; readonly told: boolean },
   now: Date,
 ): Promise<Done> {
   const kind = INSTALLMENT_NOTICES.find((known) => known === form.kind);
   if (kind === undefined) return invalid("sales.invalid_request");
-  return resendInstallmentMessage(getDb(), {
+  const settle = form.told ? confirmInstallmentMessage : resendInstallmentMessage;
+  return settle(getDb(), {
     ...target(context, orderId, now),
     ...{ sequence: form.sequence, kind },
   });

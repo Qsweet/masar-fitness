@@ -101,6 +101,7 @@
 `{ status, frequency, totalMinor, collectedMinor, parts, paidParts, nextDueOn, nextAmountMinor, asOf }`
 
 - `totalMinor` في أصل الحدث إجمالي الطلب، و`collectedMinor` ما دُفع فعلًا. `parts` الأقساط بعد الدفعة الأولى.
+- `coverEndsOn` لمن انتهت خطته أو أُنهيت: آخر يوم في اشتراك آخر دفعه كاملًا، أو `null`.
 - `asOf` (ملّي ثانية): المستقبِل يتجاهل حالًا أقدم مما عنده. كيان الحدث سطر التدقيق، فلكل تغيّر حدث.
 
 **رسائل الأقساط:** `POST website_member.php` بالحدث `installment.notice` و`{ mobile, kind, text }`، حين لا تُضبط `MESSAGING_WEBHOOK_URL`. بقية رسائل الموقع (الإيصال، والطلب المتروك) لا تخرج من هنا.

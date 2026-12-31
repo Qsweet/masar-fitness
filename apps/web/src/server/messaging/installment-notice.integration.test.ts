@@ -117,4 +117,17 @@ describe("runInstallments", () => {
     expect((await runInstallments(new Date())).notices).toMatchObject({ sent: 0, skipped: 1 });
     expect(sendCustomerMessage).not.toHaveBeenCalled();
   });
+
+  it("واتساب النادي مفصول: تتوقف الدورة، ولا يذهب التنبيه إلى المراجعة مهما طال", async () => {
+    await duePlan();
+    await duePlan();
+    channel.current = "club";
+    const outcome = { kind: "not_sent", reason: "club_down" };
+    sendCustomerMessage.mockResolvedValue({ delivered: false, channel: "club", outcome });
+    for (let cycle = 0; cycle < 8; cycle += 1) {
+      expect((await runInstallments(new Date())).notices).toMatchObject({ retry: 1, review: 0 });
+    }
+    expect(sendCustomerMessage).toHaveBeenCalledTimes(8);
+    expect(await db.installmentMessage.count({ where: { state: "pending" } })).toBe(2);
+  });
 });

@@ -2,10 +2,11 @@
  * خطة التقسيط في نظام علاقات العملاء (القرار 220): حالها كاملًا مع كل تغيّر، لا الفرق وحده. المستقبِل يقارن بما عنده
  * و`asOf` يمنع حالًا أقدم من أن يكتب فوق أحدث، فالتكرار وتأخر حدث لا يضران.
  */
+import { formatPlainDate } from "@masar/domain";
 import type { Db } from "../client";
 import { Prisma } from "../generated/prisma/client";
 import { findInstallmentPlan } from "../installments/read-plan";
-import { formatPlainDate } from "@masar/domain";
+import { lastDay } from "./days";
 
 /** أفعال التدقيق التي تغيّر المحصَّل أو الحال أو الموعد القادم. معرّف سطرها هو كيان الحدث. */
 const CHANGE_ACTIONS = [
@@ -13,6 +14,7 @@ const CHANGE_ACTIONS = [
   "installment_plan_suspended",
   "installment_plan_defaulted",
   "installment_plan_ended",
+  "installment_plan_refunded",
   "installment_rescheduled",
 ];
 
@@ -21,6 +23,22 @@ export function installmentChanges(since: Date): Prisma.Sql {
     SELECT a.club_id, 'installment.updated', a.id, a.created_at FROM installment_plans p
     JOIN audit_logs a ON a.entity_type = 'order' AND a.entity_id = p.order_id
     WHERE a.created_at >= ${since} AND a.action = ANY(${CHANGE_ACTIONS})`;
+}
+
+const LOST: readonly string[] = ["defaulted", "cancelled"];
+
+/** من فقد اشتراكه المقسَّط قد يبقى له اشتراك مدفوع كاملًا (أيام أُعيدت إليه أو تجديد كان ينتظر): آخر أيامه، أو null. */
+async function paidCoverEnd(db: Db, orderId: string, now: Date): Promise<string | null> {
+  const { customerId } = await db.order.findUniqueOrThrow({
+    where: { id: orderId },
+    select: { customerId: true },
+  });
+  const last = await db.membership.findFirst({
+    where: { customerId, status: { in: ["active", "frozen", "scheduled"] }, endsOn: { gt: now } },
+    orderBy: { endsOn: "desc" },
+    select: { endsOn: true },
+  });
+  return lastDay(last?.endsOn ?? null);
 }
 
 /** null: الطلب غير مقسَّط أو لم تُدفع دفعته الأولى. */
@@ -44,6 +62,7 @@ export async function installmentSnapshot(db: Db, orderId: string, now: Date) {
     paidParts: paid.length,
     nextDueOn: dueOn === null ? null : formatPlainDate(dueOn),
     nextAmountMinor: next?.amount.amountMinor ?? null,
+    ...(LOST.includes(plan.status) ? { coverEndsOn: await paidCoverEnd(db, orderId, now) } : {}),
     asOf: now.getTime(),
   };
 }

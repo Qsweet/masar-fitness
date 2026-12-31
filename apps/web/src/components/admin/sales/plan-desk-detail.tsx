@@ -5,7 +5,10 @@ import { formatDateTime, formatDay, formatPlainDay } from "@/i18n/admin/format";
 import { lookup } from "@/i18n/admin";
 import { fill } from "@/i18n/fill";
 import { formatNumber } from "@/i18n/format";
-import { resendInstallmentMessageAction } from "@/server/admin/actions/installment-desk";
+import {
+  confirmInstallmentMessageAction,
+  resendInstallmentMessageAction,
+} from "@/server/admin/actions/installment-desk";
 import { AdminForm } from "../admin-form";
 import { Cell, DataTable } from "../ui/data-table";
 import { Badge, Card, CardLink, Facts, Ltr, type Tone } from "../ui/kit";
@@ -149,6 +152,11 @@ export function PlanFacts({
   );
 }
 
+const REVIEW_ACTIONS = [
+  { label: "resend", action: resendInstallmentMessageAction },
+  { label: "told", action: confirmInstallmentMessageAction },
+] as const;
+
 const MESSAGE_TONES: Readonly<Record<string, Tone>> = { sent: "success", review: "warning" };
 
 /** ما أُرسل للعميل لكل قسط، وزر إعادة ما لم يتأكد وصوله. */
@@ -178,16 +186,21 @@ export function PlanMessages({
                 {lookup(labels.messageStates, state, state)}
               </Badge>
               {state === "review" && canAct ? (
-                <AdminForm
-                  action={resendInstallmentMessageAction}
-                  labels={{ submit: labels.resend, errors }}
-                  variant="secondary"
-                  inline
-                >
-                  <input type="hidden" name="orderId" value={plan.orderId} />
-                  <input type="hidden" name="sequence" value={sequence} />
-                  <input type="hidden" name="kind" value={kind} />
-                </AdminForm>
+                <>
+                  {REVIEW_ACTIONS.map(({ label, action }) => (
+                    <AdminForm
+                      key={label}
+                      action={action}
+                      labels={{ submit: labels[label], errors }}
+                      variant="secondary"
+                      inline
+                    >
+                      <input type="hidden" name="orderId" value={plan.orderId} />
+                      <input type="hidden" name="sequence" value={sequence} />
+                      <input type="hidden" name="kind" value={kind} />
+                    </AdminForm>
+                  ))}
+                </>
               ) : null}
             </li>
           ))}

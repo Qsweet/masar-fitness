@@ -5,17 +5,9 @@
 import type { Db } from "../client";
 import { campaignOf } from "../tracking/campaign";
 import { stillUnpaid } from "./abandoned";
+import { day, lastDay } from "./days";
 import { installmentPayload, installmentSnapshot } from "./installment";
 import type { CrmQueueRow } from "./queue";
-
-const DATE_LENGTH = 10;
-const day = (value: Date | null): string | null =>
-  value === null ? null : value.toISOString().slice(0, DATE_LENGTH);
-
-const MS_PER_DAY = 86_400_000;
-/** `ends_on` عندنا حدّ غير مشمول، والنظام الآخر يخزّن آخر يوم مشمول. */
-const lastDay = (endsOn: Date | null): string | null =>
-  endsOn === null ? null : day(new Date(endsOn.getTime() - MS_PER_DAY));
 
 async function leadPayload(db: Db, id: string) {
   const lead = await db.leadRequest.findUnique({ where: { id } });

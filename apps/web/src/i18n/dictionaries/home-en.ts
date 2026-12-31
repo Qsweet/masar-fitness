@@ -69,9 +69,10 @@ export const homeEn: HomeDictionary = {
   services: {
     eyebrow: "Programs",
     title: "Programs led by specialists",
-    lead: "Session packages for one-to-one guidance. Questions and bookings go through the club's WhatsApp for now.",
+    lead: "Session packages for one-to-one guidance. Each programme's page has its details and packages.",
     details: "Programme details",
     priceOnRequest: "Price on request",
+    fromPrice: "From {price}",
     whatsappMessage: "Hello, I'd like to ask about “{service}”.",
     items: {
       personalTraining: { name: "Personal training" },

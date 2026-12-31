@@ -22,6 +22,7 @@ import { openInstallments } from "@/server/installments";
 import { isCheckoutEnabled } from "@/server/checkout/flag";
 import { getSiteContent } from "@/server/content/site-content";
 import { getShowcaseViews } from "@/server/showcase";
+import { getProgramPrices } from "@/server/services/offerings";
 import { getEnv } from "@/server/env";
 import { pageMetadata } from "@/server/metadata";
 import { clubPhotoUrls, siteIdentity } from "@/server/site-identity";
@@ -74,19 +75,18 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   if (!isLocale(locale)) {
     notFound();
   }
-  const [{ dictionary, slider, settings }, rawPlans] = await Promise.all([
+  const [{ dictionary, slider, settings }, rawPlans, programPrices] = await Promise.all([
     getSiteContent(locale),
     getMembershipPlans(),
+    getProgramPrices(),
   ]);
   const now = new Date();
   const contact = settings["club.contact"];
   const bnpl = await openInstallments(rawPlans[0]?.slug);
   const hours = hoursView(settings["club.hours"], dictionary, locale, clubToday(now));
   const shown = homePlans(rawPlans);
-  const plans = honestBestValue(
-    toPlanViews(shown, locale, isCheckoutEnabled(), contact, bnpl),
-    rawPlans,
-  );
+  const views = toPlanViews(shown, locale, isCheckoutEnabled(), contact, bnpl);
+  const plans = honestBestValue(views, rawPlans);
   const order = visibleSections(settings["home.sections"]);
   const faq = order.includes("faq")
     ? clubFaq({ dictionary, locale, settings, plans, bnpl, hours })
@@ -100,6 +100,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     faq,
     rating: ratingView(settings["club.rating"], dictionary, locale),
     hours,
+    programPrices,
     offers: order.includes("offers") ? await getShowcaseViews(locale, dictionary, contact) : [],
   });
 

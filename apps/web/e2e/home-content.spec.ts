@@ -23,7 +23,7 @@ async function expectTabsFit(page: Page, width: number): Promise<void> {
 }
 
 test.describe("البرامج", () => {
-  test("ثلاث بطاقات بلا سعر (أسعار البرامج لم تُؤكَّد): وصف من اللوحة، ورابط واحد إلى صفحة البرنامج", async ({
+  test("وبيع الخدمات مغلق: ثلاث بطاقات بلا سعر، وصف من اللوحة، ورابط واحد إلى صفحة البرنامج", async ({
     page,
   }) => {
     await page.goto("/");

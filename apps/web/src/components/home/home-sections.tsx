@@ -17,6 +17,7 @@ import type { HoursView } from "./hours-view";
 import { Reviews } from "./reviews";
 import { Services } from "./services";
 import { serviceViews } from "./services-view";
+import type { ProgramPrices } from "@/server/services/offerings";
 import { Stats } from "./stats";
 
 /** ما تُرسم منه أقسام الرئيسية: المحتوى المنشور (أو المعاين) وما حُسب منه مرة للصفحة. */
@@ -33,6 +34,8 @@ export interface HomeContext {
   readonly faq: readonly FaqEntry[];
   /** عروض الواجهة السارية (القرار 117)؛ فارغة والقسم مخفي أو بلا عرض. */
   readonly offers: readonly ShowcaseOfferView[];
+  /** أسعار باقات البرامج المعروضة للبيع. */
+  readonly programPrices: ProgramPrices;
 }
 
 function Plans({ locale, dictionary, settings, plans, morePlans }: HomeContext) {
@@ -63,7 +66,10 @@ export function homeSections(context: HomeContext): Readonly<Record<HomeSectionI
     offers: <OffersShowcase offers={context.offers} dictionary={dictionary} />,
     plans: <Plans {...context} />,
     services: (
-      <Services dictionary={dictionary} services={serviceViews({ dictionary, settings, locale })} />
+      <Services
+        dictionary={dictionary}
+        services={serviceViews({ dictionary, settings, locale }, context.programPrices)}
+      />
     ),
     reviews: (
       <Reviews

@@ -98,6 +98,10 @@ test("باقة بلا موعد يُحجز لا تُعرض: الصفحة بزر �
   await openSlot(club, "swimming", afternoon(3));
   await openSlot(club, "personal_training", afternoon(2));
   await openSlot(club, "rehab", afternoon(2));
+  // بطاقة الرئيسية تتبع البيع نفسه: السعر المعلن لا «السعر عند التواصل»
+  await page.goto("/");
+  const homeCard = page.locator("#services li").filter({ hasText: "تعليم السباحة" });
+  await expect(homeCard).toContainText(String(LIST_RIYALS));
 });
 
 for (const { lastDay, ...viewport } of SIZES) {

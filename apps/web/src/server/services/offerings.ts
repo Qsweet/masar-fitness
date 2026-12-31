@@ -7,7 +7,7 @@ import {
   type PublicCoach,
   type ServiceOffering,
 } from "@masar/db";
-import type { ProgramId, ServiceCategory } from "@masar/domain";
+import { PROGRAM_IDS, type Money, type ProgramId, type ServiceCategory } from "@masar/domain";
 import { refreshClubMember } from "@/server/account/club-member";
 import { readAuthenticatedCustomer } from "../account/session";
 import { agreementLinks } from "../checkout/agreement";
@@ -46,20 +46,24 @@ async function viewerOf(offerings: readonly ServiceOffering[], now: Date): Promi
   return (await earnsMemberPrice(getDb(), auth.customerId, now)) ? "member" : "not_member";
 }
 
-async function loadOffer(id: ProgramId): Promise<ProgramOffer | null> {
-  const now = new Date();
-  const category = PROGRAM_CATEGORIES[id];
+async function loadOfferings(id: ProgramId, now: Date) {
   const { settings } = await getPublishedContent("ar");
-  const query = { category, facilityHours: settings["club.hours"], now };
+  const query = { category: PROGRAM_CATEGORIES[id], facilityHours: settings["club.hours"], now };
   const offerings = await listServiceOfferings(getDb(), {
     ...query,
     termsPublished: agreementLinks(settings, "ar") !== null,
   });
+  return { query, offerings };
+}
+
+async function loadOffer(id: ProgramId): Promise<ProgramOffer | null> {
+  const now = new Date();
+  const { query, offerings } = await loadOfferings(id, now);
   if (offerings.length === 0) {
     return null;
   }
   const [coaches, nextSlots, viewer] = await Promise.all([
-    listPublicCoaches(getDb(), category),
+    listPublicCoaches(getDb(), query.category),
     nextSlotByCoach(getDb(), query),
     viewerOf(offerings, now),
   ]);
@@ -79,5 +83,30 @@ export async function getProgramOffer(id: ProgramId): Promise<ProgramOffer | nul
   } catch (error) {
     logger.error("services.offer_read_failed", { error });
     return null;
+  }
+}
+
+export type ProgramPrices = Readonly<Partial<Record<ProgramId, readonly Money[]>>>;
+
+/**
+ * أسعار الباقات المعروضة للبيع لكل برنامج، لبطاقات الرئيسية: السعر المعلن لكل زائر، بلا قراءة جلسة. برنامج لا
+ * يُباع من الموقع (أو تعذّرت قراءته) بلا سطر هنا، فتقول بطاقته «السعر عند التواصل».
+ */
+export async function getProgramPrices(): Promise<ProgramPrices> {
+  if (!isServicesEnabled()) {
+    return {};
+  }
+  try {
+    const now = new Date();
+    const rows = await Promise.all(
+      PROGRAM_IDS.map(async (id) => {
+        const { offerings } = await loadOfferings(id, now);
+        return [id, offerings.map((offering) => offering.price)] as const;
+      }),
+    );
+    return Object.fromEntries(rows);
+  } catch (error) {
+    logger.error("services.prices_read_failed", { error });
+    return {};
   }
 }

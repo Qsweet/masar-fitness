@@ -8,12 +8,16 @@ import { lockCustomer } from "../commerce/locks";
 import type { Tx } from "../commerce/transaction";
 
 /** المتعثرة تحجب خطة جديدة حتى يراجعها مدير. */
-const BLOCKING: InstallmentPlanStatus[] = ["active", "suspended", "defaulted"];
+export const BLOCKING_PLANS: readonly InstallmentPlanStatus[] = [
+  "active",
+  "suspended",
+  "defaulted",
+];
 
 /** هل للعميل خطة قائمة أو متعثرة؟ العميل مقفول. */
 export async function hasBlockingPlan(tx: Tx, customerId: string): Promise<boolean> {
   const plan = await tx.installmentPlan.findFirst({
-    where: { customerId, status: { in: BLOCKING } },
+    where: { customerId, status: { in: [...BLOCKING_PLANS] } },
     select: { orderId: true },
   });
   return plan !== null;

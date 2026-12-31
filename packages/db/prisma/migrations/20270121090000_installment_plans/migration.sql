@@ -6,7 +6,7 @@
 -- القفل ACCESS EXCLUSIVE على orders لحظة (فحص القيد يقرأ الجدول). إن انتهت مهلته:
 --   prisma migrate resolve --rolled-back 20270121090000_installment_plans ثم migrate deploy.
 BEGIN;
-SET LOCAL lock_timeout = '60s';
+SET LOCAL lock_timeout = '10s';
 
 -- مغلق للعملاء حتى يفتحه المالك
 ALTER TABLE "installment_settings" ADD COLUMN "enabled" BOOLEAN NOT NULL DEFAULT false;
@@ -46,7 +46,8 @@ CREATE TABLE "installment_plans" (
   CONSTRAINT "installment_plans_signer_name_shape" CHECK (
     char_length("signer_name") BETWEEN 2 AND 120 AND "signer_name" = btrim("signer_name")),
   CONSTRAINT "installment_plans_activation" CHECK (
-    ("status" = 'pending') = ("activated_at" IS NULL)),
+    CASE "status" WHEN 'pending' THEN "activated_at" IS NULL WHEN 'cancelled' THEN true
+      ELSE "activated_at" IS NOT NULL END),
   CONSTRAINT "installment_plans_end" CHECK (
     ("status" IN ('completed', 'defaulted', 'cancelled')) = ("ended_at" IS NOT NULL))
 );
@@ -108,6 +109,19 @@ CREATE TRIGGER "installments_guard" BEFORE UPDATE ON "installments"
 CREATE TRIGGER "installments_forbid_delete" BEFORE DELETE ON "installments"
   FOR EACH ROW EXECUTE FUNCTION "forbid_mutation"('installment_delete_forbidden');
 
+-- الطلب انتهى أو أُلغي قبل دفعته الأولى: تُغلق خطته معه من أي طريق كُتبت حالته.
+CREATE FUNCTION "installment_plan_follow_order"() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE "installment_plans" SET "status" = 'cancelled', "ended_at" = COALESCE(NEW.cancelled_at, NEW.expired_at, now())
+   WHERE "order_id" = NEW.id AND "status" = 'pending';
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER "orders_close_installment_plan" AFTER UPDATE OF "status" ON "orders"
+  FOR EACH ROW WHEN (NEW.first_payment_minor IS NOT NULL AND NEW.status IN ('expired', 'cancelled'))
+  EXECUTE FUNCTION "installment_plan_follow_order"();
+
+-- مقدار الدفعة الأولى قرار إعدادات المالك (`agreedOffer`)، ولا تفحصه القاعدة.
 -- عند COMMIT: طلب مقسَّط ⇔ خطة، ومجموع أقساطها = إجماليه − دفعته الأولى، وناديها ناديه.
 CREATE FUNCTION "installment_plan_balanced"() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE

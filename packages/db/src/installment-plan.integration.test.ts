@@ -12,6 +12,7 @@ import {
 } from "./index";
 import { createPaymentAttempt } from "./payments";
 import {
+  createAddon,
   createPlan,
   createTestClub,
   createTestStaff,
@@ -228,6 +229,46 @@ describe("الدفعة الأولى", () => {
     const refund = await db.refund.findFirstOrThrow({ where: { orderId } });
     expect(refund.amountMinor).toBe(FIRST);
     expect((await findInstallmentPlan(db, orderId))?.status).toBe("cancelled");
+  });
+});
+
+describe("ما كشفته المراجعة", () => {
+  it("انتهى الطلب أو أُلغي قبل الدفع: خطته تُغلق معه", async () => {
+    for (const [status, column] of [
+      ["expired", "expired_at"],
+      ["cancelled", "cancelled_at"],
+    ] as const) {
+      const { orderId } = unwrap(await createOrder(db, await planInput()));
+      await db.$executeRawUnsafe(
+        `UPDATE orders SET status = '${status}', ${column} = expires_at WHERE id = $1::uuid`,
+        orderId,
+      );
+      const plan = await db.installmentPlan.findUniqueOrThrow({ where: { orderId } });
+      expect(plan).toMatchObject({ status: "cancelled", activatedAt: null });
+      expect(plan.endedAt).not.toBeNull();
+    }
+  });
+
+  it("دفعة متأخرة لخطة ثانية: تُسجَّل ويبقى أثر للمراجعة", async () => {
+    const phone = testPhone(700);
+    const first = unwrap(await createOrder(db, await planInput(phone)));
+    const second = unwrap(await createOrder(db, await planInput(phone)));
+    unwrap(await pay(first.orderId));
+    unwrap(await pay(second.orderId));
+    const flags = await db.auditLog.findMany({ where: { action: "installment_second_plan" } });
+    expect(flags).toMatchObject([
+      { entityId: second.orderId, data: { otherOrderId: first.orderId } },
+    ]);
+  });
+
+  it("إضافة أو كوبون مع التقسيط: يُرفض بلا طلب", async () => {
+    const addon = await createAddon(db, clubId, year.productId, { priceMinor: 10_000 });
+    const input = await planInput(undefined, {
+      addonSlugs: [addon.slug],
+      quotedTotalMinor: YEAR_PRICE + 10_000,
+    });
+    expect(failure(await createOrder(db, input)).reason).toBe("installments.not_available");
+    expect(await db.order.count()).toBe(0);
   });
 });
 

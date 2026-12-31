@@ -76,17 +76,18 @@ export async function purchasePayload(
   if (privateOrder || !SETTLED.has(order.status)) {
     return null;
   }
-  const lines = order.items.map((item) => ({
-    id: item.slug,
-    name: item.name[locale],
-    price: majorNumber(item.total.amountMinor),
-    priceMinor: item.total.amountMinor,
-  }));
+  // طلب مقسَّط (سطر واحد دائمًا): المحصَّل لا الإجمالي، كنسخة الخادم بالمعرّف نفسه (القرار 220)
+  const collected = order.dueNow.amountMinor;
+  const partial = collected !== order.total.amountMinor;
+  const lines = order.items.map((item) => {
+    const priceMinor = partial ? collected : item.total.amountMinor;
+    return { id: item.slug, name: item.name[locale], price: majorNumber(priceMinor), priceMinor };
+  });
   const base = {
     eventId: purchaseEventId(order.id),
     transactionId: order.reference,
-    value: majorNumber(order.total.amountMinor),
-    valueMinor: order.total.amountMinor,
+    value: majorNumber(collected),
+    valueMinor: collected,
     currency: order.total.currency,
     lines,
   };

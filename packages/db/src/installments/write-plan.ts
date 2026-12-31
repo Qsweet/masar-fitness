@@ -15,7 +15,7 @@ import {
 } from "@masar/domain";
 import { writeAudit } from "../commerce/audit";
 import { abort, type Tx } from "../commerce/transaction";
-import { hasBlockingPlan } from "./plan-guard";
+import { BLOCKING_PLANS, hasBlockingPlan } from "./plan-guard";
 import { getInstallmentSettings } from "./settings";
 
 /** ما يصل من نموذج الشراء حين يختار العميل التقسيط. */
@@ -126,6 +126,33 @@ export async function insertInstallmentPlan(tx: Tx, plan: NewPlan): Promise<void
 interface PaidOrderRef {
   readonly id: string;
   readonly club_id: string;
+  readonly customer_id: string;
+}
+
+/** دفعة متأخرة فعّلت خطة ثانية لعميل له خطة: المال وصل فيُسجَّل، ويبقى أثر يراجعه المدير. */
+async function flagSecondPlan(tx: Tx, order: PaidOrderRef, now: Date): Promise<void> {
+  const other = await tx.installmentPlan.findFirst({
+    where: {
+      customerId: order.customer_id,
+      status: { in: [...BLOCKING_PLANS] },
+      orderId: { not: order.id },
+    },
+    select: { orderId: true },
+  });
+  if (other === null) {
+    return;
+  }
+  await writeAudit(tx, {
+    clubId: order.club_id,
+    entityType: "order",
+    entityId: order.id,
+    action: "installment_second_plan",
+    fromState: null,
+    toState: null,
+    actor: "system",
+    data: { otherOrderId: other.orderId },
+    at: now,
+  });
 }
 
 /** تأكدت الدفعة الأولى: تبدأ الخطة وتُكتب المواعيد من يوم الدفع بتوقيت النادي. لا أثر لطلب بلا خطة. */
@@ -141,6 +168,7 @@ export async function activateInstallmentPlan(
   if (count === 0) {
     return;
   }
+  await flagSecondPlan(tx, order, now);
   const club = await tx.club.findUniqueOrThrow({
     where: { id: order.club_id },
     select: { timezone: true },

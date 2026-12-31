@@ -93,6 +93,19 @@ export async function findManualReferenceUse(
     : { orderId: part.orderId, orderReference: part.installment.plan.order.reference };
 }
 
+/**
+ * يُؤخذ أول المعاملة قبل قفل الطلب: دفعة الطلب ودفعة القسط في جدولين لا يجمعهما قيد فريد، وبلا هذا القفل تسوّي
+ * حوالة واحدة الاثنين معًا إن سُجّلتا في اللحظة نفسها.
+ */
+export async function lockManualReference(
+  tx: Tx,
+  clubId: string,
+  externalReference: string,
+): Promise<void> {
+  const key = `manual_reference:${clubId}:${manualReferenceKey(externalReference)}`;
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 0))::text AS locked`;
+}
+
 async function isReferenceUsed(tx: Tx, input: RecordManualPaymentInput): Promise<boolean> {
   const use = await findManualReferenceUse(tx, input.clubId, input.details.externalReference);
   return use !== undefined;
@@ -139,6 +152,7 @@ async function recordInTransaction(
   tx: Tx,
   input: RecordManualPaymentInput,
 ): Promise<Result<PaidOrder, DomainError>> {
+  await lockManualReference(tx, input.clubId, input.details.externalReference);
   const order = await lockOrderInClub(tx, input.orderId, input.clubId);
   if (order === undefined) {
     return err(new DomainError("not_found", "order.not_found"));

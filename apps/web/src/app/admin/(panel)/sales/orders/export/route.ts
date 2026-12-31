@@ -45,7 +45,15 @@ export async function GET(): Promise<Response> {
     },
   });
   const csv = buildCsvDocument(
-    ["Reference", "Status", "Total", "Currency", "CreatedAt", "PaidAt", "Collected"],
+    [
+      "Reference",
+      "Status",
+      "Total",
+      "Currency",
+      "CreatedAt",
+      "PaidAt",
+      "Received (before refunds)",
+    ],
     orders.map((o) => [
       o.reference,
       o.status,

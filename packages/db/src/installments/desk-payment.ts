@@ -12,7 +12,7 @@ import {
 import type { Db } from "../client";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
 import { mapOrdersAdminDbError } from "../orders-admin/sql-errors";
-import { findManualReferenceUse } from "../orders-admin/manual-payment";
+import { findManualReferenceUse, lockManualReference } from "../orders-admin/manual-payment";
 import { staffActor } from "../staff/audit";
 import { openPlan } from "./desk-actions";
 import { payInstallmentInTransaction, type PaidInstallment } from "./pay-installment";
@@ -33,6 +33,7 @@ async function record(
   input: RecordInstallmentPaymentInput,
 ): Promise<Result<PaidInstallment, DomainError>> {
   const { orderId, clubId, sequence, details, staffId, now } = input;
+  await lockManualReference(tx, clubId, details.externalReference);
   const plan = await openPlan(tx, input);
   if (!plan.ok) return plan;
   const next = await nextUnpaidInstallment(tx, orderId);

@@ -66,11 +66,14 @@ function auditDesk(
 
 /** رسائل الموعد السابق تُطوى: للموعد الجديد رابطه ومهلته. رسالة تُرسل الآن تمنع التغيير حتى تُحسم. */
 async function clearNotices(tx: Tx, orderId: string, sequences: number[]): Promise<boolean> {
-  const where = { orderId, sequence: { in: sequences } };
-  if ((await tx.installmentMessage.count({ where: { ...where, state: "sending" } })) > 0) {
+  // القفل قبل القراءة: المرسِل لا يقفل الطلب، فقد يأخذ الرسالة بين العدّ والحذف
+  const rows = await tx.$queryRaw<{ readonly state: string }[]>`
+    SELECT state::text AS state FROM installment_messages
+    WHERE order_id = ${orderId}::uuid AND sequence = ANY(${sequences}::int[]) FOR UPDATE`;
+  if (rows.some(({ state }) => state === "sending")) {
     return false;
   }
-  await tx.installmentMessage.deleteMany({ where });
+  await tx.installmentMessage.deleteMany({ where: { orderId, sequence: { in: sequences } } });
   return true;
 }
 

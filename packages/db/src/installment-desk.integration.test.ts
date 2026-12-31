@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { formatPlainDate, parsePlainDate } from "@masar/domain";
 import {
@@ -14,6 +15,7 @@ import {
   markOrderPaid,
   periodSalesByPlan,
   recordInstallmentPayment,
+  recordManualPayment,
   resendInstallmentMessage,
   rescheduleInstallment,
   runInstallmentPlans,
@@ -203,6 +205,27 @@ describe("سداد استلمه الموظف", () => {
     expect(failure(await pay(first, "2027-02-01", "TRF 77", 2)).reason).toBe(
       "manual_payment.reference_used",
     );
+  });
+
+  it("حوالة واحدة لا تسوّي طلبًا وقسطًا معًا ولو سُجّلتا في اللحظة نفسها", async () => {
+    const [orderId, installmentOrder] = [await newOrder(), await activePlan()];
+    const now = new Date(PAID.getTime() + 60_000);
+    const details = {
+      method: "bank_transfer" as const,
+      ...{ externalReference: "XR-1", note: "", receivedOn: day("2027-01-10") },
+    };
+    const whole = recordManualPayment(db, {
+      ...{ orderId, clubId, staffId, now, details, paymentId: randomUUID() },
+      ...{ amountMinor: 29_900, currency: "SAR" },
+    });
+    const part = recordInstallmentPayment(db, {
+      ...{ orderId: installmentOrder, clubId, staffId, now, sequence: 1, details },
+    });
+    const results = await Promise.all([whole, part]);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.flatMap((result) => (result.ok ? [] : [result.error.reason]))).toEqual([
+      "manual_payment.reference_used",
+    ]);
   });
 
   it("لا يُسجَّل ولا يُغيَّر شيء والعميل يدفع الآن", async () => {

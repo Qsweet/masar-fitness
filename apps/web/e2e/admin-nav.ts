@@ -4,6 +4,7 @@ import { adminAr as TEXT } from "../src/i18n/admin/ar";
 export const SALES_NAV = [
   TEXT.nav.orders,
   TEXT.nav.abandoned,
+  TEXT.nav.installments,
   TEXT.nav.customers,
   TEXT.nav.leads,
   TEXT.nav.plans,

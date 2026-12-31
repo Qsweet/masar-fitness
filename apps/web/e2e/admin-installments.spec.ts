@@ -45,3 +45,12 @@ test("المالك يعدّل شروط التقسيط بمراجعة ثم تأك
   await expect(page.getByText(TEXT.notices.installment_settings_updated)).toBeVisible();
   await expect(first).toHaveValue("350");
 });
+
+test("التقسيط للمالك وحده: المدير والمبيعات والمحرر يرون 404", async ({ page }) => {
+  const club = await newClub(db);
+  for (const role of ["manager", "sales", "editor"] as const) {
+    await page.context().clearCookies();
+    await signIn(page, await newStaff(db, club, { role, withTotp: true }));
+    expect((await page.goto(PATH))?.status(), role).toBe(404);
+  }
+});

@@ -7,4 +7,6 @@ export const receiptEn: Widen<typeof receiptAr> = {
   yallaStart:
     "Hi {name}, your Yalla Start payment is confirmed ✅\nRef: {reference}\nTotal: {total}\nSign in to your program with the email you bought with:\n{link}",
   total: "{amount} SAR",
+  /** طلب مقسَّط (القرار 220). {amount}: الإجمالي. {paid}: الدفعة الأولى. */
+  firstPayment: "{amount} SAR, {paid} SAR paid now",
 };

@@ -20,6 +20,7 @@ const ORDER: OrderView = {
   subtotal: money(285_000),
   discount: money(28_500),
   total: money(256_500),
+  dueNow: money(256_500),
   vat: money(33_457),
   createdAt: new Date("2026-11-25T20:30:00Z"),
   expiresAt: new Date("2026-11-25T21:00:00Z"),

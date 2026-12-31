@@ -3,8 +3,10 @@ import {
   createPlan,
   createServiceProduct,
   createTestClub,
+  installmentOrderInput,
   orderInput,
   resetCommerceTables,
+  setInstallmentsEnabled,
   testBuyer,
   testDatabaseUrl,
   testPhone,
@@ -206,6 +208,24 @@ describe("حمولة التقسيط من الطلب", () => {
       const { orderId } = unwrap(await createOrder(db, input));
       const urls = { returnUrl: "https://site.example/r", cancelUrl: "https://site.example/c" };
       const start = { orderId, provider: "tamara", locale: "ar", isMobile: true, ...urls } as const;
+      expect(await startBnplPayment(start)).toEqual({ ok: false });
+      expect(bodies).toEqual([]);
+    },
+  );
+
+  it.each(["tabby", "tamara"] as const)(
+    "الدفعة الأولى من تقسيط النادي لا تُقسَّط عبر %s (القرار 220)",
+    async (provider) => {
+      const year = await createPlan(db, clubId, { priceMinor: PRICE, durationMonths: 12 });
+      await setInstallmentsEnabled(db, clubId, true);
+      phoneIndex += 1;
+      const plan = { clubId, slug: year.slug, priceMinor: PRICE };
+      const input = await installmentOrderInput(db, plan, testPhone(phoneIndex), {
+        now: new Date(),
+      });
+      const { orderId } = unwrap(await createOrder(db, input));
+      const urls = { returnUrl: "https://site.example/r", cancelUrl: "https://site.example/c" };
+      const start = { orderId, provider, locale: "ar", isMobile: true, ...urls } as const;
       expect(await startBnplPayment(start)).toEqual({ ok: false });
       expect(bodies).toEqual([]);
     },

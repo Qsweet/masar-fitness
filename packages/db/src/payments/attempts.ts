@@ -16,6 +16,7 @@ import type { Db } from "../client";
 import type { OrderStatus } from "../generated/prisma/client";
 import { writeAudit } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
+import { secondPlanBlock } from "../installments/plan-guard";
 import { lockAttempt, toAttemptRecord, type PaymentAttemptRecord } from "./records";
 
 export interface CreateAttemptInput {
@@ -39,14 +40,16 @@ interface LockedOrder {
   club_id: string;
   reference: string;
   status: OrderStatus;
-  total_minor: number;
+  /** المطلوب الآن: الإجمالي، أو الدفعة الأولى لطلب مقسَّط. */
+  due_minor: number;
   currency: string;
   expires_at: Date;
 }
 
 async function lockOrder(tx: Tx, orderId: string): Promise<LockedOrder | undefined> {
   const rows = await tx.$queryRaw<LockedOrder[]>`
-    SELECT id::text AS id, club_id::text AS club_id, reference, status, total_minor, currency, expires_at
+    SELECT id::text AS id, club_id::text AS club_id, reference, status,
+      COALESCE(first_payment_minor, total_minor) AS due_minor, currency, expires_at
     FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
   return rows[0];
 }
@@ -79,7 +82,7 @@ async function insertAttempt(
       orderId: order.id,
       provider: input.provider,
       providerMode: input.providerMode,
-      amountMinor: order.total_minor,
+      amountMinor: order.due_minor,
       currency: order.currency,
       deadlineAt,
       createdAt: input.now,
@@ -98,7 +101,7 @@ async function insertAttempt(
       orderReference: order.reference,
       provider: input.provider,
       providerMode: input.providerMode,
-      amountMinor: order.total_minor,
+      amountMinor: order.due_minor,
       currency: order.currency,
     },
     at: input.now,
@@ -122,6 +125,10 @@ async function createInTransaction(
     return live.provider === input.provider
       ? ok({ attempt: live, reused: true, orderReference: order.reference })
       : err(new DomainError("conflict", "payment.attempt_in_progress"));
+  }
+  const block = await secondPlanBlock(tx, order.id);
+  if (block !== null) {
+    return err(block);
   }
   const deadline = paymentDeadline({
     now: input.now,

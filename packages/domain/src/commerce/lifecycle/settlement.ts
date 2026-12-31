@@ -18,6 +18,7 @@ export interface PaymentReference {
 
 export interface SettleableOrder {
   readonly status: OrderStatus;
+  /** المطلوب الآن: إجمالي الطلب، أو دفعته الأولى إن كان مقسَّطًا (القرار 220). */
   readonly total: Money;
   /** الدفعة المسجّلة على الطلب، أو null إن لم يُدفع. */
   readonly paid: PaymentReference | null;
@@ -43,7 +44,7 @@ function sameReference(a: PaymentReference, b: PaymentReference): boolean {
 
 /**
  * يقرر تسجيل دفعة على طلب. لا انتقال `expired → paid`: الطلب المنتهي أو الملغى لا يُدفع.
- * المقارنة بالأعداد الصحيحة كما وصلت؛ أي مبلغ لا يساوي الإجمالي بالهللة مرفوض.
+ * المقارنة بالأعداد الصحيحة كما وصلت؛ أي مبلغ لا يساوي المطلوب بالهللة مرفوض.
  */
 export function decideSettlement(
   order: SettleableOrder,

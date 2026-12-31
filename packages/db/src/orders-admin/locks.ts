@@ -9,7 +9,8 @@ export interface LockedAdminOrder {
   readonly status: OrderStatus;
   readonly expires_at: Date;
   readonly created_at: Date;
-  readonly total_minor: number;
+  /** المطلوب الآن: الإجمالي، أو الدفعة الأولى لطلب مقسَّط. بعد الدفع هو المبلغ المحصَّل نفسه. */
+  readonly due_minor: number;
   readonly currency: string;
   readonly paid_provider: string | null;
   readonly paid_provider_payment_id: string | null;
@@ -23,7 +24,7 @@ export async function lockOrderInClub(
 ): Promise<LockedAdminOrder | undefined> {
   const rows = await tx.$queryRaw<LockedAdminOrder[]>`
     SELECT id::text AS id, club_id::text AS club_id, reference, status, expires_at, created_at,
-      total_minor, currency, paid_provider, paid_provider_payment_id
+      COALESCE(first_payment_minor, total_minor) AS due_minor, currency, paid_provider, paid_provider_payment_id
     FROM orders WHERE id = ${orderId}::uuid AND club_id = ${clubId}::uuid FOR UPDATE`;
   return rows[0];
 }

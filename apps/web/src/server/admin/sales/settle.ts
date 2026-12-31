@@ -84,7 +84,7 @@ function precheck(detail: OrderDetail, payload: SettleTokenPayload, now: Date) {
     {
       status: order.status,
       expiresAt: order.expiresAt,
-      total: order.total,
+      total: order.dueNow,
       hasLiveAttempt: attempts.some((attempt) => attempt.live),
       existing:
         payment === null

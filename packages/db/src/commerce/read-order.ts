@@ -55,6 +55,8 @@ export interface OrderView {
   readonly subtotal: Money;
   readonly discount: Money;
   readonly total: Money;
+  /** المطلوب الآن: الإجمالي، أو الدفعة الأولى لطلب مقسَّط (القرار 220). */
+  readonly dueNow: Money;
   readonly vat: Money;
   readonly createdAt: Date;
   readonly expiresAt: Date;
@@ -150,6 +152,7 @@ export function toOrderView(row: OrderViewRow, now: Date, visiblePhoneDigits: nu
     subtotal: money(row.subtotalMinor, row.currency),
     discount: money(row.discountMinor, row.currency),
     total: money(row.totalMinor, row.currency),
+    dueNow: money(row.firstPaymentMinor ?? row.totalMinor, row.currency),
     vat: money(row.vatMinor, row.currency),
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,

@@ -20,6 +20,7 @@ const ORDER_SELECT = {
   customerName: true,
   customerPhoneE164: true,
   totalMinor: true,
+  firstPaymentMinor: true,
   locale: true,
   items: { select: { kind: true } },
 } as const;

@@ -9,9 +9,21 @@ export interface ReceiptOrder {
   readonly reference: string;
   readonly customerName: string;
   readonly totalMinor: number;
+  /** ما دُفع الآن من طلب مقسَّط، وnull لغيره. */
+  readonly firstPaymentMinor: number | null;
   readonly publicToken: string;
   readonly locale: string;
   readonly items: readonly { readonly kind: string }[];
+}
+
+type ReceiptCopy = typeof receiptAr | typeof receiptEn;
+
+/** المقسَّط: الإجمالي وما دُفع منه، فلا يفهم العميل أن الباقي سُدِّد (القرار 220). */
+function totalText(copy: ReceiptCopy, { totalMinor, firstPaymentMinor }: ReceiptOrder): string {
+  const amount = sarAmountText(totalMinor);
+  return firstPaymentMinor === null
+    ? fill(copy.total, { amount })
+    : fill(copy.firstPayment, { amount, paid: sarAmountText(firstPaymentMinor) });
 }
 
 /**
@@ -29,7 +41,7 @@ export function receiptMessageText(order: ReceiptOrder): string {
   return fill(isDigital ? copy.yallaStart : copy.club, {
     name: order.customerName,
     reference: order.reference,
-    total: fill(copy.total, { amount: sarAmountText(order.totalMinor) }),
+    total: totalText(copy, order),
     link,
   });
 }

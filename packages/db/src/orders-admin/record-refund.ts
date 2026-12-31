@@ -14,6 +14,7 @@ import {
 import type { Db } from "../client";
 import { writeAudit, type StaffAuditActor } from "../commerce/audit";
 import { inTransaction, type Tx } from "../commerce/transaction";
+import { cancelRefundedPlan } from "../installments/write-plan";
 import { retryOnDeadlock } from "../services/deadlock-retry";
 import { lockOrderInClub, type LockedAdminOrder } from "./locks";
 import { withdrawRights } from "./refund-rights";
@@ -43,7 +44,7 @@ async function remainingMinor(tx: Tx, order: LockedAdminOrder): Promise<number> 
     where: { orderId: order.id, status: { notIn: ["rejected", "failed"] } },
     _sum: { amountMinor: true },
   });
-  return order.total_minor - (sum.amountMinor ?? 0);
+  return order.due_minor - (sum.amountMinor ?? 0);
 }
 
 async function writeRefund(
@@ -93,6 +94,7 @@ async function recordInTransaction(
   const { data, ...withdrawn } = await withdrawRights(tx, kind.value, target, () =>
     writeRefund(tx, order, remaining, input),
   );
+  await cancelRefundedPlan(tx, orderId, now);
   await writeAudit(tx, {
     clubId: order.club_id,
     entityType: "order",

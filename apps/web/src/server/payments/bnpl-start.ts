@@ -61,6 +61,7 @@ async function serviceAddress(
 }
 
 interface OrderTerms {
+  readonly firstPaymentMinor: number | null;
   readonly items: readonly { readonly durationMonths: number | null }[];
   readonly digitalEnrollment: { readonly offer: { readonly accessDays: number } } | null;
 }
@@ -71,8 +72,10 @@ interface OrderTerms {
  */
 async function mayPayInInstallments(
   { orderId, provider }: StartBnplInput,
-  { items, digitalEnrollment }: OrderTerms,
+  { items, digitalEnrollment, firstPaymentMinor }: OrderTerms,
 ): Promise<boolean> {
+  // الدفعة الأولى من تقسيط النادي لا تُقسَّط عند غيره (القرار 220)
+  if (firstPaymentMinor !== null) return false;
   const months = items.map((item) => ({ paidMonths: item.durationMonths }));
   if (allowsInstallments([...months, { accessDays: digitalEnrollment?.offer.accessDays }])) {
     return true;

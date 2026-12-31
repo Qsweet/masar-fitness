@@ -52,6 +52,7 @@ interface Row {
   readonly customer_phone_e164: string;
   readonly locale: string;
   readonly total_minor: number;
+  readonly first_payment_minor: number | null;
   readonly currency: string;
   readonly paid_at: Date | null;
   readonly consent_analytics: boolean | null;
@@ -72,7 +73,12 @@ interface Row {
   readonly purged_at: Date | null;
 }
 
-async function loadItems(db: Db, orderId: string): Promise<PurchaseItem[]> {
+/** `firstPaymentMinor`: طلب مقسَّط، وهو سطر واحد دائمًا، فقيمته ما حُصّل. */
+async function loadItems(
+  db: Db,
+  orderId: string,
+  firstPaymentMinor: number | null,
+): Promise<PurchaseItem[]> {
   const items = await db.orderItem.findMany({
     where: { orderId },
     orderBy: { position: "asc" },
@@ -82,7 +88,7 @@ async function loadItems(db: Db, orderId: string): Promise<PurchaseItem[]> {
     slug: item.productSlug,
     nameAr: item.nameAr,
     nameEn: item.nameEn,
-    totalMinor: item.totalMinor,
+    totalMinor: firstPaymentMinor ?? item.totalMinor,
   }));
 }
 
@@ -109,7 +115,7 @@ export async function loadPurchaseContext(
 ): Promise<PurchaseContext | null> {
   const rows = await db.$queryRaw<Row[]>`
     SELECT o.id::text, o.reference, o.customer_id::text, o.customer_phone_e164, o.locale,
-      o.total_minor, o.currency, o.paid_at, t.consent_analytics, t.consent_ads, t.first_touch,
+      o.total_minor, o.first_payment_minor, o.currency, o.paid_at, t.consent_analytics, t.consent_ads, t.first_touch,
       t.last_touch, t.ga_client_id, t.ga_session_id, t.fbp, t.fbc, t.scid, t.ttp, t.obref, t.oppref,
       t.client_ip, t.user_agent, t.page_url, t.purged_at
     FROM orders o LEFT JOIN order_tracking t ON t.order_id = o.id
@@ -125,10 +131,11 @@ export async function loadPurchaseContext(
     customerId: row.customer_id,
     phoneE164: row.customer_phone_e164,
     locale: row.locale,
-    totalMinor: row.total_minor,
+    // المحصَّل لا المتفق عليه: الإعلان لا يُنسب إليه مال لم يصل (القرار 220)
+    totalMinor: row.first_payment_minor ?? row.total_minor,
     currency: row.currency,
     paidAt: row.paid_at,
-    items: await loadItems(db, row.id),
+    items: await loadItems(db, row.id, row.first_payment_minor),
     consentAnalytics: row.consent_analytics,
     consentAds: row.consent_ads,
     firstTouch: decodeTouch(row.first_touch),

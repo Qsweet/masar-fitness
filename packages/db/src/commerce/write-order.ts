@@ -22,6 +22,8 @@ export interface OrderIds {
   readonly idempotencyKey: string;
   readonly fingerprint: string;
   readonly publicToken: string;
+  /** ما يُدفع الآن من طلب مقسَّط (القرار 220)، وnull لطلب يُدفع كاملًا. */
+  readonly firstPaymentMinor: number | null;
 }
 
 export interface WrittenOrder {
@@ -111,6 +113,7 @@ function headRow(draft: OrderDraft, ids: OrderIds): Prisma.OrderUncheckedCreateI
     subtotalMinor: draft.subtotal.amountMinor,
     discountMinor: draft.discount.amountMinor,
     totalMinor: draft.total.amountMinor,
+    firstPaymentMinor: ids.firstPaymentMinor,
     vatMinor: draft.vat.amountMinor,
     createdAt: draft.createdAt,
     expiresAt: draft.expiresAt,

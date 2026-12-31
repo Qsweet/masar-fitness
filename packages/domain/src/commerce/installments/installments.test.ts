@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  installmentOffer,
+  installmentOfferKey,
   buildInstallmentSchedule,
   INSTALLMENT_FREQUENCIES,
   INSTALLMENT_TERMS,
@@ -132,5 +134,41 @@ describe("validateInstallmentSettings", () => {
     expect(sameInstallmentSettings(OWNER_INSTALLMENT_SETTINGS, OWNER_INSTALLMENT_SETTINGS)).toBe(
       true,
     );
+  });
+});
+
+describe("عرض التقسيط", () => {
+  const request = { totalMinor: 149_900, term: "year", frequency: "monthly" } as const;
+
+  it("الدفعة الأولى والأقساط ومهلتا السماح والتجميد، ومجموعه السعر", () => {
+    const offer = installmentOffer(OWNER_INSTALLMENT_SETTINGS, request);
+    expect(offer).toMatchObject({ firstPaymentMinor: 29_900, graceDays: 3, freezeDays: 14 });
+    expect(offer?.installments.map((item) => [item.dueAfterDays, item.amountMinor])).toEqual([
+      [30, 40_000],
+      [60, 40_000],
+      [90, 40_000],
+    ]);
+  });
+
+  it("المفتاح يتغير مع أي شرط: السعر والتكرار والمهلة", () => {
+    const key = (settings = OWNER_INSTALLMENT_SETTINGS, change: object = {}) => {
+      const offer = installmentOffer(settings, { ...request, ...change });
+      return offer === null ? null : installmentOfferKey(offer);
+    };
+    const keys = [
+      key(),
+      key(undefined, { totalMinor: 150_000 }),
+      key(undefined, { frequency: "weekly" }),
+      key({ ...OWNER_INSTALLMENT_SETTINGS, graceDays: 4 }),
+      key({ ...OWNER_INSTALLMENT_SETTINGS, freezeDays: 15 }),
+    ];
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(key()).toBe(keys[0]);
+  });
+
+  it("خيار مغلق ⇒ لا عرض", () => {
+    expect(
+      installmentOffer(OWNER_INSTALLMENT_SETTINGS, { ...request, totalMinor: 29_900 }),
+    ).toBeNull();
   });
 });

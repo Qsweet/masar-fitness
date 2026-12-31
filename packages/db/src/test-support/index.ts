@@ -16,3 +16,10 @@ export * from "./showcase-fixtures";
 export * from "./blog-fixtures";
 export * from "./planner-stats";
 export * from "./service-fixtures";
+export {
+  installmentOrderInput,
+  setInstallmentsEnabled,
+  TEST_INSTALLMENT_TERMS,
+  TEST_SIGNER,
+  yearInstallments,
+} from "./installment-fixtures";

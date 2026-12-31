@@ -22,6 +22,7 @@ import { settleInTransaction, type PaidOrder } from "../commerce/mark-order-paid
 import { mapCommerceDbError } from "../commerce/sql-errors";
 import { abort, inTransaction, type Tx } from "../commerce/transaction";
 import { staffActor } from "../staff/audit";
+import { secondPlanBlock } from "../installments/plan-guard";
 import { hasLiveAttempt, lockOrderInClub, type LockedAdminOrder } from "./locks";
 import { mapOrdersAdminDbError } from "./sql-errors";
 
@@ -140,7 +141,7 @@ async function recordInTransaction(
     {
       status: order.status,
       expiresAt: order.expires_at,
-      total: money(order.total_minor, order.currency),
+      total: money(order.due_minor, order.currency),
       hasLiveAttempt: await hasLiveAttempt(tx, order.id),
       existing: paidReference(order),
     },
@@ -157,6 +158,10 @@ async function recordInTransaction(
     return err(
       new DomainError("conflict", "manual_payment.reference_used", { field: "externalReference" }),
     );
+  }
+  const block = await secondPlanBlock(tx, order.id);
+  if (block !== null) {
+    return err(block);
   }
   await insertManualPayment(tx, input);
   const settled = await settle(tx, input);

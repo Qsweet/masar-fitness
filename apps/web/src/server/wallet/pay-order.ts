@@ -2,6 +2,7 @@ import "server-only";
 import {
   debitWalletLedger,
   inTransaction,
+  secondPlanBlock,
   settleInTransaction,
   type Db,
   type MarkOrderPaidInput,
@@ -34,7 +35,8 @@ interface LockedPayableOrder {
   readonly customer_id: string;
   readonly reference: string;
   readonly status: string;
-  readonly total_minor: number;
+  /** المطلوب الآن: الإجمالي، أو الدفعة الأولى لطلب مقسَّط. */
+  readonly due_minor: number;
   readonly currency: string;
   readonly expires_at: Date;
 }
@@ -60,7 +62,7 @@ async function lockOrderByToken(
 ): Promise<LockedPayableOrder | undefined> {
   const rows = await tx.$queryRaw<LockedPayableOrder[]>`
     SELECT id::text AS id, customer_id::text AS customer_id, reference, status::text AS status,
-      total_minor, currency, expires_at
+      COALESCE(first_payment_minor, total_minor) AS due_minor, currency, expires_at
     FROM orders WHERE public_token = ${publicToken} FOR UPDATE`;
   return rows[0];
 }
@@ -94,6 +96,10 @@ async function payLockedOrder(
   if (await hasLiveGatewayAttempt(tx, order.id)) {
     return err(new DomainError("conflict", "payment.attempt_in_progress"));
   }
+  const block = await secondPlanBlock(tx, order.id);
+  if (block !== null) {
+    return err(block);
+  }
   const wallet = await tx.walletAccount.findUnique({
     where: { customerId: input.customerId },
     select: { id: true },
@@ -103,7 +109,7 @@ async function payLockedOrder(
   }
   const debit = await debitWalletLedger(tx, {
     walletId: wallet.id,
-    orderTotalMinor: order.total_minor,
+    orderTotalMinor: order.due_minor,
     orderId: order.id,
     idempotencyKey: `wallet-order:${order.id}`,
     note: `سداد الطلب ${order.reference}`,
@@ -116,7 +122,7 @@ async function payLockedOrder(
     payment: {
       provider: WALLET_PROVIDER,
       providerPaymentId: `wallet:${order.id}`,
-      amountMinor: order.total_minor,
+      amountMinor: order.due_minor,
       currency: order.currency,
     },
     actor: "system",

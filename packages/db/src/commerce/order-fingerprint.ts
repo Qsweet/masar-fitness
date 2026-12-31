@@ -8,7 +8,11 @@ function fingerprintPayload(canonical: string, input: CreateOrderInput): string 
   if (digital !== undefined) {
     return JSON.stringify([canonical, digital.versionId, digital.termsVersion, digital.email]);
   }
-  return customerEmail === undefined ? canonical : JSON.stringify([canonical, customerEmail]);
+  const base = customerEmail === undefined ? canonical : JSON.stringify([canonical, customerEmail]);
+  const { installments } = input;
+  return installments === undefined
+    ? base
+    : JSON.stringify([base, "installments", installments.frequency]);
 }
 
 /** بصمة الطلب: sha256 للصيغة المعيارية، 64 محرفًا ست عشريًا. */

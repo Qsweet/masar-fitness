@@ -9,18 +9,16 @@ import {
   checkoutBlockers,
   err,
   ok,
-  type Buyer,
   type CommercePolicy,
-  type CouponCode,
+  type OrderDraft,
   type OrderFacts,
-  type PurchaseAgreement,
-  type RequestLocale,
   type Result,
-  type SignedContract,
 } from "@masar/domain";
 import type { Db } from "../client";
 import { attachServiceEntitlement } from "../services/entitlement-write";
-import { attachDigitalEnrollment, type DigitalCheckout } from "./digital";
+import { agreedOffer, insertInstallmentPlan } from "../installments/write-plan";
+import type { CreateOrderInput } from "./create-order-input";
+import { attachDigitalEnrollment } from "./digital";
 import { EXPIRE_BATCH_SIZE, expireAllDueOrders } from "./expire-orders";
 import {
   cartVersionIds,
@@ -49,40 +47,9 @@ import { loadCommercePolicy } from "./policy";
 import { keptInsteadOfCorrection, replayStored } from "./replay-order";
 import { IDEMPOTENCY_RETRY, mapCommerceDbError } from "./sql-errors";
 import { abort, inTransaction, type Tx } from "./transaction";
-import { insertOrderDraft } from "./write-order";
+import { insertOrderDraft, type WrittenOrder } from "./write-order";
 
-export interface CreateOrderInput {
-  readonly planSlug: string;
-  readonly addonSlugs: readonly string[];
-  readonly couponCode: CouponCode | null;
-  readonly buyer: Buyer;
-  /** بريد مشتري النادي موحَّدًا بحروف صغيرة. بريد البرنامج الرقمي في `digital`. */
-  readonly customerEmail?: string;
-  readonly locale: RequestLocale;
-  /** UUID يولّده النموذج عند العرض؛ الضغطتان بالمفتاح نفسه طلب واحد. */
-  readonly idempotencyKey: string;
-  /** 32 بايت عشوائي base64url يولّده المستدعي. */
-  readonly publicToken: string;
-  /** الإجمالي الذي رآه العميل؛ أي فرق ⇒ `cart.price_changed` بلا كتابة. */
-  readonly quotedTotalMinor: number;
-  readonly digital?: DigitalCheckout;
-  /** الموافقة على الصفحتين القانونيتين (للنادي أو ليلا ستارت) حين كانت مطلوبة؛ غيابها يُحفظ NULL. خارج البصمة: الإعادة ترجع الطلب الأول. */
-  readonly agreement?: PurchaseAgreement;
-  /** العقد الموقّع حين كان منشورًا (القرار 183). خارج البصمة مثل الموافقة، لكن إعادةً باسم موقّع آخر لها حكمها (`replayStored`). */
-  readonly contract?: SignedContract;
-  /** مفتاح طلب سابق رُفضت إعادته باسم موقّع آخر، وهذا الطلب بديله: يُعاد فحصه تحت قفله قبل الإنشاء. */
-  readonly correctsKey?: string;
-  readonly membershipOnly?: boolean;
-  /** مسار الخدمات وحده يمرّره (القرار 173)؛ بدونه طلب الخدمة `cart.product_unavailable`. */
-  readonly allowService?: boolean;
-  /**
-   * العميل الذي أثبت جواله بجلسة حسابه. التذكرة تُرفض لصاحب اشتراك حي حين يكون هو صاحب الطلب (القرار
-   * 174)؛ وبلا جلسة لا يُفحص شيء، فالجوال المكتوب وحده لا يكشف هل لصاحبه اشتراك.
-   */
-  readonly verifiedCustomerId?: string;
-  readonly maxPendingOrders: number;
-  readonly now: Date;
-}
+export type { CreateOrderInput };
 
 export interface CreatedOrder {
   readonly orderId: string;
@@ -204,16 +171,47 @@ async function loadCartAndCustomer(tx: Tx, input: CreateOrderInput): Promise<Fac
   return { input, cart: cart.value, policy, customerId };
 }
 
+/** الطلب ومعه خطة تقسيطه إن اختارها (القرار 220). */
+async function writeDraft(
+  tx: Tx,
+  { input, cart, customerId }: FactsContext,
+  draft: OrderDraft,
+  fingerprint: string,
+): Promise<WrittenOrder> {
+  const owner = { clubId: cart.clubId, customerId };
+  const request = input.installments;
+  const { verifiedCustomerId, now } = input;
+  const offer =
+    request === undefined
+      ? null
+      : await agreedOffer(tx, request, draft, { ...owner, verifiedCustomerId });
+  const written = await insertOrderDraft(tx, draft, {
+    ...owner,
+    customerEmail: input.customerEmail ?? null,
+    agreement: input.agreement ?? null,
+    contract: input.contract ?? null,
+    idempotencyKey: input.idempotencyKey,
+    fingerprint,
+    publicToken: input.publicToken,
+    firstPaymentMinor: offer?.firstPaymentMinor ?? null,
+  });
+  if (request !== undefined && offer !== null) {
+    const { orderId } = written;
+    await insertInstallmentPlan(tx, { orderId, ...owner, offer, request, now });
+  }
+  return written;
+}
+
 async function createInTransaction(
   tx: Tx,
   input: CreateOrderInput,
   fingerprint: string,
 ): Promise<Result<CreatedOrder, DomainError>> {
   await lockIdempotencyKey(tx, input.idempotencyKey);
-  const request = { fingerprint, signature: input.contract?.signerName };
+  const replay = { fingerprint, signature: input.contract?.signerName };
   const earlier =
-    (await replayStored(tx, input.idempotencyKey, request)) ??
-    (await keptInsteadOfCorrection(tx, input.correctsKey, request));
+    (await replayStored(tx, input.idempotencyKey, replay)) ??
+    (await keptInsteadOfCorrection(tx, input.correctsKey, replay));
   if (earlier !== null) {
     return earlier;
   }
@@ -226,16 +224,7 @@ async function createInTransaction(
   if (totalMinor !== input.quotedTotalMinor) {
     abort(new DomainError("conflict", "cart.price_changed", { cause: { totalMinor } }));
   }
-  const written = await insertOrderDraft(tx, draft.value, {
-    clubId: context.cart.clubId,
-    customerId: context.customerId,
-    customerEmail: input.customerEmail ?? null,
-    agreement: input.agreement ?? null,
-    contract: input.contract ?? null,
-    idempotencyKey: input.idempotencyKey,
-    fingerprint,
-    publicToken: input.publicToken,
-  });
+  const written = await writeDraft(tx, context, draft.value, fingerprint);
   await attachDigitalEnrollment(
     tx,
     written.orderId,

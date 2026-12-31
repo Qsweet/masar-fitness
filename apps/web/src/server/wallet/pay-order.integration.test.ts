@@ -14,9 +14,11 @@ import {
   disconnectAll,
   failure,
   openTestAttempt,
+  installmentOrderInput,
   orderInput,
   paymentSnapshot,
   resetCommerceTables,
+  setInstallmentsEnabled,
   sessionSnapshot,
   TEST_MIN_PAYMENT_MINUTES,
   TEST_NOW,
@@ -121,6 +123,26 @@ function orderStatus(orderId: string): Promise<string> {
 }
 
 describe("payOrderFromWallet: السداد الناجح", () => {
+  it("طلب مقسَّط: يخصم الدفعة الأولى وحدها (القرار 220)", async () => {
+    const YEAR_PRICE = 149_900;
+    const FIRST_PAYMENT = 29_900;
+    const year = await createPlan(db, clubId, { priceMinor: YEAR_PRICE, durationMonths: 12 });
+    await setInstallmentsEnabled(db, clubId, true);
+    const funded = await scenario();
+    const { customerPhoneE164 } = await db.order.findUniqueOrThrow({
+      where: { id: funded.orderId },
+    });
+    const input = await installmentOrderInput(
+      db,
+      { clubId, slug: year.slug, priceMinor: YEAR_PRICE },
+      customerPhoneE164,
+    );
+    const { orderId, publicToken } = unwrap(await createOrder(db, input));
+    unwrap(await pay({ ...funded, orderId, publicToken }));
+    expect(await balanceOf(funded.customerId)).toBe(TOPUP - FIRST_PAYMENT);
+    expect(await orderStatus(orderId)).toBe("fulfilled");
+  });
+
   it("يخصم الإجمالي مرة واحدة ويسجّل الدفعة باسم المحفظة ويفعّل الاشتراك", async () => {
     const target = await scenario();
     const paid = unwrap(await pay(target));

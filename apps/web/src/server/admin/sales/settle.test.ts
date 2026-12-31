@@ -27,6 +27,7 @@ function detail(overrides: Record<string, unknown> = {}) {
       createdAt: new Date("2026-06-14T10:00:00Z"),
       timeZone: "Asia/Riyadh",
       total: money(149_900),
+      dueNow: money(149_900),
     },
     payment: null,
     attempts: [],

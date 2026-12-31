@@ -28,49 +28,50 @@ model Club {
   createdAt                 DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                 DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  products             Product[]
-  customers            Customer[]
-  promotions           Promotion[]
-  orders               Order[]
-  memberships          Membership[]
-  refunds              Refund[]
-  assessmentRequests   AssessmentRequest[]
-  leadRequests         LeadRequest[]
-  complaints           Complaint[]
-  walletAccounts       WalletAccount[]
-  walletTopups         WalletTopup[]
-  customerOtpChallenges CustomerOtpChallenge[]
-  customerSessions     CustomerSession[]
-  partners             Partner[]
-  auditLogs            AuditLog[]
-  paymentAttempts      PaymentAttempt[]
-  paymentIncidents     PaymentIncident[]
-  staffUsers           StaffUser[]
-  manualPayments       ManualPayment[]
-  contentReleases      ContentRelease[]
-  contentDrafts        ContentDraftEntry[]
-  mediaAssets          MediaAsset[]
-  contentSlides        ContentSlide[]
-  sliderSettings       ContentSliderSettings?
-  trackingIntegrations TrackingIntegration[]
-  orderTracking        OrderTracking[]
-  trackingOutbox       TrackingOutbox[]
-  orderReceipts        OrderReceipt[]
+  products                  Product[]
+  customers                 Customer[]
+  promotions                Promotion[]
+  orders                    Order[]
+  memberships               Membership[]
+  refunds                   Refund[]
+  assessmentRequests        AssessmentRequest[]
+  leadRequests              LeadRequest[]
+  complaints                Complaint[]
+  walletAccounts            WalletAccount[]
+  walletTopups              WalletTopup[]
+  customerOtpChallenges     CustomerOtpChallenge[]
+  customerSessions          CustomerSession[]
+  partners                  Partner[]
+  auditLogs                 AuditLog[]
+  paymentAttempts           PaymentAttempt[]
+  paymentIncidents          PaymentIncident[]
+  staffUsers                StaffUser[]
+  manualPayments            ManualPayment[]
+  contentReleases           ContentRelease[]
+  contentDrafts             ContentDraftEntry[]
+  mediaAssets               MediaAsset[]
+  contentSlides             ContentSlide[]
+  sliderSettings            ContentSliderSettings?
+  trackingIntegrations      TrackingIntegration[]
+  orderTracking             OrderTracking[]
+  trackingOutbox            TrackingOutbox[]
+  orderReceipts             OrderReceipt[]
   serviceCancellationEmails ServiceCancellationEmail[]
-  crmOutbox            CrmOutbox[]
-  showcaseOffers       ShowcaseOffer[]
-  people               Person[]
-  blogArticles         BlogArticle[]
-  blogVersions         BlogArticleVersion[]
-  blogReferences       BlogReference[]
-  articleReviews       ArticleReview[]
-  generationRuns       ContentGenerationRun[]
-  generationSettings   ContentGenerationSettings?
-  serviceEntitlements   ServiceEntitlement[]
-  serviceCoaches        ServiceCoach[]
-  serviceSettings       ServiceSettings?
-  serviceLessonWindows  ServiceLessonWindow[]
-  installmentSettings   InstallmentSettings?
+  crmOutbox                 CrmOutbox[]
+  showcaseOffers            ShowcaseOffer[]
+  people                    Person[]
+  blogArticles              BlogArticle[]
+  blogVersions              BlogArticleVersion[]
+  blogReferences            BlogReference[]
+  articleReviews            ArticleReview[]
+  generationRuns            ContentGenerationRun[]
+  generationSettings        ContentGenerationSettings?
+  serviceEntitlements       ServiceEntitlement[]
+  serviceCoaches            ServiceCoach[]
+  serviceSettings           ServiceSettings?
+  serviceLessonWindows      ServiceLessonWindow[]
+  installmentSettings       InstallmentSettings?
+  installmentPlans          InstallmentPlan[]
 
   @@map("clubs")
 }
@@ -283,10 +284,10 @@ model ProductAddon {
 
 /// المشتري بجواله فقط. لا اسم هنا: من يكتب جوال غيره لا يغيّر شيئًا من بياناته.
 model Customer {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  clubId    String   @map("club_id") @db.Uuid
-  phoneE164 String   @map("phone_e164")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  clubId              String    @map("club_id") @db.Uuid
+  phoneE164           String    @map("phone_e164")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   /// آخر جواب من نادارو: آخر يوم مشمول في اشتراك النادي، وفارغ لمن ليس مشتركًا (القرار 219).
   clubMemberUntil     DateTime? @map("club_member_until") @db.Date
   clubMemberCheckedAt DateTime? @map("club_member_checked_at") @db.Timestamptz(3)
@@ -376,6 +377,8 @@ model Order {
   discountMinor         Int         @map("discount_minor")
   totalMinor            Int         @map("total_minor")
   vatMinor              Int         @map("vat_minor")
+  /// ما يُدفع الآن من طلب مقسَّط (القرار 220). فارغ: يُدفع الإجمالي كله. وعندها `paid_amount_minor` = هذا المبلغ
+  firstPaymentMinor     Int?        @map("first_payment_minor")
   createdAt             DateTime    @map("created_at") @db.Timestamptz(3)
   expiresAt             DateTime    @map("expires_at") @db.Timestamptz(3)
   paidAt                DateTime?   @map("paid_at") @db.Timestamptz(3)
@@ -396,21 +399,22 @@ model Order {
   /// SHA-256 لنص سياسة الاسترجاع
   returnsVersion        String?     @map("returns_version")
 
-  club              Club                     @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  customer          Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  items             OrderItem[]
-  discounts         OrderDiscount[]
-  memberships       Membership[]
-  refunds           Refund[]
-  paymentAttempts   PaymentAttempt[]
-  paymentIncidents  PaymentIncident[]
-  manualPayment     ManualPayment?
-  tracking          OrderTracking?
-  trackingOutbox    TrackingOutbox[]
-  browserPurchase   TrackingBrowserPurchase?
-  digitalEnrollment DigitalEnrollment?
-  receipt           OrderReceipt?
-  contract          OrderContract?
+  club                   Club                     @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customer               Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  items                  OrderItem[]
+  discounts              OrderDiscount[]
+  memberships            Membership[]
+  refunds                Refund[]
+  paymentAttempts        PaymentAttempt[]
+  paymentIncidents       PaymentIncident[]
+  manualPayment          ManualPayment?
+  tracking               OrderTracking?
+  trackingOutbox         TrackingOutbox[]
+  browserPurchase        TrackingBrowserPurchase?
+  digitalEnrollment      DigitalEnrollment?
+  receipt                OrderReceipt?
+  contract               OrderContract?
+  installmentPlan        InstallmentPlan?
   serviceEntitlements    ServiceEntitlement[]     @relation("ServiceEntitlementOrder")
   serviceEntitlementPaid ServiceEntitlement[]     @relation("ServiceEntitlementPaidOrder")
 
@@ -457,18 +461,18 @@ model OrderItem {
   totalMinor          Int                  @map("total_minor")
   vatMinor            Int                  @map("vat_minor")
 
-  order             Order              @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order               Order                @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   /// FK1: السعر والعملة والأشهر المجانية لا تخالف النسخة المباعة
-  versionPrice      ProductVersion     @relation("OrderItemVersionPrice", fields: [productVersionId, productId, listPriceMinor, currency, bonusMonths], references: [id, productId, priceMinor, currency, bonusMonths], onDelete: Restrict, onUpdate: Restrict)
+  versionPrice        ProductVersion       @relation("OrderItemVersionPrice", fields: [productVersionId, productId, listPriceMinor, currency, bonusMonths], references: [id, productId, priceMinor, currency, bonusMonths], onDelete: Restrict, onUpdate: Restrict)
   /// FK2: مدة سطر الاشتراك لا تخالف النسخة (MATCH SIMPLE: لا يُفحص إن كانت المدة فارغة)
-  versionDuration   ProductVersion?    @relation("OrderItemVersionDuration", fields: [productVersionId, durationMonths], references: [id, durationMonths], onDelete: Restrict, onUpdate: Restrict)
+  versionDuration     ProductVersion?      @relation("OrderItemVersionDuration", fields: [productVersionId, durationMonths], references: [id, durationMonths], onDelete: Restrict, onUpdate: Restrict)
   /// FK2b: أيام سطر التذكرة لا تخالف النسخة
-  versionDays       ProductVersion?    @relation("OrderItemVersionDays", fields: [productVersionId, durationDays], references: [id, durationDays], onDelete: Restrict, onUpdate: Restrict)
+  versionDays         ProductVersion?      @relation("OrderItemVersionDays", fields: [productVersionId, durationDays], references: [id, durationDays], onDelete: Restrict, onUpdate: Restrict)
   /// FK3: نوع السطر هو نوع المنتج
-  product           Product            @relation("OrderItemProductKind", fields: [productId, kind], references: [id, kind], onDelete: Restrict, onUpdate: Restrict)
+  product             Product              @relation("OrderItemProductKind", fields: [productId, kind], references: [id, kind], onDelete: Restrict, onUpdate: Restrict)
   /// واحد على الأكثر فعليًا: UNIQUE(memberships.order_item_id)
-  memberships       Membership[]
-  digitalEnrollment DigitalEnrollment?
+  memberships         Membership[]
+  digitalEnrollment   DigitalEnrollment?
   serviceEntitlements ServiceEntitlement[]
 
   @@unique([orderId, position])
@@ -510,37 +514,37 @@ model OrderDiscount {
 
 /// الاشتراك: لا يوجد إلا لطلب مدفوع، ومرة واحدة لكل طلب. ends_on حدّ غير مشمول.
 model Membership {
-  id          String              @id @default(uuid(7)) @db.Uuid
-  clubId      String              @map("club_id") @db.Uuid
-  customerId  String              @map("customer_id") @db.Uuid
-  orderId     String              @unique @map("order_id") @db.Uuid
-  orderItemId String              @unique @map("order_item_id") @db.Uuid
-  orderPaidAt DateTime            @map("order_paid_at") @db.Timestamptz(3)
-  itemKind    ProductKind         @default(membership) @map("item_kind")
-  paidMonths  Int                 @map("paid_months")
-  bonusMonths Int                 @map("bonus_months")
+  id           String              @id @default(uuid(7)) @db.Uuid
+  clubId       String              @map("club_id") @db.Uuid
+  customerId   String              @map("customer_id") @db.Uuid
+  orderId      String              @unique @map("order_id") @db.Uuid
+  orderItemId  String              @unique @map("order_item_id") @db.Uuid
+  orderPaidAt  DateTime            @map("order_paid_at") @db.Timestamptz(3)
+  itemKind     ProductKind         @default(membership) @map("item_kind")
+  paidMonths   Int                 @map("paid_months")
+  bonusMonths  Int                 @map("bonus_months")
   /// أيام التذكرة المدفوعة؛ صفر لباقات الأشهر، وعندها paid_months صفر
-  paidDays    Int                 @default(0) @map("paid_days")
-  startRule   MembershipStartRule @map("start_rule")
-  status      MembershipStatus
-  startsOn    DateTime?           @map("starts_on") @db.Date
-  endsOn      DateTime?           @map("ends_on") @db.Date
+  paidDays     Int                 @default(0) @map("paid_days")
+  startRule    MembershipStartRule @map("start_rule")
+  status       MembershipStatus
+  startsOn     DateTime?           @map("starts_on") @db.Date
+  endsOn       DateTime?           @map("ends_on") @db.Date
   /// أيام مرحَّلة من الاشتراك السابق، داخلة في ends_on (القرار 143)
-  carriedDays Int                 @default(0) @map("carried_days")
+  carriedDays  Int                 @default(0) @map("carried_days")
   /// أُغلق السابق لأن تجديدًا حل محله: حدّ غير مشمول، وends_on الأصلي يبقى
-  closedOn    DateTime?           @map("closed_on") @db.Date
+  closedOn     DateTime?           @map("closed_on") @db.Date
   /// التجديد الذي حل محله؛ باسترداده تعود الأيام إلى صاحبها (تُشتق عند القراءة)
-  replacedById String?            @map("replaced_by_id") @db.Uuid
-  cancelledAt DateTime?           @map("cancelled_at") @db.Timestamptz(3)
-  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  replacedById String?             @map("replaced_by_id") @db.Uuid
+  cancelledAt  DateTime?           @map("cancelled_at") @db.Timestamptz(3)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  club      Club      @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  customer  Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  club       Club         @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customer   Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   /// FK5: سطر اشتراك من الطلب نفسه
-  orderItem OrderItem @relation(fields: [orderItemId, orderId, itemKind], references: [id, orderId, kind], onDelete: Restrict, onUpdate: Restrict)
+  orderItem  OrderItem    @relation(fields: [orderItemId, orderId, itemKind], references: [id, orderId, kind], onDelete: Restrict, onUpdate: Restrict)
   /// FK6: لا اشتراك إلا لطلب مدفوع
-  paidOrder Order     @relation(fields: [orderId, orderPaidAt], references: [id, paidAt], onDelete: Restrict, onUpdate: Restrict)
+  paidOrder  Order        @relation(fields: [orderId, orderPaidAt], references: [id, paidAt], onDelete: Restrict, onUpdate: Restrict)
   replacedBy Membership?  @relation("MembershipReplacement", fields: [replacedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   replaces   Membership[] @relation("MembershipReplacement")
 
@@ -610,26 +614,26 @@ enum LeadKind {
 /// جدول واحد: الحقول المشتركة (الاسم والجوال والنادي والوقت) والقائمة والاحتفاظ واحدة، والقيد
 /// `lead_requests_kind_shape` يضمن أن كل نوع يحمل حقوله وحدها. بيانات شخصية: لا تدخل سجلًّا ولا قياسًا.
 model LeadRequest {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  clubId    String   @map("club_id") @db.Uuid
-  kind      LeadKind
-  name      String
+  id             String    @id @default(uuid(7)) @db.Uuid
+  clubId         String    @map("club_id") @db.Uuid
+  kind           LeadKind
+  name           String
   /// E.164 حين يكون جوالًا سعوديًا صحيحًا (دائمًا في التجربة)، وإلا أرقام ما كتبه الزائر.
-  mobile    String?
-  locale    String   @db.Char(2)
+  mobile         String?
+  locale         String    @db.Char(2)
   /// التجربة: مفتاح الهدف والوقت المفضّل (قائمتان مغلقتان) والرمز الصادر من الخادم.
-  trialGoal String?  @map("trial_goal")
-  trialSlot String?  @map("trial_slot")
-  trialCode String?  @map("trial_code")
+  trialGoal      String?   @map("trial_goal")
+  trialSlot      String?   @map("trial_slot")
+  trialCode      String?   @map("trial_code")
   /// التجربة: نهاية صلاحية التذكرة (الإنشاء + سبعة أيام بوقت الخادم). تجربة واحدة لكل جوال في النادي:
   /// فريد جزئي `lead_requests_club_trial_mobile_key (club_id, mobile) WHERE kind = 'trial'` في الترحيل.
   trialExpiresAt DateTime? @map("trial_expires_at") @db.Timestamptz(3)
   /// الاستفسار: مفتاح الاهتمام (قائمة مغلقة) والرسالة الاختيارية.
-  interest  String?
-  message   String?
+  interest       String?
+  message        String?
   /// حملة الزائر لحظة الإرسال: أول لمسة وآخرها بلا معرّف نقر (القرار 208). لا تُحفظ لاستفسار التأهيل.
-  attribution Json?
-  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+  attribution    Json?
+  createdAt      DateTime  @map("created_at") @db.Timestamptz(3)
 
   club Club @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
@@ -827,25 +831,25 @@ enum StaffStatus {
 /// نشطًا واحدًا على الأقل لكل نادٍ.
 model StaffUser {
   serviceLicenceConfirmations ServiceSettings[]
-  id                 String      @id @default(uuid(7)) @db.Uuid
-  clubId             String      @map("club_id") @db.Uuid
+  id                          String            @id @default(uuid(7)) @db.Uuid
+  clubId                      String            @map("club_id") @db.Uuid
   /// صغير الحروف دائمًا (قيد)، ففرادته بلا حساسية حروف.
-  email              String      @unique
-  displayName        String      @map("display_name")
-  role               StaffRole
-  status             StaffStatus @default(active)
+  email                       String            @unique
+  displayName                 String            @map("display_name")
+  role                        StaffRole
+  status                      StaffStatus       @default(active)
   /// scrypt بصيغة تحمل المعاملات (packages/db/src/staff/crypto/password-hash.ts).
-  passwordHash       String      @map("password_hash")
-  mustChangePassword Boolean     @default(false) @map("must_change_password")
+  passwordHash                String            @map("password_hash")
+  mustChangePassword          Boolean           @default(false) @map("must_change_password")
   /// سر TOTP مشفّرًا AES-256-GCM بـADMIN_SECRET_KEY. قبل التأكيد: سر معلّق و totp_enabled_at فارغ.
-  totpSecretEnc      String?     @map("totp_secret_enc")
-  totpEnabledAt      DateTime?   @map("totp_enabled_at") @db.Timestamptz(3)
+  totpSecretEnc               String?           @map("totp_secret_enc")
+  totpEnabledAt               DateTime?         @map("totp_enabled_at") @db.Timestamptz(3)
   /// آخر خطوة زمنية قُبل رمزها: رمزها وما قبلها لا يُقبل ثانية.
-  totpLastStep       BigInt?     @map("totp_last_step")
-  failedLogins       Int         @default(0) @map("failed_logins")
-  lockedUntil        DateTime?   @map("locked_until") @db.Timestamptz(3)
-  lastLoginAt        DateTime?   @map("last_login_at") @db.Timestamptz(3)
-  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  totpLastStep                BigInt?           @map("totp_last_step")
+  failedLogins                Int               @default(0) @map("failed_logins")
+  lockedUntil                 DateTime?         @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt                 DateTime?         @map("last_login_at") @db.Timestamptz(3)
+  createdAt                   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
 
   club            Club                        @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   sessions        StaffSession[]
@@ -1549,24 +1553,24 @@ model DigitalEnrollment {
   surveyCompletedAt DateTime? @map("survey_completed_at") @db.Timestamptz(3)
   reminderTime      String?   @map("reminder_time")
 
-  order        Order              @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  item         OrderItem          @relation(fields: [orderId, versionId], references: [orderId, productVersionId], onDelete: Restrict, onUpdate: Restrict)
-  offer        DigitalOffer       @relation(fields: [versionId], references: [versionId], onDelete: Restrict, onUpdate: Restrict)
-  proofs       DigitalAuthProof[]
-  activity     DigitalActivity[]
-  measurements DigitalMeasure[]
-  readiness    DigitalReadiness[]
-  workoutSets  DigitalWorkoutSet[]
-  hydration    DigitalHydration[]
-  supportCases DigitalSupportCase[]
-  delivery     DigitalDelivery[]
-  freeze       DigitalEnrollmentFreeze?
+  order          Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item           OrderItem                @relation(fields: [orderId, versionId], references: [orderId, productVersionId], onDelete: Restrict, onUpdate: Restrict)
+  offer          DigitalOffer             @relation(fields: [versionId], references: [versionId], onDelete: Restrict, onUpdate: Restrict)
+  proofs         DigitalAuthProof[]
+  activity       DigitalActivity[]
+  measurements   DigitalMeasure[]
+  readiness      DigitalReadiness[]
+  workoutSets    DigitalWorkoutSet[]
+  hydration      DigitalHydration[]
+  supportCases   DigitalSupportCase[]
+  delivery       DigitalDelivery[]
+  freeze         DigitalEnrollmentFreeze?
   /// صفه في `digital_renewals`: شراء من هذا الإصدار، مربوط بحساب أو ينتظر الربط
-  renewal        DigitalRenewal?       @relation("DigitalRenewalOrder")
+  renewal        DigitalRenewal?          @relation("DigitalRenewalOrder")
   /// ما رُبط به أو ينتظر، حين يكون هو الحساب
-  renewals       DigitalRenewal[]      @relation("DigitalRenewalAccount")
-  periodRefund   DigitalPeriodRefund?  @relation("DigitalPeriodRefundOrder")
-  accountRefunds DigitalPeriodRefund[] @relation("DigitalPeriodRefundAccount")
+  renewals       DigitalRenewal[]         @relation("DigitalRenewalAccount")
+  periodRefund   DigitalPeriodRefund?     @relation("DigitalPeriodRefundOrder")
+  accountRefunds DigitalPeriodRefund[]    @relation("DigitalPeriodRefundAccount")
 
   @@unique([orderId, versionId])
   @@index([email, grantedAt])
@@ -1659,18 +1663,18 @@ model DigitalMeasure {
 }
 
 model DigitalDelivery {
-  orderId     String   @map("order_id") @db.Uuid
-  target      String
-  state       String   @default("pending")
-  externalRef String?  @map("external_ref")
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  attempts    Int      @default(0)
-  nextAttemptAt DateTime @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
-  claimToken  String?  @map("claim_token") @db.Uuid
+  orderId       String    @map("order_id") @db.Uuid
+  target        String
+  state         String    @default("pending")
+  externalRef   String?   @map("external_ref")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  claimToken    String?   @map("claim_token") @db.Uuid
   /// يُكتب قبل الاتصال بالمستقبِل: صف بقي `sending` بعد مهلته «ربما وصل» ولا يُعاد آليًا
-  attemptedAt DateTime? @map("attempted_at") @db.Timestamptz(3)
-  lastStatus  Int?     @map("last_status")
-  lastReason  String?  @map("last_reason")
+  attemptedAt   DateTime? @map("attempted_at") @db.Timestamptz(3)
+  lastStatus    Int?      @map("last_status")
+  lastReason    String?   @map("last_reason")
 
   enrollment DigitalEnrollment @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
 
@@ -1770,10 +1774,10 @@ model DigitalTrial {
 
 /// رابط لمرة واحدة إلى البريد. لا تجربة قبل فتحه، ولا يُحفظ من رمزه إلا بصمته.
 model DigitalTrialLink {
-  digest        String    @id @db.Char(64)
-  email         String
-  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
-  consumedAt    DateTime? @map("consumed_at") @db.Timestamptz(3)
+  digest     String    @id @db.Char(64)
+  email      String
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
 
   @@index([expiresAt])
   @@map("digital_trial_links")
@@ -2208,25 +2212,25 @@ model ServiceCoachException {
 
 /// موعد: مدرب ووقت وطاقة. `bookedCount` يحرّكه محفّز الحجز وحده، و CHECK يمنع تجاوز الطاقة.
 model ServiceSlot {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  clubId      String    @map("club_id") @db.Uuid
-  coachId     String    @map("coach_id") @db.Uuid
-  category    String
-  startsAt    DateTime  @map("starts_at") @db.Timestamptz(3)
-  endsAt      DateTime  @map("ends_at") @db.Timestamptz(3)
-  capacity    Int       @db.SmallInt
-  bookedCount Int       @default(0) @map("booked_count") @db.SmallInt
+  id           String    @id @default(uuid(7)) @db.Uuid
+  clubId       String    @map("club_id") @db.Uuid
+  coachId      String    @map("coach_id") @db.Uuid
+  category     String
+  startsAt     DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt       DateTime  @map("ends_at") @db.Timestamptz(3)
+  capacity     Int       @db.SmallInt
+  bookedCount  Int       @default(0) @map("booked_count") @db.SmallInt
   /// الطاقة الأصلية لموعد محجوز خرج من ساعات المدرب فلا يقبل حجزًا آخر؛ فارغ لغيره
-  fullCapacity Int?     @map("full_capacity") @db.SmallInt
+  fullCapacity Int?      @map("full_capacity") @db.SmallInt
   /// open | cancelled
-  status      String    @default("open")
-  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  status       String    @default("open")
+  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz(3)
   /// أنشأه النظام من ساعات المدرب (القرار 189)
-  auto        Boolean   @default(false)
+  auto         Boolean   @default(false)
   /// أغلقه النظام حين تغيّرت الساعات، لا موظف
-  closedAuto  Boolean   @default(false) @map("closed_auto")
-  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime  @map("updated_at") @db.Timestamptz(3)
+  closedAuto   Boolean   @default(false) @map("closed_auto")
+  createdAt    DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @map("updated_at") @db.Timestamptz(3)
 
   coach    ServiceCoach     @relation(fields: [coachId, clubId], references: [id, clubId], onDelete: Restrict, onUpdate: Restrict, map: "service_slots_coach_fkey")
   bookings ServiceBooking[]
@@ -2264,8 +2268,8 @@ model ServiceBooking {
   createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime  @map("updated_at") @db.Timestamptz(3)
 
-  entitlement ServiceEntitlement @relation(fields: [entitlementId, customerId], references: [id, customerId], onDelete: Restrict, onUpdate: Restrict, map: "service_bookings_entitlement_fkey")
-  slot        ServiceSlot        @relation(fields: [slotId, clubId, category], references: [id, clubId, category], onDelete: Restrict, onUpdate: Restrict, map: "service_bookings_slot_fkey")
+  entitlement       ServiceEntitlement        @relation(fields: [entitlementId, customerId], references: [id, customerId], onDelete: Restrict, onUpdate: Restrict, map: "service_bookings_entitlement_fkey")
+  slot              ServiceSlot               @relation(fields: [slotId, clubId, category], references: [id, clubId, category], onDelete: Restrict, onUpdate: Restrict, map: "service_bookings_slot_fkey")
   cancellationEmail ServiceCancellationEmail?
 
   @@index([entitlementId, status], map: "service_bookings_entitlement_idx")
@@ -2305,7 +2309,8 @@ model ContractText {
   content   String
   createdAt DateTime @map("created_at") @db.Timestamptz(3)
 
-  signatures OrderContract[]
+  signatures       OrderContract[]
+  installmentPlans InstallmentPlan[]
 
   @@map("contract_texts")
 }
@@ -2331,11 +2336,11 @@ model OrderContract {
 
 /// إعدادات الخدمات للنادي. `cancelWindowMinutes` فارغ أو بلا صف = لم يحسمها المالك، فلا إلغاء ذاتي للعميل.
 model ServiceSettings {
-  clubId              String   @id @map("club_id") @db.Uuid
+  clubId                  String    @id @map("club_id") @db.Uuid
   /// تأكيد المالك لترخيص التأهيل الرياضي: من ومتى. غائب = لا يُباع تأهيل.
   rehabLicenceConfirmedBy String?   @map("rehab_licence_confirmed_by") @db.Uuid
   rehabLicenceConfirmedAt DateTime? @map("rehab_licence_confirmed_at") @db.Timestamptz(3)
-  updatedAt           DateTime @map("updated_at") @db.Timestamptz(3)
+  updatedAt               DateTime  @map("updated_at") @db.Timestamptz(3)
 
   club                  Club       @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rehabLicenceConfirmer StaffUser? @relation(fields: [rehabLicenceConfirmedBy], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "service_settings_rehab_licence_by_fkey")
@@ -2367,9 +2372,68 @@ model InstallmentSettings {
   monthlyCount12    Int      @map("monthly_count_12") @db.SmallInt
   graceDays         Int      @map("grace_days") @db.SmallInt
   freezeDays        Int      @map("freeze_days") @db.SmallInt
+  /// مفتوح للعملاء؟ مغلق حتى يفتحه المالك
+  enabled           Boolean  @default(false)
   updatedAt         DateTime @map("updated_at") @db.Timestamptz(3)
 
   club Club @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("installment_settings")
+}
+
+enum InstallmentPlanStatus {
+  pending
+  active
+  suspended
+  completed
+  defaulted
+  cancelled
+
+  @@map("installment_plan_status")
+}
+
+/// خطة تقسيط الطلب (القرار 220): ما وافق عليه العميل ووقّعه قبل دفعته الأولى. الشروط ثابتة (trigger)، والمبالغ في
+/// `orders.first_payment_minor` و`installments`، ومجموعها إجمالي الطلب (فحص عند COMMIT).
+model InstallmentPlan {
+  orderId      String                @id @map("order_id") @db.Uuid
+  clubId       String                @map("club_id") @db.Uuid
+  customerId   String                @map("customer_id") @db.Uuid
+  /// `weekly` أو `monthly` (CHECK)
+  frequency    String
+  graceDays    Int                   @map("grace_days") @db.SmallInt
+  freezeDays   Int                   @map("freeze_days") @db.SmallInt
+  /// نص شروط التقسيط كما عُرض، في `contract_texts`
+  termsVersion String                @map("terms_version")
+  signerName   String                @map("signer_name")
+  agreedAt     DateTime              @map("agreed_at") @db.Timestamptz(3)
+  status       InstallmentPlanStatus @default(pending)
+  /// وقت تأكيد الدفعة الأولى
+  activatedAt  DateTime?             @map("activated_at") @db.Timestamptz(3)
+  endedAt      DateTime?             @map("ended_at") @db.Timestamptz(3)
+
+  order        Order         @relation(fields: [orderId, customerId], references: [id, customerId], onDelete: Restrict, onUpdate: Restrict, map: "installment_plans_order_customer_fkey")
+  club         Club          @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  terms        ContractText  @relation(fields: [termsVersion], references: [version], onDelete: Restrict, onUpdate: Restrict)
+  installments Installment[]
+
+  @@unique([orderId, customerId])
+  @@index([clubId, status])
+  @@index([customerId])
+  @@index([termsVersion])
+  @@map("installment_plans")
+}
+
+/// قسط بعد الدفعة الأولى. الموعد يُحسب من يوم تأكيدها.
+model Installment {
+  orderId      String    @map("order_id") @db.Uuid
+  sequence     Int       @db.SmallInt
+  amountMinor  Int       @map("amount_minor")
+  dueAfterDays Int       @map("due_after_days") @db.SmallInt
+  dueOn        DateTime? @map("due_on") @db.Date
+
+  plan InstallmentPlan @relation(fields: [orderId], references: [orderId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([orderId, sequence])
+  @@index([dueOn])
+  @@map("installments")
 }

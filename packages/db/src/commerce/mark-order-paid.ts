@@ -22,6 +22,7 @@ import {
 } from "@masar/domain";
 import type { Db } from "../client";
 import type { OrderStatus } from "../generated/prisma/client";
+import { activateInstallmentPlan } from "../installments/write-plan";
 import { writeAudit, type StaffAuditActor } from "./audit";
 import { createMembershipForOrder } from "./membership-write";
 import { enqueueOrderReceipt } from "../messaging/receipt-queue";
@@ -61,7 +62,8 @@ interface LockedOrder {
   customer_id: string;
   reference: string;
   status: OrderStatus;
-  total_minor: number;
+  /** المطلوب الآن: الإجمالي، أو الدفعة الأولى لطلب مقسَّط. */
+  due_minor: number;
   currency: string;
   paid_provider: string | null;
   paid_provider_payment_id: string | null;
@@ -70,7 +72,7 @@ interface LockedOrder {
 async function lockOrder(tx: Tx, orderId: string): Promise<LockedOrder | undefined> {
   const rows = await tx.$queryRaw<LockedOrder[]>`
     SELECT id::text AS id, club_id::text AS club_id, customer_id::text AS customer_id, reference,
-      status, total_minor, currency, paid_provider, paid_provider_payment_id
+      status, COALESCE(first_payment_minor, total_minor) AS due_minor, currency, paid_provider, paid_provider_payment_id
     FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
   return rows[0];
 }
@@ -208,8 +210,8 @@ export async function settleInTransaction(
     order.paid_provider === null || order.paid_provider_payment_id === null
       ? null
       : { provider: order.paid_provider, providerPaymentId: order.paid_provider_payment_id };
-  const total = money(order.total_minor, order.currency);
-  const decision = decideSettlement({ status: order.status, total, paid }, input.payment);
+  const due = money(order.due_minor, order.currency);
+  const decision = decideSettlement({ status: order.status, total: due, paid }, input.payment);
   if (!decision.ok) {
     return rejectPayment(tx, order, input, decision.error);
   }
@@ -231,6 +233,7 @@ export async function settleInTransaction(
     await enqueueOrderReceipt(tx, { orderId: order.id, clubId: order.club_id, now: input.now });
   }
   const membershipId = await createMembershipForOrder(tx, order, input.now);
+  await activateInstallmentPlan(tx, order, input.now);
   // حق الخدمة يُفعَّل هنا وحده، مرة واحدة: الإعادة خرجت أعلاه، والتحديث مشروط بـ`pending` (القرار 173)
   await activateServiceEntitlement(tx, order, input.now);
   const status = await fulfilOrder(tx, order, input);

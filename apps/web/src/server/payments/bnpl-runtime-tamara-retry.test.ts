@@ -221,6 +221,7 @@ describe("startBnplPayment", () => {
     findOrder.mockResolvedValue({
       ...full,
       items: [{ durationMonths: 12 }],
+      firstPaymentMinor: null,
       digitalEnrollment: null,
       serviceEntitlements: [],
       customer: { createdAt: new Date() },

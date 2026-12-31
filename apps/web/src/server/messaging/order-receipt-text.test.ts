@@ -8,6 +8,7 @@ const ORDER = {
   publicToken: "public-token-abc",
   customerName: "سارة",
   totalMinor: 149_900,
+  firstPaymentMinor: null,
   locale: "ar",
   items: [{ kind: "membership" }, { kind: "addon" }],
 };
@@ -49,5 +50,15 @@ describe("receiptMessageText", () => {
     expect(text).not.toContain("مسار الأبطال");
     expect(text).not.toContain(ORDER.publicToken);
     expect(text.endsWith(`\n${link}`)).toBe(true);
+  });
+
+  it("طلب مقسَّط: الإجمالي وما دُفع منه، بلغتي الموقع", () => {
+    const order = { ...ORDER, totalMinor: 149_900, firstPaymentMinor: 29_900 };
+    expect(receiptMessageText({ ...order, locale: "ar" })).toContain(
+      "الإجمالي: 1499 ر.س، دُفع منها الآن 299 ر.س\n",
+    );
+    expect(receiptMessageText({ ...order, locale: "en" })).toContain(
+      "Total: 1499 SAR, 299 SAR paid now\n",
+    );
   });
 });

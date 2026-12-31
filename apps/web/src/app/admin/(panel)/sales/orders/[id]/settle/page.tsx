@@ -53,7 +53,7 @@ export default async function SettleOrderPage(props: PageProps<"/admin/sales/ord
     );
   }
   const today = formatPlainDate(plainDateInZone(now, order.timeZone));
-  const lead = fill(text.lead, { reference: order.reference, total: formatAmount(order.total) });
+  const lead = fill(text.lead, { reference: order.reference, total: formatAmount(order.dueNow) });
   return (
     <>
       <PageHeader title={text.title} description={lead}>

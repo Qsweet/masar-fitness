@@ -613,3 +613,12 @@ Refund:     requested → approved → processing → completed
 - **`service_slots`** + `full_capacity` (ترحيل `20270113090000_service_slots_full_capacity`): الطاقة الأصلية لموعد محجوز خرج من ساعات المدرب، و`capacity` وقتها عدد المحجوز. فارغ لغيره. إلغاء حجز فيه ينقص `capacity` معه، ونقله إلى مدرب آخر يعيدها.
 - ترحيل `20270113090100_coach_category_change`: `service_slots_coach_fkey` صار `(coach_id, club_id)` إلى `service_coaches_id_club_key`، وحُذف `service_coaches_id_club_category_key`. الخدمة يفحصها `protect_service_slot` عند إنشاء الموعد ونقله (`service_slot_coach_category`)، و`service_coach_category_integrity` عند تغيير خدمة المدرب: يُرفض وله موعد مفتوح لم ينتهِ، باسم القيد `service_slots_coach_fkey` الذي تعرفه الصورة الأقدم.
 - `protect_service_slot`: الحذف لموعد تلقائي بلا حجز وحده، والمفتاح الأجنبي من `service_bookings` يمنع حذف ما حُجز يومًا. اليدوي لا يصير تلقائيًا، والملغى نهائي.
+
+## 35. التقسيط المباشر (ترحيلان `20270120090000_installment_settings` و`20270121090000_installment_plans`، القرار 220)
+
+- **`installment_settings`**: صف لكل نادٍ: الدفعة الأولى، وعدد الأقساط لكل مدة وتكرار، ومهلتا السماح والتجميد، و`enabled` (مغلق افتراضيًا). بلا صف: قيم المالك من المجال، ومغلق.
+- **`orders`** + `first_payment_minor`: ما يُدفع الآن من طلب مقسَّط، وفارغ لغيره. ثابت بعد الإنشاء. `orders_payment_matches` صار: `paid_amount_minor` = `COALESCE(first_payment_minor, total_minor)`، فالمحصَّل من طلب مقسَّط هو دفعته الأولى لا إجماليه.
+- **`installment_plans`**: PK `order_id`، مع العميل والتكرار والمهلتين ونسخة نص الشروط (`contract_texts`) واسم الموافق ووقته. الحالات: `pending`، `active`، `suspended`، `completed`، `defaulted`، `cancelled`. الشروط لا تتغير (`installment_plans_guard`) والمنتهية لا تعود.
+- **`installments`**: PK (`order_id`, `sequence`). `due_on` يُكتب عند تأكيد الدفعة الأولى بيوم النادي.
+- `installment_plan_balanced` (مؤجَّل): طلب مقسَّط ⇔ خطة، ومجموع أقساطها = الإجمالي − الدفعة الأولى.
+- `payment_attempts_guard` و`manual_payments_guard`: المبلغ = المطلوب الآن. `refunds_guard`: السقف المبلغ المحصَّل. الطلب غير المقسَّط بحكمه السابق حرفيًا.

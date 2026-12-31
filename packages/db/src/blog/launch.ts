@@ -42,6 +42,9 @@ export const LAUNCH_SLUGS = [
   "gym-after-40-men",
   "first-swimming-lesson-adults",
   "summer-training-buraidah-heat",
+  // العودة ورمضان (2026-12-31)
+  "return-to-gym-after-long-break",
+  "ramadan-gym-schedule-buraidah",
 ] as const;
 
 export function launchArticles(): readonly ImportArticle[] {
